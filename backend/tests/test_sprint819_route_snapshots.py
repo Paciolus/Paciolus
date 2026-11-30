@@ -61,7 +61,11 @@ def _override(user: Any, db_session: Any) -> None:
 def _pdf_text(body: bytes) -> list[str]:
     from pypdf import PdfReader
 
-    return [page.extract_text() for page in PdfReader(io.BytesIO(body)).pages]
+    # Every space and line break removed: they are pypdf's reconstruction from
+    # glyph positions, and pypdf 7.2.0 changed it for PDFs that had not changed
+    # (it now puts a space between some adjacent table cells). The characters
+    # and their order are still pinned.
+    return ["".join(page.extract_text().split()) for page in PdfReader(io.BytesIO(body)).pages]
 
 
 def _zip_member(name: str, data: bytes) -> Any:
