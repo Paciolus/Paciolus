@@ -367,3 +367,15 @@
   could not have caught that the mapping modal had been unreachable since Sprint 519. Prefer counting and passing
   requests through (`route.continue()`) over fulfilling them with hand-written bodies; and an advisory check that
   goes red is invisible, so a check that matters must be required.
+- **Read production's schema before deciding what production holds (Sprint 901, 2026-11-30).** The static enum-drift
+  guard listed 19 drifting types — that was the old *chain's* labels, not production's. A schema-only restore of the
+  nightly backup (the restore drill, dispatched from a branch with one temporary step) showed production was mostly
+  right and five types were wrong in the other direction — a live defect (two features could not save) the guard
+  never reported. When a question is "what does production hold", get production's schema, not a model of it.
+- **Squashing a migration chain breaks restores of older backups (Sprint 901, PR #356 review).** A backup retained for
+  12 months carries revisions the baseline removed; `alembic upgrade head` and the restore drill both rejected it. Keep
+  the archived chain runnable (`alembic_legacy.ini`, to the baseline only) and rehearse the recovery in a test.
+- **Floor-pinned test tooling drifts under snapshots (2026-11-30).** CI installs the newest `pypdf>=` and 7.2.0
+  changed reconstructed whitespace for unchanged PDFs, turning `main` red on 52 snapshot cases right after an unrelated
+  merge. Snapshot tests that read text back through a library should compare what the document draws (characters,
+  order, positions) and not the library's reconstruction; reproduce by installing CI's exact versions locally.

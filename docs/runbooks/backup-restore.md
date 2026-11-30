@@ -212,6 +212,16 @@ Pick the mechanism by what was lost.
    `manifest.alembic_version`; spot-check row counts against `manifest.tables`.
    If the repo has migrations newer than that revision, run
    `cd backend && DATABASE_URL=… alembic upgrade head`.
+   **Backups taken before 2026-11-25** carry a revision older than the Sprint 901
+   baseline `d881b3c5e7f9` (e.g. `b9d3f6a2c418`), which `alembic.ini` no longer
+   knows. Bring them to the baseline with the archived chain first, then continue:
+   ```bash
+   cd backend
+   DATABASE_URL=… alembic -c alembic_legacy.ini upgrade d881b3c5e7f9
+   DATABASE_URL=… alembic upgrade head
+   ```
+   (Rehearsed in `tests/test_migration_baseline_sprint_901.py`. Never run
+   `alembic_legacy.ini` past `d881b3c5e7f9` or on a newer database.)
 5. Render `paciolus-api` → Environment → set `DATABASE_URL` to the new
    **pooled** URL → deploy. Confirm the live deploy SHA matches `main`
    (`scripts/latest_live_deploy_sha.py`) and smoke test as in A.4.
