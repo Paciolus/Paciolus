@@ -86,15 +86,15 @@
 > **Post-merge checks on production (from merged sprints)**
 > - [ ] Sprint 874: sign in, reload twice, idle 20 minutes, act — still signed in.
 > - [ ] Sprint 867: the 2026-11-15 pre-closing TB shows a balanced balance sheet (current-period earnings in equity).
-> - [ ] Sprint 859: the daily Render log line reads `tls=pooler-skip, sslmode=require`.
+> - [x] Sprint 859: the daily Render log line reads `tls=pooler-skip, sslmode=require` (verified 2026-11-30 03:01 UTC).
 > - [ ] Sprints 897–899 (PR for branch `council-2026-11-25-remaining`): the Render steps under Sprint 897; a test-mode
 >       checkout lands on `/checkout/success` and shows "Your new plan is active" only once the webhook has run.
 >
 > **Then (C)**
 > - [ ] Sprint 869 JE calibration decision ("unusual account combinations" minimum — PR #322 note). Dependabot: eslint 10
 >       (#298) is the one bump left out of the 2026-11-25 batch (a major).
-> - [ ] Alarm for GitHub disabling scheduled workflows after 60 idle days (the other half of the PR #312 item; the
->       Nov 1 checklist covers it manually until then).
+> - [x] Alarm for GitHub disabling scheduled workflows: the daily backup checks in to Sentry cron monitor
+>       `backup-pg-dump-daily` (secret `SENTRY_CRON_DSN` set 2026-11-30; first check-in ok). PR `ops-sentry-cron-checkin`.
 > - [ ] **E2E as a required check (CEO):** Sprint 889 made the Playwright job run; it was red on `main` from 2026-11-20
 >       until Sprint 900 and nobody saw it, because it is not a required status check. Recommendation: add
 >       "E2E Smoke Tests (Playwright)" to `main`'s required checks once Sprint 900 is merged and green.
@@ -121,7 +121,9 @@
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
 - [ ] **CEO on Render after merge:** Settings → Health Checks → path `/health/live`; if `WEB_CONCURRENCY` is set in
-      the service env, set it to `2`; confirm the live deploy SHA = `main`; decide on a second instance (cost).
+      the service env, set it to `2`; decide on a second instance (cost).
+      **Checked 2026-11-30:** live deploy SHA = `main` (`0d42b194`) ✓. Health check path is still empty. Each deploy
+      logs four `PostgreSQL: version=…` start-up lines, i.e. four workers — `WEB_CONCURRENCY` is likely still `4`.
 - [ ] Load test: two parallel 100 MB uploads against the 2-worker, 2-parse-slot setting (O-2 follow-up).
 - [ ] O-3: external monitor on `/health/ready` with a body match on `"status":"healthy"` (CEO: account); Sentry 5xx alert.
 - [ ] O-5 (CEO: cost): Key Value with persistence + `noeviction`, or impersonation revocations in Postgres.
