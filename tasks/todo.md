@@ -102,9 +102,6 @@
 >       - #345 **@testing-library/jest-dom 8:** test-only; take it once its fresh CI run is green.
 > - [ ] Alarm for GitHub disabling scheduled workflows after 60 idle days (the other half of the PR #312 item; the
 >       Nov 1 checklist covers it manually until then).
-> - [ ] **E2E as a required check (CEO):** Sprint 889 made the Playwright job run; it was red on `main` from 2026-11-20
->       until Sprint 900 and nobody saw it, because it is not a required status check. Recommendation: add
->       "E2E Smoke Tests (Playwright)" to `main`'s required checks once Sprint 900 is merged and green.
 > - [ ] Neon point-in-time restore drill (Sprint 778 remainder): the R2 restore drill passed 2026-11-14; a PITR restore
 >       has not been drilled — only its 7-day window is checked.
 > - Partial sprints parked by the freeze are listed below with their open items.

@@ -18,3 +18,5 @@ Items removed from `tasks/todo.md` because they were verified done or moot. Each
   **Closed 2026-11-30:** merged into the Sprint 887 item "Regenerate `sample-reports/` and the public JE sample memo" (same file, same fix).
 
 **Sprint 889** has no open items left; its section was removed from `tasks/todo.md` (history: `archive/todo-cleanup-2026-11-25.md`).
+- **E2E as a required check (CEO):** Sprint 889 made the Playwright job run; it was red on `main` from 2026-11-20 until Sprint 900 and nobody saw it, because it is not a required status check. Recommendation: add "E2E Smoke Tests (Playwright)" to `main`'s required checks once Sprint 900 is merged and green.
+  **Closed 2026-11-30:** done — CEO approved; added to `main`'s required checks after `main` went green on `a673da23` (13 required checks).
