@@ -80,6 +80,23 @@ def _digest(payload: Any) -> str:
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[:16]
 
 
+def _squash(text: str) -> str:
+    """Collapse whitespace, for a readable snapshot."""
+    return " ".join(text.split())
+
+
+def _glyphs(text: str) -> str:
+    """The text with every space and line break removed — what is compared.
+
+    The characters and their order are what the PDF draws. The spaces and line
+    breaks between them are pypdf's reconstruction from glyph positions, and
+    pypdf 7.2.0 changed it for PDFs that had not changed (``MODERATEThe`` became
+    ``MODERATE The`` between two table cells). Positions are still pinned by
+    ``runs`` and ``text_bbox``, and drawing by ``content``.
+    """
+    return "".join(text.split())
+
+
 def _measure(pdf: bytes) -> dict[str, Any]:
     reader = PdfReader(io.BytesIO(pdf))
     pages = []
@@ -87,14 +104,15 @@ def _measure(pdf: bytes) -> dict[str, Any]:
         runs: list[list] = []
 
         def visit(text, cm, tm, font_dict, font_size, runs=runs):
-            if not text.strip():
+            text = _glyphs(text)
+            if not text:
                 return
             x = cm[0] * tm[4] + cm[2] * tm[5] + cm[4]
             y = cm[1] * tm[4] + cm[3] * tm[5] + cm[5]
             font = (font_dict or {}).get("/BaseFont", "")
             runs.append([round(x, 2), round(y, 2), str(font), round(float(font_size), 2), text])
 
-        text = page.extract_text(visitor_text=visit) or ""
+        text = _squash(page.extract_text(visitor_text=visit) or "")
         contents = page.get_contents()
         stream = contents.get_data() if contents is not None else b""
         xs = [r[0] for r in runs] or [0]
@@ -329,7 +347,8 @@ def test_memo_renders_identically(case, branding, render, snapshot, request):
     expected = snapshot[key]
     assert actual["page_count"] == expected["page_count"], f"{key}: page count moved"
     for n, (got, want) in enumerate(zip(actual["pages"], expected["pages"], strict=True), start=1):
-        for field in ("size", "text", "text_bbox", "runs", "content"):
+        assert _glyphs(got["text"]) == _glyphs(want["text"]), f"{key} page {n}: text changed"
+        for field in ("size", "text_bbox", "runs", "content"):
             assert got[field] == want[field], f"{key} page {n}: {field} changed"
 
 
