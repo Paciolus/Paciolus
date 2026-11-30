@@ -175,6 +175,8 @@
       chain stays runnable via `backend/alembic_legacy.ini` (to `d881b3c5e7f9` only), the restore drill recognises
       archived revisions, runbook §B.4 has the two steps, and a PostgreSQL test rehearses a `b9d3f6a2c418` recovery
       (same schema as a fresh build).
+**Commits (PR #356):** `e6c733ee` (baseline + label fix + tests), `f0d58fd1` (pre-baseline backup recovery), lessons.
+CI green on all required checks incl. the PostgreSQL 15 migration tests (2026-11-30).
 - [ ] CEO: review and merge the PR. Deploy runs `e901a4c7b2d8` (five renames, no data).
 - [ ] Post-merge on production: Render log shows `Running upgrade d881b3c5e7f9 -> e901a4c7b2d8`; add one analytical
       expectation and one uncorrected misstatement to an engagement — both save.
