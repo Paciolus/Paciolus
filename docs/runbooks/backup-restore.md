@@ -103,6 +103,11 @@ disabled until 2026-10-19. If the repo goes quiet, the weekly integrity check
 cannot warn you either. Re-enable from the Actions tab if a workflow shows
 "disabled".
 
+The alarm for this lives outside GitHub: every daily backup run checks in to the
+Sentry cron monitor `backup-pg-dump-daily` (project `python-fastapi`, secret
+`SENTRY_CRON_DSN`). A day with no check-in — the workflow disabled, or not
+scheduled — or a check-in reporting `error` raises a Sentry issue.
+
 ---
 
 ## 3. Verifying Neon's real PITR window
