@@ -81,23 +81,27 @@
 > - [ ] **Phase 4.1 / Sprint 447** — Stripe live at Pricing v3, Solo only; one real-money checkout verified, then refunded.
 >       Blocked on 4.3 (Sprint 871 is merged).
 > - [ ] **Sprint 863** — Privacy/Terms redline (`counsel-redline-863`) merges only after counsel signs off.
-> - [ ] **Sprint 893 G** — a fresh PostgreSQL builds from the migrations: needs the CEO's enum-label decision.
+> - [ ] **Sprint 901** — migration baseline (was 893 G; CEO 2026-11-30: production's labels) + a production defect it
+>       found: analytical expectations and uncorrected misstatements cannot be saved on production. PR to review.
 >
 > **Post-merge checks on production (from merged sprints)**
 > - [ ] Sprint 874: sign in, reload twice, idle 20 minutes, act — still signed in.
 > - [ ] Sprint 867: the 2026-11-15 pre-closing TB shows a balanced balance sheet (current-period earnings in equity).
-> - [ ] Sprint 859: the daily Render log line reads `tls=pooler-skip, sslmode=require`.
+> - [x] Sprint 859: the daily Render log line reads `tls=pooler-skip, sslmode=require` (verified 2026-11-30 03:01 UTC).
+> - [ ] Sprint 900 (merged 2026-11-30, `0d42b194`): the two production checks listed under the sprint.
 > - [ ] Sprints 897–899 (PR for branch `council-2026-11-25-remaining`): the Render steps under Sprint 897; a test-mode
 >       checkout lands on `/checkout/success` and shows "Your new plan is active" only once the webhook has run.
 >
 > **Then (C)**
-> - [ ] Sprint 869 JE calibration decision ("unusual account combinations" minimum — PR #322 note). Dependabot: eslint 10
->       (#298) is the one bump left out of the 2026-11-25 batch (a major).
-> - [ ] Alarm for GitHub disabling scheduled workflows after 60 idle days (the other half of the PR #312 item; the
->       Nov 1 checklist covers it manually until then).
-> - [ ] **E2E as a required check (CEO):** Sprint 889 made the Playwright job run; it was red on `main` from 2026-11-20
->       until Sprint 900 and nobody saw it, because it is not a required status check. Recommendation: add
->       "E2E Smoke Tests (Playwright)" to `main`'s required checks once Sprint 900 is merged and green.
+> - [ ] Sprint 869 JE calibration decision ("unusual account combinations" minimum — PR #322 note).
+> - [ ] **Dependabot majors (CEO; minor/patch batched in #359):**
+>       - #350 **stripe 16 → 17:** the app does not pin `stripe.api_version`, so the SDK's pin decides it — 17.1 moves every
+>         billing call to API version `2026-11-18.endive`. **Recommend:** hold until Stripe live (Phase 4.1) is verified;
+>         then pin `stripe.api_version` explicitly and upgrade as its own change with a test-mode checkout.
+>       - #351 **gunicorn 23 → 27:** stricter HTTP parsing (400 on non-chunked `Transfer-Encoding`, duplicate `Host`
+>         rejected); the eventlet worker is gone (unused — we run `UvicornWorker`). **Recommend:** after launch.
+>       - #343 **eslint 10:** blocked upstream — `eslint-plugin-import` 2.32 accepts eslint ≤ 9 (`ERESOLVE`). Wait for it.
+>       - #345 **@testing-library/jest-dom 8:** test-only; take it once its fresh CI run is green.
 > - [ ] Neon point-in-time restore drill (Sprint 778 remainder): the R2 restore drill passed 2026-11-14; a PITR restore
 >       has not been drilled — only its 7-day window is checked.
 > - Partial sprints parked by the freeze are listed below with their open items.
@@ -121,7 +125,9 @@
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
 - [ ] **CEO on Render after merge:** Settings → Health Checks → path `/health/live`; if `WEB_CONCURRENCY` is set in
-      the service env, set it to `2`; confirm the live deploy SHA = `main`; decide on a second instance (cost).
+      the service env, set it to `2`; decide on a second instance (cost).
+      **Checked 2026-11-30:** live deploy SHA = `main` (`0d42b194`) ✓. Health check path is still empty. Each deploy
+      logs four `PostgreSQL: version=…` start-up lines, i.e. four workers — `WEB_CONCURRENCY` is likely still `4`.
 - [ ] Load test: two parallel 100 MB uploads against the 2-worker, 2-parse-slot setting (O-2 follow-up).
 - [ ] O-3: external monitor on `/health/ready` with a body match on `"status":"healthy"` (CEO: account); Sentry 5xx alert.
 - [ ] O-5 (CEO: cost): Key Value with persistence + `noeviction`, or impersonation revocations in Postgres.
@@ -139,6 +145,44 @@
 - [ ] P3 later: G-04 (IP counter reset on own login), C-05, C-06, D-7…D-10.
 - [ ] C-04 (P2, performance — needs the freeze lifted): TB and six routes do blocking DB work in `async def`.
 
+### Sprint 901: Migration baseline — an empty PostgreSQL builds from the migrations (was 893 G)
+**Status:** in review — branch `sprint-901-migration-baseline` (freeze-exempt: production defect + DR rebuild path).
+**Decision (CEO 2026-11-30):** the recommended baseline with production's enum labels.
+**Agents:** guardian (schema truth), executor, critic (does each new test fail without the fix?).
+
+- [x] Read production's schema without touching production: the restore drill, dispatched from this branch with a
+      temporary step (reverted), saved `pg_dump --schema-only` of the 2026-11-29 backup (revision `d881b3c5e7f9`,
+      35 tables, 14 rows in all). Render's deploy log confirms production ran every revision up to `d881b3c5e7f9`.
+- [x] **Found — production defect:** five enum types are lowercase on production (`expectationresultstatus`,
+      `expectationtargettype`, `misstatementclassification`, `misstatementdisposition`, `misstatementsourcetype`).
+      The ORM binds member NAMES, so every insert into `analytical_expectations` and `uncorrected_misstatements`
+      fails (`invalid input value for enum`; reproduced on a copy of production's schema). Both tables are empty.
+      The rest of production's labels are the NAMES `create_all` wrote; the old static guard's 19-type
+      "drift" list described the chain, not production.
+- [x] Baseline `d881b3c5e7f9` (reuses production's head id, so production runs nothing): generated by reflecting
+      that schema, made to run on SQLite too (serial/`now()`/cast defaults, PG-only types, the
+      users↔organizations↔subscriptions FK cycle added after the tables on PostgreSQL). On an empty PostgreSQL its
+      `pg_dump --schema-only` is **identical** to production's. Old 60 revisions → `versions/_archive/`.
+- [x] `e901a4c7b2d8`: `ALTER TYPE … RENAME VALUE` for the five types (rows and the two defaults follow; idempotent;
+      PostgreSQL only). Production's path (baseline → head) and a fresh build produce identical schemas.
+- [x] `tests/test_migration_baseline_sprint_901.py` replaces `guards/enum_label_drift.py` + its test: static label
+      check everywhere; on the PostgreSQL job an empty database → `upgrade head`, labels/tables/columns = models,
+      production's path, every ORM label casts, downgrade to base and back. With the rename disabled, the three
+      PostgreSQL tests fail.
+- [x] Removed tests that replayed single archived migrations (790 ×3, 853 backfill, 879 summary purge, uploads
+      `f4a5…` exists); `check_destructive_migrations.GRANDFATHERED` emptied (its files are archived, not scanned).
+- [x] PR #356 review (Codex, P2): backups taken before 2026-11-25 carry revisions the baseline replaced. The archived
+      chain stays runnable via `backend/alembic_legacy.ini` (to `d881b3c5e7f9` only), the restore drill recognises
+      archived revisions, runbook §B.4 has the two steps, and a PostgreSQL test rehearses a `b9d3f6a2c418` recovery
+      (same schema as a fresh build).
+**Commits (PR #356):** `e6c733ee` (baseline + label fix + tests), `f0d58fd1` (pre-baseline backup recovery), lessons.
+CI green on all required checks incl. the PostgreSQL 15 migration tests (2026-11-30).
+- [ ] CEO: review and merge the PR. Deploy runs `e901a4c7b2d8` (five renames, no data).
+- [ ] Post-merge on production: Render log shows `Running upgrade d881b3c5e7f9 -> e901a4c7b2d8`; add one analytical
+      expectation and one uncorrected misstatement to an engagement — both save.
+- [ ] Follow-up (not this sprint): `docker-image-boot` could boot against PostgreSQL now; production holds a few
+      server defaults and nullabilities the models do not declare (documented in `test_alembic_models_parity.py`).
+
 ### Sprint 900: Three production 500s and an unreachable mapping step, found by the E2E job
 **Status:** in review — branch `sprint-900-tb-column-mapping` (freeze-exempt: production defects).
 The Sprint 889 E2E job was red on `main` since 2026-11-20. Running it against a local backend found:
@@ -154,7 +198,7 @@ The Sprint 889 E2E job was red on `main` since 2026-11-20. Running it against a 
    now runs against the real backend, counts uploads, and logs in once per worker (login: 5/minute).
 Tests: `test_sprint_900_upload_responses_validate.py` (both routes; the OOB test fails without the fix),
 `test_preflight.py` schema-vs-engine status check, `trialBalanceUpload.test.ts` (4). E2E: 5/5 twice locally, no retries.
-- [ ] CEO: review and merge the PR (after PR #341).
+- [x] CEO: review and merge the PR — merged 2026-11-30 as `0d42b194` (#342).
 - [ ] Post-merge on production: upload a TB with generic headers → pre-flight shows, the mapping modal opens, the
       mapped run shows results; upload an out-of-balance TB → results with the out-of-balance exception first.
 
@@ -235,14 +279,14 @@ shorten backup retention.** DPA left unchanged pending that decision.
 
 - [ ] Review the drafted PR-T12 / PR-T13 suggestions (12D) and the 163-row old/new procedure table
       (`reports/sprint-887-wording.md`).
-- [ ] Decide on `57c79d91` (Sprint 886 sample regeneration, committed by another session onto this branch): leave it
-      here, or move it onto `sprint-886-export-fidelity` (still at `61312c4e`) before 886 is pushed.
 - [ ] Decide whether the anomaly summary gets a download button (today no page offers it; `fill_from_saved` is API-only).
 **Open — engineering**
-- [ ] Merge order 883 → 884 → 885 → 886 → 887, then push.
-- [ ] On deploy: migration `c3e7a1f9d524` (`tool_runs.flag_count`) runs; runs recorded before it show "Results
-      unavailable" — confirm the live deploy SHA and the migration head.
 - [ ] Regenerate `sample-reports/` and the public JE sample memo (wording changed again).
+      **2026-11-30:** the public memo still prints "Total Journal Entries Tested" (checked). Its input — the Sprint 865
+      "Meridian_Capital_Group_JE_FY2025" file (Nov 2024–Jun 2025) — is not in the repo, and it was made in a
+      CEO-signed-in session (Owner C), so it is not regenerated here. **Recommendation:** commit that JE file under
+      `backend/tests/qa/` and a script that runs it through the two endpoints and stamps it, so the next wording change
+      regenerates in one command; refresh `je-memo-proof-summary.png` in the same session.
 
 ### Sprint 888: What we publish about plans, billing and data handling matches the code
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
@@ -251,15 +295,6 @@ shorten backup retention.** DPA left unchanged pending that decision.
 - [ ] Confirm on Render: `S3_BUCKET_NAME` set (logos), `FORMAT_ODS_ENABLED` unset/false (copy now omits ODS), no
       `RATE_LIMIT_{STARTER,TEAM,ORGANIZATION}_*` variables (now ignored).
 - [ ] Until `counsel-redline-863` merges, Privacy/Terms on this branch still say "up to 48 hours" and list bulk upload.
-
-### Sprint 889: Tests that fail when a number or a rule is wrong
-**Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
-
-- [ ] 14G PostgreSQL job runs `alembic upgrade head`; enum round-trip; schema parity; upgrade from existing rows.
-**Open — CEO**
-- [ ] 14G go-ahead: rebuild the migration chain (squashed baseline from the models) so a fresh PostgreSQL can be built.
-- [ ] 14H: three upload E2E tests fail locally because the session does not survive a page load. Cause found by
-      Sprint 874 (#327): `/auth/refresh` needs a CSRF token the page loses on reload — re-run after it deploys.
 
 ### Sprint 890: The edges between frontend, API and background work
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
@@ -287,12 +322,7 @@ shorten backup retention.** DPA left unchanged pending that decision.
 ### Sprint 893: Fixes for what Sprints 888–892 found
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
-- [ ] G. 14G: a fresh PostgreSQL builds from the migrations — **not started, needs the CEO.** It decides the enum
-      labels a migration-built database gets (production holds the member NAMES `create_all` wrote; the old chain
-      creates lowercase values), and a squash must reproduce the schema at production's revision, not at this
-      stack's tip (886's `c3e7a1f9d524` has not deployed). Recommended: a baseline revision that reuses production's
-      head id and creates that schema with production's labels, old files moved to `versions/_archive/`, then the
-      PostgreSQL job (upgrade head, enum round trip, model parity). Nothing changes for production.
+- [x] G. 14G: moved to Sprint 901 (CEO 2026-11-30: the recommended baseline, production's labels).
 
 ### Sprint 868: Sessions die every 15 minutes when the refresh cookie is not sent
 **Status:** PENDING. **Priority:** P0 (before launch). **Owner:** C + CEO (DNS).
@@ -310,8 +340,6 @@ this was fixed in PR #313.
       (`unusual_combo_min_total_entries`, `services/audit/je_testing/analysis.py:166`) and flags pairings seen ≤ 2
       times. In a small ledger almost every pairing is rare, so the flag rate measures size, not risk.
       **Recommendation:** raise the minimum to 300 entries (the Benford convention already used in this tool),
-- [ ] **After merge:** the public sample `/samples/paciolus-sample-je-testing-memo.pdf` (Sprint 865) still prints
-      "Total Journal Entries Tested" — regenerate it the Sprint 865 way, and check `je-memo-proof-summary.png`.
 
 ### Sprint 856: First run, public-page accessibility, and one look in a browser
 **Status:** PENDING. **Priority:** P1 (Phase 1 — before the first Sprint 781 CPA session). **Source:** 2026-10-28 council (Designer, Accounting Expert, Executor).

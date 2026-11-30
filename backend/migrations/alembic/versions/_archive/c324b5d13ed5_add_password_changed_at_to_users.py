@@ -5,23 +5,24 @@ Revises: 17fe65a813fb
 Create Date: 2026-02-13 10:57:14.950021
 
 """
+
 from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = 'c324b5d13ed5'
-down_revision: str | None = '17fe65a813fb'
+revision: str = "c324b5d13ed5"
+down_revision: str | None = "17fe65a813fb"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    with op.batch_alter_table('users', schema=None) as batch_op:
-        batch_op.add_column(sa.Column('password_changed_at', sa.DateTime(), nullable=True))
+    with op.batch_alter_table("users", schema=None) as batch_op:
+        batch_op.add_column(sa.Column("password_changed_at", sa.DateTime(), nullable=True))
 
 
 def downgrade() -> None:
-    with op.batch_alter_table('users', schema=None) as batch_op:
-        batch_op.drop_column('password_changed_at')
+    with op.batch_alter_table("users", schema=None) as batch_op:
+        batch_op.drop_column("password_changed_at")

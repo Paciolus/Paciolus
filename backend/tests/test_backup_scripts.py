@@ -472,6 +472,16 @@ def test_alembic_checker_reads_the_real_migration_history():
     assert known("deadbeefdead") is False
 
 
+def test_alembic_checker_knows_revisions_from_before_the_baseline():
+    """Sprint 901 (PR #356 review): backups taken before 2026-11-25 carry revisions
+    the baseline replaced. The drill must still recognise them — they restore, and
+    are upgraded with alembic_legacy.ini first."""
+    known = pb.alembic_revision_checker(REPO_ROOT / "backend" / "alembic.ini")
+    assert known("b9d3f6a2c418")  # production's revision on 2026-11-20 (archived chain)
+    assert known("e2f21cb79a61")  # the old chain's root
+    assert known("e901a4c7b2d8")  # the current chain
+
+
 # ---------------------------------------------------------------------------
 # Subcommands: missing secrets are UNVERIFIED, named, non-zero
 # ---------------------------------------------------------------------------
@@ -691,6 +701,7 @@ RUNBOOK_SECRETS = {
     "R2_BACKUPS_SECRET_ACCESS_KEY",
     "NEON_API_KEY",
     "NEON_PROJECT_ID",
+    "SENTRY_CRON_DSN",  # optional: the daily backup's Sentry cron check-in
 }
 
 
