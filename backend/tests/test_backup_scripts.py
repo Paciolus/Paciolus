@@ -691,6 +691,7 @@ RUNBOOK_SECRETS = {
     "R2_BACKUPS_SECRET_ACCESS_KEY",
     "NEON_API_KEY",
     "NEON_PROJECT_ID",
+    "SENTRY_CRON_DSN",  # optional: the daily backup's Sentry cron check-in
 }
 
 

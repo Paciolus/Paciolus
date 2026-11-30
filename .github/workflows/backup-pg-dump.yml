@@ -73,6 +73,34 @@ jobs:
         # Exit code: 0 PASS, 1 FAIL, 2 UNVERIFIED (missing secret) — all non-zero fail the job.
         run: python scripts/pg_backup.py backup --pg-dump-mode docker --workdir "$RUNNER_TEMP/pgdump" $DRY_RUN_RETENTION
 
+      # Dead-man's switch outside GitHub. GitHub disables every scheduled
+      # workflow after 60 days without repository activity — that is how the
+      # old checks sat disabled until 2026-10-19 — and a disabled workflow
+      # cannot report that it stopped. Each run checks in to a Sentry cron
+      # monitor (created by the first check-in from `monitor_config`); a day
+      # with no check-in, or one reporting `error`, raises a Sentry issue.
+      # Without the secret the step warns and does nothing.
+      - name: Check in to the Sentry cron monitor
+        if: always()
+        env:
+          SENTRY_CRON_DSN: ${{ secrets.SENTRY_CRON_DSN }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          if [ -z "$SENTRY_CRON_DSN" ]; then
+            echo "::warning::SENTRY_CRON_DSN not set; no Sentry cron check-in (the inactivity alarm is off)"
+            exit 0
+          fi
+          # DSN = https://<public_key>@<host>/<project_id>
+          key="${SENTRY_CRON_DSN#https://}"; key="${key%%@*}"
+          rest="${SENTRY_CRON_DSN#*@}"; host="${rest%%/*}"; project="${rest##*/}"
+          status=ok; [ "$JOB_STATUS" = "success" ] || status=error
+          curl -sS --fail --max-time 20 -X POST \
+            "https://${host}/api/${project}/cron/backup-pg-dump-daily/${key}/" \
+            -H 'Content-Type: application/json' \
+            --data "{\"status\":\"${status}\",\"monitor_config\":{\"schedule\":{\"type\":\"crontab\",\"value\":\"15 7 * * *\"},\"checkin_margin\":120,\"max_runtime\":60,\"timezone\":\"UTC\",\"failure_issue_threshold\":1,\"recovery_threshold\":1}}" \
+            || echo "::warning::Sentry cron check-in failed"
+          echo "Sentry cron check-in: $status"
+
       # Sprint 897 (O-8): a failed daily backup used to alert nobody until the
       # Monday integrity check — up to six days without a backup unnoticed. A
       # failure now opens a `dr-failure` issue (GitHub emails the repo owner),
