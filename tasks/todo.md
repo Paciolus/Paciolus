@@ -88,8 +88,8 @@
 > **Then (C)**
 > - [ ] Sprint 869 JE calibration decision ("unusual account combinations" minimum — PR #322 note). Dependabot: eslint 10
 >       (#298) is the one bump left out of the 2026-11-25 batch (a major).
-> - [ ] Alarm for GitHub disabling scheduled workflows after 60 idle days (the other half of the PR #312 item; the
->       Nov 1 checklist covers it manually until then).
+> - [x] Alarm for GitHub disabling scheduled workflows: the daily backup checks in to Sentry cron monitor
+>       `backup-pg-dump-daily` (secret `SENTRY_CRON_DSN` set 2026-11-30; first check-in ok). PR `ops-sentry-cron-checkin`.
 > - [ ] **E2E as a required check (CEO):** Sprint 889 made the Playwright job run; it was red on `main` from 2026-11-20
 >       until Sprint 900 and nobody saw it, because it is not a required status check. Recommendation: add
 >       "E2E Smoke Tests (Playwright)" to `main`'s required checks once Sprint 900 is merged and green.
