@@ -48,17 +48,10 @@ DESTRUCTIVE_SQL = re.compile(
     re.IGNORECASE,
 )
 
-# Migrations written before Sprint 897 (2026-11-25). Each already ran on
-# production; changing them now would change nothing. Frozen: do not add to it.
-GRANDFATHERED: frozenset[str] = frozenset(
-    {
-        "a1b2c3d4e5f6_float_to_numeric_monetary.py",
-        "c1a5f0d7b4e2_harden_export_share_passcode.py",
-        "c1d2e3f4a5b6_remove_enterprise_tier.py",
-        "e3f4a5b6c7d8_pricing_v3_enum_restructure.py",
-        "ecda5f408617_hash_email_verification_tokens.py",
-    }
-)
+# Empty since Sprint 901: the five pre-Sprint-897 files that were listed here
+# moved to ``versions/_archive/`` with the rest of the old chain, which neither
+# Alembic nor this check reads. Frozen: do not add to it.
+GRANDFATHERED: frozenset[str] = frozenset()
 
 
 def _string_value(node: ast.AST) -> str | None:

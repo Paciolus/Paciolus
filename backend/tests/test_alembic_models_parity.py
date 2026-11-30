@@ -17,8 +17,8 @@ docstring said "schema must match `Base.metadata`" while comparing only names
   fifty-row failure wall is how a gate gets switched off.
 * *Types* — SQLite has no enum type, so a chain-built SQLite database reports
   VARCHAR where PostgreSQL has a native enum. Comparing types on this dialect
-  would compare an artifact. Enum **labels** are covered separately and
-  properly by ``guards/enum_label_drift.py`` / ``tests/test_enum_label_drift``.
+  would compare an artifact. Enum **labels** are covered on a real
+  PostgreSQL by ``tests/test_migration_baseline_sprint_901.py``.
 
 After Sprint 737 deleted the in-process schema-patch blocks from
 `init_db()`, Alembic is the single authority for schema evolution. This
