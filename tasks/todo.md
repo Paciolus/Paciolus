@@ -91,8 +91,15 @@
 >       checkout lands on `/checkout/success` and shows "Your new plan is active" only once the webhook has run.
 >
 > **Then (C)**
-> - [ ] Sprint 869 JE calibration decision ("unusual account combinations" minimum — PR #322 note). Dependabot: eslint 10
->       (#298) is the one bump left out of the 2026-11-25 batch (a major).
+> - [ ] Sprint 869 JE calibration decision ("unusual account combinations" minimum — PR #322 note).
+> - [ ] **Dependabot majors (CEO; minor/patch batched in #359):**
+>       - #350 **stripe 16 → 17:** the app does not pin `stripe.api_version`, so the SDK's pin decides it — 17.1 moves every
+>         billing call to API version `2026-11-18.endive`. **Recommend:** hold until Stripe live (Phase 4.1) is verified;
+>         then pin `stripe.api_version` explicitly and upgrade as its own change with a test-mode checkout.
+>       - #351 **gunicorn 23 → 27:** stricter HTTP parsing (400 on non-chunked `Transfer-Encoding`, duplicate `Host`
+>         rejected); the eventlet worker is gone (unused — we run `UvicornWorker`). **Recommend:** after launch.
+>       - #343 **eslint 10:** blocked upstream — `eslint-plugin-import` 2.32 accepts eslint ≤ 9 (`ERESOLVE`). Wait for it.
+>       - #345 **@testing-library/jest-dom 8:** test-only; take it once its fresh CI run is green.
 > - [ ] Alarm for GitHub disabling scheduled workflows after 60 idle days (the other half of the PR #312 item; the
 >       Nov 1 checklist covers it manually until then).
 > - [ ] **E2E as a required check (CEO):** Sprint 889 made the Playwright job run; it was red on `main` from 2026-11-20
