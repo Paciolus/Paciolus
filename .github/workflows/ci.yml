@@ -449,7 +449,7 @@ jobs:
   # and boots it exactly as Render does (migrations, then Gunicorn) against a
   # throwaway SQLite file, then waits for /health/live.
   # Development mode on purpose: production mode needs real secrets and a
-  # PostgreSQL that the migration chain cannot yet build fresh (Sprint 893 G).
+  # PostgreSQL; the migrations' PostgreSQL build is tested in backend-tests-postgres (Sprint 901).
   docker-image-boot:
     name: Backend Docker Image Boots
     runs-on: ubuntu-latest

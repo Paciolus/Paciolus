@@ -5,14 +5,15 @@ Revises: 679561a74cc1
 Create Date: 2026-02-15 17:51:40.289051
 
 """
+
 from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = '0f1346198438'
-down_revision: str | None = '679561a74cc1'
+revision: str = "0f1346198438"
+down_revision: str | None = "679561a74cc1"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

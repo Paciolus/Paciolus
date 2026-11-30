@@ -728,20 +728,33 @@ def cmd_locate(args: argparse.Namespace) -> int:
 
 
 def alembic_revision_checker(ini_path: Path) -> Callable[[str], bool]:
+    """A revision is known if the chain names it — or, since Sprint 901, the
+    archived pre-baseline chain (``alembic_legacy.ini`` beside ``ini_path``).
+    Backups taken before 2026-11-25 carry those older revisions; they restore
+    and are upgraded with the legacy chain first (runbook §B.4)."""
     from alembic.config import Config
     from alembic.script import ScriptDirectory
 
-    cfg = Config(str(ini_path))
-    loc = Path(cfg.get_main_option("script_location") or "")
-    if not loc.is_absolute():
-        cfg.set_main_option("script_location", str((ini_path.parent / loc).resolve()))
-    script = ScriptDirectory.from_config(cfg)
+    def load(path: Path) -> Any:
+        cfg = Config(str(path))
+        loc = Path(cfg.get_main_option("script_location") or "")
+        if not loc.is_absolute():
+            cfg.set_main_option("script_location", str((path.parent / loc).resolve()))
+        return ScriptDirectory.from_config(cfg)
+
+    scripts = [load(ini_path)]
+    legacy = ini_path.parent / "alembic_legacy.ini"
+    if legacy.is_file():
+        scripts.append(load(legacy))
 
     def known(rev: str) -> bool:
-        try:
-            return script.get_revision(rev) is not None
-        except Exception:  # noqa: BLE001 — alembic raises CommandError / ResolutionError
-            return False
+        for script in scripts:
+            try:
+                if script.get_revision(rev) is not None:
+                    return True
+            except Exception:  # noqa: BLE001 — alembic raises CommandError / ResolutionError
+                continue
+        return False
 
     return known
 
