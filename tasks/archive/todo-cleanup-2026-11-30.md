@@ -20,3 +20,5 @@ Items removed from `tasks/todo.md` because they were verified done or moot. Each
 **Sprint 889** has no open items left; its section was removed from `tasks/todo.md` (history: `archive/todo-cleanup-2026-11-25.md`).
 - **E2E as a required check (CEO):** Sprint 889 made the Playwright job run; it was red on `main` from 2026-11-20 until Sprint 900 and nobody saw it, because it is not a required status check. Recommendation: add "E2E Smoke Tests (Playwright)" to `main`'s required checks once Sprint 900 is merged and green.
   **Closed 2026-11-30:** done — CEO approved; added to `main`'s required checks after `main` went green on `a673da23` (13 required checks).
+- Alarm for GitHub disabling scheduled workflows after 60 idle days (the other half of the PR #312 item).
+  **Closed 2026-11-30:** done — PR #358 (`42b50e80`): the daily backup checks in to Sentry cron monitor `backup-pg-dump-daily`; a missed or error check-in raises a Sentry issue (project issue alert notifies). Secret `SENTRY_CRON_DSN` set; first check-in ok.

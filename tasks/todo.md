@@ -86,7 +86,7 @@
 > **Post-merge checks on production (from merged sprints)**
 > - [ ] Sprint 874: sign in, reload twice, idle 20 minutes, act — still signed in.
 > - [ ] Sprint 867: the 2026-11-15 pre-closing TB shows a balanced balance sheet (current-period earnings in equity).
-> - [ ] Sprint 859: the daily Render log line reads `tls=pooler-skip, sslmode=require`.
+> - [x] Sprint 859: the daily Render log line reads `tls=pooler-skip, sslmode=require` (verified 2026-11-30 03:01 UTC).
 > - [ ] Sprints 897–899 (PR for branch `council-2026-11-25-remaining`): the Render steps under Sprint 897; a test-mode
 >       checkout lands on `/checkout/success` and shows "Your new plan is active" only once the webhook has run.
 >
@@ -100,8 +100,6 @@
 >         rejected); the eventlet worker is gone (unused — we run `UvicornWorker`). **Recommend:** after launch.
 >       - #343 **eslint 10:** blocked upstream — `eslint-plugin-import` 2.32 accepts eslint ≤ 9 (`ERESOLVE`). Wait for it.
 >       - #345 **@testing-library/jest-dom 8:** test-only; take it once its fresh CI run is green.
-> - [ ] Alarm for GitHub disabling scheduled workflows after 60 idle days (the other half of the PR #312 item; the
->       Nov 1 checklist covers it manually until then).
 > - [ ] Neon point-in-time restore drill (Sprint 778 remainder): the R2 restore drill passed 2026-11-14; a PITR restore
 >       has not been drilled — only its 7-day window is checked.
 > - Partial sprints parked by the freeze are listed below with their open items.
@@ -125,7 +123,9 @@
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
 - [ ] **CEO on Render after merge:** Settings → Health Checks → path `/health/live`; if `WEB_CONCURRENCY` is set in
-      the service env, set it to `2`; confirm the live deploy SHA = `main`; decide on a second instance (cost).
+      the service env, set it to `2`; decide on a second instance (cost).
+      **Checked 2026-11-30:** live deploy SHA = `main` (`0d42b194`) ✓. Health check path is still empty. Each deploy
+      logs four `PostgreSQL: version=…` start-up lines, i.e. four workers — `WEB_CONCURRENCY` is likely still `4`.
 - [ ] Load test: two parallel 100 MB uploads against the 2-worker, 2-parse-slot setting (O-2 follow-up).
 - [ ] O-3: external monitor on `/health/ready` with a body match on `"status":"healthy"` (CEO: account); Sentry 5xx alert.
 - [ ] O-5 (CEO: cost): Key Value with persistence + `noeviction`, or impersonation revocations in Postgres.
