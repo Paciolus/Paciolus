@@ -235,14 +235,14 @@ shorten backup retention.** DPA left unchanged pending that decision.
 
 - [ ] Review the drafted PR-T12 / PR-T13 suggestions (12D) and the 163-row old/new procedure table
       (`reports/sprint-887-wording.md`).
-- [ ] Decide on `57c79d91` (Sprint 886 sample regeneration, committed by another session onto this branch): leave it
-      here, or move it onto `sprint-886-export-fidelity` (still at `61312c4e`) before 886 is pushed.
 - [ ] Decide whether the anomaly summary gets a download button (today no page offers it; `fill_from_saved` is API-only).
 **Open — engineering**
-- [ ] Merge order 883 → 884 → 885 → 886 → 887, then push.
-- [ ] On deploy: migration `c3e7a1f9d524` (`tool_runs.flag_count`) runs; runs recorded before it show "Results
-      unavailable" — confirm the live deploy SHA and the migration head.
 - [ ] Regenerate `sample-reports/` and the public JE sample memo (wording changed again).
+      **2026-11-30:** the public memo still prints "Total Journal Entries Tested" (checked). Its input — the Sprint 865
+      "Meridian_Capital_Group_JE_FY2025" file (Nov 2024–Jun 2025) — is not in the repo, and it was made in a
+      CEO-signed-in session (Owner C), so it is not regenerated here. **Recommendation:** commit that JE file under
+      `backend/tests/qa/` and a script that runs it through the two endpoints and stamps it, so the next wording change
+      regenerates in one command; refresh `je-memo-proof-summary.png` in the same session.
 
 ### Sprint 888: What we publish about plans, billing and data handling matches the code
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
@@ -251,15 +251,6 @@ shorten backup retention.** DPA left unchanged pending that decision.
 - [ ] Confirm on Render: `S3_BUCKET_NAME` set (logos), `FORMAT_ODS_ENABLED` unset/false (copy now omits ODS), no
       `RATE_LIMIT_{STARTER,TEAM,ORGANIZATION}_*` variables (now ignored).
 - [ ] Until `counsel-redline-863` merges, Privacy/Terms on this branch still say "up to 48 hours" and list bulk upload.
-
-### Sprint 889: Tests that fail when a number or a rule is wrong
-**Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
-
-- [ ] 14G PostgreSQL job runs `alembic upgrade head`; enum round-trip; schema parity; upgrade from existing rows.
-**Open — CEO**
-- [ ] 14G go-ahead: rebuild the migration chain (squashed baseline from the models) so a fresh PostgreSQL can be built.
-- [ ] 14H: three upload E2E tests fail locally because the session does not survive a page load. Cause found by
-      Sprint 874 (#327): `/auth/refresh` needs a CSRF token the page loses on reload — re-run after it deploys.
 
 ### Sprint 890: The edges between frontend, API and background work
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
@@ -310,8 +301,6 @@ this was fixed in PR #313.
       (`unusual_combo_min_total_entries`, `services/audit/je_testing/analysis.py:166`) and flags pairings seen ≤ 2
       times. In a small ledger almost every pairing is rare, so the flag rate measures size, not risk.
       **Recommendation:** raise the minimum to 300 entries (the Benford convention already used in this tool),
-- [ ] **After merge:** the public sample `/samples/paciolus-sample-je-testing-memo.pdf` (Sprint 865) still prints
-      "Total Journal Entries Tested" — regenerate it the Sprint 865 way, and check `je-memo-proof-summary.png`.
 
 ### Sprint 856: First run, public-page accessibility, and one look in a browser
 **Status:** PENDING. **Priority:** P1 (Phase 1 — before the first Sprint 781 CPA session). **Source:** 2026-10-28 council (Designer, Accounting Expert, Executor).
