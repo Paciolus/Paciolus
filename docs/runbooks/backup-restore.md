@@ -19,7 +19,7 @@ R2 dump is restored into a throwaway database every month.
 
 | Workflow | Schedule | Does | Secrets |
 |---|---|---|---|
-| `backup-pg-dump.yml` | Daily 07:15 UTC + manual | `pg_dump` → R2, writes manifest, verifies upload size, applies retention (30 daily + 12 monthly by default; inputs on manual run) | `NEON_BACKUP_DATABASE_URL` + the four `R2_BACKUPS_*` |
+| `backup-pg-dump.yml` | Daily 07:15 UTC + manual | `pg_dump` → R2, writes manifest, verifies upload size, applies retention (30 daily + 12 monthly by default; inputs on manual run) | `NEON_BACKUP_DATABASE_URL` + the four `R2_BACKUPS_*`; `SENTRY_CRON_DSN` (check-in) |
 | `backup-integrity-check.yml` | Mondays 06:00 UTC + manual | Newest R2 dump is complete, < 26 h old, sha256 matches its manifest; Neon's **live** PITR window ≥ floor; production branch `ready`. Opens/updates a `dr-failure` issue on non-PASS | four `R2_BACKUPS_*` + `NEON_API_KEY`, `NEON_PROJECT_ID` |
 | `dr-test-monthly.yml` | 1st of month 06:00 UTC + manual | The integrity checks **and** the restore drill; combined verdict; report artifact (365 days); `dr-failure` issue on non-PASS | all of the above except `NEON_BACKUP_DATABASE_URL` |
 | `backup-restore-drill.yml` | Called monthly by `dr-test-monthly.yml` + manual | Downloads a dump, checks sha256, restores into a Postgres container of the same major version, compares table list, exact row counts, schema fingerprint and alembic revision with the manifest | four `R2_BACKUPS_*` |
@@ -85,6 +85,7 @@ Names are exact.
 | `R2_BACKUPS_SECRET_ACCESS_KEY` | Matching secret | Same place. Cloudflare shows it once at creation. |
 | `NEON_API_KEY` | Neon API key | Neon Console → **Account settings → API keys** (or the organization's API keys, project-scoped if offered) → Create. Used read-only: project and branch metadata. |
 | `NEON_PROJECT_ID` | e.g. `cool-name-12345678` | Neon Console → project → **Settings → General → Project ID**. |
+| `SENTRY_CRON_DSN` | The `python-fastapi` project DSN | Sentry → project `python-fastapi` → **Settings → Client Keys (DSN)**. Optional: without it the daily backup skips its cron check-in (the 60-idle-day alarm is off). |
 
 Optional repository **variables** are not used; the defaults (26 h freshness,
 1-day PITR floor, 30/12 retention) live in the scripts and can be overridden
