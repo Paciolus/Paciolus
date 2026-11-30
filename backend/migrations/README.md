@@ -54,6 +54,8 @@ nothing for it; an empty PostgreSQL or SQLite database runs it and gets the same
 The 60 revisions it replaces are in `alembic/versions/_archive/` for history. Alembic does
 not read that folder (`recursive_version_locations` is off), and neither does
 `scripts/check_destructive_migrations.py`. Do not move files back into `versions/`.
+They stay runnable through `alembic_legacy.ini`, for one job only: bringing a database restored from a
+backup taken before 2026-11-25 up to `d881b3c5e7f9` (runbook `docs/runbooks/backup-restore.md`, step 4).
 
 `tests/test_migration_baseline_sprint_901.py` builds an empty PostgreSQL from the chain in
 the `backend-tests-postgres` job and checks enum labels, tables and columns against the

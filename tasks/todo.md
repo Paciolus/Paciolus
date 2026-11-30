@@ -166,6 +166,10 @@
       PostgreSQL tests fail.
 - [x] Removed tests that replayed single archived migrations (790 ×3, 853 backfill, 879 summary purge, uploads
       `f4a5…` exists); `check_destructive_migrations.GRANDFATHERED` emptied (its files are archived, not scanned).
+- [x] PR #356 review (Codex, P2): backups taken before 2026-11-25 carry revisions the baseline replaced. The archived
+      chain stays runnable via `backend/alembic_legacy.ini` (to `d881b3c5e7f9` only), the restore drill recognises
+      archived revisions, runbook §B.4 has the two steps, and a PostgreSQL test rehearses a `b9d3f6a2c418` recovery
+      (same schema as a fresh build).
 - [ ] CEO: review and merge the PR. Deploy runs `e901a4c7b2d8` (five renames, no data).
 - [ ] Post-merge on production: Render log shows `Running upgrade d881b3c5e7f9 -> e901a4c7b2d8`; add one analytical
       expectation and one uncorrected misstatement to an engagement — both save.

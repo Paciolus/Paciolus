@@ -222,3 +222,48 @@ def test_downgrade_to_nothing_and_back(empty_database):
     assert _columns(empty_database) == {}
     assert _pg_labels(empty_database) == {}
     _alembic(empty_database, "upgrade", "head")
+
+
+def _schema(url: str) -> dict[str, dict[str, str]]:
+    engine = create_engine(url)
+    try:
+        insp = inspect(engine)
+        return {
+            t: {c["name"]: str(c["type"]) for c in insp.get_columns(t)}
+            for t in insp.get_table_names()
+            if t != "alembic_version"
+        }
+    finally:
+        engine.dispose()
+
+
+@postgres_only
+def test_a_backup_from_before_the_baseline_recovers(empty_database, tmp_path):
+    """PR #356 review: a backup taken before 2026-11-25 carries a revision the
+    baseline replaced. The runbook's two steps (legacy chain to the baseline, then
+    the chain) must bring it to the same schema as a fresh build."""
+    _alembic(empty_database, "upgrade", BASELINE)
+    _alembic(empty_database, "-c", "alembic_legacy.ini", "downgrade", "b9d3f6a2c418")  # production on 2026-11-20
+
+    env = {**os.environ, "DATABASE_URL": empty_database}
+    stuck = subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "head"], cwd=BACKEND, env=env, capture_output=True, text=True
+    )
+    assert stuck.returncode != 0, "the chain alone should not know a pre-baseline revision"
+
+    _alembic(empty_database, "-c", "alembic_legacy.ini", "upgrade", BASELINE)
+    _alembic(empty_database, "upgrade", "head")
+    assert _pg_labels(empty_database) == _orm_enum_labels()
+
+    admin = create_engine(_TEST_URL, isolation_level="AUTOCOMMIT")
+    fresh = f"mig_{uuid.uuid4().hex[:12]}"
+    with admin.connect() as conn:
+        conn.execute(text(f'CREATE DATABASE "{fresh}"'))
+    fresh_url = admin.url.set(database=fresh).render_as_string(hide_password=False)
+    try:
+        _alembic(fresh_url, "upgrade", "head")
+        assert _schema(empty_database) == _schema(fresh_url)
+    finally:
+        with admin.connect() as conn:
+            conn.execute(text(f'DROP DATABASE IF EXISTS "{fresh}" WITH (FORCE)'))
+        admin.dispose()
