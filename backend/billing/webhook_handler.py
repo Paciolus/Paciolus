@@ -694,7 +694,8 @@ def handle_subscription_trial_will_end(db: Session, event_data: dict) -> None:
             portal_url=portal_url,
         )
         if not result.success:
-            logger.warning(
+            # Sprint 905 (A7): ERROR so Sentry records it (params are scrubbed).
+            logger.error(
                 "trial_will_end email dispatch failed for user %d: %s",
                 user_id,
                 result.message,
