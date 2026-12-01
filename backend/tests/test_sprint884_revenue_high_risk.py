@@ -102,3 +102,23 @@ def test_without_engine_totals_the_section_is_omitted():
     result["test_results"][0]["flagged_entries"][0]["details"] = {"total_revenue": 500.0}
     text = _pdf_text(generate_revenue_testing_memo(result))
     assert "Revenue Quality Indicators" not in text
+
+
+def test_engine_totals_survive_the_api_response():
+    """PR #361 review: RevenueTestingResponse (extra="ignore") dropped both totals, so every
+    export from the page reached the memo without them and the section was always omitted."""
+    from services.audit.revenue_testing.analysis import run_revenue_testing
+    from shared.testing_response_schemas import RevenueTestingResponse
+
+    cols = ["Date", "Account", "Description", "Amount"]
+    rows = [
+        {"Date": f"2025-0{m}-15", "Account": "4000 Revenue", "Description": "Sale", "Amount": 1000 * m}
+        for m in range(1, 10)
+    ]
+    engine = run_revenue_testing(rows, cols).to_dict()
+    assert engine["total_revenue"] is not None
+
+    api = RevenueTestingResponse.model_validate(engine).model_dump(mode="json")
+    assert api["total_revenue"] is not None
+    assert api["amount_tested"] is not None
+    assert float(api["total_revenue"]) == float(engine["total_revenue"])

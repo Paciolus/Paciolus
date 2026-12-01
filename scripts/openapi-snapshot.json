@@ -25825,6 +25825,17 @@
       "RevenueTestingResponse": {
         "description": "Complete revenue testing response.\n\nUses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).",
         "properties": {
+          "amount_tested": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Tested"
+          },
           "column_detection": {
             "anyOf": [
               {
@@ -25864,6 +25875,17 @@
             },
             "title": "Test Results",
             "type": "array"
+          },
+          "total_revenue": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Revenue"
           }
         },
         "required": [
