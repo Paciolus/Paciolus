@@ -21,6 +21,7 @@ import {
 } from '@/components/shared'
 import { useForm1099 } from '@/hooks/useForm1099'
 import { FORM_1099_TAX_FIGURES_BANNER } from '@/content/tax-figures'
+import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
 
 export default function Form1099Page() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
@@ -38,6 +39,8 @@ export default function Form1099Page() {
             </span>
           </div>
           <h1 className="type-tool-title mb-3">1099 Vendor Threshold Review</h1>
+          {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
+          <p className="font-sans text-xs uppercase tracking-wider text-content-tertiary mb-3">{BETA_TOOL_LABEL}</p>
           <p className="font-sans text-content-secondary text-lg max-w-2xl mx-auto">
             Identify vendors that meet 1099-NEC / 1099-MISC / 1099-INT reporting thresholds. Applies
             IRS corporation safe-harbor, processor-reported exemptions, and flags vendors that need a

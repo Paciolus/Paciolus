@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { MappingProvider } from '@/contexts/MappingContext'
 import { CurrencyRatePanel } from '@/components/currencyRates/CurrencyRatePanel'
 import { EngagementDetailsPanel, MaterialityControl, DEFAULT_ENGAGEMENT_METADATA } from '@/components/diagnostic'
@@ -14,6 +15,7 @@ import { WorkbookInspector } from '@/components/workbook'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useTrialBalanceAudit } from '@/hooks/useTrialBalanceAudit'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
+import { PLANS_HREF } from '@/utils/tierLimit'
 
 /** Extended preflight report type that includes balance_check (not in base PreFlightReport type) */
 interface PreFlightReportWithBalance {
@@ -46,7 +48,7 @@ function HomeContent() {
     // Accrual Completeness (Sprint 290)
     handleAccrualCompletenessExportPDF, handleAccrualCompletenessExportCSV,
     // Audit state
-    auditStatus, auditResult, auditError, isDuplicate, forceRerunAudit,
+    auditStatus, auditResult, auditError, isDuplicate, showPlansLink, forceRerunAudit,
     selectedFile, isRecalculating, elapsedSeconds,
     // Materiality
     materialityThreshold, setMaterialityThreshold,
@@ -225,6 +227,14 @@ function HomeContent() {
                       </svg>
                     </div>
                     <p className="text-theme-error-text font-sans font-medium">{auditError}</p>
+                    {showPlansLink && (
+                      <Link
+                        href={PLANS_HREF}
+                        className="inline-block px-5 py-2 bg-sage-600 text-oatmeal-50 rounded-lg text-sm font-sans font-medium hover:bg-sage-700 transition-colors"
+                      >
+                        View plans
+                      </Link>
+                    )}
                     {isDuplicate ? (
                       <div className="flex items-center justify-center gap-6">
                         <button

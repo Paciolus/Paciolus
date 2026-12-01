@@ -54,9 +54,9 @@ describe('MarketingFooter', () => {
     expect(link.closest('a')).toHaveAttribute('href', '/terms')
   })
 
-  it('renders Start Free Trial link', () => {
+  it('renders a Start free link to the Free plan (Sprint 903: a bare /register is not a trial)', () => {
     render(<MarketingFooter />)
-    const link = screen.getByText('Start Free Trial')
+    const link = screen.getByText('Start free')
     expect(link.closest('a')).toHaveAttribute('href', '/register')
   })
 

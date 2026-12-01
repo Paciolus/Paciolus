@@ -175,3 +175,27 @@ def test_status_page_shows_no_hard_coded_test_results():
     source = (REPO / "frontend/src/app/status/page.tsx").read_text(encoding="utf-8")
     assert "LAST_TEST_RUN" not in source
     assert "passed: true" not in source
+
+
+# Sprint 903 (A6): a bare `/register` (no `?plan=`) lands on the Free plan, so a
+# link to it must not promise a trial. Trial CTAs carry `?plan=solo&…` (the
+# register page hands that to checkout). The label is the text between the
+# link's `href` and its closing `</Link>`.
+BARE_REGISTER_LINK = re.compile(r'href="/register"(?P<body>.*?)</Link>', re.DOTALL)
+
+
+def test_bare_register_links_do_not_promise_a_trial():
+    hits = []
+    for rel in _files(CUSTOMER_FACING_PREFIXES):
+        text = (REPO / rel).read_text(encoding="utf-8")
+        for m in BARE_REGISTER_LINK.finditer(text):
+            if re.search(r"\btrial\b", m.group("body"), re.IGNORECASE):
+                line = text.count("\n", 0, m.start()) + 1
+                hits.append(f"{rel}:{line}")
+    assert not hits, "Bare /register links promising a trial (use 'Start free', or add ?plan=solo):\n" + "\n".join(hits)
+
+
+def test_register_page_states_the_trial_only_with_a_plan():
+    text = (REPO / "frontend/src/app/(auth)/register/page.tsx").read_text(encoding="utf-8")
+    assert "planSelection\n                ? 'Seven-day trial." in text
+    assert "Free plan: TB Diagnostics and Flux — no card." in text

@@ -139,8 +139,12 @@ def _get_enforcement_mode() -> str:
     return _load_optional("ENTITLEMENT_ENFORCEMENT", "hard")
 
 
-def _raise_or_log(user: User, resource: str, detail: str) -> None:
-    """Raise 403 in hard mode, log warning in soft mode."""
+def _raise_or_log(user: User, resource: str, detail: str, extra: dict | None = None) -> None:
+    """Raise 403 in hard mode, log warning in soft mode.
+
+    ``extra`` adds fields to the error detail (Sprint 903: ``resets_on`` for the
+    upload cap, which the frontend states instead of "upgrade").
+    """
     mode = _get_enforcement_mode()
     msg = f"Tier limit ({user.tier.value}): {detail} [user_id={user.id}]"
 
@@ -156,6 +160,7 @@ def _raise_or_log(user: User, resource: str, detail: str) -> None:
             "resource": resource,
             "current_tier": user.tier.value,
             "upgrade_url": "/pricing",
+            **(extra or {}),
         },
     )
 
@@ -216,6 +221,31 @@ def upload_window_start(sub: object, now: datetime | None = None) -> datetime:
         # No date at all to anchor on: fall back to the calendar month.
         return now_n.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     return _monthly_anniversary_on_or_before(anchor, now_n)
+
+
+def upload_window_reset(db: Session, user_id: int, now: datetime | None = None) -> datetime:
+    """When the user's current monthly upload allowance resets (naive UTC; Sprint 903).
+
+    Mirrors ``uploads_used_this_period``: a metered subscription resets at the end
+    of a monthly billing period, or at the next monthly anniversary of its window
+    start; everyone else (Free, lapsed) on the 1st of next calendar month.
+    """
+    import calendar
+
+    now_n = _naive_utc(now or datetime.now(UTC))
+    assert now_n is not None
+    sub = _meter_subscription(db, user_id)
+    if sub is None:
+        year, month = (now_n.year + 1, 1) if now_n.month == 12 else (now_n.year, now_n.month + 1)
+        return datetime(year, month, 1)
+    start = _naive_utc(getattr(sub, "current_period_start", None))
+    end = _naive_utc(getattr(sub, "current_period_end", None))
+    if start is not None and end is not None and end - start <= _MONTHLY_PERIOD_MAX and start <= now_n:
+        return end
+    window = upload_window_start(sub, now_n)
+    anchor_day = (start or _naive_utc(getattr(sub, "created_at", None)) or window).day
+    year, month = (window.year + 1, 1) if window.month == 12 else (window.year, window.month + 1)
+    return window.replace(year=year, month=month, day=min(anchor_day, calendar.monthrange(year, month)[1]))
 
 
 def _metered_subscription(sub: object) -> bool:
@@ -326,12 +356,21 @@ def check_upload_limit(
     count = uploads_used_this_period(db, user.id)
 
     if count >= entitlements.uploads_per_month:
-        _raise_or_log(
-            user,
-            "uploads",
-            f"Monthly upload limit reached ({count}/{entitlements.uploads_per_month}). "
-            f"Upgrade your plan for more uploads.",
-        )
+        resets = upload_window_reset(db, user.id)
+        resets_text = f"{resets.strftime('%B')} {resets.day}, {resets.year}"
+        if user.tier == UserTier.FREE:
+            message = (
+                f"Monthly upload limit reached ({count}/{entitlements.uploads_per_month}). "
+                f"Upgrade your plan for more uploads."
+            )
+        else:
+            # Sprint 903 (A8): Solo is the only self-serve plan, so "upgrade" has
+            # nowhere to go — say when the allowance resets and who to contact.
+            message = (
+                f"Monthly upload limit reached ({count}/{entitlements.uploads_per_month}). "
+                f"Your allowance resets on {resets_text}. Need more? Contact sales@paciolus.com."
+            )
+        _raise_or_log(user, "uploads", message, extra={"resets_on": resets.date().isoformat()})
 
     return user
 

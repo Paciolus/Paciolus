@@ -657,6 +657,12 @@ class TestCheckUploadLimitSubscriptionPath:
 
         assert exc_info.value.status_code == 403
         assert exc_info.value.detail["resource"] == "uploads"
+        # Sprint 903 (A8): Solo has no self-serve upgrade — say when it resets, not "upgrade".
+        message = exc_info.value.detail["message"]
+        assert "Upgrade" not in message
+        assert "resets on" in message and "sales@paciolus.com" in message
+        period_end = sub.current_period_end
+        assert exc_info.value.detail["resets_on"] == period_end.date().isoformat()
 
     def test_enterprise_tier_unlimited_always_passes(self, make_user, db_session):
         """ENTERPRISE tier has uploads_per_month=0 (unlimited)."""
@@ -1611,3 +1617,41 @@ def _current_window() -> dict:
         "current_period_end": start + timedelta(days=30),
         "uploads_window_start": start,
     }
+
+
+class TestUploadWindowReset:
+    """Sprint 903 (A8): the reset date stated on the Solo upload-cap message."""
+
+    def test_free_user_resets_on_first_of_next_month(self, make_user, db_session):
+        from shared.entitlement_checks import upload_window_reset
+
+        user = make_user(tier=UserTier.FREE, email="reset_free@example.com")
+        assert upload_window_reset(db_session, user.id, now=datetime(2026, 12, 20, 9, 0)) == datetime(2027, 1, 1)
+        assert upload_window_reset(db_session, user.id, now=datetime(2026, 3, 5)) == datetime(2026, 4, 1)
+
+    def test_annual_subscription_resets_on_next_monthly_anniversary(self, make_user, db_session):
+        from datetime import timedelta
+
+        from shared.entitlement_checks import upload_window_reset
+        from subscription_model import BillingInterval, Subscription, SubscriptionStatus
+
+        now = datetime.now(UTC).replace(tzinfo=None)
+        start = now - timedelta(days=40)
+        user = make_user(tier=UserTier.SOLO, email="reset_annual@example.com")
+        db_session.add(
+            Subscription(
+                user_id=user.id,
+                tier="solo",
+                status=SubscriptionStatus.ACTIVE,
+                billing_interval=BillingInterval.ANNUAL,
+                current_period_start=start,
+                current_period_end=start + timedelta(days=365),
+                uploads_window_start=start,
+            )
+        )
+        db_session.flush()
+        reset = upload_window_reset(db_session, user.id, now=now)
+        assert now < reset <= now + timedelta(days=31)
+        import calendar
+
+        assert reset.day == min(start.day, calendar.monthrange(reset.year, reset.month)[1])

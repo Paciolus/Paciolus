@@ -50,6 +50,9 @@ function getActionableError(
   if (errorCode === 'EMAIL_NOT_VERIFIED') {
     return `Email verification required. Check your inbox for a verification link, then try ${toolName} again.`
   }
+  if (errorCode === 'TIER_LIMIT_EXCEEDED' && serverError) {
+    return serverError
+  }
   if (status === 403) {
     return `Your current plan doesn't include ${toolName}. Upgrade to unlock all diagnostic tools.`
   }

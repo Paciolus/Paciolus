@@ -615,6 +615,13 @@ _stripe_format_violations = _stripe_secret_format_violations(
 if _stripe_format_violations:
     _hard_fail("\n\n".join(_stripe_format_violations))
 
+# Sprint 903 (CO-3): require the Terms-of-Service checkbox on Stripe Checkout so
+# acceptance is recorded by Stripe (session.consent.terms_of_service). Stripe
+# rejects the session (400) unless the account's Terms URL is set in Dashboard →
+# Settings → Public details, separately for test and live mode — so this stays
+# off until the CEO has set it (Phase 4.1 cutover checklist).
+STRIPE_TERMS_CONSENT_REQUIRED = _load_optional("STRIPE_TERMS_CONSENT_REQUIRED", "false").lower() == "true"
+
 # Stripe Coupon IDs for promotional pricing (Phase LIX Sprint C)
 # Create these in Stripe Dashboard, then set the IDs here.
 # MONTHLY_20: 20% off first 3 months (duration=repeating, duration_in_months=3, percent_off=20)

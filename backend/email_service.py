@@ -226,8 +226,8 @@ def send_verification_email(to_email: str, token: str, user_name: Optional[str] 
     except SendGridHTTPError as e:
         # Sprint 713: SendGrid 4xx/5xx (e.g., 403 when recipient is in suppression
         # list, API key scope missing, sender not verified). Surface as
-        # success=False so safe_background_email logs at WARNING, not ERROR —
-        # Sentry should not treat deliverability failures as app errors.
+        # success=False; safe_background_email logs it at ERROR (Sprint 905, A7:
+        # a signup whose verification email never leaves must reach Sentry).
         status = getattr(e, "status_code", "unknown")
         log_secure_operation("email_error", f"SendGrid HTTPError status={status}")
         return EmailResult(success=False, message=f"Email delivery failed (SendGrid {status}).")

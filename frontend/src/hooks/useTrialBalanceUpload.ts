@@ -29,6 +29,8 @@ export interface UseTrialBalanceUploadReturn {
   auditError: string
   /** Sprint 872: the last run was refused as an identical re-run within 5 minutes. */
   isDuplicate: boolean
+  /** Sprint 903 (A8): the last run hit a plan limit that an upgrade lifts. */
+  showPlansLink: boolean
   selectedFile: File | null
   isRecalculating: boolean
   /** Sprint 906 (UX-3): whole seconds since the run started — real time, not an invented row count. */
@@ -100,6 +102,7 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
   const [auditResult, setAuditResult] = useState<AuditResult | null>(null)
   const [auditError, setAuditError] = useState('')
   const [isDuplicate, setIsDuplicate] = useState(false)
+  const [showPlansLink, setShowPlansLink] = useState(false)
   const [mappingRequired, setMappingRequired] = useState<ColumnDetectionInfo | null>(null)
   const clearMappingRequired = useCallback(() => setMappingRequired(null), [])
   // Sprint 872: the arguments of the last run, so a refused duplicate can be re-run as-is.
@@ -215,6 +218,7 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
       sheets: sheets ?? null,
     }
     setIsDuplicate(false)
+    setShowPlansLink(false)
     if (isRecalc) {
       setIsRecalculating(true)
     } else {
@@ -254,6 +258,7 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
         setAuditStatus('error')
         setAuditError(outcome.message)
         setIsDuplicate(outcome.kind === 'duplicate')
+        setShowPlansLink(outcome.kind === 'tier_limit' && outcome.showPlans)
         return
       }
 
@@ -368,7 +373,7 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
 
   return {
     user, isAuthenticated, token, isVerified,
-    auditStatus, auditResult, auditError, isDuplicate,
+    auditStatus, auditResult, auditError, isDuplicate, showPlansLink,
     selectedFile, isRecalculating, elapsedSeconds,
     materialityThreshold, setMaterialityThreshold,
     displayMode, handleDisplayModeChange,
