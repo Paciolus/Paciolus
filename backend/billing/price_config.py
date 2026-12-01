@@ -14,6 +14,8 @@ Seat pricing:
 - Enterprise: $45/mo, $450/yr per additional seat (max 100 total)
 """
 
+from typing import Any
+
 from shared.entitlements import PLANS
 
 # Price table: {tier: {interval: price_cents}}
@@ -298,18 +300,45 @@ _billing_mode_cache: dict | None = None
 
 def reset_billing_mode_cache() -> None:
     """Forget the cached key-mode check (tests; key rotation needs a restart anyway)."""
-    global _billing_mode_cache
+    global _billing_mode_cache, _billing_mode_future
     _billing_mode_cache = None
+    _billing_mode_future = None
 
 
-def check_billing_mode() -> dict:
+# PR #365 review: the Stripe lookup runs on one worker thread and the readiness
+# probe waits at most this long, so a slow Stripe cannot hold /health/ready open.
+BILLING_MODE_PROBE_TIMEOUT_S = 2.0
+_billing_mode_executor: Any = None
+_billing_mode_future: Any = None
+
+
+def check_billing_mode(timeout: float | None = None) -> dict:
     """Compare the Solo price's ``livemode`` with the secret key's mode (Sprint 903, A5).
 
     A live key with test-mode price IDs (or the reverse) boots fine and fails at
     the first checkout. This retrieves the Solo monthly price once per process and
     reports ``{"ok": bool, "reason": str, ...}``. A definite answer is cached; a
-    transient Stripe error is not, so the next call tries again. Never raises.
+    transient Stripe error is not, so the next call tries again. The lookup runs
+    in the background and the caller waits at most ``timeout`` seconds; until it
+    finishes the answer is "still running". Never raises.
     """
+    global _billing_mode_executor, _billing_mode_future
+    if _billing_mode_cache is not None:
+        return _billing_mode_cache
+
+    import concurrent.futures
+
+    if _billing_mode_executor is None:
+        _billing_mode_executor = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="billing-mode")
+    if _billing_mode_future is None or _billing_mode_future.done():
+        _billing_mode_future = _billing_mode_executor.submit(_check_billing_mode_uncached)
+    try:
+        return _billing_mode_future.result(timeout=BILLING_MODE_PROBE_TIMEOUT_S if timeout is None else timeout)
+    except concurrent.futures.TimeoutError:
+        return {"ok": False, "reason": "Stripe check still running"}
+
+
+def _check_billing_mode_uncached() -> dict:
     global _billing_mode_cache
     if _billing_mode_cache is not None:
         return _billing_mode_cache

@@ -156,3 +156,32 @@ class TestReadinessBillingDependency:
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.get("/health/ready")
         assert response.json()["dependencies"]["billing"]["status"] == "healthy"
+
+
+class TestBillingModeProbeIsBounded:
+    """PR #365 review: a slow Stripe must not hold /health/ready open."""
+
+    def test_slow_stripe_returns_still_running_quickly(self, clean_price_env):
+        import threading
+        import time
+
+        release = threading.Event()
+
+        def slow_retrieve(_price_id):
+            release.wait(5)
+            return {"livemode": False}
+
+        clean_price_env.prices.set(SOLO_PRICES)
+        clean_price_env.setattr(config, "STRIPE_SECRET_KEY", "sk_test_x")
+        stripe = SimpleNamespace(Price=SimpleNamespace(retrieve=slow_retrieve))
+        with patch("billing.stripe_client.get_stripe", return_value=stripe):
+            started = time.perf_counter()
+            result = price_config.check_billing_mode(timeout=0.05)
+            elapsed = time.perf_counter() - started
+            release.set()
+            # The background lookup finishes and its definite answer is cached.
+            final = price_config._billing_mode_future.result(timeout=5)
+        assert result == {"ok": False, "reason": "Stripe check still running"}
+        assert elapsed < 1.0
+        assert final["ok"] is True
+        assert price_config._billing_mode_cache == final
