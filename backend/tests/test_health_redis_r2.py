@@ -74,13 +74,31 @@ class TestHealthR2:
     async def test_returns_healthy_when_r2_not_configured(self):
         from shared import export_share_storage
 
-        with patch.object(export_share_storage, "is_configured", return_value=False):
+        with (
+            patch.object(export_share_storage, "is_configured", return_value=False),
+            patch.object(export_share_storage, "unavailable_reason", return_value="not_configured"),
+        ):
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
                 r = await client.get("/health/r2")
         assert r.status_code == 200
         data = r.json()
         assert data["status"] == "healthy"
         assert data["details"]["r2"] == "not_configured"
+
+    @pytest.mark.asyncio
+    async def test_unhealthy_when_vars_set_but_boto3_missing(self):
+        """2026-12-01: production logged "boto3 not installed" for months while this said healthy."""
+        from shared import export_share_storage
+
+        with (
+            patch.object(export_share_storage, "is_configured", return_value=False),
+            patch.object(export_share_storage, "unavailable_reason", return_value="boto3_missing"),
+        ):
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+                r = await client.get("/health/r2")
+        data = r.json()
+        assert data["status"] == "unhealthy"
+        assert data["details"]["r2"] == "boto3_missing"
 
     @pytest.mark.asyncio
     async def test_returns_healthy_on_successful_head_bucket(self):
