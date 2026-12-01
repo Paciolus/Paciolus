@@ -6,7 +6,7 @@ _Format rule (Sprint 857, enforced in CI by `scripts/check_state_docs.py`): keep
 ``**Main SHA:** `<short sha>` `` naming the current `origin/main` commit (`git rev-parse --short origin/main`). It
 must be an ancestor of HEAD. Refresh it after every merge._
 
-**Main SHA:** `b973ccf5`
+**Main SHA:** `99b5679c`
 
 ## START HERE — what the next session should pick up
 
@@ -19,7 +19,7 @@ list and links back.
 | PR | What | Merge |
 |----|------|-------|
 | #361 | Sprint 902 — the CEO's 2026-11-30 decisions (JE combo minimum 300, revenue memo shares, ratio period note, backups 30 daily + 3 monthly) | **CEO** reviews and merges; then confirm the deploy SHA |
-| #359 | Dependabot minor/patch batch + Docker base image | **Any session**, once required checks are green (CEO approved); then confirm the deploy SHA |
+| #359 | Dependabot minor/patch batch + Docker base image | **Merged 2026-11-30** as `99b5679c` — confirm the live deploy SHA |
 | #345 | `@testing-library/jest-dom` 8 (test-only) | **Any session**, once checks are green (CEO approved) |
 | #350 / #351 / #343 | stripe 17 / gunicorn 27 / eslint 10 | **Hold** — after Stripe live / after launch / when `eslint-plugin-import` supports eslint 10 |
 | #336 | Sprint 860 tax tables | CEO sign-off of the 2026 W-2 + 1099 figures before 2026-12-15 |
@@ -33,7 +33,7 @@ not reworded. Approved storage wording lives in `frontend/src/content/storage-st
 `test_marketing_claims.py`, `test_memo_banned_phrases.py`, `test_storage_claims.py`.
 
 **4. Production.** Render workspace `tea-d6ie7bngi27c738fa2ag`, service `srv-d6ie9l56ubrc73c7eq2g`. Live deploy =
-`b973ccf5` (Sprint 901: log shows `Running upgrade d881b3c5e7f9 -> e901a4c7b2d8`). `WEB_CONCURRENCY=2` set
+`b973ccf5` (then `99b5679c`, #359) (Sprint 901: log shows `Running upgrade d881b3c5e7f9 -> e901a4c7b2d8`). `WEB_CONCURRENCY=2` set
 2026-11-30 (two workers boot). Health check path still empty — a CEO step (the Render MCP cannot set it).
 
 ## This Session — 2026-11-30
