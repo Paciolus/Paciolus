@@ -65,6 +65,7 @@ export function useTrialBalanceAudit() {
     auditResult: upload.auditResult,
     auditError: upload.auditError,
     isDuplicate: upload.isDuplicate,
+    showPlansLink: upload.showPlansLink,
     forceRerunAudit: upload.forceRerunAudit,
     selectedFile: upload.selectedFile,
     isRecalculating: upload.isRecalculating,

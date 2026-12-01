@@ -171,7 +171,7 @@ export default function DemoPage() {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
-              href="/register"
+              href="/register?plan=solo&interval=monthly"
               className="px-8 py-3.5 bg-sage-600 rounded-lg text-oatmeal-50 font-sans font-medium hover:bg-sage-500 transition-colors"
             >
               Start 7-Day Trial

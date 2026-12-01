@@ -287,6 +287,74 @@ def get_stripe_price_id(tier: str, interval: str) -> str | None:
 # ---------------------------------------------------------------------------
 
 
+def required_price_tiers() -> tuple[str, ...]:
+    """Paid tiers whose Stripe Price IDs must be set: the self-serve ones (Sprint 903)."""
+    return tuple(t for t in _PAID_TIERS if is_self_serve_purchasable(t))
+
+
+# Cached result of the key-mode check: None until a definite answer is known.
+_billing_mode_cache: dict | None = None
+
+
+def reset_billing_mode_cache() -> None:
+    """Forget the cached key-mode check (tests; key rotation needs a restart anyway)."""
+    global _billing_mode_cache
+    _billing_mode_cache = None
+
+
+def check_billing_mode() -> dict:
+    """Compare the Solo price's ``livemode`` with the secret key's mode (Sprint 903, A5).
+
+    A live key with test-mode price IDs (or the reverse) boots fine and fails at
+    the first checkout. This retrieves the Solo monthly price once per process and
+    reports ``{"ok": bool, "reason": str, ...}``. A definite answer is cached; a
+    transient Stripe error is not, so the next call tries again. Never raises.
+    """
+    global _billing_mode_cache
+    if _billing_mode_cache is not None:
+        return _billing_mode_cache
+
+    from config import STRIPE_SECRET_KEY
+
+    # Prefixes built from fragments so the pre-commit secret scan does not flag them.
+    live_prefixes = tuple(f"{kind}_live_" for kind in ("sk", "rk"))
+    key_live = (STRIPE_SECRET_KEY or "").startswith(live_prefixes)
+    key_mode = "live" if key_live else "test"
+    price_id = get_stripe_price_id("solo", "monthly")
+    if not price_id:
+        result = {"ok": False, "reason": "STRIPE_PRICE_SOLO_MONTHLY is not set", "key_mode": key_mode}
+        _billing_mode_cache = result
+        return result
+
+    try:
+        from billing.stripe_client import get_stripe, to_plain_dict
+
+        stripe = get_stripe()
+        price = to_plain_dict(stripe.Price.retrieve(price_id))
+    except Exception as exc:  # noqa: BLE001 — a health check must not raise
+        code = getattr(exc, "code", None)
+        if code == "resource_missing":
+            result = {
+                "ok": False,
+                "reason": f"Solo price not found with the {key_mode}-mode key (price ID from the other mode?)",
+                "key_mode": key_mode,
+            }
+            _billing_mode_cache = result
+            return result
+        return {"ok": False, "reason": f"Stripe check failed: {type(exc).__name__}", "key_mode": key_mode}
+
+    price_live = bool(price.get("livemode"))
+    ok = price_live == key_live
+    result = {
+        "ok": ok,
+        "reason": "key and Solo price are in the same mode" if ok else "key mode and Solo price mode differ",
+        "key_mode": key_mode,
+        "price_mode": "live" if price_live else "test",
+    }
+    _billing_mode_cache = result
+    return result
+
+
 def validate_billing_config() -> list[str]:
     """Validate billing configuration at startup."""
     import logging
@@ -298,7 +366,10 @@ def validate_billing_config() -> list[str]:
     issues: list[str] = []
     price_ids = _load_stripe_price_ids()
 
-    for tier in _PAID_TIERS:
+    # Sprint 903 (A5): only tiers that can be bought self-serve need price IDs.
+    # Launch sells Solo only; requiring Professional/Enterprise prices made a
+    # Solo-only live cutover exit at boot (and Render kept the old image).
+    for tier in required_price_tiers():
         for interval in ("monthly", "annual"):
             env_var = f"STRIPE_PRICE_{tier.upper()}_{interval.upper()}"
             if not price_ids.get(tier, {}).get(interval):

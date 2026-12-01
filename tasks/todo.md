@@ -93,7 +93,8 @@
 >       sign-in works on iPhone; the code predicts the *first data call or reload* is where a third-party-cookie
 >       block shows, so that is what decides. Record the result here; it picks the launch shape above.
 > - [ ] **A2 (CEO):** MX record — no `@paciolus.com` address receives mail today (see CEO asks).
-> - [ ] **Sprint 903** — money path and paywall copy (A3, A5, A6, A8, SC-2, CO-3).
+> - [ ] **Sprint 903** — money path and paywall copy (A3, A5, A6, A8, SC-2, CO-3). Code done 2026-12-01 (PR for
+>       `sprint-903-money-path`); it changes checkout and published copy, so the CEO merges it.
 > - [ ] **Sprint 904** — memo wording a CPA would challenge (A4 first; AE-3, AE-4, AE-6).
 > - [ ] **Sprint 905** — launch observability and change control (A7, GU-2, GU-4).
 > - [ ] **Sprint 860** — PR #336 awaits the CEO's sign-off of the 2026 W-2 and 1099 figures. Fallback if not signed by
@@ -184,34 +185,49 @@
 > Completed sprints: `tasks/archive/sprints-870-896-details.md` and `tasks/archive/todo-cleanup-2026-11-25.md`.
 
 ### Sprint 903: Money path and paywall copy (launch review 2026-11-30 — A3, A5, A6, A8, SC-2, CO-3)
-**Status:** PENDING. **Priority:** P0 (freeze-exempt: launch blockers). **Agents:** executor, critic, guardian.
+**Status:** IN PROGRESS — code complete on branch `sprint-903-money-path` (2026-12-01), PR open; CEO steps below.
+**Priority:** P0 (freeze-exempt: launch blockers). **Agents:** executor, critic, guardian.
 Evidence and remedy options for each item: `reports/launch-readiness-2026-11-30.md` §3–§4. Each change gets a
 failing-first test.
+**Done 2026-12-01:** A5 (`required_price_tiers()` = self-serve tiers; `check_billing_mode()` → `billing` soft dependency
+on `/health/ready`, cached per process; runbook row fixed; `tests/test_stripe_billing_launch_config.py`). A3 (checkout-panel
+sentence + `/terms#section-8` link, "Can I get a refund?" FAQ — both say only what §8.3 says; runbook "cancel first,
+then refund"). A6 (bare `/register` CTAs read "Start free"; About and Demo trial CTAs go to `?plan=solo`; register
+subtitle depends on `plan`; guard `test_bare_register_links_do_not_promise_a_trial` fails on the old copy — 8 hits).
+A8 (`utils/tierLimit.ts` keyed by resource, read by `codedErrorMessage`, `uploadFetch`, `apiDownload`,
+`classifyTrialBalanceFailure` → `tier_limit` + **View plans** on the TB page; Solo cap states `resets_on` and
+sales@ — `upload_window_reset()`). Downloads and testing-tool errors show the text without a link (their error
+surfaces take a string). SC-2 (MONTHLY20 / ANNUAL10 named, "Solo monthly/annual"). CO-3 (`custom_text.submit` with
+Terms, auto-renewal and the guarantee always sent; `consent_collection` behind `STRIPE_TERMS_CONSENT_REQUIRED`,
+default off, because Stripe 400s every checkout until the Terms URL is in public details).
+**Phase 4.1 cutover additions from this sprint:** create the live `ANNUAL10` coupon too (the pricing page now names
+it); set the Terms URL in Stripe public details (test mode first), then `STRIPE_TERMS_CONSENT_REQUIRED=true` on
+Render and one test-mode checkout; after the key swap `/health/ready` must show `billing: healthy`.
 
-- [ ] **A5 — cutover trap:** production `validate_billing_config()` exits unless price IDs exist for all three paid
+- [x] **A5 — cutover trap:** production `validate_billing_config()` exits unless price IDs exist for all three paid
       tiers (`billing/price_config.py:298-306`), though only Solo is sold; on a failed boot Render keeps the old
       test-key image. Validate only self-serve tiers (`is_self_serve_purchasable`); correct
       `docs/runbooks/billing-launch.md:182` ("all 4") to the exact variable list. Add a mode check: retrieve the Solo
       price once and compare `livemode` with the key prefix, reported as a `billing` dependency on `/health/ready`
       (not an exit). Test: production mode with only Solo prices boots.
-- [ ] **A3 — refund terms visible before payment** (CEO 2026-12-01: the 30-day guarantee stands for launch): one
+- [x] **A3 — refund terms visible before payment** (CEO 2026-12-01: the 30-day guarantee stands for launch): one
       refund-and-cancellation sentence with a Terms link on the checkout panel (`(auth)/checkout/page.tsx:341-372`) and
       a "Can I get a refund?" FAQ on `/pricing`, both worded from Terms §8.3. Billing runbook: a Dashboard refund does
       not cancel the subscription (no `charge.refunded` handler) — cancel first, then refund.
-- [ ] **A6 — register copy matches the path:** `(auth)/register/page.tsx:214` (and `about/page.tsx:310`) says
+- [x] **A6 — register copy matches the path:** `(auth)/register/page.tsx:214` (and `about/page.tsx:310`) says
       "Seven-day trial. All eighteen tools." but bare `/register` lands on Free. Free copy by default ("TB Diagnostics
       and Flux — no card"); the trial line only with `plan=solo`. Bare CTAs (`HeroProductFilm.tsx:73`, nav, footer,
       BottomProof) read "Start free"; Solo CTAs keep "Start 7-day trial". Extend `test_marketing_claims.py`.
-- [ ] **A8 — paywall reads as "Access denied":** add `TIER_LIMIT_EXCEEDED` to `SAFE_CODE_MESSAGES` (`utils/transport.ts`)
+- [x] **A8 — paywall reads as "Access denied":** add `TIER_LIMIT_EXCEEDED` to `SAFE_CODE_MESSAGES` (`utils/transport.ts`)
       keyed by resource, with frontend-owned copy and a **View plans** link — exports: "PDF, Excel and CSV exports are on
       Solo ($100/mo). Your results stay on screen until you leave this page."; uploads: "You've used this month's 10
       free uploads." Read it in `apiDownload` (`utils/downloadAdapter.ts:73`) and `classifyTrialBalanceFailure`
       (`utils/trialBalanceUpload.ts:107-108`). Solo's upload-cap message (`shared/entitlement_checks.py:333`): show the
       reset date and a contact link instead of "Upgrade your plan".
-- [ ] **SC-2 — discount code shown:** "Introductory offer: 20% off your first 3 months — use code MONTHLY20 at checkout"
+- [x] **SC-2 — discount code shown:** "Introductory offer: 20% off your first 3 months — use code MONTHLY20 at checkout"
       and "Solo monthly" instead of "any monthly plan" (`domain/pricing.ts:353, 409`). The live coupon itself is on the
       Phase 4.1 checklist.
-- [ ] **CO-3 — record Terms acceptance:** Stripe Checkout `consent_collection={"terms_of_service": "required"}` plus a
+- [x] **CO-3 — record Terms acceptance:** Stripe Checkout `consent_collection={"terms_of_service": "required"}` plus a
       `custom_text` line (`billing/checkout.py:151-165`); needs the Terms URL in Stripe public details (CEO, at
       cutover — test mode first). Post-launch: `terms_version` + `terms_accepted_at` on the user (migration).
 

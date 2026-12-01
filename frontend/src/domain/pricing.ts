@@ -350,7 +350,12 @@ export const faqItems: FaqItem[] = [
   },
   {
     question: 'What promotions are available?',
-    answer: 'New subscribers can receive 20% off the first 3 months on any monthly plan, or an extra 10% off the first year on any annual plan. Only one introductory discount applies per subscription.',
+    answer: 'New Solo subscribers can take 20% off the first 3 months of Solo monthly with code MONTHLY20, or an extra 10% off the first year of Solo annual with code ANNUAL10. Enter the code at checkout. Only one introductory discount applies per subscription.',
+  },
+  {
+    // Sprint 903 (A3): worded from Terms §8.2–8.3.
+    question: 'Can I get a refund?',
+    answer: 'We offer a 30-day money-back guarantee for first-time paid subscribers. To request a refund, email support@paciolus.com. Subscriptions renew automatically until you cancel, and you can cancel at any time with no penalty. See the Terms of Service, section 8.',
   },
   {
     question: 'How do seats work?',
@@ -406,8 +411,8 @@ export function formatPrice(tier: Tier, interval: BillingInterval): string {
 
 export function getPromoCopy(interval: BillingInterval): { prefix: string; body: string } {
   return interval === 'monthly'
-    ? { prefix: 'Introductory offer:', body: '20% off your first 3 months on any monthly plan' }
-    : { prefix: 'Introductory offer:', body: 'Extra 10% off your first year on any annual plan' }
+    ? { prefix: 'Introductory offer:', body: '20% off your first 3 months of Solo monthly — use code MONTHLY20 at checkout' }
+    : { prefix: 'Introductory offer:', body: 'Extra 10% off your first year of Solo annual — use code ANNUAL10 at checkout' }
 }
 
 /* ────────────────────────────────────────────────
