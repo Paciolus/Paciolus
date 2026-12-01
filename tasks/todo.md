@@ -176,7 +176,8 @@
 >       full refund within 14 days) for a later Terms version. Also from the launch review: Terms acceptance is not
 >       recorded (CO-3 — Stripe consent capture ships in Sprint 903; ask about California auto-renewal consent), "prices
 >       exclude applicable taxes" (CO-4), Delaware clause (CO-7), the SCC sentence and an eligibility clause (CO-6).
-> - [ ] Confirm the four `R2_EXPORTS_*` env vars on Render (sharing now refuses rather than falling back to the database).
+> - [x] Confirm the four `R2_EXPORTS_*` env vars on Render — checked 2026-12-01: set, but the image lacked boto3, so R2
+>       was never used (Sprint 907 fixes it; engineering, no CEO step left).
 > - [ ] Registered address / agent / EU-rep + DPO decisions.
 > - [ ] At Stripe live cutover (Phase 4.1), Stripe Dashboard → Settings → Billing → Customer portal: turn off plan
 >       switching (CEO 2026-11-30; only Solo is sold). The portal uses the account's default configuration
@@ -185,6 +186,20 @@
 > - [ ] Sprint 887: review the PR-T12/PR-T13 drafts and `reports/sprint-887-wording.md`; decide where `57c79d91` lives
 >       and whether the anomaly summary gets a download button. Engineering follow-ups are listed under the sprint.
 > Completed sprints: `tasks/archive/sprints-870-896-details.md` and `tasks/archive/todo-cleanup-2026-11-25.md`.
+
+### Sprint 907: Export sharing never reached R2 — boto3 missing from the production image (found 2026-12-01)
+**Status:** IN PROGRESS — PR for branch `fix-r2-boto3`. **Priority:** production defect (freeze-exempt). **Agents:** guardian, executor.
+Found while confirming the `R2_EXPORTS_*` CEO ask: the vars are set on Render, but `boto3` was only in
+`scripts/requirements-backup.txt`, so every boot logged "boto3 not installed — R2 export-share storage unavailable" at
+WARNING and `/health/r2` answered `healthy` / `not_configured`. Export sharing (Professional+, not sold at launch)
+has not reached R2 since Sprint 611; since Sprint 880 it refuses rather than falling back.
+- [x] `boto3>=1.35.0` in `backend/requirements.txt` (leaf floor per the pinning rule).
+- [x] `export_share_storage.unavailable_reason()` distinguishes `not_configured` from `boto3_missing` /
+      `client_init_failed`; those two log at ERROR (Sentry) and make `/health/r2` unhealthy.
+- [x] Tests: `test_r2_runtime_dependency.py` (requirement pinned; missing boto3 with vars set is a logged fault),
+      `test_health_redis_r2.py` (probe unhealthy on `boto3_missing`).
+- [ ] After merge: `curl https://paciolus-api.onrender.com/health/r2` → `"r2":"reachable"`; one share round-trip on a
+      Professional test account when one exists.
 
 ### Sprint 903: Money path and paywall copy (launch review 2026-11-30 — A3, A5, A6, A8, SC-2, CO-3)
 **Status:** PENDING. **Priority:** P0 (freeze-exempt: launch blockers). **Agents:** executor, critic, guardian.

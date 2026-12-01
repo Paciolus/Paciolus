@@ -118,6 +118,12 @@ APScheduler==3.11.3
 # Process RSS probe for memo memory budget (Sprint 722)
 psutil>=7.0.0
 
+# R2 (S3 API) client for export-share storage (Sprint 611). Missing from this
+# file until 2026-12-01: production logged "boto3 not installed" on every boot,
+# so sharing never reached R2 although the R2_EXPORTS_* vars were set. Floor:
+# a leaf consumed through put/get/head/delete only.
+boto3>=1.35.0
+
 # NOTE: numpy and chardet are transitive dependencies only (via pandas/pdfplumber).
 # No direct imports exist — pip resolves them automatically. No pin needed.
 
