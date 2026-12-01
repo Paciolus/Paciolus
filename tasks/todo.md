@@ -107,7 +107,8 @@
 >       deploy SHA after the key swap; live charge → webhook → tier → refund → cancel on the CEO's card.
 > - [ ] **Sprint 863** — Privacy/Terms redline (`counsel-redline-863`) merges only after counsel signs off. Conditional
 >       blocker: if counsel slips, launch under today's live Terms (Sprint 903 A3 makes the refund terms visible).
-> - [ ] **Sprint 906** (P1, before public launch) — first-session honesty and help (UX-2…UX-7).
+> - [ ] **Sprint 906** (P1, before public launch) — first-session honesty and help (UX-2…UX-7). In code 2026-12-01 (PR for
+>       `sprint-906-first-session`); left: a browser pass on signup (UX-5) and the JE/revenue/AR column hints.
 >
 > **Post-merge checks on production (from merged sprints)**
 > - [ ] Sprint 874: sign in, reload twice, idle 20 minutes, act — still signed in.
@@ -257,28 +258,41 @@ claims rule). **Agents:** executor, accounting-expert-auditor.
       (Sprint 901's enum relabel is the case).
 
 ### Sprint 906: First-session honesty and help (launch review 2026-11-30 — UX-2…UX-7, A1 interim, QA-6)
-**Status:** PENDING. **Priority:** P1 — before public launch (freeze-exempt: defects a CPA hits, claims rule).
+**Status:** IN PROGRESS — all items in code on branch `sprint-906-first-session` (2026-12-01), PR open; the UX-5 browser
+check and the `beforeunload` option remain.
+**Done 2026-12-01:** UX-3 (`elapsedSeconds` from real time replaces the random row counter; "Uploading…/Analyzing… (0:12)";
+fake bar removed). UX-2 + A1 interim (`lib/sessionEndNotice.ts`: a timestamp-and-flag marker set at sign-in, cleared by
+an explicit sign-out; a refused refresh queues "You were signed out…" or, if no refresh ever worked and sign-in was
+under 10 minutes ago, "Your browser is blocking our sign-in cookie… use Chrome, Edge or Firefox"; shown once on the
+login page and in GuestCTA, whose Sign In now returns to the tool; no results stored). UX-4 ("Help & support" in the
+account menu, profile dropdown and command palette → `/contact?inquiry=Support`; server-error copy says where support
+is and not to attach client files; 404 links it; the contact page now honours `?inquiry_type=` and any case — the
+checkout DPA link never preselected). UX-5 (code reading showed the race; `justRegisteredRef` guard + a test that fails
+without it). UX-6 (`upload.needs` under the drop zone for AP, payroll, fixed assets and inventory, worded from each
+engine's column detection — the `ENGINE_CONTRACT.required_columns` lists disagree with detection, e.g. payroll; JE,
+revenue and AR use other page components and still lack the line; the 422 fallback no longer names Account/Debit/Credit).
+UX-7 ("18 diagnostic tools plus 6 utilities"). QA-6 (`/demo` heading). **Priority:** P1 — before public launch (freeze-exempt: defects a CPA hits, claims rule).
 **Agents:** executor, designer.
 
-- [ ] **UX-3 — invented progress:** "Scanning rows: 14,327…" is a random `setInterval` (`hooks/useTrialBalanceUpload.ts:175-184`,
+- [x] **UX-3 — invented progress:** "Scanning rows: 14,327…" is a random `setInterval` (`hooks/useTrialBalanceUpload.ts:175-184`,
       `app/tools/trial-balance/page.tsx:189-194`). Replace with honest stages and an elapsed timer ("Uploading… →
       Analyzing (0:12)"); drop the fake progress bar.
-- [ ] **UX-2 — signed out mid-task:** on a session-end remount (`AuthSessionContext.tsx:134-144, 360-366`) show once:
+- [x] **UX-2 — signed out mid-task:** on a session-end remount (`AuthSessionContext.tsx:134-144, 360-366`) show once:
       "You were signed out. Paciolus doesn't keep your files or results — sign in and re-upload to continue." GuestCTA
       (`components/shared/GuestCTA.tsx:25`) sets `paciolus_redirect` to the current tool; login honours it. Optional:
       `beforeunload` prompt while unexported results are on screen. Do not keep results in `sessionStorage`.
-- [ ] **A1 interim:** if login succeeds and the next call returns 401 with no cookie, say "Your browser is blocking our
+- [x] **A1 interim:** if login succeeds and the next call returns 401 with no cookie, say "Your browser is blocking our
       sign-in cookie — please use Chrome, Edge or Firefox" instead of a silent return to /login (until 4.3 is live).
 - [ ] **UX-5 — check in a browser:** does signup reach `/verification-pending`, or does the redirect effect
       (`(auth)/register/page.tsx:161-168`) win and land on "Welcome back"? If so, a `justRegisteredRef` guard.
-- [ ] **UX-4 — help inside the app:** "Help & support" in the user menu and command palette → `/contact?type=support`;
+- [x] **UX-4 — help inside the app:** "Help & support" in the user menu and command palette → `/contact?type=support`;
       "contact support" in error copy becomes a link with "include the error text — don't attach client files".
-- [ ] **UX-6 — say what each tool needs:** one line under each testing drop zone ("Your file needs: vendor, invoice
+- [x] **UX-6 — say what each tool needs:** one line under each testing drop zone ("Your file needs: vendor, invoice
       number, amount, payment date — header names can vary") from the engine's required roles; the 422 fallback names
       the tool's own columns, not "Account, Debit, Credit" (`hooks/useAuditUpload.ts:62`).
-- [ ] **UX-7 — tool count:** `/tools` says "24 tools" (`app/tools/page.tsx:103`, `TOOLS.length`) right after the welcome
+- [x] **UX-7 — tool count:** `/tools` says "24 tools" (`app/tools/page.tsx:103`, `TOOLS.length`) right after the welcome
       modal's "Eighteen tools"; count from the catalog or say "18 diagnostic tools plus utilities".
-- [ ] **QA-6 — `/demo` heading** "Sample Outputs From All 18 Tools" → "Sample outputs on synthetic data"
+- [x] **QA-6 — `/demo` heading** "Sample Outputs From All 18 Tools" → "Sample outputs on synthetic data"
       (`(marketing)/demo/page.tsx:68`).
 
 ### Launch review 2026-11-30: quick wins (not launch blockers; most wait for the freeze to lift)

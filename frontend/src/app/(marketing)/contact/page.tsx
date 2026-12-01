@@ -9,7 +9,9 @@ const INQUIRY_TYPES = ['General', 'Walkthrough Request', 'Support', 'Organizatio
 
 function ContactForm() {
   const searchParams = useSearchParams()
-  const preselectedInquiry = searchParams.get('inquiry') || ''
+  // Sprint 906: links use ?inquiry=Support and ?inquiry_type=organization; match either, any case.
+  const requestedInquiry = (searchParams.get('inquiry') || searchParams.get('inquiry_type') || '').toLowerCase()
+  const preselectedInquiry = INQUIRY_TYPES.find(t => t.toLowerCase() === requestedInquiry) ?? ''
 
   const [form, setForm] = useState({
     name: '',

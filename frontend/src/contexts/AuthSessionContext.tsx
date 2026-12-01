@@ -48,6 +48,7 @@ import {
   subscribeSessionGeneration,
 } from '@/utils/sessionScope'
 import { apiPost, apiGet, isAuthError, setTokenRefreshCallback, setCsrfToken, getCsrfToken } from '@/utils'
+import { clearSessionMarker, markRefreshed, markSignedIn, recordSessionEnded } from '@/lib/sessionEndNotice'
 
 /**
  * Sentinel `state.token` value used in browser cookie-auth mode where the
@@ -133,6 +134,8 @@ export function AuthSessionProvider({ children }: { children: ReactNode }): Reac
 
         if (!response.ok) {
           // Refresh failed — cookie expired or revoked
+          // Sprint 906 (UX-2 / A1): if a session was active, say so once.
+          recordSessionEnded()
           clearAuthSessionData()
           tokenRef.current = null
           setState({
@@ -158,6 +161,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }): Reac
         if (data.csrf_token) setCsrfToken(data.csrf_token)
 
         startAuthSession(data.user)
+        markRefreshed()
         setState({
           user: data.user,
           token: resolvedToken,
@@ -239,6 +243,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }): Reac
       if (data.csrf_token) setCsrfToken(data.csrf_token)
 
       startAuthSession(data.user)
+      markSignedIn()
       setState({
         user: data.user,
         token: resolvedToken,
@@ -269,6 +274,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }): Reac
       if (data.csrf_token) setCsrfToken(data.csrf_token)
 
       startAuthSession(data.user)
+      markSignedIn()
       setState({
         user: data.user,
         token: resolvedToken,
@@ -303,6 +309,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }): Reac
 
     // Clear in-memory token + cached user + CSRF token
     tokenRef.current = null
+    clearSessionMarker()
     clearAuthSessionData()
     setCsrfToken(null)
 

@@ -61,13 +61,15 @@ function getActionableError(
   }
   if (status === 422) {
     // Column mapping / validation errors from backend — pass through
-    return serverError || `Could not process the file. Check that it has the expected columns (e.g., Account, Debit, Credit) and try again.`
+    // Sprint 906 (UX-6): name no columns here — "Account, Debit, Credit" was wrong for every testing tool.
+    return serverError || `Could not process the file. Check that it has the columns ${toolName} needs (listed under the upload area) and try again.`
   }
   if (status === 429) {
     return 'Too many requests. Please wait a moment before trying again.'
   }
   if (status >= 500) {
-    return 'Our server encountered an issue. Please try again in a few seconds. If this persists, contact support.'
+    // Sprint 906 (UX-4): say where support is and what to send.
+    return "Our server encountered an issue. Please try again in a few seconds. If this persists, use Help & support in the account menu and include this message — don't attach client files."
   }
   if (status === 0) {
     return 'Unable to connect to the server. Check your internet connection and try again.'

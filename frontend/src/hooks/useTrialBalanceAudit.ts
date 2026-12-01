@@ -68,7 +68,7 @@ export function useTrialBalanceAudit() {
     forceRerunAudit: upload.forceRerunAudit,
     selectedFile: upload.selectedFile,
     isRecalculating: upload.isRecalculating,
-    scanningRows: upload.scanningRows,
+    elapsedSeconds: upload.elapsedSeconds,
     // Materiality
     materialityThreshold: upload.materialityThreshold,
     setMaterialityThreshold: upload.setMaterialityThreshold,

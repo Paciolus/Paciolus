@@ -104,6 +104,16 @@ const NAV_COMMANDS: PaletteCommand[] = [
     action: () => {},
     priority: 3,
   },
+  {
+    // Sprint 906 (UX-4)
+    id: 'nav:help',
+    label: 'Help & support',
+    detail: 'Contact support',
+    category: 'settings',
+    keywords: ['help', 'support', 'contact', 'problem', 'bug'],
+    action: () => {},
+    priority: 3,
+  },
 ]
 
 // Tool entries built from UnifiedToolbar's structure (toolbarConfig.ts)
@@ -169,6 +179,7 @@ export const COMMAND_HREFS: Record<string, string> = {
   'nav:settings': '/settings',
   'nav:billing': '/settings/billing',
   'nav:practice': '/settings/practice',
+  'nav:help': '/contact?inquiry=Support',
   'action:new-workspace': '/engagements?new=1',
   ...Object.fromEntries(TOOL_ENTRIES.map(t => [t.id, t.href])),
 }
