@@ -3,20 +3,35 @@
 > **Single source of truth for every action required to launch Paciolus.**
 > Top-to-bottom execution order. Each phase's exit criteria must be met before the next phase starts.
 
-## ▶ Your list — as of 2026-11-30 (launch 2026-12-15)
+## ▶ Your list — as of 2026-12-01 (launch goal 2026-12-15)
 
 This list mirrors the "CEO asks" and P0 lines of the START HERE block in [`todo.md`](todo.md), which stays the
-source of truth; everything below the line is older context.
+source of truth; everything below the line is older context. Item IDs (A1, CO-7 …) refer to
+[`reports/launch-readiness-2026-11-30.md`](../reports/launch-readiness-2026-11-30.md).
+
+**First — these decide the launch shape**
+- [ ] **A1 (10 min):** on your iPhone — sign in, run a TB, reload, wait 20 minutes, run again. Write the result in todo.
+- [ ] **A2:** email — `paciolus.com` has no MX record, so every published address bounces. Free forwarder (ImprovMX or
+      ForwardEmail) → MX + SPF in Vercel DNS → forward support@, privacy@, security@, legal@, contact@, sales@ to you →
+      test each. Check `CONTACT_EMAIL` on Render. Add DMARC `rua=` and a support@ auto-reply.
+- [ ] **A7:** SendGrid plan and daily cap (Essentials for launch month if still free); one real signup on production.
+- [ ] **Sprint 868:** replace the `api.paciolus.com` DNS record with a CNAME to Render — **by 2026-12-08**.
 
 **Before launch**
+- [ ] **CO-7** business address (registered agent / virtual mailbox); **CO-6** Stripe Radar rule for non-US cards;
+      **CO-4** accountant on home-state SaaS sales tax + Stripe Tax monitoring.
+- [ ] **SC-4** launch-channel one-pager; **SC-6** founder paragraph for `/about`.
+- [ ] **QE-13** Stripe receipts + renewal reminders; **QP-1** decide on a grace period for a first failed renewal.
 - [ ] Review and merge **PR #361** (Sprint 902 — your 2026-11-30 decisions in code).
 - [ ] **Sprint 860:** sign off the 2026 W-2 and 1099 figures (PR #336), ~15 minutes.
 - [ ] **Render:** Settings → Health Checks → path `/health/live`.
 - [ ] **Uptime monitor:** a free keyword monitor on `https://paciolus-api.onrender.com/health/ready`, alerting unless
       the body contains `"status":"healthy"`.
 - [ ] **Counsel package:** Terms + Privacy + `reports/counsel-note-2026-11-14.md`. Ask counsel to (a) word the DPA as
-      "removed from backups within 90 days" (backups are now 30 daily + 3 monthly), and (b) confirm the refund policy:
-      monthly — cancel anytime, access to period end, no partial refunds; annual — full refund within 14 days.
+      "removed from backups within 90 days" (backups are now 30 daily + 3 monthly), and (b) word the 2026-11-30 refund
+      policy for a later Terms version — launch keeps the live 30-day money-back guarantee (you, 2026-12-01). Also
+      (launch review): Delaware clause vs formation state, eligibility clause + SCC sentence, "prices exclude
+      applicable taxes", California auto-renewal consent.
 - [ ] **Custom domain (4.3)**, then **Stripe live (4.1)**: one real-money Solo checkout, then refund it. In the same
       sitting, Stripe Dashboard → Settings → Billing → Customer portal: turn off plan switching.
 - [ ] Registered address / agent / EU representative + DPO decisions.

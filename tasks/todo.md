@@ -23,6 +23,9 @@
 >   spaces it reconstructs between glyphs (e.g. between adjacent table cells) for unchanged PDFs. The memo-render and
 >   Sprint 819 route snapshots now compare extracted text with whitespace removed (positions, fonts and content streams
 >   still pinned); re-recorded under 7.1.1, pass under 7.1.1 and 7.2.0; a disclaimer wording change still fails.
+> - [2026-12-01] (this PR): launch-readiness review (`reports/launch-readiness-2026-11-30.md`) lined up — Sprints
+>   903–906, CEO asks, post-launch quick wins; CEO decisions 2026-12-01 recorded (goal date, 30-day refund at launch)
+>   (`tasks/todo.md`, `tasks/ceo-actions.md`, `tasks/EXECUTIVE_BLOCKERS.md`).
 
 ## Deferred Items
 
@@ -57,8 +60,10 @@
 ---
 
 ## Active Phase
-> **▶ START HERE — LAUNCH 2026-12-15.** Rewritten 2026-11-15; updated 2026-11-30 (CEO decisions recorded — see
-> "CEO asks" for everything only the CEO can do). The older plan blocks (2026-10-20 worklist, 2026-10-24
+> **▶ START HERE — LAUNCH GOAL 2026-12-15.** Rewritten 2026-11-15; updated 2026-12-01 (launch-readiness review
+> [`reports/launch-readiness-2026-11-30.md`](../reports/launch-readiness-2026-11-30.md) lined up as Sprints 903–906, CEO
+> asks and a post-launch quick-win list — IDs such as A1, CO-7 and QE-3 refer to that report). See "CEO asks" for
+> everything only the CEO can do. The older plan blocks (2026-10-20 worklist, 2026-10-24
 > claims review, 2026-10-27 security review, 2026-10-28 council action plan) are archived verbatim in
 > [`archive/plans-2026-10-to-11.md`](archive/plans-2026-10-to-11.md); their CEO decisions still apply unless superseded here.
 > Long sprint histories are in [`archive/open-sprint-history-2026-11.md`](archive/open-sprint-history-2026-11.md) and
@@ -74,14 +79,35 @@
 > - **Freeze:** no new refactor, dedup, perf or feature sprints until Sprint 781 reports or 30 days after Phase 3
 >   completes, whichever first. Exempt: security defects, launch blockers, and any defect a CPA hits in a Sprint 781
 >   session. Tracked risk: `slowapi==0.1.10` is unmaintained and sits on the rate-limit path (see Sprint 870).
+> - **Launch date (CEO, 2026-12-01):** 2026-12-15 is a goal, not a hard date. The A1 iPhone check decides the shape:
+>   if sessions hold → public launch once the P0s below are done; if not → private beta (10–25 hand-invited CPAs,
+>   comped Solo) and take money once `api.paciolus.com` has run about two weeks. Hard checkpoint for Phase 4.3:
+>   **2026-12-08** — no two production cutovers in the final week.
+> - **Refund policy at launch (CEO, 2026-12-01):** the live Terms' 30-day money-back guarantee for first-time paid
+>   subscribers stands. The 2026-11-30 narrower policy goes to counsel for a later Terms version (30 days' notice, §13).
+> - **Launch-window merge freeze:** 2026-12-11 → 2026-12-22, only launch blockers and production defects merge
+>   (holds for #350 stripe 17 and #351 gunicorn 27 already decided).
 >
-> **P0 before 2026-12-15 — in order**
-> - [ ] **Sprint 860** — PR #336 awaits the CEO's sign-off of the 2026 W-2 and 1099 figures (before 2026-12-15).
-> - [ ] **Sprint 868 / Phase 4.3** — re-scope after 874 is live: what is left is browsers that block the third-party
->       refresh cookie (Safari). `api.paciolus.com` is also the Stripe webhook target.
+> **P0 before launch — in order**
+> - [ ] **A1 (CEO, 10 min):** on the iPhone — sign in, run a TB, reload, idle 20 minutes, run again. CEO 2026-12-01:
+>       sign-in works on iPhone; the code predicts the *first data call or reload* is where a third-party-cookie
+>       block shows, so that is what decides. Record the result here; it picks the launch shape above.
+> - [ ] **A2 (CEO):** MX record — no `@paciolus.com` address receives mail today (see CEO asks).
+> - [ ] **Sprint 903** — money path and paywall copy (A3, A5, A6, A8, SC-2, CO-3).
+> - [ ] **Sprint 904** — memo wording a CPA would challenge (A4 first; AE-3, AE-4, AE-6).
+> - [ ] **Sprint 905** — launch observability and change control (A7, GU-2, GU-4).
+> - [ ] **Sprint 860** — PR #336 awaits the CEO's sign-off of the 2026 W-2 and 1099 figures. Fallback if not signed by
+>       2026-12-12: label W-2 and 1099 "Tax year 2025 only" in the UI and catalog (Sprint 904).
+> - [ ] **Sprint 868 / Phase 4.3** — `api.paciolus.com` on Render, by 2026-12-08 (re-scoped 2026-12-01, see the sprint).
+>       `api.paciolus.com` is also the Stripe webhook target.
 > - [ ] **Phase 4.1 / Sprint 447** — Stripe live at Pricing v3, Solo only; one real-money checkout verified, then refunded.
->       Blocked on 4.3 (Sprint 871 is merged).
-> - [ ] **Sprint 863** — Privacy/Terms redline (`counsel-redline-863`) merges only after counsel signs off.
+>       Blocked on 4.3 (Sprint 871 is merged). If A1 passes and 4.3 misses 2026-12-08, register the live webhook on
+>       `paciolus-api.onrender.com` instead and add the `api.` endpoint later (report T-1). Cutover checklist additions:
+>       Sprint 903 A5 merged first; live `MONTHLY20` coupon created; Terms URL in Stripe public details; confirm the live
+>       deploy SHA after the key swap; live charge → webhook → tier → refund → cancel on the CEO's card.
+> - [ ] **Sprint 863** — Privacy/Terms redline (`counsel-redline-863`) merges only after counsel signs off. Conditional
+>       blocker: if counsel slips, launch under today's live Terms (Sprint 903 A3 makes the refund terms visible).
+> - [ ] **Sprint 906** (P1, before public launch) — first-session honesty and help (UX-2…UX-7).
 >
 > **Post-merge checks on production (from merged sprints)**
 > - [ ] Sprint 874: sign in, reload twice, idle 20 minutes, act — still signed in.
@@ -112,15 +138,41 @@
 >       price question. Success: ≥1 Solo checkout paid by someone outside the CEO's network within 30 days of Stripe going live.
 > - [ ] **Render:** Settings → Health Checks → path `/health/live` (the Render MCP cannot set it; Sprint 897).
 > - [ ] **Uptime monitor (O-3):** sign up for a free keyword monitor on `https://paciolus-api.onrender.com/health/ready`
->       that alerts unless the body contains `"status":"healthy"` (a degraded service still answers 200).
+>       that alerts unless the body contains `"status":"healthy"` (a degraded service still answers 200). Better Stack's
+>       free tier also gives a public status page (QA-5). Launch review A7 promotes this and the Render health check to P0.
+> - [ ] **A2 — email (P0):** `paciolus.com` has no MX record, so support@, privacy@, security@, legal@, contact@ and
+>       sales@ all bounce. Recommended: a free forwarder (ImprovMX or ForwardEmail) — its MX + SPF records in Vercel
+>       DNS, all six addresses forwarded to you, one test mail to each; reply through the forwarder's SMTP (Gmail "send
+>       as" fails DMARC `p=quarantine`). Confirm `CONTACT_EMAIL` on Render (the contact form sends there; default
+>       `contact@paciolus.com`). Same sitting: add `rua=` reporting to `_dmarc` (QP-3) and an auto-reply on support@
+>       restating "1–2 business days" (QE-13).
+> - [ ] **A7 — SendGrid (P0):** confirm the plan and daily cap (set up on the free 100/day tier); move to Essentials for
+>       launch month if still capped. Then one real signup end to end on production (email arrives, verify, run a TB).
+> - [ ] **CO-7 — business address:** a registered-agent or virtual-mailbox address for Terms, Privacy, Contact and Stripe
+>       public details; ask counsel whether the Terms' Delaware governing law matches the LLC's formation state.
+> - [ ] **CO-6 — US-only at launch:** Stripe Radar rule blocking non-US cards; counsel adds an eligibility clause and
+>       strikes the Privacy SCC sentence until provider agreements are confirmed.
+> - [ ] **CO-4 — sales tax:** an accountant confirms whether the home state taxes SaaS; turn on Stripe Tax registration
+>       monitoring (free); counsel adds "prices exclude applicable taxes".
+> - [ ] **SC-4 — launch channel one-pager:** email the waitlist on launch day; 10 personal asks to practitioners outside
+>       your network, booked as Sprint 781 sessions; 2–3 "looking for feedback" posts (r/Accounting, r/Audit, a state
+>       CPA society forum).
+> - [ ] **SC-6 — founder paragraph for `/about`:** name, photo, background stated exactly, why you built it (you write it,
+>       engineering places it). The largest trust gap for a CPA uploading a client ledger.
+> - [ ] **QE-13 — Stripe Dashboard:** turn on successful-payment receipts and upcoming-renewal reminders.
+> - [ ] **QP-1 — decide:** keep access through the first failed renewal? Today `invoice.payment_failed` drops the user to
+>       Free at once (`billing/webhook_handler.py:567-571`) while Stripe retries for 2–3 weeks.
 > - [ ] **Public JE sample memo:** a session together — commit the Meridian JE input file and a one-command regenerate
 >       script, regenerate the memo and `je-memo-proof-summary.png` (Sprint 887 engineering item).
 > - [ ] **A-F1 (Sprint 898):** in a Sprint 781 session, a practitioner confirms taking credits out of the MUS
 >       population value; engineering then implements it.
 > - [ ] **Counsel package:** Terms + Privacy + Sprint 863 note (`reports/counsel-note-2026-11-14.md`). Decided (CEO
 >       2026-11-30): backups shortened to 30 daily + 3 monthly (Sprint 902); counsel words the DPA as "removed from
->       backups within 90 days". Refund policy for counsel to confirm: monthly — cancel anytime, access to period end,
->       no partial refunds; annual — full refund within 14 days.
+>       backups within 90 days". Refund policy (CEO 2026-12-01): launch under the live 30-day money-back guarantee;
+>       counsel words the 2026-11-30 policy (monthly — cancel anytime, access to period end, no partial refunds; annual —
+>       full refund within 14 days) for a later Terms version. Also from the launch review: Terms acceptance is not
+>       recorded (CO-3 — Stripe consent capture ships in Sprint 903; ask about California auto-renewal consent), "prices
+>       exclude applicable taxes" (CO-4), Delaware clause (CO-7), the SCC sentence and an eligibility clause (CO-6).
 > - [ ] Confirm the four `R2_EXPORTS_*` env vars on Render (sharing now refuses rather than falling back to the database).
 > - [ ] Registered address / agent / EU-rep + DPO decisions.
 > - [ ] At Stripe live cutover (Phase 4.1), Stripe Dashboard → Settings → Billing → Customer portal: turn off plan
@@ -130,6 +182,146 @@
 > - [ ] Sprint 887: review the PR-T12/PR-T13 drafts and `reports/sprint-887-wording.md`; decide where `57c79d91` lives
 >       and whether the anomaly summary gets a download button. Engineering follow-ups are listed under the sprint.
 > Completed sprints: `tasks/archive/sprints-870-896-details.md` and `tasks/archive/todo-cleanup-2026-11-25.md`.
+
+### Sprint 903: Money path and paywall copy (launch review 2026-11-30 — A3, A5, A6, A8, SC-2, CO-3)
+**Status:** PENDING. **Priority:** P0 (freeze-exempt: launch blockers). **Agents:** executor, critic, guardian.
+Evidence and remedy options for each item: `reports/launch-readiness-2026-11-30.md` §3–§4. Each change gets a
+failing-first test.
+
+- [ ] **A5 — cutover trap:** production `validate_billing_config()` exits unless price IDs exist for all three paid
+      tiers (`billing/price_config.py:298-306`), though only Solo is sold; on a failed boot Render keeps the old
+      test-key image. Validate only self-serve tiers (`is_self_serve_purchasable`); correct
+      `docs/runbooks/billing-launch.md:182` ("all 4") to the exact variable list. Add a mode check: retrieve the Solo
+      price once and compare `livemode` with the key prefix, reported as a `billing` dependency on `/health/ready`
+      (not an exit). Test: production mode with only Solo prices boots.
+- [ ] **A3 — refund terms visible before payment** (CEO 2026-12-01: the 30-day guarantee stands for launch): one
+      refund-and-cancellation sentence with a Terms link on the checkout panel (`(auth)/checkout/page.tsx:341-372`) and
+      a "Can I get a refund?" FAQ on `/pricing`, both worded from Terms §8.3. Billing runbook: a Dashboard refund does
+      not cancel the subscription (no `charge.refunded` handler) — cancel first, then refund.
+- [ ] **A6 — register copy matches the path:** `(auth)/register/page.tsx:214` (and `about/page.tsx:310`) says
+      "Seven-day trial. All eighteen tools." but bare `/register` lands on Free. Free copy by default ("TB Diagnostics
+      and Flux — no card"); the trial line only with `plan=solo`. Bare CTAs (`HeroProductFilm.tsx:73`, nav, footer,
+      BottomProof) read "Start free"; Solo CTAs keep "Start 7-day trial". Extend `test_marketing_claims.py`.
+- [ ] **A8 — paywall reads as "Access denied":** add `TIER_LIMIT_EXCEEDED` to `SAFE_CODE_MESSAGES` (`utils/transport.ts`)
+      keyed by resource, with frontend-owned copy and a **View plans** link — exports: "PDF, Excel and CSV exports are on
+      Solo ($100/mo). Your results stay on screen until you leave this page."; uploads: "You've used this month's 10
+      free uploads." Read it in `apiDownload` (`utils/downloadAdapter.ts:73`) and `classifyTrialBalanceFailure`
+      (`utils/trialBalanceUpload.ts:107-108`). Solo's upload-cap message (`shared/entitlement_checks.py:333`): show the
+      reset date and a contact link instead of "Upgrade your plan".
+- [ ] **SC-2 — discount code shown:** "Introductory offer: 20% off your first 3 months — use code MONTHLY20 at checkout"
+      and "Solo monthly" instead of "any monthly plan" (`domain/pricing.ts:353, 409`). The live coupon itself is on the
+      Phase 4.1 checklist.
+- [ ] **CO-3 — record Terms acceptance:** Stripe Checkout `consent_collection={"terms_of_service": "required"}` plus a
+      `custom_text` line (`billing/checkout.py:151-165`); needs the Terms URL in Stripe public details (CEO, at
+      cutover — test mode first). Post-launch: `terms_version` + `terms_accepted_at` on the user (migration).
+
+### Sprint 904: Memo wording a CPA would challenge (launch review 2026-11-30 — A4, AE-2/3/4/6)
+**Status:** PENDING. **Priority:** P0 for A4; the rest before public launch (freeze-exempt: defects a CPA would see,
+claims rule). **Agents:** executor, accounting-expert-auditor.
+
+- [ ] **A4 — assurance-style pass notes:** the zero-flag Benford note (revenue) says "analytical support for the
+      completeness and non-fabrication … No further procedures required" (`revenue_testing_memo_generator.py:336-351`);
+      same in the SSP note (`:357-361`) and payroll Benford (`payroll_testing_memo_generator.py:343-355`). Replace with
+      "Benford first-digit test: MAD = X (conforms under Nigrini 2012 bands). Indicator only." — printed only when the
+      test ran and a MAD was parsed (today the `else` branch prints "close conformity" for a skipped test). SSP: drop
+      "No further procedures". Add "no further procedures required" and "non-fabrication" to
+      `test_memo_banned_phrases.py` first, and confirm it fails on today's code.
+- [ ] **AE-6 — sampling wording:** print "N credit items ($X) excluded from selection; review separately" on the design
+      memo and screen (A-F1 disclosure — needs no practitioner; the population-value change still waits for Sprint 898).
+      A-F3: cite ISA 530.5(l) and 530.15, drop 530.17. A-F4: remove the Table A-1 interpolation text
+      (`sampling_memo_generator.py:724`). A-F6: "designed with reference to ISA 530", not "in accordance with". Signed
+      difference wording at `:670` ("increased from 291 to 207 (+-84)") and the tautology at `:59`.
+- [ ] **AE-4 — public sampling sample:** the narrative says MUS over invoice activity tests "completeness and existence"
+      (`generate_sample_reports.py:2832, 2980`). Population = ending AR balance listing; MUS tests overstatement.
+      Regenerate in the CEO sample-memo session (with the JE sample).
+- [ ] **AE-3 — Beta label:** SoD, Intercompany, W-2/W-3, 1099, Book-to-Tax and Cash Flow Projector produce CSV/JSON only;
+      label them "Beta — CSV export, no memo" in the catalog and on their pages, and keep them out of lead marketing.
+- [ ] **AE-2 — fallback:** if PR #336 is not signed off by 2026-12-12, label W-2 and 1099 "Tax year 2025 only" in the UI
+      and catalog, and show the supported years (`get_supported_tax_years`) instead of an error.
+
+### Sprint 905: Launch observability and change control (launch review 2026-11-30 — A7, GU-2, GU-4, QP-2)
+**Status:** PENDING. **Priority:** P0 (freeze-exempt: silent defects on the signup and backup paths). **Agents:** guardian, executor.
+
+- [ ] **A7 — signup email failures reach Sentry:** `safe_background_email` logs a failed send at WARNING
+      (`shared/background_email.py:21`), which Sentry does not capture; a failed verification or trial-ending email is
+      invisible. Log at ERROR (scrubbed, no address); test.
+- [ ] **A7 — Sentry alert:** `level:error` more than 10 in 5 minutes → email the CEO (create via the Sentry MCP; CEO
+      confirms the recipient).
+- [ ] **GU-2 — backup alarm false-fires daily:** Sentry cron `checkin_margin` 120 → 720 minutes
+      (`.github/workflows/backup-pg-dump.yml:100`); GitHub started the 07:15 job at 16:13–20:18 UTC on each of the last
+      five days. The 26-hour freshness check in `verify_backup_integrity.py` stays the real gate.
+- [ ] **QP-2 — Sentry release:** `release=RENDER_GIT_COMMIT` in `sentry_sdk.init` (`backend/main.py:102-109`), so an
+      error shows the deploy that introduced it.
+- [ ] **GU-4 — rollback page** in `docs/runbooks/emergency-playbook.md`: before Render → Rollback, compare
+      `git diff <previous> <live> -- backend/migrations/`; if a migration ran, restore forward or PITR to a branch
+      (Sprint 901's enum relabel is the case).
+
+### Sprint 906: First-session honesty and help (launch review 2026-11-30 — UX-2…UX-7, A1 interim, QA-6)
+**Status:** PENDING. **Priority:** P1 — before public launch (freeze-exempt: defects a CPA hits, claims rule).
+**Agents:** executor, designer.
+
+- [ ] **UX-3 — invented progress:** "Scanning rows: 14,327…" is a random `setInterval` (`hooks/useTrialBalanceUpload.ts:175-184`,
+      `app/tools/trial-balance/page.tsx:189-194`). Replace with honest stages and an elapsed timer ("Uploading… →
+      Analyzing (0:12)"); drop the fake progress bar.
+- [ ] **UX-2 — signed out mid-task:** on a session-end remount (`AuthSessionContext.tsx:134-144, 360-366`) show once:
+      "You were signed out. Paciolus doesn't keep your files or results — sign in and re-upload to continue." GuestCTA
+      (`components/shared/GuestCTA.tsx:25`) sets `paciolus_redirect` to the current tool; login honours it. Optional:
+      `beforeunload` prompt while unexported results are on screen. Do not keep results in `sessionStorage`.
+- [ ] **A1 interim:** if login succeeds and the next call returns 401 with no cookie, say "Your browser is blocking our
+      sign-in cookie — please use Chrome, Edge or Firefox" instead of a silent return to /login (until 4.3 is live).
+- [ ] **UX-5 — check in a browser:** does signup reach `/verification-pending`, or does the redirect effect
+      (`(auth)/register/page.tsx:161-168`) win and land on "Welcome back"? If so, a `justRegisteredRef` guard.
+- [ ] **UX-4 — help inside the app:** "Help & support" in the user menu and command palette → `/contact?type=support`;
+      "contact support" in error copy becomes a link with "include the error text — don't attach client files".
+- [ ] **UX-6 — say what each tool needs:** one line under each testing drop zone ("Your file needs: vendor, invoice
+      number, amount, payment date — header names can vary") from the engine's required roles; the 422 fallback names
+      the tool's own columns, not "Account, Debit, Credit" (`hooks/useAuditUpload.ts:62`).
+- [ ] **UX-7 — tool count:** `/tools` says "24 tools" (`app/tools/page.tsx:103`, `TOOLS.length`) right after the welcome
+      modal's "Eighteen tools"; count from the catalog or say "18 diagnostic tools plus utilities".
+- [ ] **QA-6 — `/demo` heading** "Sample Outputs From All 18 Tools" → "Sample outputs on synthetic data"
+      (`(marketing)/demo/page.tsx:68`).
+
+### Launch review 2026-11-30: quick wins (not launch blockers; most wait for the freeze to lift)
+**Status:** BACKLOG — the CEO triages these (report §9). Detail and evidence: `reports/launch-readiness-2026-11-30.md` §5.
+Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeated. S = under half a day, M = up to 2 days.
+
+*Appeal*
+- [ ] QA-1 (M) Publish TB diagnostic, AP, payroll and anomaly-summary sample PDFs after the claims/banned-phrase pass (after Sprint 904).
+- [ ] QA-2 (S) Pricing line: "Published prices — no sales call for Solo" (never "cheaper than X").
+- [ ] QA-3 (S) Homepage: "Upload TB → see flags → export memo" with the readiness-check screenshot.
+- [ ] QA-4 (S) Social preview image = `tb-flagged-accounts.png`, not the logo (`app/layout.tsx:60-73`).
+- [ ] QA-7 (S) TB headline card uses `formatCurrency` ("$1,412,330.8", "$-12.5" today — `AuditResultsPanel.tsx:128-136`).
+- [ ] QA-8 (S) "Welcome", not "Welcome back", for a new user; activity rows say "Summary only — re-upload to see detail" (`dashboard/page.tsx:111, 352-384`).
+- [ ] QA-9 (S) Optional "WP ref" and reviewer-date fields in the memo sign-off block (`shared/memo_base.py:693`).
+- [ ] QA-10 (S) Accessibility statement page; "Last updated" on `/trust`.
+- [ ] QA-11 (M) Public indexable page per tool from `tool-catalog.generated.ts`; drop `/login` and `/register` from the sitemap.
+
+*Ease of use*
+- [ ] QE-1 (S) `/verification-pending`: from-address, spam hint, sample memo + demo links, re-check on window focus (`:32-45`).
+- [ ] QE-2 (S) TB "Download PDF" at the top of results (`AuditResultsPanel.tsx:297-304`).
+- [ ] QE-3 (S) Wrong file type → a message on 8 tools (`SingleFileTestingPage.tsx:104` etc.); call `isTooLarge` before upload (`useUploadCapabilities.ts:70`).
+- [ ] QE-4 (S) TB error copy for 413/415/429/5xx via `getActionableError` (`utils/trialBalanceUpload.ts:110-121`).
+- [ ] QE-5 (S) `CORSMiddleware` outermost so 403/413/429 reach the browser (`backend/main.py:239` vs `:274/280/297`; noted under Sprint 874).
+- [ ] QE-6 (S) Read UTF-16 text files: sniff the BOM before the Latin-1 fallback (`shared/upload_pipeline.py:434, 461, 535`).
+- [ ] QE-7 (S) Plan badges: Free Quick Launch defaults to TB + Flux, other tools badged "Solo"; explain the "Solo" badges on `/demo`.
+- [ ] QE-8 (S) Free as a pricing card ("TB + Flux, 10 uploads/month, no card").
+- [ ] QE-9 (S) Professional/Enterprise "Contact us" pre-selects "Organization"; rename the "Schedule a call" mailto to "Email sales".
+- [ ] QE-10 (M) Mapping modal: 2–3 sample values per column, neutral "Confirm your columns", "Map columns" from pre-flight when *inferred* (`ColumnMappingModal.tsx:123-131, 174-180`).
+- [ ] QE-11 (S) Visible keyboard focus on the TB drop zone (`trial-balance/page.tsx:131-137`; WCAG 2.4.7).
+- [ ] QE-12 (S) Engagement phase per tool on the tool picker (planning / risk / substantive) from `tools_registry.py`.
+- [ ] QE-14 (M) Materiality (overall, performance 75%, trivial 5% — "Paciolus default, not prescribed") on every memo.
+
+*Product improvement*
+- [ ] QP-6 (S) Revenue memo: cut-off window "3 days" vs "5 business days"; preparer-ID denominator "34 of 34" vs 86 flagged.
+- [ ] QP-7 (S) Wrap text in memo entry-detail tables instead of truncating.
+- [ ] QP-8 (S) Tool-page test counts from the ledger (AP 14 vs 13 cards, Payroll 11/13, Fixed Assets 9/11, Inventory 9/10); `font-mono`.
+- [ ] QP-9 (M) Post-checkout confirmation email: plan, renewal date, how to cancel.
+- [ ] QP-10 (S) Year-end checklist page (cut-off, accruals, 1099/W-2, bank rec, intercompany → each tool).
+- [ ] QP-11 (S) Sampling population label: "ending balance listing" / "transaction activity".
+- [ ] QP-12 (S) `Idempotency-Key` in CORS `allow_headers` (`backend/main.py:244`; latent).
+- [ ] QP-13 (S) Plan GitHub Actions minutes before the repo goes private (uptime, backups and CI share 2,000 minutes).
+- [ ] SC-5 (M) Weekly server-side funnel: registered → verified → first upload → gate shown → checkout started → paid.
+- [ ] CO-5 (S, before 2027-02-01) Weekly manual deletion runbook for accounts ended 30+ days ago, until a job exists (Sprint 888).
 
 ### Sprint 897: Launch operations (council 2026-11-25, Scout)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
@@ -320,6 +512,17 @@ Seen 2026-11-15: in a browser that does not send the `paciolus-api.onrender.com`
 token expires — mid-analysis ("Please sign in to run diagnostics"). The API on a separate site is the cause; Phase 4.3
 (`api.paciolus.com`, first-party) is the fix. Re-test reload and 20-minute idle after the move. The spinner half of
 this was fixed in PR #313.
+**Re-scoped 2026-12-01 (launch review CR-1):** both auth cookies are set by `paciolus-api.onrender.com` with
+`SameSite=None` (`routes/auth_routes.py:130-138`), the login body omits the token (`:247`) and the frontend sends no
+bearer (`utils/authMiddleware.ts:64-69`). A browser that *blocks* third-party cookies (Safari, every iPhone browser)
+may therefore lose the session on the first data call, not after 15 minutes. The A1 iPhone check settles it.
+- [ ] CEO: replace the current `api.paciolus.com` DNS record (it answers 404 `DEPLOYMENT_NOT_FOUND` from Vercel) with
+      a CNAME to Render; add the custom domain and certificate on Render. **By 2026-12-08.**
+- [ ] Engineering: Vercel `NEXT_PUBLIC_API_URL` → `https://api.paciolus.com`, CORS/CSP/cookie review, then repoint the
+      Stripe webhook. Rejected: a Vercel `/api` rewrite (100 MB uploads through the proxy; per-IP limits see Vercel).
+      Stopgap only if the domain slips: a bearer token held in memory.
+- [ ] Acceptance on iPhone (and a Mac if one is available): sign in, reload twice, idle 20 minutes, run a tool, complete
+      a test-mode checkout. Note: Safari caps this cookie at 7 days.
 
 ### Sprint 856: First run, public-page accessibility, and one look in a browser
 **Status:** PENDING. **Priority:** P1 (Phase 1 — before the first Sprint 781 CPA session). **Source:** 2026-10-28 council (Designer, Accounting Expert, Executor).

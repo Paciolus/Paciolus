@@ -23,6 +23,8 @@ These items are **tracked in [`ceo-actions.md`](ceo-actions.md)** — this file 
 
 | Date | Decision | Rationale |
 |------|----------|-----------|
+| 2026-12-01 | **Launch date is a goal, not hard.** 2026-12-15 stays the target; the A1 iPhone session check decides public launch vs private beta; Phase 4.3 hard checkpoint 2026-12-08. | The date tracks a tax-calendar event, not an external commitment (launch review T-4). |
+| 2026-12-01 | **Refund at launch: the live Terms' 30-day money-back guarantee stands.** The 2026-11-30 policy below goes to counsel for a later Terms version. | Already published and binding; a conversion lever for an annual buyer; no counsel rush (launch review T-3). Supersedes the 2026-11-30 row for launch. |
 | 2026-11-30 | **Backup retention 30 daily + 3 monthly** (was 12 monthly); the DPA will say "removed from backups within 90 days" (counsel words it). | The draft DPA promised deletion within 30 days of termination, which 12 months of backups contradicted. Shortening makes the promise true and holds less data. Sprint 902. |
 | 2026-11-30 | **Refund policy:** monthly — cancel anytime, access to period end, no partial refunds; annual — full refund within 14 days. | Simple, common terms; counsel confirms the wording. |
 | 2026-11-30 | **Stripe Billing Portal: plan switching off** at live cutover. | Only Solo is sold at launch. Set in the Stripe dashboard (the app passes no portal configuration). |
