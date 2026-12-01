@@ -341,8 +341,9 @@ export const faqItems: FaqItem[] = [
     answer: 'When the trial ends, your subscription continues on the plan you chose and the card on file is charged. If that charge fails, the rules for a failed payment below apply.',
   },
   {
+    // QP-1 (CEO 2026-12-01): paid access continues while Stripe retries the card.
     question: 'What happens if a payment fails?',
-    answer: 'Paid features pause at the first failed payment: until a payment goes through, your account works as a Free account. We email you, and the card is retried over the following days. If the payment still has not gone through, the subscription is canceled 7 days after the third failed attempt. When a payment succeeds, paid features return. Your client list, analysis summaries and engagement entries remain readable throughout.',
+    answer: 'Your paid features stay on after a failed payment while the card is retried over the following days, and we email you. If the payment still has not gone through, the subscription is canceled 7 days after the third failed attempt and your account continues on the Free plan. Your client list, analysis summaries and engagement entries remain readable throughout.',
   },
   {
     question: 'What counts as an "upload"?',

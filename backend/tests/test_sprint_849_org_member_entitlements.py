@@ -98,19 +98,30 @@ class TestMemberFollowsOwner:
         assert member.tier == UserTier.ENTERPRISE
         assert _effective(member, db_session) == get_entitlements(UserTier.SOLO)
 
-    def test_owner_past_due_via_sync_makes_member_free(self, db_session, enterprise_org):
+    # QP-1 (CEO 2026-12-01): PAST_DUE keeps paid access while Stripe retries, so
+    # "lapsed" is exercised with UNPAID; PAST_DUE is pinned as keeping the plan.
+    def test_owner_unpaid_via_sync_makes_member_free(self, db_session, enterprise_org):
+        from billing.subscription_manager import sync_subscription_from_stripe
+
+        owner, member = enterprise_org["owner"], enterprise_org["member"]
+        sync_subscription_from_stripe(db_session, owner.id, _stripe_sub("unpaid"), "cus_sprint849", "enterprise")
+
+        assert _effective(member, db_session) == get_entitlements(UserTier.FREE)
+        assert member.tier == UserTier.FREE
+
+    def test_owner_past_due_keeps_the_member_on_the_plan(self, db_session, enterprise_org):
         from billing.subscription_manager import sync_subscription_from_stripe
 
         owner, member = enterprise_org["owner"], enterprise_org["member"]
         sync_subscription_from_stripe(db_session, owner.id, _stripe_sub("past_due"), "cus_sprint849", "enterprise")
 
-        assert _effective(member, db_session) == get_entitlements(UserTier.FREE)
-        assert member.tier == UserTier.FREE
+        assert _effective(member, db_session) == get_entitlements(UserTier.ENTERPRISE)
+        assert member.tier == UserTier.ENTERPRISE
 
-    def test_owner_past_due_without_any_member_refresh_makes_member_free(self, db_session, enterprise_org):
+    def test_owner_unpaid_without_any_member_refresh_makes_member_free(self, db_session, enterprise_org):
         owner, member = enterprise_org["owner"], enterprise_org["member"]
         sub = db_session.query(Subscription).filter(Subscription.user_id == owner.id).one()
-        sub.status = SubscriptionStatus.PAST_DUE
+        sub.status = SubscriptionStatus.UNPAID
         db_session.flush()
 
         assert member.tier == UserTier.ENTERPRISE
@@ -120,7 +131,7 @@ class TestMemberFollowsOwner:
         from billing.subscription_manager import sync_subscription_from_stripe
 
         owner, member = enterprise_org["owner"], enterprise_org["member"]
-        sync_subscription_from_stripe(db_session, owner.id, _stripe_sub("past_due"), "cus_sprint849", "enterprise")
+        sync_subscription_from_stripe(db_session, owner.id, _stripe_sub("unpaid"), "cus_sprint849", "enterprise")
         sync_subscription_from_stripe(db_session, owner.id, _stripe_sub("active"), "cus_sprint849", "enterprise")
 
         assert _effective(member, db_session) == get_entitlements(UserTier.ENTERPRISE)
@@ -233,7 +244,8 @@ class TestSoloUserUnchanged:
             (UserTier.SOLO, None, UserTier.SOLO),  # no row -> trust the tier
             (UserTier.SOLO, SubscriptionStatus.ACTIVE, UserTier.SOLO),
             (UserTier.ENTERPRISE, SubscriptionStatus.TRIALING, UserTier.ENTERPRISE),
-            (UserTier.SOLO, SubscriptionStatus.PAST_DUE, UserTier.FREE),
+            (UserTier.SOLO, SubscriptionStatus.PAST_DUE, UserTier.SOLO),  # QP-1: kept during retries
+            (UserTier.SOLO, SubscriptionStatus.UNPAID, UserTier.FREE),
             (UserTier.ENTERPRISE, SubscriptionStatus.CANCELED, UserTier.FREE),
         ],
     )

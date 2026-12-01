@@ -25,7 +25,8 @@ from tests.test_sprint_881_seats import (
 
 
 class TestInactiveSubscriptionSeats:
-    @pytest.mark.parametrize("stripe_status", ["canceled", "past_due", "unpaid", "incomplete_expired", "paused"])
+    # QP-1 (2026-12-01): past_due keeps the paid allocation while Stripe retries.
+    @pytest.mark.parametrize("stripe_status", ["canceled", "unpaid", "incomplete_expired", "paused"])
     def test_owner_only_firm_cannot_reserve_a_seat(self, db_session, make_user, stripe_status):
         from shared.entitlement_checks import check_seat_limit_for_org
 
@@ -49,7 +50,7 @@ class TestInactiveSubscriptionSeats:
         assert exc.value.status_code == 403
         assert "(1/1)" in exc.value.detail["message"]
 
-    @pytest.mark.parametrize("stripe_status", ["canceled", "past_due"])
+    @pytest.mark.parametrize("stripe_status", ["canceled", "unpaid"])
     def test_owner_only_firm_cannot_accept_existing_invite(self, db_session, make_user, stripe_status):
         """An invite sent while active cannot be accepted once the subscription lapses."""
         from shared.entitlement_checks import check_seat_limit_for_org

@@ -160,8 +160,8 @@
 > - [ ] **SC-6 — founder paragraph for `/about`:** name, photo, background stated exactly, why you built it (you write it,
 >       engineering places it). The largest trust gap for a CPA uploading a client ledger.
 > - [ ] **QE-13 — Stripe Dashboard:** turn on successful-payment receipts and upcoming-renewal reminders.
-> - [ ] **QP-1 — decide:** keep access through the first failed renewal? Today `invoice.payment_failed` drops the user to
->       Free at once (`billing/webhook_handler.py:567-571`) while Stripe retries for 2–3 weeks.
+> - [x] **QP-1 — decided (CEO 2026-12-01): keep paid access while Stripe retries;** drop to Free only at cancellation
+>       (dunning: 7 days after the third failure). Sprint 908 implements it (`PAID_ACCESS_STATUSES`, FAQ + dunning emails).
 > - [ ] **Public JE sample memo:** a session together — commit the Meridian JE input file and a one-command regenerate
 >       script, regenerate the memo and `je-memo-proof-summary.png` (Sprint 887 engineering item).
 > - [ ] **A-F1 (Sprint 898):** in a Sprint 781 session, a practitioner confirms taking credits out of the MUS
@@ -174,14 +174,26 @@
 >       recorded (CO-3 — Stripe consent capture ships in Sprint 903; ask about California auto-renewal consent), "prices
 >       exclude applicable taxes" (CO-4), Delaware clause (CO-7), the SCC sentence and an eligibility clause (CO-6).
 > - [ ] Confirm the four `R2_EXPORTS_*` env vars on Render (sharing now refuses rather than falling back to the database).
-> - [ ] Registered address / agent / EU-rep + DPO decisions.
+> - [ ] Registered address / agent (CO-7). EU representative + DPO: **deferred (CEO 2026-12-01)** — US-only launch (CO-6).
 > - [ ] At Stripe live cutover (Phase 4.1), Stripe Dashboard → Settings → Billing → Customer portal: turn off plan
 >       switching (CEO 2026-11-30; only Solo is sold). The portal uses the account's default configuration
 >       (`billing/subscription_manager.py:create_portal_session` passes none), so this is a dashboard setting.
 > - Sprint 876 (decided 2026-11-30): the `_ensure_mutable` guard + explicit reopen — first sprint after launch.
-> - [ ] Sprint 887: review the PR-T12/PR-T13 drafts and `reports/sprint-887-wording.md`; decide where `57c79d91` lives
+> - [ ] Sprint 887 (after launch — CEO 2026-12-01): review the PR-T12/PR-T13 drafts and `reports/sprint-887-wording.md`; decide where `57c79d91` lives
 >       and whether the anomaly summary gets a download button. Engineering follow-ups are listed under the sprint.
 > Completed sprints: `tasks/archive/sprints-870-896-details.md` and `tasks/archive/todo-cleanup-2026-11-25.md`.
+
+### Sprint 908: QP-1 — paid access continues while Stripe retries a failed renewal (CEO decision 2026-12-01)
+**Status:** IN PROGRESS — PR for branch `qp1-failed-renewal-grace`. **Agents:** executor, guardian.
+Reverses AUDIT-08-F2 (first failed payment dropped the user to Free while Stripe retried for 2–3 weeks).
+- [x] `subscription_model.PAID_ACCESS_STATUSES` = ACTIVE, TRIALING, PAST_DUE — used by entitlement resolution, org
+      fallback, seat allocation, upload metering, `sync_subscription_from_stripe`, organization policy and the
+      member-downgrade guard. `invoice.payment_failed` sets PAST_DUE only; `subscription.updated` no longer downgrades
+      on `past_due`. Cancellation (and Free) still comes from `process_grace_period_expirations`.
+- [x] Copy: pricing FAQ "What happens if a payment fails?", dunning first/second/final emails ("paid features stay on"),
+      recovery email ("subscription is up to date").
+- [x] Tests: Sprint 888 suite rewritten to the new policy; 849/878/790/881 use UNPAID as the lapsed case and pin
+      PAST_DUE as keeping the plan.
 
 ### Sprint 903: Money path and paywall copy (launch review 2026-11-30 — A3, A5, A6, A8, SC-2, CO-3)
 **Status:** PENDING. **Priority:** P0 (freeze-exempt: launch blockers). **Agents:** executor, critic, guardian.
