@@ -20,8 +20,10 @@ revised version afterwards with 30 days' notice (Terms §13).
 **Questions**
 
 1. **Data-handling wording.** The redline corrects storage statements to match the code (summarised in the note). Do
-   the corrected Privacy Policy and Terms say it accurately and safely? The DPA should say deleted data is "removed
-   from backups within 90 days" — our backups now keep 30 daily and 3 monthly copies.
+   the corrected Privacy Policy and Terms say it accurately and safely? We are shortening backup retention to 30 daily
+   and 3 monthly copies (today: 30 daily + 12 monthly, so deleted data can persist in backups for up to 12 months).
+   Please word the DPA as "removed from backups within 90 days" **for use once that change is live** — I will confirm
+   the date; until then the documents must keep the 12-month figure.
 2. **Terms acceptance and automatic renewal.** Stripe Checkout will show a required "I agree to the Terms of Service"
    checkbox and records the acceptance per payment, and the checkout page states that the subscription renews
    automatically until cancelled. Is that sufficient affirmative consent for California's automatic-renewal law (and
