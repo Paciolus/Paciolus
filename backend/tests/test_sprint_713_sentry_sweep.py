@@ -11,8 +11,9 @@ Pins the three fixes:
   C. ``send_verification_email`` / ``send_password_reset_email`` /
      ``send_email_change_notification`` catch SendGrid's
      ``python_http_client.HTTPError`` (incl. ``ForbiddenError``) and
-     return ``EmailResult(success=False)`` so the background task
-     wrapper logs WARNING, not ERROR.
+     return ``EmailResult(success=False)`` instead of raising. (Sprint 905,
+     A7, reversed the log level: the background wrapper now logs a failed
+     send at ERROR so it reaches Sentry — see test_background_email_alerting.py.)
 """
 
 from __future__ import annotations
@@ -287,8 +288,10 @@ class TestSendGridHTTPErrorCatch:
         assert result.success is False
         assert "403" in result.message
 
-    def test_background_email_logs_warning_not_error_on_failure(self, caplog: pytest.LogCaptureFixture) -> None:
-        """End-to-end: safe_background_email routes success=False through WARNING."""
+    def test_background_email_logs_one_error_on_failure(self, caplog: pytest.LogCaptureFixture) -> None:
+        """End-to-end: a SendGrid refusal is caught in email_service and logged once,
+        at ERROR, by the background wrapper (Sprint 905, A7 — was WARNING), with
+        no address in the record."""
         import email_service
         from shared.background_email import safe_background_email
 
@@ -312,17 +315,15 @@ class TestSendGridHTTPErrorCatch:
                 user_name="Test",
             )
 
-        error_records = [r for r in caplog.records if r.levelno == logging.ERROR]
-        warning_records = [r for r in caplog.records if r.levelno == logging.WARNING]
-        assert error_records == []
-        assert len(warning_records) >= 1
-        bg_warnings = [r for r in warning_records if r.name == "shared.background_email"]
-        assert bg_warnings, "expected a warning from shared.background_email"
-        bg_msg = bg_warnings[0].getMessage()
+        error_records = [r for r in caplog.records if r.levelno >= logging.ERROR]
+        assert [r.name for r in error_records] == ["shared.background_email"]
+        assert error_records[0].exc_info is None  # caught in email_service, not an exception log
+        assert "blocked@example.com" not in error_records[0].getMessage()
+        bg_msg = error_records[0].getMessage()
         assert "register_verification" in bg_msg
-        assert "403" in bg_msg, f"warning must surface SendGrid status, got: {bg_msg!r}"
+        assert "403" in bg_msg, f"the record must surface SendGrid status, got: {bg_msg!r}"
         assert "unknown" not in bg_msg, (
-            f"warning must not fall back to 'unknown' when result.message is set, got: {bg_msg!r}"
+            f"the record must not fall back to 'unknown' when result.message is set, got: {bg_msg!r}"
         )
 
 
