@@ -153,6 +153,53 @@ given argument 'head'` or a SQL error mid-migration.
 
 ---
 
+## 5. Rolling back a bad deploy (Render → Rollback)
+
+**Symptom:** a deploy went live and broke something (errors in Sentry tagged
+with the new release — Sprint 905 sets `release` to `RENDER_GIT_COMMIT` — or a
+failing `/health/ready`), and the quickest fix is the previous image.
+
+**The trap:** Render's Rollback swaps the *image*, not the *database*. The
+container runs `alembic upgrade head` on start (Dockerfile), but an older image
+does not undo a migration the newer one applied. Old code on a migrated schema
+can fail outright (missing/renamed column, enum labels it does not know — the
+Sprint 901 enum relabel is exactly this case) or, worse, write data the new
+schema no longer expects.
+
+### Procedure
+
+1. Find the two commits: Render → service → **Events** shows the live deploy's
+   commit and the one you would roll back to. Or
+   `python scripts/latest_live_deploy_sha.py` for the live one.
+2. **Did the bad deploy run a migration?**
+
+   ```bash
+   git fetch origin
+   git diff --stat <previous-sha> <live-sha> -- backend/migrations/
+   ```
+
+3. **No migration files changed** → Render → **Rollback** to the previous
+   deploy. Confirm the live deploy SHA afterwards (Render keeps the old image
+   serving when a deploy fails at startup, so "rolled back" is not the same as
+   "running"). Then fix forward on a branch.
+4. **A migration ran** → do **not** roll the image back alone. Choose:
+   - **Fix forward (default):** a hotfix commit that corrects the code against
+     the *new* schema. Fastest and keeps all data written since the deploy.
+   - **Restore to a branch, then decide (data was damaged):** Neon PITR to a
+     *new branch* at a timestamp just before the deploy
+     (`docs/runbooks/backup-restore.md` §3, "PITR restore drill" — same steps,
+     compute read-write). Inspect it, then either copy the damaged rows back to
+     production or, as a last resort, point `DATABASE_URL` at the restored
+     branch **and** roll the image back together. Everything written between
+     the deploy and the restore timestamp is lost in that last option — say so
+     before doing it.
+   - A migration's `downgrade()` is only an option if it was written and
+     tested; most of ours are not reversible (enum relabels, data moves).
+5. Record what happened in `tasks/todo.md` (Hotfixes) and, if data was lost or
+   exposed, follow the IRP (`docs/04-compliance/`).
+
+---
+
 ## Index of break-glass env vars
 
 | Variable | Purpose | Max expiry | Used in §|

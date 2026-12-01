@@ -95,7 +95,8 @@
 > - [ ] **A2 (CEO):** MX record — no `@paciolus.com` address receives mail today (see CEO asks).
 > - [ ] **Sprint 903** — money path and paywall copy (A3, A5, A6, A8, SC-2, CO-3).
 > - [ ] **Sprint 904** — memo wording a CPA would challenge (A4 first; AE-3, AE-4, AE-6).
-> - [ ] **Sprint 905** — launch observability and change control (A7, GU-2, GU-4).
+> - [ ] **Sprint 905** — launch observability and change control (A7, GU-2, GU-4). Code done 2026-12-01 (PR for
+>       `sprint-905-observability`); remaining: the Sentry error-volume alert once the CEO names the recipient.
 > - [ ] **Sprint 860** — PR #336 awaits the CEO's sign-off of the 2026 W-2 and 1099 figures. Fallback if not signed by
 >       2026-12-12: label W-2 and 1099 "Tax year 2025 only" in the UI and catalog (Sprint 904).
 > - [ ] **Sprint 868 / Phase 4.3** — `api.paciolus.com` on Render, by 2026-12-08 (re-scoped 2026-12-01, see the sprint).
@@ -146,6 +147,8 @@
 >       as" fails DMARC `p=quarantine`). Confirm `CONTACT_EMAIL` on Render (the contact form sends there; default
 >       `contact@paciolus.com`). Same sitting: add `rua=` reporting to `_dmarc` (QP-3) and an auto-reply on support@
 >       restating "1–2 business days" (QE-13).
+> - [ ] **A7 — Sentry alert recipient (P0, 1 minute):** confirm which address gets "more than 10 errors in 5 minutes"
+>       (recommended: your Sentry login email). A session then creates the alert with the Sentry MCP (Sprint 905).
 > - [ ] **A7 — SendGrid (P0):** confirm the plan and daily cap (set up on the free 100/day tier); move to Essentials for
 >       launch month if still capped. Then one real signup end to end on production (email arrives, verify, run a TB).
 > - [ ] **CO-7 — business address:** a registered-agent or virtual-mailbox address for Terms, Privacy, Contact and Stripe
@@ -240,19 +243,28 @@ claims rule). **Agents:** executor, accounting-expert-auditor.
       and catalog, and show the supported years (`get_supported_tax_years`) instead of an error.
 
 ### Sprint 905: Launch observability and change control (launch review 2026-11-30 — A7, GU-2, GU-4, QP-2)
-**Status:** PENDING. **Priority:** P0 (freeze-exempt: silent defects on the signup and backup paths). **Agents:** guardian, executor.
+**Status:** IN PROGRESS — code complete on branch `sprint-905-observability` (2026-12-01), PR open; the Sentry alert
+waits for the CEO to confirm the recipient. **Priority:** P0 (freeze-exempt: silent defects on the signup and backup
+paths). **Agents:** guardian, executor.
+**Done 2026-12-01:** A7 log level (`safe_background_email` and the trial-ending email log at ERROR; label in the
+template, detail as a scrubbed parameter, never the address; Sprint 713's WARNING test rewritten to pin the new
+decision; `tests/test_background_email_alerting.py` fails on the old code). GU-2 (`checkin_margin` 720, comment
+in the workflow). QP-2 (`release=RENDER_GIT_COMMIT`; pinned in `test_sentry_integration.py`). GU-4
+(`emergency-playbook.md` §5: diff `backend/migrations/` before Rollback; fix forward by default, PITR to a branch
+if data was damaged). Sentry today (checked 2026-12-01): only the default "python-fastapi" new-issue rule, no
+error-volume alert.
 
-- [ ] **A7 — signup email failures reach Sentry:** `safe_background_email` logs a failed send at WARNING
+- [x] **A7 — signup email failures reach Sentry:** `safe_background_email` logs a failed send at WARNING
       (`shared/background_email.py:21`), which Sentry does not capture; a failed verification or trial-ending email is
       invisible. Log at ERROR (scrubbed, no address); test.
 - [ ] **A7 — Sentry alert:** `level:error` more than 10 in 5 minutes → email the CEO (create via the Sentry MCP; CEO
       confirms the recipient).
-- [ ] **GU-2 — backup alarm false-fires daily:** Sentry cron `checkin_margin` 120 → 720 minutes
+- [x] **GU-2 — backup alarm false-fires daily:** Sentry cron `checkin_margin` 120 → 720 minutes
       (`.github/workflows/backup-pg-dump.yml:100`); GitHub started the 07:15 job at 16:13–20:18 UTC on each of the last
       five days. The 26-hour freshness check in `verify_backup_integrity.py` stays the real gate.
-- [ ] **QP-2 — Sentry release:** `release=RENDER_GIT_COMMIT` in `sentry_sdk.init` (`backend/main.py:102-109`), so an
+- [x] **QP-2 — Sentry release:** `release=RENDER_GIT_COMMIT` in `sentry_sdk.init` (`backend/main.py:102-109`), so an
       error shows the deploy that introduced it.
-- [ ] **GU-4 — rollback page** in `docs/runbooks/emergency-playbook.md`: before Render → Rollback, compare
+- [x] **GU-4 — rollback page** in `docs/runbooks/emergency-playbook.md`: before Render → Rollback, compare
       `git diff <previous> <live> -- backend/migrations/`; if a migration ran, restore forward or PITR to a branch
       (Sprint 901's enum relabel is the case).
 
