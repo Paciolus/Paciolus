@@ -10,6 +10,7 @@ domain-specific content (title, test descriptions, conclusion text).
 """
 
 import functools
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Optional
@@ -126,6 +127,40 @@ _RISK_SCORE_SCALE = (
 
 # Rendered through ReportLab Paragraph markup, so <br/> is the line break.
 RISK_SCALE_LEGEND = f"{_RISK_SCORE_SCALE}<br/>{RISK_TIER_BASIS_NOTE}"
+
+
+_BENFORD_MAD = re.compile(r"MAD\s*=\s*([\d.]+)", re.IGNORECASE)
+_CONFORMITY_WORDS = {
+    "conforming": "close conformity",
+    "acceptable": "acceptable conformity",
+    "marginally_acceptable": "marginally acceptable conformity",
+    "nonconforming": "nonconformity",
+}
+
+
+def benford_indicator_note(test_result: dict) -> str | None:
+    """One factual line for a first-digit Benford test that ran (Sprint 904, A4).
+
+    Replaces "close conformity ... analytical support for the completeness and
+    non-fabrication ... No further procedures required": a first-digit test is an
+    indicator, and what follows is the auditor's call. The band is derived from
+    the MAD with the engine's own Nigrini 2012 thresholds, not read from text.
+    Returns None when the test was skipped or its description carries no MAD —
+    the old text printed "close conformity" for a test that never ran.
+    """
+    from shared.benford import _conformity_level
+
+    if test_result.get("skipped"):
+        return None
+    m = _BENFORD_MAD.search(test_result.get("description", "") or "")
+    if not m:
+        return None
+    try:
+        mad = float(m.group(1))
+    except ValueError:
+        return None
+    band = _CONFORMITY_WORDS[_conformity_level(mad, "first")]
+    return f"Benford first-digit test: MAD = {m.group(1)} ({band} under Nigrini 2012 bands). Indicator only."
 
 
 def validate_risk_tier_coverage(known_tiers: set[str]) -> list[str]:

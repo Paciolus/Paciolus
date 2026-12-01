@@ -367,10 +367,13 @@ def r2_probe(request: Request) -> DependencyStatus:
     start = time.perf_counter()
     if not export_share_storage.is_configured():
         latency_ms = (time.perf_counter() - start) * 1000
+        reason = export_share_storage.unavailable_reason() or "not_configured"
+        # 2026-12-01: R2 vars set but boto3 missing read as "healthy,
+        # not_configured" for months. Only a missing configuration is healthy.
         return DependencyStatus(
-            status="healthy",
+            status="healthy" if reason == "not_configured" else "unhealthy",
             latency_ms=round(latency_ms, 2),
-            details={"r2": "not_configured"},
+            details={"r2": reason},
         )
 
     try:

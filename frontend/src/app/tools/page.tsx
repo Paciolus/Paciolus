@@ -19,7 +19,7 @@ import { motion } from 'framer-motion'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { Reveal } from '@/components/ui/Reveal'
 import { useUserPreferences } from '@/hooks'
-import { testCountFor } from '@/content/tool-ledger'
+import { BETA_TOOL_LABEL, isBetaTool, testCountFor } from '@/content/tool-ledger'
 import { fadeUp, staggerContainerTight } from '@/lib/motion'
 
 /* ─── Types ─────────────────────────────────────────────────────────── */
@@ -126,6 +126,9 @@ export default function ToolsCatalogPage() {
                         <div className="flex items-center justify-between mb-2">
                           <h3 className="font-serif font-bold text-sm text-content-primary">{tool.label}</h3>
                         </div>
+                        {isBetaTool(tool.key) && (
+                          <p className="text-[10px] font-sans text-content-tertiary uppercase tracking-wider mb-2">{BETA_TOOL_LABEL}</p>
+                        )}
                         <p className="text-xs font-sans text-content-secondary flex-1 mb-3">{tool.description}</p>
                         <div className="flex items-center justify-between">
                           <span className="text-[10px] font-sans text-content-tertiary uppercase tracking-wider">

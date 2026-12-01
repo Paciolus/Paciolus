@@ -28,6 +28,9 @@ logger = logging.getLogger(__name__)
 _s3_client: Any = None
 _bucket_name: str | None = None
 _configured: bool | None = None
+# Why the client is unavailable: "not_configured" (no R2_EXPORTS_* vars — fine
+# in development), or a fault: "boto3_missing", "client_init_failed".
+_unavailable_reason: str | None = None
 
 
 def _get_client() -> Any:
@@ -36,7 +39,7 @@ def _get_client() -> Any:
     Returns ``None`` when R2 is not configured so callers can fall back
     to the legacy inline blob path without raising.
     """
-    global _s3_client, _bucket_name, _configured
+    global _s3_client, _bucket_name, _configured, _unavailable_reason
 
     if _configured is False:
         return None
@@ -52,6 +55,7 @@ def _get_client() -> Any:
 
     if not (bucket and endpoint and access_key and secret_key):
         _configured = False
+        _unavailable_reason = "not_configured"
         logger.info(
             "R2 export-share storage not configured — falling back to inline blob column",
         )
@@ -62,7 +66,10 @@ def _get_client() -> Any:
         from botocore.config import Config as BotoConfig
     except ImportError:
         _configured = False
-        logger.warning("boto3 not installed — R2 export-share storage unavailable")
+        _unavailable_reason = "boto3_missing"
+        # ERROR (not WARNING) so Sentry records it: the vars are set, so this
+        # is a broken deploy, not a development setup.
+        logger.error("boto3 not installed — R2 export-share storage unavailable")
         return None
 
     try:
@@ -84,11 +91,18 @@ def _get_client() -> Any:
         return _s3_client
     except Exception as exc:
         _configured = False
-        logger.warning(
+        _unavailable_reason = "client_init_failed"
+        logger.error(
             "Failed to initialize R2 export-share client: %s",
             type(exc).__name__,
         )
         return None
+
+
+def unavailable_reason() -> str | None:
+    """Why the client is unavailable, or None when it is usable (2026-12-01)."""
+    _get_client()
+    return _unavailable_reason
 
 
 def is_configured() -> bool:
@@ -205,7 +219,7 @@ def delete(object_key: str) -> bool:
 
 def _reset_for_tests() -> None:
     """Reset lazy-init cache; intended for tests that patch env vars."""
-    global _s3_client, _bucket_name, _configured
+    global _s3_client, _bucket_name, _configured, _unavailable_reason
     _s3_client = None
     _bucket_name = None
     _configured = None

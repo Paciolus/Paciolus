@@ -20,6 +20,7 @@ import {
   UpgradeGate,
 } from '@/components/shared'
 import { useBookToTax } from '@/hooks/useBookToTax'
+import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
 
 export default function BookToTaxPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
@@ -44,6 +45,8 @@ export default function BookToTaxPage() {
             </span>
           </div>
           <h1 className="type-tool-title mb-3">Book-to-Tax Reconciliation</h1>
+          {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
+          <p className="font-sans text-xs uppercase tracking-wider text-content-tertiary mb-3">{BETA_TOOL_LABEL}</p>
           <p className="font-sans text-content-secondary text-lg max-w-2xl mx-auto">
             Bridge book pretax income to taxable income with a Schedule M-1 / M-3 reconciliation,
             roll forward deferred taxes under <span className="font-mono">ASC 740</span>, and compute a
