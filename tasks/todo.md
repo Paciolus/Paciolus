@@ -57,7 +57,8 @@
 ---
 
 ## Active Phase
-> **▶ START HERE — LAUNCH 2026-12-15.** Rewritten 2026-11-15. The older plan blocks (2026-10-20 worklist, 2026-10-24
+> **▶ START HERE — LAUNCH 2026-12-15.** Rewritten 2026-11-15; updated 2026-11-30 (CEO decisions recorded — see
+> "CEO asks" for everything only the CEO can do). The older plan blocks (2026-10-20 worklist, 2026-10-24
 > claims review, 2026-10-27 security review, 2026-10-28 council action plan) are archived verbatim in
 > [`archive/plans-2026-10-to-11.md`](archive/plans-2026-10-to-11.md); their CEO decisions still apply unless superseded here.
 > Long sprint histories are in [`archive/open-sprint-history-2026-11.md`](archive/open-sprint-history-2026-11.md) and
@@ -81,27 +82,29 @@
 > - [ ] **Phase 4.1 / Sprint 447** — Stripe live at Pricing v3, Solo only; one real-money checkout verified, then refunded.
 >       Blocked on 4.3 (Sprint 871 is merged).
 > - [ ] **Sprint 863** — Privacy/Terms redline (`counsel-redline-863`) merges only after counsel signs off.
-> - [ ] **Sprint 901** — migration baseline (was 893 G; CEO 2026-11-30: production's labels) + a production defect it
->       found: analytical expectations and uncorrected misstatements cannot be saved on production. PR to review.
 >
 > **Post-merge checks on production (from merged sprints)**
 > - [ ] Sprint 874: sign in, reload twice, idle 20 minutes, act — still signed in.
 > - [ ] Sprint 867: the 2026-11-15 pre-closing TB shows a balanced balance sheet (current-period earnings in equity).
 > - [x] Sprint 859: the daily Render log line reads `tls=pooler-skip, sslmode=require` (verified 2026-11-30 03:01 UTC).
 > - [ ] Sprint 900 (merged 2026-11-30, `0d42b194`): the two production checks listed under the sprint.
+> - [ ] Sprint 901 (merged 2026-11-30, `b973ccf5`; migration verified in the Render log): signed in, add one analytical
+>       expectation and one uncorrected misstatement to an engagement — both save.
 > - [ ] Sprints 897–899 (PR for branch `council-2026-11-25-remaining`): the Render steps under Sprint 897; a test-mode
 >       checkout lands on `/checkout/success` and shows "Your new plan is active" only once the webhook has run.
 >
 > **Then (C)**
-> - [ ] Sprint 869 JE calibration decision ("unusual account combinations" minimum — PR #322 note).
-> - [ ] **Dependabot majors (CEO; minor/patch batched in #359):**
->       - #350 **stripe 16 → 17:** the app does not pin `stripe.api_version`, so the SDK's pin decides it — 17.1 moves every
->         billing call to API version `2026-11-18.endive`. **Recommend:** hold until Stripe live (Phase 4.1) is verified;
->         then pin `stripe.api_version` explicitly and upgrade as its own change with a test-mode checkout.
->       - #351 **gunicorn 23 → 27:** stricter HTTP parsing (400 on non-chunked `Transfer-Encoding`, duplicate `Host`
->         rejected); the eventlet worker is gone (unused — we run `UvicornWorker`). **Recommend:** after launch.
->       - #343 **eslint 10:** blocked upstream — `eslint-plugin-import` 2.32 accepts eslint ≤ 9 (`ERESOLVE`). Wait for it.
->       - #345 **@testing-library/jest-dom 8:** test-only; take it once its fresh CI run is green.
+> - [ ] **Sprint 902 — PR #361** (CEO decisions 2026-11-30), awaiting CEO review: JE unusual-combinations minimum
+>       300, revenue memo shares bounded, "not annualized" ratio note, backup retention 30 daily + 3 monthly. Changes
+>       runtime behaviour and published retention, so the CEO merges it; then confirm the deploy SHA.
+> - [ ] **#359** (Dependabot minor/patch batch + Docker base image) — **CEO approved 2026-11-30: any session merges it
+>       once its required checks are green** (update the branch first if `main` moved). Then confirm the deploy SHA.
+> - [ ] **Dependabot majors — decided (CEO 2026-11-30):**
+>       - #350 **stripe 16 → 17:** HOLD until Stripe live (Phase 4.1) is verified; then pin `stripe.api_version`
+>         explicitly and upgrade as its own change with a test-mode checkout (17.1 moves billing to `2026-11-18.endive`).
+>       - #351 **gunicorn 23 → 27:** after launch (stricter HTTP parsing; eventlet worker gone — unused).
+>       - #343 **eslint 10:** wait for `eslint-plugin-import` to accept eslint 10 (`ERESOLVE` today).
+>       - #345 **@testing-library/jest-dom 8:** CEO approved — any session merges it once its checks are green (test-only).
 > - [ ] Neon point-in-time restore drill (Sprint 778 remainder): the R2 restore drill passed 2026-11-14; a PITR restore
 >       has not been drilled — only its 7-day window is checked.
 > - Partial sprints parked by the freeze are listed below with their open items.
@@ -109,14 +112,23 @@
 > **CEO asks**
 > - [ ] **Sprint 781 demand validation:** the `waitlist_signups` count; unguided CPA sessions on their own TB; the
 >       price question. Success: ≥1 Solo checkout paid by someone outside the CEO's network within 30 days of Stripe going live.
-> - [ ] **Counsel package:** Terms + Privacy + Sprint 863 note (`reports/counsel-note-2026-11-14.md`). Decide: disclose
->       the 12-month backup retention, or shorten it so the draft DPA's 30-day deletion promise holds.
+> - [ ] **Render:** Settings → Health Checks → path `/health/live` (the Render MCP cannot set it; Sprint 897).
+> - [ ] **Uptime monitor (O-3):** sign up for a free keyword monitor on `https://paciolus-api.onrender.com/health/ready`
+>       that alerts unless the body contains `"status":"healthy"` (a degraded service still answers 200).
+> - [ ] **Public JE sample memo:** a session together — commit the Meridian JE input file and a one-command regenerate
+>       script, regenerate the memo and `je-memo-proof-summary.png` (Sprint 887 engineering item).
+> - [ ] **A-F1 (Sprint 898):** in a Sprint 781 session, a practitioner confirms taking credits out of the MUS
+>       population value; engineering then implements it.
+> - [ ] **Counsel package:** Terms + Privacy + Sprint 863 note (`reports/counsel-note-2026-11-14.md`). Decided (CEO
+>       2026-11-30): backups shortened to 30 daily + 3 monthly (Sprint 902); counsel words the DPA as "removed from
+>       backups within 90 days". Refund policy for counsel to confirm: monthly — cancel anytime, access to period end,
+>       no partial refunds; annual — full refund within 14 days.
 > - [ ] Confirm the four `R2_EXPORTS_*` env vars on Render (sharing now refuses rather than falling back to the database).
-> - [ ] Refund policy · registered address / agent / EU-rep + DPO decisions · Stripe Billing Portal: no plan switching to
->       Professional/Enterprise (Sprint 858 note) · H12: verify or relabel the ISA 315 "Appendix 1 matrix" citation.
-> - [ ] Sprint 876 PR note: completed and archived engagements stay writable after the completion gate passes once.
->       Recommendation: an `_ensure_mutable` guard with an explicit reopen transition.
-> - [ ] Sprint 884 follow-up: should the TB response carry the currency conversion it computes (today it is dropped)?
+> - [ ] Registered address / agent / EU-rep + DPO decisions.
+> - [ ] At Stripe live cutover (Phase 4.1), Stripe Dashboard → Settings → Billing → Customer portal: turn off plan
+>       switching (CEO 2026-11-30; only Solo is sold). The portal uses the account's default configuration
+>       (`billing/subscription_manager.py:create_portal_session` passes none), so this is a dashboard setting.
+> - Sprint 876 (decided 2026-11-30): the `_ensure_mutable` guard + explicit reopen — first sprint after launch.
 > - [ ] Sprint 887: review the PR-T12/PR-T13 drafts and `reports/sprint-887-wording.md`; decide where `57c79d91` lives
 >       and whether the anomaly summary gets a download button. Engineering follow-ups are listed under the sprint.
 > Completed sprints: `tasks/archive/sprints-870-896-details.md` and `tasks/archive/todo-cleanup-2026-11-25.md`.
@@ -124,19 +136,22 @@
 ### Sprint 897: Launch operations (council 2026-11-25, Scout)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
-- [ ] **CEO on Render after merge:** Settings → Health Checks → path `/health/live`; if `WEB_CONCURRENCY` is set in
-      the service env, set it to `2`; decide on a second instance (cost).
-      **Checked 2026-11-30:** live deploy SHA = `main` (`0d42b194`) ✓. Health check path is still empty. Each deploy
-      logs four `PostgreSQL: version=…` start-up lines, i.e. four workers — `WEB_CONCURRENCY` is likely still `4`.
+- [ ] **CEO on Render:** Settings → Health Checks → path `/health/live` (the Render MCP cannot set it). No second
+      instance until the load test below (CEO 2026-11-30).
+      **Done 2026-11-30:** `WEB_CONCURRENCY=2` set on the service (was overriding the image default); the redeploy
+      boots two workers (`Booting worker` ×2, log 23:47 UTC).
 - [ ] Load test: two parallel 100 MB uploads against the 2-worker, 2-parse-slot setting (O-2 follow-up).
-- [ ] O-3: external monitor on `/health/ready` with a body match on `"status":"healthy"` (CEO: account); Sentry 5xx alert.
-- [ ] O-5 (CEO: cost): Key Value with persistence + `noeviction`, or impersonation revocations in Postgres.
+- [ ] O-3 (CEO 2026-11-30: yes, a free keyword monitor): external monitor on `/health/ready` with a body match on
+      `"status":"healthy"` (CEO: account); Sentry 5xx alert.
+- [ ] O-5 (CEO 2026-11-30: no paid Key Value): move impersonation revocations into Postgres — after the freeze.
 
 ### Sprint 898: Sampling and ratio methodology (council 2026-11-25, Accounting Expert)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
-- [ ] A-F1 follow-up (CEO/practitioner): take credits out of the population value, or a separate understatement stratum?
-- [ ] A-F5 (CEO decision): is an uploaded TB always 12 months? If not, a period-length input and "not annualized" labels.
+- [ ] A-F1 follow-up (CEO 2026-11-30: take credits out of the population value; MUS tests overstatement, credits get a
+      separate review): confirm with a practitioner in a Sprint 781 session, then implement.
+- [ ] A-F5 (CEO 2026-11-30: not always 12 months): "not annualized" note shipped in Sprint 902; the period-length
+      input comes after launch.
 
 ### Sprint 899: Checkout, claims and accessibility (council 2026-11-25, Designer + Compliance)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
@@ -145,43 +160,21 @@
 - [ ] P3 later: G-04 (IP counter reset on own login), C-05, C-06, D-7…D-10.
 - [ ] C-04 (P2, performance — needs the freeze lifted): TB and six routes do blocking DB work in `async def`.
 
-### Sprint 901: Migration baseline — an empty PostgreSQL builds from the migrations (was 893 G)
-**Status:** in review — branch `sprint-901-migration-baseline` (freeze-exempt: production defect + DR rebuild path).
-**Decision (CEO 2026-11-30):** the recommended baseline with production's enum labels.
-**Agents:** guardian (schema truth), executor, critic (does each new test fail without the fix?).
+### Sprint 902: CEO decisions 2026-11-30 (freeze-exempt: defects a CPA would see + legal accuracy)
+**Status:** in review — branch `ceo-decisions-2026-11-30`. **Agents:** executor, critic (each change has a failing-first test).
 
-- [x] Read production's schema without touching production: the restore drill, dispatched from this branch with a
-      temporary step (reverted), saved `pg_dump --schema-only` of the 2026-11-29 backup (revision `d881b3c5e7f9`,
-      35 tables, 14 rows in all). Render's deploy log confirms production ran every revision up to `d881b3c5e7f9`.
-- [x] **Found — production defect:** five enum types are lowercase on production (`expectationresultstatus`,
-      `expectationtargettype`, `misstatementclassification`, `misstatementdisposition`, `misstatementsourcetype`).
-      The ORM binds member NAMES, so every insert into `analytical_expectations` and `uncorrected_misstatements`
-      fails (`invalid input value for enum`; reproduced on a copy of production's schema). Both tables are empty.
-      The rest of production's labels are the NAMES `create_all` wrote; the old static guard's 19-type
-      "drift" list described the chain, not production.
-- [x] Baseline `d881b3c5e7f9` (reuses production's head id, so production runs nothing): generated by reflecting
-      that schema, made to run on SQLite too (serial/`now()`/cast defaults, PG-only types, the
-      users↔organizations↔subscriptions FK cycle added after the tables on PostgreSQL). On an empty PostgreSQL its
-      `pg_dump --schema-only` is **identical** to production's. Old 60 revisions → `versions/_archive/`.
-- [x] `e901a4c7b2d8`: `ALTER TYPE … RENAME VALUE` for the five types (rows and the two defaults follow; idempotent;
-      PostgreSQL only). Production's path (baseline → head) and a fresh build produce identical schemas.
-- [x] `tests/test_migration_baseline_sprint_901.py` replaces `guards/enum_label_drift.py` + its test: static label
-      check everywhere; on the PostgreSQL job an empty database → `upgrade head`, labels/tables/columns = models,
-      production's path, every ORM label casts, downgrade to base and back. With the rename disabled, the three
-      PostgreSQL tests fail.
-- [x] Removed tests that replayed single archived migrations (790 ×3, 853 backfill, 879 summary purge, uploads
-      `f4a5…` exists); `check_destructive_migrations.GRANDFATHERED` emptied (its files are archived, not scanned).
-- [x] PR #356 review (Codex, P2): backups taken before 2026-11-25 carry revisions the baseline replaced. The archived
-      chain stays runnable via `backend/alembic_legacy.ini` (to `d881b3c5e7f9` only), the restore drill recognises
-      archived revisions, runbook §B.4 has the two steps, and a PostgreSQL test rehearses a `b9d3f6a2c418` recovery
-      (same schema as a fresh build).
-**Commits (PR #356):** `e6c733ee` (baseline + label fix + tests), `f0d58fd1` (pre-baseline backup recovery), lessons.
-CI green on all required checks incl. the PostgreSQL 15 migration tests (2026-11-30).
-- [ ] CEO: review and merge the PR. Deploy runs `e901a4c7b2d8` (five renames, no data).
-- [ ] Post-merge on production: Render log shows `Running upgrade d881b3c5e7f9 -> e901a4c7b2d8`; add one analytical
-      expectation and one uncorrected misstatement to an engagement — both save.
-- [ ] Follow-up (not this sprint): `docker-image-boot` could boot against PostgreSQL now; production holds a few
-      server defaults and nullabilities the models do not declare (documented in `test_alembic_models_parity.py`).
+- [x] Sprint 869: JE "Unusual account combinations" runs from 300 journal entries (was 20) — the Benford minimum this
+      tool already uses; below it the test reports "Not run: population too small … found N". Snapshot: only T18 changed.
+- [x] Sprint 884: revenue memo "Revenue Quality Indicators" take the engine's `total_revenue` (gross, normal side) and
+      `amount_tested` (every entry's |amount|); shares of flagged amounts are "of amount tested" and cannot pass 100%.
+      Route snapshot on real engine output: was "Total Revenue $6,842,772.29 / High-Risk 144.1% of total", now
+      "Gross Revenue $10,319,409.65 / 95.4% of amount tested". Without engine totals the section is omitted.
+- [x] Sprint 898 A-F5: ROA, ROE, DSO, DPO, DIO, CCC and the turnovers (core + industry) append "Assumes the trial
+      balance covers 12 months; not annualized." (`ratio_engine.PERIOD_SENSITIVE_RATIOS`).
+- [x] Backup retention 30 daily + 3 monthly (was 12 monthly): workflow, `pg_backup.py`, runbook, Security Policy,
+      Data Handling, Subprocessor List, Approach/Trust pages and the storage statement ("up to about 90 days").
+- [ ] Sprint 901 follow-up: `docker-image-boot` could boot against PostgreSQL now; production holds a few server
+      defaults and nullabilities the models do not declare (documented in `test_alembic_models_parity.py`).
 
 ### Sprint 900: Three production 500s and an unreachable mapping step, found by the E2E job
 **Status:** in review — branch `sprint-900-tb-column-mapping` (freeze-exempt: production defects).
@@ -257,8 +250,8 @@ Tests: `test_sprint_900_upload_responses_validate.py` (both routes; the OOB test
 counsel sign-off**); note for counsel `reports/counsel-note-2026-11-14.md`. Two more items found while editing and
 put to counsel rather than reworded: the Privacy Policy says Paciolus relies on SCCs for EEA transfers while the
 Subprocessor List says transfer mechanisms are "being confirmed"; and the draft DPA §6 promises deletion "within 30
-days" of termination, which the 12-month backup retention contradicts — **CEO decision: disclose 12 months, or
-shorten backup retention.** DPA left unchanged pending that decision.
+days" of termination, which the 12-month backup retention contradicted. **CEO 2026-11-30:** retention shortened to
+30 daily + 3 monthly (Sprint 902); counsel words the DPA "removed from backups within 90 days".
 
 **Commit SHA:** TBD (redline merges only after sign-off).
 
@@ -267,12 +260,9 @@ shorten backup retention.** DPA left unchanged pending that decision.
 
 - [ ] **Currency conversion never reaches the user.** `apply_currency_conversion` computes `currency_conversion`, but
       `TrialBalanceResponse` has no such field (`extra="ignore"` drops it) and no frontend code calls the currency
-      memo route. Needs the CEO decision above; if yes, add the field (amounts via `ExactMoney`) and a screen/export.
-- [ ] **Revenue memo "High-Risk Entries" can exceed 100% of revenue.** With no `total_revenue` in the payload, the
-      memo takes its denominator from the first test detail carrying `total_revenue`/`gross_revenue` (sample:
-      $9,860,237.81 = 144.1%). Decide the denominator (engine total revenue, gross vs net) and send it in the result.
-- [ ] **Browser display above ~70 trillion.** The API sends exact digits, but a JavaScript number shows amounts above
-      ~2^46 one cent off. Only if that range matters: send monetary fields as strings and format them in the frontend.
+      memo route. **CEO 2026-11-30:** not during the freeze; revisit if a CPA asks for multi-currency.
+- **Browser display above ~70 trillion** (decided 2026-11-30: no change): a JavaScript number shows amounts above
+  ~2^46 one cent off; that range does not matter for this product.
 
 ### Sprint 887: Generated wording states no audit conclusions, matches the results, cites correctly
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
@@ -284,7 +274,8 @@ shorten backup retention.** DPA left unchanged pending that decision.
 - [ ] Regenerate `sample-reports/` and the public JE sample memo (wording changed again).
       **2026-11-30:** the public memo still prints "Total Journal Entries Tested" (checked). Its input — the Sprint 865
       "Meridian_Capital_Group_JE_FY2025" file (Nov 2024–Jun 2025) — is not in the repo, and it was made in a
-      CEO-signed-in session (Owner C), so it is not regenerated here. **Recommendation:** commit that JE file under
+      CEO-signed-in session (Owner C), so it is not regenerated here. **CEO 2026-11-30: agreed** — in a session together,
+      commit that JE file under
       `backend/tests/qa/` and a script that runs it through the two endpoints and stamps it, so the next wording change
       regenerates in one command; refresh `je-memo-proof-summary.png` in the same session.
 
@@ -331,15 +322,6 @@ Seen 2026-11-15: in a browser that does not send the `paciolus-api.onrender.com`
 token expires — mid-analysis ("Please sign in to run diagnostics"). The API on a separate site is the cause; Phase 4.3
 (`api.paciolus.com`, first-party) is the fix. Re-test reload and 20-minute idle after the move. The spinner half of
 this was fixed in PR #313.
-
-### Sprint 869: JE Testing calibration and the entries count
-**Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
-
-- [ ] **CEO decision — "Unusual account combinations" minimum population.** It flagged 52 of 58 entries on a small
-      synthetic ledger; on 204 entries it flagged 2. The test runs once 20 entries have an entry ID
-      (`unusual_combo_min_total_entries`, `services/audit/je_testing/analysis.py:166`) and flags pairings seen ≤ 2
-      times. In a small ledger almost every pairing is rare, so the flag rate measures size, not risk.
-      **Recommendation:** raise the minimum to 300 entries (the Benford convention already used in this tool),
 
 ### Sprint 856: First run, public-page accessibility, and one look in a browser
 **Status:** PENDING. **Priority:** P1 (Phase 1 — before the first Sprint 781 CPA session). **Source:** 2026-10-28 council (Designer, Accounting Expert, Executor).

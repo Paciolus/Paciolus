@@ -3,7 +3,43 @@
 > **Single source of truth for every action required to launch Paciolus.**
 > Top-to-bottom execution order. Each phase's exit criteria must be met before the next phase starts.
 
-**Status as of 2026-10-20.** Your next actions are items 1–4 under "Remaining launch path" below, and the full sequencing lives in [`reports/next-actions-2026-10-20.md`](../reports/next-actions-2026-10-20.md) (readable: https://claude.ai/code/artifact/cdbdd9eb-3039-44cf-a97b-23bc5c598543).
+## ▶ Your list — as of 2026-11-30 (launch 2026-12-15)
+
+This list mirrors the "CEO asks" and P0 lines of the START HERE block in [`todo.md`](todo.md), which stays the
+source of truth; everything below the line is older context.
+
+**Before launch**
+- [ ] Review and merge **PR #361** (Sprint 902 — your 2026-11-30 decisions in code).
+- [ ] **Sprint 860:** sign off the 2026 W-2 and 1099 figures (PR #336), ~15 minutes.
+- [ ] **Render:** Settings → Health Checks → path `/health/live`.
+- [ ] **Uptime monitor:** a free keyword monitor on `https://paciolus-api.onrender.com/health/ready`, alerting unless
+      the body contains `"status":"healthy"`.
+- [ ] **Counsel package:** Terms + Privacy + `reports/counsel-note-2026-11-14.md`. Ask counsel to (a) word the DPA as
+      "removed from backups within 90 days" (backups are now 30 daily + 3 monthly), and (b) confirm the refund policy:
+      monthly — cancel anytime, access to period end, no partial refunds; annual — full refund within 14 days.
+- [ ] **Custom domain (4.3)**, then **Stripe live (4.1)**: one real-money Solo checkout, then refund it. In the same
+      sitting, Stripe Dashboard → Settings → Billing → Customer portal: turn off plan switching.
+- [ ] Registered address / agent / EU representative + DPO decisions.
+- [ ] Confirm the four `R2_EXPORTS_*` env vars on Render.
+- [ ] Production checks (signed in): Sprint 874 (reload twice, idle 20 min, still signed in); Sprint 867 (balanced
+      pre-closing TB); Sprint 900 (two checks under the sprint); Sprint 901 (an analytical expectation and an
+      uncorrected misstatement both save); Sprint 871 dispute webhook in Stripe test mode.
+
+**With me, in a session**
+- [ ] Recreate the public JE sample memo; commit its input file so it regenerates in one command.
+- [ ] Sprint 887: review the PR-T12/PR-T13 drafts and `reports/sprint-887-wording.md`.
+
+**Sprint 781 (demand validation)**
+- [ ] `waitlist_signups` count; unguided CPA sessions on their own TB; the price question. In one of them, have the
+      practitioner confirm taking credits out of the sampling population value (A-F1).
+
+**Decided 2026-11-30 — no action:** Stripe 17 held until live checkout is verified; gunicorn 27 and the
+completed-engagement guard (Sprint 876) after launch; eslint 10 waits upstream; no paid Key Value (O-5 moves to
+Postgres later); no second Render instance until the load test; currency conversion not surfaced during the freeze.
+
+---
+
+**Historical status (2026-10-20).** Your next actions are items 1–4 under "Remaining launch path" below, and the full sequencing lives in [`reports/next-actions-2026-10-20.md`](../reports/next-actions-2026-10-20.md) (readable: https://claude.ai/code/artifact/cdbdd9eb-3039-44cf-a97b-23bc5c598543).
 
 **What changed between 2026-04-24 and now — read this before working the checklists below.**
 
@@ -44,12 +80,12 @@ The legal-and-security claims review (https://claude.ai/artifact/MFTYHezjA4zakoi
 
 **Your decisions (defaults in brackets are what the next session will use unless you say otherwise):**
 1. Storage positioning — [Option B: plain description + "what we keep" list; drop "Zero-Storage" as a promise].
-2. Refund policy — 30-day money-back, or no partial-period refunds? [ask — no default]
+2. ~~Refund policy~~ — **DECIDED 2026-11-30:** monthly — no partial refunds, access to period end; annual — full refund within 14 days. Counsel confirms the wording.
 3. ~~Legal entity~~ — **DECIDED 2026-11-14: Paciolus LLC.** Live surfaces corrected (Terms, footer).
 4. Repository visibility — private, or public with rewritten compliance docs? [ask; recommend private]
 5. Product line — [“Diagnostic Intelligence for Financial Professionals”], “Audit Analytics”, or keep “Audit Intelligence”?
 6. Support promise — [“Email support; we aim to reply within 1–2 business days” for every tier].
-7. Verify ISA 315: does it prescribe the 4×4 inherent × control matrix the composite-risk tool attributes to “Appendix 1”? (Sprint 843 H12) — **Sprint 843 relabelled it as a Paciolus convention** (no matrix in ISA 315 as far as engineering can tell); confirm, or tell us the paragraph and we restore the citation.
+7. Verify ISA 315: does it prescribe the 4×4 inherent × control matrix the composite-risk tool attributes to “Appendix 1”? (Sprint 843 H12) — **Sprint 843 relabelled it as a Paciolus convention** (no matrix in ISA 315 as far as engineering can tell); confirm, or tell us the paragraph and we restore the citation. **Closed 2026-11-30:** stays a Paciolus convention.
 
 **Verify in your consoles:** Neon region and PITR window; Render service region; an R2 lifecycle rule deleting `shares/` after ≤2 days; Sentry DSN set in production and its retention; whether Loki is enabled (Grafana Labs would be an unlisted processor); Render log retention; MFA on GitHub, Render, Vercel, Stripe, Sentry, Neon, Cloudflare and SendGrid; whether provider DPAs/SCCs were accepted; `JWT_EXPIRATION_MINUTES` on Render; after Sprint 851 deploys, set `TRUSTED_PROXY_IPS` to the range Render's proxy connects from (ask Render support) and never set `FORWARDED_ALLOW_IPS='*'` (the 851 code fix itself shipped without this); TLS minimum on Vercel/Render; whether help@, privacy@ and security@ mailboxes exist.
 

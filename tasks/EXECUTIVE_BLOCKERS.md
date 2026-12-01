@@ -23,6 +23,10 @@ These items are **tracked in [`ceo-actions.md`](ceo-actions.md)** — this file 
 
 | Date | Decision | Rationale |
 |------|----------|-----------|
+| 2026-11-30 | **Backup retention 30 daily + 3 monthly** (was 12 monthly); the DPA will say "removed from backups within 90 days" (counsel words it). | The draft DPA promised deletion within 30 days of termination, which 12 months of backups contradicted. Shortening makes the promise true and holds less data. Sprint 902. |
+| 2026-11-30 | **Refund policy:** monthly — cancel anytime, access to period end, no partial refunds; annual — full refund within 14 days. | Simple, common terms; counsel confirms the wording. |
+| 2026-11-30 | **Stripe Billing Portal: plan switching off** at live cutover. | Only Solo is sold at launch. Set in the Stripe dashboard (the app passes no portal configuration). |
+| 2026-11-30 | **Holds:** stripe 17 until live checkout is verified; gunicorn 27 and the completed-engagement guard (Sprint 876) after launch; no paid Key Value; no second Render instance until the load test. | Avoid changing billing or the server two weeks before launch; costs only when the data asks for them. |
 | 2026-10-19 | **Off-provider `pg_dump` → R2 backup ships before launch.** Neon PITR alone is not sufficient. *(Revised the same day — the first version deferred it.)* | The initial rationale claimed Zero-Storage meant no client financial data was persisted. **That was wrong.** `diagnostic_summaries` holds aggregate F/S totals, `uncorrected_misstatements` holds account names with DR/CR and amounts, and `analytical_expectations` holds expected and actual values — i.e. auditor workpaper content, not scaffolding. With no date pressure, a provisioned bucket and ~half a day of work, deferral is indefensible. See Sprint 778; the related policy contradiction is Sprint 783. |
 | 2026-10-19 | **Review gate removed from `main`.** All 12 required status checks retained. | GitHub forbids self-approval, so a 1-review rule is unsatisfiable solo and was being cleared with `--admin`, which also bypasses the status checks. Removing it makes CI the real, unbypassed gate. |
 
@@ -44,4 +48,4 @@ These items are **tracked in [`ceo-actions.md`](ceo-actions.md)** — this file 
 
 ---
 
-*Last revised: 2026-04-24 — Sprint 463 (Grafana Loki) reclassified and scheduled as Sprint 716 per CEO directive (defer SOC 2 + paid items, do anything free). 464/466/467/468/469 remain deferred.*
+*Last revised: 2026-11-30 — CEO decisions of 2026-11-30 added to Resolved Decisions. Previously: 2026-04-24 — Sprint 463 (Grafana Loki) reclassified and scheduled as Sprint 716 per CEO directive (defer SOC 2 + paid items, do anything free). 464/466/467/468/469 remain deferred.*
