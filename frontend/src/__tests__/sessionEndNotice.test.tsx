@@ -14,7 +14,15 @@ import {
   takeSessionEndNotice,
 } from '@/lib/sessionEndNotice'
 
-beforeEach(() => sessionStorage.clear())
+let mockAuthLoading = false
+jest.mock('@/contexts/AuthSessionContext', () => ({
+  useAuthSessionOptional: () => ({ isLoading: mockAuthLoading }),
+}))
+
+beforeEach(() => {
+  sessionStorage.clear()
+  mockAuthLoading = false
+})
 
 describe('session end notice', () => {
   it('reads as a blocked cookie when the first refresh after sign-in fails', () => {
@@ -52,6 +60,19 @@ describe('session end notice', () => {
     unmount()
     render(<SessionEndNoticeBanner />)
     expect(screen.queryByTestId('session-end-notice')).not.toBeInTheDocument()
+  })
+
+  it('waits for the initial auth refresh before reading the notice (PR #368 review)', () => {
+    mockAuthLoading = true
+    const { rerender } = render(<SessionEndNoticeBanner />)
+    // The reload's refresh fails after mount and only then queues the notice.
+    markSignedIn(0)
+    markRefreshed(1)
+    recordSessionEnded(2)
+    expect(screen.queryByTestId('session-end-notice')).not.toBeInTheDocument()
+    mockAuthLoading = false
+    rerender(<SessionEndNoticeBanner />)
+    expect(screen.getByTestId('session-end-notice')).toHaveTextContent(SESSION_END_MESSAGES.signed_out)
   })
 
   it('keeps no results — only a timestamp and a flag', () => {

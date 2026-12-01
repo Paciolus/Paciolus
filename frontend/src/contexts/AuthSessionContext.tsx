@@ -374,6 +374,14 @@ export function SessionBoundary({ children }: { children: ReactNode }): ReactEle
 }
 
 /**
+ * The auth session, or undefined outside an AuthSessionProvider (Sprint 906):
+ * for small shared components that must also render without one.
+ */
+export function useAuthSessionOptional(): AuthSessionContextType | undefined {
+  return useContext(AuthSessionContext)
+}
+
+/**
  * Hook to consume the core auth session context.
  * Provides: user, token, isAuthenticated, isLoading, login, register, logout, refreshUser.
  */
