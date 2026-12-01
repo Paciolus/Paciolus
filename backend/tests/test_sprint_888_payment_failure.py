@@ -291,3 +291,51 @@ class TestPaymentFailureCopy:
         emails = _captured_emails()
         (body,) = [b for s, b in emails.items() if "received" in s.lower()]
         assert re.search(r"subscription is up to date", body, re.I)
+
+
+class TestCancellationBoundaryHolds:
+    """PR #370 review: past_due keeps access, so it must not reopen a plan the dunning grace already ended."""
+
+    def test_late_past_due_update_does_not_restore_a_canceled_plan(self, db_session, solo_subscriber):
+        user, sub = solo_subscriber
+        sub.status = SubscriptionStatus.CANCELED
+        user.tier = UserTier.FREE
+        db_session.flush()
+
+        process_webhook_event(db_session, "customer.subscription.updated", _subscription_event("past_due"))
+
+        db_session.refresh(user)
+        db_session.refresh(sub)
+        assert sub.status == SubscriptionStatus.CANCELED
+        assert user.tier == UserTier.FREE
+        assert get_effective_entitlements(user, db_session) == get_entitlements(UserTier.FREE)
+
+    def test_grace_expiry_cancels_at_stripe(self, db_session, solo_subscriber):
+        from unittest.mock import MagicMock
+
+        from billing import dunning_engine
+
+        _user, sub = solo_subscriber
+        fake = MagicMock()
+        with (
+            patch.object(dunning_engine, "STRIPE_CANCEL_ON_EXPIRY", True),
+            patch("config.STRIPE_ENABLED", True),
+            patch("billing.stripe_client.get_stripe", return_value=fake),
+        ):
+            dunning_engine._cancel_at_stripe(sub)
+        fake.Subscription.cancel.assert_called_once_with(sub.stripe_subscription_id)
+
+    def test_stripe_cancel_failure_does_not_raise(self, db_session, solo_subscriber):
+        from unittest.mock import MagicMock
+
+        from billing import dunning_engine
+
+        _user, sub = solo_subscriber
+        fake = MagicMock()
+        fake.Subscription.cancel.side_effect = RuntimeError("stripe down")
+        with (
+            patch.object(dunning_engine, "STRIPE_CANCEL_ON_EXPIRY", True),
+            patch("config.STRIPE_ENABLED", True),
+            patch("billing.stripe_client.get_stripe", return_value=fake),
+        ):
+            dunning_engine._cancel_at_stripe(sub)  # logs, does not raise

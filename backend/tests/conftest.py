@@ -194,6 +194,14 @@ def limiter_enabled(_disable_rate_limiter):
 
 
 @pytest.fixture(autouse=True)
+def _no_stripe_cancel_on_dunning_expiry(monkeypatch):
+    """Grace expiry cancels at Stripe (QP-1); tests opt in, so no test calls Stripe by accident."""
+    import billing.dunning_engine as dunning_engine
+
+    monkeypatch.setattr(dunning_engine, "STRIPE_CANCEL_ON_EXPIRY", False)
+
+
+@pytest.fixture(autouse=True)
 def _disable_cleanup_scheduler():
     """Disable the APScheduler cleanup scheduler during tests.
 

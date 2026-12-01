@@ -363,9 +363,21 @@ def handle_subscription_updated(db: Session, event_data: dict) -> None:
     if existing_sub is not None and is_conflicting_subscription(existing_sub, event_data.get("id")):
         flag_conflicting_subscription(db, existing_sub, str(event_data.get("id")))
         return
-    if existing_sub and existing_sub.status == SubscriptionStatus.CANCELED and new_status == "active":
+    # QP-1 (PR #370 review): past_due now grants access too, so a late past_due update
+    # after the dunning grace expired must not restore a locally canceled plan either.
+    if (
+        existing_sub
+        and existing_sub.status == SubscriptionStatus.CANCELED
+        and new_status
+        in (
+            "active",
+            "trialing",
+            "past_due",
+        )
+    ):
         logger.warning(
-            "customer.subscription.updated: ignoring active status for user %d — subscription already canceled",
+            "customer.subscription.updated: ignoring %s status for user %d — subscription already canceled",
+            new_status,
             user_id,
         )
         return
