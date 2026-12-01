@@ -94,7 +94,9 @@
 >       block shows, so that is what decides. Record the result here; it picks the launch shape above.
 > - [ ] **A2 (CEO):** MX record — no `@paciolus.com` address receives mail today (see CEO asks).
 > - [ ] **Sprint 903** — money path and paywall copy (A3, A5, A6, A8, SC-2, CO-3).
-> - [ ] **Sprint 904** — memo wording a CPA would challenge (A4 first; AE-3, AE-4, AE-6).
+> - [ ] **Sprint 904** — memo wording a CPA would challenge (A4 first; AE-3, AE-4, AE-6). Done 2026-12-01 except the AE-4
+>       sample regeneration (CEO session) and the AE-2 fallback (only if #336 is unsigned on 2026-12-12); PR for
+>       `sprint-904-memo-wording` — memo text changes, so the CEO merges it.
 > - [ ] **Sprint 905** — launch observability and change control (A7, GU-2, GU-4).
 > - [ ] **Sprint 860** — PR #336 awaits the CEO's sign-off of the 2026 W-2 and 1099 figures. Fallback if not signed by
 >       2026-12-12: label W-2 and 1099 "Tax year 2025 only" in the UI and catalog (Sprint 904).
@@ -216,17 +218,29 @@ failing-first test.
       cutover — test mode first). Post-launch: `terms_version` + `terms_accepted_at` on the user (migration).
 
 ### Sprint 904: Memo wording a CPA would challenge (launch review 2026-11-30 — A4, AE-2/3/4/6)
-**Status:** PENDING. **Priority:** P0 for A4; the rest before public launch (freeze-exempt: defects a CPA would see,
+**Status:** IN PROGRESS — A4, AE-3, AE-6 and the AE-4 wording done on branch `sprint-904-memo-wording` (2026-12-01), PR
+open; AE-4 regeneration waits for the CEO sample-memo session; AE-2 is a 2026-12-12 fallback.
+**Done 2026-12-01:** A4 — `shared/memo_base.benford_indicator_note()`: "Benford first-digit test: MAD = X (<band> under
+Nigrini 2012 bands). Indicator only.", band derived from the MAD with the engine's thresholds (the old text and the
+sample fixtures said "close conformity" whatever the label), nothing printed for a skipped test or one without a MAD;
+SSP note drops "No further procedures"; "no further procedures" and "non-fabrication" banned (fail on the old code; the
+flux memo's auditor checkbox is allowed by name). AE-6 — the credit disclosure, A-F3, A-F4 and A-F6 had already landed in
+Sprint 898; the remaining signed-difference bug ("increased from 291 to 207 (+-84)") fixed with a test. AE-4 — the
+generator's narrative now says MUS over recorded invoices addresses overstatement, not completeness; the population
+change to the ending AR listing and the regeneration stay with the CEO session. AE-3 — `beta: true` +
+`BETA_TOOL_LABEL` in `tool-ledger.ts`, shown on the marketing ledger, `/tools`, `/demo` and each of the six pages
+(confirmed CSV-only: their routes have no memo endpoint). Snapshots re-recorded for revenue, payroll and sampling only.
+The `:59` "tautology" in the review was not identifiable in today's file (the 95% factor note is correct) — left as is. **Priority:** P0 for A4; the rest before public launch (freeze-exempt: defects a CPA would see,
 claims rule). **Agents:** executor, accounting-expert-auditor.
 
-- [ ] **A4 — assurance-style pass notes:** the zero-flag Benford note (revenue) says "analytical support for the
+- [x] **A4 — assurance-style pass notes:** the zero-flag Benford note (revenue) says "analytical support for the
       completeness and non-fabrication … No further procedures required" (`revenue_testing_memo_generator.py:336-351`);
       same in the SSP note (`:357-361`) and payroll Benford (`payroll_testing_memo_generator.py:343-355`). Replace with
       "Benford first-digit test: MAD = X (conforms under Nigrini 2012 bands). Indicator only." — printed only when the
       test ran and a MAD was parsed (today the `else` branch prints "close conformity" for a skipped test). SSP: drop
       "No further procedures". Add "no further procedures required" and "non-fabrication" to
       `test_memo_banned_phrases.py` first, and confirm it fails on today's code.
-- [ ] **AE-6 — sampling wording:** print "N credit items ($X) excluded from selection; review separately" on the design
+- [x] **AE-6 — sampling wording:** print "N credit items ($X) excluded from selection; review separately" on the design
       memo and screen (A-F1 disclosure — needs no practitioner; the population-value change still waits for Sprint 898).
       A-F3: cite ISA 530.5(l) and 530.15, drop 530.17. A-F4: remove the Table A-1 interpolation text
       (`sampling_memo_generator.py:724`). A-F6: "designed with reference to ISA 530", not "in accordance with". Signed
@@ -234,7 +248,7 @@ claims rule). **Agents:** executor, accounting-expert-auditor.
 - [ ] **AE-4 — public sampling sample:** the narrative says MUS over invoice activity tests "completeness and existence"
       (`generate_sample_reports.py:2832, 2980`). Population = ending AR balance listing; MUS tests overstatement.
       Regenerate in the CEO sample-memo session (with the JE sample).
-- [ ] **AE-3 — Beta label:** SoD, Intercompany, W-2/W-3, 1099, Book-to-Tax and Cash Flow Projector produce CSV/JSON only;
+- [x] **AE-3 — Beta label:** SoD, Intercompany, W-2/W-3, 1099, Book-to-Tax and Cash Flow Projector produce CSV/JSON only;
       label them "Beta — CSV export, no memo" in the catalog and on their pages, and keep them out of lead marketing.
 - [ ] **AE-2 — fallback:** if PR #336 is not signed off by 2026-12-12, label W-2 and 1099 "Tax year 2025 only" in the UI
       and catalog, and show the supported years (`get_supported_tax_years`) instead of an error.

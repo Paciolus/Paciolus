@@ -1030,3 +1030,13 @@ class TestSprint825TwoSidedMemo:
         """An older client sends no understatement fields: single-bound layout, no $0 bound printed."""
         text = _pdf_text(generate_sampling_evaluation_memo(evaluation_result, design_result, "s.csv"))
         assert "Understatements" not in text
+
+
+def test_sample_size_change_reads_in_the_right_direction(design_result):
+    """Sprint 904: 291 calculated, 207 actual printed "increased ... (+-84 items)"."""
+    from sampling_memo_generator import generate_sampling_design_memo
+
+    design_result = {**design_result, "sample_size_note": None}
+    text = _pdf_text(generate_sampling_design_memo(design_result))
+    assert "decreased from calculated 291 to 207 (-84 items, -28.9%)" in text
+    assert "+-" not in text

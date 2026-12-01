@@ -33,6 +33,7 @@ import Link from 'next/link'
 import { Reveal } from '@/components/ui/Reveal'
 import {
   CANONICAL_TOOL_COUNT,
+  BETA_TOOL_LABEL,
   TOOL_LEDGER,
   type LedgerEntry,
 } from '@/content/tool-ledger'
@@ -153,6 +154,11 @@ function LedgerRow({
 
         <span className="font-serif text-base md:text-lg text-oatmeal-100 self-center">
           {entry.name}
+          {entry.beta && (
+            <span className="ml-2 align-middle font-sans text-xs text-oatmeal-400 border border-oatmeal-400/30 rounded px-1.5 py-0.5">
+              {BETA_TOOL_LABEL}
+            </span>
+          )}
         </span>
 
         <span
