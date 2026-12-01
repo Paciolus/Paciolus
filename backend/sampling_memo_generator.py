@@ -666,9 +666,12 @@ def _generate_sampling_memo(
                 if sample_size_note:
                     note_text = sample_size_note
                 elif hv_count > 0:
+                    # Sprint 904 (AE-4/AE-6): the direction follows the sign; this
+                    # printed "increased from 291 to 207 (+-84 items)".
+                    direction = "increased" if diff > 0 else "decreased"
                     note_text = (
-                        f"Actual sample size increased from calculated {calc_size} to {actual_size} "
-                        f"(+{diff} items, +{diff / calc_size:.1%}) due to stratification. "
+                        f"Actual sample size {direction} from calculated {calc_size} to {actual_size} "
+                        f"({diff:+d} items, {diff / calc_size:+.1%}) due to stratification. "
                         f"All {hv_count} items in the High Value stratum ({hv_threshold}) are tested "
                         f"100%, plus {rem_sample} items selected from the Remainder stratum via "
                         f"systematic interval selection ({hv_count} + {rem_sample} = {actual_size})."

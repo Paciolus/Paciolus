@@ -10,7 +10,6 @@ headcount roll-forward (IMP-02), Benford interpretation (IMP-03), department sum
 (IMP-04), overpayment quantification (IMP-05).
 """
 
-import re
 from decimal import Decimal
 from typing import Any, Optional
 
@@ -20,7 +19,7 @@ from reportlab.platypus import Spacer, Table, TableStyle
 from pdf import ClassicalColors, LedgerRule, create_leader_dots
 from shared.drill_down import format_currency
 from shared.framework_resolution import ResolvedFramework
-from shared.memo_base import build_scope_section
+from shared.memo_base import benford_indicator_note, build_scope_section
 from shared.memo_template import TestingMemoConfig, _roman, generate_testing_memo
 from shared.parsing_helpers import safe_decimal
 from shared.report_styles import ledger_table_style
@@ -341,19 +340,10 @@ def _build_benford_note(
     test_results = result.get("test_results", [])
     for tr in test_results:
         if tr.get("test_key") == "PR-T8" and tr.get("entries_flagged", 0) == 0:
-            desc = tr.get("description", "")
-            mad_match = re.search(r"MAD[=:]?\s*([\d.]+)", desc, re.IGNORECASE)
-            if mad_match:
-                mad = mad_match.group(1)
-                story.append(
-                    Paragraph(
-                        f"<i>Benford\u2019s Law analysis of gross pay amounts shows close conformity "
-                        f"(MAD = {user_text(mad)}). This provides analytical support for the completeness and "
-                        "non-fabrication of gross pay amounts in the population. No further procedures "
-                        "required for this test.</i>",
-                        styles["MemoBodySmall"],
-                    )
-                )
+            # Sprint 904 (A4): a factual indicator line, only for a test that ran.
+            note = benford_indicator_note(tr)
+            if note:
+                story.append(Paragraph(f"<i>{user_text(note)}</i>", styles["MemoBodySmall"]))
                 story.append(Spacer(1, 4))
             break
     return _counter
