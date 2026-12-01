@@ -19,7 +19,7 @@ list and links back.
 | PR | What | Merge |
 |----|------|-------|
 | #361 | Sprint 902 — the CEO's 2026-11-30 decisions (JE combo minimum 300, revenue memo shares, ratio period note, backups 30 daily + 3 monthly) | **CEO** reviews and merges; then confirm the deploy SHA |
-| #359 | Dependabot minor/patch batch + Docker base image | **Merged 2026-11-30** as `99b5679c` — confirm the live deploy SHA |
+| #359 | Dependabot minor/patch batch + Docker base image | **Merged 2026-11-30** as `99b5679c`; deploy live 00:24 UTC, `/health/ready` healthy |
 | #345 | `@testing-library/jest-dom` 8 (test-only) | **Any session**, once checks are green (CEO approved) |
 | #350 / #351 / #343 | stripe 17 / gunicorn 27 / eslint 10 | **Hold** — after Stripe live / after launch / when `eslint-plugin-import` supports eslint 10 |
 | #336 | Sprint 860 tax tables | CEO sign-off of the 2026 W-2 + 1099 figures before 2026-12-15 |

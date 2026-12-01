@@ -97,8 +97,6 @@
 > - [ ] **Sprint 902 — PR #361** (CEO decisions 2026-11-30), awaiting CEO review: JE unusual-combinations minimum
 >       300, revenue memo shares bounded, "not annualized" ratio note, backup retention 30 daily + 3 monthly. Changes
 >       runtime behaviour and published retention, so the CEO merges it; then confirm the deploy SHA.
-> - [ ] **#359** merged 2026-11-30 (`99b5679c`, Dependabot minor/patch batch + Docker base image): confirm the live
->       deploy SHA equals `main`.
 > - [ ] **Dependabot majors — decided (CEO 2026-11-30):**
 >       - #350 **stripe 16 → 17:** HOLD until Stripe live (Phase 4.1) is verified; then pin `stripe.api_version`
 >         explicitly and upgrade as its own change with a test-mode checkout (17.1 moves billing to `2026-11-18.endive`).
