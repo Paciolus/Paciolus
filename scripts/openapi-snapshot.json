@@ -25642,6 +25642,17 @@
       "RevenueTestingExportInput": {
         "description": "Input model for revenue testing exports.",
         "properties": {
+          "amount_tested": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Tested"
+          },
           "client_id": {
             "anyOf": [
               {
@@ -25779,6 +25790,17 @@
             "items": {},
             "title": "Test Results",
             "type": "array"
+          },
+          "total_revenue": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Revenue"
           },
           "workpaper_date": {
             "anyOf": [
