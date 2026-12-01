@@ -223,6 +223,31 @@ describe('RegisterPage', () => {
     })
   })
 
+  it('lands on verification-pending, not home, when registration signs the user in (Sprint 906, UX-5)', async () => {
+    // register() flips isAuthenticated before it resolves; the "already signed in"
+    // effect must not send the new user to / instead.
+    let authed = false
+    mockUseAuthSession.mockImplementation(() => ({ register: mockRegister, isAuthenticated: authed, isLoading: false }))
+    let rerenderPage: () => void = () => {}
+    mockRegister.mockImplementation(async () => {
+      authed = true
+      rerenderPage()
+      return { success: true }
+    })
+    const user = userEvent.setup()
+    const view = render(<RegisterPage />)
+    rerenderPage = () => view.rerender(<RegisterPage />)
+
+    await user.type(screen.getByLabelText('Email Address'), 'new@example.com')
+    await user.type(screen.getByLabelText('Password'), 'Abcdefg1!')
+    await user.type(screen.getByLabelText('Confirm Password'), 'Abcdefg1!')
+    await user.click(screen.getByRole('checkbox'))
+    await user.click(screen.getByText('Create My Account').closest('button')!)
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/verification-pending'))
+    expect(mockPush).not.toHaveBeenCalledWith('/')
+  })
+
   it('redirects to home if already authenticated', () => {
     mockUseAuthSession.mockReturnValue({
       register: mockRegister,

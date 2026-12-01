@@ -156,6 +156,9 @@ export default function ARAgingPage() {
                         <p className="font-sans text-sm text-content-secondary mb-1">
                           Drop your trial balance file here
                         </p>
+                        <p className="font-sans text-xs text-content-secondary mb-1" data-testid="upload-needs">
+                          Your file needs: an account name or number, and a balance or debit and credit columns — header names can vary.
+                        </p>
                         <p className="font-sans text-xs text-content-tertiary">CSV, TSV, TXT, or Excel &mdash; up to {upload.sizeLabel}</p>
                       </>
                     )}
@@ -207,6 +210,9 @@ export default function ARAgingPage() {
                           Add a sub-ledger for full {testCountFor('ar_aging')}-test analysis
                         </p>
                         <p className="font-sans text-xs text-content-tertiary">Customer aging detail with invoice dates</p>
+                        <p className="font-sans text-xs text-content-secondary mt-1" data-testid="upload-needs">
+                          Your file needs: an amount, and a customer name or ID — header names can vary.
+                        </p>
                       </>
                     )}
                   </div>

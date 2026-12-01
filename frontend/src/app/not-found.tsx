@@ -25,7 +25,8 @@ export default function NotFound() {
 
         <p className="text-oatmeal-400 mb-8 leading-relaxed">
           The page you&apos;re looking for doesn&apos;t exist or has been moved.
-          If you believe this is an error, please contact support.
+          If you believe this is an error, please{' '}
+          <Link href="/contact?inquiry=Support" className="text-sage-400 hover:underline">contact support</Link>.
         </p>
 
         <div className="flex gap-3 justify-center">

@@ -19,7 +19,7 @@ import { motion } from 'framer-motion'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { Reveal } from '@/components/ui/Reveal'
 import { useUserPreferences } from '@/hooks'
-import { BETA_TOOL_LABEL, isBetaTool, testCountFor } from '@/content/tool-ledger'
+import { BETA_TOOL_LABEL, CANONICAL_TOOL_COUNT, isBetaTool, testCountFor } from '@/content/tool-ledger'
 import { fadeUp, staggerContainerTight } from '@/lib/motion'
 
 /* ─── Types ─────────────────────────────────────────────────────────── */
@@ -100,7 +100,8 @@ export default function ToolsCatalogPage() {
               Diagnostic Tools
             </h1>
             <p className="text-sm font-sans text-content-secondary mt-1.5">
-              {TOOLS.length} tools across {CATEGORIES.length} categories. Pin your favorites for quick access on the dashboard.
+              {/* Sprint 906 (UX-7): TOOLS also lists utilities, so its length (24) contradicted "eighteen tools". */}
+              {CANONICAL_TOOL_COUNT} diagnostic tools plus {TOOLS.length - CANONICAL_TOOL_COUNT} utilities. Pin your favorites for quick access on the dashboard.
             </p>
           </div>
         </Reveal>

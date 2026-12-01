@@ -68,7 +68,7 @@ export default function DemoPage() {
           className="max-w-5xl mx-auto"
         >
           <h1 className="font-serif text-4xl md:text-5xl text-oatmeal-100 mb-4">
-            Sample Outputs From All 18 Tools
+            Sample outputs on synthetic data
           </h1>
           <p className="font-sans text-oatmeal-400 text-base leading-relaxed max-w-2xl">
             Explore all eighteen audit diagnostic tools using synthetic data.
