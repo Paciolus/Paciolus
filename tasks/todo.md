@@ -108,7 +108,7 @@
 > - [ ] **Sprint 863** — Privacy/Terms redline (`counsel-redline-863`) merges only after counsel signs off. Conditional
 >       blocker: if counsel slips, launch under today's live Terms (Sprint 903 A3 makes the refund terms visible).
 > - [ ] **Sprint 906** (P1, before public launch) — first-session honesty and help (UX-2…UX-7). In code 2026-12-01 (PR for
->       `sprint-906-first-session`); left: a browser pass on signup (UX-5) and the JE/revenue/AR column hints.
+>       `sprint-906-first-session`); left: a browser pass on signup (UX-5).
 >
 > **Post-merge checks on production (from merged sprints)**
 > - [ ] Sprint 874: sign in, reload twice, idle 20 minutes, act — still signed in.
@@ -258,8 +258,8 @@ claims rule). **Agents:** executor, accounting-expert-auditor.
       (Sprint 901's enum relabel is the case).
 
 ### Sprint 906: First-session honesty and help (launch review 2026-11-30 — UX-2…UX-7, A1 interim, QA-6)
-**Status:** IN PROGRESS — all items in code on branch `sprint-906-first-session` (2026-12-01), PR open; the UX-5 browser
-check and the `beforeunload` option remain.
+**Status:** IN PROGRESS — all items in code on branch `sprint-906-first-session` (2026-12-01), PR #368; the UX-5 browser
+check and the optional `beforeunload` prompt remain.
 **Done 2026-12-01:** UX-3 (`elapsedSeconds` from real time replaces the random row counter; "Uploading…/Analyzing… (0:12)";
 fake bar removed). UX-2 + A1 interim (`lib/sessionEndNotice.ts`: a timestamp-and-flag marker set at sign-in, cleared by
 an explicit sign-out; a refused refresh queues "You were signed out…" or, if no refresh ever worked and sign-in was
@@ -270,7 +270,8 @@ is and not to attach client files; 404 links it; the contact page now honours `?
 checkout DPA link never preselected). UX-5 (code reading showed the race; `justRegisteredRef` guard + a test that fails
 without it). UX-6 (`upload.needs` under the drop zone for AP, payroll, fixed assets and inventory, worded from each
 engine's column detection — the `ENGINE_CONTRACT.required_columns` lists disagree with detection, e.g. payroll; JE,
-revenue and AR use other page components and still lack the line; the 422 fallback no longer names Account/Debit/Credit).
+revenue and both AR drop zones carry the same line, pinned by `uploadNeedsCoverage.test.ts`; the 422 fallback no longer
+names Account/Debit/Credit).
 UX-7 ("18 diagnostic tools plus 6 utilities"). QA-6 (`/demo` heading). **Priority:** P1 — before public launch (freeze-exempt: defects a CPA hits, claims rule).
 **Agents:** executor, designer.
 
