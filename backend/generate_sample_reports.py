@@ -1535,6 +1535,8 @@ def gen_revenue_testing() -> None:
 
     # Revenue enrichment data (IMPROVEMENT-03, IMPROVEMENT-04)
     result["total_revenue"] = 6_850_000.00
+    # Sprint 884: |amount| of every entry tested — the base for the shares of flagged amounts
+    result["amount_tested"] = 10_412_500.00
     result["contra_revenue_total"] = 89_050.00
 
     pdf = generate_revenue_testing_memo(

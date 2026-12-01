@@ -643,6 +643,13 @@ class RevenueTestingResult:
     data_quality: Optional[RevenueDataQuality] = None
     column_detection: Optional[RevenueColumnDetection] = None
     contract_evidence: Optional[ContractEvidenceLevel] = None
+    # Sprint 884 (CEO 2026-11-30): the memo's revenue figures come from the engine.
+    # ``total_revenue`` is gross revenue on the file's normal side (the Sprint 829
+    # base RT-08 uses); ``amount_tested`` is the absolute amount of every entry.
+    # Flagged amounts are absolute, so their share is stated against
+    # ``amount_tested`` and cannot exceed 100%.
+    total_revenue: Optional[Decimal] = None
+    amount_tested: Optional[Decimal] = None
 
     def to_dict(self) -> dict:
         return {
@@ -651,6 +658,8 @@ class RevenueTestingResult:
             "data_quality": self.data_quality.to_dict() if self.data_quality else None,
             "column_detection": self.column_detection.to_dict() if self.column_detection else None,
             "contract_evidence": self.contract_evidence.to_dict() if self.contract_evidence else None,
+            "total_revenue": round(self.total_revenue, 2) if self.total_revenue is not None else None,
+            "amount_tested": round(self.amount_tested, 2) if self.amount_tested is not None else None,
         }
 
 
@@ -997,6 +1006,15 @@ def _revenue_sign(entries: list[RevenueEntry]) -> int:
     """
     nonzero = [e.amount for e in entries if e.amount != 0]
     return 1 if nonzero and sum(1 for a in nonzero if a > 0) > len(nonzero) / 2 else -1
+
+
+def _revenue_totals(entries: list[RevenueEntry]) -> dict[str, Decimal]:
+    """Gross revenue on the normal side, and the absolute amount of every entry."""
+    sign = _revenue_sign(entries)
+    return {
+        "total_revenue": sum((abs(e.amount) for e in entries if e.amount * sign > 0), Decimal("0")),
+        "amount_tested": sum((abs(e.amount) for e in entries), Decimal("0")),
+    }
 
 
 def test_sign_anomalies(
@@ -2537,6 +2555,7 @@ class RevenueTestingEngine(AuditEngineBase):
             data_quality=data_quality,
             column_detection=detection,
             contract_evidence=self.evidence,
+            **_revenue_totals(entries),
         )
 
 

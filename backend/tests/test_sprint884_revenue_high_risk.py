@@ -3,6 +3,9 @@
 The revenue memo's "High-Risk Entries (HIGH severity)" figure added every
 HIGH test's flagged amounts, so a transaction flagged by two tests was counted
 twice — and the "% of total" beside it overstated revenue at risk.
+
+CEO 2026-11-30: the figures come from the engine's ``total_revenue`` and
+``amount_tested``; the share is of the amount tested, so it cannot pass 100%.
 """
 
 from __future__ import annotations
@@ -43,10 +46,10 @@ def _pdf_text(pdf_bytes: bytes) -> str:
     return " ".join(" ".join((p.extract_text() or "") for p in reader.pages).split())
 
 
-def _memo(test_results: list[dict]) -> str:
+def _memo(test_results: list[dict], **totals: float) -> str:
     result = _make_revenue_result()
     result["test_results"] = test_results
-    result["total_revenue"] = 10_000.0
+    result.update({"total_revenue": 9_000.0, "amount_tested": 10_000.0} | totals)
     return _pdf_text(generate_revenue_testing_memo(result))
 
 
@@ -58,7 +61,7 @@ def test_a_transaction_flagged_by_two_high_tests_counts_once():
         ]
     )
     assert "High-Risk Entries (HIGH severity)" in text
-    assert "$1,500.00 (15.0% of total)" in text
+    assert "$1,500.00 (15.0% of amount tested)" in text
     assert "$2,500.00" not in text
 
 
@@ -69,7 +72,7 @@ def test_distinct_transactions_across_tests_all_count():
             _test("large_manual_entries", [_entry(9, -250.0)]),
         ]
     )
-    assert "$1,250.00 (12.5% of total)" in text
+    assert "$1,250.00 (12.5% of amount tested)" in text
 
 
 def test_medium_severity_tests_are_not_counted():
@@ -79,4 +82,22 @@ def test_medium_severity_tests_are_not_counted():
             _test("round_revenue_amounts", [_entry(9, -250.0)], severity="medium"),
         ]
     )
-    assert "$1,000.00 (10.0% of total)" in text
+    assert "$1,000.00 (10.0% of amount tested)" in text
+
+
+def test_the_share_cannot_pass_100_percent():
+    """The sample that printed 144.1%: flagged amounts above the revenue figure a test detail carried."""
+    entries = [_entry(i, -1000.0) for i in range(1, 11)]
+    text = _memo([_test("cutoff_risk", entries)], total_revenue=6_000.0, amount_tested=10_000.0)
+    assert "$10,000.00 (100.0% of amount tested)" in text
+    assert "Gross Revenue (Period)" in text
+
+
+def test_without_engine_totals_the_section_is_omitted():
+    """An export from an older client carries no totals: no figure rather than a guessed denominator."""
+    result = _make_revenue_result()
+    del result["total_revenue"], result["amount_tested"]
+    result["test_results"] = [_test("cutoff_risk", [_entry(7, -1000.0)])]
+    result["test_results"][0]["flagged_entries"][0]["details"] = {"total_revenue": 500.0}
+    text = _pdf_text(generate_revenue_testing_memo(result))
+    assert "Revenue Quality Indicators" not in text

@@ -295,6 +295,7 @@ def _make_result_with_high_severity_detail() -> dict:
 
     result["test_results"].extend([cutoff_test, recognition_test, sign_test])
     result["total_revenue"] = 6_850_000.00
+    result["amount_tested"] = 7_100_000.00  # Sprint 884: engine totals (gross revenue + every entry's |amount|)
     return result
 
 

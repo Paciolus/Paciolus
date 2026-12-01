@@ -74,6 +74,8 @@ export default function RevenueTestingPage() {
     test_results: result.test_results,
     data_quality: result.data_quality,
     column_detection: result.column_detection,
+    total_revenue: result.total_revenue ?? null,
+    amount_tested: result.amount_tested ?? null,
     filename: selectedFile?.name.replace(/\.[^.]+$/, '') || 'revenue_testing',
   } : null
 
