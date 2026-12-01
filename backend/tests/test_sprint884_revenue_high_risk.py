@@ -96,7 +96,8 @@ def test_the_share_cannot_pass_100_percent():
 def test_without_engine_totals_the_section_is_omitted():
     """An export from an older client carries no totals: no figure rather than a guessed denominator."""
     result = _make_revenue_result()
-    del result["total_revenue"], result["amount_tested"]
+    result.pop("total_revenue", None)
+    result.pop("amount_tested", None)
     result["test_results"] = [_test("cutoff_risk", [_entry(7, -1000.0)])]
     result["test_results"][0]["flagged_entries"][0]["details"] = {"total_revenue": 500.0}
     text = _pdf_text(generate_revenue_testing_memo(result))
