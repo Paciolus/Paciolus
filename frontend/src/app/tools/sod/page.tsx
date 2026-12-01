@@ -28,6 +28,7 @@ import { SODFileUpload } from '@/components/sod/SODFileUpload'
 import { SODResults } from '@/components/sod/SODResults'
 import { SODRulesReference } from '@/components/sod/SODRulesReference'
 import { useSOD } from '@/hooks/useSOD'
+import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
 
 export default function SODPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
@@ -51,6 +52,8 @@ export default function SODPage() {
             </span>
           </div>
           <h1 className="type-tool-title mb-3">Segregation of Duties Checker</h1>
+          {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
+          <p className="font-sans text-xs uppercase tracking-wider text-content-tertiary mb-3">{BETA_TOOL_LABEL}</p>
           <p className="font-sans text-content-secondary text-lg max-w-2xl mx-auto">
             Upload your user-to-role and role-to-permission matrices to detect incompatible access
             combinations across AP, revenue, payroll, journal entry, inventory, and system administration.

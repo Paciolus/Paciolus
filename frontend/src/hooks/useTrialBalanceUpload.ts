@@ -29,9 +29,12 @@ export interface UseTrialBalanceUploadReturn {
   auditError: string
   /** Sprint 872: the last run was refused as an identical re-run within 5 minutes. */
   isDuplicate: boolean
+  /** Sprint 903 (A8): the last run hit a plan limit that an upgrade lifts. */
+  showPlansLink: boolean
   selectedFile: File | null
   isRecalculating: boolean
-  scanningRows: number
+  /** Sprint 906 (UX-3): whole seconds since the run started — real time, not an invented row count. */
+  elapsedSeconds: number
   // Materiality
   materialityThreshold: number
   setMaterialityThreshold: (v: number) => void
@@ -99,6 +102,7 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
   const [auditResult, setAuditResult] = useState<AuditResult | null>(null)
   const [auditError, setAuditError] = useState('')
   const [isDuplicate, setIsDuplicate] = useState(false)
+  const [showPlansLink, setShowPlansLink] = useState(false)
   const [mappingRequired, setMappingRequired] = useState<ColumnDetectionInfo | null>(null)
   const clearMappingRequired = useCallback(() => setMappingRequired(null), [])
   // Sprint 872: the arguments of the last run, so a refused duplicate can be re-run as-is.
@@ -126,7 +130,7 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
   const [displayMode, setDisplayMode] = useState<DisplayMode>('strict')
 
   // Progress indicator state
-  const [scanningRows, setScanningRows] = useState(0)
+  const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const progressIntervalRef = useRef<NodeJS.Timeout | null>(null)
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null)
 
@@ -173,14 +177,14 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
   }, [])
 
   const startProgressIndicator = useCallback(() => {
-    setScanningRows(0)
-    let rows = 0
-    const baseIncrement = 1000
+    // Sprint 906 (UX-3): this used to show "Scanning rows: 14,327" from a random
+    // setInterval. The browser cannot see the server's progress, so it shows
+    // honest elapsed time instead.
+    setElapsedSeconds(0)
+    const startedAt = Date.now()
     progressIntervalRef.current = setInterval(() => {
-      const increment = Math.max(100, baseIncrement - Math.floor(rows / 5000) * 100)
-      rows += increment + Math.floor(Math.random() * 500)
-      setScanningRows(rows)
-    }, 150)
+      setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000))
+    }, 1000)
   }, [])
 
   const stopProgressIndicator = useCallback(() => {
@@ -214,6 +218,7 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
       sheets: sheets ?? null,
     }
     setIsDuplicate(false)
+    setShowPlansLink(false)
     if (isRecalc) {
       setIsRecalculating(true)
     } else {
@@ -253,6 +258,7 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
         setAuditStatus('error')
         setAuditError(outcome.message)
         setIsDuplicate(outcome.kind === 'duplicate')
+        setShowPlansLink(outcome.kind === 'tier_limit' && outcome.showPlans)
         return
       }
 
@@ -367,8 +373,8 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
 
   return {
     user, isAuthenticated, token, isVerified,
-    auditStatus, auditResult, auditError, isDuplicate,
-    selectedFile, isRecalculating, scanningRows,
+    auditStatus, auditResult, auditError, isDuplicate, showPlansLink,
+    selectedFile, isRecalculating, elapsedSeconds,
     materialityThreshold, setMaterialityThreshold,
     displayMode, handleDisplayModeChange,
     resetAudit, handleRerunAudit, forceRerunAudit,

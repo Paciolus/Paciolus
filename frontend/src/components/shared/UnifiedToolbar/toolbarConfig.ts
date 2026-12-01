@@ -84,6 +84,8 @@ export const ACCOUNT_NAV: NavItem[] = [
   { label: 'Profile', href: '/settings/profile', dividerAbove: true },
   { label: 'Practice Settings', href: '/settings/practice' },
   { label: 'Billing', href: '/settings/billing' },
+  // Sprint 906 (UX-4): a way to reach support from inside the app.
+  { label: 'Help & support', href: '/contact?inquiry=Support', dividerAbove: true },
 ]
 
 /** All tool columns for the mega-dropdown.

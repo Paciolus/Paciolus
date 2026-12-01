@@ -38,6 +38,7 @@ export default function InventoryTestingPage() {
         title: <>Upload Inventory Register</>,
         prompt: <>Drop your inventory register here or click to browse</>,
         iconClassName: 'w-8 h-8 text-content-tertiary',
+        needs: 'quantity, unit cost or extended value, and an item ID or description',
       }}
       spinnerClassName="w-5 h-5 border-2 border-sage-500/30 border-t-sage-500 rounded-full animate-spin"
       loadingText={name => <>Running {testCountFor('inventory_testing')}-test inventory battery on {name}...</>}

@@ -320,3 +320,33 @@ class TestCheckoutParams:
         params = fake.checkout.Session.create.call_args.kwargs
         assert "payment_method_types" not in params
         assert params["allowed_payment_method_types"] == ["card"]
+
+
+class TestCheckoutTermsConsent:
+    """Sprint 903 (CO-3): Terms, renewal and refund text on Stripe's page; consent recorded when enabled."""
+
+    def _create(self, consent: bool) -> dict:
+        from billing.checkout import create_checkout_session
+
+        fake = MagicMock()
+        fake.checkout.Session.create.return_value = MagicMock(id="cs_x", url="https://checkout.example/x")
+        with (
+            patch("billing.checkout.get_stripe", return_value=fake),
+            patch("config.FRONTEND_URL", "https://app.example"),
+            patch("config.STRIPE_TERMS_CONSENT_REQUIRED", consent),
+        ):
+            create_checkout_session(customer_id="cus_x", plan_price_id="price_x", user_id=1)
+        return fake.checkout.Session.create.call_args.kwargs
+
+    def test_submit_text_states_terms_renewal_and_refund(self):
+        message = self._create(consent=False)["custom_text"]["submit"]["message"]
+        assert "paciolus.com/terms" in message
+        assert "renews automatically" in message
+        assert "30-day money-back guarantee" in message
+        assert len(message) <= 1200  # Stripe's custom_text limit
+
+    def test_consent_not_sent_until_enabled(self):
+        assert "consent_collection" not in self._create(consent=False)
+
+    def test_consent_required_when_enabled(self):
+        assert self._create(consent=True)["consent_collection"] == {"terms_of_service": "required"}

@@ -7,6 +7,7 @@ and includes all route modules.
 
 import json
 import logging
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from decimal import Decimal
@@ -99,9 +100,12 @@ if SENTRY_DSN:
 
     # Sprint 840 (S2): no frame locals, exception text or breadcrumbs leave the
     # process — see shared/sentry_scrubber.py for what is kept and why.
+    # Sprint 905 (QP-2): tag events with the deploy's commit (Render sets
+    # RENDER_GIT_COMMIT), so an error shows the release that introduced it.
     sentry_sdk.init(
         dsn=SENTRY_DSN,
         environment=ENV_MODE,
+        release=os.environ.get("RENDER_GIT_COMMIT") or None,
         traces_sample_rate=SENTRY_TRACES_SAMPLE_RATE,
         before_send=before_send,  # type: ignore[arg-type]
         before_send_transaction=before_send_transaction,  # type: ignore[arg-type]

@@ -387,6 +387,12 @@ function CheckoutContent() {
           <p className="text-xs text-content-tertiary mt-2">
             You can cancel at any time in Settings &rarr; Billing.
           </p>
+          {/* Sprint 903 (A3): refund terms before payment, worded from Terms §8.3 */}
+          <p className="text-xs text-content-tertiary mt-2" data-testid="refund-disclosure">
+            First-time paid subscribers are covered by a 30-day money-back guarantee — email{' '}
+            <a href="mailto:support@paciolus.com" className="text-sage-400 hover:underline">support@paciolus.com</a>.{' '}
+            <Link href="/terms#section-8" className="text-sage-400 hover:underline">Terms of Service</Link>
+          </p>
         </div>
 
         <button

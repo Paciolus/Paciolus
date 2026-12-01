@@ -74,7 +74,7 @@ export function HeroScrollSection() {
               className="inline-block px-8 py-3.5 bg-sage-600 rounded-lg text-oatmeal-50 font-sans font-medium hover:bg-sage-500 transition-colors"
               onClick={() => trackCtaClick('start_trial')}
             >
-              Start Free Trial
+              Start free
             </Link>
           )}
           <Link

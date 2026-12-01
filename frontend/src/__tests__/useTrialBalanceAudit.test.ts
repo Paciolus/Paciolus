@@ -190,7 +190,7 @@ describe('useTrialBalanceAudit', () => {
     expect(result.current).toHaveProperty('auditStatus')
     expect(result.current).toHaveProperty('auditResult')
     expect(result.current).toHaveProperty('auditError')
-    expect(result.current).toHaveProperty('scanningRows')
+    expect(result.current).toHaveProperty('elapsedSeconds')
     // Materiality
     expect(result.current).toHaveProperty('materialityThreshold')
     expect(result.current).toHaveProperty('setMaterialityThreshold')
