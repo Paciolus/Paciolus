@@ -1,0 +1,119 @@
+# Neon PITR restore drill — Sprint 909 (Sprint 778 remainder).
+#
+# The weekly integrity check reads Neon's PITR window; the monthly DR test
+# restores the R2 dump. Neither restored from Neon's history. This does
+# (scripts/neon_pitr_drill.py):
+#   1. pick an R2 backup 24–120 h old;
+#   2. create a Neon branch of production AS OF that backup's snapshot time;
+#   3. read it with the read-only backup role and compare tables, row counts,
+#      schema fingerprint and alembic revision with the backup's manifest;
+#   4. delete the branch (always; a leftover from a crashed run is removed first).
+# Production is never written to.
+#
+# Secrets (docs/runbooks/backup-restore.md §2): NEON_API_KEY, NEON_PROJECT_ID,
+#   NEON_BACKUP_DATABASE_URL, R2_BACKUPS_ENDPOINT, R2_BACKUPS_BUCKET,
+#   R2_BACKUPS_ACCESS_KEY_ID, R2_BACKUPS_SECRET_ACCESS_KEY
+#
+# Exit status = verdict (PASS green; FAIL and UNVERIFIED red). A non-PASS
+# verdict opens a `dr-failure` issue, or comments on the one already open.
+
+name: Neon PITR Drill (Monthly)
+
+on:
+  schedule:
+    - cron: "0 6 2 * *"  # 2nd of each month, 06:00 UTC (the DR test runs on the 1st)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: neon-pitr-drill
+  cancel-in-progress: false
+
+jobs:
+  pitr-drill:
+    name: Neon PITR restore drill
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # pin: v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # pin: v7.1.0
+        with:
+          python-version: "3.12"
+
+      - run: pip install -q -r scripts/requirements-backup.txt
+
+      - name: Run the drill
+        id: check
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}
+          NEON_BACKUP_DATABASE_URL: ${{ secrets.NEON_BACKUP_DATABASE_URL }}
+          R2_BACKUPS_ENDPOINT: ${{ secrets.R2_BACKUPS_ENDPOINT }}
+          R2_BACKUPS_BUCKET: ${{ secrets.R2_BACKUPS_BUCKET }}
+          R2_BACKUPS_ACCESS_KEY_ID: ${{ secrets.R2_BACKUPS_ACCESS_KEY_ID }}
+          R2_BACKUPS_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUPS_SECRET_ACCESS_KEY }}
+        run: |
+          python scripts/neon_pitr_drill.py --report pitr-drill-report.md || true
+          if ! grep -q '^verdict=' "$GITHUB_OUTPUT"; then
+            echo "verdict=FAIL" >> "$GITHUB_OUTPUT"
+          fi
+          echo "timestamp=$(date -u '+%Y-%m-%d %H:%M UTC')" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # pin: v7.0.2
+        if: always()
+        with:
+          name: neon-pitr-drill-${{ github.run_id }}
+          path: pitr-drill-report.md
+          retention-days: 365
+          if-no-files-found: warn
+
+      - name: Open or update the dr-failure issue
+        if: steps.check.outputs.verdict != 'PASS'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3  # pin: v9.0.0
+        env:
+          VERDICT: ${{ steps.check.outputs.verdict }}
+          MISSING: ${{ steps.check.outputs.missing }}
+          TS: ${{ steps.check.outputs.timestamp }}
+        with:
+          script: |
+            const fs = require('fs');
+            let report = '(report file not available)';
+            try { report = fs.readFileSync('pitr-drill-report.md', 'utf8').slice(0, 6000); } catch {}
+            const verdict = process.env.VERDICT;
+            const missing = process.env.MISSING;
+            const title = `[DR ${verdict}] Neon PITR drill` + (missing ? ` — missing secret ${missing.replace(/,/g, ', ')}` : '');
+            const body = `**Verdict:** ${verdict}\n**Timestamp:** ${process.env.TS}\n\n` + report +
+              `\n\n**Runbook:** \`docs/runbooks/backup-restore.md\`\n**Run:** ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const open = await github.paginate(github.rest.issues.listForRepo, {
+              owner: context.repo.owner, repo: context.repo.repo, state: 'open', labels: 'dr-failure', per_page: 100,
+            });
+            const existing = open.find(i => i.title === title);
+            if (existing) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body,
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner, repo: context.repo.repo, title, body, labels: ['dr-failure'],
+              });
+            }
+
+      - name: Verdict
+        env:
+          VERDICT: ${{ steps.check.outputs.verdict }}
+          MISSING: ${{ steps.check.outputs.missing }}
+        run: |
+          if [ "$VERDICT" = "PASS" ]; then
+            echo "Neon PITR drill PASSED"
+            exit 0
+          fi
+          if [ "$VERDICT" = "UNVERIFIED" ]; then
+            echo "::error::UNVERIFIED — missing secret ${MISSING//,/, }. Nothing was restored."
+          else
+            echo "::error::Neon PITR drill FAILED — see the report artifact and the dr-failure issue."
+          fi
+          exit 1

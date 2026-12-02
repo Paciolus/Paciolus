@@ -409,6 +409,7 @@ def build_manifest(
     source_host: str,
     snapshot_id: str | None,
     run_url: str | None = None,
+    snapshot_at: datetime | None = None,
 ) -> dict:
     tables = dict(sorted(catalog["tables"].items()))
     return {
@@ -428,6 +429,9 @@ def build_manifest(
         "total_rows": sum(tables.values()),
         "tables": tables,
         "snapshot_consistent": snapshot_id is not None,
+        # Server clock read in the snapshot's transaction right after it was
+        # exported: the Neon PITR drill restores to this instant (Sprint 909).
+        "snapshot_at": snapshot_at.astimezone(timezone.utc).isoformat() if snapshot_at else None,
         "source_host": source_host,
         "workflow_run": run_url,
     }
@@ -587,6 +591,8 @@ def cmd_backup(args: argparse.Namespace) -> int:
         version_text, version_num = server_version(cur)
         cur.execute("SELECT pg_export_snapshot()")
         snapshot_id = cur.fetchone()[0]
+        cur.execute("SELECT clock_timestamp()")
+        snapshot_at = cur.fetchone()[0]
         catalog = collect_catalog(cur)
         major = version_num // 10000
         argv, target = pg_dump_command(args.pg_dump_mode, major, workdir, filename)
@@ -617,6 +623,7 @@ def cmd_backup(args: argparse.Namespace) -> int:
         source_host=redact_url(db_url),
         snapshot_id=snapshot_id,
         run_url=_run_url(),
+        snapshot_at=snapshot_at,
     )
 
     client.upload_file(str(local_dump), bucket, f"{stem}.dump", ExtraArgs={"Metadata": {"sha256": digest}})
