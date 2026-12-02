@@ -216,7 +216,11 @@ The monthly DR test restores the R2 dump and reads Neon's PITR *window*, but not
       counts, schema fingerprint and alembic revision with the manifest (`pg_backup.compare_restore`), deletes the
       branch in `finally`; leftovers from a crashed run are removed first. PASS/FAIL/UNVERIFIED as the DR test.
 - [x] `.github/workflows/neon-pitr-drill.yml`: 2nd of each month 06:00 UTC + manual; `dr-failure` issue on non-PASS.
-- [x] `backend/tests/test_neon_pitr_drill.py` (11); runbook §1 table + §3 drill section rewritten.
+- [x] `backend/tests/test_neon_pitr_drill.py` (17); runbook §1 table + §3 drill section rewritten.
+- [x] Codex review (2026-12-02): the backup manifest now records `snapshot_at` (`clock_timestamp()` right after
+      `pg_export_snapshot()`), and the drill restores to it; older manifests give an estimated point whose row-count
+      difference is UNVERIFIED, not FAIL. `run_drill` never raises, so a failed branch deletion after a crash is kept.
+- [ ] The first run with a `snapshot_at` backup needs one daily backup after merge plus 24 h (the band's lower edge).
 - [ ] After merge: run it once by hand (Actions → Neon PITR Drill) and record the verdict here.
 
 ### Launch review 2026-11-30: quick wins (not launch blockers; most wait for the freeze to lift)

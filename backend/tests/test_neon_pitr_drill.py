@@ -15,8 +15,6 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import pytest
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -46,10 +44,11 @@ def _args(**over):
 
 
 class FakeNeon:
-    def __init__(self, stale=()):
+    def __init__(self, stale=(), delete_fails=False):
         self.created: list[tuple[str, datetime, str]] = []
         self.deleted: list[str] = []
         self.stale = list(stale)
+        self.delete_fails = delete_fails
 
     def stale_drill_branches(self):
         return [{"id": s, "name": f"{drill.BRANCH_PREFIX}{s}"} for s in self.stale]
@@ -65,12 +64,17 @@ class FakeNeon:
         return None
 
     def delete_branch(self, branch_id):
+        if self.delete_fails and branch_id == "br-drill":
+            raise RuntimeError("Neon API DELETE → HTTP 500")
         self.deleted.append(branch_id)
 
 
-def _s3_with(ts: datetime, created_at: datetime | None = None) -> FakeS3:
+def _s3_with(ts: datetime, snapshot: bool = True) -> FakeS3:
     s3 = FakeS3()
-    _put_backup(s3, ts, created_at=(created_at or ts).isoformat())
+    over = {"created_at": ts.isoformat()}
+    if snapshot:
+        over["snapshot_at"] = (ts + timedelta(seconds=4, microseconds=250_000)).isoformat()
+    _put_backup(s3, ts, **over)
     return s3
 
 
@@ -95,9 +99,34 @@ def test_pick_backup_takes_newest_inside_the_age_band():
     assert drill.pick_backup(stems, NOW, 200, 300) is None
 
 
-def test_restore_point_is_just_after_the_manifest_snapshot():
-    at = drill.restore_point({"created_at": "2026-11-29T07:15:00+00:00"})
+def test_restore_point_is_the_recorded_snapshot_rounded_up_to_a_second():
+    at, exact = drill.restore_point(
+        {"created_at": "2026-11-29T07:15:00+00:00", "snapshot_at": "2026-11-29T07:15:04.250000+00:00"}
+    )
+    assert exact and at == datetime(2026, 11, 29, 7, 15, 5, tzinfo=timezone.utc)
+
+
+def test_restore_point_without_snapshot_at_is_an_estimate():
+    at, exact = drill.restore_point({"created_at": "2026-11-29T07:15:00+00:00"})
+    assert not exact
     assert at == datetime(2026, 11, 29, 7, 15, drill.SNAPSHOT_OFFSET_SECONDS, tzinfo=timezone.utc)
+
+
+def test_build_manifest_records_snapshot_at():
+    snap = datetime(2026, 12, 2, 7, 15, 4, tzinfo=timezone.utc)
+    m = pb.build_manifest(
+        created_at=snap - timedelta(seconds=3),
+        stem="s",
+        dump_bytes=1,
+        dump_sha256="x",
+        version_text="17.5",
+        version_num=170005,
+        catalog={"tables": {"users": 1}, "schema_sha256": "abc", "alembic_version": "rev1"},
+        source_host="h/db",
+        snapshot_id="00000003-1",
+        snapshot_at=snap,
+    )
+    assert m["snapshot_at"] == snap.isoformat()
 
 
 def test_branch_url_swaps_only_the_host():
@@ -117,7 +146,7 @@ def test_matching_restore_passes_and_restores_at_the_backup_time():
     assert pb.overall_verdict(c.status for c in checks) == pb.PASS, checks
     ((parent, at, name),) = neon.created
     assert parent == "br-main" and name.startswith(drill.BRANCH_PREFIX)
-    assert at == ts + timedelta(seconds=drill.SNAPSHOT_OFFSET_SECONDS)
+    assert at == ts + timedelta(seconds=5)  # snapshot_at 4.25 s after, rounded up
     assert neon.deleted == ["br-drill"]
 
 
@@ -126,15 +155,51 @@ def test_row_count_difference_fails():
     assert _statuses(checks)["row_counts"] == pb.FAIL
 
 
+def _boom(url):
+    raise ConnectionError("could not connect")
+
+
 def test_branch_is_deleted_when_the_comparison_crashes():
     neon = FakeNeon()
-
-    def boom(url):
-        raise ConnectionError("could not connect")
-
-    with pytest.raises(ConnectionError):
-        _run(_s3_with(NOW - timedelta(hours=30)), neon, boom)
+    checks, ctx = _run(_s3_with(NOW - timedelta(hours=30)), neon, _boom)
     assert neon.deleted == ["br-drill"]
+    st = _statuses(checks)
+    assert st["drill"] == pb.FAIL and st["branch_deleted"] == pb.PASS
+    assert "Branch" in ctx
+
+
+def test_failed_cleanup_after_a_crash_is_still_reported():
+    neon = FakeNeon(delete_fails=True)
+    checks, ctx = _run(_s3_with(NOW - timedelta(hours=30)), neon, _boom)
+    st = _statuses(checks)
+    assert st["drill"] == pb.FAIL and st["branch_deleted"] == pb.FAIL
+    assert "delete it in the Neon console" in next(c.detail for c in checks if c.name == "branch_deleted")
+    assert "Branch" in ctx
+
+
+def test_row_count_difference_on_an_estimated_restore_point_is_unverified():
+    checks, _ = _run(
+        _s3_with(NOW - timedelta(hours=30), snapshot=False), FakeNeon(), _catalog(tables={**TABLES, "users": 4})
+    )
+    st = _statuses(checks)
+    assert st["row_counts"] == pb.UNVERIFIED
+    assert pb.overall_verdict(c.status for c in checks) == pb.UNVERIFIED
+
+
+def test_estimated_restore_point_still_fails_on_schema_difference():
+    checks, _ = _run(_s3_with(NOW - timedelta(hours=30), snapshot=False), FakeNeon(), _catalog(sha="other"))
+    assert _statuses(checks)["schema_fingerprint"] == pb.FAIL
+
+
+def test_prefers_a_backup_that_records_its_snapshot_instant():
+    s3 = FakeS3()
+    _put_backup(s3, NOW - timedelta(hours=26), created_at=(NOW - timedelta(hours=26)).isoformat())
+    older = NOW - timedelta(hours=50)
+    _put_backup(s3, older, created_at=older.isoformat(), snapshot_at=older.isoformat())
+    neon = FakeNeon()
+    _, ctx = _run(s3, neon, _catalog())
+    assert ctx["Backup compared"] == pb.backup_stem(older)
+    assert "recorded snapshot instant" in ctx["Restore point (UTC)"]
 
 
 def test_leftover_drill_branches_are_removed_first():

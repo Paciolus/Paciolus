@@ -200,18 +200,49 @@ def pick_backup(
     max_age_h: float,
 ):
     """Newest complete backup whose age is within [min_age_h, max_age_h]."""
+    in_band = backups_in_band(stems_with_ts, now, min_age_h, max_age_h)
+    return in_band[0] if in_band else None
+
+
+def backups_in_band(
+    stems_with_ts: list[tuple[str, datetime]],
+    now: datetime,
+    min_age_h: float,
+    max_age_h: float,
+) -> list[tuple[str, datetime]]:
+    """Every backup in the age band, newest first."""
+    out = []
     for stem, ts in stems_with_ts:  # newest first
         age = (now - ts).total_seconds() / 3600
         if min_age_h <= age <= max_age_h:
-            return stem, ts
-    return None
+            out.append((stem, ts))
+    return out
 
 
-def restore_point(manifest: Mapping[str, Any]) -> datetime:
-    created = datetime.fromisoformat(str(manifest["created_at"]))
-    if created.tzinfo is None:
-        created = created.replace(tzinfo=UTC)
-    return created + timedelta(seconds=SNAPSHOT_OFFSET_SECONDS)
+def _aware(value: Any) -> datetime:
+    dt = datetime.fromisoformat(str(value))
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
+
+
+def restore_point(manifest: Mapping[str, Any]) -> tuple[datetime, bool]:
+    """(instant to restore to, whether it is the recorded snapshot instant).
+
+    Manifests written since Sprint 909 carry ``snapshot_at``: the server clock
+    read inside the snapshot's transaction right after it was exported. The
+    restore goes to the next whole second (the Neon API takes seconds), so a
+    commit could only slip in during that sub-second gap. Older manifests only
+    have ``created_at``, taken *before* connecting; their restore point is a
+    guess, so a row-count difference on them is not evidence of a bad restore.
+    """
+    snap = manifest.get("snapshot_at")
+    if snap:
+        at = _aware(snap)
+        if at.microsecond:
+            at = at.replace(microsecond=0) + timedelta(seconds=1)
+        return at, True
+    return _aware(manifest["created_at"]) + timedelta(
+        seconds=SNAPSHOT_OFFSET_SECONDS
+    ), False
 
 
 def branch_url(source_url: str, host: str) -> str:
@@ -267,20 +298,43 @@ def run_drill(
     catalog_fn: Callable[[str], dict] = _connect_and_catalog,
     now: datetime | None = None,
 ) -> tuple[list[Check], dict]:
+    """Never raises: a crash at any step is a FAIL check, and the checks and
+    context gathered so far (including a failed branch deletion) are kept."""
     now = now or datetime.now(UTC)
     context: dict[str, Any] = {}
     checks: list[Check] = []
+    try:
+        _drill(env, args, neon, r2_factory, catalog_fn, now, checks, context)
+    except Exception as exc:  # noqa: BLE001 — a crash is a FAIL, never a pass
+        checks.append(Check("drill", FAIL, f"{type(exc).__name__}: {exc}"))
+    return checks, context
 
-    client = r2_factory(env)
-    bucket = env["R2_BACKUPS_BUCKET"].strip()
+
+def _choose(client: Any, bucket: str, args: argparse.Namespace, now: datetime):
+    """Newest in-band backup that records its snapshot instant; else the newest in band."""
     backups = [
         b
         for b in group_backups(list_objects(client, bucket, args.prefix))
         if b.complete
     ]
-    chosen = pick_backup(
+    in_band = backups_in_band(
         [(b.stem, b.ts) for b in backups], now, args.min_age_hours, args.max_age_hours
     )
+    first = None
+    for stem, _ in in_band:
+        manifest = read_manifest(client, bucket, stem)
+        if manifest.get("snapshot_at"):
+            return stem, manifest
+        first = first or (stem, manifest)
+    return first
+
+
+def _drill(
+    env, args, neon, r2_factory, catalog_fn, now, checks: list[Check], context: dict
+) -> None:
+    client = r2_factory(env)
+    bucket = env["R2_BACKUPS_BUCKET"].strip()
+    chosen = _choose(client, bucket, args, now)
     if chosen is None:
         checks.append(
             Check(
@@ -289,14 +343,18 @@ def run_drill(
                 f"no complete R2 backup {args.min_age_hours}–{args.max_age_hours}h old",
             )
         )
-        return checks, context
-    stem, _ = chosen
-    manifest = read_manifest(client, bucket, stem)
-    at = restore_point(manifest)
+        return
+    stem, manifest = chosen
+    at, exact = restore_point(manifest)
     context.update(
         {
             "Backup compared": stem,
-            "Restore point (UTC)": at.strftime("%Y-%m-%d %H:%M:%S"),
+            "Restore point (UTC)": at.strftime("%Y-%m-%d %H:%M:%S")
+            + (
+                " — recorded snapshot instant"
+                if exact
+                else " — estimated (manifest predates snapshot_at)"
+            ),
             "Restore point age": f"{(now - at).total_seconds() / 3600:.1f} h",
         }
     )
@@ -324,7 +382,23 @@ def run_drill(
         observed = catalog_fn(
             branch_url(env["NEON_BACKUP_DATABASE_URL"].strip(), endpoint["host"])
         )
-        checks.extend(compare_restore(manifest, observed))
+        compared = compare_restore(manifest, observed)
+        if not exact:
+            # Without the recorded instant a write in the guessed gap shows up
+            # as a count difference on a healthy restore: say so, never PASS
+            # or FAIL on it. Tables, schema and revision stay strict.
+            compared = [
+                Check(
+                    c.name,
+                    UNVERIFIED,
+                    c.detail
+                    + " — restore point estimated; re-run once a backup records snapshot_at",
+                )
+                if c.name == "row_counts" and c.status == FAIL
+                else c
+                for c in compared
+            ]
+        checks.extend(compared)
         context["Rows on restored branch"] = f"{sum(observed['tables'].values()):,}"
     finally:
         try:
@@ -338,7 +412,6 @@ def run_drill(
                     f"{branch.get('name')}: {exc} — delete it in the Neon console",
                 )
             )
-    return checks, context
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -358,10 +431,7 @@ def main(argv: list[str] | None = None) -> int:
         checks = [Check("secrets", UNVERIFIED, msg)]
         context: dict = {}
     else:
-        try:
-            checks, context = run_drill(os.environ, args)
-        except Exception as exc:  # noqa: BLE001 — a crash is a FAIL, never a pass
-            checks, context = [Check("drill", FAIL, f"{type(exc).__name__}: {exc}")], {}
+        checks, context = run_drill(os.environ, args)
 
     verdict = overall_verdict(c.status for c in checks)
     report = render_report(title, checks, context)

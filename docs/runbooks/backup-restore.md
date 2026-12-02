@@ -149,9 +149,13 @@ If a run ever leaves a `pitr-drill-*` branch behind (the report says
 `branch_deleted FAIL`), the next run deletes it; or delete it in the Neon console
 — branches retain history and cost storage.
 
-A **row_counts** FAIL with differences of a few rows on busy tables means a write
-landed in the seconds between the manifest timestamp and the dump snapshot
-(`SNAPSHOT_OFFSET_SECONDS` in the script); re-run. Anything else is a real
+The restore point is the manifest's `snapshot_at` — the server clock read inside
+the dump's snapshot transaction (recorded since Sprint 909), rounded up to the
+next second — so the drill compares exact row counts. A backup taken before
+Sprint 909 has no `snapshot_at`; the drill then estimates the point from
+`created_at` and reports a row-count difference as **UNVERIFIED**, not FAIL (the
+table list, schema fingerprint and revision stay strict). It prefers a backup
+that has `snapshot_at` whenever one is in the 24–120 h band. Any FAIL is a real
 disagreement between the two recovery paths — investigate before trusting either.
 
 ---
