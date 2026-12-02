@@ -20,6 +20,7 @@ import {
   UpgradeGate,
 } from '@/components/shared'
 import { useCashFlowProjector } from '@/hooks/useCashFlowProjector'
+import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
 
 export default function CashFlowProjectorPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
@@ -37,6 +38,8 @@ export default function CashFlowProjectorPage() {
             </span>
           </div>
           <h1 className="type-tool-title mb-3">Cash Flow Projector</h1>
+          {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
+          <p className="font-sans text-xs uppercase tracking-wider text-content-tertiary mb-3">{BETA_TOOL_LABEL}</p>
           <p className="font-sans text-content-secondary text-lg max-w-2xl mx-auto">
             Project cash position 90 days forward across base, stress, and best scenarios. Uses AR and
             AP aging buckets plus recurring payroll / rent / subscription flows to surface liquidity

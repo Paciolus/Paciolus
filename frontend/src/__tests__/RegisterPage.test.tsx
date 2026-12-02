@@ -69,6 +69,23 @@ describe('RegisterPage', () => {
     expect(screen.getByText('Create My Account')).toBeInTheDocument()
   })
 
+  // Sprint 903 (A6): a bare /register lands on Free; only a plan link promises a trial.
+  it('promises no trial on a bare /register', () => {
+    render(<RegisterPage />)
+    expect(screen.getByText(/Free plan: TB Diagnostics and Flux — no card/)).toBeInTheDocument()
+    expect(screen.queryByText(/Seven-day trial/)).not.toBeInTheDocument()
+  })
+
+  it('states the trial when arriving with plan=solo', () => {
+    mockSearchParams.set('plan', 'solo')
+    try {
+      render(<RegisterPage />)
+      expect(screen.getByText(/Seven-day trial\. All eighteen tools/)).toBeInTheDocument()
+    } finally {
+      mockSearchParams.delete('plan')
+    }
+  })
+
   it('shows the uploads-not-kept badge', () => {
     render(<RegisterPage />)
     expect(screen.getByText('Uploads Not Kept')).toBeInTheDocument()
@@ -204,6 +221,31 @@ describe('RegisterPage', () => {
     await waitFor(() => {
       expect(mockPush).toHaveBeenCalledWith('/verification-pending')
     })
+  })
+
+  it('lands on verification-pending, not home, when registration signs the user in (Sprint 906, UX-5)', async () => {
+    // register() flips isAuthenticated before it resolves; the "already signed in"
+    // effect must not send the new user to / instead.
+    let authed = false
+    mockUseAuthSession.mockImplementation(() => ({ register: mockRegister, isAuthenticated: authed, isLoading: false }))
+    let rerenderPage: () => void = () => {}
+    mockRegister.mockImplementation(async () => {
+      authed = true
+      rerenderPage()
+      return { success: true }
+    })
+    const user = userEvent.setup()
+    const view = render(<RegisterPage />)
+    rerenderPage = () => view.rerender(<RegisterPage />)
+
+    await user.type(screen.getByLabelText('Email Address'), 'new@example.com')
+    await user.type(screen.getByLabelText('Password'), 'Abcdefg1!')
+    await user.type(screen.getByLabelText('Confirm Password'), 'Abcdefg1!')
+    await user.click(screen.getByRole('checkbox'))
+    await user.click(screen.getByText('Create My Account').closest('button')!)
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/verification-pending'))
+    expect(mockPush).not.toHaveBeenCalledWith('/')
   })
 
   it('redirects to home if already authenticated', () => {

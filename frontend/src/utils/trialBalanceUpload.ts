@@ -83,6 +83,7 @@ export type TrialBalanceUploadOutcome =
   | { kind: 'auth'; message: string }
   | { kind: 'email_not_verified'; message: string }
   | { kind: 'forbidden'; message: string }
+  | { kind: 'tier_limit'; message: string; showPlans: boolean }
   | { kind: 'duplicate'; message: string }
   | { kind: 'transport'; status: number; message: string }
 
@@ -104,6 +105,9 @@ export function classifyTrialBalanceFailure(
   }
   if (raw.errorCode === 'EMAIL_NOT_VERIFIED') {
     return { kind: 'email_not_verified', message: EMAIL_NOT_VERIFIED_MSG }
+  }
+  if (raw.tierLimit) {
+    return { kind: 'tier_limit', message: raw.tierLimit.message, showPlans: raw.tierLimit.showPlans }
   }
   if (raw.status === 403) {
     return { kind: 'forbidden', message: 'Access denied.' }

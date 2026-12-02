@@ -10,7 +10,6 @@ Sprint 501: Added high-severity detail tables (IMPROVEMENT-01), Benford/SSP note
 ratio (IMPROVEMENT-04), dollar amounts in findings (BUG-03).
 """
 
-import re
 from collections import Counter
 from decimal import Decimal
 from typing import Any, Optional
@@ -25,7 +24,7 @@ from shared.drill_down import (
     safe_str_value,
 )
 from shared.framework_resolution import ResolvedFramework
-from shared.memo_base import build_scope_section
+from shared.memo_base import benford_indicator_note, build_scope_section
 from shared.memo_template import TestingMemoConfig, _roman, generate_testing_memo
 from shared.parsing_helpers import safe_decimal
 from shared.report_styles import ledger_table_style
@@ -328,33 +327,19 @@ def _build_post_results_notes(
         test_key = tr.get("test_key", "")
 
         # IMPROVEMENT-02: Benford pass note
+        # Sprint 904 (A4): a factual indicator line, only for a test that ran.
         if test_key == "benford_law" and tr.get("entries_flagged", 0) == 0:
-            desc = tr.get("description", "")
-            mad_match = re.search(r"MAD[=:]?\s*([\d.]+)", desc, re.IGNORECASE)
-            if mad_match:
-                mad = mad_match.group(1)
-                note = (
-                    f"Benford\u2019s Law analysis of revenue transaction amounts shows close "
-                    f"conformity (MAD = {mad}), providing analytical support for the "
-                    "completeness and non-fabrication of revenue amounts in the population "
-                    "tested. No further procedures required for this test."
-                )
-            else:
-                note = (
-                    "Benford\u2019s Law analysis of revenue transaction amounts shows close "
-                    "conformity, providing analytical support for the completeness and "
-                    "non-fabrication of revenue amounts in the population tested."
-                )
-            story.append(Paragraph(f"<i>{user_text(note)}</i>", styles["MemoBodySmall"]))
-            story.append(Spacer(1, 4))
+            note = benford_indicator_note(tr)
+            if note:
+                story.append(Paragraph(f"<i>{user_text(note)}</i>", styles["MemoBodySmall"]))
+                story.append(Spacer(1, 4))
 
         # IMPROVEMENT-02: SSP Allocation pass note
         if test_key == "allocation_inconsistency" and tr.get("entries_flagged", 0) == 0:
             story.append(
                 Paragraph(
-                    "<i>SSP Allocation testing identified no anomalies in transaction price "
-                    "allocation across performance obligations. No further procedures "
-                    "required for this test.</i>",
+                    "<i>SSP Allocation testing flagged no exceptions in transaction price "
+                    "allocation across performance obligations.</i>",
                     styles["MemoBodySmall"],
                 )
             )

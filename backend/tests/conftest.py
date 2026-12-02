@@ -194,6 +194,29 @@ def limiter_enabled(_disable_rate_limiter):
 
 
 @pytest.fixture(autouse=True)
+def _no_stripe_cancel_on_dunning_expiry(monkeypatch):
+    """Grace expiry cancels at Stripe (QP-1); tests opt in, so no test calls Stripe by accident."""
+    import billing.dunning_engine as dunning_engine
+
+    monkeypatch.setattr(dunning_engine, "STRIPE_CANCEL_ON_EXPIRY", False)
+
+
+@pytest.fixture(autouse=True)
+def _no_network_billing_mode_check():
+    """Keep `/health/ready` off the network (Sprint 903).
+
+    With a Stripe key in a developer's ``.env`` the readiness probe's billing
+    key-mode check would call Stripe. Seed its per-process cache with a passing
+    answer; tests of the check itself reset the cache first.
+    """
+    import billing.price_config as price_config
+
+    price_config._billing_mode_cache = {"ok": True, "reason": "test default", "key_mode": "test"}
+    yield
+    price_config._billing_mode_cache = None
+
+
+@pytest.fixture(autouse=True)
 def _disable_cleanup_scheduler():
     """Disable the APScheduler cleanup scheduler during tests.
 

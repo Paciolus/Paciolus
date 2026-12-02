@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { motion } from 'framer-motion'
+import { SessionEndNoticeBanner } from '@/components/shared/SessionEndNoticeBanner'
 
 interface GuestCTAProps {
   description: string
@@ -22,6 +23,7 @@ export function GuestCTA({ description }: GuestCTAProps) {
       animate={{ opacity: 1, y: 0 }}
       className="theme-card rounded-2xl p-8 text-center mb-10"
     >
+      <SessionEndNoticeBanner />
       <h2 className="font-serif text-xl text-content-primary mb-2">Sign in to get started</h2>
       <p className="font-sans text-content-secondary text-sm mb-6 max-w-md mx-auto">
         {description}
@@ -30,6 +32,8 @@ export function GuestCTA({ description }: GuestCTAProps) {
         <Link
           href="/login"
           className="btn-primary"
+          // Sprint 906 (UX-2): come back to this tool after signing in.
+          onClick={() => sessionStorage.setItem('paciolus_redirect', window.location.pathname)}
         >
           Sign In
         </Link>

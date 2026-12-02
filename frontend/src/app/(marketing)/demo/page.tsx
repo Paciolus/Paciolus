@@ -5,6 +5,7 @@ import { motion } from 'framer-motion'
 import { DemoTabExplorer } from '@/components/marketing/DemoTabExplorer'
 import { BrandIcon, type BrandIconName } from '@/components/shared'
 import { Reveal } from '@/components/ui/Reveal'
+import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
 import { fadeUp } from '@/lib/motion'
 
 /**
@@ -29,6 +30,8 @@ interface DemoTool {
   tier: ToolTier
   cluster: string
   tests?: number
+  /** Sprint 904 (AE-3): CSV export only, no memo. */
+  beta?: true
 }
 
 const DEMO_TOOLS: DemoTool[] = [
@@ -44,12 +47,12 @@ const DEMO_TOOLS: DemoTool[] = [
   { title: 'AR Aging Analysis',         description: 'Receivables aging with concentration risk, stale balances, and allowance adequacy.',      icon: 'clock',             tier: 'solo', cluster: 'Assess',   tests: 12 },
   { title: 'Fixed Asset Testing',       description: 'PP&E depreciation, useful life and residual value anomaly detection.',        icon: 'building',          tier: 'solo', cluster: 'Assess',   tests: 11 },
   { title: 'Inventory Testing',         description: 'Unit cost outliers, slow-moving detection and valuation anomalies.',           icon: 'cube',              tier: 'solo', cluster: 'Assess',   tests: 10 },
-  { title: 'Segregation of Duties',     description: 'User-role and role-permission matrices checked against an SoD rule library, ranked per user.', icon: 'padlock',        tier: 'solo', cluster: 'Validate' },
-  { title: 'Intercompany Elimination',  description: 'Reciprocal balance matching across entities, proposed elimination entries, consolidation worksheet.', icon: 'arrows-vertical', tier: 'solo', cluster: 'Validate' },
-  { title: 'W-2 / W-3 Reconciliation',  description: 'Payroll YTD reconciled to draft W-2s and Form 941 quarterlies before year-end filing.',   icon: 'clipboard-check',   tier: 'solo', cluster: 'Validate' },
-  { title: '1099 Vendor Threshold Review',     description: '1099-NEC / MISC / INT threshold detection with corporate safe-harbour and processor exemptions.', icon: 'document',    tier: 'solo', cluster: 'Validate' },
-  { title: 'Book-to-Tax Reconciliation',description: 'Book pretax income bridged to taxable income with Schedule M-1 / M-3 and a deferred-tax roll.', icon: 'spreadsheet', tier: 'solo', cluster: 'Analyze' },
-  { title: 'Cash Flow Projector',       description: '90-day cash position across base, stress and best scenarios with liquidity-breach flagging.', icon: 'bar-chart',      tier: 'solo', cluster: 'Analyze' },
+  { title: 'Segregation of Duties',     description: 'User-role and role-permission matrices checked against an SoD rule library, ranked per user.', icon: 'padlock',        tier: 'solo', cluster: 'Validate', beta: true },
+  { title: 'Intercompany Elimination',  description: 'Reciprocal balance matching across entities, proposed elimination entries, consolidation worksheet.', icon: 'arrows-vertical', tier: 'solo', cluster: 'Validate', beta: true },
+  { title: 'W-2 / W-3 Reconciliation',  description: 'Payroll YTD reconciled to draft W-2s and Form 941 quarterlies before year-end filing.',   icon: 'clipboard-check',   tier: 'solo', cluster: 'Validate', beta: true },
+  { title: '1099 Vendor Threshold Review',     description: '1099-NEC / MISC / INT threshold detection with corporate safe-harbour and processor exemptions.', icon: 'document',    tier: 'solo', cluster: 'Validate', beta: true },
+  { title: 'Book-to-Tax Reconciliation',description: 'Book pretax income bridged to taxable income with Schedule M-1 / M-3 and a deferred-tax roll.', icon: 'spreadsheet', tier: 'solo', cluster: 'Analyze', beta: true },
+  { title: 'Cash Flow Projector',       description: '90-day cash position across base, stress and best scenarios with liquidity-breach flagging.', icon: 'bar-chart',      tier: 'solo', cluster: 'Analyze', beta: true },
 ]
 
 export default function DemoPage() {
@@ -65,7 +68,7 @@ export default function DemoPage() {
           className="max-w-5xl mx-auto"
         >
           <h1 className="font-serif text-4xl md:text-5xl text-oatmeal-100 mb-4">
-            Sample Outputs From All 18 Tools
+            Sample outputs on synthetic data
           </h1>
           <p className="font-sans text-oatmeal-400 text-base leading-relaxed max-w-2xl">
             Explore all eighteen audit diagnostic tools using synthetic data.
@@ -133,6 +136,9 @@ export default function DemoPage() {
                       <h3 className="font-serif text-sm text-oatmeal-200 mb-1.5 leading-snug">
                         {tool.title}
                       </h3>
+                      {tool.beta && (
+                        <p className="font-sans text-[10px] uppercase tracking-wider text-oatmeal-500 mb-1">{BETA_TOOL_LABEL}</p>
+                      )}
                       <p className="font-sans text-xs text-oatmeal-600 leading-relaxed line-clamp-2">
                         {tool.description}
                       </p>
@@ -171,7 +177,7 @@ export default function DemoPage() {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
-              href="/register"
+              href="/register?plan=solo&interval=monthly"
               className="px-8 py-3.5 bg-sage-600 rounded-lg text-oatmeal-50 font-sans font-medium hover:bg-sage-500 transition-colors"
             >
               Start 7-Day Trial

@@ -161,6 +161,9 @@ export default function RevenueTestingPage() {
                   <p className="font-sans text-sm text-content-secondary mb-1">
                     Drop your revenue general ledger extract here or click to browse
                   </p>
+                  <p className="font-sans text-xs text-content-secondary mb-1" data-testid="upload-needs">
+                    Your file needs: a date, an amount, and an account name or number — header names can vary.
+                  </p>
                   <p className="font-sans text-xs text-content-tertiary">
                     CSV, TSV, TXT, or Excel &mdash; up to {upload.sizeLabel}
                   </p>

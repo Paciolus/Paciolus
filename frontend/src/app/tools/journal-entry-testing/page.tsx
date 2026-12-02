@@ -150,6 +150,9 @@ export default function JournalEntryTestingPage() {
                   <p className="font-sans text-sm text-content-tertiary mb-1">
                     Drop your GL file here or click to browse
                   </p>
+                  <p className="font-sans text-xs text-content-secondary mb-1" data-testid="upload-needs">
+                    Your file needs: a date, an account, and an amount or debit and credit columns — header names can vary.
+                  </p>
                   <p className="font-sans text-xs text-content-tertiary">
                     CSV, TSV, TXT, or Excel — up to {upload.sizeLabel}
                   </p>

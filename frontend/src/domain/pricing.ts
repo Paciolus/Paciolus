@@ -341,8 +341,9 @@ export const faqItems: FaqItem[] = [
     answer: 'When the trial ends, your subscription continues on the plan you chose and the card on file is charged. If that charge fails, the rules for a failed payment below apply.',
   },
   {
+    // QP-1 (CEO 2026-12-01): paid access continues while Stripe retries the card.
     question: 'What happens if a payment fails?',
-    answer: 'Paid features pause at the first failed payment: until a payment goes through, your account works as a Free account. We email you, and the card is retried over the following days. If the payment still has not gone through, the subscription is canceled 7 days after the third failed attempt. When a payment succeeds, paid features return. Your client list, analysis summaries and engagement entries remain readable throughout.',
+    answer: 'Your paid features stay on after a failed payment while the card is retried over the following days, and we email you. If the payment still has not gone through, the subscription is canceled 7 days after the third failed attempt and your account continues on the Free plan. Your client list, analysis summaries and engagement entries remain readable throughout.',
   },
   {
     question: 'What counts as an "upload"?',
@@ -350,7 +351,12 @@ export const faqItems: FaqItem[] = [
   },
   {
     question: 'What promotions are available?',
-    answer: 'New subscribers can receive 20% off the first 3 months on any monthly plan, or an extra 10% off the first year on any annual plan. Only one introductory discount applies per subscription.',
+    answer: 'New Solo subscribers can take 20% off the first 3 months of Solo monthly with code MONTHLY20, or an extra 10% off the first year of Solo annual with code ANNUAL10. Enter the code at checkout. Only one introductory discount applies per subscription.',
+  },
+  {
+    // Sprint 903 (A3): worded from Terms §8.2–8.3.
+    question: 'Can I get a refund?',
+    answer: 'We offer a 30-day money-back guarantee for first-time paid subscribers. To request a refund, email support@paciolus.com. Subscriptions renew automatically until you cancel, and you can cancel at any time with no penalty. See the Terms of Service, section 8.',
   },
   {
     question: 'How do seats work?',
@@ -406,8 +412,8 @@ export function formatPrice(tier: Tier, interval: BillingInterval): string {
 
 export function getPromoCopy(interval: BillingInterval): { prefix: string; body: string } {
   return interval === 'monthly'
-    ? { prefix: 'Introductory offer:', body: '20% off your first 3 months on any monthly plan' }
-    : { prefix: 'Introductory offer:', body: 'Extra 10% off your first year on any annual plan' }
+    ? { prefix: 'Introductory offer:', body: '20% off your first 3 months of Solo monthly — use code MONTHLY20 at checkout' }
+    : { prefix: 'Introductory offer:', body: 'Extra 10% off your first year of Solo annual — use code ANNUAL10 at checkout' }
 }
 
 /* ────────────────────────────────────────────────

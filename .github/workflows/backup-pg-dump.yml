@@ -80,6 +80,10 @@ jobs:
       # monitor (created by the first check-in from `monitor_config`); a day
       # with no check-in, or one reporting `error`, raises a Sentry issue.
       # Without the secret the step warns and does nothing.
+      # Sprint 905 (GU-2): checkin_margin 720 min. GitHub starts the 07:15 cron
+      # hours late (16:13–20:18 UTC on five days in a row, Nov 2026), which made
+      # a 120-min margin raise a false "missed" every day. The real freshness gate
+      # is the 26-hour check in scripts/verify_backup_integrity.py.
       - name: Check in to the Sentry cron monitor
         if: always()
         env:
@@ -97,7 +101,7 @@ jobs:
           curl -sS --fail --max-time 20 -X POST \
             "https://${host}/api/${project}/cron/backup-pg-dump-daily/${key}/" \
             -H 'Content-Type: application/json' \
-            --data "{\"status\":\"${status}\",\"monitor_config\":{\"schedule\":{\"type\":\"crontab\",\"value\":\"15 7 * * *\"},\"checkin_margin\":120,\"max_runtime\":60,\"timezone\":\"UTC\",\"failure_issue_threshold\":1,\"recovery_threshold\":1}}" \
+            --data "{\"status\":\"${status}\",\"monitor_config\":{\"schedule\":{\"type\":\"crontab\",\"value\":\"15 7 * * *\"},\"checkin_margin\":720,\"max_runtime\":60,\"timezone\":\"UTC\",\"failure_issue_threshold\":1,\"recovery_threshold\":1}}" \
             || echo "::warning::Sentry cron check-in failed"
           echo "Sentry cron check-in: $status"
 

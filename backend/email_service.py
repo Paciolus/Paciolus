@@ -226,8 +226,8 @@ def send_verification_email(to_email: str, token: str, user_name: Optional[str] 
     except SendGridHTTPError as e:
         # Sprint 713: SendGrid 4xx/5xx (e.g., 403 when recipient is in suppression
         # list, API key scope missing, sender not verified). Surface as
-        # success=False so safe_background_email logs at WARNING, not ERROR —
-        # Sentry should not treat deliverability failures as app errors.
+        # success=False; safe_background_email logs it at ERROR (Sprint 905, A7:
+        # a signup whose verification email never leaves must reach Sentry).
         status = getattr(e, "status_code", "unknown")
         log_secure_operation("email_error", f"SendGrid HTTPError status={status}")
         return EmailResult(success=False, message=f"Email delivery failed (SendGrid {status}).")
@@ -586,15 +586,15 @@ _RECORDS_READABLE = "Your client list, analysis summaries and engagement entries
 
 
 def send_dunning_first_failure(to_email: str, amount: str, plan_name: str, portal_url: str) -> EmailResult:
-    """First payment failure. Paid features are already paused (Sprint 888: the copy states it)."""
+    """First payment failure. QP-1 (2026-12-01): paid features stay on while the card is retried."""
     body = (
-        f"{_P}Your payment of <strong>{amount}</strong> for <strong>{plan_name}</strong> didn't go through, "
-        f"so paid features are paused until a payment succeeds. {_RECORDS_READABLE}</p>"
+        f"{_P}Your payment of <strong>{amount}</strong> for <strong>{plan_name}</strong> didn't go through. "
+        f"Your paid features stay on while we retry the card. {_RECORDS_READABLE}</p>"
         f"{_P}We'll try the card again in a few days. To update your payment method now, click below:</p>"
     )
     plain = (
-        f"Your payment of {amount} for {plan_name} didn't go through, so paid features are paused until a "
-        f"payment succeeds. {_RECORDS_READABLE} We'll try the card again in a few days. "
+        f"Your payment of {amount} for {plan_name} didn't go through. Your paid features stay on while we "
+        f"retry the card. {_RECORDS_READABLE} We'll try the card again in a few days. "
         f"Update your payment method: {portal_url}"
     )
     return _send_dunning_email(
@@ -606,15 +606,15 @@ def send_dunning_first_failure(to_email: str, amount: str, plan_name: str, porta
 
 
 def send_dunning_second_failure(to_email: str, amount: str, portal_url: str) -> EmailResult:
-    """Second failure. Paid features stay paused."""
+    """Second failure. Paid features stay on (QP-1)."""
     body = (
-        f"{_P}We've tried twice to process your <strong>{amount}</strong> payment. Paid features are paused "
-        f"until a payment succeeds. {_RECORDS_READABLE}</p>"
-        f"{_P}Update your payment method to restore paid features:</p>"
+        f"{_P}We've tried twice to process your <strong>{amount}</strong> payment. Your paid features are "
+        f"still on while we retry. {_RECORDS_READABLE}</p>"
+        f"{_P}Update your payment method to keep them:</p>"
     )
     plain = (
-        f"We've tried twice to process your {amount} payment. Paid features are paused until a payment "
-        f"succeeds. {_RECORDS_READABLE} Update your payment method: {portal_url}"
+        f"We've tried twice to process your {amount} payment. Your paid features are still on while we "
+        f"retry. {_RECORDS_READABLE} Update your payment method: {portal_url}"
     )
     return _send_dunning_email(
         to_email,
@@ -627,14 +627,15 @@ def send_dunning_second_failure(to_email: str, amount: str, portal_url: str) -> 
 def send_dunning_final_notice(to_email: str, suspension_date: str, portal_url: str) -> EmailResult:
     """Third failure. Cancellation follows 7 days later (``process_grace_period_expirations``)."""
     body = (
-        f"{_P}We haven't been able to collect your payment after three attempts. Paid features are paused. "
-        f"{_RECORDS_READABLE}</p>"
+        f"{_P}We haven't been able to collect your payment after three attempts. Your paid features stay on "
+        f"until the date below. {_RECORDS_READABLE}</p>"
         '<p style="color:#BC4749;font-size:15px;line-height:1.6;font-weight:600">'
         f"Your subscription will be canceled on {suspension_date} unless payment is received.</p>"
     )
     plain = (
-        f"We haven't been able to collect your Paciolus payment after three attempts. Paid features are "
-        f"paused. {_RECORDS_READABLE} Your subscription will be canceled on {suspension_date} unless payment "
+        f"We haven't been able to collect your Paciolus payment after three attempts. Your paid features "
+        f"stay on until {suspension_date}. {_RECORDS_READABLE} Your subscription will be canceled on "
+        f"{suspension_date} unless payment "
         f"is received. Update your payment method: {portal_url}"
     )
     return _send_dunning_email(
@@ -668,10 +669,10 @@ def send_dunning_recovered(to_email: str, amount: str) -> EmailResult:
     """Payment recovered."""
     body = (
         f"{_P}Your payment of <strong>{amount}</strong> has been processed successfully. "
-        "Paid features are available again.</p>"
+        "Your subscription is up to date.</p>"
         '<p style="color:#4A7C59;font-size:15px;line-height:1.6;font-weight:600">No action needed.</p>'
     )
-    plain = f"Your payment of {amount} has been processed. Paid features are available again. No action needed."
+    plain = f"Your payment of {amount} has been processed. Your subscription is up to date. No action needed."
     return _send_dunning_email(
         to_email,
         "Payment received — you're all set!",
