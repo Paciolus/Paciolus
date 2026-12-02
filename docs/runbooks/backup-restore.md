@@ -23,10 +23,11 @@ R2 dump is restored into a throwaway database every month.
 | `backup-integrity-check.yml` | Mondays 06:00 UTC + manual | Newest R2 dump is complete, < 26 h old, sha256 matches its manifest; Neon's **live** PITR window ≥ floor; production branch `ready`. Opens/updates a `dr-failure` issue on non-PASS | four `R2_BACKUPS_*` + `NEON_API_KEY`, `NEON_PROJECT_ID` |
 | `dr-test-monthly.yml` | 1st of month 06:00 UTC + manual | The integrity checks **and** the restore drill; combined verdict; report artifact (365 days); `dr-failure` issue on non-PASS | all of the above except `NEON_BACKUP_DATABASE_URL` |
 | `backup-restore-drill.yml` | Called monthly by `dr-test-monthly.yml` + manual | Downloads a dump, checks sha256, restores into a Postgres container of the same major version, compares table list, exact row counts, schema fingerprint and alembic revision with the manifest | four `R2_BACKUPS_*` |
+| `neon-pitr-drill.yml` | 2nd of month 06:00 UTC + manual | **Neon PITR restore:** picks an R2 backup 24–120 h old, branches production *as of that backup's snapshot time*, reads the branch as `backup_ro`, compares tables, row counts, schema fingerprint and alembic revision with that manifest, deletes the branch (always; leftovers from a crashed run first). `dr-failure` issue on non-PASS | `NEON_API_KEY`, `NEON_PROJECT_ID`, `NEON_BACKUP_DATABASE_URL` + the four `R2_BACKUPS_*` |
 
 Code: `scripts/pg_backup.py` (backup, retention, locate, drill) and
-`scripts/verify_backup_integrity.py` (integrity checks). Tests:
-`backend/tests/test_backup_scripts.py`.
+`scripts/verify_backup_integrity.py` (integrity checks), `scripts/neon_pitr_drill.py`
+(PITR drill). Tests: `backend/tests/test_backup_scripts.py`, `backend/tests/test_neon_pitr_drill.py`.
 
 **Object layout in `paciolus-backups`:**
 
@@ -135,19 +136,23 @@ below `PITR_MIN_DAYS` (default 1 day — the minimum that bridges two daily
 dumps). Raise the floor if the plan's window is longer and you want a downgrade
 noticed.
 
-### PITR restore drill (manual, once per sprint 778 scope item 3)
+### PITR restore drill (automated — Sprint 909)
 
-Neon restores by creating a branch at a past timestamp — production is not
-touched:
+`neon-pitr-drill.yml` runs monthly and on demand (Actions → **Neon PITR Drill
+(Monthly)** → Run workflow). It restores production's history at the instant
+an R2 backup was taken and requires the two to agree exactly — so one run proves
+both that Neon can restore a past point and that the R2 dump describes the same
+data. Production is not touched: the branch is a copy-on-write child, read with
+the read-only role, and deleted at the end.
 
-1. Neon Console → **Branches → Create branch** → parent `main` (production) →
-   **Past data: timestamp** → pick a time inside the window (e.g. 24 h ago) →
-   compute **read-only** → Create.
-2. Copy that branch's direct connection string and record the evidence:
-   `SELECT version_num FROM alembic_version;` and
-   `SELECT count(*) FROM users;` (plus any tables you care about), and compare
-   with the R2 manifest nearest that timestamp.
-3. **Delete the branch.** Branches retain history and cost storage.
+If a run ever leaves a `pitr-drill-*` branch behind (the report says
+`branch_deleted FAIL`), the next run deletes it; or delete it in the Neon console
+— branches retain history and cost storage.
+
+A **row_counts** FAIL with differences of a few rows on busy tables means a write
+landed in the seconds between the manifest timestamp and the dump snapshot
+(`SNAPSHOT_OFFSET_SECONDS` in the script); re-run. Anything else is a real
+disagreement between the two recovery paths — investigate before trusting either.
 
 ---
 
