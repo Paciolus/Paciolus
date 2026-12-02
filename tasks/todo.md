@@ -119,8 +119,10 @@
 > - [ ] **Sprint 863** — Privacy/Terms redline (`counsel-redline-863`) merges only after counsel signs off. Conditional
 >       blocker: if counsel slips, launch under today's live Terms (Sprint 903 A3 makes the refund terms visible).
 > - [ ] **Sprint 906** (P1, before public launch) — first-session honesty and help (UX-2…UX-7). Merged 2026-12-01 (#368,
->       `913304cc`); left: a browser pass on signup (UX-5 — does signup reach `/verification-pending`?) and the optional
->       `beforeunload` prompt.
+>       `913304cc`); UX-5 browser pass done 2026-12-02 (local, fresh DB): signup pushes
+>       `/verification-pending` first and the register redirect effect never fires — the `justRegisteredRef` guard holds.
+>       (Locally the page then moves on to `/dashboard` because development auto-verifies without SendGrid; production
+>       keeps the user unverified.) Left: the optional `beforeunload` prompt.
 > - Also merged 2026-12-01: Sprint 907 R2 boto3 (#369, `33ad622a`) and Sprint 908 QP-1 (#370, `7fb08070`). Details of
 >   903–908: [`archive/sprints-903-908-details.md`](archive/sprints-903-908-details.md). Live deploy = `7fb08070`
 >   (Render, checked 2026-12-02 00:06 UTC).
