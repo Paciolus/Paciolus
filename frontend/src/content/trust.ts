@@ -196,7 +196,7 @@ export const vendorFacts: { term: string; detail: string }[] = [
   { term: 'Where the database is', detail: 'Neon, United States (N. Virginia, us-east-1).' },
   { term: 'Shared reports and backups', detail: 'Cloudflare R2, Eastern North America.' },
   { term: 'Every other service', detail: 'Listed, with its region, in the Subprocessor List.' },
-  { term: 'Backups', detail: 'Daily, kept as 30 daily and 12 monthly copies; a restore is tested monthly.' },
+  { term: 'Backups', detail: 'Daily, kept as 30 daily and 3 monthly copies; a restore is tested monthly.' },
   { term: 'Data Processing Addendum', detail: 'Available on request while counsel finalizes it.' },
   { term: 'Security contact', detail: 'security@paciolus.com' },
   { term: 'Support', detail: 'Email. We aim to reply within 1–2 business days.' },

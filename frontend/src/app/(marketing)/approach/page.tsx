@@ -28,7 +28,7 @@ const dataRows = [
   { what: 'Analysis summary (totals, ratios, row counts, flagged account names)', where: 'Our database', howLong: 'While your account is open' },
   { what: 'What you enter in an engagement', where: 'Our database', howLong: 'While your account is open' },
   { what: 'Report you share by link (the complete file)', where: 'Our storage provider', howLong: 'Up to 24 hours (Professional) or 48 hours (Enterprise), then deleted' },
-  { what: 'Database backups (everything above except shared reports)', where: 'A separate storage provider', howLong: '30 daily and 12 monthly copies; a deleted account stays in older backups for up to 12 months' },
+  { what: 'Database backups (everything above except shared reports)', where: 'A separate storage provider', howLong: '30 daily and 3 monthly copies; a deleted account stays in older backups for up to about 90 days' },
 ]
 
 // Sprint 861: one source with the Trust page (content/storage-statement.ts).

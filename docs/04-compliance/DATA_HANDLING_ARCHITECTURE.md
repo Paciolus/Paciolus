@@ -46,7 +46,7 @@ removed before they are sent.
 | **Sessions and security events** | Neon | Session tokens hashed, until expiry; security events (hashed IP) 365 days |
 | **Shared report files** | Cloudflare R2 `paciolus-exports`, keyed by a hash of the share token | 24 h (Professional) / 48 h (Enterprise); the DB row is removed only after R2 confirms deletion |
 | **Rate-limit and security counters** — request counts by user or IP address, failed sign-ins by IP address, revoked admin-impersonation tokens | Render Key Value | Short-lived |
-| **Database backups** — a daily copy of everything in Neon above | Cloudflare R2 `paciolus-backups` (a separate provider), written by a GitHub Actions job using a read-only database role | 30 daily and 12 monthly copies. A deleted account stays in older backups until they age out |
+| **Database backups** — a daily copy of everything in Neon above | Cloudflare R2 `paciolus-backups` (a separate provider), written by a GitHub Actions job using a read-only database role | 30 daily and 3 monthly copies. A deleted account stays in older backups until they age out, within about 90 days |
 
 Exported PDFs, Excel and CSV files are generated on request and sent to the browser without being
 saved — except a report you share by link, as above.

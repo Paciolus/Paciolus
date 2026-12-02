@@ -658,17 +658,20 @@ class TestUnusualAccountCombinations:
         assert result.entries_flagged == 0
 
     def test_min_total_entries_threshold(self):
-        """Below min_total_entries, analysis is skipped."""
+        """Below min_total_entries (300, Sprint 869), analysis is skipped and says why."""
         entries = []
         row = 1
-        # Only 5 entry groups (below default 20)
-        for i in range(5):
+        # 58 entry groups, every pairing rare: the small ledger that flagged 52 of 58 before Sprint 869
+        for i in range(58):
             eid = f"JE{i + 1:04d}"
-            entries.extend(self._make_je_group(eid, "Cash", "Revenue", 100, row))
+            entries.extend(self._make_je_group(eid, f"Expense {i}", "Cash", 100, row))
             row += 2
 
         result = run_unusual_combo_test(entries, JETestingConfig())
+        assert JETestingConfig().unusual_combo_min_total_entries == 300
         assert result.entries_flagged == 0
+        assert "population too small" in result.description
+        assert "found 58" in result.description
 
     def test_disabled_config(self):
         """Disabled config returns zero flags."""

@@ -1055,6 +1055,10 @@ class RevenueTestingResponse(BaseModel):
     data_quality: Optional[DataQualityResponse] = None
     column_detection: Optional[RevenueColumnDetectionResponse] = None
     contract_evidence: Optional[ContractEvidenceLevelResponse] = None
+    # Sprint 902 (PR #361 review): the memo's Revenue Quality Indicators divide by
+    # these; without them here extra="ignore" dropped both on the way to the page.
+    total_revenue: Optional[ExactMoney] = None
+    amount_tested: Optional[ExactMoney] = None
 
 
 # ═══════════════════════════════════════════════════════════════

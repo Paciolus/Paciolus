@@ -18,8 +18,8 @@
  *   deleted; deleting the account deletes them from the database
  *   (`backend/retention_cleanup.py`).
  * - The database is backed up daily to Cloudflare R2 `paciolus-backups`:
- *   30 daily + 12 monthly copies (`.github/workflows/backup-pg-dump.yml`), so
- *   a deleted account stays in older backups for up to 12 months.
+ *   30 daily + 3 monthly copies (`.github/workflows/backup-pg-dump.yml`), so
+ *   a deleted account stays in older backups for up to about 90 days.
  * - Flagged account names come from the client's chart of accounts and can
  *   contain a person's name.
  *
@@ -77,7 +77,7 @@ export const WE_KEEP: readonly string[] = [
   'A security log of actions on your account — sign-ins and failed sign-ins, tools run, exports and settings changes — without file contents or amounts, kept for up to 365 days',
   'Billing records: plan changes, checkout attempts and promo codes used (card details are held by Stripe)',
   'For firms: members, invitations, team activity (tool used and a hash of the file name) and the logo and header and footer text used on PDF memos',
-  'A daily backup of everything above except shared reports, kept with a separate storage provider as 30 daily and 12 monthly copies',
+  'A daily backup of everything above except shared reports, kept with a separate storage provider as 30 daily and 3 monthly copies',
 ]
 
 /** What we don't keep — each line true as written, exceptions stated. */
