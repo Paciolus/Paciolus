@@ -14,6 +14,14 @@ from billing.stripe_client import get_stripe
 
 logger = logging.getLogger(__name__)
 
+# Sprint 903 (CO-3): shown above Stripe Checkout's pay button. Worded from the
+# live Terms (§8.2 auto-renewal and cancellation, §8.3 refund policy).
+CHECKOUT_TERMS_MESSAGE = (
+    "By subscribing you agree to the Paciolus Terms of Service (paciolus.com/terms). "
+    "Your subscription renews automatically until you cancel; you can cancel at any time. "
+    "First-time paid subscribers are covered by a 30-day money-back guarantee: email support@paciolus.com."
+)
+
 
 class CheckoutSessionRef(NamedTuple):
     """The Stripe Checkout Session just opened: its ID (kept on the attempt row) and URL."""
@@ -163,6 +171,16 @@ def open_checkout_session(
         "metadata": session_metadata,
         "subscription_data": subscription_data,
     }
+    # Sprint 903 (CO-3): state the Terms, auto-renewal and the refund guarantee
+    # on Stripe's own page, next to the pay button. Always sent (no Stripe
+    # prerequisite). The required Terms checkbox, which Stripe records on the
+    # session, is behind STRIPE_TERMS_CONSENT_REQUIRED (see config.py).
+    from config import STRIPE_TERMS_CONSENT_REQUIRED
+
+    session_params["custom_text"] = {"submit": {"message": CHECKOUT_TERMS_MESSAGE}}
+    if STRIPE_TERMS_CONSENT_REQUIRED:
+        session_params["consent_collection"] = {"terms_of_service": "required"}
+
     if checkout_attempt_id is not None:
         session_params["client_reference_id"] = str(checkout_attempt_id)
     if expires_at is not None:

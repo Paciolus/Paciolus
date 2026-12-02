@@ -10,6 +10,7 @@
 
 import { getCsrfToken } from '@/utils/apiClient'
 import { API_URL } from '@/utils/constants'
+import { TIER_LIMIT_CODE, tierLimitFromBody, type TierLimitNotice } from '@/utils/tierLimit'
 import { parseErrorResponse } from '@/utils/transport'
 
 export interface UploadTransportResult<T = unknown> {
@@ -19,6 +20,8 @@ export interface UploadTransportResult<T = unknown> {
   error?: string
   /** Structured error code from backend (e.g., 'EMAIL_NOT_VERIFIED', 'FORBIDDEN') */
   errorCode?: string
+  /** Sprint 903 (A8): set when the 403 is a plan limit (TIER_LIMIT_EXCEEDED). */
+  tierLimit?: TierLimitNotice
 }
 
 /**
@@ -67,6 +70,10 @@ export async function uploadFetch<T = unknown>(
         (typeof detail === 'object' && detail?.code === 'EMAIL_NOT_VERIFIED')
       ) {
         return { ok: false, status: 403, error: 'email_not_verified', errorCode: 'EMAIL_NOT_VERIFIED' }
+      }
+      const tierLimit = tierLimitFromBody(errData)
+      if (tierLimit) {
+        return { ok: false, status: 403, error: tierLimit.message, errorCode: TIER_LIMIT_CODE, tierLimit }
       }
       // Only propagate errorCode when the backend explicitly provided one
       const explicitCode = (errData.code ?? errData.error_code) as string | undefined

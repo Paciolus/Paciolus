@@ -49,6 +49,11 @@ export interface SingleFileTestingPageProps<R extends TestingResultCore> {
     iconClassName: string
     /** SVG path for the upload icon; defaults to the cloud-upload arrow. */
     iconPath?: string
+    /**
+     * Sprint 906 (UX-6): the columns the engine's column detection requires,
+     * e.g. "vendor, amount, payment date". Shown under the drop zone.
+     */
+    needs?: string
   }
   /** e.g. `Running 11-test fixed asset battery on ${name}...` */
   loadingText: (fileName: string | undefined) => ReactNode
@@ -184,6 +189,11 @@ export function SingleFileTestingPage<R extends TestingResultCore>(props: Single
                     </div>
                     <h3 className="type-tool-section mb-2">{uploadText.title}</h3>
                     <p className="font-sans text-sm text-content-secondary mb-1">{uploadText.prompt}</p>
+                    {uploadText.needs && (
+                      <p className="font-sans text-xs text-content-secondary mb-1" data-testid="upload-needs">
+                        Your file needs: {uploadText.needs} — header names can vary.
+                      </p>
+                    )}
                     <p className="font-sans text-xs text-content-tertiary">
                       CSV, TSV, TXT, or Excel &mdash; up to {upload.sizeLabel}
                     </p>

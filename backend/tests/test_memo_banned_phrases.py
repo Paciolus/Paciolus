@@ -76,6 +76,10 @@ BANNED: list[tuple[str, str]] = [
     (r"\bISA 530\.(?:1[6-9]|[2-9]\d)\b", "ISA 530 has no such requirement paragraph"),
     (r"\bISA 320\.11\b", "tolerable misstatement is defined in ISA 530, not ISA 320.11"),
     (r"\bISA 530\.A4\b", "unverified application-material paragraph"),
+    # Sprint 904 (A4): whether more work is needed is the auditor's call, and a
+    # first-digit test cannot show that amounts were not fabricated.
+    (r"\bno further procedures\b", "a conclusion about the audit plan; the auditor decides"),
+    (r"\bnon-fabrication\b", "an assurance claim a Benford test cannot support"),
 ]
 _BANNED_RE = [(re.compile(p, re.IGNORECASE), p, why) for p, why in BANNED]
 
@@ -88,7 +92,9 @@ CONCLUSION_FIELD_ALLOWED = {"flux_expectations"}
 
 # Audit terms that contain a banned word but are not result words: a "passed"
 # adjusting entry is one the auditor proposed and management did not record.
-ALLOWED_TERMS = ("Passed AJE",)
+# The flux memo's conclusion checkboxes are the auditor's own choice to tick
+# (same carve-out as its "Conclusion:" field), not a statement by the memo.
+ALLOWED_TERMS = ("Passed AJE", "Variance explained — no further procedures required")
 
 
 def _hits(text: str) -> list[str]:
@@ -312,7 +318,36 @@ def test_banned_list_catches_known_bad_wording():
         "To further substantiate the finding, ",
         "Total Journal Entries Tested .... 408",
         "An payment flagged by more than one test is counted once",
+        "No further procedures required for this test.",
+        "analytical support for the completeness and non-fabrication of revenue amounts",
     ]:
         assert _hits(bad), bad
     for fine in ["LLC pass-through status", "UEL > TM", "Summary of Results", "no misstatement is found"]:
         assert not _hits(fine), fine
+
+
+# ---------------------------------------------------------------------------
+# Sprint 904 (A4): the Benford pass note is a factual indicator line
+# ---------------------------------------------------------------------------
+
+
+def test_benford_note_states_mad_and_band_only():
+    from shared.memo_base import benford_indicator_note
+
+    note = benford_indicator_note({"description": "First-digit distribution analysis (MAD=0.0038, conforming)."})
+    assert note == "Benford first-digit test: MAD = 0.0038 (close conformity under Nigrini 2012 bands). Indicator only."
+    assert not _hits(note)
+
+
+def test_benford_note_band_comes_from_the_mad_not_the_label():
+    from shared.memo_base import benford_indicator_note
+
+    note = benford_indicator_note({"description": "(MAD=0.0130, close_conformity)"})
+    assert "marginally acceptable conformity" in note
+
+
+def test_benford_note_absent_when_the_test_did_not_run():
+    from shared.memo_base import benford_indicator_note
+
+    assert benford_indicator_note({"skipped": True, "description": "MAD=0.004"}) is None
+    assert benford_indicator_note({"description": "Benford prechecks failed: fewer than 50 entries."}) is None

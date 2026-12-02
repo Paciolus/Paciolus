@@ -1,9 +1,10 @@
 """Sprint 888 (CEO brief 13A, review AZ-12): what a failed payment does, and what we say it does.
 
-Paid features pause at the **first** failed payment (``invoice.payment_failed`` sets the
-subscription PAST_DUE and the user's tier to Free). Cancellation comes later, seven days
-after the third failed retry (``process_grace_period_expirations``). Access returns when
-payment succeeds. The pricing FAQ and every dunning email must describe that timing.
+QP-1 (CEO decision 2026-12-01) changed the policy: paid features **stay on** after a failed
+payment while Stripe retries the card (``invoice.payment_failed`` sets the subscription
+PAST_DUE, which is in ``PAID_ACCESS_STATUSES``). Cancellation, and the drop to Free, comes
+seven days after the third failed retry (``process_grace_period_expirations``). The pricing
+FAQ and every dunning email must describe that timing.
 """
 
 import re
@@ -65,9 +66,9 @@ def _subscription_event(status: str) -> dict:
     }
 
 
-class TestFirstFailedPaymentPausesPaidFeatures:
+class TestFirstFailedPaymentKeepsPaidFeatures:
     @patch("email_service.send_dunning_first_failure")
-    def test_first_failure_moves_entitlements_to_free(self, _mail, db_session, solo_subscriber):
+    def test_first_failure_keeps_paid_entitlements(self, _mail, db_session, solo_subscriber):
         user, sub = solo_subscriber
         assert get_effective_entitlements(user, db_session).uploads_per_month == 100
 
@@ -77,15 +78,25 @@ class TestFirstFailedPaymentPausesPaidFeatures:
         db_session.refresh(user)
         db_session.refresh(sub)
         assert sub.status == SubscriptionStatus.PAST_DUE
-        assert user.tier == UserTier.FREE
-        effective = get_effective_entitlements(user, db_session)
-        free = get_entitlements(UserTier.FREE)
-        assert effective == free
-        # The concrete Free allowance a lapsed Solo subscriber falls back to.
-        assert effective.uploads_per_month == 10
-        assert effective.max_clients == 3
-        # Not canceled yet: cancellation is a later, separate step.
+        # QP-1: the user keeps Solo while Stripe retries.
+        assert user.tier == UserTier.SOLO
+        assert get_effective_entitlements(user, db_session) == get_entitlements(UserTier.SOLO)
         assert sub.status != SubscriptionStatus.CANCELED
+
+    @patch("email_service.send_dunning_first_failure")
+    def test_subscription_updated_past_due_keeps_paid_entitlements(self, _mail, db_session, solo_subscriber):
+        user, _sub = solo_subscriber
+        process_webhook_event(db_session, "customer.subscription.updated", _subscription_event("past_due"))
+        db_session.refresh(user)
+        assert user.tier == UserTier.SOLO
+        assert get_effective_entitlements(user, db_session) == get_entitlements(UserTier.SOLO)
+
+    def test_unpaid_or_canceled_still_drops_to_free(self, db_session, solo_subscriber):
+        user, sub = solo_subscriber
+        for status in (SubscriptionStatus.UNPAID, SubscriptionStatus.CANCELED):
+            sub.status = status
+            db_session.flush()
+            assert get_effective_entitlements(user, db_session) == get_entitlements(UserTier.FREE)
 
     @patch("email_service.send_dunning_recovered")
     @patch("email_service.send_dunning_first_failure")
@@ -171,7 +182,8 @@ class TestFirstFailedPaymentPausesPaidFeatures:
         process_webhook_event(db_session, "invoice.payment_failed", {"id": "in_893", "customer": "cus_893"})
         db_session.refresh(owner)
         db_session.refresh(member)
-        assert (owner.tier, member.tier) == (UserTier.FREE, UserTier.FREE)
+        # QP-1: a failed payment keeps the plan while Stripe retries.
+        assert (owner.tier, member.tier) == (UserTier.PROFESSIONAL, UserTier.PROFESSIONAL)
 
         process_webhook_event(db_session, "invoice.paid", {"id": "in_893", "customer": "cus_893"})
         db_session.refresh(owner)
@@ -244,14 +256,15 @@ def _captured_emails() -> dict[str, str]:
 
 
 class TestPaymentFailureCopy:
-    def test_faq_says_paid_features_pause_at_the_first_failed_payment(self):
+    def test_faq_says_paid_features_stay_on_while_the_card_is_retried(self):
         answer = _faq_answer("What happens if a payment fails?")
-        assert re.search(r"paid features pause", answer, re.I)
-        assert re.search(r"first failed payment", answer, re.I)
+        assert re.search(r"paid features stay on", answer, re.I)
+        assert re.search(r"retried", answer, re.I)
         assert re.search(r"canceled", answer, re.I)
         assert re.search(r"7 days after the (third|final) (failed )?(retry|attempt)", answer, re.I)
-        assert re.search(r"(access|paid features) (return|come back)", answer, re.I)
+        assert re.search(r"continues on the Free plan", answer, re.I)
         assert re.search(r"remain readable", answer, re.I)
+        assert not re.search(r"paid features pause", answer, re.I)
         for pattern in _FORBIDDEN_TIMING:
             assert not pattern.search(answer), pattern.pattern
 
@@ -260,7 +273,7 @@ class TestPaymentFailureCopy:
         for pattern in _FORBIDDEN_TIMING:
             assert not pattern.search(answer), pattern.pattern
 
-    def test_failure_emails_say_paid_features_are_paused_now(self):
+    def test_failure_emails_say_paid_features_stay_on(self):
         emails = _captured_emails()
         failure_emails = [body for subject, body in emails.items() if "received" not in subject.lower()]
         assert len(failure_emails) == 4
@@ -270,10 +283,59 @@ class TestPaymentFailureCopy:
             assert re.search(r"remain readable", body, re.I), body[:120]
         first, second, final = failure_emails[0], failure_emails[1], failure_emails[2]
         for body in (first, second, final):
-            assert re.search(r"paid features are paused", body, re.I), body[:120]
+            assert re.search(r"paid features (stay on|are still on)", body, re.I), body[:120]
+            assert not re.search(r"paused", body, re.I), body[:120]
         assert re.search(r"will be canceled on December 1, 2026", final)
 
-    def test_recovered_email_says_paid_features_are_back(self):
+    def test_recovered_email_says_the_subscription_is_up_to_date(self):
         emails = _captured_emails()
         (body,) = [b for s, b in emails.items() if "received" in s.lower()]
-        assert re.search(r"paid features are available again", body, re.I)
+        assert re.search(r"subscription is up to date", body, re.I)
+
+
+class TestCancellationBoundaryHolds:
+    """PR #370 review: past_due keeps access, so it must not reopen a plan the dunning grace already ended."""
+
+    def test_late_past_due_update_does_not_restore_a_canceled_plan(self, db_session, solo_subscriber):
+        user, sub = solo_subscriber
+        sub.status = SubscriptionStatus.CANCELED
+        user.tier = UserTier.FREE
+        db_session.flush()
+
+        process_webhook_event(db_session, "customer.subscription.updated", _subscription_event("past_due"))
+
+        db_session.refresh(user)
+        db_session.refresh(sub)
+        assert sub.status == SubscriptionStatus.CANCELED
+        assert user.tier == UserTier.FREE
+        assert get_effective_entitlements(user, db_session) == get_entitlements(UserTier.FREE)
+
+    def test_grace_expiry_cancels_at_stripe(self, db_session, solo_subscriber):
+        from unittest.mock import MagicMock
+
+        from billing import dunning_engine
+
+        _user, sub = solo_subscriber
+        fake = MagicMock()
+        with (
+            patch.object(dunning_engine, "STRIPE_CANCEL_ON_EXPIRY", True),
+            patch("config.STRIPE_ENABLED", True),
+            patch("billing.stripe_client.get_stripe", return_value=fake),
+        ):
+            dunning_engine._cancel_at_stripe(sub)
+        fake.Subscription.cancel.assert_called_once_with(sub.stripe_subscription_id)
+
+    def test_stripe_cancel_failure_does_not_raise(self, db_session, solo_subscriber):
+        from unittest.mock import MagicMock
+
+        from billing import dunning_engine
+
+        _user, sub = solo_subscriber
+        fake = MagicMock()
+        fake.Subscription.cancel.side_effect = RuntimeError("stripe down")
+        with (
+            patch.object(dunning_engine, "STRIPE_CANCEL_ON_EXPIRY", True),
+            patch("config.STRIPE_ENABLED", True),
+            patch("billing.stripe_client.get_stripe", return_value=fake),
+        ):
+            dunning_engine._cancel_at_stripe(sub)  # logs, does not raise

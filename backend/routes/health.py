@@ -172,6 +172,9 @@ def readiness_probe(request: Request) -> ReadinessResponse:
         which downgrades overall status to "degraded" but still returns 200:
         the service is serving correctly, just enforcing limits per-process.
         This exists so a Redis outage is never silent again.
+      - ``billing`` — soft dependency, present only when Stripe is enabled
+        (Sprint 903).  "unhealthy" when the secret key's mode and the Solo
+        price's ``livemode`` disagree; downgrades to "degraded", never 503.
     """
     from database import SessionLocal, engine
     from shared.rate_limits import get_storage_health
@@ -186,6 +189,27 @@ def readiness_probe(request: Request) -> ReadinessResponse:
         latency_ms=0.0,  # read off an in-process flag; no I/O performed
         details=rl_health,
     )
+
+    # --- Billing key/price mode (soft dependency; Sprint 903 A5) ---
+    # Only reported when Stripe is enabled. A live key paired with test-mode
+    # price IDs (or the reverse) boots fine and fails at the first checkout;
+    # this surfaces it as "degraded" rather than exiting.
+    from config import STRIPE_ENABLED
+
+    soft_deps: dict[str, DependencyStatus] = {"rate_limit_storage": rl_dep}
+    billing_degraded = False
+    if STRIPE_ENABLED:
+        from billing.price_config import check_billing_mode
+
+        bill_start = time.perf_counter()
+        mode = check_billing_mode()
+        billing_degraded = not mode["ok"]
+        soft_deps["billing"] = DependencyStatus(
+            status="healthy" if mode["ok"] else "unhealthy",
+            latency_ms=round((time.perf_counter() - bill_start) * 1000, 2),
+            details=mode,
+        )
+    soft_degraded = rl_degraded or billing_degraded
 
     # --- Database check ---
     start = time.perf_counter()
@@ -221,10 +245,10 @@ def readiness_probe(request: Request) -> ReadinessResponse:
             details=pool_details,
         )
         return ReadinessResponse(
-            status="degraded" if rl_degraded else "healthy",
+            status="degraded" if soft_degraded else "healthy",
             timestamp=datetime.now(UTC).isoformat(),
             version=__version__,
-            dependencies={"database": db_dep, "rate_limit_storage": rl_dep},
+            dependencies={"database": db_dep, **soft_deps},
         )
 
     except (SQLAlchemyError, OSError):
@@ -240,7 +264,7 @@ def readiness_probe(request: Request) -> ReadinessResponse:
                 status="unhealthy",
                 timestamp=datetime.now(UTC).isoformat(),
                 version=__version__,
-                dependencies={"database": db_dep, "rate_limit_storage": rl_dep},
+                dependencies={"database": db_dep, **soft_deps},
             ).model_dump(),
         )
 
@@ -343,10 +367,13 @@ def r2_probe(request: Request) -> DependencyStatus:
     start = time.perf_counter()
     if not export_share_storage.is_configured():
         latency_ms = (time.perf_counter() - start) * 1000
+        reason = export_share_storage.unavailable_reason() or "not_configured"
+        # 2026-12-01: R2 vars set but boto3 missing read as "healthy,
+        # not_configured" for months. Only a missing configuration is healthy.
         return DependencyStatus(
-            status="healthy",
+            status="healthy" if reason == "not_configured" else "unhealthy",
             latency_ms=round(latency_ms, 2),
-            details={"r2": "not_configured"},
+            details={"r2": reason},
         )
 
     try:

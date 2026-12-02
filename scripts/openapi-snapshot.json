@@ -42141,7 +42141,7 @@
     },
     "/health/ready": {
       "get": {
-        "description": "Readiness probe — load balancer should use this for traffic routing.\n\nChecks database connectivity with SELECT 1, measures latency, and\nreports connection pool statistics when available (PostgreSQL).\n\nDependencies reported:\n  - ``database`` — hard dependency; unreachable DB returns 503.\n  - ``rate_limit_storage`` — soft dependency (Sprint 774).  Reports\n    \"unhealthy\" when the limiter has fallen back to in-process counters,\n    which downgrades overall status to \"degraded\" but still returns 200:\n    the service is serving correctly, just enforcing limits per-process.\n    This exists so a Redis outage is never silent again.",
+        "description": "Readiness probe — load balancer should use this for traffic routing.\n\nChecks database connectivity with SELECT 1, measures latency, and\nreports connection pool statistics when available (PostgreSQL).\n\nDependencies reported:\n  - ``database`` — hard dependency; unreachable DB returns 503.\n  - ``rate_limit_storage`` — soft dependency (Sprint 774).  Reports\n    \"unhealthy\" when the limiter has fallen back to in-process counters,\n    which downgrades overall status to \"degraded\" but still returns 200:\n    the service is serving correctly, just enforcing limits per-process.\n    This exists so a Redis outage is never silent again.\n  - ``billing`` — soft dependency, present only when Stripe is enabled\n    (Sprint 903).  \"unhealthy\" when the secret key's mode and the Solo\n    price's ``livemode`` disagree; downgrades to \"degraded\", never 503.",
         "operationId": "readiness_probe_health_ready_get",
         "responses": {
           "200": {

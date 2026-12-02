@@ -325,7 +325,7 @@ class TestCountSource:
         assert get_usage_stats(db_session, active.id, "professional").uploads_used == 12
 
         lapsed = make_user(email="m790-s3@example.com")
-        _subscribe(db_session, lapsed, used=12, status=SubscriptionStatus.PAST_DUE)
+        _subscribe(db_session, lapsed, used=12, status=SubscriptionStatus.UNPAID)  # QP-1: PAST_DUE is not lapsed
         assert get_usage_stats(db_session, lapsed.id, "free").uploads_used == 0
 
 

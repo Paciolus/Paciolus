@@ -2828,8 +2828,9 @@ def gen_sampling_design() -> None:
             "for FY2025 per the AR sub-ledger (1,240 transactions). This differs from "
             "the ending AR balance of $892,000 (per Trial Balance) which represents "
             "the outstanding balance at December 31, 2025. The sampling population "
-            "is the full transaction population, appropriate for testing the "
-            "completeness and existence assertions over AR transactions."
+            "is recorded invoice activity. Monetary unit sampling selects recorded "
+            "amounts, so it addresses overstatement (occurrence of recorded sales); "
+            "it does not test completeness."
         ),
         "strata_summary": [
             {
@@ -2976,8 +2977,9 @@ def gen_sampling_evaluation() -> None:
             "for FY2025 per the AR sub-ledger (1,240 transactions). This differs from "
             "the ending AR balance of $892,000 (per Trial Balance) which represents "
             "the outstanding balance at December 31, 2025. The sampling population "
-            "is the full transaction population, appropriate for testing the "
-            "completeness and existence assertions over AR transactions."
+            "is recorded invoice activity. Monetary unit sampling selects recorded "
+            "amounts, so it addresses overstatement (occurrence of recorded sales); "
+            "it does not test completeness."
         ),
         "strata_summary": [
             {

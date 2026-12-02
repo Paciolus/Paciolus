@@ -379,3 +379,10 @@
   changed reconstructed whitespace for unchanged PDFs, turning `main` red on 52 snapshot cases right after an unrelated
   merge. Snapshot tests that read text back through a library should compare what the document draws (characters,
   order, positions) and not the library's reconstruction; reproduce by installing CI's exact versions locally.
+- **`secrets_manager` caches every env read, so `monkeypatch.setenv` does not reach `_load_optional` (Sprint 903,
+  2026-12-01).** A test that deleted `STRIPE_PRICE_*` vars still saw the developer's `.env` values. Stub the loader
+  (`price_config._load_stripe_price_ids`) instead of the environment. Same sprint: a readiness check that calls a
+  third party must not run in tests — `conftest.py` seeds the billing mode cache so `/health/ready` stays offline.
+- **Say only what the governing document says (Sprint 903).** The first draft of the refund line said "full refund
+  within 30 days of your first payment"; Terms §8.3 says neither "full" nor when the 30 days start. Copy worded "from"
+  a legal clause is quoted from it, not paraphrased into a stronger promise.

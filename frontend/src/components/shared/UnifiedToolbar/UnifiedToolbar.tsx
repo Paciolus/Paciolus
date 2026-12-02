@@ -324,7 +324,7 @@ export function UnifiedToolbar() {
                       onClick={closeMobile}
                       className="block px-3 py-2.5 text-center rounded-lg text-sm font-sans font-medium text-oatmeal-50 bg-sage-600 hover:bg-sage-700 transition-colors"
                     >
-                      Start Free Trial
+                      Start free
                     </Link>
                   </div>
                 )}

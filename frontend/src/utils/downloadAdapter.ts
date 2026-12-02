@@ -7,6 +7,7 @@
 
 import { injectAuthHeaders, CSRF_METHODS } from '@/utils/authMiddleware'
 import { DOWNLOAD_TIMEOUT } from '@/utils/constants'
+import { tierLimitFromBody } from '@/utils/tierLimit'
 import type { ApiRequestOptions } from '@/utils/transport'
 import {
   isRetryableError,
@@ -72,6 +73,13 @@ export async function apiDownload(
 
       if (!response.ok) {
         lastError = getStatusMessage(response.status);
+
+        // Sprint 903 (A8): a Free user's export reads as the plan limit it is.
+        if (response.status === 403) {
+          const body = await response.json().catch(() => null);
+          const tierLimit = tierLimitFromBody(body);
+          if (tierLimit) return { error: tierLimit.message, ok: false };
+        }
 
         if (!isRetryableError(response.status)) {
           return { error: lastError, ok: false };

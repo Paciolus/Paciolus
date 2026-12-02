@@ -43,6 +43,16 @@ class SubscriptionStatus(str, PyEnum):
     PAUSED = "paused"
 
 
+# QP-1 (CEO decision 2026-12-01): statuses that keep the plan's paid access.
+# PAST_DUE is included — a failed renewal keeps access while Stripe retries the
+# card; the dunning engine cancels (and drops to Free) 7 days after the third
+# failure (``billing.dunning_engine.process_grace_period_expirations``).
+# Before, AUDIT-08-F2 dropped the user to Free at the first failure.
+PAID_ACCESS_STATUSES: frozenset[SubscriptionStatus] = frozenset(
+    {SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING, SubscriptionStatus.PAST_DUE}
+)
+
+
 class BillingInterval(str, PyEnum):
     """Billing frequency."""
 

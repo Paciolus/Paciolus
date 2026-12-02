@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from billing.stripe_client import get_stripe, to_plain_dict
 from models import User, UserTier
-from subscription_model import BillingInterval, Subscription, SubscriptionStatus
+from subscription_model import PAID_ACCESS_STATUSES, BillingInterval, Subscription, SubscriptionStatus
 
 logger = logging.getLogger(__name__)
 
@@ -31,8 +31,8 @@ _STATUS_MAP: dict[str, SubscriptionStatus] = {
     "paused": SubscriptionStatus.PAUSED,
 }
 
-# Only these statuses grant paid-tier access (AUDIT-08-F1)
-_ENTITLED_STATUSES = {SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING}
+# Only these statuses grant paid-tier access (AUDIT-08-F1; PAST_DUE added by QP-1, 2026-12-01)
+_ENTITLED_STATUSES = PAID_ACCESS_STATUSES
 
 # Map Stripe interval to our enum
 _INTERVAL_MAP: dict[str, BillingInterval] = {
