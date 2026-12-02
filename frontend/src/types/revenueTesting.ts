@@ -92,6 +92,10 @@ export interface RevenueTestingResult {
   data_quality: RevenueDataQuality
   column_detection: RevenueColumnDetection
   contract_evidence: ContractEvidenceLevel | null
+  /** Gross revenue on the file's normal side (Sprint 884). */
+  total_revenue?: number | null
+  /** Absolute amount of every entry tested (Sprint 884). */
+  amount_tested?: number | null
 }
 
 // Re-export standardized color maps (backward compat)

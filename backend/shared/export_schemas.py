@@ -299,6 +299,9 @@ class RevenueTestingExportInput(_CompletenessInRange, WorkpaperMetadata):
     test_results: list
     data_quality: dict
     column_detection: Optional[dict] = None
+    # Sprint 884: engine totals for the memo's Revenue Quality Indicators.
+    total_revenue: Optional[float] = None
+    amount_tested: Optional[float] = None
     filename: str = "revenue_testing"
 
 

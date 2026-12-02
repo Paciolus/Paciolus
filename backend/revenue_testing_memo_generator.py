@@ -218,23 +218,18 @@ def _build_revenue_quality_indicators(
     doc_width: float,
     result: dict[str, Any],
 ) -> None:
-    """IMPROVEMENT-03: Revenue Quality Indicators in Scope section."""
-    total_revenue = result.get("total_revenue", 0)
-    if not total_revenue:
-        # Attempt to compute from test results
-        test_results = result.get("test_results", [])
-        for tr in test_results:
-            for fe in tr.get("flagged_entries", []):
-                details = fe.get("details", {})
-                if "total_revenue" in details:
-                    total_revenue = details["total_revenue"]
-                    break
-                if "gross_revenue" in details:
-                    total_revenue = details["gross_revenue"]
-                    break
-            if total_revenue:
-                break
-    if not total_revenue:
+    """IMPROVEMENT-03: Revenue Quality Indicators in Scope section.
+
+    Sprint 884 (CEO 2026-11-30): figures come from the engine's totals, never
+    from a test's details. The old fallback took whichever test detail carried a
+    revenue figure first, and High-Risk Entries could print as 144% of total.
+    Flagged amounts are absolute, so their share is of ``amount_tested`` (the
+    absolute amount of every entry) and cannot exceed 100%. Without the engine
+    totals (an export from an older client) the section is omitted.
+    """
+    total_revenue = float(result.get("total_revenue") or 0)
+    amount_tested = float(result.get("amount_tested") or 0)
+    if not total_revenue or not amount_tested:
         return
 
     # Compute HIGH-risk aggregate
@@ -273,14 +268,14 @@ def _build_revenue_quality_indicators(
     story.append(LedgerRule(doc_width))
 
     lines = [
-        create_leader_dots("Total Revenue (Period)", format_currency(total_revenue)),
+        create_leader_dots("Gross Revenue (Period)", format_currency(total_revenue)),
     ]
     if high_risk_amount > 0:
-        pct = float(high_risk_amount) / total_revenue if total_revenue else 0
+        pct = float(high_risk_amount) / amount_tested
         lines.append(
             create_leader_dots(
                 "High-Risk Entries (HIGH severity)",
-                f"{format_currency(high_risk_amount)} ({pct:.1%} of total)",
+                f"{format_currency(high_risk_amount)} ({pct:.1%} of amount tested)",
             )
         )
     if december_amount > 0:
@@ -293,11 +288,11 @@ def _build_revenue_quality_indicators(
             )
         )
     if cutoff_amount > 0:
-        pct = float(cutoff_amount) / total_revenue if total_revenue else 0
+        pct = float(cutoff_amount) / amount_tested
         lines.append(
             create_leader_dots(
                 "Cut-Off Window Revenue",
-                f"{format_currency(cutoff_amount)} ({pct:.1%} of total)",
+                f"{format_currency(cutoff_amount)} ({pct:.1%} of amount tested)",
             )
         )
     if concentration_pct > 0:
