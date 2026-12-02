@@ -77,7 +77,8 @@ async def test_lapsed_solo_is_refused(api, make_user, db_session, name):  # noqa
 
     path, body, generator = EXPORTS[name]
     user = make_user(email=f"lapsed-{name}@example.com", tier=UserTier.SOLO)
-    _subscribe(db_session, user, tier="solo").status = SubscriptionStatus.PAST_DUE
+    # QP-1: PAST_DUE keeps paid access during retries; UNPAID is lapsed.
+    _subscribe(db_session, user, tier="solo").status = SubscriptionStatus.UNPAID
     db_session.flush()
     with patch(generator, side_effect=AssertionError(f"{generator} ran for a lapsed user")) as gen:
         r = await api.post(path, json=body, headers=_auth(user))

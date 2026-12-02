@@ -93,8 +93,6 @@ def get_effective_entitlements(user: User, db: object) -> TierEntitlements:
     if not isinstance(db, Session):
         return get_entitlements(UserTier(user.tier.value))
 
-    from subscription_model import SubscriptionStatus
-
     sub = _user_subscription(db, user.id)
 
     if sub is None and is_org_member:
@@ -109,10 +107,12 @@ def get_effective_entitlements(user: User, db: object) -> TierEntitlements:
         # No subscription row — trust the tier (checkout flow always creates one in production)
         return get_entitlements(UserTier(user.tier.value))
 
-    if sub.status in (SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING):
+    from subscription_model import PAID_ACCESS_STATUSES
+
+    if sub.status in PAID_ACCESS_STATUSES:
         return get_entitlements(UserTier(user.tier.value))
 
-    # PAST_DUE, CANCELED, or any other non-active status -> free tier
+    # CANCELED, UNPAID or any other non-paying status -> free tier (PAST_DUE keeps access: QP-1)
     return get_entitlements(UserTier.FREE)
 
 
@@ -260,9 +260,11 @@ def _metered_subscription(sub: object) -> bool:
     """
     if sub is None or getattr(sub, "uploads_used_current_period", None) is None:
         return False
-    from subscription_model import SubscriptionStatus
+    # QP-1: PAST_DUE keeps paid access, so it keeps its paid meter. The monthly
+    # window (``uploads_window_start``) stops a stale count from accumulating.
+    from subscription_model import PAID_ACCESS_STATUSES
 
-    return getattr(sub, "status", None) in (SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING)
+    return getattr(sub, "status", None) in PAID_ACCESS_STATUSES
 
 
 def _meter_subscription(db: Session, user_id: int) -> object | None:
@@ -691,7 +693,7 @@ def _resolve_subscription_for_org(db: Session, org: object) -> tuple:
     Sprint 849: split out so member entitlement resolution, which has already
     loaded the org to compare its owner, does not query it twice.
     """
-    from subscription_model import Subscription, SubscriptionStatus
+    from subscription_model import PAID_ACCESS_STATUSES, Subscription
 
     sub = None
     if org.subscription_id:
@@ -703,7 +705,7 @@ def _resolve_subscription_for_org(db: Session, org: object) -> tuple:
             db.query(Subscription)
             .filter(
                 Subscription.user_id == org.owner_user_id,
-                Subscription.status.in_([SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING]),
+                Subscription.status.in_(PAID_ACCESS_STATUSES),
             )
             .first()
         )
@@ -715,8 +717,8 @@ def _resolve_subscription_for_org(db: Session, org: object) -> tuple:
     if sub is None:
         return None, get_entitlements(UserTier.FREE)
 
-    # AUDIT-06 FIX 2: Check subscription status — PAST_DUE/CANCELED -> free tier
-    if sub.status not in (SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING):
+    # AUDIT-06 FIX 2: Check subscription status — CANCELED/UNPAID -> free tier (PAST_DUE keeps access: QP-1)
+    if sub.status not in PAID_ACCESS_STATUSES:
         return sub, get_entitlements(UserTier.FREE)
 
     tier = UserTier(sub.tier) if sub.tier else UserTier.FREE
@@ -735,14 +737,15 @@ def check_seat_limit_for_org(db: Session, org_id: int, exclude_invite_id: int | 
             consumed (it converts from pending to accepted, not adding a new seat).
     """
     from organization_model import OrganizationMember
-    from subscription_model import SubscriptionStatus
+    from subscription_model import PAID_ACCESS_STATUSES
 
     sub, entitlements = _resolve_org_subscription(db, org_id)
 
     # Sprint 881 (AZ-08): the paid allocation holds only while the subscription is
-    # active or trialing. Cancelled, past due, unpaid, paused or incomplete leaves
-    # the Free allowance — existing members stay, no new seat is reserved or taken.
-    if sub is not None and sub.status in (SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING):
+    # paying (QP-1: active, trialing, or past due during Stripe's retries). Cancelled,
+    # unpaid, paused or incomplete leaves the Free allowance — existing members
+    # stay, no new seat is reserved or taken.
+    if sub is not None and sub.status in PAID_ACCESS_STATUSES:
         total_seats = sub.total_seats
     else:
         total_seats = _FREE_TIER_SEAT_CAP

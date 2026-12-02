@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from billing.subscription_manager import get_subscription, sync_subscription_from_stripe
 from models import User, UserTier
-from subscription_model import BillingEventType, Subscription, SubscriptionStatus
+from subscription_model import PAID_ACCESS_STATUSES, BillingEventType, Subscription, SubscriptionStatus
 
 logger = logging.getLogger(__name__)
 
@@ -363,9 +363,21 @@ def handle_subscription_updated(db: Session, event_data: dict) -> None:
     if existing_sub is not None and is_conflicting_subscription(existing_sub, event_data.get("id")):
         flag_conflicting_subscription(db, existing_sub, str(event_data.get("id")))
         return
-    if existing_sub and existing_sub.status == SubscriptionStatus.CANCELED and new_status == "active":
+    # QP-1 (PR #370 review): past_due now grants access too, so a late past_due update
+    # after the dunning grace expired must not restore a locally canceled plan either.
+    if (
+        existing_sub
+        and existing_sub.status == SubscriptionStatus.CANCELED
+        and new_status
+        in (
+            "active",
+            "trialing",
+            "past_due",
+        )
+    ):
         logger.warning(
-            "customer.subscription.updated: ignoring active status for user %d — subscription already canceled",
+            "customer.subscription.updated: ignoring %s status for user %d — subscription already canceled",
+            new_status,
             user_id,
         )
         return
@@ -398,7 +410,8 @@ def handle_subscription_updated(db: Session, event_data: dict) -> None:
     _flag_sales_only_tier("customer.subscription.updated", user_id, tier)
 
     # If subscription transitions to any non-entitled state, downgrade (AUDIT-08-F2)
-    if new_status in ("canceled", "unpaid", "past_due", "incomplete", "incomplete_expired", "paused"):
+    # QP-1: past_due is not here — it keeps paid access during Stripe's retries.
+    if new_status in ("canceled", "unpaid", "incomplete", "incomplete_expired", "paused"):
         user = db.query(User).filter(User.id == user_id).first()
         if user:
             user.tier = UserTier.FREE
@@ -471,7 +484,7 @@ def _downgrade_org_members_to_free(db: Session, user_id: int) -> int:
         for row in db.query(Subscription.user_id).filter(
             Subscription.user_id.in_(member_user_ids),
             Subscription.user_id != user_id,
-            Subscription.status.in_((SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING)),
+            Subscription.status.in_(PAID_ACCESS_STATUSES),
         )
     }
 
@@ -563,16 +576,13 @@ def handle_invoice_payment_failed(db: Session, event_data: dict) -> None:
 
     sub = db.query(Subscription).filter(Subscription.stripe_customer_id == customer_id).first()
     if sub:
+        # QP-1 (CEO 2026-12-01): PAST_DUE keeps paid access while Stripe retries
+        # (PAID_ACCESS_STATUSES). The dunning engine cancels and drops the user
+        # to Free 7 days after the third failure. AUDIT-08-F2 used to downgrade here.
         sub.status = SubscriptionStatus.PAST_DUE
 
-        # AUDIT-08-F2: Revoke paid access on payment failure
-        user = db.query(User).filter(User.id == sub.user_id).first()
-        if user and user.tier != UserTier.FREE:
-            user.tier = UserTier.FREE
-            _downgrade_org_members_to_free(db, sub.user_id)
-
         db.flush()
-        logger.warning("invoice.payment_failed: user %d is now past_due, tier downgraded", sub.user_id)
+        logger.warning("invoice.payment_failed: user %d is now past_due (paid access kept during retries)", sub.user_id)
 
         # Phase LX: Record payment failure event
         from billing.analytics import record_billing_event

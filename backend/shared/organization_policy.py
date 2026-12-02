@@ -121,7 +121,7 @@ def apply_org_subscription_to_user(db: Session, user: User, org: Organization) -
     If no subscription is found, ``user.tier`` is left untouched (caller's
     prior default applies).
     """
-    from subscription_model import Subscription, SubscriptionStatus
+    from subscription_model import PAID_ACCESS_STATUSES, Subscription
 
     sub = None
     if org.subscription_id:
@@ -129,7 +129,7 @@ def apply_org_subscription_to_user(db: Session, user: User, org: Organization) -
             db.query(Subscription)
             .filter(
                 Subscription.id == org.subscription_id,
-                Subscription.status.in_([SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING]),
+                Subscription.status.in_(PAID_ACCESS_STATUSES),
             )
             .first()
         )
@@ -139,7 +139,7 @@ def apply_org_subscription_to_user(db: Session, user: User, org: Organization) -
             db.query(Subscription)
             .filter(
                 Subscription.user_id == org.owner_user_id,
-                Subscription.status.in_([SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING]),
+                Subscription.status.in_(PAID_ACCESS_STATUSES),
             )
             .first()
         )
@@ -160,11 +160,11 @@ def apply_org_subscription_to_user(db: Session, user: User, org: Organization) -
 def revert_user_tier_after_removal(db: Session, user: User) -> None:
     """Restore ``user.tier`` after they leave an organization.
 
-    If the user has their own ACTIVE/TRIALING personal subscription, inherit
+    If the user has their own paying (ACTIVE/TRIALING/PAST_DUE — QP-1) personal subscription, inherit
     that tier. Otherwise downgrade to FREE. Always clears ``organization_id``.
     """
     from models import UserTier
-    from subscription_model import Subscription, SubscriptionStatus
+    from subscription_model import PAID_ACCESS_STATUSES, Subscription
 
     user.organization_id = None
 
@@ -172,7 +172,7 @@ def revert_user_tier_after_removal(db: Session, user: User) -> None:
         db.query(Subscription)
         .filter(
             Subscription.user_id == user.id,
-            Subscription.status.in_([SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING]),
+            Subscription.status.in_(PAID_ACCESS_STATUSES),
         )
         .first()
     )
