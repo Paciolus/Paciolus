@@ -534,6 +534,87 @@ def test_locate_reports_newest_complete(monkeypatch, tmp_path):
 
 
 # ---------------------------------------------------------------------------
+# due — Sprint 911: four cron slots, one backup a day
+# ---------------------------------------------------------------------------
+
+
+def _listed_sets(s3: FakeS3) -> list:
+    return pb.group_backups(pb.list_objects(s3, "b", "pg_dump/"))
+
+
+def test_due_when_no_backup_exists():
+    assert pb.backup_due([], NOW, 20) == (True, "no complete backup found")
+
+
+@pytest.mark.parametrize(("age_h", "due"), [(1, False), (19.9, False), (20, True), (32, True)])
+def test_due_follows_the_age_of_the_newest_complete_backup(age_h, due):
+    s3 = FakeS3()
+    _put_backup(s3, NOW - timedelta(hours=40))
+    _put_backup(s3, NOW - timedelta(hours=age_h))
+    got, reason = pb.backup_due(_listed_sets(s3), NOW, 20)
+    assert got is due
+    assert f"{age_h:.1f}h old" in reason
+
+
+def test_an_in_flight_or_broken_backup_does_not_count():
+    """A dump with no manifest is not a backup (the manifest is written last)."""
+    s3 = FakeS3()
+    _put_backup(s3, NOW - timedelta(hours=30))
+    _put_backup(s3, NOW - timedelta(hours=1), manifest=False)
+    assert pb.backup_due(_listed_sets(s3), NOW, 20)[0] is True
+
+
+def test_due_cli_without_secrets_says_due(monkeypatch, tmp_path, capsys):
+    """Unable to tell -> take the backup, whose own step reports UNVERIFIED by name."""
+    out = _clear(monkeypatch, tmp_path)
+    assert pb.main(["due"]) == 0
+    assert "due=true" in out.read_text()
+    assert "R2_BACKUPS_ENDPOINT" in capsys.readouterr().out
+
+
+def test_due_cli_reads_r2(monkeypatch, tmp_path):
+    out = _clear(monkeypatch, tmp_path)
+    for k, v in FULL_ENV.items():
+        monkeypatch.setenv(k, v)
+    s3 = FakeS3()
+    _put_backup(s3, datetime.now(timezone.utc) - timedelta(hours=2))
+    monkeypatch.setattr(pb, "make_r2_client", lambda env=None: s3)
+    assert pb.main(["due"]) == 0
+    assert "due=false" in out.read_text()
+    assert pb.main(["due", "--due-after-hours", "1"]) == 0
+    assert out.read_text().splitlines()[-2] == "due=true"
+
+
+def test_due_cli_listing_error_says_due(monkeypatch, tmp_path):
+    out = _clear(monkeypatch, tmp_path)
+    for k, v in FULL_ENV.items():
+        monkeypatch.setenv(k, v)
+
+    class Broken:
+        def list_objects_v2(self, **_):
+            raise RuntimeError("boom")
+
+    monkeypatch.setattr(pb, "make_r2_client", lambda env=None: Broken())
+    assert pb.main(["due"]) == 0
+    assert "due=true" in out.read_text()
+
+
+def test_backup_workflow_gates_only_scheduled_runs():
+    _, wf = _wf("backup-pg-dump.yml")
+    crons = [c["cron"] for c in wf[True]["schedule"]]
+    assert crons == ["41 1,7,13,19 * * *"]
+    steps = {s.get("name"): s for s in wf["jobs"]["backup"]["steps"]}
+    gate = steps["Is a backup due?"]
+    assert gate["if"] == "github.event_name == 'schedule'"
+    assert "pg_backup.py due" in gate["run"]
+    dump = steps["Dump, upload, verify, apply retention"]
+    # A manual run always backs up; a scheduled one unless the gate said "false". The gate answers "true"
+    # when it cannot list R2; if it crashed outright the job fails, which checks in `error` and opens dr-failure.
+    assert dump["if"] == "github.event_name != 'schedule' || steps.due.outputs.due != 'false'"
+    assert steps["Check in to the Sentry cron monitor"]["if"] == "always()"
+
+
+# ---------------------------------------------------------------------------
 # verify_backup_integrity
 # ---------------------------------------------------------------------------
 
