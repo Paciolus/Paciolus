@@ -220,8 +220,8 @@ describe('AuditResultsPanel', () => {
     render(<AuditResultsPanel {...defaultProps} />)
     expect(screen.getByText('Total Debits:')).toBeInTheDocument()
     expect(screen.getByText('Total Credits:')).toBeInTheDocument()
-    // Both debits and credits are $1,500,000 so there are 2 matches
-    expect(screen.getAllByText('$1,500,000')).toHaveLength(2)
+    // Both debits and credits are $1,500,000.00 so there are 2 matches
+    expect(screen.getAllByText('$1,500,000.00')).toHaveLength(2)
     expect(screen.getByText('Difference:')).toBeInTheDocument()
     expect(screen.getByText('Rows Analyzed:')).toBeInTheDocument()
     expect(screen.getByText('150')).toBeInTheDocument()
@@ -229,14 +229,31 @@ describe('AuditResultsPanel', () => {
 
   it('shows difference in sage color when zero', () => {
     render(<AuditResultsPanel {...defaultProps} />)
-    const differenceValue = screen.getByText('$0')
+    const differenceValue = screen.getByText('$0.00')
     expect(differenceValue.className).toContain('text-sage')
   })
 
   it('shows difference in clay color when non-zero', () => {
     render(<AuditResultsPanel {...defaultProps} result={unbalancedResult} />)
-    const differenceValue = screen.getByText('$100,000')
+    const differenceValue = screen.getByText('$100,000.00')
     expect(differenceValue.className).toContain('text-clay')
+  })
+
+  it('formats headline amounts as currency with cents and a leading minus (QA-7)', () => {
+    // Before Sprint 910 these printed via toLocaleString(): "$1,412,330.8" and "$-12.5".
+    const result = {
+      ...unbalancedResult,
+      total_debits: 1412330.8,
+      total_credits: 1412343.3,
+      difference: -12.5,
+      row_count: 14327,
+    }
+    render(<AuditResultsPanel {...defaultProps} result={result} />)
+    expect(screen.getByText('$1,412,330.80')).toBeInTheDocument()
+    expect(screen.getByText('$1,412,343.30')).toBeInTheDocument()
+    expect(screen.getByText('-$12.50')).toBeInTheDocument()
+    expect(screen.getByText('14,327')).toBeInTheDocument()
+    expect(screen.queryByText('$-12.5')).not.toBeInTheDocument()
   })
 
   // ─── Conditional Child Components ───────────────────────────────────

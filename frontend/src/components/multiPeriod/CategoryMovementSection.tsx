@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { MovementSummaryResponse } from '@/hooks'
+import { formatCurrency as formatCurrencyExact } from '@/utils/formatting'
 import { formatCurrency } from './constants'
 import { MovementBadge } from './MovementBadge'
 
@@ -73,8 +74,8 @@ export function CategoryMovementSection({ comparison, hasBudget }: { comparison:
                       {(ls.movements ?? []).map((m, i) => (
                         <tr key={i} className="border-b border-theme-divider">
                           <td className="py-1 px-2 font-sans text-content-primary max-w-[180px] truncate">{m.account_name}</td>
-                          <td className="py-1 px-2 text-right font-mono text-content-secondary">${Math.abs(m.prior_balance).toLocaleString()}</td>
-                          <td className="py-1 px-2 text-right font-mono text-content-secondary">${Math.abs(m.current_balance).toLocaleString()}</td>
+                          <td className="py-1 px-2 text-right font-mono text-content-secondary">{formatCurrencyExact(Math.abs(m.prior_balance))}</td>
+                          <td className="py-1 px-2 text-right font-mono text-content-secondary">{formatCurrencyExact(Math.abs(m.current_balance))}</td>
                           <td className={`py-1 px-2 text-right font-mono ${m.change_amount > 0 ? 'text-sage-600' : m.change_amount < 0 ? 'text-clay-600' : 'text-content-tertiary'}`}>
                             {m.change_amount > 0 ? '+' : ''}{formatCurrency(m.change_amount)}
                           </td>

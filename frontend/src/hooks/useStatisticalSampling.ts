@@ -21,6 +21,7 @@ import type {
   SamplingEvaluationConfig,
 } from '@/types/statisticalSampling'
 import { uploadFetch } from '@/utils/uploadTransport'
+import { useUnexportedResultsGuard } from '@/lib/unexportedResults'
 
 interface PhaseState<T> {
   status: UploadStatus
@@ -102,6 +103,8 @@ export function useStatisticalSampling(): UseStatisticalSamplingReturn {
 
   const [design, setDesign] = useState<PhaseState<SamplingDesignResult>>(INITIAL_STATE)
   const [evaluation, setEvaluation] = useState<PhaseState<SamplingEvaluationResult>>(INITIAL_STATE)
+  useUnexportedResultsGuard(design.result)
+  useUnexportedResultsGuard(evaluation.result)
 
   const runDesign = useCallback(async (file: File, config: SamplingDesignConfig) => {
     await executeSamplingUpload<SamplingDesignResult>(
