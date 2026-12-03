@@ -4,8 +4,33 @@
  * 1099 Vendor Threshold Review hook — Sprint 689e.
  */
 
+import { useEffect, useState } from 'react'
+import { useAuthSession } from '@/contexts/AuthSessionContext'
 import type { Form1099Request, Form1099Response } from '@/types/form1099'
+import { apiGet } from '@/utils/apiClient'
 import { createJsonAnalysisHook, type JsonAnalysisStatus } from './createJsonAnalysisHook'
+
+export interface Form1099SupportedYears {
+  tax_years: number[]
+  note: string
+}
+
+/** Sprint 912: tax years the 1099 review runs, read from the backend (never hard-coded). */
+export function useForm1099SupportedYears(): { supported: Form1099SupportedYears | null; loaded: boolean } {
+  const { token } = useAuthSession()
+  const [supported, setSupported] = useState<Form1099SupportedYears | null>(null)
+  const [loaded, setLoaded] = useState(false)
+  useEffect(() => {
+    let cancelled = false
+    apiGet<Form1099SupportedYears>('/audit/form-1099/supported-years', token ?? null).then(response => {
+      if (cancelled) return
+      if (response.ok && response.data && Array.isArray(response.data.tax_years)) setSupported(response.data)
+      setLoaded(true)
+    })
+    return () => { cancelled = true }
+  }, [token])
+  return { supported, loaded }
+}
 
 export type Form1099Status = JsonAnalysisStatus
 

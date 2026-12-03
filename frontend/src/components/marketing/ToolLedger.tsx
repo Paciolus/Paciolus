@@ -34,6 +34,7 @@ import { Reveal } from '@/components/ui/Reveal'
 import {
   CANONICAL_TOOL_COUNT,
   BETA_TOOL_LABEL,
+  TAX_YEAR_SCOPE_LABEL,
   TOOL_LEDGER,
   type LedgerEntry,
 } from '@/content/tool-ledger'
@@ -157,6 +158,11 @@ function LedgerRow({
           {entry.beta && (
             <span className="ml-2 align-middle font-sans text-xs text-oatmeal-400 border border-oatmeal-400/30 rounded px-1.5 py-0.5">
               {BETA_TOOL_LABEL}
+            </span>
+          )}
+          {entry.taxYearScoped && (
+            <span className="ml-2 align-middle font-sans text-xs text-oatmeal-400 border border-oatmeal-400/30 rounded px-1.5 py-0.5">
+              {TAX_YEAR_SCOPE_LABEL}
             </span>
           )}
         </span>

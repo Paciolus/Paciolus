@@ -105,7 +105,10 @@
 > - [x] **Sprint 905** — launch observability and change control (A7, GU-2, GU-4). Merged 2026-12-01 (#366, `5723da34`);
 >       Sentry alerts set up the same day (backup cron alert, error-volume alert).
 > - [ ] **Sprint 860** — PR #336 awaits the CEO's sign-off of the 2026 W-2 and 1099 figures. Fallback if not signed by
->       2026-12-12: label W-2 and 1099 "Tax year 2025 only" in the UI and catalog (Sprint 904).
+>       2026-12-12: **merge Sprint 912** (draft PR, ready 2026-12-03) — W-2 and 1099 labelled "Tax year 2025 only", the
+>       1099 review refuses 2026, and the 2026-12-15 whole-tool switch-off becomes a per-year rule. Without #336 or
+>       Sprint 912, `test_council_deadline_2026_figures_confirmed_or_tools_disabled` turns **every CI run red from
+>       2026-12-16** and both tools answer 403 in production.
 > - [ ] **Sprint 868 / Phase 4.3** — `api.paciolus.com` on Render, by 2026-12-08 (re-scoped 2026-12-01, see the sprint).
 >       Runbook ready 2026-12-03: `docs/runbooks/api-domain-cutover.md`; the CEO's part is steps 1–2 (~15 minutes).
 >       `api.paciolus.com` is also the Stripe webhook target.
@@ -269,6 +272,33 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
 - [ ] QP-13 (S) Plan GitHub Actions minutes before the repo goes private (uptime, backups and CI share 2,000 minutes).
 - [ ] SC-5 (M) Weekly server-side funnel: registered → verified → first upload → gate shown → checkout started → paid.
 - [ ] CO-5 (S, before 2027-02-01) Weekly manual deletion runbook for accounts ended 30+ days ago, until a job exists (Sprint 888).
+
+### Sprint 912: AE-2 fallback — W-2 and 1099 "Tax year 2025 only" (merge only if PR #336 is unsigned on 2026-12-12)
+**Status:** IN PROGRESS — draft PR open 2026-12-03 (branch `sprint-912-ae2-tax-year-fallback`). **Priority:** P0 if
+#336 slips (launch gate: the tools must not go dark on 2026-12-16). **Agents:** accounting expert, guardian, executor.
+**Complexity:** 4/10. **CEO decision inside:** the council's 2026-10-28 rule ("no tool runs on unconfirmed 2026 figures
+after 2026-12-15") was enforced by switching both tools off; this PR enforces it per year instead, so 2025 keeps
+running. Recommended — the rule's intent is kept exactly (2026 figures never run), customers keep the 2025 season.
+- [x] `tax_figures_status.py`: `AVAILABLE_TAX_YEARS` (W-2 2025, 1099 2025) replaces the date switch; a 2026+ year may
+      be listed only with a recorded practitioner confirmation (`tools_overdue_for_confirmation`, date-independent, so
+      CI no longer goes red on 2026-12-16). `enforce_tax_year_available` → 400 `TAX_YEAR_UNAVAILABLE` with the years
+      that run. 1099 banner rewritten ("built in for tax year 2025 only… 2026 opens once a practitioner confirms").
+- [x] Routes: 1099 analyze + export refuse other years before any upload is counted; new public
+      `GET /audit/form-1099/supported-years` (like W-2's). W-2 loses the date switch; its engine already refuses years
+      without a table. OpenAPI snapshot regenerated.
+- [x] Frontend: `TAX_YEAR_SCOPE_LABEL` "Tax year 2025 only" on both tool pages, the `/tools` catalog, the homepage
+      ledger and `/demo` (ledger flag `taxYearScoped`); the 1099 page reads the supported years, says them before
+      upload, and blocks an unsupported year with an explanation (as W-2 does since Sprint 839); the "Thresholds by Tax
+      Year" card says 2026 is not run yet.
+- [x] Tests: backend `test_tax_figures_status` (per-year rule, label sync front/back), 1099 routes (2024/2026/2027
+      refused on both paths, 2025 runs with no date gate, supported-years endpoint; the Sprint 837 2026 test now opts
+      2026 in), W-2 routes; frontend `Form1099Page` (+3), `ToolLedger` (+1). 159 backend tests in the touched suites.
+- [ ] If #336 is signed instead: close this PR unmerged.
+- [ ] If merged: on production, `/audit/form-1099/supported-years` → `[2025]`; the 1099 page shows "Tax year 2025 only";
+      entering 2026 explains and blocks.
+
+**Commit SHA:** `9cd73c1d` (branch). Verification: frontend jest 246 suites / 2,267 tests, `tsc` and lint clean;
+backend 159 tests in the touched suites (tax figures, 1099, W-2, response models, Sprint 839 UI, catalog, claims).
 
 ### Sprint 911: The daily backup started 10–21 hours late, then not at all
 **Status:** MERGED 2026-12-03 — PR #377 (`40e17a62`). **Priority:** P0 (freeze-exempt:

@@ -5,7 +5,7 @@ import { motion } from 'framer-motion'
 import { DemoTabExplorer } from '@/components/marketing/DemoTabExplorer'
 import { BrandIcon, type BrandIconName } from '@/components/shared'
 import { Reveal } from '@/components/ui/Reveal'
-import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
+import { BETA_TOOL_LABEL, TAX_YEAR_SCOPE_LABEL } from '@/content/tool-ledger'
 import { fadeUp } from '@/lib/motion'
 
 /**
@@ -32,6 +32,8 @@ interface DemoTool {
   tests?: number
   /** Sprint 904 (AE-3): CSV export only, no memo. */
   beta?: true
+  /** Sprint 912 (AE-2 fallback): runs tax year 2025 only. */
+  taxYearScoped?: true
 }
 
 const DEMO_TOOLS: DemoTool[] = [
@@ -49,8 +51,8 @@ const DEMO_TOOLS: DemoTool[] = [
   { title: 'Inventory Testing',         description: 'Unit cost outliers, slow-moving detection and valuation anomalies.',           icon: 'cube',              tier: 'solo', cluster: 'Assess',   tests: 10 },
   { title: 'Segregation of Duties',     description: 'User-role and role-permission matrices checked against an SoD rule library, ranked per user.', icon: 'padlock',        tier: 'solo', cluster: 'Validate', beta: true },
   { title: 'Intercompany Elimination',  description: 'Reciprocal balance matching across entities, proposed elimination entries, consolidation worksheet.', icon: 'arrows-vertical', tier: 'solo', cluster: 'Validate', beta: true },
-  { title: 'W-2 / W-3 Reconciliation',  description: 'Payroll YTD reconciled to draft W-2s and Form 941 quarterlies before year-end filing.',   icon: 'clipboard-check',   tier: 'solo', cluster: 'Validate', beta: true },
-  { title: '1099 Vendor Threshold Review',     description: '1099-NEC / MISC / INT threshold detection with corporate safe-harbour and processor exemptions.', icon: 'document',    tier: 'solo', cluster: 'Validate', beta: true },
+  { title: 'W-2 / W-3 Reconciliation',  description: 'Payroll YTD reconciled to draft W-2s and Form 941 quarterlies before year-end filing.',   icon: 'clipboard-check',   tier: 'solo', cluster: 'Validate', beta: true, taxYearScoped: true },
+  { title: '1099 Vendor Threshold Review',     description: '1099-NEC / MISC / INT threshold detection with corporate safe-harbour and processor exemptions.', icon: 'document',    tier: 'solo', cluster: 'Validate', beta: true, taxYearScoped: true },
   { title: 'Book-to-Tax Reconciliation',description: 'Book pretax income bridged to taxable income with Schedule M-1 / M-3 and a deferred-tax roll.', icon: 'spreadsheet', tier: 'solo', cluster: 'Analyze', beta: true },
   { title: 'Cash Flow Projector',       description: '90-day cash position across base, stress and best scenarios with liquidity-breach flagging.', icon: 'bar-chart',      tier: 'solo', cluster: 'Analyze', beta: true },
 ]
@@ -138,6 +140,9 @@ export default function DemoPage() {
                       </h3>
                       {tool.beta && (
                         <p className="font-sans text-[10px] uppercase tracking-wider text-oatmeal-500 mb-1">{BETA_TOOL_LABEL}</p>
+                      )}
+                      {tool.taxYearScoped && (
+                        <p className="font-sans text-[10px] uppercase tracking-wider text-oatmeal-500 mb-1">{TAX_YEAR_SCOPE_LABEL}</p>
                       )}
                       <p className="font-sans text-xs text-oatmeal-600 leading-relaxed line-clamp-2">
                         {tool.description}

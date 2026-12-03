@@ -19,7 +19,14 @@ import { motion } from 'framer-motion'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { Reveal } from '@/components/ui/Reveal'
 import { useUserPreferences } from '@/hooks'
-import { BETA_TOOL_LABEL, CANONICAL_TOOL_COUNT, isBetaTool, testCountFor } from '@/content/tool-ledger'
+import {
+  BETA_TOOL_LABEL,
+  CANONICAL_TOOL_COUNT,
+  TAX_YEAR_SCOPE_LABEL,
+  isBetaTool,
+  isTaxYearScopedTool,
+  testCountFor,
+} from '@/content/tool-ledger'
 import { fadeUp, staggerContainerTight } from '@/lib/motion'
 
 /* ─── Types ─────────────────────────────────────────────────────────── */
@@ -129,6 +136,9 @@ export default function ToolsCatalogPage() {
                         </div>
                         {isBetaTool(tool.key) && (
                           <p className="text-[10px] font-sans text-content-tertiary uppercase tracking-wider mb-2">{BETA_TOOL_LABEL}</p>
+                        )}
+                        {isTaxYearScopedTool(tool.key) && (
+                          <p className="text-[10px] font-sans text-content-tertiary uppercase tracking-wider mb-2">{TAX_YEAR_SCOPE_LABEL}</p>
                         )}
                         <p className="text-xs font-sans text-content-secondary flex-1 mb-3">{tool.description}</p>
                         <div className="flex items-center justify-between">

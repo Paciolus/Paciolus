@@ -36,7 +36,7 @@ from shared.promoted_tool_response_schemas import Form1099Response
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.request_decimal import parse_request_decimal as _to_decimal
 from shared.testing_route import enforce_tool_access, run_json_tool
-from tax_figures_status import FORM_1099_TAX_FIGURES_BANNER, enforce_tax_figures_confirmed
+from tax_figures_status import FORM_1099_TAX_FIGURES_BANNER, available_tax_years, enforce_tax_year_available
 
 logger = logging.getLogger(__name__)
 
@@ -121,6 +121,26 @@ def _build_config(payload: Form1099Request) -> Form1099Config:
     )
 
 
+class Form1099SupportedYearsResponse(BaseModel):
+    """Tax years the 1099 review runs (Sprint 912)."""
+
+    tax_years: list[int]
+    note: str
+
+
+@router.get("/audit/form-1099/supported-years", response_model=Form1099SupportedYearsResponse)
+def get_supported_tax_years() -> Form1099SupportedYearsResponse:
+    """Read-only reference data, public like the W-2 equivalent, so the page shows
+    the years it can run instead of letting the user find out from an error."""
+    return Form1099SupportedYearsResponse(
+        tax_years=list(available_tax_years("form_1099")),
+        note=(
+            "Each tax year's reporting thresholds run only after a practitioner confirms them. "
+            "Tax year 2026 (the $2,000 thresholds) opens once its figures are confirmed."
+        ),
+    )
+
+
 @router.post("/audit/form-1099", response_model=Form1099Response)
 @limiter.limit(RATE_LIMIT_AUDIT)
 def prepare_1099_candidates(
@@ -133,7 +153,7 @@ def prepare_1099_candidates(
     # Sprint 787b: run recorded on the engagement workpaper trail (success
     # synchronously, before the response). Sprint 819: the sequence lives in
     # shared/testing_route.py::run_json_tool.
-    enforce_tax_figures_confirmed("form_1099")  # Sprint 856: council hard date
+    enforce_tax_year_available("form_1099", payload.tax_year)  # Sprint 912: 2025 only until 2026 is confirmed
     result = run_json_tool(
         db=db,
         current_user=current_user,
@@ -157,7 +177,7 @@ def export_1099_csv(
     db: Session = Depends(get_db),
 ) -> Response:
     # Sprint 689e: gate promoted tool (export mirrors analyze-route gating).
-    enforce_tax_figures_confirmed("form_1099")  # Sprint 856: council hard date
+    enforce_tax_year_available("form_1099", payload.tax_year)  # Sprint 912: 2025 only until 2026 is confirmed
     enforce_tool_access(current_user, "form_1099", db)
 
     try:
