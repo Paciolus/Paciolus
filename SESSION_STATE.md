@@ -59,8 +59,8 @@ not reworded. Approved storage wording lives in `frontend/src/content/storage-st
 
 **Backend tests:** targeted suites on each branch (CORS/middleware/auth/rate-limit/export 258; backup scripts 106;
 domain check 12; tax tools 159). The 2 `test_rate_limit_enforcement` failures seen locally come from a stale local
-SQLite file and fail identically on `main`. The full suite runs in CI on each PR. Frontend: jest (2,270 on #376,
-2,267 on #379), `tsc` and lint clean on both frontend branches.
+SQLite file and fail identically on `main`. The full suite runs in CI on each PR. Frontend: the full jest suite, `tsc` and
+lint passed on both frontend branches (#376, #379); each PR body gives its count.
 
 ## Environment notes
 
