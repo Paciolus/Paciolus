@@ -150,8 +150,8 @@
 >       - #351 **gunicorn 23 → 27:** after launch (stricter HTTP parsing; eventlet worker gone — unused).
 >       - #343 **eslint 10:** wait for `eslint-plugin-import` to accept eslint 10 (`ERESOLVE` today).
 >       - #345 **@testing-library/jest-dom 8:** CEO approved — any session merges it once its checks are green (test-only).
-> - [ ] **Sprint 909** — Neon point-in-time restore drill (Sprint 778 remainder), automated as `neon-pitr-drill.yml`;
->       see the sprint below.
+> - [x] **Sprint 909** — Neon point-in-time restore drill, automated as `neon-pitr-drill.yml`; merged #373
+>       (`c2cd5f24`), first run PASS 2026-12-02. One open check below (first run on a `snapshot_at` backup).
 > - Partial sprints parked by the freeze are listed below with their open items.
 >
 > **CEO asks**
@@ -208,7 +208,7 @@
 > Completed sprints: `tasks/archive/sprints-903-908-details.md`, `tasks/archive/sprints-870-896-details.md` and `tasks/archive/todo-cleanup-2026-11-25.md`.
 
 ### Sprint 909: Neon point-in-time restore drill (Sprint 778 remainder)
-**Status:** IN PROGRESS — branch `sprint-909-neon-pitr-drill`. **Agents:** guardian, executor. Ops verification only;
+**Status:** MERGED 2026-12-02 — PR #373 (`c2cd5f24`). **Agents:** guardian, executor. Ops verification only;
 no runtime change (freeze-exempt as launch readiness: GU-4's rollback page relies on PITR to a branch).
 The monthly DR test restores the R2 dump and reads Neon's PITR *window*, but nothing had ever restored *from* it.
 - [x] `scripts/neon_pitr_drill.py`: picks an R2 backup 24–120 h old, branches production at that backup's snapshot
@@ -221,7 +221,9 @@ The monthly DR test restores the R2 dump and reads Neon's PITR *window*, but not
       `pg_export_snapshot()`), and the drill restores to it; older manifests give an estimated point whose row-count
       difference is UNVERIFIED, not FAIL. `run_drill` never raises, so a failed branch deletion after a crash is kept.
 - [ ] The first run with a `snapshot_at` backup needs one daily backup after merge plus 24 h (the band's lower edge).
-- [ ] After merge: run it once by hand (Actions → Neon PITR Drill) and record the verdict here.
+- [x] After merge: ran once by hand 2026-12-02 (run 46944222565) — **PASS** on all 7 checks: backup
+      `paciolus-20261130T201853Z` (35 tables, pre-`snapshot_at`, estimated restore point), branch ready in 10 s,
+      tables / row counts / schema fingerprint `88c1725a74b859e7` / alembic `d881b3c5e7f9` match, branch deleted.
 
 ### Launch review 2026-11-30: quick wins (not launch blockers; most wait for the freeze to lift)
 **Status:** BACKLOG — the CEO triages these (report §9). Detail and evidence: `reports/launch-readiness-2026-11-30.md` §5.
