@@ -23,7 +23,7 @@ import { W2FileUpload } from '@/components/w2Reconciliation/W2FileUpload'
 import { W2Results } from '@/components/w2Reconciliation/W2Results'
 import { useW2Reconciliation, useW2SupportedYears } from '@/hooks/useW2Reconciliation'
 import { W2_TAX_FIGURES_BANNER } from '@/content/tax-figures'
-import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
+import { BETA_TOOL_LABEL, TAX_YEAR_SCOPE_LABEL } from '@/content/tool-ledger'
 
 export default function W2ReconciliationPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
@@ -44,7 +44,9 @@ export default function W2ReconciliationPage() {
           </div>
           <h1 className="type-tool-title mb-3">W-2 / W-3 Reconciliation</h1>
           {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
-          <p className="font-sans text-xs uppercase tracking-wider text-content-tertiary mb-3">{BETA_TOOL_LABEL}</p>
+          <p className="font-sans text-xs uppercase tracking-wider text-content-tertiary mb-3">
+            {BETA_TOOL_LABEL} · {TAX_YEAR_SCOPE_LABEL}
+          </p>
           <p className="font-sans text-content-secondary text-lg max-w-2xl mx-auto">
             Reconcile payroll year-to-date totals to draft W-2s and Form 941 quarterly filings before
             year-end filing. Detects per-employee box mismatches, SS wage-base overages, retirement plan

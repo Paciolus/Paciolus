@@ -3,7 +3,7 @@
  * one-card slideshow on the homepage.
  */
 import { ToolLedger } from '@/components/marketing/ToolLedger'
-import { CANONICAL_TOOL_COUNT, TOOL_LEDGER } from '@/content/tool-ledger'
+import { CANONICAL_TOOL_COUNT, TAX_YEAR_SCOPE_LABEL, TOOL_LEDGER, isTaxYearScopedTool } from '@/content/tool-ledger'
 import { render, screen, fireEvent } from '@/test-utils'
 
 describe('ToolLedger', () => {
@@ -82,6 +82,12 @@ describe('ToolLedger', () => {
     // appears once per tool without a test count; there are 5 such tools
     // in the current data, so we just assert 'at least one exists.'
     expect(screen.getAllByText('—').length).toBeGreaterThan(0)
+  })
+
+  it('labels exactly the W-2 and 1099 rows "Tax year 2025 only" (Sprint 912)', () => {
+    render(<ToolLedger />)
+    expect(screen.getAllByText(TAX_YEAR_SCOPE_LABEL)).toHaveLength(2)
+    expect(TOOL_LEDGER.filter(t => isTaxYearScopedTool(t.id)).map(t => t.id)).toEqual(['w2_reconciliation', 'form_1099'])
   })
 
   it('summary footer shows the canonical count', () => {

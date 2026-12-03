@@ -127,7 +127,14 @@ class TestSprint837ThresholdTransparency:
     the payees below the year's threshold."""
 
     @pytest.mark.asyncio
-    async def test_2026_response_and_csv_carry_below_threshold_payees_and_notices(self, professional_user, db_session):
+    async def test_2026_response_and_csv_carry_below_threshold_payees_and_notices(
+        self, professional_user, db_session, monkeypatch
+    ):
+        # Sprint 912: the app runs 2025 only until 2026 is confirmed; the engine's 2026
+        # behaviour is still pinned here for the day it opens.
+        import tax_figures_status as tfs
+
+        monkeypatch.setitem(tfs.AVAILABLE_TAX_YEARS, "form_1099", (2025, 2026))
         payload = _valid_payload()
         payload["tax_year"] = 2026
         payload["payments"][0]["amount"] = "1500.00"
@@ -178,34 +185,31 @@ class TestSprint856TaxFiguresBanner:
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("path", ["/audit/form-1099", "/audit/form-1099/export.csv"])
-    async def test_disabled_after_deadline_without_confirmation(self, professional_user, db_session, monkeypatch, path):
-        from datetime import timedelta
-
-        import tax_figures_status as tfs
-
-        monkeypatch.setattr(tfs, "_today", lambda: tfs.PRACTITIONER_CONFIRMATION_DEADLINE + timedelta(days=1))
-        monkeypatch.setitem(tfs.PRACTITIONER_CONFIRMATIONS, "form_1099", None)
+    @pytest.mark.parametrize("year", [2024, 2026, 2027])
+    async def test_years_other_than_2025_are_refused_with_the_supported_years(
+        self, professional_user, db_session, path, year
+    ):
+        """Sprint 912 (AE-2 fallback): the unconfirmed 2026 thresholds never run."""
+        payload = _valid_payload()
+        payload["tax_year"] = year
         _override(professional_user, db_session)
         try:
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
-                response = await client.post(path, json=_valid_payload())
-            assert response.status_code == 403, response.text
-            assert response.json()["detail"]["code"] == "TAX_FIGURES_UNCONFIRMED"
+                response = await client.post(path, json=payload)
+            assert response.status_code == 400, response.text
+            detail = response.json()["detail"]
+            assert detail["code"] == "TAX_YEAR_UNAVAILABLE"
+            assert detail["tax_years"] == [2025]
+            assert f"Tax year {year} is not available" in detail["message"]
         finally:
             app.dependency_overrides.clear()
 
     @pytest.mark.asyncio
-    async def test_runs_after_deadline_once_confirmed(self, professional_user, db_session, monkeypatch):
-        from datetime import date, timedelta
-
+    async def test_2025_runs_with_no_date_gate(self, professional_user, db_session):
+        """The 2026-12-15 whole-tool switch-off is gone: 2025 runs whatever the date."""
         import tax_figures_status as tfs
 
-        monkeypatch.setattr(tfs, "_today", lambda: tfs.PRACTITIONER_CONFIRMATION_DEADLINE + timedelta(days=1))
-        monkeypatch.setitem(
-            tfs.PRACTITIONER_CONFIRMATIONS,
-            "form_1099",
-            tfs.PractitionerConfirmation(confirmed_by="Example CPA", confirmed_on=date(2026, 12, 1), tax_year=2026),
-        )
+        assert not hasattr(tfs, "_today")
         _override(professional_user, db_session)
         try:
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
@@ -213,3 +217,10 @@ class TestSprint856TaxFiguresBanner:
             assert response.status_code == 200, response.text
         finally:
             app.dependency_overrides.clear()
+
+    @pytest.mark.asyncio
+    async def test_supported_years_endpoint_is_public(self):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.get("/audit/form-1099/supported-years")
+        assert response.status_code == 200
+        assert response.json()["tax_years"] == [2025]

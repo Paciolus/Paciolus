@@ -409,14 +409,6 @@ class TestW2Model:
 # =============================================================================
 
 
-@pytest.fixture
-def _tax_figures_in_force(monkeypatch):
-    """Pin the clock on the Sprint 856 confirmation deadline (the last day the gate is open)."""
-    import tax_figures_status as tfs
-
-    monkeypatch.setattr(tfs, "_today", lambda: tfs.PRACTITIONER_CONFIRMATION_DEADLINE)
-
-
 ROUTE_CASES = [
     (
         "/audit/form-1099",
@@ -451,7 +443,7 @@ ROUTE_CASES = [
 ]
 
 
-@pytest.mark.usefixtures("bypass_csrf", "_tax_figures_in_force")
+@pytest.mark.usefixtures("bypass_csrf")
 class TestRoutesServeTheModel:
     @pytest.mark.asyncio
     @pytest.mark.parametrize(("path", "payload_fn", "model", "amount"), ROUTE_CASES, ids=[c[0] for c in ROUTE_CASES])

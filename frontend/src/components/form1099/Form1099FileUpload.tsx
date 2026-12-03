@@ -11,6 +11,7 @@ import {
   parseVendorsCsv,
   readFileAsText,
 } from '@/components/form1099/parseCsv'
+import { unsupported1099TaxYearMessage } from '@/components/form1099/taxYearSupport'
 import { FileDropZone } from '@/components/shared'
 import type {
   Form1099Request,
@@ -22,6 +23,9 @@ interface Form1099FileUploadProps {
   onAnalyze: (payload: Form1099Request) => void
   onExport: (payload: Form1099Request) => void
   loading: boolean
+  /** Sprint 912: years the backend runs; null until loaded (then no pre-check). */
+  supportedYears?: number[] | null
+  supportedNote?: string
 }
 
 interface ParsedState {
@@ -29,7 +33,7 @@ interface ParsedState {
   payments: PaymentRequest[]
 }
 
-export function Form1099FileUpload({ onAnalyze, onExport, loading }: Form1099FileUploadProps) {
+export function Form1099FileUpload({ onAnalyze, onExport, loading, supportedYears = null, supportedNote }: Form1099FileUploadProps) {
   const [vendorsFile, setVendorsFile] = useState<File | null>(null)
   const [paymentsFile, setPaymentsFile] = useState<File | null>(null)
   const [taxYear, setTaxYear] = useState<string>(String(new Date().getUTCFullYear() - 1))
@@ -71,7 +75,10 @@ export function Form1099FileUpload({ onAnalyze, onExport, loading }: Form1099Fil
     }
   }, [parsed, taxYear])
 
-  const canRun = payload !== null && !loading
+  const enteredYear = Number.parseInt(taxYear, 10)
+  const yearUnsupported =
+    supportedYears !== null && /^\d{4}$/.test(taxYear.trim()) && !supportedYears.includes(enteredYear)
+  const canRun = payload !== null && !loading && !yearUnsupported
 
   return (
     <div className="theme-card p-6">
@@ -81,6 +88,22 @@ export function Form1099FileUpload({ onAnalyze, onExport, loading }: Form1099Fil
         payments by vendor, applies IRS exemptions (corporation safe-harbor, processor-reported
         amounts), and flags vendors below the reporting threshold.
       </p>
+
+      {supportedYears !== null && (
+        <div className="mb-5 p-3 rounded-lg border border-theme bg-oatmeal-100 text-sm font-sans text-content-primary" data-testid="form1099-supported-years">
+          <p>
+            {supportedYears.length === 0 ? (
+              'No tax year can be reviewed in the app yet.'
+            ) : (
+              <>
+                Tax year{supportedYears.length === 1 ? '' : 's'} supported in the app:{' '}
+                <span className="font-mono font-medium">{supportedYears.join(', ')}</span>
+              </>
+            )}
+          </p>
+          {supportedNote && <p className="text-xs text-content-tertiary mt-1">{supportedNote}</p>}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
         <div>
@@ -120,6 +143,12 @@ export function Form1099FileUpload({ onAnalyze, onExport, loading }: Form1099Fil
           </p>
         </div>
       </div>
+
+      {yearUnsupported && (
+        <div role="alert" className="mb-4 p-3 rounded-lg border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans" data-testid="form1099-unsupported-year">
+          {unsupported1099TaxYearMessage(enteredYear, supportedYears ?? [])}
+        </div>
+      )}
 
       {parseError && (
         <div className="mb-4 p-3 rounded-lg border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">

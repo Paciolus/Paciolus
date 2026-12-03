@@ -19,14 +19,15 @@ import {
   UnverifiedCTA,
   UpgradeGate,
 } from '@/components/shared'
-import { useForm1099 } from '@/hooks/useForm1099'
+import { useForm1099, useForm1099SupportedYears } from '@/hooks/useForm1099'
 import { FORM_1099_TAX_FIGURES_BANNER } from '@/content/tax-figures'
-import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
+import { BETA_TOOL_LABEL, TAX_YEAR_SCOPE_LABEL } from '@/content/tool-ledger'
 
 export default function Form1099Page() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
   const isVerified = user?.is_verified !== false
   const { status, result, error, analyze, exportCsv } = useForm1099()
+  const { supported } = useForm1099SupportedYears()
 
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
@@ -40,7 +41,9 @@ export default function Form1099Page() {
           </div>
           <h1 className="type-tool-title mb-3">1099 Vendor Threshold Review</h1>
           {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
-          <p className="font-sans text-xs uppercase tracking-wider text-content-tertiary mb-3">{BETA_TOOL_LABEL}</p>
+          <p className="font-sans text-xs uppercase tracking-wider text-content-tertiary mb-3">
+            {BETA_TOOL_LABEL} · {TAX_YEAR_SCOPE_LABEL}
+          </p>
           <p className="font-sans text-content-secondary text-lg max-w-2xl mx-auto">
             Identify vendors that meet 1099-NEC / 1099-MISC / 1099-INT reporting thresholds. Applies
             IRS corporation safe-harbor, processor-reported exemptions, and flags vendors that need a
@@ -63,6 +66,8 @@ export default function Form1099Page() {
                 onAnalyze={analyze}
                 onExport={exportCsv}
                 loading={status === 'loading'}
+                supportedYears={supported?.tax_years ?? null}
+                supportedNote={supported?.note}
               />
 
               {error && (
@@ -77,10 +82,10 @@ export default function Form1099Page() {
                 <div className="theme-card p-6">
                   <h3 className="font-serif text-content-primary text-sm mb-2">Thresholds by Tax Year</h3>
                   <p className="font-sans text-content-tertiary text-xs">
-                    Applies the thresholds for the tax year you enter: $600 for 1099-NEC and most 1099-MISC
-                    boxes through 2025, $2,000 from 2026 (One Big Beautiful Bill Act, 2025), and $10 for
-                    royalties and 1099-INT. Each run lists the figures applied and their basis; payees between
-                    $600 and the year&apos;s threshold are shown separately for review. Medical and legal
+                    Runs tax year 2025: $600 for 1099-NEC and most 1099-MISC boxes, and $10 for royalties and
+                    1099-INT. From 2026 the NEC/MISC threshold is $2,000 (One Big Beautiful Bill Act, 2025);
+                    tax year 2026 opens here once a practitioner confirms those figures. Each run lists the
+                    figures applied and their basis. Medical and legal
                     payments stay reportable for corporate vendors (see the IRS 1099 instructions).
                   </p>
                 </div>

@@ -43,9 +43,18 @@ export interface LedgerEntry {
    * `BETA_TOOL_LABEL` wherever it is listed, and kept out of lead marketing.
    */
   beta?: true
+  /**
+   * Sprint 912 (launch review AE-2 fallback): the tool runs tax year 2025 only
+   * until the next year's figures are signed off. Labelled `TAX_YEAR_SCOPE_LABEL`
+   * wherever it is listed. Backend: `tax_figures_status.AVAILABLE_TAX_YEARS`.
+   */
+  taxYearScoped?: true
 }
 
 export const BETA_TOOL_LABEL = 'Beta — CSV export, no memo'
+
+/** Must equal `backend/tax_figures_status.py` `TAX_YEAR_SCOPE_LABEL`. */
+export const TAX_YEAR_SCOPE_LABEL = 'Tax year 2025 only'
 
 export const TOOL_LEDGER: LedgerEntry[] = [
   // ── Core Analysis (4) ────────────────────────────────
@@ -192,6 +201,7 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     summary: 'Reconcile payroll YTD to draft W-2s and Form 941 quarterlies before year-end — box mismatches, SS wage-base overages, 941-to-payroll-YTD tie-out gaps.',
     href: '/tools/w2-reconciliation',
     beta: true,
+    taxYearScoped: true,
   },
   {
     id: 'form_1099',
@@ -202,6 +212,7 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     summary: 'Identify vendors meeting 1099-NEC / 1099-MISC / 1099-INT thresholds — corporate safe-harbor, processor exemptions, W-9-on-file flags.',
     href: '/tools/form-1099',
     beta: true,
+    taxYearScoped: true,
   },
   {
     id: 'book_to_tax',
@@ -255,6 +266,11 @@ if (TOOL_LEDGER.length !== CANONICAL_TOOL_COUNT) {
   throw new Error(
     `Tool ledger count mismatch: CANONICAL_TOOL_COUNT=${CANONICAL_TOOL_COUNT} but TOOL_LEDGER has ${TOOL_LEDGER.length} entries`,
   )
+}
+
+/** Whether a tool runs one tax year only (Sprint 912, AE-2 fallback). */
+export function isTaxYearScopedTool(id: string): boolean {
+  return TOOL_LEDGER.some(t => t.id === id && t.taxYearScoped === true)
 }
 
 /** Whether a tool is labelled Beta (Sprint 904, AE-3). */

@@ -15603,6 +15603,28 @@
         "title": "Form1099SummaryResponse",
         "type": "object"
       },
+      "Form1099SupportedYearsResponse": {
+        "description": "Tax years the 1099 review runs (Sprint 912).",
+        "properties": {
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "tax_years": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Tax Years",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tax_years",
+          "note"
+        ],
+        "title": "Form1099SupportedYearsResponse",
+        "type": "object"
+      },
       "Form1099ThresholdItemResponse": {
         "additionalProperties": false,
         "description": "``ThresholdItem.to_dict``.",
@@ -34420,6 +34442,28 @@
           }
         ],
         "summary": "Export 1099 Csv",
+        "tags": [
+          "form-1099"
+        ]
+      }
+    },
+    "/audit/form-1099/supported-years": {
+      "get": {
+        "description": "Read-only reference data, public like the W-2 equivalent, so the page shows\nthe years it can run instead of letting the user find out from an error.",
+        "operationId": "get_supported_tax_years_audit_form_1099_supported_years_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Form1099SupportedYearsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Supported Tax Years",
         "tags": [
           "form-1099"
         ]

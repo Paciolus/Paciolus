@@ -11,9 +11,19 @@ Which tools this covers, verified per tool against the engines (Sprint 856):
   one table, tax year 2025. Any other year is **refused** unless the caller
   supplies the figures through the ``statutory_limits`` override.
 * **Form 1099 Preparation** (``form_1099_engine.THRESHOLDS_BY_TABLE_YEAR``):
-  tables for 2025 (the pre-2026 $600 rules) and 2026 (the $2,000 OBBBA figures,
-  taken from secondary sources; box 10 flagged ``needs_confirmation``). Years
-  before 2025 use the 2025 table; 2027+ reuse the 2026 table with a notice.
+  the engine holds tables for 2025 (the pre-2026 $600 rules) and 2026 (the
+  $2,000 OBBBA figures, taken from secondary sources; box 10 flagged
+  ``needs_confirmation``), but the app runs **tax year 2025 only**
+  (``AVAILABLE_TAX_YEARS``) until a practitioner confirms the 2026 figures.
+
+Sprint 912 (launch review AE-2, the fallback for an unsigned PR #336): the
+council decision of 2026-10-28 was that no tool may run on unconfirmed 2026
+figures after 2026-12-15. It used to be enforced by switching both tools off
+entirely after that date. It is now enforced by year: each tool runs only the
+years in ``AVAILABLE_TAX_YEARS``, and a year from 2026 on may be listed only
+with a recorded practitioner confirmation for it (pinned by
+``tests/test_tax_figures_status.py``). The tools stay usable for 2025, never
+apply the unconfirmed 2026 figures, and are labelled "Tax year 2025 only".
 
 Not covered, because they apply no year-indexed figure:
 
@@ -33,14 +43,15 @@ council's decision date passes without a recorded practitioner confirmation.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import date
 
 from fastapi import HTTPException
 
-# Council decision, 2026-10-28 (Sprint 856 item 5): if no practitioner has
-# confirmed the 2026 figures by this date, the tax tools are to be disabled
-# rather than left running on unconfirmed figures behind a banner.
+# Council decision, 2026-10-28 (Sprint 856 item 5): no tool runs on 2026
+# figures that no practitioner has confirmed. Sprint 912 enforces it per year
+# (``AVAILABLE_TAX_YEARS``) instead of switching the tools off on this date.
 PRACTITIONER_CONFIRMATION_DEADLINE = date(2026, 12, 15)
+FIRST_UNCONFIRMED_TAX_YEAR = 2026
 
 
 @dataclass(frozen=True)
@@ -60,15 +71,25 @@ PRACTITIONER_CONFIRMATIONS: dict[str, PractitionerConfirmation | None] = {
     "form_1099": None,
 }
 
+# Sprint 912: the years each tool runs. W-2 also refuses any year without a
+# built-in table in its engine; the API (not the app) can supply its own
+# statutory limits for another year, which this list does not restrict.
+AVAILABLE_TAX_YEARS: dict[str, tuple[int, ...]] = {
+    "w2_reconciliation": (2025,),
+    "form_1099": (2025,),
+}
+
+# The catalog and page label (frontend/src/content/tool-ledger.ts TAX_YEAR_SCOPE_LABEL).
+TAX_YEAR_SCOPE_LABEL = "Tax year 2025 only"
+
 W2_TAX_FIGURES_BANNER = (
     "Statutory limits built in for tax year 2025 only, pending practitioner confirmation — "
     "other years are refused unless you supply the figures. Verify before relying."
 )
 
 FORM_1099_TAX_FIGURES_BANNER = (
-    "Reporting thresholds built in through tax year 2026; the 2026 figures come from secondary "
-    "sources and await practitioner confirmation, and later years reuse them with a notice. "
-    "Verify before relying."
+    "Reporting thresholds built in for tax year 2025 only. Tax year 2026 (the $2,000 thresholds) "
+    "opens once a practitioner confirms its figures; other years are refused. Verify before relying."
 )
 
 TAX_FIGURES_BANNERS: dict[str, str] = {
@@ -78,39 +99,45 @@ TAX_FIGURES_BANNERS: dict[str, str] = {
 
 
 def tools_overdue_for_confirmation(today: date) -> list[str]:
-    """Covered tools whose 2026 figures are unconfirmed after the deadline.
+    """Covered tools that would run a 2026+ year with no recorded confirmation for it.
 
-    Empty on or before the deadline, whatever the confirmation state.
+    Kept for the council test. Since Sprint 912 the answer does not depend on the
+    date: a tool is overdue when ``AVAILABLE_TAX_YEARS`` lists a year from
+    ``FIRST_UNCONFIRMED_TAX_YEAR`` on that ``PRACTITIONER_CONFIRMATIONS`` does not cover.
     """
-    if today <= PRACTITIONER_CONFIRMATION_DEADLINE:
-        return []
-    return sorted(tool for tool, confirmation in PRACTITIONER_CONFIRMATIONS.items() if confirmation is None)
+    del today  # the per-year rule holds before and after the deadline alike
+    overdue = []
+    for tool, years in AVAILABLE_TAX_YEARS.items():
+        confirmation = PRACTITIONER_CONFIRMATIONS.get(tool)
+        confirmed = {confirmation.tax_year} if confirmation is not None else set()
+        if any(y >= FIRST_UNCONFIRMED_TAX_YEAR and y not in confirmed for y in years):
+            overdue.append(tool)
+    return sorted(overdue)
 
 
-def _today() -> date:
-    """The current UTC date (a seam so tests can move the clock)."""
-    return datetime.now(UTC).date()
+def available_tax_years(tool_name: str) -> tuple[int, ...]:
+    return AVAILABLE_TAX_YEARS[tool_name]
 
 
-def enforce_tax_figures_confirmed(tool_name: str) -> None:
-    """Disable a covered tool once the council deadline passes unconfirmed.
+def enforce_tax_year_available(tool_name: str, tax_year: int) -> None:
+    """Refuse a tax year the tool does not run (Sprint 912).
 
-    Called at the top of each covered tool's analysis and export routes, so the
-    council decision (Sprint 856 item 5) takes effect in the running deployment
-    on the day after the deadline — not only in the next CI run. Raises 403
-    ``TAX_FIGURES_UNCONFIRMED``; a no-op on or before the deadline, for tools
-    with a recorded confirmation, and for tools this module does not cover.
+    Called at the top of each covered tool's analysis and export routes, before
+    any upload is counted. 400 ``TAX_YEAR_UNAVAILABLE`` with the years that do
+    run, so the page can say what to enter instead.
     """
-    if tool_name not in tools_overdue_for_confirmation(_today()):
+    years = AVAILABLE_TAX_YEARS.get(tool_name)
+    if years is None or tax_year in years:
         return
+    listed = ", ".join(str(y) for y in years)
     raise HTTPException(
-        status_code=403,
+        status_code=400,
         detail={
-            "code": "TAX_FIGURES_UNCONFIRMED",
+            "code": "TAX_YEAR_UNAVAILABLE",
             "message": (
-                "This tool is disabled: its built-in statutory figures were not confirmed by a "
-                f"practitioner by {PRACTITIONER_CONFIRMATION_DEADLINE.isoformat()}."
+                f"Tax year {tax_year} is not available in this tool. It runs tax year {listed} only; "
+                f"later years open once a practitioner confirms that year's figures."
             ),
-            "resource": "tool_access",
+            "tax_years": list(years),
         },
     )

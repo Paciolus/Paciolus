@@ -5,7 +5,7 @@ import Form1099Page from '@/app/tools/form-1099/page'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { useForm1099 } from '@/hooks/useForm1099'
 import { FORM_1099_TAX_FIGURES_BANNER } from '@/content/tax-figures'
-import { render, screen } from '@/test-utils'
+import { fireEvent, render, screen } from '@/test-utils'
 
 jest.mock('@/contexts/AuthSessionContext', () => ({
   useAuthSession: jest.fn(),
@@ -13,6 +13,11 @@ jest.mock('@/contexts/AuthSessionContext', () => ({
 
 jest.mock('@/hooks/useForm1099', () => ({
   useForm1099: jest.fn(),
+  // Sprint 912: supported tax years come from the backend.
+  useForm1099SupportedYears: jest.fn(() => ({
+    supported: { tax_years: [2025], note: 'Tax year 2026 (the $2,000 thresholds) opens once its figures are confirmed.' },
+    loaded: true,
+  })),
 }))
 
 jest.mock('@/utils/telemetry', () => ({
@@ -86,5 +91,38 @@ describe('Form1099Page', () => {
     const banner = screen.getByRole('note', { name: /tax figures notice/i })
     expect(banner).toHaveTextContent(FORM_1099_TAX_FIGURES_BANNER)
     expect(banner.querySelector('button')).toBeNull()
+  })
+
+  // Sprint 912 (launch review AE-2 fallback)
+  describe('tax year 2025 only', () => {
+    beforeEach(() => {
+      mockUseAuthSession.mockReturnValue({
+        user: { is_verified: true, tier: 'professional' }, isAuthenticated: true, isLoading: false, token: 't',
+      })
+    })
+
+    it('labels the tool and states the supported tax years before upload', () => {
+      render(<Form1099Page />)
+      expect(screen.getByText(/Tax year 2025 only/)).toBeInTheDocument()
+      const notice = screen.getByTestId('form1099-supported-years')
+      expect(notice).toHaveTextContent('Tax year supported in the app: 2025')
+      expect(notice).toHaveTextContent(/2026 .* opens once its figures are confirmed/)
+    })
+
+    it('explains an unsupported tax year before the run and blocks it', () => {
+      render(<Form1099Page />)
+      fireEvent.change(screen.getByLabelText('Tax year'), { target: { value: '2026' } })
+      const alert = screen.getByTestId('form1099-unsupported-year')
+      expect(alert).toHaveTextContent('Tax year 2026 cannot be reviewed in the app yet')
+      expect(alert).toHaveTextContent('for tax year 2025 only')
+      expect(screen.getByRole('button', { name: /Prepare 1099 Candidates/i })).toBeDisabled()
+      expect(screen.getByRole('button', { name: /Download CSV/i })).toBeDisabled()
+    })
+
+    it('shows no year message for 2025', () => {
+      render(<Form1099Page />)
+      fireEvent.change(screen.getByLabelText('Tax year'), { target: { value: '2025' } })
+      expect(screen.queryByTestId('form1099-unsupported-year')).not.toBeInTheDocument()
+    })
   })
 })
