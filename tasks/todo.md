@@ -107,6 +107,7 @@
 > - [ ] **Sprint 860** — PR #336 awaits the CEO's sign-off of the 2026 W-2 and 1099 figures. Fallback if not signed by
 >       2026-12-12: label W-2 and 1099 "Tax year 2025 only" in the UI and catalog (Sprint 904).
 > - [ ] **Sprint 868 / Phase 4.3** — `api.paciolus.com` on Render, by 2026-12-08 (re-scoped 2026-12-01, see the sprint).
+>       Runbook ready 2026-12-03: `docs/runbooks/api-domain-cutover.md`; the CEO's part is steps 1–2 (~15 minutes).
 >       `api.paciolus.com` is also the Stripe webhook target.
 > - [ ] **Phase 4.1 / Sprint 447** — Stripe live at Pricing v3, Solo only; one real-money checkout verified, then refunded.
 >       Blocked on 4.3 (Sprint 871 is merged). If A1 passes and 4.3 misses 2026-12-08, register the live webhook on
@@ -167,8 +168,8 @@
 >       as" fails DMARC `p=quarantine`). Confirm `CONTACT_EMAIL` on Render (the contact form sends there; default
 >       `contact@paciolus.com`). Same sitting: add `rua=` reporting to `_dmarc` (QP-3) and an auto-reply on support@
 >       restating "1–2 business days" (QE-13).
-> - [ ] **A7 — Sentry alert recipient (P0, 1 minute):** confirm which address gets "more than 10 errors in 5 minutes"
->       (recommended: your Sentry login email). A session then creates the alert with the Sentry MCP (Sprint 905).
+> - [x] **A7 — Sentry alert recipient:** done 2026-12-01 — "Error spike: an issue >10 events in 5 min (production)" emails
+>       the account owner (checked in Sentry 2026-12-03, rule 6437340). Nothing left for the CEO.
 > - [ ] **A7 — SendGrid (P0):** confirm the plan and daily cap (set up on the free 100/day tier); move to Essentials for
 >       launch month if still capped. Then one real signup end to end on production (email arrives, verify, run a TB).
 > - [ ] **CO-7 — business address:** a registered-agent or virtual-mailbox address for Terms, Privacy, Contact and Stripe
@@ -250,6 +251,8 @@ The monthly DR test restores the R2 dump and reads Neon's PITR *window*, but not
       `pg_export_snapshot()`), and the drill restores to it; older manifests give an estimated point whose row-count
       difference is UNVERIFIED, not FAIL. `run_drill` never raises, so a failed branch deletion after a crash is kept.
 - [ ] The first run with a `snapshot_at` backup needs one daily backup after merge plus 24 h (the band's lower edge).
+      The first such backup was taken 2026-12-03 00:29 UTC (manual run 47003688461, Sprint 911), so dispatch
+      `neon-pitr-drill.yml` on or after 2026-12-04 01:00 UTC.
 - [x] After merge: ran once by hand 2026-12-02 (run 46944222565) — **PASS** on all 7 checks: backup
       `paciolus-20261130T201853Z` (35 tables, pre-`snapshot_at`, estimated restore point), branch ready in 10 s,
       tables / row counts / schema fingerprint `88c1725a74b859e7` / alembic `d881b3c5e7f9` match, branch deleted.
@@ -295,6 +298,30 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
 - [ ] QP-13 (S) Plan GitHub Actions minutes before the repo goes private (uptime, backups and CI share 2,000 minutes).
 - [ ] SC-5 (M) Weekly server-side funnel: registered → verified → first upload → gate shown → checkout started → paid.
 - [ ] CO-5 (S, before 2027-02-01) Weekly manual deletion runbook for accounts ended 30+ days ago, until a job exists (Sprint 888).
+
+### Sprint 911: The daily backup started 10–21 hours late, then not at all
+**Status:** MERGED 2026-12-03 — PR #377 (`40e17a62`). **Priority:** P0 (freeze-exempt:
+backup path, as Sprint 905 GU-2). **Agents:** guardian, executor. **Complexity:** 3/10.
+**Found 2026-12-03 00:20 UTC:** the Sentry alert "Outage or missed backup" fired at 2026-12-02 19:15 UTC (cron monitor
+`backup-pg-dump-daily`: `missed`). GitHub started the single `15 7 * * *` slot 10–11 h late through late November, the
+2026-12-01 slot at 2026-12-02 04:33 (21 h late), and the 2026-12-02 slot had not started by 2026-12-03 00:29 — about
+32 h between the 2026-11-30 20:18 and 2026-12-02 04:33 backups, which only the Monday integrity check would have seen.
+- [x] Backup taken by hand 2026-12-03 00:29 UTC (run 47003688461, success) — back inside the 26 h freshness window.
+- [x] `scripts/pg_backup.py due`: a scheduled run takes a backup only when the newest *complete* backup (dump +
+      manifest) is ≥ 20 h old or none exists; when it cannot list R2 it answers "due", so the backup step runs and
+      reports the real verdict (UNVERIFIED for a missing secret). Always exits 0.
+- [x] `backup-pg-dump.yml`: four slots `41 1,7,13,19 * * *` (off the hour and quarter-hour, where GitHub's queue is
+      busiest); the gate runs on schedule only, a manual run always backs up; a failed backup is retried by the next
+      slot. Skip runs cost ~1 minute (relevant once the repo goes private — QP-13). Sentry check-in schedule moved to
+      `41 7 * * *` (margin 720 min); a skip run checks in `ok` because it verified a fresh backup exists.
+- [x] Runbook `backup-restore.md` §1 table and the cron-monitor paragraph (what to do when the alert fires).
+- [x] Tests: `test_backup_scripts.py` +10 (due thresholds, incomplete backups ignored, CLI without secrets / with R2 /
+      listing error, workflow gating).
+- [ ] After merge: the next four slots show one backup and three skips (or fewer runs, if GitHub drops slots); the
+      Sentry monitor shows schedule `41 7 * * *` after the first check-in.
+
+**Commit SHA:** `40e17a62` (squash merge of #377). Verification: `test_backup_scripts.py` +
+`test_neon_pitr_drill.py` 106 passed; ruff clean.
 
 ### Sprint 897: Launch operations (council 2026-11-25, Scout)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
@@ -489,10 +516,19 @@ this was fixed in PR #313.
 `SameSite=None` (`routes/auth_routes.py:130-138`), the login body omits the token (`:247`) and the frontend sends no
 bearer (`utils/authMiddleware.ts:64-69`). A browser that *blocks* third-party cookies (Safari, every iPhone browser)
 may therefore lose the session on the first data call, not after 15 minutes. The A1 iPhone check settles it.
-- [ ] CEO: replace the current `api.paciolus.com` DNS record (it answers 404 `DEPLOYMENT_NOT_FOUND` from Vercel) with
-      a CNAME to Render; add the custom domain and certificate on Render. **By 2026-12-08.**
-- [ ] Engineering: Vercel `NEXT_PUBLIC_API_URL` → `https://api.paciolus.com`, CORS/CSP/cookie review, then repoint the
-      Stripe webhook. Rejected: a Vercel `/api` rewrite (100 MB uploads through the proxy; per-IP limits see Vercel).
+- [x] **Prepared 2026-12-03 (merged #378, `e9645ff4`):** runbook [`docs/runbooks/api-domain-cutover.md`](../docs/runbooks/api-domain-cutover.md)
+      (CEO steps 1–2, gate, switch, browser checks, monitors, rollback) and the read-only gate
+      `scripts/check_api_domain.py` (TLS, `/health/live` + `/health/ready`, Render origin, CORS preflight and simple
+      request with credentials for both frontend origins, HSTS; `tests/test_check_api_domain.py`, 12). Baseline
+      2026-12-03: `paciolus-api.onrender.com` PASS on all 9 checks; `api.paciolus.com` resolves to Vercel and FAILs
+      `render_origin` (404 `DEPLOYMENT_NOT_FOUND`). Review: no backend change is needed — the browser origin stays
+      `https://paciolus.com`, so `CORS_ORIGINS` and the CSRF Origin check are unchanged; cookies are host-only and
+      become first-party; CSP `connect-src` follows `NEXT_PUBLIC_API_URL`. Every signed-in user is signed out once.
+- [ ] CEO (runbook steps 1–2, ~15 min): Render → paciolus-api → Custom Domains → add `api.paciolus.com`; Vercel → remove
+      `api.paciolus.com` from any Vercel project, then DNS `api` CNAME → `paciolus-api.onrender.com`; Render → Verify
+      until the certificate is issued. **By 2026-12-08.**
+- [ ] Engineering (runbook steps 3–7): gate PASS → Vercel `NEXT_PUBLIC_API_URL` → `https://api.paciolus.com` + redeploy →
+      browser checks → repoint uptime-check.yml, the Sentry uptime monitor and the Stripe webhook (at 4.1). Rejected: a Vercel `/api` rewrite (100 MB uploads through the proxy; per-IP limits see Vercel).
       Stopgap only if the domain slips: a bearer token held in memory.
 - [ ] Acceptance on iPhone (and a Mac if one is available): sign in, reload twice, idle 20 minutes, run a tool, complete
       a test-mode checkout. Note: Safari caps this cookie at 7 days.

@@ -15,7 +15,8 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
       ForwardEmail) → MX + SPF in Vercel DNS → forward support@, privacy@, security@, legal@, contact@, sales@ to you →
       test each. Check `CONTACT_EMAIL` on Render. Add DMARC `rua=` and a support@ auto-reply.
 - [ ] **A7:** SendGrid plan and daily cap (Essentials for launch month if still free); one real signup on production.
-- [ ] **Sprint 868:** replace the `api.paciolus.com` DNS record with a CNAME to Render — **by 2026-12-08**.
+- [ ] **Sprint 868:** add `api.paciolus.com` on Render, then CNAME it in Vercel DNS — **by 2026-12-08**. Exact clicks:
+      steps 1–2 of `docs/runbooks/api-domain-cutover.md` (~15 minutes); a session does the rest.
 
 **Before launch**
 - [ ] **CO-7** business address (registered agent / virtual mailbox); **CO-6** Stripe Radar rule for non-US cards;

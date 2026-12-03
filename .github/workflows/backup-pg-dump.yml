@@ -22,8 +22,16 @@
 name: Backup — pg_dump to R2 (Daily)
 
 on:
+  # Sprint 911: four slots, one backup a day. GitHub starts scheduled runs late
+  # under load and sometimes not at all: the single 07:15 slot ran 10-11 h late
+  # through late November, the 2026-12-01 slot started 2026-12-02 04:33, and the
+  # 2026-12-02 slot had not started by 2026-12-03 00:29, leaving ~32 h between
+  # backups. Each slot runs `pg_backup.py due`; the first one that finds the
+  # newest backup 20 h old or more takes it, the rest exit after the check
+  # (~1 minute). A failed backup is retried by the next slot. Off the hour and
+  # quarter-hour on purpose: GitHub's queue is busiest there.
   schedule:
-    - cron: "15 7 * * *"  # 07:15 UTC daily
+    - cron: "41 1,7,13,19 * * *"
   workflow_dispatch:
     inputs:
       keep_daily:
@@ -60,7 +68,21 @@ jobs:
       - name: Install backup tooling
         run: pip install -q -r scripts/requirements-backup.txt
 
+      # Scheduled runs only: skip when a backup under 20 h old exists. A manual
+      # run always takes a backup. When the gate cannot list R2 it says "due",
+      # so the backup step runs and reports the real problem.
+      - name: Is a backup due?
+        id: due
+        if: github.event_name == 'schedule'
+        env:
+          R2_BACKUPS_ENDPOINT: ${{ secrets.R2_BACKUPS_ENDPOINT }}
+          R2_BACKUPS_BUCKET: ${{ secrets.R2_BACKUPS_BUCKET }}
+          R2_BACKUPS_ACCESS_KEY_ID: ${{ secrets.R2_BACKUPS_ACCESS_KEY_ID }}
+          R2_BACKUPS_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUPS_SECRET_ACCESS_KEY }}
+        run: python scripts/pg_backup.py due
+
       - name: Dump, upload, verify, apply retention
+        if: github.event_name != 'schedule' || steps.due.outputs.due != 'false'
         env:
           NEON_BACKUP_DATABASE_URL: ${{ secrets.NEON_BACKUP_DATABASE_URL }}
           R2_BACKUPS_ENDPOINT: ${{ secrets.R2_BACKUPS_ENDPOINT }}
@@ -84,6 +106,10 @@ jobs:
       # hours late (16:13–20:18 UTC on five days in a row, Nov 2026), which made
       # a 120-min margin raise a false "missed" every day. The real freshness gate
       # is the 26-hour check in scripts/verify_backup_integrity.py.
+      # Sprint 911: a run that skips because a backup under 20 h old exists also
+      # checks in `ok` — the monitor means "a fresh backup exists", and the skip
+      # verified exactly that by listing R2. Expected once a day by 07:41 UTC,
+      # with 12 h of margin; four slots a day now feed it.
       - name: Check in to the Sentry cron monitor
         if: always()
         env:
@@ -101,7 +127,7 @@ jobs:
           curl -sS --fail --max-time 20 -X POST \
             "https://${host}/api/${project}/cron/backup-pg-dump-daily/${key}/" \
             -H 'Content-Type: application/json' \
-            --data "{\"status\":\"${status}\",\"monitor_config\":{\"schedule\":{\"type\":\"crontab\",\"value\":\"15 7 * * *\"},\"checkin_margin\":720,\"max_runtime\":60,\"timezone\":\"UTC\",\"failure_issue_threshold\":1,\"recovery_threshold\":1}}" \
+            --data "{\"status\":\"${status}\",\"monitor_config\":{\"schedule\":{\"type\":\"crontab\",\"value\":\"41 7 * * *\"},\"checkin_margin\":720,\"max_runtime\":60,\"timezone\":\"UTC\",\"failure_issue_threshold\":1,\"recovery_threshold\":1}}" \
             || echo "::warning::Sentry cron check-in failed"
           echo "Sentry cron check-in: $status"
 

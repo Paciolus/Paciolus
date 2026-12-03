@@ -19,7 +19,7 @@ R2 dump is restored into a throwaway database every month.
 
 | Workflow | Schedule | Does | Secrets |
 |---|---|---|---|
-| `backup-pg-dump.yml` | Daily 07:15 UTC + manual | `pg_dump` → R2, writes manifest, verifies upload size, applies retention (30 daily + 3 monthly by default; inputs on manual run) | `NEON_BACKUP_DATABASE_URL` + the four `R2_BACKUPS_*`; `SENTRY_CRON_DSN` (check-in) |
+| `backup-pg-dump.yml` | One backup a day: four slots (01:41, 07:41, 13:41, 19:41 UTC), the first that finds the newest backup ≥ 20 h old takes it, the rest exit after the check (Sprint 911); manual runs always back up | `pg_dump` → R2, writes manifest, verifies upload size, applies retention (30 daily + 3 monthly by default; inputs on manual run) | `NEON_BACKUP_DATABASE_URL` + the four `R2_BACKUPS_*`; `SENTRY_CRON_DSN` (check-in) |
 | `backup-integrity-check.yml` | Mondays 06:00 UTC + manual | Newest R2 dump is complete, < 26 h old, sha256 matches its manifest; Neon's **live** PITR window ≥ floor; production branch `ready`. Opens/updates a `dr-failure` issue on non-PASS | four `R2_BACKUPS_*` + `NEON_API_KEY`, `NEON_PROJECT_ID` |
 | `dr-test-monthly.yml` | 1st of month 06:00 UTC + manual | The integrity checks **and** the restore drill; combined verdict; report artifact (365 days); `dr-failure` issue on non-PASS | all of the above except `NEON_BACKUP_DATABASE_URL` |
 | `backup-restore-drill.yml` | Called monthly by `dr-test-monthly.yml` + manual | Downloads a dump, checks sha256, restores into a Postgres container of the same major version, compares table list, exact row counts, schema fingerprint and alembic revision with the manifest | four `R2_BACKUPS_*` |
@@ -109,6 +109,14 @@ The alarm for this lives outside GitHub: every daily backup run checks in to the
 Sentry cron monitor `backup-pg-dump-daily` (project `python-fastapi`, secret
 `SENTRY_CRON_DSN`). A day with no check-in — the workflow disabled, or not
 scheduled — or a check-in reporting `error` raises a Sentry issue.
+A slot that skips because a backup under 20 hours old exists also checks in `ok`:
+it listed R2 and saw that backup. The monitor expects a check-in by 07:41 UTC with 12
+hours' margin, so it alerts when no slot at all ran between 07:41 and 19:41 UTC.
+
+**If the alert fires:** run **Backup — pg_dump to R2 (Daily)** by hand (Actions →
+Run workflow; a manual run always backs up), then look at the run history. Before
+Sprint 911 a single 07:15 slot started 10–21 hours late and on 2026-12-02 not at all,
+which is why there are four slots now.
 
 ---
 

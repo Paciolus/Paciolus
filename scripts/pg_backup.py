@@ -16,6 +16,12 @@ Subcommands
     Apply retention on its own (``--dry-run`` lists what would go).
 ``locate``
     Find the newest complete backup and report it for the drill workflow.
+``due``
+    Decide whether a *scheduled* run should take a backup: yes when the newest
+    complete backup is ``--due-after-hours`` old or more (default 20), or when
+    none can be found. The daily workflow runs on four cron slots because
+    GitHub starts scheduled runs many hours late or not at all (Sprint 911);
+    the first slot that finds the backup due takes it, the others exit early.
 ``drill``
     Download a backup, check its sha256, ``pg_restore`` it into an empty
     Postgres, and compare tables, row counts, schema fingerprint and alembic
@@ -86,6 +92,9 @@ DEFAULT_PREFIX = "pg_dump/"
 DEFAULT_KEEP_DAILY = 30
 DEFAULT_KEEP_MONTHLY = 3  # CEO 2026-11-30: a deleted account leaves the backups within ~90 days
 ORPHAN_GRACE_HOURS = 24
+# Sprint 911: a scheduled run takes a backup once the newest one is this old.
+# Four cron slots six hours apart keep the gap between backups near 20-26 hours.
+DEFAULT_DUE_AFTER_HOURS = 20.0
 MANIFEST_FORMAT_VERSION = 1
 
 _STAMP_FMT = "%Y%m%dT%H%M%SZ"
@@ -730,6 +739,42 @@ def cmd_locate(args: argparse.Namespace) -> int:
 
 
 # ---------------------------------------------------------------------------
+# Subcommand: due (scheduled-run gate) — Sprint 911
+# ---------------------------------------------------------------------------
+
+
+def backup_due(backups: Iterable[BackupSet], now: datetime, due_after_hours: float) -> tuple[bool, str]:
+    """Return ``(due, reason)``. Only a complete backup (dump + manifest) counts as taken."""
+    complete = [b for b in backups if b.complete]
+    if not complete:
+        return True, "no complete backup found"
+    newest = max(complete, key=lambda b: b.ts)
+    age_h = (now - newest.ts).total_seconds() / 3600
+    if age_h >= due_after_hours:
+        return True, f"newest backup {newest.stem} is {age_h:.1f}h old (due at {due_after_hours:g}h)"
+    return False, f"newest backup {newest.stem} is {age_h:.1f}h old, under {due_after_hours:g}h: not due"
+
+
+def cmd_due(args: argparse.Namespace) -> int:
+    """Always exits 0 and leans toward taking the backup: when it cannot tell, the backup step
+    runs and reports its own verdict (UNVERIFIED for a missing secret, FAIL for a broken listing)."""
+    missing = missing_env(R2_ENV)
+    if missing:
+        due, reason = True, f"cannot list backups ({', '.join(missing)} unset)"
+    else:
+        try:
+            listed = list_objects(make_r2_client(), os.environ["R2_BACKUPS_BUCKET"].strip(), args.prefix)
+            due, reason = backup_due(group_backups(listed), datetime.now(timezone.utc), args.due_after_hours)
+        except Exception as exc:  # noqa: BLE001 — botocore raises many subclasses
+            due, reason = True, f"R2 listing failed ({type(exc).__name__})"
+    line = f"backup due: {'yes' if due else 'no'} — {reason}"
+    print(line)
+    _summary(line)
+    write_github_output({"due": "true" if due else "false", "reason": reason})
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # Subcommand: drill (drill job 2)
 # ---------------------------------------------------------------------------
 
@@ -925,6 +970,10 @@ def build_parser() -> argparse.ArgumentParser:
     loc = sub.add_parser("locate", help="find the newest complete backup")
     loc.add_argument("--stem", default="")
     loc.set_defaults(func=cmd_locate)
+
+    due = sub.add_parser("due", help="should a scheduled run take a backup now?")
+    due.add_argument("--due-after-hours", type=float, default=DEFAULT_DUE_AFTER_HOURS)
+    due.set_defaults(func=cmd_due)
 
     d = sub.add_parser("drill", help="restore a backup into a scratch Postgres and compare")
     d.add_argument("--stem", required=True)
