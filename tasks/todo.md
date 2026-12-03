@@ -294,7 +294,8 @@ running. Recommended — the rule's intent is kept exactly (2026 figures never r
 - [ ] If merged: on production, `/audit/form-1099/supported-years` → `[2025]`; the 1099 page shows "Tax year 2025 only";
       entering 2026 explains and blocks.
 
-**Commit SHA:** TBD.
+**Commit SHA:** `9cd73c1d` (branch). Verification: frontend jest 246 suites / 2,267 tests, `tsc` and lint clean;
+backend 159 tests in the touched suites (tax figures, 1099, W-2, response models, Sprint 839 UI, catalog, claims).
 
 ### Sprint 897: Launch operations (council 2026-11-25, Scout)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
