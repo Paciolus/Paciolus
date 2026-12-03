@@ -487,7 +487,7 @@ this was fixed in PR #313.
 `SameSite=None` (`routes/auth_routes.py:130-138`), the login body omits the token (`:247`) and the frontend sends no
 bearer (`utils/authMiddleware.ts:64-69`). A browser that *blocks* third-party cookies (Safari, every iPhone browser)
 may therefore lose the session on the first data call, not after 15 minutes. The A1 iPhone check settles it.
-- [x] **Prepared 2026-12-03:** runbook [`docs/runbooks/api-domain-cutover.md`](../docs/runbooks/api-domain-cutover.md)
+- [x] **Prepared 2026-12-03 (merged #378, `e9645ff4`):** runbook [`docs/runbooks/api-domain-cutover.md`](../docs/runbooks/api-domain-cutover.md)
       (CEO steps 1–2, gate, switch, browser checks, monitors, rollback) and the read-only gate
       `scripts/check_api_domain.py` (TLS, `/health/live` + `/health/ready`, Render origin, CORS preflight and simple
       request with credentials for both frontend origins, HSTS; `tests/test_check_api_domain.py`, 12). Baseline

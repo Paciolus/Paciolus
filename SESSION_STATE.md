@@ -6,7 +6,7 @@ _Format rule (Sprint 857, enforced in CI by `scripts/check_state_docs.py`): keep
 ``**Main SHA:** `<short sha>` `` naming the current `origin/main` commit (`git rev-parse --short origin/main`). It
 must be an ancestor of HEAD. Refresh it after every merge._
 
-**Main SHA:** `40e17a62`
+**Main SHA:** `e9645ff4`
 
 ## START HERE — what the next session should pick up
 
@@ -17,7 +17,7 @@ complete to-do list; `tasks/ceo-actions.md` opens with the same list and links b
 **2. Two dated hazards:**
 - **2026-12-08 — `api.paciolus.com`.** The CEO does steps 1–2 of `docs/runbooks/api-domain-cutover.md` (Render custom
   domain + Vercel DNS CNAME, ~15 min); a session then runs `python scripts/check_api_domain.py https://api.paciolus.com`
-  (must PASS all 9 checks) and does steps 4–7. Both scripts/runbook are in PR #378.
+  (must PASS all 9 checks) and does steps 4–7. Runbook and script are on `main` (#378).
 - **2026-12-16 — tax tools.** If neither #336 (2026 tables, needs the CEO's sign-off by 2026-12-12) nor the draft #379
   (Sprint 912 fallback) has merged, W-2 and 1099 answer 403 in production **and every CI run goes red** (the council
   test reads the real date), blocking all merges in launch week.
@@ -28,7 +28,7 @@ complete to-do list; `tasks/ceo-actions.md` opens with the same list and links b
 |----|------|-------|
 | #376 | Sprint 910 — CORS outermost (QE-5), TB headline currency (QA-7), unexported-results prompt | **CEO** (runtime + UI) |
 | #377 | Sprint 911 — daily backup on four cron slots with a freshness gate | **Merged** 2026-12-03 (`40e17a62`) — watch the next day's slots |
-| #378 | Sprint 868 — `api.paciolus.com` cutover runbook + `check_api_domain.py` | **Any session**, once green (docs + script) |
+| #378 | Sprint 868 — `api.paciolus.com` cutover runbook + `check_api_domain.py` | **Merged** 2026-12-03 (`e9645ff4`) |
 | #379 (draft) | Sprint 912 — AE-2 fallback, W-2/1099 "Tax year 2025 only" | **CEO**, only if #336 is unsigned on 2026-12-12; else close |
 | #336 | Sprint 860 tax tables | CEO sign-off of the 2026 W-2 + 1099 figures before 2026-12-12 |
 | #350 / #351 / #343 | stripe 17 / gunicorn 27 / eslint 10 | **Hold** — after Stripe live / after launch / when `eslint-plugin-import` supports eslint 10 |
