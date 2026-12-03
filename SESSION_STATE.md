@@ -6,7 +6,7 @@ _Format rule (Sprint 857, enforced in CI by `scripts/check_state_docs.py`): keep
 ``**Main SHA:** `<short sha>` `` naming the current `origin/main` commit (`git rev-parse --short origin/main`). It
 must be an ancestor of HEAD. Refresh it after every merge._
 
-**Main SHA:** `f96b4c82`
+**Main SHA:** `40e17a62`
 
 ## START HERE — what the next session should pick up
 
@@ -27,7 +27,7 @@ complete to-do list; `tasks/ceo-actions.md` opens with the same list and links b
 | PR | What | Merge |
 |----|------|-------|
 | #376 | Sprint 910 — CORS outermost (QE-5), TB headline currency (QA-7), unexported-results prompt | **CEO** (runtime + UI) |
-| #377 | Sprint 911 — daily backup on four cron slots with a freshness gate | **Any session**, once green (ops only, like 909) |
+| #377 | Sprint 911 — daily backup on four cron slots with a freshness gate | **Merged** 2026-12-03 (`40e17a62`) — watch the next day's slots |
 | #378 | Sprint 868 — `api.paciolus.com` cutover runbook + `check_api_domain.py` | **Any session**, once green (docs + script) |
 | #379 (draft) | Sprint 912 — AE-2 fallback, W-2/1099 "Tax year 2025 only" | **CEO**, only if #336 is unsigned on 2026-12-12; else close |
 | #336 | Sprint 860 tax tables | CEO sign-off of the 2026 W-2 + 1099 figures before 2026-12-12 |

@@ -271,7 +271,7 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
 - [ ] CO-5 (S, before 2027-02-01) Weekly manual deletion runbook for accounts ended 30+ days ago, until a job exists (Sprint 888).
 
 ### Sprint 911: The daily backup started 10–21 hours late, then not at all
-**Status:** IN PROGRESS — PR open 2026-12-03 (branch `sprint-911-backup-schedule`). **Priority:** P0 (freeze-exempt:
+**Status:** MERGED 2026-12-03 — PR #377 (`40e17a62`). **Priority:** P0 (freeze-exempt:
 backup path, as Sprint 905 GU-2). **Agents:** guardian, executor. **Complexity:** 3/10.
 **Found 2026-12-03 00:20 UTC:** the Sentry alert "Outage or missed backup" fired at 2026-12-02 19:15 UTC (cron monitor
 `backup-pg-dump-daily`: `missed`). GitHub started the single `15 7 * * *` slot 10–11 h late through late November, the
@@ -291,7 +291,7 @@ backup path, as Sprint 905 GU-2). **Agents:** guardian, executor. **Complexity:*
 - [ ] After merge: the next four slots show one backup and three skips (or fewer runs, if GitHub drops slots); the
       Sentry monitor shows schedule `41 7 * * *` after the first check-in.
 
-**Commit SHA:** `8d30fb29` (branch; the squash-merge SHA replaces it). Verification: `test_backup_scripts.py` +
+**Commit SHA:** `40e17a62` (squash merge of #377). Verification: `test_backup_scripts.py` +
 `test_neon_pitr_drill.py` 106 passed; ruff clean.
 
 ### Sprint 897: Launch operations (council 2026-11-25, Scout)
