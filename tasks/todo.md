@@ -107,6 +107,7 @@
 > - [ ] **Sprint 860** — PR #336 awaits the CEO's sign-off of the 2026 W-2 and 1099 figures. Fallback if not signed by
 >       2026-12-12: label W-2 and 1099 "Tax year 2025 only" in the UI and catalog (Sprint 904).
 > - [ ] **Sprint 868 / Phase 4.3** — `api.paciolus.com` on Render, by 2026-12-08 (re-scoped 2026-12-01, see the sprint).
+>       Runbook ready 2026-12-03: `docs/runbooks/api-domain-cutover.md`; the CEO's part is steps 1–2 (~15 minutes).
 >       `api.paciolus.com` is also the Stripe webhook target.
 > - [ ] **Phase 4.1 / Sprint 447** — Stripe live at Pricing v3, Solo only; one real-money checkout verified, then refunded.
 >       Blocked on 4.3 (Sprint 871 is merged). If A1 passes and 4.3 misses 2026-12-08, register the live webhook on
@@ -486,10 +487,19 @@ this was fixed in PR #313.
 `SameSite=None` (`routes/auth_routes.py:130-138`), the login body omits the token (`:247`) and the frontend sends no
 bearer (`utils/authMiddleware.ts:64-69`). A browser that *blocks* third-party cookies (Safari, every iPhone browser)
 may therefore lose the session on the first data call, not after 15 minutes. The A1 iPhone check settles it.
-- [ ] CEO: replace the current `api.paciolus.com` DNS record (it answers 404 `DEPLOYMENT_NOT_FOUND` from Vercel) with
-      a CNAME to Render; add the custom domain and certificate on Render. **By 2026-12-08.**
-- [ ] Engineering: Vercel `NEXT_PUBLIC_API_URL` → `https://api.paciolus.com`, CORS/CSP/cookie review, then repoint the
-      Stripe webhook. Rejected: a Vercel `/api` rewrite (100 MB uploads through the proxy; per-IP limits see Vercel).
+- [x] **Prepared 2026-12-03:** runbook [`docs/runbooks/api-domain-cutover.md`](../docs/runbooks/api-domain-cutover.md)
+      (CEO steps 1–2, gate, switch, browser checks, monitors, rollback) and the read-only gate
+      `scripts/check_api_domain.py` (TLS, `/health/live` + `/health/ready`, Render origin, CORS preflight and simple
+      request with credentials for both frontend origins, HSTS; `tests/test_check_api_domain.py`, 12). Baseline
+      2026-12-03: `paciolus-api.onrender.com` PASS on all 9 checks; `api.paciolus.com` resolves to Vercel and FAILs
+      `render_origin` (404 `DEPLOYMENT_NOT_FOUND`). Review: no backend change is needed — the browser origin stays
+      `https://paciolus.com`, so `CORS_ORIGINS` and the CSRF Origin check are unchanged; cookies are host-only and
+      become first-party; CSP `connect-src` follows `NEXT_PUBLIC_API_URL`. Every signed-in user is signed out once.
+- [ ] CEO (runbook steps 1–2, ~15 min): Render → paciolus-api → Custom Domains → add `api.paciolus.com`; Vercel → remove
+      `api.paciolus.com` from any Vercel project, then DNS `api` CNAME → `paciolus-api.onrender.com`; Render → Verify
+      until the certificate is issued. **By 2026-12-08.**
+- [ ] Engineering (runbook steps 3–7): gate PASS → Vercel `NEXT_PUBLIC_API_URL` → `https://api.paciolus.com` + redeploy →
+      browser checks → repoint uptime-check.yml, the Sentry uptime monitor and the Stripe webhook (at 4.1). Rejected: a Vercel `/api` rewrite (100 MB uploads through the proxy; per-IP limits see Vercel).
       Stopgap only if the domain slips: a bearer token held in memory.
 - [ ] Acceptance on iPhone (and a Mac if one is available): sign in, reload twice, idle 20 minutes, run a tool, complete
       a test-mode checkout. Note: Safari caps this cookie at 7 days.
