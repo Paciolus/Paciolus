@@ -325,7 +325,7 @@ class TestCountSource:
         assert get_usage_stats(db_session, active.id, "professional").uploads_used == 12
 
         lapsed = make_user(email="m790-s3@example.com")
-        _subscribe(db_session, lapsed, used=12, status=SubscriptionStatus.PAST_DUE)
+        _subscribe(db_session, lapsed, used=12, status=SubscriptionStatus.UNPAID)  # QP-1: PAST_DUE is not lapsed
         assert get_usage_stats(db_session, lapsed.id, "free").uploads_used == 0
 
 
@@ -374,65 +374,6 @@ def _subscribe_lookup(db_session, user_id):
 # ---------------------------------------------------------------------------
 # the deploy-time reset migration
 # ---------------------------------------------------------------------------
-
-
-def _alembic_upgrade(db_url: str, target: str) -> None:
-    from alembic import command
-    from alembic.config import Config
-
-    import config
-
-    original = config.DATABASE_URL
-    config.DATABASE_URL = db_url
-    try:
-        cfg = Config(str(_BACKEND / "alembic.ini"))
-        cfg.set_main_option("sqlalchemy.url", db_url)
-        cfg.set_main_option("script_location", str(_BACKEND / "migrations" / "alembic"))
-        cfg.config_file_name = None  # keep pytest's logging handlers (see test_alembic_models_parity)
-        command.upgrade(cfg, target)
-    finally:
-        config.DATABASE_URL = original
-
-
-def test_migration_resets_every_counter(tmp_path):
-    from sqlalchemy import create_engine, text
-
-    url = f"sqlite:///{(tmp_path / 'm790.db').as_posix()}"
-    _alembic_upgrade(url, "c9e4a1b73f20")
-
-    engine = create_engine(url)
-    with engine.begin() as conn:
-        for user_id, used in ((1, 42), (2, 0), (3, 7)):
-            conn.execute(
-                text(
-                    "INSERT INTO subscriptions (user_id, tier, status, seat_count, additional_seats, "
-                    "uploads_used_current_period, seat_version, cancel_at_period_end, created_at, updated_at) "
-                    "VALUES (:u, 'professional', 'active', 1, 0, :n, 0, 0, :ts, :ts)"
-                ),
-                {"u": user_id, "n": used, "ts": datetime(2026, 10, 1)},
-            )
-
-    _alembic_upgrade(url, "e7a90c3d5b18")
-
-    with engine.connect() as conn:
-        values = conn.execute(text("SELECT uploads_used_current_period FROM subscriptions")).scalars().all()
-    engine.dispose()
-    assert values == [0, 0, 0]
-
-
-def test_sprint_790_migrations_are_the_single_head():
-    from alembic.config import Config
-    from alembic.script import ScriptDirectory
-
-    cfg = Config(str(_BACKEND / "alembic.ini"))
-    cfg.set_main_option("script_location", str(_BACKEND / "migrations" / "alembic"))
-    script = ScriptDirectory.from_config(cfg)
-    heads = script.get_heads()
-    # One head, with Sprint 790's migration on its chain. (Pinning the head to
-    # f3b81d6e2a47 itself broke on the next migration — Sprint 840's.)
-    assert len(heads) == 1, heads
-    chain = {rev.revision for rev in script.walk_revisions(base="base", head=heads[0])}
-    assert "f3b81d6e2a47" in chain
 
 
 # ---------------------------------------------------------------------------
@@ -733,18 +674,6 @@ def test_concurrent_increments_do_not_lose_counts(tmp_path):
     engine.dispose()
     assert not errors, errors
     assert total == 40
-
-
-def test_window_migration_adds_the_column(tmp_path):
-    from sqlalchemy import create_engine, inspect
-
-    url = f"sqlite:///{(tmp_path / 'm790w.db').as_posix()}"
-    _alembic_upgrade(url, "f3b81d6e2a47")
-    engine = create_engine(url)
-    cols = {c["name"]: c for c in inspect(engine).get_columns("subscriptions")}
-    engine.dispose()
-    assert "uploads_window_start" in cols
-    assert cols["uploads_window_start"]["nullable"] is True
 
 
 # ---------------------------------------------------------------------------

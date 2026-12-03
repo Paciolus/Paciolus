@@ -158,7 +158,7 @@ _NEXT_STEPS_AR: list[dict[str, str]] = [
             "Sampling Evaluation module (SSM Evaluation tab) to compute the Upper "
             "Error Limit (UEL) using the Stringer bound method and obtain a "
             "evaluation result (UEL ≤ TM or UEL > TM). If UEL exceeds Tolerable Misstatement, "
-            "expand the sample or perform alternative procedures per ISA 530.17."
+            "expand the sample or perform alternative procedures per ISA 530.15."
         ),
     },
 ]
@@ -203,7 +203,7 @@ _NEXT_STEPS_AP: list[dict[str, str]] = [
         "body": (
             "When testing is complete, upload the error results to the Paciolus "
             "Sampling Evaluation module to compute the Upper Error Limit (UEL) "
-            "and record the evaluation result (UEL vs TM) per ISA 530.17."
+            "and record the evaluation result (UEL vs TM) per ISA 530.15."
         ),
     },
 ]
@@ -248,7 +248,7 @@ _NEXT_STEPS_INVENTORY: list[dict[str, str]] = [
         "body": (
             "When testing is complete, upload the error results to the Paciolus "
             "Sampling Evaluation module to compute the Upper Error Limit (UEL) "
-            "and record the evaluation result (UEL vs TM) per ISA 530.17."
+            "and record the evaluation result (UEL vs TM) per ISA 530.15."
         ),
     },
 ]
@@ -295,7 +295,7 @@ _NEXT_STEPS_REVENUE: list[dict[str, str]] = [
         "body": (
             "When testing is complete, upload the error results to the Paciolus "
             "Sampling Evaluation module to compute the Upper Error Limit (UEL) "
-            "and record the evaluation result (UEL vs TM) per ISA 530.17."
+            "and record the evaluation result (UEL vs TM) per ISA 530.15."
         ),
     },
 ]
@@ -376,14 +376,14 @@ def _build_evaluation_next_steps(
             intro = (
                 "Sampling evaluation is complete. " + sides + "The auditor should evaluate this "
                 "result in the context of other audit evidence obtained and the overall "
-                "engagement risk assessment before concluding on the population (ISA 530.14). "
+                "engagement risk assessment before concluding on the population (ISA 530.15). "
                 "Suggested close-out steps for the sampling workpaper:"
             )
         else:
             intro = (
                 "Sampling evaluation is complete. " + sides + "The auditor should consider "
                 "expanding the sample, performing alternative procedures, or evaluating the "
-                "implications for the overall audit approach (ISA 530.17). If expanding, the "
+                "implications for the overall audit approach (ISA 530.15). If expanding, the "
                 "following actions apply to errors already identified:"
             )
     elif conclusion == "pass":
@@ -393,7 +393,7 @@ def _build_evaluation_next_steps(
             f"{conf_level:.0%} confidence level. "
             "The auditor should evaluate this result in the context of other audit evidence "
             "obtained and the overall engagement risk assessment before concluding on the "
-            "population (ISA 530.14). Suggested close-out steps for the "
+            "population (ISA 530.15). Suggested close-out steps for the "
             "sampling workpaper:"
         )
     else:
@@ -403,7 +403,7 @@ def _build_evaluation_next_steps(
             f"{conf_level:.0%} confidence level. "
             "The auditor should consider expanding the sample, performing alternative "
             "procedures, or evaluating the implications for the overall audit approach "
-            "(ISA 530.17). If expanding, the following actions "
+            "(ISA 530.15). If expanding, the following actions "
             "apply to errors already identified:"
         )
 
@@ -666,9 +666,12 @@ def _generate_sampling_memo(
                 if sample_size_note:
                     note_text = sample_size_note
                 elif hv_count > 0:
+                    # Sprint 904 (AE-4/AE-6): the direction follows the sign; this
+                    # printed "increased from 291 to 207 (+-84 items)".
+                    direction = "increased" if diff > 0 else "decreased"
                     note_text = (
-                        f"Actual sample size increased from calculated {calc_size} to {actual_size} "
-                        f"(+{diff} items, +{diff / calc_size:.1%}) due to stratification. "
+                        f"Actual sample size {direction} from calculated {calc_size} to {actual_size} "
+                        f"({diff:+d} items, {diff / calc_size:+.1%}) due to stratification. "
                         f"All {hv_count} items in the High Value stratum ({hv_threshold}) are tested "
                         f"100%, plus {rem_sample} items selected from the Remainder stratum via "
                         f"systematic interval selection ({hv_count} + {rem_sample} = {actual_size})."
@@ -689,11 +692,11 @@ def _generate_sampling_memo(
             story.append(
                 Paragraph(
                     f"The tolerable misstatement of ${tm_value:,.2f} was entered by the practitioner "
-                    "based on the engagement's overall materiality assessment. Per ISA 320.11, "
-                    "tolerable misstatement is the amount set by the auditor at less than materiality "
-                    "for the financial statements as a whole to reduce to an appropriately low level "
-                    "the probability that the aggregate of uncorrected and undetected misstatements "
-                    "exceeds materiality. The practitioner should document the basis for this amount "
+                    "based on the engagement's overall materiality assessment. ISA 530 defines "
+                    "tolerable misstatement as a monetary amount set by the auditor in respect of which "
+                    "the auditor seeks an appropriate level of assurance that it is not exceeded by the "
+                    "actual misstatement in the population; it applies performance materiality "
+                    "(ISA 320) to a particular sampling procedure. The practitioner should document the basis for this amount "
                     "in the engagement's materiality workpaper (e.g., WP-MAT-001).",
                     styles["MemoBody"],
                 )
@@ -713,8 +716,8 @@ def _generate_sampling_memo(
                         f"The expected misstatement of ${em_value:,.2f} was entered by the practitioner. "
                         f"This represents {em_pct:.1f}% of tolerable misstatement (${tm_value:,.2f}), "
                         "which is a common planning estimate when no prior year misstatement history is "
-                        "available. Per ISA 530.A4, the expected misstatement should be based "
-                        "on the auditor's knowledge of the client, including misstatements "
+                        "available. ISA 530 application material indicates that the expected misstatement "
+                        "be based on the auditor's knowledge of the client, including misstatements "
                         "identified in prior periods. If prior year misstatement data is "
                         "available, it should be used to refine this estimate."
                     )
@@ -723,10 +726,26 @@ def _generate_sampling_memo(
                 story.append(Paragraph(em_text, styles["MemoBody"]))
                 story.append(
                     Paragraph(
-                        "The expansion factor used to derive the MUS sample size from this "
-                        "expected misstatement is drawn from the AICPA Audit Sampling Guide, "
-                        "Table A-1, with linear interpolation between the guide's published "
-                        "expected-to-tolerable ratio buckets.",
+                        "The expansion factor depends only on the risk of incorrect acceptance "
+                        "(AICPA Audit Sampling Guide) and scales the expected misstatement in "
+                        "the sample-size formula: n = BV x RF / (TM - EM x EF).",
+                        styles["MemoBody"],
+                    )
+                )
+                story.append(Spacer(1, 8))
+
+            # ─── Sprint 898 (A-F1): credit balances outside the MUS selection ───
+            neg_count = design_result.get("mus_negative_excluded_count", 0) or 0
+            if neg_count:
+                neg_value = float(design_result.get("mus_negative_excluded_value", 0) or 0)
+                story.append(Paragraph("<b>Credit Balances Not Covered by the Selection</b>", styles["MemoBody"]))
+                story.append(
+                    Paragraph(
+                        f"{neg_count:,} item{'s' if neg_count != 1 else ''} with credit balances totalling "
+                        f"${neg_value:,.2f} could not be selected: monetary unit sampling selects in proportion "
+                        "to debit value. They are included in the population value above, but no sample item "
+                        "represents them. The practitioner determines how to test them, for example as a "
+                        "separate stratum for understatement.",
                         styles["MemoBody"],
                     )
                 )
@@ -1040,8 +1059,8 @@ def _generate_sampling_memo(
 
         if method.startswith("Monetary"):
             methodology_text = (
-                "Monetary Unit Sampling (MUS) was applied in accordance with ISA 530 and "
-                "PCAOB AS 2315. The sample was selected using systematic dollar-interval "
+                "Monetary Unit Sampling (MUS) was applied; the procedure is designed with reference to "
+                "ISA 530 and PCAOB AS 2315. The sample was selected using systematic dollar-interval "
                 "selection with a cryptographically secure random start (Python secrets module). "
                 "Sample evaluation uses the Stringer bound method, which calculates the "
                 "upper error limit as: Basic Precision + Projected Misstatement + "
@@ -1364,7 +1383,7 @@ def _build_scope_section(
         story.append(Paragraph(source, styles["MemoLeader"]))
 
     scope_text = (
-        "This memo documents the statistical sampling procedures performed in accordance with "
+        "This memo documents statistical sampling procedures designed with reference to "
         "ISA 530 (Audit Sampling) and PCAOB AS 2315 (Audit Sampling). "
     )
     if period_tested:
@@ -1449,7 +1468,7 @@ def _build_pass_fail_block(
         block_data.append(
             [
                 Paragraph(
-                    '<font size="8" color="#616161">Expand sample or perform alternative procedures per ISA 530.17</font>',
+                    '<font size="8" color="#616161">Expand sample or perform alternative procedures per ISA 530.15</font>',
                     styles["MemoBody"],
                 )
             ]

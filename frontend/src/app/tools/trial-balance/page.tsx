@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { MappingProvider } from '@/contexts/MappingContext'
 import { CurrencyRatePanel } from '@/components/currencyRates/CurrencyRatePanel'
 import { EngagementDetailsPanel, MaterialityControl, DEFAULT_ENGAGEMENT_METADATA } from '@/components/diagnostic'
@@ -14,6 +15,7 @@ import { WorkbookInspector } from '@/components/workbook'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useTrialBalanceAudit } from '@/hooks/useTrialBalanceAudit'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
+import { PLANS_HREF } from '@/utils/tierLimit'
 
 /** Extended preflight report type that includes balance_check (not in base PreFlightReport type) */
 interface PreFlightReportWithBalance {
@@ -23,6 +25,11 @@ interface PreFlightReportWithBalance {
     difference: number
     balanced: boolean
   }
+}
+
+/** "0:07", "1:23" — Sprint 906 (UX-3). */
+function formatElapsed(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
 function HomeContent() {
@@ -41,8 +48,8 @@ function HomeContent() {
     // Accrual Completeness (Sprint 290)
     handleAccrualCompletenessExportPDF, handleAccrualCompletenessExportCSV,
     // Audit state
-    auditStatus, auditResult, auditError, isDuplicate, forceRerunAudit,
-    selectedFile, isRecalculating, scanningRows,
+    auditStatus, auditResult, auditError, isDuplicate, showPlansLink, forceRerunAudit,
+    selectedFile, isRecalculating, elapsedSeconds,
     // Materiality
     materialityThreshold, setMaterialityThreshold,
     displayMode, handleDisplayModeChange,
@@ -177,21 +184,12 @@ function HomeContent() {
                 {auditStatus === 'loading' && (
                   <div className="flex flex-col items-center" aria-live="polite">
                     <div className="w-12 h-12 border-4 border-sage-200 border-t-sage-500 rounded-full animate-spin mb-4"></div>
-                    <p className="text-content-secondary font-sans mb-2">Streaming analysis in progress...</p>
-                    <div className="w-full max-w-xs">
-                      <div className="h-2 bg-oatmeal-200 rounded-full overflow-hidden mb-2">
-                        <div className="h-full bg-sage-500 rounded-full animate-progress-smooth"></div>
-                      </div>
-                      <div className="flex items-center justify-center gap-2 text-sm font-sans">
-                        <svg className="w-4 h-4 text-sage-600 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                        </svg>
-                        <span className="text-sage-700 font-mono">
-                          Scanning rows: <span className="text-content-primary">{scanningRows.toLocaleString()}</span>...
-                        </span>
-                      </div>
-                    </div>
-                    <p className="text-content-tertiary text-xs font-sans mt-3">Processing in memory-efficient chunks</p>
+                    {/* Sprint 906 (UX-3): stage + real elapsed time; no invented row count or progress bar. */}
+                    <p className="text-content-secondary font-sans mb-2">
+                      {elapsedSeconds < 3 ? 'Uploading…' : 'Analyzing…'}{' '}
+                      <span className="font-mono text-content-primary">({formatElapsed(elapsedSeconds)})</span>
+                    </p>
+                    <p className="text-content-tertiary text-xs font-sans mt-1">Large files can take a minute or two.</p>
                   </div>
                 )}
 
@@ -229,6 +227,14 @@ function HomeContent() {
                       </svg>
                     </div>
                     <p className="text-theme-error-text font-sans font-medium">{auditError}</p>
+                    {showPlansLink && (
+                      <Link
+                        href={PLANS_HREF}
+                        className="inline-block px-5 py-2 bg-sage-600 text-oatmeal-50 rounded-lg text-sm font-sans font-medium hover:bg-sage-700 transition-colors"
+                      >
+                        View plans
+                      </Link>
+                    )}
                     {isDuplicate ? (
                       <div className="flex items-center justify-center gap-6">
                         <button

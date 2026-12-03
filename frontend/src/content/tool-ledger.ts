@@ -38,7 +38,14 @@ export interface LedgerEntry {
   standards: string[]
   summary: string
   href: string
+  /**
+   * Sprint 904 (AE-3): the tool exports CSV only — no PDF memo. Labelled
+   * `BETA_TOOL_LABEL` wherever it is listed, and kept out of lead marketing.
+   */
+  beta?: true
 }
+
+export const BETA_TOOL_LABEL = 'Beta — CSV export, no memo'
 
 export const TOOL_LEDGER: LedgerEntry[] = [
   // ── Core Analysis (4) ────────────────────────────────
@@ -164,6 +171,7 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     standards: ['SOC 1', 'COSO 2013'],
     summary: 'User-role × role-permission matrix analysis against an SoD rule library — per-user risk ranking with mitigating-control suggestions.',
     href: '/tools/sod',
+    beta: true,
   },
   {
     id: 'intercompany_elimination',
@@ -173,6 +181,7 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     standards: ['ASC 810', 'IFRS 10', 'ISA 600'],
     summary: 'Multi-entity TB upload to match reciprocal intercompany balances, propose elimination journal entries, and render a consolidation worksheet.',
     href: '/tools/intercompany',
+    beta: true,
   },
   {
     id: 'w2_reconciliation',
@@ -182,6 +191,7 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     standards: ['IRC §6051', 'Form 941'],
     summary: 'Reconcile payroll YTD to draft W-2s and Form 941 quarterlies before year-end — box mismatches, SS wage-base overages, 941-to-payroll-YTD tie-out gaps.',
     href: '/tools/w2-reconciliation',
+    beta: true,
   },
   {
     id: 'form_1099',
@@ -191,6 +201,7 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     standards: ['IRC §6041', 'Pub 1220'],
     summary: 'Identify vendors meeting 1099-NEC / 1099-MISC / 1099-INT thresholds — corporate safe-harbor, processor exemptions, W-9-on-file flags.',
     href: '/tools/form-1099',
+    beta: true,
   },
   {
     id: 'book_to_tax',
@@ -200,6 +211,7 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     standards: ['Form 1120 Schedule M-1', 'ASC 740'],
     summary: 'Bridge book pretax income to taxable income via Schedule M-1 / M-3 reconciliation; ASC 740 deferred-tax roll with effective-rate reconciliation.',
     href: '/tools/book-to-tax',
+    beta: true,
   },
   {
     id: 'cash_flow_projector',
@@ -209,6 +221,7 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     standards: [],
     summary: 'Direct-method 90-day cash projection across base / stress / best scenarios — AR/AP aging plus recurring flows for liquidity-breach flagging.',
     href: '/tools/cash-flow-projector',
+    beta: true,
   },
 ]
 
@@ -242,4 +255,9 @@ if (TOOL_LEDGER.length !== CANONICAL_TOOL_COUNT) {
   throw new Error(
     `Tool ledger count mismatch: CANONICAL_TOOL_COUNT=${CANONICAL_TOOL_COUNT} but TOOL_LEDGER has ${TOOL_LEDGER.length} entries`,
   )
+}
+
+/** Whether a tool is labelled Beta (Sprint 904, AE-3). */
+export function isBetaTool(id: string): boolean {
+  return TOOL_LEDGER.some(t => t.id === id && t.beta === true)
 }

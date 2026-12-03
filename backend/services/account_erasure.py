@@ -50,7 +50,7 @@ from decimal import Decimal
 from enum import Enum
 from typing import Any
 
-from sqlalchemy import Table, delete, select, update
+from sqlalchemy import Table, delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from database import Base
@@ -107,6 +107,8 @@ _NULLABLE_USER_REFS: tuple[tuple[str, str], ...] = (
     ("organization_members", "invited_by_user_id"),
     ("analytical_expectations", "archived_by"),
     ("analytical_expectations", "updated_by"),
+    # Sprint 896 (council C-03): added by Sprint 879 (who captured the actual).
+    ("analytical_expectations", "actual_captured_by"),
     ("tool_runs", "archived_by"),
     ("uncorrected_misstatements", "updated_by"),
     ("uncorrected_misstatements", "archived_by"),
@@ -117,13 +119,44 @@ _NULLABLE_USER_REFS: tuple[tuple[str, str], ...] = (
 )
 
 
+def _owned_org_ids(db: Session, user_id: int) -> list[int]:
+    orgs = _t("organizations")
+    return [r[0] for r in db.execute(select(orgs.c.id).where(orgs.c.owner_user_id == user_id))]
+
+
 def _owned_scope(db: Session, user_id: int) -> dict[str, list[int]]:
+    """What erasure deletes: the user's personal clients and every client of a firm they own.
+
+    Sprint 896 (council C-01): a firm client belongs to the firm (Sprint 853),
+    whoever created it. Scoping by ``clients.user_id`` alone made a plain
+    member's account deletion delete firm clients they had created — with the
+    colleagues' engagements and work under them. Firm clients in a firm the
+    user does not own stay; ``erase_account`` hands their ``user_id`` (a
+    non-null "created by" column) to the firm owner. A firm the user owns is
+    dissolved with the account (``check_erasable`` refuses while it has other
+    members), so all its clients go — including those a removed member created,
+    which would otherwise block the firm's delete (C-02, RESTRICT key).
+    """
     import_all_models()
-    client_ids = _ids(db, "clients", "user_id", [user_id])
+    clients = _t("clients")
+    owned_orgs = _owned_org_ids(db, user_id)
+    personal = clients.c.user_id == user_id
+    personal = personal & clients.c.organization_id.is_(None)
+    where = personal | clients.c.organization_id.in_(owned_orgs) if owned_orgs else personal
+    client_ids = [r[0] for r in db.execute(select(clients.c.id).where(where))]
     engagement_ids = _ids(db, "engagements", "client_id", client_ids)
     item_ids = _ids(db, "follow_up_items", "engagement_id", engagement_ids)
     sub_ids = _ids(db, "subscriptions", "user_id", [user_id])
     return {"clients": client_ids, "engagements": engagement_ids, "items": item_ids, "subscriptions": sub_ids}
+
+
+def _export_scope(db: Session, user_id: int) -> dict[str, list[int]]:
+    """What the data export covers: every client the user created (personal or firm) and its engagements."""
+    import_all_models()
+    client_ids = _ids(db, "clients", "user_id", [user_id])
+    engagement_ids = _ids(db, "engagements", "client_id", client_ids)
+    item_ids = _ids(db, "follow_up_items", "engagement_id", engagement_ids)
+    return {"clients": client_ids, "engagements": engagement_ids, "items": item_ids}
 
 
 def check_erasable(db: Session, user: Any) -> None:
@@ -345,6 +378,18 @@ def erase_account(db: Session, user: Any) -> dict[str, int]:
             _del(table, _t(table).c.user_id == user_id)
         if c_ids:
             _del("clients", _t("clients").c.id.in_(c_ids))
+        # Sprint 896 (C-01): firm clients this user created in a firm they do
+        # not own stay with the firm; "created by" passes to the firm's owner.
+        clients_t = _t("clients")
+        orgs_t = _t("organizations")
+        owner_of_firm = (
+            select(orgs_t.c.owner_user_id).where(orgs_t.c.id == clients_t.c.organization_id).scalar_subquery()
+        )
+        db.execute(
+            update(clients_t)
+            .where(clients_t.c.user_id == user_id, clients_t.c.organization_id.is_not(None))
+            .values(user_id=owner_of_firm)
+        )
 
         users = _t("users")
         db.execute(update(users).where(users.c.id == user_id).values(organization_id=None))
@@ -383,7 +428,15 @@ def erase_account(db: Session, user: Any) -> dict[str, int]:
 
 # Never exported: credentials and token material.
 _SECRET_COLUMNS = frozenset(
-    {"hashed_password", "token_hash", "passcode_hash", "export_data", "object_key", "share_token_hash"}
+    {
+        "hashed_password",
+        "token_hash",
+        "passcode_hash",
+        "export_data",
+        "object_key",
+        "share_token_hash",
+        "invite_token_hash",
+    }
 )
 
 
@@ -411,7 +464,10 @@ def export_account(db: Session, user: Any) -> dict[str, Any]:
     """Everything Paciolus stores about ``user``, as JSON-safe dicts (GDPR Art. 15/20)."""
     import_all_models()
     user_id = int(user.id)
-    scope = _owned_scope(db, user_id)
+    # PR #338 review: the export covers every client the user created, firm
+    # clients included — narrower erasure scope (Sprint 896) must not drop the
+    # member's own work from their data download.
+    scope = _export_scope(db, user_id)
     e_ids = scope["engagements"] or [-1]
     data: dict[str, Any] = {
         "exported_at": datetime.now(UTC).isoformat(),
@@ -443,5 +499,31 @@ def export_account(db: Session, user: Any) -> dict[str, Any]:
         # PR #236 review: saved adjusting-entry and currency-rate sessions are
         # stored data too, and erasure deletes them.
         "tool_sessions": _rows(db, "tool_sessions", _t("tool_sessions").c.user_id == user_id),
+        # Council 2026-11-25 L-2: the Privacy Policy calls this export everything we hold, so the
+        # billing, security and firm records about this user are in it too. Firm-wide rows are
+        # limited to the user's own (their membership, their activity, invitations they sent or
+        # received); a firm's branding is included for the firm the user owns.
+        "billing_events": _rows(db, "billing_events", _t("billing_events").c.user_id == user_id),
+        "checkout_attempts": _rows(db, "checkout_attempts", _t("checkout_attempts").c.user_id == user_id),
+        "promo_redemptions": _rows(db, "promo_redemptions", _t("promo_redemptions").c.user_id == user_id),
+        "security_events": _rows(db, "security_events", _t("security_events").c.user_id == user_id),
+        "organization_memberships": _rows(db, "organization_members", _t("organization_members").c.user_id == user_id),
+        "organization_invites": _rows(
+            db,
+            "organization_invites",
+            or_(
+                _t("organization_invites").c.invited_by_user_id == user_id,
+                _t("organization_invites").c.accepted_by_user_id == user_id,
+                func.lower(_t("organization_invites").c.invitee_email) == str(user.email).lower(),
+            ),
+        ),
+        "team_activity": _rows(db, "team_activity_logs", _t("team_activity_logs").c.user_id == user_id),
+        "firm_branding": _rows(
+            db,
+            "firm_branding",
+            _t("firm_branding").c.organization_id.in_(
+                select(_t("organizations").c.id).where(_t("organizations").c.owner_user_id == user_id)
+            ),
+        ),
     }
     return data

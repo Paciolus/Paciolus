@@ -137,6 +137,25 @@ def handle_payment_recovered(db: Session, sub: Subscription) -> DunningEpisode |
     return episode
 
 
+# Tests turn this off (conftest) so a developer's .env Stripe key is never called.
+STRIPE_CANCEL_ON_EXPIRY = True
+
+
+def _cancel_at_stripe(sub: Subscription) -> None:
+    """Best-effort Stripe cancellation when the dunning grace expires. Never raises."""
+    from config import STRIPE_ENABLED
+
+    stripe_sub_id = getattr(sub, "stripe_subscription_id", None)
+    if not STRIPE_CANCEL_ON_EXPIRY or not STRIPE_ENABLED or not stripe_sub_id:
+        return
+    try:
+        from billing.stripe_client import get_stripe
+
+        get_stripe().Subscription.cancel(stripe_sub_id)
+    except Exception as exc:  # noqa: BLE001 — the local cancel must still happen
+        logger.error("Dunning grace expired but Stripe cancel failed for sub %d: %s", sub.id, type(exc).__name__)
+
+
 def process_grace_period_expirations(db: Session) -> int:
     """Cancel subscriptions whose grace period has expired.
 
@@ -170,7 +189,9 @@ def process_grace_period_expirations(db: Session) -> int:
         if not sub:
             continue
 
-        # Cancel the subscription
+        # Cancel the subscription — at Stripe too (QP-1, PR #370 review): otherwise
+        # Stripe keeps retrying the card and later updates arrive for a plan we ended.
+        _cancel_at_stripe(sub)
         sub.status = SubscriptionStatus.CANCELED
         user = users_by_id.get(sub.user_id)
         if user:

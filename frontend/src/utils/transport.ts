@@ -11,6 +11,7 @@ import {
   BASE_RETRY_DELAY,
   MAX_RETRIES,
 } from '@/utils/constants'
+import { tierLimitNotice } from '@/utils/tierLimit';
 
 // =============================================================================
 // TYPES
@@ -205,6 +206,9 @@ export const SAFE_CODE_MESSAGES: Record<string, string> = {
 
 /** Mapped text for a coded error `detail`, or null when the code is unknown. */
 export function codedErrorMessage(detail: unknown): string | null {
+  // Sprint 903 (A8): plan limits read as what they are, not "Access denied".
+  const tierLimit = tierLimitNotice(detail);
+  if (tierLimit) return tierLimit.message;
   if (detail && typeof detail === 'object' && 'code' in detail) {
     const code = (detail as { code: unknown }).code;
     if (typeof code === 'string' && Object.prototype.hasOwnProperty.call(SAFE_CODE_MESSAGES, code)) return SAFE_CODE_MESSAGES[code] ?? null;

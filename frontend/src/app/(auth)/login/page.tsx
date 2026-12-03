@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
+import { SessionEndNoticeBanner } from '@/components/shared/SessionEndNoticeBanner'
 import VaultTransition from '@/components/VaultTransition'
 import { useFormValidation, commonValidators } from '@/hooks'
 import { STORAGE_STATEMENT } from '@/content/storage-statement'
@@ -177,6 +178,8 @@ export default function LoginPage() {
             onSubmit={handleSubmit}
             className="px-8 py-6 space-y-5"
           >
+            {/* Sprint 906 (UX-2 / A1): why the previous session ended, shown once. */}
+            <SessionEndNoticeBanner />
             {/* Server Error Message */}
             {serverError && (
               <motion.div

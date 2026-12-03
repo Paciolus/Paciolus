@@ -109,6 +109,8 @@ class TestSprint840Scrubbing:
         source = (Path(__file__).parent.parent / "main.py").read_text(encoding="utf-8")
         assert "**SENTRY_INIT_OPTIONS" in source
         assert "before_send=before_send" in source
+        # Sprint 905 (QP-2): events carry the deploy commit as the release.
+        assert 'release=os.environ.get("RENDER_GIT_COMMIT") or None' in source
 
     def test_drops_frame_locals_and_source(self):
         event = {

@@ -1055,6 +1055,10 @@ class RevenueTestingResponse(BaseModel):
     data_quality: Optional[DataQualityResponse] = None
     column_detection: Optional[RevenueColumnDetectionResponse] = None
     contract_evidence: Optional[ContractEvidenceLevelResponse] = None
+    # Sprint 902 (PR #361 review): the memo's Revenue Quality Indicators divide by
+    # these; without them here extra="ignore" dropped both on the way to the page.
+    total_revenue: Optional[ExactMoney] = None
+    amount_tested: Optional[ExactMoney] = None
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -1264,6 +1268,9 @@ class SamplingDesignResponse(BaseModel):
     selected_items: list[SamplingSelectedItemResponse]
     random_start: Optional[float] = None
     strata_summary: list[SamplingStratumSummaryResponse] = []
+    # Sprint 898 (A-F1): credit balances MUS could not select (count and value).
+    mus_negative_excluded_count: int = 0
+    mus_negative_excluded_value: ExactMoney = Decimal("0")
 
 
 class SamplingErrorResponse(BaseModel):

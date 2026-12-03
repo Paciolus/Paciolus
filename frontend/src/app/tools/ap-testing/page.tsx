@@ -38,6 +38,7 @@ export default function APTestingPage() {
         title: <>Upload AP Payment Register</>,
         prompt: <>Drop your payment register here or click to browse</>,
         iconClassName: 'w-8 h-8 text-content-secondary',
+        needs: 'vendor name, payment amount, payment date',
       }}
       spinnerClassName="w-5 h-5 border-2 border-sage-500/30 border-t-sage-500 rounded-full animate-spin"
       loadingText={name => <>Running {testCountFor('ap_testing')}-test battery on {name}...</>}

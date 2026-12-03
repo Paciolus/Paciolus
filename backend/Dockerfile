@@ -10,7 +10,7 @@
 # Stage 1: Builder — install compiled dependencies (gcc required)
 # -----------------------------------------------------------------------------
 # pinned 2026-03-18
-FROM python:3.12-slim-bookworm@sha256:31c0807da611e2e377a2e9b566ad4eb038ac5a5838cbbbe6f2262259b5dc77a0 AS builder
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
@@ -25,14 +25,14 @@ WORKDIR /app
 COPY requirements.txt .
 
 # Install to isolated prefix — avoids copying pip/setuptools/wheel to production (~20MB savings)
-RUN pip install --no-cache-dir --prefix=/install -r requirements.txt gunicorn==21.2.0 \
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt \
     && cp /install/bin/alembic /install/bin/alembic 2>/dev/null || true
 
 # -----------------------------------------------------------------------------
 # Stage 2: Production — clean image, no compiler toolchain
 # -----------------------------------------------------------------------------
 # pinned 2026-03-18
-FROM python:3.12-slim-bookworm@sha256:31c0807da611e2e377a2e9b566ad4eb038ac5a5838cbbbe6f2262259b5dc77a0 AS production
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS production
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -65,7 +65,7 @@ EXPOSE 8000
 
 # Health check — Python-native probe (no external tool dependency)
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" || exit 1
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/live')" || exit 1
 
 # Production command: run Alembic migrations (once, before workers) then start Gunicorn.
 # Alembic runs exactly once per deploy — eliminates multi-worker migration races.
@@ -95,7 +95,9 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 # taken the `upgrade head` branch.
 #
 # Tuning parameters (all configurable via environment variables):
-#   WEB_CONCURRENCY:          Worker count. Default 4. Formula: (2 * CPU cores) + 1
+#   WEB_CONCURRENCY:          Worker count. Default 2 (Sprint 897, O-2): Render Standard is
+#                             2 GB / 1 CPU shared by ALL workers, and one 100 MB upload parse
+#                             can take several hundred MB. 4 workers could OOM the container.
 #   GUNICORN_TIMEOUT:         Worker timeout for large file processing. Default 120s
 #   GUNICORN_GRACEFUL_TIMEOUT: Time to finish in-flight requests on shutdown. Default 30s
 #   GUNICORN_KEEP_ALIVE:      Keep-alive for reverse proxy compatibility. Default 5s
@@ -113,7 +115,7 @@ print('Running: alembic upgrade head'); \
 sys.exit(subprocess.call(['alembic', 'upgrade', 'head']))\" && \
      gunicorn main:app \
      --bind 0.0.0.0:8000 \
-     --workers ${WEB_CONCURRENCY:-4} \
+     --workers ${WEB_CONCURRENCY:-2} \
      --worker-class uvicorn.workers.UvicornWorker \
      --timeout ${GUNICORN_TIMEOUT:-120} \
      --graceful-timeout ${GUNICORN_GRACEFUL_TIMEOUT:-30} \

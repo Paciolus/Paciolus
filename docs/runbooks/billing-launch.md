@@ -179,7 +179,8 @@ stripe trigger checkout.session.completed
 
 | Error | Cause | Fix |
 |-------|-------|-----|
-| Startup exits with "CRITICAL billing config" | Production mode + missing price IDs | Set all 4 `STRIPE_PRICE_*` vars + `STRIPE_WEBHOOK_SECRET` |
+| Startup exits with "CRITICAL billing config" | Production mode + missing price IDs | Set `STRIPE_PRICE_SOLO_MONTHLY`, `STRIPE_PRICE_SOLO_ANNUAL` and `STRIPE_WEBHOOK_SECRET` (only self-serve tiers are required — Solo at launch; Professional/Enterprise price IDs become required when `SELF_SERVE_TEAM_TIERS_ENABLED` flips, Sprint 853) |
+| `/health/ready` → `billing` unhealthy, "key mode and Solo price mode differ" or "Solo price not found" | Live key with test-mode price IDs, or the reverse | Re-copy the price IDs from the Stripe Dashboard in the same mode as `STRIPE_SECRET_KEY`, then redeploy (the check runs once per process) |
 | `503 "Billing is not currently available"` | `STRIPE_SECRET_KEY` not set | Set `STRIPE_SECRET_KEY` in .env |
 | `400 "No price configured for solo/monthly"` | `STRIPE_PRICE_SOLO_MONTHLY` not set or wrong | Verify Price ID exists in Stripe Dashboard |
 | `400 "Invalid signature"` on webhook | `STRIPE_WEBHOOK_SECRET` wrong or stale | Re-copy signing secret from Stripe Dashboard |
@@ -188,6 +189,14 @@ stripe trigger checkout.session.completed
 | `503 "New pricing features are not yet enabled"` | `PRICING_V2_ENABLED=false` but hitting V2 endpoints | Set `PRICING_V2_ENABLED=true` or use legacy checkout |
 | Webhook event ignored | Price ID in Stripe doesn't match any env var | Verify Price IDs match between Stripe Dashboard and env vars |
 | User not upgraded after payment | Webhook not reaching server or `_resolve_tier_from_price` returning None | Check webhook logs, verify Price ID mapping |
+
+### Refunds (Sprint 903)
+
+The live Terms (§8.3) give first-time paid subscribers a 30-day money-back guarantee. A refund issued from the
+Stripe Dashboard does **not** cancel the subscription — there is no `charge.refunded` handler, so the user keeps the
+paid tier and Stripe bills again at renewal. Order of operations: **cancel the subscription first** (Dashboard →
+Customer → Subscription → Cancel immediately; the `customer.subscription.deleted` webhook moves the user to Free),
+**then refund** the charge.
 
 ---
 

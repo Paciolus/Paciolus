@@ -16,6 +16,7 @@ frameworks, particularly for:
 See docs/STANDARDS.md for detailed framework comparison.
 """
 
+import dataclasses
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
@@ -31,6 +32,39 @@ from shared.monetary import BALANCE_TOLERANCE, quantize_monetary
 # =============================================================================
 
 DAYS_IN_YEAR = 365
+
+# Sprint 898 / A-F5 (CEO 2026-11-30): a trial balance is not always 12 months.
+# Ratios that set a period-to-date flow (revenue, COGS, net income) against a
+# balance read as if the period were a year; a 6-month TB doubles DSO. Until a
+# period-length input exists, those ratios say so.
+PERIOD_BASIS_NOTE = "Assumes the trial balance covers 12 months; not annualized."
+PERIOD_SENSITIVE_RATIOS = frozenset(
+    {
+        "return_on_assets",
+        "return_on_equity",
+        "dso",
+        "dpo",
+        "dio",
+        "ccc",
+        "asset_turnover",
+        "inventory_turnover",
+        "receivables_turnover",
+        # industry ratios (industry_ratios.py)
+        "days_inventory_outstanding",
+        "gmroi",
+        "revenue_per_employee",
+    }
+)
+
+
+def with_period_basis_note(key: str, result: "RatioResult") -> "RatioResult":
+    """Append ``PERIOD_BASIS_NOTE`` to a calculated period-sensitive ratio's interpretation."""
+    if key not in PERIOD_SENSITIVE_RATIOS or not result.is_calculable:
+        return result
+    return dataclasses.replace(
+        result, interpretation=f"{result.interpretation}. {PERIOD_BASIS_NOTE}".replace("..", ".")
+    )
+
 
 # Current Ratio thresholds
 CURRENT_RATIO_STRONG = 2.0
@@ -1045,18 +1079,29 @@ class RatioEngine:
             )
         roe = (net_income / equity_denom) * 100
 
-        # Handle negative equity case (technical insolvency)
-        if self.equity < 0:
-            # With negative equity, a positive ROE actually means losses
-            if roe > 0:
-                return RatioResult(
-                    name="Return on Equity",
-                    value=round(roe, 1),
-                    display_value=f"{roe:.1f}%",
-                    is_calculable=True,
-                    interpretation="Warning: Negative equity with losses",
-                    threshold_status="below_threshold",
-                )
+        # Negative equity (ending, or the average used as the denominator):
+        # the ratio's sign no longer tells profit from loss. Sprint 898 (A-F9):
+        # a profitable entity with negative equity has a *negative* ROE and fell
+        # through to "Negative ROE - equity generating losses" — the opposite of
+        # what happened. Describe the facts and say the ratio is not meaningful.
+        if self.equity < 0 or equity_denom < 0:
+            if net_income > 0:
+                outcome = "net income on negative equity"
+            elif net_income < 0:
+                outcome = "net loss on negative equity"
+            else:
+                outcome = "break-even on negative equity"
+            return RatioResult(
+                name="Return on Equity",
+                value=round(roe, 1),
+                display_value=f"{roe:.1f}%",
+                is_calculable=True,
+                interpretation=(
+                    f"Not meaningful: {outcome}. With equity below zero the ratio's sign does not "
+                    "show whether the entity earned a return."
+                ),
+                threshold_status="below_threshold",
+            )
 
         # Interpretation thresholds (industry-generic)
         if roe >= ROE_STRONG:
@@ -1676,7 +1721,7 @@ class RatioEngine:
         dpo = self.calculate_dpo()
         dio = self.calculate_dio()
 
-        return {
+        ratios = {
             "current_ratio": self.calculate_current_ratio(),
             "quick_ratio": self.calculate_quick_ratio(),
             "debt_to_equity": self.calculate_debt_to_equity(),
@@ -1700,6 +1745,7 @@ class RatioEngine:
             "inventory_turnover": self.calculate_inventory_turnover(),
             "receivables_turnover": self.calculate_receivables_turnover(),
         }
+        return {key: with_period_basis_note(key, ratio) for key, ratio in ratios.items()}
 
     def to_dict(self) -> dict[str, Any]:
         """Return all ratios as a serializable dictionary.

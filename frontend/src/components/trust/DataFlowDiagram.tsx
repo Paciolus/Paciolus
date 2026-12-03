@@ -63,7 +63,7 @@ export function DataFlowDiagram() {
       <Path label="B. A report you share by link" accent="oatmeal" stages={SHARE_PATH} />
       <figcaption className="font-sans text-xs text-oatmeal-500 border-t border-obsidian-600 pt-3">
         Separately, your account, client list, analysis summaries and engagement entries are kept in our database, and
-        the database is backed up daily (30 daily and 12 monthly copies).
+        the database is backed up daily (30 daily and 3 monthly copies).
       </figcaption>
     </figure>
   )

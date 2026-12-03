@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useState, useMemo, useEffect } from 'react'
+import { Suspense, useState, useMemo, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { motion } from 'framer-motion'
@@ -88,6 +88,8 @@ function RegisterPageInner() {
     return null
   }, [searchParams])
 
+  const justRegisteredRef = useRef(false)
+
   // Server-side error (from failed registration attempt)
   const [serverError, setServerError] = useState('')
 
@@ -131,6 +133,10 @@ function RegisterPageInner() {
     onSubmit: async (formValues) => {
       setServerError('')
 
+      // Sprint 906 (UX-5): register() flips isAuthenticated before it returns, so the
+      // "already signed in" effect below could push to / (or checkout) and win over
+      // /verification-pending. Mark this tab as mid-signup first.
+      justRegisteredRef.current = true
       const result = await register({
         email: formValues.email,
         password: formValues.password,
@@ -143,6 +149,7 @@ function RegisterPageInner() {
         }
         router.push('/verification-pending')
       } else {
+        justRegisteredRef.current = false
         setServerError(result.error || 'Registration failed. Please try again.')
       }
     },
@@ -159,7 +166,7 @@ function RegisterPageInner() {
 
   // Redirect if already authenticated. Sprint 603: honor pricing CTA plan selection.
   useEffect(() => {
-    if (!authLoading && isAuthenticated) {
+    if (!authLoading && isAuthenticated && !justRegisteredRef.current) {
       if (planSelection) {
         router.push(`/checkout?plan=${planSelection.plan}&interval=${planSelection.interval}`)
         return
@@ -211,7 +218,10 @@ function RegisterPageInner() {
             <p
               className="text-oatmeal-400 font-sans text-sm"
             >
-              Seven-day trial. All eighteen tools. Uploaded files are not kept after analysis.
+              {/* Sprint 903 (A6): a bare /register lands on Free; only a plan CTA leads to a trial checkout. */}
+              {planSelection
+                ? 'Seven-day trial. All eighteen tools. Uploaded files are not kept after analysis.'
+                : 'Free plan: TB Diagnostics and Flux — no card. Uploaded files are not kept after analysis.'}
             </p>
           </div>
 

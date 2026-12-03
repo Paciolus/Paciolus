@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Optional
 
-from ratio_engine import RatioResult
+from ratio_engine import RatioResult, with_period_basis_note
 from security_utils import log_secure_operation
 
 
@@ -169,7 +169,7 @@ class IndustryRatioCalculator(ABC):
         return {
             "industry": self.industry_name,
             "industry_type": self.industry_type.value,
-            "ratios": {key: ratio.to_dict() for key, ratio in ratios.items()},
+            "ratios": {key: with_period_basis_note(key, ratio).to_dict() for key, ratio in ratios.items()},
         }
 
 

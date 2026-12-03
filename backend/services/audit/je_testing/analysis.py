@@ -163,7 +163,10 @@ class JETestingConfig:
     # T18: Unusual Account Combinations
     unusual_combo_enabled: bool = True
     unusual_combo_max_frequency: int = 2  # Flag combos seen <= this many times
-    unusual_combo_min_total_entries: int = 20  # Min entries with entry_id for analysis
+    # Sprint 869 (CEO 2026-11-30): 300 journal entries, the population minimum this tool already
+    # uses for Benford. Below it almost every pairing is rare, so the flag rate measured ledger
+    # size, not risk (52 of 58 entries flagged on a small ledger).
+    unusual_combo_min_total_entries: int = 300  # Min journal entries (distinct entry_id) for analysis
 
     # T19: Holiday Postings (Paciolus convention; calendar per 5 U.S.C. 6103)
     holiday_posting_enabled: bool = True
@@ -2803,7 +2806,11 @@ def test_unusual_account_combinations(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
-            description="Requires entry_id column with sufficient grouped entries.",
+            description=(
+                f"Not run: population too small. Needs at least {config.unusual_combo_min_total_entries} "
+                f"journal entries with an entry ID; found {len(id_groups)}. In a smaller ledger almost every "
+                "account pairing is rare, so flags would reflect size, not risk."
+            ),
             flagged_entries=[],
         )
 

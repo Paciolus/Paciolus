@@ -38,6 +38,7 @@ export default function FixedAssetTestingPage() {
         title: <>Upload Fixed Asset Register</>,
         prompt: <>Drop your fixed asset register here or click to browse</>,
         iconClassName: 'w-8 h-8 text-content-secondary',
+        needs: 'cost, and an asset ID or description',
       }}
       spinnerClassName="w-5 h-5 border-2 border-sage-500/30 border-t-sage-400 rounded-full animate-spin"
       loadingText={name => <>Running {testCountFor('fixed_asset_testing')}-test fixed asset battery on {name}...</>}

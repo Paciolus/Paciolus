@@ -336,3 +336,53 @@
 - **2026-11-24 — `ExactMoney` is stricter than `float`: it rejects `inf`/`NaN`** (Sprint 894 C). Moving a ratio or
   percentage field to it would turn a division by zero into a 500. Only currency amounts move; and Python-side readers
   of a converted response attribute now get a `Decimal` (two sampling tests compared it with a float).
+- **2026-11-25 — A local `.env` hides what CI lacks** (PR #333). Sprint 853's checkout test passed locally and failed in
+  CI: Sprint 881 added Stripe admission calls the fixture did not stub, and only the local `.env` had a Stripe key.
+  When combining branches, a test that touches an external service must stub every call path, not rely on a key.
+- **2026-11-25 — Behind two proxies, trust both hops or the key is the proxy** (Sprint 870). Production rate limits
+  never fired for eight weeks: Render's rotating internal proxies were the TCP peer and Cloudflare the next hop, and
+  `TRUSTED_PROXY_IPS` was empty. The proof came from hashing Cloudflare's published ranges against the probe's
+  hashed hops (no address logged raw). A missing security setting must make readiness say "degraded", not stay silent.
+- **2026-11-25 — GitHub will not rebase-merge a PR of more than 100 commits.** With linear history required and `main`
+  an ancestor of the tested tip, fast-forward `main` to that exact SHA (the PR then shows merged); never squash a
+  chain whose sprint records cite commit SHAs.
+- **2026-11-25 — A session-scoped test bypass makes later tests prove nothing** (Sprint 896). `bypass_csrf` replaces the
+  CSRF validator for the rest of the session once any test uses it, so a test asserting "CSRF still applies" passed or
+  failed by test order (401 in CI, 403 locally). A test about a security check must set the check's state itself.
+- **2026-11-25 — A field is not delivered until every layer declares it** (Sprint 898, PR #339 review). The engine,
+  response schema and memo generator carried the MUS credit disclosure, but the export input schema did not declare it
+  (`model_dump()` dropped it) and the page did not forward it — the exported memo never showed it. Test through the
+  route's input model, not the generator alone.
+- **2026-11-25 — Turning a control on exposes everything that depended on it being off** (Sprints 870 → 896). Making
+  rate limits fire immediately made two latent bugs real: browsers keyed as anonymous (cookie auth never read) and the
+  Stripe webhook's 10/minute. After enabling a dormant control, audit everything it now touches the same day.
+- **An engine unit test proves nothing about the route: the response model is a second contract (Sprint 900,
+  2026-11-25).** Sprint 667 added an anomaly without six fields `AbnormalBalanceResponse` requires and Sprint 668 a
+  column status its `Literal` did not allow. Every engine test passed; both routes answered 500 on common input (any
+  out-of-balance TB; any generic-header file) for seven months. Rule: when an engine emits a new kind of row or a new
+  enum value, add one test that posts realistic input through the route, or validates the engine output against the
+  route's `response_model`.
+- **A mocked E2E spec that has never run is not coverage (Sprint 900).** The Sprint 734 spec skipped in CI until
+  Sprint 889; by then its mocks had drifted from the real responses and it never clicked through pre-flight, so it
+  could not have caught that the mapping modal had been unreachable since Sprint 519. Prefer counting and passing
+  requests through (`route.continue()`) over fulfilling them with hand-written bodies; and an advisory check that
+  goes red is invisible, so a check that matters must be required.
+- **Read production's schema before deciding what production holds (Sprint 901, 2026-11-30).** The static enum-drift
+  guard listed 19 drifting types — that was the old *chain's* labels, not production's. A schema-only restore of the
+  nightly backup (the restore drill, dispatched from a branch with one temporary step) showed production was mostly
+  right and five types were wrong in the other direction — a live defect (two features could not save) the guard
+  never reported. When a question is "what does production hold", get production's schema, not a model of it.
+- **Squashing a migration chain breaks restores of older backups (Sprint 901, PR #356 review).** A backup retained for
+  12 months carries revisions the baseline removed; `alembic upgrade head` and the restore drill both rejected it. Keep
+  the archived chain runnable (`alembic_legacy.ini`, to the baseline only) and rehearse the recovery in a test.
+- **Floor-pinned test tooling drifts under snapshots (2026-11-30).** CI installs the newest `pypdf>=` and 7.2.0
+  changed reconstructed whitespace for unchanged PDFs, turning `main` red on 52 snapshot cases right after an unrelated
+  merge. Snapshot tests that read text back through a library should compare what the document draws (characters,
+  order, positions) and not the library's reconstruction; reproduce by installing CI's exact versions locally.
+- **`secrets_manager` caches every env read, so `monkeypatch.setenv` does not reach `_load_optional` (Sprint 903,
+  2026-12-01).** A test that deleted `STRIPE_PRICE_*` vars still saw the developer's `.env` values. Stub the loader
+  (`price_config._load_stripe_price_ids`) instead of the environment. Same sprint: a readiness check that calls a
+  third party must not run in tests — `conftest.py` seeds the billing mode cache so `/health/ready` stays offline.
+- **Say only what the governing document says (Sprint 903).** The first draft of the refund line said "full refund
+  within 30 days of your first payment"; Terms §8.3 says neither "full" nor when the 30 days start. Copy worded "from"
+  a legal clause is quoted from it, not paraphrased into a stronger promise.

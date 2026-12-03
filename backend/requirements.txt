@@ -40,8 +40,14 @@
 
 fastapi==0.162.0
 uvicorn[standard]==0.54.0
-pydantic[email]==2.14.1
-pandas==3.1.0
+# Sprint 897 (O-7): the production process manager. It used to be installed
+# ad hoc in the Dockerfile (`gunicorn==21.2.0`), invisible to pip-audit and
+# Dependabot while 21.2.0 carried CVE-2024-1135 and CVE-2024-6827 (request
+# smuggling). Exact pin: runtime surface. Linux-only (imports fcntl), so the
+# marker keeps Windows dev installs clean.
+gunicorn==23.0.0; sys_platform != "win32"
+pydantic[email]==2.14.4
+pandas==3.1.1
 openpyxl==3.1.5
 # Sprint-774-era CVE sweep (2026-10-19): 0.0.26 carried 4 advisories --
 # PYSEC-2026-3039 (unbounded multipart part-header count/size -> CPU DoS),
@@ -49,11 +55,11 @@ openpyxl==3.1.5
 # value turned the bounded chunked read into read-until-EOF, loading the
 # whole body into memory at once), PYSEC-2026-3036/3037 (QuerystringParser
 # ";" separator differential + quadratic rescan). All four land by 0.0.31.
-python-multipart==0.0.32
+python-multipart==0.0.34
 python-dotenv==1.2.4
 
 # PDF Generation (Day 12)
-reportlab==5.1.0
+reportlab==5.1.2
 
 # Authentication (Day 13)
 # Sprint-774-era CVE sweep (2026-10-19): 2.12.1 carried 5 advisories
@@ -89,13 +95,13 @@ limits>=5.8.0
 redis>=8.1.0
 
 # APM / Error Tracking (Sprint 275)
-sentry-sdk[fastapi]==2.73.0
+sentry-sdk[fastapi]==2.75.0
 
 # ODS (OpenDocument Spreadsheet) support (Sprint 432)
 odfpy>=1.4.1
 
 # PDF Table Extraction (Sprint 427)
-pdfplumber>=0.11.10
+pdfplumber>=0.11.11
 
 # DOCX (Word Document) table extraction (Sprint 597)
 python-docx>=1.1.0
@@ -112,6 +118,12 @@ APScheduler==3.11.3
 # Process RSS probe for memo memory budget (Sprint 722)
 psutil>=7.0.0
 
+# R2 (S3 API) client for export-share storage (Sprint 611). Missing from this
+# file until 2026-12-01: production logged "boto3 not installed" on every boot,
+# so sharing never reached R2 although the R2_EXPORTS_* vars were set. Floor:
+# a leaf consumed through put/get/head/delete only.
+boto3>=1.35.0
+
 # NOTE: numpy and chardet are transitive dependencies only (via pandas/pdfplumber).
 # No direct imports exist — pip resolves them automatically. No pin needed.
 
@@ -119,8 +131,8 @@ psutil>=7.0.0
 # Floors by rule (see PINNING RULE above) — these self-heal to latest on
 # every fresh resolve, which is the point. Do NOT convert to == without
 # reading the tradeoff note; that would make them rot like PyJWT did.
-cryptography>=46.0.7  # CVE-2026-26007
-pillow>=12.2.0  # CVE-2026-25990
-werkzeug>=3.1.8  # CVE-2026-27199
-pyasn1>=0.6.4  # CVE-2026-30922 (DoS via recursive ASN.1 decoding)
-pypdf>=6.21.2  # CVE-2026-31826, CVE-2026-33123 (memory exhaustion via crafted PDF)
+cryptography>=50.0.2  # CVE-2026-26007
+pillow>=13.0.0  # CVE-2026-25990
+werkzeug>=3.1.9  # CVE-2026-27199
+pyasn1>=0.6.5  # CVE-2026-30922 (DoS via recursive ASN.1 decoding)
+pypdf>=7.2.0  # CVE-2026-31826, CVE-2026-33123 (memory exhaustion via crafted PDF)

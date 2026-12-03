@@ -2,7 +2,7 @@
 #
 # Daily: pg_dump of the Neon production database -> Cloudflare R2 `paciolus-backups`,
 # with a manifest (row counts per table, schema fingerprint, alembic revision,
-# size, sha256) and retention (default 30 daily + 12 monthly).
+# size, sha256) and retention (default 30 daily + 3 monthly; CEO 2026-11-30).
 #
 # Required secrets (none exist yet — the CEO adds them; docs/runbooks/backup-restore.md §2):
 #   NEON_BACKUP_DATABASE_URL     — Neon DIRECT connection string (host WITHOUT `-pooler`).
@@ -22,8 +22,16 @@
 name: Backup — pg_dump to R2 (Daily)
 
 on:
+  # Sprint 911: four slots, one backup a day. GitHub starts scheduled runs late
+  # under load and sometimes not at all: the single 07:15 slot ran 10-11 h late
+  # through late November, the 2026-12-01 slot started 2026-12-02 04:33, and the
+  # 2026-12-02 slot had not started by 2026-12-03 00:29, leaving ~32 h between
+  # backups. Each slot runs `pg_backup.py due`; the first one that finds the
+  # newest backup 20 h old or more takes it, the rest exit after the check
+  # (~1 minute). A failed backup is retried by the next slot. Off the hour and
+  # quarter-hour on purpose: GitHub's queue is busiest there.
   schedule:
-    - cron: "15 7 * * *"  # 07:15 UTC daily
+    - cron: "41 1,7,13,19 * * *"
   workflow_dispatch:
     inputs:
       keep_daily:
@@ -31,7 +39,7 @@ on:
         default: "30"
       keep_monthly:
         description: "Monthly backups to keep"
-        default: "12"
+        default: "3"
       dry_run_retention:
         description: "Take the backup but only list what retention would delete"
         type: boolean
@@ -39,6 +47,7 @@ on:
 
 permissions:
   contents: read
+  issues: write  # Sprint 897 (O-8): the failure step files a dr-failure issue
 
 concurrency:
   group: backup-pg-dump
@@ -59,7 +68,21 @@ jobs:
       - name: Install backup tooling
         run: pip install -q -r scripts/requirements-backup.txt
 
+      # Scheduled runs only: skip when a backup under 20 h old exists. A manual
+      # run always takes a backup. When the gate cannot list R2 it says "due",
+      # so the backup step runs and reports the real problem.
+      - name: Is a backup due?
+        id: due
+        if: github.event_name == 'schedule'
+        env:
+          R2_BACKUPS_ENDPOINT: ${{ secrets.R2_BACKUPS_ENDPOINT }}
+          R2_BACKUPS_BUCKET: ${{ secrets.R2_BACKUPS_BUCKET }}
+          R2_BACKUPS_ACCESS_KEY_ID: ${{ secrets.R2_BACKUPS_ACCESS_KEY_ID }}
+          R2_BACKUPS_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUPS_SECRET_ACCESS_KEY }}
+        run: python scripts/pg_backup.py due
+
       - name: Dump, upload, verify, apply retention
+        if: github.event_name != 'schedule' || steps.due.outputs.due != 'false'
         env:
           NEON_BACKUP_DATABASE_URL: ${{ secrets.NEON_BACKUP_DATABASE_URL }}
           R2_BACKUPS_ENDPOINT: ${{ secrets.R2_BACKUPS_ENDPOINT }}
@@ -67,7 +90,73 @@ jobs:
           R2_BACKUPS_ACCESS_KEY_ID: ${{ secrets.R2_BACKUPS_ACCESS_KEY_ID }}
           R2_BACKUPS_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUPS_SECRET_ACCESS_KEY }}
           BACKUP_KEEP_DAILY: ${{ inputs.keep_daily || '30' }}
-          BACKUP_KEEP_MONTHLY: ${{ inputs.keep_monthly || '12' }}
+          BACKUP_KEEP_MONTHLY: ${{ inputs.keep_monthly || '3' }}
           DRY_RUN_RETENTION: ${{ inputs.dry_run_retention && '--dry-run-retention' || '' }}
         # Exit code: 0 PASS, 1 FAIL, 2 UNVERIFIED (missing secret) — all non-zero fail the job.
         run: python scripts/pg_backup.py backup --pg-dump-mode docker --workdir "$RUNNER_TEMP/pgdump" $DRY_RUN_RETENTION
+
+      # Dead-man's switch outside GitHub. GitHub disables every scheduled
+      # workflow after 60 days without repository activity — that is how the
+      # old checks sat disabled until 2026-10-19 — and a disabled workflow
+      # cannot report that it stopped. Each run checks in to a Sentry cron
+      # monitor (created by the first check-in from `monitor_config`); a day
+      # with no check-in, or one reporting `error`, raises a Sentry issue.
+      # Without the secret the step warns and does nothing.
+      # Sprint 905 (GU-2): checkin_margin 720 min. GitHub starts the 07:15 cron
+      # hours late (16:13–20:18 UTC on five days in a row, Nov 2026), which made
+      # a 120-min margin raise a false "missed" every day. The real freshness gate
+      # is the 26-hour check in scripts/verify_backup_integrity.py.
+      # Sprint 911: a run that skips because a backup under 20 h old exists also
+      # checks in `ok` — the monitor means "a fresh backup exists", and the skip
+      # verified exactly that by listing R2. Expected once a day by 07:41 UTC,
+      # with 12 h of margin; four slots a day now feed it.
+      - name: Check in to the Sentry cron monitor
+        if: always()
+        env:
+          SENTRY_CRON_DSN: ${{ secrets.SENTRY_CRON_DSN }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          if [ -z "$SENTRY_CRON_DSN" ]; then
+            echo "::warning::SENTRY_CRON_DSN not set; no Sentry cron check-in (the inactivity alarm is off)"
+            exit 0
+          fi
+          # DSN = https://<public_key>@<host>/<project_id>
+          key="${SENTRY_CRON_DSN#https://}"; key="${key%%@*}"
+          rest="${SENTRY_CRON_DSN#*@}"; host="${rest%%/*}"; project="${rest##*/}"
+          status=ok; [ "$JOB_STATUS" = "success" ] || status=error
+          curl -sS --fail --max-time 20 -X POST \
+            "https://${host}/api/${project}/cron/backup-pg-dump-daily/${key}/" \
+            -H 'Content-Type: application/json' \
+            --data "{\"status\":\"${status}\",\"monitor_config\":{\"schedule\":{\"type\":\"crontab\",\"value\":\"41 7 * * *\"},\"checkin_margin\":720,\"max_runtime\":60,\"timezone\":\"UTC\",\"failure_issue_threshold\":1,\"recovery_threshold\":1}}" \
+            || echo "::warning::Sentry cron check-in failed"
+          echo "Sentry cron check-in: $status"
+
+      # Sprint 897 (O-8): a failed daily backup used to alert nobody until the
+      # Monday integrity check — up to six days without a backup unnoticed. A
+      # failure now opens a `dr-failure` issue (GitHub emails the repo owner),
+      # or comments on the one already open, as the weekly check does.
+      - name: Open or update the dr-failure issue
+        if: failure()
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3  # pin: v9.0.0
+        with:
+          script: |
+            const title = '[DR FAIL] Daily pg_dump backup failed';
+            const ts = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+            const body = `**The daily backup failed — no new backup was stored.**\n**Timestamp:** ${ts}\n\n` +
+              `Open the run log for the reason (an UNVERIFIED line names a missing secret).\n\n` +
+              `**Runbook:** \`docs/runbooks/backup-restore.md\`\n` +
+              `**Run:** ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            // One open issue: a week of failures comments on it instead of filing seven.
+            const open = await github.paginate(github.rest.issues.listForRepo, {
+              owner: context.repo.owner, repo: context.repo.repo, state: 'open', labels: 'dr-failure', per_page: 100,
+            });
+            const existing = open.find(i => i.title === title);
+            if (existing) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body,
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner, repo: context.repo.repo, title, body, labels: ['dr-failure'],
+              });
+            }

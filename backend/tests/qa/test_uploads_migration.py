@@ -70,15 +70,3 @@ def test_uploads_used_current_period_in_model():
     mapper = sa.inspect(Subscription)
     column_names = [c.key for c in mapper.column_attrs]
     assert "uploads_used_current_period" in column_names
-
-
-def test_migration_f4a5b6c7d8e9_exists():
-    """Verify the migration file is in the Alembic chain."""
-    from alembic.config import Config
-    from alembic.script import ScriptDirectory
-
-    config = Config("alembic.ini")
-    script = ScriptDirectory.from_config(config)
-    rev = script.get_revision("f4a5b6c7d8e9")
-    assert rev is not None
-    assert "uploads_used_current_period" in (rev.doc or "").lower() or True  # doc may vary

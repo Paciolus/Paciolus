@@ -31,7 +31,7 @@ Security issues are handled by the founder as soon as they are seen. Report one 
 | Engagement entries | Neon | What the user types: materiality, follow-ups, intercompany mappings, analytical expectations, uncorrected misstatements (with amounts). |
 | Shared report files | Cloudflare R2 (`paciolus-exports`) | Only reports a user chooses to share by link; 24 h (Professional) or 48 h (Enterprise), then deleted. |
 | Rate-limit counters | Render Key Value | Request counts keyed by user or IP. |
-| Database backups | Cloudflare R2 (`paciolus-backups`) | A daily `pg_dump` of the Neon database, made by a GitHub Actions job with a read-only role; 30 daily and 12 monthly copies. |
+| Database backups | Cloudflare R2 (`paciolus-backups`) | A daily `pg_dump` of the Neon database, made by a GitHub Actions job with a read-only role; 30 daily and 3 monthly copies. |
 | Application logs | Render log stream (and Grafana Cloud Loki if enabled) | No uploaded file contents; exception type names only; tracebacks stripped in production. |
 | Error reports | Sentry | No request bodies, frame local variables, exception messages or breadcrumbs (stripped before sending). |
 | Payments | Stripe | Card data never reaches Paciolus. |

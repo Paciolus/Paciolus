@@ -7,6 +7,7 @@ and includes all route modules.
 
 import json
 import logging
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from decimal import Decimal
@@ -99,9 +100,12 @@ if SENTRY_DSN:
 
     # Sprint 840 (S2): no frame locals, exception text or breadcrumbs leave the
     # process — see shared/sentry_scrubber.py for what is kept and why.
+    # Sprint 905 (QP-2): tag events with the deploy's commit (Render sets
+    # RENDER_GIT_COMMIT), so an error shows the release that introduced it.
     sentry_sdk.init(
         dsn=SENTRY_DSN,
         environment=ENV_MODE,
+        release=os.environ.get("RENDER_GIT_COMMIT") or None,
         traces_sample_rate=SENTRY_TRACES_SAMPLE_RATE,
         before_send=before_send,  # type: ignore[arg-type]
         before_send_transaction=before_send_transaction,  # type: ignore[arg-type]
@@ -243,7 +247,9 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-CSRF-Token", "X-Requested-With", "Accept"],
     # Sprint 880 (OUT-03): the browser must be able to read the export token to share an export.
-    expose_headers=["X-Paciolus-Export-Token"],
+    # Council 2026-11-25 D-6: the share page reads whether a download consumed a single-use link,
+    # and the filename (Content-Disposition is not CORS-safelisted).
+    expose_headers=["X-Paciolus-Export-Token", "X-Paciolus-Share-Single-Use", "Content-Disposition"],
 )
 
 # GZip compression for responses > 500 bytes

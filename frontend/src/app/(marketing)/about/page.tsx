@@ -277,7 +277,7 @@ export default function AboutPage() {
           </h2>
           <div className="bg-obsidian-700/60 border border-obsidian-500/30 rounded-lg p-8">
             <p className="type-body text-oatmeal-400 mb-6">
-              Paciolus is a standalone analytics platform that complements your existing tools. It accepts 10 file formats including QuickBooks exports (QBO, IIF), bank feeds (OFX), Excel, CSV, TSV, TXT, PDF tables, and ODS spreadsheets.
+              Paciolus is a standalone analytics platform that complements your existing tools. It accepts 10 file formats: QuickBooks exports (QBO, IIF), bank feeds (OFX), Excel (.xlsx and .xls), CSV, TSV, TXT, PDF tables and Word (.docx) tables.
             </p>
             <p className="type-body text-oatmeal-400 mb-6">
               {RESPONSIBILITY_STATEMENT} Exports are standard PDF, XLSX and CSV files.
@@ -307,14 +307,14 @@ export default function AboutPage() {
             Try the eighteen tools for seven days.
           </h2>
           <p className="type-body text-oatmeal-400 mb-8">
-            Seven-day trial. All eighteen tools. Your uploaded files are not kept after analysis.
+            Seven-day Solo trial (card required). All eighteen tools. Your uploaded files are not kept after analysis.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
-              href="/register"
+              href="/register?plan=solo&interval=monthly"
               className="inline-block bg-sage-600 hover:bg-sage-500 text-oatmeal-100 font-sans font-medium py-3 px-8 rounded-lg transition-colors"
             >
-              Start Free Trial
+              Start 7-day trial
             </Link>
             <Link
               href="/approach"

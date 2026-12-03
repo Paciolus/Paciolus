@@ -93,8 +93,6 @@ def get_effective_entitlements(user: User, db: object) -> TierEntitlements:
     if not isinstance(db, Session):
         return get_entitlements(UserTier(user.tier.value))
 
-    from subscription_model import SubscriptionStatus
-
     sub = _user_subscription(db, user.id)
 
     if sub is None and is_org_member:
@@ -109,10 +107,12 @@ def get_effective_entitlements(user: User, db: object) -> TierEntitlements:
         # No subscription row — trust the tier (checkout flow always creates one in production)
         return get_entitlements(UserTier(user.tier.value))
 
-    if sub.status in (SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING):
+    from subscription_model import PAID_ACCESS_STATUSES
+
+    if sub.status in PAID_ACCESS_STATUSES:
         return get_entitlements(UserTier(user.tier.value))
 
-    # PAST_DUE, CANCELED, or any other non-active status -> free tier
+    # CANCELED, UNPAID or any other non-paying status -> free tier (PAST_DUE keeps access: QP-1)
     return get_entitlements(UserTier.FREE)
 
 
@@ -139,8 +139,12 @@ def _get_enforcement_mode() -> str:
     return _load_optional("ENTITLEMENT_ENFORCEMENT", "hard")
 
 
-def _raise_or_log(user: User, resource: str, detail: str) -> None:
-    """Raise 403 in hard mode, log warning in soft mode."""
+def _raise_or_log(user: User, resource: str, detail: str, extra: dict | None = None) -> None:
+    """Raise 403 in hard mode, log warning in soft mode.
+
+    ``extra`` adds fields to the error detail (Sprint 903: ``resets_on`` for the
+    upload cap, which the frontend states instead of "upgrade").
+    """
     mode = _get_enforcement_mode()
     msg = f"Tier limit ({user.tier.value}): {detail} [user_id={user.id}]"
 
@@ -156,6 +160,7 @@ def _raise_or_log(user: User, resource: str, detail: str) -> None:
             "resource": resource,
             "current_tier": user.tier.value,
             "upgrade_url": "/pricing",
+            **(extra or {}),
         },
     )
 
@@ -218,6 +223,31 @@ def upload_window_start(sub: object, now: datetime | None = None) -> datetime:
     return _monthly_anniversary_on_or_before(anchor, now_n)
 
 
+def upload_window_reset(db: Session, user_id: int, now: datetime | None = None) -> datetime:
+    """When the user's current monthly upload allowance resets (naive UTC; Sprint 903).
+
+    Mirrors ``uploads_used_this_period``: a metered subscription resets at the end
+    of a monthly billing period, or at the next monthly anniversary of its window
+    start; everyone else (Free, lapsed) on the 1st of next calendar month.
+    """
+    import calendar
+
+    now_n = _naive_utc(now or datetime.now(UTC))
+    assert now_n is not None
+    sub = _meter_subscription(db, user_id)
+    if sub is None:
+        year, month = (now_n.year + 1, 1) if now_n.month == 12 else (now_n.year, now_n.month + 1)
+        return datetime(year, month, 1)
+    start = _naive_utc(getattr(sub, "current_period_start", None))
+    end = _naive_utc(getattr(sub, "current_period_end", None))
+    if start is not None and end is not None and end - start <= _MONTHLY_PERIOD_MAX and start <= now_n:
+        return end
+    window = upload_window_start(sub, now_n)
+    anchor_day = (start or _naive_utc(getattr(sub, "created_at", None)) or window).day
+    year, month = (window.year + 1, 1) if window.month == 12 else (window.year, window.month + 1)
+    return window.replace(year=year, month=month, day=min(anchor_day, calendar.monthrange(year, month)[1]))
+
+
 def _metered_subscription(sub: object) -> bool:
     """Whether the subscription's own counter is the meter for this user.
 
@@ -230,9 +260,11 @@ def _metered_subscription(sub: object) -> bool:
     """
     if sub is None or getattr(sub, "uploads_used_current_period", None) is None:
         return False
-    from subscription_model import SubscriptionStatus
+    # QP-1: PAST_DUE keeps paid access, so it keeps its paid meter. The monthly
+    # window (``uploads_window_start``) stops a stale count from accumulating.
+    from subscription_model import PAID_ACCESS_STATUSES
 
-    return getattr(sub, "status", None) in (SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING)
+    return getattr(sub, "status", None) in PAID_ACCESS_STATUSES
 
 
 def _meter_subscription(db: Session, user_id: int) -> object | None:
@@ -326,12 +358,21 @@ def check_upload_limit(
     count = uploads_used_this_period(db, user.id)
 
     if count >= entitlements.uploads_per_month:
-        _raise_or_log(
-            user,
-            "uploads",
-            f"Monthly upload limit reached ({count}/{entitlements.uploads_per_month}). "
-            f"Upgrade your plan for more uploads.",
-        )
+        resets = upload_window_reset(db, user.id)
+        resets_text = f"{resets.strftime('%B')} {resets.day}, {resets.year}"
+        if user.tier == UserTier.FREE:
+            message = (
+                f"Monthly upload limit reached ({count}/{entitlements.uploads_per_month}). "
+                f"Upgrade your plan for more uploads."
+            )
+        else:
+            # Sprint 903 (A8): Solo is the only self-serve plan, so "upgrade" has
+            # nowhere to go — say when the allowance resets and who to contact.
+            message = (
+                f"Monthly upload limit reached ({count}/{entitlements.uploads_per_month}). "
+                f"Your allowance resets on {resets_text}. Need more? Contact sales@paciolus.com."
+            )
+        _raise_or_log(user, "uploads", message, extra={"resets_on": resets.date().isoformat()})
 
     return user
 
@@ -652,7 +693,7 @@ def _resolve_subscription_for_org(db: Session, org: object) -> tuple:
     Sprint 849: split out so member entitlement resolution, which has already
     loaded the org to compare its owner, does not query it twice.
     """
-    from subscription_model import Subscription, SubscriptionStatus
+    from subscription_model import PAID_ACCESS_STATUSES, Subscription
 
     sub = None
     if org.subscription_id:
@@ -664,7 +705,7 @@ def _resolve_subscription_for_org(db: Session, org: object) -> tuple:
             db.query(Subscription)
             .filter(
                 Subscription.user_id == org.owner_user_id,
-                Subscription.status.in_([SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING]),
+                Subscription.status.in_(PAID_ACCESS_STATUSES),
             )
             .first()
         )
@@ -676,8 +717,8 @@ def _resolve_subscription_for_org(db: Session, org: object) -> tuple:
     if sub is None:
         return None, get_entitlements(UserTier.FREE)
 
-    # AUDIT-06 FIX 2: Check subscription status — PAST_DUE/CANCELED -> free tier
-    if sub.status not in (SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING):
+    # AUDIT-06 FIX 2: Check subscription status — CANCELED/UNPAID -> free tier (PAST_DUE keeps access: QP-1)
+    if sub.status not in PAID_ACCESS_STATUSES:
         return sub, get_entitlements(UserTier.FREE)
 
     tier = UserTier(sub.tier) if sub.tier else UserTier.FREE
@@ -696,14 +737,15 @@ def check_seat_limit_for_org(db: Session, org_id: int, exclude_invite_id: int | 
             consumed (it converts from pending to accepted, not adding a new seat).
     """
     from organization_model import OrganizationMember
-    from subscription_model import SubscriptionStatus
+    from subscription_model import PAID_ACCESS_STATUSES
 
     sub, entitlements = _resolve_org_subscription(db, org_id)
 
     # Sprint 881 (AZ-08): the paid allocation holds only while the subscription is
-    # active or trialing. Cancelled, past due, unpaid, paused or incomplete leaves
-    # the Free allowance — existing members stay, no new seat is reserved or taken.
-    if sub is not None and sub.status in (SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING):
+    # paying (QP-1: active, trialing, or past due during Stripe's retries). Cancelled,
+    # unpaid, paused or incomplete leaves the Free allowance — existing members
+    # stay, no new seat is reserved or taken.
+    if sub is not None and sub.status in PAID_ACCESS_STATUSES:
         total_seats = sub.total_seats
     else:
         total_seats = _FREE_TIER_SEAT_CAP

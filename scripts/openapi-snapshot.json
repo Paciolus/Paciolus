@@ -23275,6 +23275,7 @@
           "status": {
             "enum": [
               "found",
+              "inferred",
               "low_confidence",
               "missing"
             ],
@@ -25641,6 +25642,17 @@
       "RevenueTestingExportInput": {
         "description": "Input model for revenue testing exports.",
         "properties": {
+          "amount_tested": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Tested"
+          },
           "client_id": {
             "anyOf": [
               {
@@ -25779,6 +25791,17 @@
             "title": "Test Results",
             "type": "array"
           },
+          "total_revenue": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Revenue"
+          },
           "workpaper_date": {
             "anyOf": [
               {
@@ -25802,6 +25825,17 @@
       "RevenueTestingResponse": {
         "description": "Complete revenue testing response.\n\nUses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).",
         "properties": {
+          "amount_tested": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Tested"
+          },
           "column_detection": {
             "anyOf": [
               {
@@ -25841,6 +25875,17 @@
             },
             "title": "Test Results",
             "type": "array"
+          },
+          "total_revenue": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Revenue"
           }
         },
         "required": [
@@ -26188,6 +26233,16 @@
             "title": "Method",
             "type": "string"
           },
+          "mus_negative_excluded_count": {
+            "default": 0,
+            "title": "Mus Negative Excluded Count",
+            "type": "integer"
+          },
+          "mus_negative_excluded_value": {
+            "default": 0.0,
+            "title": "Mus Negative Excluded Value",
+            "type": "number"
+          },
           "period_tested": {
             "anyOf": [
               {
@@ -26349,6 +26404,16 @@
             ],
             "title": "Method",
             "type": "string"
+          },
+          "mus_negative_excluded_count": {
+            "default": 0,
+            "title": "Mus Negative Excluded Count",
+            "type": "integer"
+          },
+          "mus_negative_excluded_value": {
+            "default": "0",
+            "title": "Mus Negative Excluded Value",
+            "type": "number"
           },
           "population_size": {
             "title": "Population Size",
@@ -42120,7 +42185,7 @@
     },
     "/health/ready": {
       "get": {
-        "description": "Readiness probe — load balancer should use this for traffic routing.\n\nChecks database connectivity with SELECT 1, measures latency, and\nreports connection pool statistics when available (PostgreSQL).\n\nDependencies reported:\n  - ``database`` — hard dependency; unreachable DB returns 503.\n  - ``rate_limit_storage`` — soft dependency (Sprint 774).  Reports\n    \"unhealthy\" when the limiter has fallen back to in-process counters,\n    which downgrades overall status to \"degraded\" but still returns 200:\n    the service is serving correctly, just enforcing limits per-process.\n    This exists so a Redis outage is never silent again.",
+        "description": "Readiness probe — load balancer should use this for traffic routing.\n\nChecks database connectivity with SELECT 1, measures latency, and\nreports connection pool statistics when available (PostgreSQL).\n\nDependencies reported:\n  - ``database`` — hard dependency; unreachable DB returns 503.\n  - ``rate_limit_storage`` — soft dependency (Sprint 774).  Reports\n    \"unhealthy\" when the limiter has fallen back to in-process counters,\n    which downgrades overall status to \"degraded\" but still returns 200:\n    the service is serving correctly, just enforcing limits per-process.\n    This exists so a Redis outage is never silent again.\n  - ``billing`` — soft dependency, present only when Stripe is enabled\n    (Sprint 903).  \"unhealthy\" when the secret key's mode and the Solo\n    price's ``livemode`` disagree; downgrades to \"degraded\", never 503.",
         "operationId": "readiness_probe_health_ready_get",
         "responses": {
           "200": {

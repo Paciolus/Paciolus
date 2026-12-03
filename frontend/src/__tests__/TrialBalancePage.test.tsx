@@ -30,7 +30,7 @@ jest.mock('@/hooks/useTrialBalanceAudit', () => ({
     handleExpenseCategoryExportPDF: jest.fn(), handleExpenseCategoryExportCSV: jest.fn(),
     handleAccrualCompletenessExportPDF: jest.fn(), handleAccrualCompletenessExportCSV: jest.fn(),
     auditStatus: 'idle', auditResult: null, auditError: '',
-    selectedFile: null, isRecalculating: false, scanningRows: 0,
+    selectedFile: null, isRecalculating: false, elapsedSeconds: 0,
     materialityThreshold: 500, setMaterialityThreshold: jest.fn(),
     displayMode: 'strict', handleDisplayModeChange: jest.fn(),
     showColumnMappingModal: false, pendingColumnDetection: null,
@@ -102,7 +102,7 @@ const defaultHookReturn = {
   handleExpenseCategoryExportPDF: jest.fn(), handleExpenseCategoryExportCSV: jest.fn(),
   handleAccrualCompletenessExportPDF: jest.fn(), handleAccrualCompletenessExportCSV: jest.fn(),
   auditStatus: 'idle', auditResult: null, auditError: '',
-  selectedFile: null, isRecalculating: false, scanningRows: 0,
+  selectedFile: null, isRecalculating: false, elapsedSeconds: 0,
   materialityThreshold: 500, setMaterialityThreshold: jest.fn(),
   displayMode: 'strict', handleDisplayModeChange: jest.fn(),
   showColumnMappingModal: false, pendingColumnDetection: null,
@@ -181,10 +181,11 @@ describe('TrialBalancePage', () => {
     expect(screen.getByRole('button', { name: 'Upload a different file' })).toBeInTheDocument()
   })
 
-  it('shows loading state with progress', () => {
-    mockUseTrialBalanceAudit.mockReturnValue({ ...defaultHookReturn, auditStatus: 'loading', scanningRows: 1500 })
+  it('shows the stage and real elapsed time while loading (Sprint 906: no invented row count)', () => {
+    mockUseTrialBalanceAudit.mockReturnValue({ ...defaultHookReturn, auditStatus: 'loading', elapsedSeconds: 72 })
     render(<TrialBalancePage />)
-    expect(screen.getByText(/Streaming analysis in progress/)).toBeInTheDocument()
-    expect(screen.getByText('1,500')).toBeInTheDocument()
+    expect(screen.getByText(/Analyzing…/)).toBeInTheDocument()
+    expect(screen.getByText('(1:12)')).toBeInTheDocument()
+    expect(screen.queryByText(/Scanning rows/)).not.toBeInTheDocument()
   })
 })

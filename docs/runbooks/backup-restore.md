@@ -19,14 +19,15 @@ R2 dump is restored into a throwaway database every month.
 
 | Workflow | Schedule | Does | Secrets |
 |---|---|---|---|
-| `backup-pg-dump.yml` | Daily 07:15 UTC + manual | `pg_dump` → R2, writes manifest, verifies upload size, applies retention (30 daily + 12 monthly by default; inputs on manual run) | `NEON_BACKUP_DATABASE_URL` + the four `R2_BACKUPS_*` |
+| `backup-pg-dump.yml` | One backup a day: four slots (01:41, 07:41, 13:41, 19:41 UTC), the first that finds the newest backup ≥ 20 h old takes it, the rest exit after the check (Sprint 911); manual runs always back up | `pg_dump` → R2, writes manifest, verifies upload size, applies retention (30 daily + 3 monthly by default; inputs on manual run) | `NEON_BACKUP_DATABASE_URL` + the four `R2_BACKUPS_*`; `SENTRY_CRON_DSN` (check-in) |
 | `backup-integrity-check.yml` | Mondays 06:00 UTC + manual | Newest R2 dump is complete, < 26 h old, sha256 matches its manifest; Neon's **live** PITR window ≥ floor; production branch `ready`. Opens/updates a `dr-failure` issue on non-PASS | four `R2_BACKUPS_*` + `NEON_API_KEY`, `NEON_PROJECT_ID` |
 | `dr-test-monthly.yml` | 1st of month 06:00 UTC + manual | The integrity checks **and** the restore drill; combined verdict; report artifact (365 days); `dr-failure` issue on non-PASS | all of the above except `NEON_BACKUP_DATABASE_URL` |
 | `backup-restore-drill.yml` | Called monthly by `dr-test-monthly.yml` + manual | Downloads a dump, checks sha256, restores into a Postgres container of the same major version, compares table list, exact row counts, schema fingerprint and alembic revision with the manifest | four `R2_BACKUPS_*` |
+| `neon-pitr-drill.yml` | 2nd of month 06:00 UTC + manual | **Neon PITR restore:** picks an R2 backup 24–120 h old, branches production *as of that backup's snapshot time*, reads the branch as `backup_ro`, compares tables, row counts, schema fingerprint and alembic revision with that manifest, deletes the branch (always; leftovers from a crashed run first). `dr-failure` issue on non-PASS | `NEON_API_KEY`, `NEON_PROJECT_ID`, `NEON_BACKUP_DATABASE_URL` + the four `R2_BACKUPS_*` |
 
 Code: `scripts/pg_backup.py` (backup, retention, locate, drill) and
-`scripts/verify_backup_integrity.py` (integrity checks). Tests:
-`backend/tests/test_backup_scripts.py`.
+`scripts/verify_backup_integrity.py` (integrity checks), `scripts/neon_pitr_drill.py`
+(PITR drill). Tests: `backend/tests/test_backup_scripts.py`, `backend/tests/test_neon_pitr_drill.py`.
 
 **Object layout in `paciolus-backups`:**
 
@@ -85,6 +86,7 @@ Names are exact.
 | `R2_BACKUPS_SECRET_ACCESS_KEY` | Matching secret | Same place. Cloudflare shows it once at creation. |
 | `NEON_API_KEY` | Neon API key | Neon Console → **Account settings → API keys** (or the organization's API keys, project-scoped if offered) → Create. Used read-only: project and branch metadata. |
 | `NEON_PROJECT_ID` | e.g. `cool-name-12345678` | Neon Console → project → **Settings → General → Project ID**. |
+| `SENTRY_CRON_DSN` | The `python-fastapi` project DSN | Sentry → project `python-fastapi` → **Settings → Client Keys (DSN)**. Optional: without it the daily backup skips its cron check-in (the 60-idle-day alarm is off). |
 
 Optional repository **variables** are not used; the defaults (26 h freshness,
 1-day PITR floor, 30/12 retention) live in the scripts and can be overridden
@@ -102,6 +104,19 @@ after 60 days without repository activity — that is how the old checks sat
 disabled until 2026-10-19. If the repo goes quiet, the weekly integrity check
 cannot warn you either. Re-enable from the Actions tab if a workflow shows
 "disabled".
+
+The alarm for this lives outside GitHub: every daily backup run checks in to the
+Sentry cron monitor `backup-pg-dump-daily` (project `python-fastapi`, secret
+`SENTRY_CRON_DSN`). A day with no check-in — the workflow disabled, or not
+scheduled — or a check-in reporting `error` raises a Sentry issue.
+A slot that skips because a backup under 20 hours old exists also checks in `ok`:
+it listed R2 and saw that backup. The monitor expects a check-in by 07:41 UTC with 12
+hours' margin, so it alerts when no slot at all ran between 07:41 and 19:41 UTC.
+
+**If the alert fires:** run **Backup — pg_dump to R2 (Daily)** by hand (Actions →
+Run workflow; a manual run always backs up), then look at the run history. Before
+Sprint 911 a single 07:15 slot started 10–21 hours late and on 2026-12-02 not at all,
+which is why there are four slots now.
 
 ---
 
@@ -129,19 +144,27 @@ below `PITR_MIN_DAYS` (default 1 day — the minimum that bridges two daily
 dumps). Raise the floor if the plan's window is longer and you want a downgrade
 noticed.
 
-### PITR restore drill (manual, once per sprint 778 scope item 3)
+### PITR restore drill (automated — Sprint 909)
 
-Neon restores by creating a branch at a past timestamp — production is not
-touched:
+`neon-pitr-drill.yml` runs monthly and on demand (Actions → **Neon PITR Drill
+(Monthly)** → Run workflow). It restores production's history at the instant
+an R2 backup was taken and requires the two to agree exactly — so one run proves
+both that Neon can restore a past point and that the R2 dump describes the same
+data. Production is not touched: the branch is a copy-on-write child, read with
+the read-only role, and deleted at the end.
 
-1. Neon Console → **Branches → Create branch** → parent `main` (production) →
-   **Past data: timestamp** → pick a time inside the window (e.g. 24 h ago) →
-   compute **read-only** → Create.
-2. Copy that branch's direct connection string and record the evidence:
-   `SELECT version_num FROM alembic_version;` and
-   `SELECT count(*) FROM users;` (plus any tables you care about), and compare
-   with the R2 manifest nearest that timestamp.
-3. **Delete the branch.** Branches retain history and cost storage.
+If a run ever leaves a `pitr-drill-*` branch behind (the report says
+`branch_deleted FAIL`), the next run deletes it; or delete it in the Neon console
+— branches retain history and cost storage.
+
+The restore point is the manifest's `snapshot_at` — the server clock read inside
+the dump's snapshot transaction (recorded since Sprint 909), rounded up to the
+next second — so the drill compares exact row counts. A backup taken before
+Sprint 909 has no `snapshot_at`; the drill then estimates the point from
+`created_at` and reports a row-count difference as **UNVERIFIED**, not FAIL (the
+table list, schema fingerprint and revision stay strict). It prefers a backup
+that has `snapshot_at` whenever one is in the 24–120 h band. Any FAIL is a real
+disagreement between the two recovery paths — investigate before trusting either.
 
 ---
 
@@ -206,6 +229,16 @@ Pick the mechanism by what was lost.
    `manifest.alembic_version`; spot-check row counts against `manifest.tables`.
    If the repo has migrations newer than that revision, run
    `cd backend && DATABASE_URL=… alembic upgrade head`.
+   **Backups taken before 2026-11-25** carry a revision older than the Sprint 901
+   baseline `d881b3c5e7f9` (e.g. `b9d3f6a2c418`), which `alembic.ini` no longer
+   knows. Bring them to the baseline with the archived chain first, then continue:
+   ```bash
+   cd backend
+   DATABASE_URL=… alembic -c alembic_legacy.ini upgrade d881b3c5e7f9
+   DATABASE_URL=… alembic upgrade head
+   ```
+   (Rehearsed in `tests/test_migration_baseline_sprint_901.py`. Never run
+   `alembic_legacy.ini` past `d881b3c5e7f9` or on a newer database.)
 5. Render `paciolus-api` → Environment → set `DATABASE_URL` to the new
    **pooled** URL → deploy. Confirm the live deploy SHA matches `main`
    (`scripts/latest_live_deploy_sha.py`) and smoke test as in A.4.
