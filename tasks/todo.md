@@ -290,7 +290,8 @@ backup path, as Sprint 905 GU-2). **Agents:** guardian, executor. **Complexity:*
 - [ ] After merge: the next four slots show one backup and three skips (or fewer runs, if GitHub drops slots); the
       Sentry monitor shows schedule `41 7 * * *` after the first check-in.
 
-**Commit SHA:** TBD.
+**Commit SHA:** `8d30fb29` (branch; the squash-merge SHA replaces it). Verification: `test_backup_scripts.py` +
+`test_neon_pitr_drill.py` 106 passed; ruff clean.
 
 ### Sprint 897: Launch operations (council 2026-11-25, Scout)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
