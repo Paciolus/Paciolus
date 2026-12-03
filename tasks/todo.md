@@ -231,7 +231,10 @@ defects a CPA hits; CEO 2026-12-02 "go ahead with any items you can do right now
 - [ ] After merge: on production, a cross-origin 429 (61 quick calls to `/benchmarks/industries` from the app) shows
       "Too many requests…" rather than "Unable to connect"; reload with TB results on screen → the browser asks.
 
-**Commit SHA:** TBD.
+**Commit SHA:** `8307cc97` (branch; the squash-merge SHA replaces it).
+**Review:** backend — `test_cors_outermost` 6/6 and 258 middleware/auth/rate-limit/export-sharing tests pass
+locally; the 2 `test_rate_limit_enforcement` failures come from this machine's stale SQLite file and fail identically
+on `main`. The full backend suite runs in CI (a local serial run takes hours).
 
 ### Sprint 909: Neon point-in-time restore drill (Sprint 778 remainder)
 **Status:** MERGED 2026-12-02 — PR #373 (`c2cd5f24`). **Agents:** guardian, executor. Ops verification only;
