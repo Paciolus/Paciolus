@@ -6,55 +6,61 @@ _Format rule (Sprint 857, enforced in CI by `scripts/check_state_docs.py`): keep
 ``**Main SHA:** `<short sha>` `` naming the current `origin/main` commit (`git rev-parse --short origin/main`). It
 must be an ancestor of HEAD. Refresh it after every merge._
 
-**Main SHA:** `c0abc51b`
+**Main SHA:** `f96b4c82`
 
 ## START HERE — what the next session should pick up
 
-**1. The START HERE block at the top of `## Active Phase` in `tasks/todo.md`** (updated 2026-12-01). Launch goal is
+**1. The START HERE block at the top of `## Active Phase` in `tasks/todo.md`** (updated 2026-12-03). Launch goal is
 **2026-12-15** (a goal, not a hard date — the A1 iPhone check decides the shape). Its "CEO asks" list is the CEO's
 complete to-do list; `tasks/ceo-actions.md` opens with the same list and links back.
 
-**2. Open PRs and who merges them:**
+**2. Two dated hazards:**
+- **2026-12-08 — `api.paciolus.com`.** The CEO does steps 1–2 of `docs/runbooks/api-domain-cutover.md` (Render custom
+  domain + Vercel DNS CNAME, ~15 min); a session then runs `python scripts/check_api_domain.py https://api.paciolus.com`
+  (must PASS all 9 checks) and does steps 4–7. Both scripts/runbook are in PR #378.
+- **2026-12-16 — tax tools.** If neither #336 (2026 tables, needs the CEO's sign-off by 2026-12-12) nor the draft #379
+  (Sprint 912 fallback) has merged, W-2 and 1099 answer 403 in production **and every CI run goes red** (the council
+  test reads the real date), blocking all merges in launch week.
+
+**3. Open PRs and who merges them:**
 
 | PR | What | Merge |
 |----|------|-------|
-| #362 | Docs-only handoff (this file, `tasks/`) | **Any session**, once green; #365–#368 are stacked on it |
-| #365 | Sprint 903 — money path and paywall copy (A3, A5, A6, A8, SC-2, CO-3) | **CEO** (checkout + published copy) |
-| #366 | Sprint 905 — observability (A7 log level, GU-2, QP-2, GU-4) | **CEO**; the Sentry alert waits for the recipient |
-| #367 | Sprint 904 — memo wording (A4, AE-3, AE-6, AE-4 wording) | **CEO** (memo text) |
-| #368 | Sprint 906 — first-session honesty and help (UX-2…UX-7, A1 interim, QA-6) | **CEO** |
-| #361 | Sprint 902 — the CEO's 2026-11-30 decisions | **CEO**; then confirm the deploy SHA |
+| #376 | Sprint 910 — CORS outermost (QE-5), TB headline currency (QA-7), unexported-results prompt | **CEO** (runtime + UI) |
+| #377 | Sprint 911 — daily backup on four cron slots with a freshness gate | **Any session**, once green (ops only, like 909) |
+| #378 | Sprint 868 — `api.paciolus.com` cutover runbook + `check_api_domain.py` | **Any session**, once green (docs + script) |
+| #379 (draft) | Sprint 912 — AE-2 fallback, W-2/1099 "Tax year 2025 only" | **CEO**, only if #336 is unsigned on 2026-12-12; else close |
+| #336 | Sprint 860 tax tables | CEO sign-off of the 2026 W-2 + 1099 figures before 2026-12-12 |
 | #350 / #351 / #343 | stripe 17 / gunicorn 27 / eslint 10 | **Hold** — after Stripe live / after launch / when `eslint-plugin-import` supports eslint 10 |
-| #336 | Sprint 860 tax tables | CEO sign-off of the 2026 W-2 + 1099 figures before 2026-12-12 (else the AE-2 fallback) |
-| #363 / #352 / #347 | Dependabot minor/patch | Next Dependabot batch (#352/#347 floors were not in #359 after all) |
 | `counsel-redline-863` | Privacy + Terms redline | Never before counsel signs off |
 
-`main` is strict (up to date before merge): `gh pr update-branch <n>`, wait for green, squash-merge. Resolve every
-Codex review thread first. **After #362 squash-merges,** rebase each of #365–#368 with
-`git rebase --onto origin/main <old #362 tip> <branch>`; `tasks/todo.md` conflicts take both sides (each sprint
-edits only its own block plus one P0 line).
+All four new PRs edit `tasks/todo.md` in separate blocks; after one squash-merges, `gh pr update-branch <n>` on the
+others (conflicts, if any, take both sides). `main` is strict (up to date before merge); resolve every Codex thread.
 
-**3. Standing rule (CEO, 2026-11-14):** a claim we cannot prove from the code or a published document is removed,
+**4. Standing rule (CEO, 2026-11-14):** a claim we cannot prove from the code or a published document is removed,
 not reworded. Approved storage wording lives in `frontend/src/content/storage-statement.ts`; guards are
 `test_marketing_claims.py`, `test_memo_banned_phrases.py`, `test_storage_claims.py`.
 
-**4. Production.** Render workspace `tea-d6ie7bngi27c738fa2ag`, service `srv-d6ie9l56ubrc73c7eq2g`. Live deploy is
-#359's `99b5679c` (#345 is test-only). `WEB_CONCURRENCY=2`. Health-check path still empty — a CEO step.
+**5. Production.** Render workspace `tea-d6ie7bngi27c738fa2ag`, service `srv-d6ie9l56ubrc73c7eq2g`. Live deploy
+`7fb08070` (checked 2026-12-02). `WEB_CONCURRENCY=2`. Health-check path still empty — a CEO step. Production has no
+`STRIPE_SECRET_KEY` (billing disabled until Phase 4.1).
 
-## This Session — 2026-12-01
+## This Session — 2026-12-03
 
-- Merged #345 (jest-dom 8, CEO pre-approved).
-- Sprints 903, 904, 905 and 906 written, tested and opened as #365, #367, #366 and #368. What each left open is in
-  its todo block: CO-3's consent flag waits for the Terms URL in Stripe public details; the Sentry error alert waits
-  for the CEO to name a recipient; AE-4 regeneration waits for the CEO sample-memo session; UX-5 wants one browser pass.
-- Found on the way: the contact page never honoured `?inquiry_type=` (fixed in #368); payroll/FA/inventory
-  `ENGINE_CONTRACT.required_columns` disagree with their column detection (left; UX-6 copy follows detection).
+- **Backup alarm handled.** Sentry "Outage or missed backup" fired 2026-12-02 19:15 UTC: GitHub had started the daily
+  07:15 backup 10–21 h late and skipped the 12-02 slot (~32 h between backups). Backup taken by hand 00:29 UTC (run
+  47003688461, success; monitor back to `ok`); root fix in Sprint 911 (#377).
+- Sprint 910 (#376), 911 (#377), 868 prep (#378) and 912 (#379, draft) written, tested and opened.
+- Checked: the A7 Sentry error-spike alert exists (rule 6437340) — the CEO ask is closed.
+- Not done, needs a signed-in account: the post-merge production checks (Sprints 874, 867, 900, 901, 897–899).
+- Sprint 909's open check: dispatch `neon-pitr-drill.yml` on or after 2026-12-04 01:00 UTC (first `snapshot_at` backup).
 
 ## Verification
 
-**Backend tests:** CI on #362 before this file was rewritten — 12,027 passed; the only 2 failures were this
-file's own format check (two live test counts, and the missing `Backend tests:` line), fixed here. Each sprint PR
-lists its targeted suites; the frontend suite, lint, `tsc` and build passed on every sprint branch.
+**Backend tests:** targeted suites on each branch (CORS/middleware/auth/rate-limit/export 258; backup scripts 106;
+domain check 12; tax tools 159). The 2 `test_rate_limit_enforcement` failures seen locally come from a stale local
+SQLite file and fail identically on `main`. The full suite runs in CI on each PR. Frontend: jest (2,270 on #376,
+2,267 on #379), `tsc` and lint clean on both frontend branches.
 
 ## Environment notes
 
