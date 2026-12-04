@@ -47,8 +47,10 @@ Then, from any terminal (bash; on Windows use Git Bash). The cookie jar holds yo
 API=https://paciolus-api.onrender.com          # https://api.paciolus.com after Sprint 868
 J=$(mktemp)
 read -r -p "Admin email: " EMAIL; read -r -s -p "Password: " PW; echo
-curl -s -c "$J" -X POST "$API/auth/login" -H 'Content-Type: application/json' \
-  -d "{\"email\":\"$EMAIL\",\"password\":\"$PW\"}" -o /dev/null -w 'login %{http_code}\n'
+# JSON-encode the credentials: a quote or backslash in the password would break hand-built JSON.
+EMAIL="$EMAIL" PW="$PW" python -c "import json,os;print(json.dumps({'email':os.environ['EMAIL'],'password':os.environ['PW']}))" \
+  | curl -s -c "$J" -X POST "$API/auth/login" -H 'Content-Type: application/json' --data-binary @- \
+    -o /dev/null -w 'login %{http_code}\n'
 unset PW
 CSRF=$(curl -s -b "$J" -c "$J" "$API/auth/csrf" | python -c "import sys,json;print(json.load(sys.stdin)['csrf_token'])")
 
@@ -64,7 +66,10 @@ Answers: `404` no such user (already erased?); `409` the account cannot be erase
 why: it owns an organization that still has other members (transfer or remove them first), it has entries in
 an engagement someone else owns (agree with that owner what happens to the entries, then retry), or it is a
 superadmin (revoke with `set_superadmin.py --revoke` first); `503` R2 or Stripe
-failed and **nothing was deleted** — try again later. The CSRF token lasts 30 minutes; fetch a new one after that.
+failed. The account itself was not deleted, but read the message: if it says shared links, firm logos or
+shared-link files "were removed", those **are already gone** (they are not restored) while the account and the rest
+of its data remain. Save the full response in the register and retry later; the retry carries on from where it
+stopped. The CSRF token lasts 30 minutes; fetch a new one after that.
 
 Verified 2026-12-04 against a local backend (scratch database): login → `/auth/csrf` → customer search →
 `POST /internal/admin/users/{id}/erase` → `{"erased":true,…}`, user row gone.
