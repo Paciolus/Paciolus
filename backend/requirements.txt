@@ -86,7 +86,6 @@ alembic==1.20.1
 stripe==16.0.1
 
 # Email Service (Sprint 57)
-sendgrid==6.12.5
 
 # Rate Limiting (Sprint 25)
 # See docs/compliance/DEPENDENCY_DECISIONS.md for maintenance status

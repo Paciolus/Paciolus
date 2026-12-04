@@ -49,7 +49,7 @@
     ],
     "status": "complete",
     "last_verified": "2026-03-18",
-    "notes": "SendGrid integration for email delivery"
+    "notes": "Resend HTTP API for email delivery (SendGrid until Sprint 915)"
   },
   {
     "id": "password-management",

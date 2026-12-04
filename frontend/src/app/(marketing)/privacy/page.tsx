@@ -425,9 +425,9 @@ export default function PrivacyPolicy() {
                   <td className="p-4 font-sans text-oatmeal-400">Email, billing address, payment method</td>
                 </tr>
                 <tr className="border-b border-obsidian-700">
-                  <td className="p-4 font-sans text-oatmeal-300">SendGrid</td>
+                  <td className="p-4 font-sans text-oatmeal-300">Resend</td>
                   <td className="p-4 font-sans text-oatmeal-400">Transactional email</td>
-                  <td className="p-4 font-sans text-oatmeal-400">Email address, message content (verification, password reset, billing notices)</td>
+                  <td className="p-4 font-sans text-oatmeal-400">Email address, message content (verification, password reset, billing notices, contact-form messages)</td>
                 </tr>
                 <tr className="bg-obsidian-800/50 border-b border-obsidian-700">
                   <td className="p-4 font-sans text-oatmeal-300">Sentry</td>

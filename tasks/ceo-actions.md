@@ -10,7 +10,9 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
 [`reports/launch-readiness-2026-11-30.md`](../reports/launch-readiness-2026-11-30.md).
 
 **Next up (2026-12-04 session) — the email problem**
-- [ ] **A7 → Resend (P0, ~15 min) — all outbound email is down.** Your SendGrid trial ended and its key now returns 401,
+- [ ] **A7 → Resend (P0, ~15 min) — all outbound email is down.** *2026-12-05: your part is done — account,
+      domain DNS (records added by Resend's Vercel setup) and `RESEND_API_KEY` on Render. Left: the session merges #389;
+      then the signup + contact-form test with you; then SendGrid is removed.* Your SendGrid trial ended and its key now returns 401,
       so signup verification, password reset and the contact form send nothing. Decided 2026-12-04: switch to Resend's
       free tier (Sprint 915; a session does the code). Your part: (1) sign up at resend.com; (2) **Domains → Add
       Domain** → `paciolus.com` → copy the records it shows into Vercel DNS (DKIM TXT, MX + SPF TXT on the `send`

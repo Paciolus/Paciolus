@@ -29,7 +29,7 @@ _PROD_EXTRA = {
     "STRIPE_SECRET_KEY": "placeholder-non-stripe-format",
     "STRIPE_PUBLISHABLE_KEY": "placeholder-non-stripe-format",
     "STRIPE_WEBHOOK_SECRET": "placeholder-non-whsec-format",
-    "SENDGRID_API_KEY": "SG.test",
+    "RESEND_API_KEY": "re_test",
     "SEAT_ENFORCEMENT_MODE": "hard",
     "ENTITLEMENT_ENFORCEMENT": "hard",
 }

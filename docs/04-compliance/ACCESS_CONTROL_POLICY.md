@@ -30,7 +30,7 @@ are owner, admin and member. Audit and export endpoints require a verified email
   every POST, PUT, PATCH and DELETE — and start/end are recorded in the admin audit log.
 - Internal revenue metrics are visible only to that role.
 - **No multi-factor authentication exists in the app**, including for the administrator. MFA on the
-  infrastructure accounts (GitHub, Render, Neon, Vercel, Cloudflare, Stripe, SendGrid, Sentry) is
+  infrastructure accounts (GitHub, Render, Neon, Vercel, Cloudflare, Stripe, Resend, Sentry) is
   being confirmed account by account; in-app MFA is planned.
 - Production secrets live in the Render and Vercel dashboards, not in the repository.
 

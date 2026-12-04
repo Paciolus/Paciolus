@@ -208,13 +208,14 @@ class TestEmailService:
 
     def test_service_not_configured_without_api_key(self):
         """Should report not configured when API key is missing."""
-        with patch.dict("os.environ", {"SENDGRID_API_KEY": ""}, clear=False):
-            # Re-import to pick up env change
-            pass
-            # Note: The module caches SENDGRID_API_KEY at import time
-            # In production, we check is_email_service_configured()
+        import email_service
 
-    @patch("email_service.SENDGRID_API_KEY", None)
+        with patch("email_service.RESEND_API_KEY", None):
+            assert email_service.is_email_service_configured() is False
+        with patch("email_service.RESEND_API_KEY", "re_test"):
+            assert email_service.is_email_service_configured() is True
+
+    @patch("email_service.RESEND_API_KEY", None)
     def test_send_email_without_api_key_succeeds(self):
         """Should succeed in dev mode when API key not set."""
         with patch("email_service.log_secure_operation") as mock_log:
@@ -226,7 +227,7 @@ class TestEmailService:
             assert result.success is True
             assert "skipped" in result.message.lower() or "no API key" in result.message.lower()
 
-    @patch("email_service.SENDGRID_API_KEY", None)
+    @patch("email_service.RESEND_API_KEY", None)
     def test_dev_fallback_does_not_log_raw_token(self):
         """Dev fallback must never log the raw verification token."""
         raw_token = "abc123def456abc123def456abc123def456abc123def456abc123def456abcd"
@@ -237,9 +238,9 @@ class TestEmailService:
                 logged_detail = call[0][1] if len(call[0]) > 1 else ""
                 assert raw_token not in logged_detail, f"Raw token leaked in log: {logged_detail}"
 
-    @patch("email_service.SENDGRID_AVAILABLE", False)
-    def test_no_sendgrid_fallback_does_not_log_raw_token(self):
-        """SendGrid-unavailable fallback must never log the raw token."""
+    @patch("email_service.RESEND_API_KEY", "")
+    def test_empty_api_key_fallback_does_not_log_raw_token(self):
+        """Empty-API-key fallback must never log the raw token."""
         raw_token = "feedface0123456789abcdef0123456789abcdef0123456789abcdef012345"
         with patch("email_service.log_secure_operation") as mock_log:
             send_verification_email(to_email="test@example.com", token=raw_token, user_name="Test User")
@@ -247,7 +248,7 @@ class TestEmailService:
                 logged_detail = call[0][1] if len(call[0]) > 1 else ""
                 assert raw_token not in logged_detail, f"Raw token leaked in log: {logged_detail}"
 
-    @patch("email_service.SENDGRID_API_KEY", None)
+    @patch("email_service.RESEND_API_KEY", None)
     def test_dev_fallback_logs_token_fingerprint(self):
         """Dev fallback should log a safe token fingerprint for debugging."""
         raw_token = "abc123def456abc123def456abc123def456abc123def456abc123def456abcd"
@@ -261,7 +262,7 @@ class TestEmailService:
             fingerprint_logged = any("abc123de..." in d and "[" in d for d in logged_details)
             assert fingerprint_logged, f"Expected token fingerprint in logs, got: {logged_details}"
 
-    @patch("email_service.SENDGRID_API_KEY", None)
+    @patch("email_service.RESEND_API_KEY", None)
     def test_dev_fallback_does_not_log_verification_url(self):
         """Dev fallback must never log a URL containing the raw token."""
         raw_token = "abc123def456abc123def456abc123def456abc123def456abc123def456abcd"
@@ -277,7 +278,7 @@ class TestEmailService:
                 )
                 assert "/verify-email?token=" not in logged_detail, f"Verification URL pattern leaked: {logged_detail}"
 
-    @patch("email_service.SENDGRID_API_KEY", None)
+    @patch("email_service.RESEND_API_KEY", None)
     def test_dev_fallback_logs_event_type(self):
         """Dev fallback must log recognizable event type labels for telemetry."""
         raw_token = "abc123def456abc123def456abc123def456abc123def456abc123def456abcd"
@@ -336,7 +337,7 @@ class TestEmailService:
 class TestEmailChangeNotificationLogRedaction:
     """Verify email-change notification dev fallback never logs raw PII."""
 
-    @patch("email_service.SENDGRID_API_KEY", None)
+    @patch("email_service.RESEND_API_KEY", None)
     def test_does_not_log_raw_new_email(self):
         """Dev fallback must not log the raw new email address."""
         new_email = "supersecret.newemail@privatecompany.org"
@@ -350,9 +351,9 @@ class TestEmailChangeNotificationLogRedaction:
                 logged_detail = call[0][1] if len(call[0]) > 1 else ""
                 assert new_email not in logged_detail, f"Raw new email leaked in log: {logged_detail}"
 
-    @patch("email_service.SENDGRID_AVAILABLE", False)
-    def test_no_sendgrid_does_not_log_raw_new_email(self):
-        """SendGrid-unavailable fallback must not log the raw new email."""
+    @patch("email_service.RESEND_API_KEY", "")
+    def test_empty_api_key_does_not_log_raw_new_email(self):
+        """Empty-API-key fallback must not log the raw new email."""
         new_email = "anothersecret@corp.io"
         with patch("email_service.log_secure_operation") as mock_log:
             send_email_change_notification(
@@ -363,7 +364,7 @@ class TestEmailChangeNotificationLogRedaction:
                 logged_detail = call[0][1] if len(call[0]) > 1 else ""
                 assert new_email not in logged_detail, f"Raw new email leaked in log: {logged_detail}"
 
-    @patch("email_service.SENDGRID_API_KEY", None)
+    @patch("email_service.RESEND_API_KEY", None)
     def test_logs_masked_email_form(self):
         """Dev fallback should log a masked version of the new email."""
         with patch("email_service.log_secure_operation") as mock_log:
@@ -376,7 +377,7 @@ class TestEmailChangeNotificationLogRedaction:
             masked_logged = any("lon***@domain.com" in d for d in logged_details)
             assert masked_logged, f"Expected masked email in logs, got: {logged_details}"
 
-    @patch("email_service.SENDGRID_API_KEY", None)
+    @patch("email_service.RESEND_API_KEY", None)
     def test_logs_event_type(self):
         """Dev fallback should log recognizable event type labels."""
         with patch("email_service.log_secure_operation") as mock_log:

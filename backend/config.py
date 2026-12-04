@@ -669,16 +669,16 @@ ANALYTICS_WRITE_KEY = _load_optional("ANALYTICS_WRITE_KEY", "")
 # =============================================================================
 # EMAIL SERVICE (Sprint 571 — production guardrail)
 # =============================================================================
-# SendGrid API key is loaded in email_service.py from os.getenv, not config.py.
+# The Resend API key is loaded in email_service.py (same secret chain), not here.
 # This guardrail validates that it is set in production so user registration
-# and email verification work correctly.
+# and email verification work correctly. Sprint 915: Resend replaced SendGrid.
 
-_sendgrid_key = _resolve_secret("SENDGRID_API_KEY")
-if ENV_MODE == "production" and (not _sendgrid_key or not _sendgrid_key.strip()):
+_resend_key = _resolve_secret("RESEND_API_KEY")
+if ENV_MODE == "production" and (not _resend_key or not _resend_key.strip()):
     _hard_fail(
-        "SENDGRID_API_KEY is required in production mode.\n"
+        "RESEND_API_KEY is required in production mode.\n"
         "Without it, user registration succeeds but verification emails are never sent,\n"
-        "leaving users permanently unverified. Set SENDGRID_API_KEY in your environment."
+        "leaving users permanently unverified. Set RESEND_API_KEY in your environment."
     )
 
 # =============================================================================

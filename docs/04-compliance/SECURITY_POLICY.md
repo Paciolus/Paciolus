@@ -35,7 +35,7 @@ Security issues are handled by the founder as soon as they are seen. Report one 
 | Application logs | Render log stream (and Grafana Cloud Loki if enabled) | No uploaded file contents; exception type names only; tracebacks stripped in production. |
 | Error reports | Sentry | No request bodies, frame local variables, exception messages or breadcrumbs (stripped before sending). |
 | Payments | Stripe | Card data never reaches Paciolus. |
-| Email | SendGrid | Verification, password reset and billing notices. |
+| Email | Resend | Verification, password reset and billing notices. |
 
 ## 4. Controls in place
 
