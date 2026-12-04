@@ -268,7 +268,9 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
 - [ ] QP-12 (S) `Idempotency-Key` in CORS `allow_headers` (`backend/main.py:244`; latent).
 - [ ] QP-13 (S) Plan GitHub Actions minutes before the repo goes private (uptime, backups and CI share 2,000 minutes).
 - [ ] SC-5 (M) Weekly server-side funnel: registered → verified → first upload → gate shown → checkout started → paid.
-- [ ] CO-5 (S, before 2027-02-01) Weekly manual deletion runbook for accounts ended 30+ days ago, until a job exists (Sprint 888).
+- [x] CO-5 (S, before 2027-02-01) Weekly manual deletion runbook — `docs/runbooks/account-deletion.md` (2026-12-04; erase
+      flow verified on a local backend; `scripts/set_superadmin.py` fixed — it crashed mapping `Engagement`). The CEO
+      runs it every Monday (see CEO asks); a job replaces it once accounts carry a termination date (Sprint 888).
 
 ### Sprint 911: The daily backup started 10–21 hours late, then not at all
 **Status:** MERGED 2026-12-03 — PR #377 (`40e17a62`). **Priority:** P0 (freeze-exempt:
