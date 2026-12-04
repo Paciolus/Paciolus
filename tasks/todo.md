@@ -271,7 +271,7 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
 - [ ] CO-5 (S, before 2027-02-01) Weekly manual deletion runbook for accounts ended 30+ days ago, until a job exists (Sprint 888).
 
 ### Sprint 914: Sprint 875 security leftovers — re-auth lockout, shared revocation, refresh-chain maximum
-**Status:** IN REVIEW — branch `sprint-914-auth-leftovers`. **CEO merges** (auth change + one additive migration).
+**Status:** IN REVIEW — PR #385, branch `sprint-914-auth-leftovers`. **CEO merges** (auth change + one additive migration).
 **Priority:** P2 security (freeze-exempt: security defects). **Source:** the three Low findings of the 2026-11-16
 auth review left under Sprint 875. **Agents:** guardian (lead), executor, critic. **Complexity:** 4/10.
 - [x] **Re-auth lockout.** Email change, password change and account delete re-check the current password through
