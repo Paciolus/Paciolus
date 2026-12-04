@@ -30,10 +30,19 @@ on:
   # newest backup 20 h old or more takes it, the rest exit after the check
   # (~1 minute). A failed backup is retried by the next slot. Off the hour and
   # quarter-hour on purpose: GitHub's queue is busiest there.
+  #
+  # Sprint 913: GitHub then started none of the four slots on 2026-12-03, so the
+  # primary trigger is now a Render cron job (`paciolus-backup-trigger`) running
+  # scripts/dispatch_backup.py, which dispatches this workflow with gate=true.
+  # The GitHub slots stay as a second trigger; the gate makes either one safe.
   schedule:
     - cron: "41 1,7,13,19 * * *"
   workflow_dispatch:
     inputs:
+      gate:
+        description: "Only back up if the newest backup is 20 h old or more (the Render trigger sets this)"
+        type: boolean
+        default: false
       keep_daily:
         description: "Daily backups to keep"
         default: "30"
@@ -68,12 +77,13 @@ jobs:
       - name: Install backup tooling
         run: pip install -q -r scripts/requirements-backup.txt
 
-      # Scheduled runs only: skip when a backup under 20 h old exists. A manual
-      # run always takes a backup. When the gate cannot list R2 it says "due",
-      # so the backup step runs and reports the real problem.
+      # Scheduled runs and gated dispatches (the Render trigger, Sprint 913):
+      # skip when a backup under 20 h old exists. A plain manual run always
+      # takes a backup. When the gate cannot list R2 it says "due", so the
+      # backup step runs and reports the real problem.
       - name: Is a backup due?
         id: due
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' || inputs.gate
         env:
           R2_BACKUPS_ENDPOINT: ${{ secrets.R2_BACKUPS_ENDPOINT }}
           R2_BACKUPS_BUCKET: ${{ secrets.R2_BACKUPS_BUCKET }}
@@ -82,7 +92,8 @@ jobs:
         run: python scripts/pg_backup.py due
 
       - name: Dump, upload, verify, apply retention
-        if: github.event_name != 'schedule' || steps.due.outputs.due != 'false'
+        # When the gate step did not run, its output is empty, so this runs.
+        if: steps.due.outputs.due != 'false'
         env:
           NEON_BACKUP_DATABASE_URL: ${{ secrets.NEON_BACKUP_DATABASE_URL }}
           R2_BACKUPS_ENDPOINT: ${{ secrets.R2_BACKUPS_ENDPOINT }}
