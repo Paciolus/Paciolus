@@ -3,11 +3,20 @@
 > **Single source of truth for every action required to launch Paciolus.**
 > Top-to-bottom execution order. Each phase's exit criteria must be met before the next phase starts.
 
-## ▶ Your list — as of 2026-12-01 (launch goal 2026-12-15)
+## ▶ Your list — as of 2026-12-04 (launch goal 2026-12-15)
 
 This list mirrors the "CEO asks" and P0 lines of the START HERE block in [`todo.md`](todo.md), which stays the
 source of truth; everything below the line is older context. Item IDs (A1, CO-7 …) refer to
 [`reports/launch-readiness-2026-11-30.md`](../reports/launch-readiness-2026-11-30.md).
+
+**This morning (2026-12-04) — new from the overnight session**
+- [ ] **Backup token (~3 min, P0):** fine-grained GitHub token, repo `Paciolus/Paciolus` only, *Actions: Read and
+      write*, longest expiry (`docs/runbooks/backup-restore.md` §2) → Render → `paciolus-backup-trigger` → Environment →
+      `GITHUB_DISPATCH_TOKEN` → **Trigger Run** → log ends `PASS — dispatched`. Until then it fails every 6 h by design.
+- [ ] **Review and merge PR #385 (Sprint 914):** auth leftovers. Decide whether a 7-day sign-in limit without
+      "Remember me" (30 days with it) is what you want.
+- [ ] **Every Monday from now:** `docs/runbooks/account-deletion.md`. One-time: `python scripts/set_superadmin.py
+      --email <you>` in the Render Shell.
 
 **First — these decide the launch shape**
 - [ ] **A1 (10 min):** on your iPhone — sign in, run a TB, reload, wait 20 minutes, run again. Write the result in todo.
@@ -26,7 +35,6 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
       bank). Needs the EIN, Florida Articles, a one-page operating agreement and ID. Then Stripe payouts → that account,
       vendor charges → its card, and tell Claude to update the books.
 - [ ] **QE-13** Stripe receipts + renewal reminders; **QP-1** decide on a grace period for a first failed renewal.
-- [ ] Review and merge **PR #361** (Sprint 902 — your 2026-11-30 decisions in code).
 - [ ] **Sprint 860:** sign off the 2026 W-2 and 1099 figures (PR #336), ~15 minutes.
 - [ ] **Render:** Settings → Health Checks → path `/health/live`.
 - [ ] **Uptime monitor:** a free keyword monitor on `https://paciolus-api.onrender.com/health/ready`, alerting unless
