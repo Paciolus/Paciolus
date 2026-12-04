@@ -22,6 +22,9 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
 - [ ] **CO-7** business address (registered agent / virtual mailbox); **CO-6** Stripe Radar rule for non-US cards;
       **CO-4** accountant on home-state SaaS sales tax + Stripe Tax monitoring.
 - [ ] **SC-4** launch-channel one-pager; **SC-6** founder paragraph for `/about`.
+- [ ] **Business bank account (before Stripe live):** open one at Mercury, Relay or Bluevine (CEO 2026-12-03: online
+      bank). Needs the EIN, Florida Articles, a one-page operating agreement and ID. Then Stripe payouts → that account,
+      vendor charges → its card, and tell Claude to update the books.
 - [ ] **QE-13** Stripe receipts + renewal reminders; **QP-1** decide on a grace period for a first failed renewal.
 - [ ] Review and merge **PR #361** (Sprint 902 — your 2026-11-30 decisions in code).
 - [ ] **Sprint 860:** sign off the 2026 W-2 and 1099 figures (PR #336), ~15 minutes.
