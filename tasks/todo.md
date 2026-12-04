@@ -74,6 +74,27 @@
 > [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md) — this file lists **pending items only**
 > (CEO 2026-11-25); everything completed is archived.
 >
+> **▶ CEO morning list 2026-12-04** (overnight session; everything engineering could do without you is done — see
+> SESSION_STATE.md). In order:
+> 1. **Backup token (~3 min, P0).** Create a fine-grained GitHub token: repo `Paciolus/Paciolus` only, **Actions: Read
+>    and write**, longest expiry (steps: `docs/runbooks/backup-restore.md` §2). Paste it into Render →
+>    `paciolus-backup-trigger` → Environment → `GITHUB_DISPATCH_TOKEN`, then **Trigger Run** — the log must end
+>    `PASS — dispatched`. Until then the cron job fails every 6 h by design (Render failure emails — expected) and
+>    backups are manual; the latest (2026-12-04 00:01 UTC) is fresh until about 2026-12-05 02:00 UTC.
+> 2. **Review and merge #385 (Sprint 914)** — re-entered passwords count toward the lockout, impersonation revocation
+>    fails closed, and sign-ins end after 7 days (30 with "Remember me", which now survives a restart). Product
+>    decision inside: a daily user without "Remember me" is signed out weekly. One additive migration. Green.
+> 3. **The dated items:** `api.paciolus.com` steps 1–2 by **12-08**; #336 W-2/1099 sign-off by **12-12** (else #379).
+> 4. **The P0 asks below**, unchanged: A1 iPhone check, A2 MX/email forwarder, A7 SendGrid plan, Render health-check
+>    path, uptime monitor, business bank account.
+> 5. **New standing chore — every Monday:** `docs/runbooks/account-deletion.md` (CO-5). Nothing is due until the first
+>    closure request or termination; requests can only arrive once A2 is done. One-time setup: make your login a
+>    superadmin (Render Shell: `python scripts/set_superadmin.py --email <you>` — fixed overnight; it crashed before).
+>
+> **Held by the freeze or until after launch — no action now:** QP-12 (`Idempotency-Key` in CORS headers, latent);
+> the quick-wins backlog (QA-*, QE-*, QP-*, SC-5); C-04 async DB work; Sprint 876 guard; O-5 revocations to Postgres;
+> #350 stripe 17 (after Stripe live), #351 gunicorn 27 and #343 eslint 10 (after launch / upstream).
+>
 > **Standing decisions**
 > - **Claims (CEO, 2026-11-14):** a claim we cannot prove from the code or a published document is removed, not
 >   reworded. Guards: `test_marketing_claims.py` (site + app), `test_memo_banned_phrases.py` (PDFs), `test_storage_claims.py`.
@@ -94,15 +115,16 @@
 >
 > **Failed-run triage 2026-12-03 22:56 UTC** (from Gmail `Paciolus/Alerts` + `gh run list`; latest run per
 > workflow/branch since 2026-11-20). Everything else that failed in that window has a newer green run on the same branch.
-> - [ ] **Sprint 913 (P0) — move the backup trigger off GitHub cron.** GitHub started *none* of the 2026-12-03 slots
+> - [x] **Sprint 913 (P0) — move the backup trigger off GitHub cron.** Merged 2026-12-04 (#383); waits only on the CEO
+>       token (morning list item 1). GitHub started *none* of the 2026-12-03 slots
 >       (01:41, 07:41, 13:41, 19:41 UTC); the only backups since 2026-12-02 04:33 are the two manual runs. **Until 913
 >       ships, take a manual backup every session** (`gh workflow run backup-pg-dump.yml`): the latest manual backup
 >       (run 47232696390, started 2026-12-04 00:01 UTC) leaves the 26 h freshness window at about **2026-12-05 02:00 UTC**,
 >       and the Sentry cron monitor may alarm before that. See Sprint 911.
-> - [ ] **Issue #374 — DR Test FAIL 2026-12 (run 46786667253).** Only `r2_latest_backup` failed (newest dump 29.06 h old,
+> - [x] **Issue #374 — closed 2026-12-04:** manual DR test PASS (run 47234236094). Was: DR Test FAIL 2026-12 (run 46786667253). Only `r2_latest_backup` failed (newest dump 29.06 h old,
 >       limit 26 h) — the same missed-cron cause; Neon PITR and the restore drill **passed**. Close #374 after 913 ships
 >       and a manual `dr-test` run passes.
-> - [ ] **Stale DR issues #130, #131, #152, #153, #159–#164** (May–Sep 2026, the outage era): superseded by the restored
+> - [x] **Closed 2026-12-04 as superseded: stale DR issues #130, #131, #152, #153, #159–#164** (May–Sep 2026, the outage era): superseded by the restored
 >       backups and Sprint 909's PASS. Close as superseded (one comment pointing at #374 / Sprint 909).
 > - Expected red, no action: **#350 stripe 17** (`test_stripe_sdk_contract.py` pins SDK 16 and API `2026-09-30.endive` —
 >   HOLD per the Dependabot decision below) and **#343 eslint 10** (`ERESOLVE`: `eslint-plugin-import@2.32.0` peers
@@ -161,7 +183,7 @@
 >       checkout lands on `/checkout/success` and shows "Your new plan is active" only once the webhook has run.
 >
 > **Then (C)**
-> - [ ] **Sprint 902 — PR #361** (CEO decisions 2026-11-30), awaiting CEO review: JE unusual-combinations minimum
+> - [x] **Sprint 902 — PR #361** merged 2026-12-02 (CEO decisions 2026-11-30): JE unusual-combinations minimum
 >       300, revenue memo shares bounded, "not annualized" ratio note, backup retention 30 daily + 3 monthly. Changes
 >       runtime behaviour and published retention, so the CEO merges it; then confirm the deploy SHA.
 > - [ ] **Dependabot majors — decided (CEO 2026-11-30):**
@@ -169,7 +191,7 @@
 >         explicitly and upgrade as its own change with a test-mode checkout (17.1 moves billing to `2026-11-18.endive`).
 >       - #351 **gunicorn 23 → 27:** after launch (stricter HTTP parsing; eventlet worker gone — unused).
 >       - #343 **eslint 10:** wait for `eslint-plugin-import` to accept eslint 10 (`ERESOLVE` today).
->       - #345 **@testing-library/jest-dom 8:** CEO approved — any session merges it once its checks are green (test-only).
+>       - #345 **@testing-library/jest-dom 8:** merged 2026-12-01.
 > - [x] **Sprint 909** — Neon point-in-time restore drill, automated as `neon-pitr-drill.yml`; merged #373
 >       (`c2cd5f24`), first run PASS 2026-12-02. One open check below (first run on a `snapshot_at` backup).
 > - Partial sprints parked by the freeze are listed below with their open items.
@@ -277,7 +299,10 @@ The monthly DR test restores the R2 dump and reads Neon's PITR *window*, but not
       difference is UNVERIFIED, not FAIL. `run_drill` never raises, so a failed branch deletion after a crash is kept.
 - [ ] The first run with a `snapshot_at` backup needs one daily backup after merge plus 24 h (the band's lower edge).
       The first such backup was taken 2026-12-03 00:29 UTC (manual run 47003688461, Sprint 911), so dispatch
-      `neon-pitr-drill.yml` on or after 2026-12-04 01:00 UTC.
+      `neon-pitr-drill.yml` on or after 2026-12-04 01:00 UTC. **Update 2026-12-04:** run 47240068092 (01:01 UTC) PASS on
+      all checks but used the 12-02 backup (estimated point): daily retention keeps the newest backup per day, so the
+      12-03 00:29 backup was removed by the 18:35 run. Re-dispatch **on or after 2026-12-04 18:40 UTC** to drill
+      `paciolus-20261203T183537Z` (first with `snapshot_at`).
 - [x] After merge: ran once by hand 2026-12-02 (run 46944222565) — **PASS** on all 7 checks: backup
       `paciolus-20261130T201853Z` (35 tables, pre-`snapshot_at`, estimated restore point), branch ready in 10 s,
       tables / row counts / schema fingerprint `88c1725a74b859e7` / alembic `d881b3c5e7f9` match, branch deleted.
@@ -327,8 +352,7 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
       runs it every Monday (see CEO asks); a job replaces it once accounts carry a termination date (Sprint 888).
 
 ### Sprint 913: The daily backup no longer depends on GitHub's scheduler
-**Status:** in review — branch `sprint-913-backup-trigger` (any session merges once green: ops trigger, no runtime
-change). **Priority:** P0 (freeze-exempt: backup path, as Sprint 911). **Agents:** guardian, executor.
+**Status:** MERGED 2026-12-04 — PR #383 (`adc94807`); activation waits on the CEO token. **Priority:** P0 (freeze-exempt: backup path, as Sprint 911). **Agents:** guardian, executor.
 **Complexity:** 2/10.
 **Why:** after Sprint 911 merged, GitHub started *none* of the four 2026-12-03 backup slots; every backup since
 2026-12-02 04:33 UTC was a manual run. (The weekly/monthly DR workflows start hours late but do start.)
@@ -340,12 +364,13 @@ change). **Priority:** P0 (freeze-exempt: backup path, as Sprint 911). **Agents:
 - [x] Runbook `backup-restore.md`: §1 (two triggers), §2 (how to create the token), §5 alert paragraph, §6 inventory.
 - [x] Tests: `test_backup_scripts.py` +8 (no token sends nothing; request shape; four HTTP errors; network error;
       runs standalone under `python -I`), gating test updated. 97 passed; ruff + mypy clean.
-- [ ] After merge (session): create the Render cron job `paciolus-backup-trigger` — region virginia, plan starter
+- [x] Merged 2026-12-04 (#383, `adc94807`). Created the Render cron job `paciolus-backup-trigger` (`crn-dc91lhec6qcc73arv470`); first
+      run 02:17 UTC logged `UNVERIFIED — GITHUB_DISPATCH_TOKEN is not set`, exit 2, as designed. Spec: — region virginia, plan starter
       (~$1/month, CEO approved 2026-12-03), runtime python, build `echo no-build`, start
       `python scripts/dispatch_backup.py`, schedule `17 2,8,14,20 * * *`.
 - [ ] **CEO:** create the fine-grained token (runbook §2, ~3 minutes) and paste it into the cron job's
       `GITHUB_DISPATCH_TOKEN`; then Render → Trigger Run → log ends `PASS`.
-- [ ] Then close #374 after a manual `dr-test-monthly.yml` run passes.
+- [x] #374 closed 2026-12-04 after a manual `dr-test-monthly.yml` run passed (47234236094).
 
 ### Sprint 911: The daily backup started 10–21 hours late, then not at all
 **Status:** MERGED 2026-12-03 — PR #377 (`40e17a62`). **Priority:** P0 (freeze-exempt:
@@ -369,9 +394,7 @@ backup path, as Sprint 905 GU-2). **Agents:** guardian, executor. **Complexity:*
       Sentry monitor shows schedule `41 7 * * *` after the first check-in.
       **2026-12-03 18:35 UTC check:** GitHub had started *none* of the 01:41, 07:41 or 13:41 slots, so the scheduled `due`
       gate has never run. Backup taken by hand (run 47175501458, PASS, `paciolus-20261203T183537Z.dump`) before the
-      Sentry monitor's 19:41 deadline. Next session: `gh run list --workflow=backup-pg-dump.yml` — if scheduled runs
-      still never appear, GitHub cron cannot be the backup trigger; move the trigger off GitHub (e.g. a Render cron job
-      or another external scheduler calling `workflow_dispatch`) as a new sprint. Same symptom on
+      Sentry monitor's 19:41 deadline. **Superseded by Sprint 913** (Render cron trigger), 2026-12-04. Same symptom on
       `uptime-check.yml` (every 15 min on paper; ran 2026-12-01 10:00, 12-02 07:55, 12-03 09:33) — the Sentry uptime
       monitor is the real availability alarm.
 
@@ -406,7 +429,7 @@ backup path, as Sprint 905 GU-2). **Agents:** guardian, executor. **Complexity:*
 - [ ] C-04 (P2, performance — needs the freeze lifted): TB and six routes do blocking DB work in `async def`.
 
 ### Sprint 902: CEO decisions 2026-11-30 (freeze-exempt: defects a CPA would see + legal accuracy)
-**Status:** in review — branch `ceo-decisions-2026-11-30`. **Agents:** executor, critic (each change has a failing-first test).
+**Status:** MERGED 2026-12-02 — PR #361. **Agents:** executor, critic (each change has a failing-first test).
 
 - [x] Sprint 869: JE "Unusual account combinations" runs from 300 journal entries (was 20) — the Benford minimum this
       tool already uses; below it the test reports "Not run: population too small … found N". Snapshot: only T18 changed.

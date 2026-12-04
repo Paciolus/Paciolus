@@ -6,67 +6,63 @@ _Format rule (Sprint 857, enforced in CI by `scripts/check_state_docs.py`): keep
 ``**Main SHA:** `<short sha>` `` naming the current `origin/main` commit (`git rev-parse --short origin/main`). It
 must be an ancestor of HEAD. Refresh it after every merge._
 
-**Main SHA:** `e9645ff4`
+**Main SHA:** `e171fe2d`
 
 ## START HERE — what the next session should pick up
 
-**1. The START HERE block at the top of `## Active Phase` in `tasks/todo.md`** (updated 2026-12-03). Launch goal is
-**2026-12-15** (a goal, not a hard date — the A1 iPhone check decides the shape). Its "CEO asks" list is the CEO's
-complete to-do list; `tasks/ceo-actions.md` opens with the same list and links back.
+**1. The CEO's morning list** is the first block under START HERE in `tasks/todo.md` ("CEO morning list
+2026-12-04"), mirrored at the top of `tasks/ceo-actions.md`. Launch goal **2026-12-15** (a goal, not a hard date).
 
-**2. Two dated hazards:**
-- **2026-12-08 — `api.paciolus.com`.** The CEO does steps 1–2 of `docs/runbooks/api-domain-cutover.md` (Render custom
-  domain + Vercel DNS CNAME, ~15 min); a session then runs `python scripts/check_api_domain.py https://api.paciolus.com`
-  (must PASS all 9 checks) and does steps 4–7. Runbook and script are on `main` (#378).
-- **2026-12-16 — tax tools.** If neither #336 (2026 tables, needs the CEO's sign-off by 2026-12-12) nor the draft #379
-  (Sprint 912 fallback) has merged, W-2 and 1099 answer 403 in production **and every CI run goes red** (the council
-  test reads the real date), blocking all merges in launch week.
+**2. Session items (no CEO needed):**
+- **On or after 2026-12-04 18:40 UTC:** `gh workflow run neon-pitr-drill.yml` — the first drill against a backup that
+  records `snapshot_at` (`paciolus-20261203T183537Z`). The 2026-12-04 01:01 run passed but had to use the 12-02
+  backup: daily retention keeps the newest backup per day, so the 12-03 00:29 backup was deleted by the 18:35 run.
+  Record the verdict under Sprint 909.
+- **Until the CEO sets `GITHUB_DISPATCH_TOKEN`:** check `gh run list --workflow=backup-pg-dump.yml -L 3`; if the newest
+  backup is ≥ 20 h old, `gh workflow run backup-pg-dump.yml`. Latest: 2026-12-04 00:01 UTC (fresh until ~12-05 02:00).
+- **After the CEO merges #385 (Sprint 914):** confirm the Render live deploy SHA equals `main` and the migration
+  `f914b2c6d1a3` line is in the Render log.
 
-**3. Open PRs and who merges them:**
+**3. Two dated hazards** (unchanged): **2026-12-08** `api.paciolus.com` (CEO steps 1–2 of
+`docs/runbooks/api-domain-cutover.md`, then a session runs `scripts/check_api_domain.py` and steps 4–7);
+**2026-12-16** if neither #336 nor #379 has merged, W-2/1099 answer 403 and every CI run goes red.
+
+**4. Open PRs and who merges them:**
 
 | PR | What | Merge |
 |----|------|-------|
-| #376 | Sprint 910 — CORS outermost (QE-5), TB headline currency (QA-7), unexported-results prompt | **CEO** (runtime + UI) — merge first; branch updated 2026-12-03 ~18:25 UTC, CI re-running. After it merges, a session confirms the Render live deploy SHA equals `main` |
-| #377 | Sprint 911 — daily backup on four cron slots with a freshness gate | **Merged** 2026-12-03 (`40e17a62`) — watch the next day's slots |
-| #378 | Sprint 868 — `api.paciolus.com` cutover runbook + `check_api_domain.py` | **Merged** 2026-12-03 (`e9645ff4`) |
-| #379 (draft) | Sprint 912 — AE-2 fallback, W-2/1099 "Tax year 2025 only" | **CEO**, only if #336 is unsigned on 2026-12-12; else close. `main` merged in 2026-12-03 (`915e0c09`, todo.md conflict: both blocks kept) |
-| #336 | Sprint 860 tax tables | CEO sign-off of the 2026 W-2 + 1099 figures before 2026-12-12. Its red CI is fixed: `main` merged in and the two Sprint 819 route snapshots re-recorded (`f75856c1`; only the banner line changed, verified line by line; 206 tax-tool tests pass) |
-| #350 / #351 / #343 | stripe 17 / gunicorn 27 / eslint 10 | **Hold** — after Stripe live / after launch / when `eslint-plugin-import` supports eslint 10 |
+| #385 | Sprint 914 — re-auth lockout, impersonation revocation fails closed, sign-in maximum (7 d / 30 d with Remember me); migration `f914b2c6d1a3` | **CEO** (auth behaviour). Green 2026-12-04 |
+| #336 | Sprint 860 tax tables | CEO sign-off of the 2026 W-2 + 1099 figures before 2026-12-12 |
+| #379 (draft) | Sprint 912 AE-2 fallback | CEO, only if #336 is unsigned on 2026-12-12; else close |
+| #350 / #351 / #343 | stripe 17 / gunicorn 27 / eslint 10 | **Hold** (after Stripe live / after launch / upstream) |
 | `counsel-redline-863` | Privacy + Terms redline | Never before counsel signs off |
 
-#376 merges cleanly with both #336 and #379 (checked with `git merge-tree`). The PRs edit `tasks/todo.md` in separate blocks; after one squash-merges, `gh pr update-branch <n>` on the
-others (conflicts, if any, take both sides). `main` is strict (up to date before merge); resolve every Codex thread.
+`main` is strict (up to date before merge); after one PR squash-merges, `gh pr update-branch <n>` on the others
+(CI ~40 min). Resolve every Codex thread.
 
-**4. Standing rule (CEO, 2026-11-14):** a claim we cannot prove from the code or a published document is removed,
-not reworded. Approved storage wording lives in `frontend/src/content/storage-statement.ts`; guards are
-`test_marketing_claims.py`, `test_memo_banned_phrases.py`, `test_storage_claims.py`.
+**5. Production.** Render workspace `tea-d6ie7bngi27c738fa2ag`; API `srv-d6ie9l56ubrc73c7eq2g`; new cron job
+`crn-dc91lhec6qcc73arv470` (`paciolus-backup-trigger`, Sprint 913). `WEB_CONCURRENCY=2`. Health-check path still
+empty (CEO). No `STRIPE_SECRET_KEY` (billing off until Phase 4.1).
 
-**5. Production.** Render workspace `tea-d6ie7bngi27c738fa2ag`, service `srv-d6ie9l56ubrc73c7eq2g`. Live deploy
-`7fb08070` (checked 2026-12-02). `WEB_CONCURRENCY=2`. Health-check path still empty — a CEO step. Production has no
-`STRIPE_SECRET_KEY` (billing disabled until Phase 4.1).
+## This Session — 2026-12-03/04 overnight (CEO: "do everything you can without me")
 
-## This Session — 2026-12-03
-
-- **Backup alarm handled.** Sentry "Outage or missed backup" fired 2026-12-02 19:15 UTC: GitHub had started the daily
-  07:15 backup 10–21 h late and skipped the 12-02 slot (~32 h between backups). Backup taken by hand 00:29 UTC (run
-  47003688461, success; monitor back to `ok`); root fix in Sprint 911 (#377).
-- Sprint 910 (#376), 911 (#377), 868 prep (#378) and 912 (#379, draft) written, tested and opened.
-- Checked: the A7 Sentry error-spike alert exists (rule 6437340) — the CEO ask is closed.
-- Not done, needs a signed-in account: the post-merge production checks (Sprints 874, 867, 900, 901, 897–899).
-- **Later the same day (18:35 UTC):** GitHub ran none of the three backup slots after #377 merged, so a second manual
-  backup was taken (run 47175501458, PASS). The scheduled `due` gate is still unobserved; `uptime-check.yml` also runs
-  only ~once a day. See the Sprint 911 open item in `tasks/todo.md` — if scheduled runs still don't appear, the
-  backup trigger must move off GitHub cron. Until then: if the Sentry "missed backup" alert fires, dispatch
-  `backup-pg-dump.yml` by hand.
-- Merges guided: #376 updated (CI re-running), #379 conflict fixed, #336 CI fixed — see the PR table.
-- Sprint 909's open check: dispatch `neon-pitr-drill.yml` on or after 2026-12-04 01:00 UTC (first `snapshot_at` backup).
+- **Merged:** #376 Sprint 910 (other session; live `fb7e00e1`), #383 **Sprint 913** (`adc94807`, backup trigger on a
+  Render cron job), #382 failed-run triage (`6413a548`), #384 CO-5 account-deletion runbook + `set_superadmin.py`
+  fix (`e171fe2d`).
+- **Render cron `paciolus-backup-trigger` created** (virginia, starter ~$1/mo, CEO-approved). First run 02:17 UTC
+  logged `UNVERIFIED — GITHUB_DISPATCH_TOKEN is not set` and exited 2, as designed — it fails every 6 h (Render
+  failure emails) until the CEO adds the token.
+- **Opened #385 Sprint 914** (Sprint 875's three Low auth findings) — CEO merges.
+- **DR:** manual DR test PASS (run 47234236094) → #374 closed; ten outage-era DR issues (#130–#164) closed as
+  superseded; Neon PITR drill PASS (run 47240068092, 12-02 backup, estimated restore point).
+- **Found:** `set_superadmin.py` crashed mapping `Engagement` (stale hand-kept imports) — fixed in #384.
+- **Not done (freeze or needs the CEO):** QP-12 (`Idempotency-Key` in CORS headers — latent, not a security defect;
+  waits for the freeze to lift), the signed-in production checks, the 100 MB load test.
 
 ## Verification
 
-**Backend tests:** targeted suites on each branch (CORS/middleware/auth/rate-limit/export 258; backup scripts 106;
-domain check 12; tax tools 159). The 2 `test_rate_limit_enforcement` failures seen locally come from a stale local
-SQLite file and fail identically on `main`. The full suite runs in CI on each PR. Frontend: the full jest suite, `tsc` and
-lint passed on both frontend branches (#376, #379); each PR body gives its count.
+Backend: `test_backup_scripts.py` 97 passed (Sprint 913); Sprint 914's suites 916 passed locally (agent) + full CI
+green; every merged PR passed the full CI. The account-deletion flow was run end to end on a local backend.
 
 ## Environment notes
 
