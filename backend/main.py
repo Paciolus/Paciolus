@@ -239,19 +239,6 @@ app = FastAPI(
 # before GZip compresses it. See shared/exact_json.py.
 app.add_middleware(ExactNumberMiddleware)
 
-# CORS configuration from environment — explicit methods/headers (Sprint 200)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=CORS_ORIGINS,
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token", "X-Requested-With", "Accept"],
-    # Sprint 880 (OUT-03): the browser must be able to read the export token to share an export.
-    # Council 2026-11-25 D-6: the share page reads whether a download consumed a single-use link,
-    # and the filename (Content-Disposition is not CORS-safelisted).
-    expose_headers=["X-Paciolus-Export-Token", "X-Paciolus-Share-Single-Use", "Content-Disposition"],
-)
-
 # GZip compression for responses > 500 bytes
 app.add_middleware(GZipMiddleware, minimum_size=500)
 
@@ -305,6 +292,29 @@ app.add_middleware(RateLimitIdentityMiddleware)
 
 # Rate limiting
 app.state.limiter = limiter
+
+# CORS — added last, so it is the OUTERMOST middleware (Sprint 910, QE-5).
+# Every response a middleware produces on its own — CSRF 403, impersonation
+# 403, body-size 413, rate-limit 429 — passes back out through CORS and carries
+# Access-Control-Allow-Origin. Inside them (as before), those responses had no
+# CORS headers, so the browser hid them and the frontend showed "Unable to
+# connect to server" instead of the real message (the PR #313 spinner). Being
+# outermost also answers preflight OPTIONS before rate limiting, so a preflight
+# never spends the caller's request budget. Unhandled exceptions still answer
+# from Starlette's ServerErrorMiddleware, which always sits outside every user
+# middleware, so a bare 500 has no CORS headers either way.
+# Explicit methods/headers (Sprint 200).
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token", "X-Requested-With", "Accept"],
+    # Sprint 880 (OUT-03): the browser must be able to read the export token to share an export.
+    # Council 2026-11-25 D-6: the share page reads whether a download consumed a single-use link,
+    # and the filename (Content-Disposition is not CORS-safelisted).
+    expose_headers=["X-Paciolus-Export-Token", "X-Paciolus-Share-Single-Use", "Content-Disposition"],
+)
 
 
 # Sprint 872 (AZ-14): every error below is built by shared.error_responses, so

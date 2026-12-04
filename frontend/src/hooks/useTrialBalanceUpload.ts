@@ -16,6 +16,7 @@ import type { AuditResult, AuditResultResponse } from '@/types/diagnostic'
 import type { UploadStatus } from '@/types/shared'
 import { uploadTrialBalance, type MaterialityOrigin } from '@/utils/trialBalanceUpload'
 import { apiPost } from '@/utils'
+import { useUnexportedResultsGuard } from '@/lib/unexportedResults'
 
 export interface UseTrialBalanceUploadReturn {
   // Auth (forwarded for consumer convenience)
@@ -101,6 +102,7 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
   const [auditStatus, setAuditStatus] = useState<UploadStatus>('idle')
   const [auditResult, setAuditResult] = useState<AuditResult | null>(null)
   const [auditError, setAuditError] = useState('')
+  useUnexportedResultsGuard(auditResult)
   const [isDuplicate, setIsDuplicate] = useState(false)
   const [showPlansLink, setShowPlansLink] = useState(false)
   const [mappingRequired, setMappingRequired] = useState<ColumnDetectionInfo | null>(null)
