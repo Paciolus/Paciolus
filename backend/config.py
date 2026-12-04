@@ -172,6 +172,11 @@ JWT_EXPIRATION_MINUTES = int(
     _load_optional("JWT_EXPIRATION_MINUTES", "15")
 )  # 15 minutes default (reduced from 30 to limit XSS blast radius)
 REFRESH_TOKEN_EXPIRATION_DAYS = int(_load_optional("REFRESH_TOKEN_EXPIRATION_DAYS", "7"))
+# Sprint 914: a refresh-token chain (one sign-in, rotated on every refresh) ends
+# this many days after sign-in, however often it is used. Without "Remember me"
+# the chain ends with the refresh token's own lifetime.
+REFRESH_SESSION_MAX_DAYS_REMEMBER_ME = int(_load_optional("REFRESH_SESSION_MAX_DAYS_REMEMBER_ME", "30"))
+REFRESH_SESSION_MAX_DAYS = int(_load_optional("REFRESH_SESSION_MAX_DAYS", str(REFRESH_TOKEN_EXPIRATION_DAYS)))
 
 # =============================================================================
 # CSRF SECRET (Packet 6: Separate from JWT secret)

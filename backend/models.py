@@ -622,6 +622,12 @@ class RefreshToken(Base):
     user_agent: Mapped[str | None] = mapped_column(String(512), nullable=True)
     ip_address: Mapped[str | None] = mapped_column(String(45), nullable=True)
 
+    # Sprint 914: carried unchanged through every rotation of one sign-in, so the
+    # chain has an absolute end and keeps the "Remember me" choice. NULL on rows
+    # written before the column existed (the chain then starts at that token).
+    session_started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    remember_me: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
+
     def __repr__(self) -> str:
         return f"<RefreshToken(id={self.id}, user_id={self.user_id})>"
 

@@ -12,6 +12,10 @@ Backend selection:
   retried every 30 s. The in-memory store is **not cluster-safe** — a
   revocation posted to worker A is invisible to worker B — so it must never be
   the answer where revocation is meant to be shared.
+- Sprint 914: for the same reason, a revocation that cannot be written to Redis
+  in production raises ``RevocationUnavailable`` instead of landing in one
+  worker's memory and reporting success while every other worker still accepts
+  the token. The stop endpoint answers 503 and the admin retries.
 """
 
 from __future__ import annotations
@@ -34,6 +38,10 @@ _redis_checked = False
 # pinning the worker to its private in-memory store for life.
 _REDIS_RETRY_SECONDS = 30.0
 _redis_retry_at = 0.0
+
+
+class RevocationUnavailable(RuntimeError):
+    """The revocation could not be recorded where every worker will see it."""
 
 
 def _redis_required() -> bool:
@@ -95,6 +103,10 @@ def revoke(jti: str, ttl_seconds: int) -> None:
 
     The TTL should match the remaining token lifetime plus a small buffer.
     Values are clamped to ``[1, 24h]``.
+
+    Raises:
+        RevocationUnavailable: in production with ``REDIS_URL`` set, when Redis
+            cannot record it (Sprint 914).
     """
     if not jti:
         return
@@ -105,7 +117,10 @@ def revoke(jti: str, ttl_seconds: int) -> None:
             client.set(_KEY_PREFIX + jti, "1", ex=ttl)
             return
         except Exception as exc:  # noqa: BLE001
-            _logger.warning("Redis revocation SET failed, falling back to memory: %s", exc)
+            _logger.warning("Redis revocation SET failed: %s", exc)
+    # Sprint 914: a worker's private memory is invisible to the other workers.
+    if _redis_required():
+        raise RevocationUnavailable("Impersonation revocation could not be recorded in Redis")
 
     with _memory_lock:
         _memory_store[jti] = time.time() + ttl
