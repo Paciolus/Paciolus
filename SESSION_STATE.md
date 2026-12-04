@@ -61,7 +61,7 @@ empty (CEO). No `STRIPE_SECRET_KEY` (billing off until Phase 4.1).
 
 ## Verification
 
-Backend: `test_backup_scripts.py` 97 passed (Sprint 913); Sprint 914's suites 916 passed locally (agent) + full CI
+**Backend tests:** `test_backup_scripts.py` 97 passed (Sprint 913); Sprint 914's suites 916 passed locally (agent) + full CI
 green; every merged PR passed the full CI. The account-deletion flow was run end to end on a local backend.
 
 ## Environment notes
