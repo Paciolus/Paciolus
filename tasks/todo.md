@@ -28,6 +28,8 @@
 >   (`tasks/todo.md`, `tasks/ceo-actions.md`, `tasks/EXECUTIVE_BLOCKERS.md`).
 > - [2026-12-01] #372: Dependabot batch — @sentry/nextjs 11.20.0, recharts 3.11.2, lint-staged 17.6.3, pypdf>=7.2.0,
 >   hypothesis>=6.170.23 (replaces #364, #352, #347).
+> - [2026-12-03] (this PR): failed-run triage (Sprint 913 backup trigger, #374, stale DR issues, expected-red
+>   #350/#343) and the business bank account CEO action (`tasks/todo.md`, `tasks/ceo-actions.md`).
 
 ## Deferred Items
 
@@ -89,6 +91,23 @@
 >   subscribers stands. The 2026-11-30 narrower policy goes to counsel for a later Terms version (30 days' notice, §13).
 > - **Launch-window merge freeze:** 2026-12-11 → 2026-12-22, only launch blockers and production defects merge
 >   (holds for #350 stripe 17 and #351 gunicorn 27 already decided).
+>
+> **Failed-run triage 2026-12-03 22:56 UTC** (from Gmail `Paciolus/Alerts` + `gh run list`; latest run per
+> workflow/branch since 2026-11-20). Everything else that failed in that window has a newer green run on the same branch.
+> - [ ] **Sprint 913 (P0) — move the backup trigger off GitHub cron.** GitHub started *none* of the 2026-12-03 slots
+>       (01:41, 07:41, 13:41, 19:41 UTC); the only backups since 2026-12-02 04:33 are the two manual runs. **Until 913
+>       ships, take a manual backup every session** (`gh workflow run backup-pg-dump.yml`): the latest manual backup
+>       (run 47232696390, started 2026-12-04 00:01 UTC) leaves the 26 h freshness window at about **2026-12-05 02:00 UTC**,
+>       and the Sentry cron monitor may alarm before that. See Sprint 911.
+> - [ ] **Issue #374 — DR Test FAIL 2026-12 (run 46786667253).** Only `r2_latest_backup` failed (newest dump 29.06 h old,
+>       limit 26 h) — the same missed-cron cause; Neon PITR and the restore drill **passed**. Close #374 after 913 ships
+>       and a manual `dr-test` run passes.
+> - [ ] **Stale DR issues #130, #131, #152, #153, #159–#164** (May–Sep 2026, the outage era): superseded by the restored
+>       backups and Sprint 909's PASS. Close as superseded (one comment pointing at #374 / Sprint 909).
+> - Expected red, no action: **#350 stripe 17** (`test_stripe_sdk_contract.py` pins SDK 16 and API `2026-09-30.endive` —
+>   HOLD per the Dependabot decision below) and **#343 eslint 10** (`ERESOLVE`: `eslint-plugin-import@2.32.0` peers
+>   eslint ≤9; also the source of the Vercel "Preview deployment failed" emails). Closed dependabot branches with red
+>   last runs (python docker, npm/pip minor-and-patch 11-30) need nothing.
 >
 > **P0 before launch — in order**
 > - [ ] **A1 (CEO, 10 min):** on the iPhone — sign in, run a TB, reload, idle 20 minutes, run again. CEO 2026-12-01:
@@ -184,6 +203,12 @@
 > - [ ] **SC-6 — founder paragraph for `/about`:** name, photo, background stated exactly, why you built it (you write it,
 >       engineering places it). The largest trust gap for a CPA uploading a client ledger.
 > - [ ] **QE-13 — Stripe Dashboard:** turn on successful-payment receipts and upcoming-renewal reminders.
+> - [ ] **Business bank account (before Stripe live, Phase 4.1) — CEO 2026-12-03: an online bank.** Open a Paciolus LLC
+>       account at Mercury, Relay or Bluevine (no monthly fee, ACH for Stripe payouts, a business debit/credit card, CSV
+>       export). Bring the EIN (IRS.gov, free, ~10 min, if not yet issued), the Florida Articles of Organization, a
+>       one-page single-member operating agreement and ID. Then point Stripe payouts at it, move the recurring vendor
+>       charges (Render, Neon, Vercel, Anthropic, OpenAI) to the business card, and tell Claude so the private books
+>       (Drive) record the new account.
 > - [x] **QP-1 — decided (CEO 2026-12-01): keep paid access while Stripe retries;** drop to Free only at cancellation
 >       (dunning: 7 days after the third failure). Sprint 908 implements it (`PAID_ACCESS_STATUSES`, FAQ + dunning emails).
 > - [ ] **Public JE sample memo:** a session together — commit the Meridian JE input file and a one-command regenerate
