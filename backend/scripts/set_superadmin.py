@@ -19,14 +19,15 @@ from pathlib import Path
 _backend_root = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_backend_root))
 
-# Import all model modules so SQLAlchemy can resolve relationships
-import engagement_model  # noqa: F401
-import follow_up_items_model  # noqa: F401
-import subscription_model  # noqa: F401
-import tool_session_model  # noqa: F401
-from auth import get_user_by_email
-from database import SessionLocal
-from models import User
+# Import every model module so SQLAlchemy can resolve relationships. A hand-kept
+# list went stale (Engagement -> AnalyticalExpectation failed to map, 2026-12-04).
+from model_registry import import_all_models
+
+import_all_models()
+
+from auth import get_user_by_email  # noqa: E402
+from database import SessionLocal  # noqa: E402
+from models import User  # noqa: E402
 
 
 def main() -> None:
