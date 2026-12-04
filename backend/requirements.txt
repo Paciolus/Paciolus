@@ -39,6 +39,9 @@
 # =============================================================================
 
 fastapi==0.162.0
+# 2026-12-04: opentelemetry-api 1.46.0 changed get_logger(); fastapi 0.162.0's native telemetry
+# calls the old signature, so every request raises TypeError (500). Remove when fastapi is fixed.
+opentelemetry-api>=1.44.0,<1.46.0
 uvicorn[standard]==0.54.0
 # Sprint 897 (O-7): the production process manager. It used to be installed
 # ad hoc in the Dockerfile (`gunicorn==21.2.0`), invisible to pip-audit and
