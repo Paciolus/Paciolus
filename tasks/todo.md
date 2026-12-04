@@ -319,6 +319,13 @@ backup path, as Sprint 905 GU-2). **Agents:** guardian, executor. **Complexity:*
       listing error, workflow gating).
 - [ ] After merge: the next four slots show one backup and three skips (or fewer runs, if GitHub drops slots); the
       Sentry monitor shows schedule `41 7 * * *` after the first check-in.
+      **2026-12-03 18:35 UTC check:** GitHub had started *none* of the 01:41, 07:41 or 13:41 slots, so the scheduled `due`
+      gate has never run. Backup taken by hand (run 47175501458, PASS, `paciolus-20261203T183537Z.dump`) before the
+      Sentry monitor's 19:41 deadline. Next session: `gh run list --workflow=backup-pg-dump.yml` — if scheduled runs
+      still never appear, GitHub cron cannot be the backup trigger; move the trigger off GitHub (e.g. a Render cron job
+      or another external scheduler calling `workflow_dispatch`) as a new sprint. Same symptom on
+      `uptime-check.yml` (every 15 min on paper; ran 2026-12-01 10:00, 12-02 07:55, 12-03 09:33) — the Sentry uptime
+      monitor is the real availability alarm.
 
 **Commit SHA:** `40e17a62` (squash merge of #377). Verification: `test_backup_scripts.py` +
 `test_neon_pitr_drill.py` 106 passed; ruff clean.

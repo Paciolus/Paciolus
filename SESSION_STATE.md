@@ -26,15 +26,15 @@ complete to-do list; `tasks/ceo-actions.md` opens with the same list and links b
 
 | PR | What | Merge |
 |----|------|-------|
-| #376 | Sprint 910 — CORS outermost (QE-5), TB headline currency (QA-7), unexported-results prompt | **CEO** (runtime + UI) |
+| #376 | Sprint 910 — CORS outermost (QE-5), TB headline currency (QA-7), unexported-results prompt | **CEO** (runtime + UI) — merge first; branch updated 2026-12-03 ~18:25 UTC, CI re-running. After it merges, a session confirms the Render live deploy SHA equals `main` |
 | #377 | Sprint 911 — daily backup on four cron slots with a freshness gate | **Merged** 2026-12-03 (`40e17a62`) — watch the next day's slots |
 | #378 | Sprint 868 — `api.paciolus.com` cutover runbook + `check_api_domain.py` | **Merged** 2026-12-03 (`e9645ff4`) |
-| #379 (draft) | Sprint 912 — AE-2 fallback, W-2/1099 "Tax year 2025 only" | **CEO**, only if #336 is unsigned on 2026-12-12; else close |
-| #336 | Sprint 860 tax tables | CEO sign-off of the 2026 W-2 + 1099 figures before 2026-12-12 |
+| #379 (draft) | Sprint 912 — AE-2 fallback, W-2/1099 "Tax year 2025 only" | **CEO**, only if #336 is unsigned on 2026-12-12; else close. `main` merged in 2026-12-03 (`915e0c09`, todo.md conflict: both blocks kept) |
+| #336 | Sprint 860 tax tables | CEO sign-off of the 2026 W-2 + 1099 figures before 2026-12-12. Its red CI is fixed: `main` merged in and the two Sprint 819 route snapshots re-recorded (`f75856c1`; only the banner line changed, verified line by line; 206 tax-tool tests pass) |
 | #350 / #351 / #343 | stripe 17 / gunicorn 27 / eslint 10 | **Hold** — after Stripe live / after launch / when `eslint-plugin-import` supports eslint 10 |
 | `counsel-redline-863` | Privacy + Terms redline | Never before counsel signs off |
 
-All four new PRs edit `tasks/todo.md` in separate blocks; after one squash-merges, `gh pr update-branch <n>` on the
+#376 merges cleanly with both #336 and #379 (checked with `git merge-tree`). The PRs edit `tasks/todo.md` in separate blocks; after one squash-merges, `gh pr update-branch <n>` on the
 others (conflicts, if any, take both sides). `main` is strict (up to date before merge); resolve every Codex thread.
 
 **4. Standing rule (CEO, 2026-11-14):** a claim we cannot prove from the code or a published document is removed,
@@ -53,6 +53,12 @@ not reworded. Approved storage wording lives in `frontend/src/content/storage-st
 - Sprint 910 (#376), 911 (#377), 868 prep (#378) and 912 (#379, draft) written, tested and opened.
 - Checked: the A7 Sentry error-spike alert exists (rule 6437340) — the CEO ask is closed.
 - Not done, needs a signed-in account: the post-merge production checks (Sprints 874, 867, 900, 901, 897–899).
+- **Later the same day (18:35 UTC):** GitHub ran none of the three backup slots after #377 merged, so a second manual
+  backup was taken (run 47175501458, PASS). The scheduled `due` gate is still unobserved; `uptime-check.yml` also runs
+  only ~once a day. See the Sprint 911 open item in `tasks/todo.md` — if scheduled runs still don't appear, the
+  backup trigger must move off GitHub cron. Until then: if the Sentry "missed backup" alert fires, dispatch
+  `backup-pg-dump.yml` by hand.
+- Merges guided: #376 updated (CI re-running), #379 conflict fixed, #336 CI fixed — see the PR table.
 - Sprint 909's open check: dispatch `neon-pitr-drill.yml` on or after 2026-12-04 01:00 UTC (first `snapshot_at` backup).
 
 ## Verification
