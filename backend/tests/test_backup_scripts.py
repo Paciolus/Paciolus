@@ -24,6 +24,7 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
+import dispatch_backup as db  # noqa: E402
 import pg_backup as pb  # noqa: E402
 import verify_backup_integrity as vbi  # noqa: E402
 
@@ -605,13 +606,91 @@ def test_backup_workflow_gates_only_scheduled_runs():
     assert crons == ["41 1,7,13,19 * * *"]
     steps = {s.get("name"): s for s in wf["jobs"]["backup"]["steps"]}
     gate = steps["Is a backup due?"]
-    assert gate["if"] == "github.event_name == 'schedule'"
+    # Sprint 913: a dispatch with gate=true (the Render trigger) is gated like a scheduled run.
+    assert gate["if"] == "github.event_name == 'schedule' || inputs.gate"
     assert "pg_backup.py due" in gate["run"]
+    gate_input = wf[True]["workflow_dispatch"]["inputs"]["gate"]
+    assert gate_input["type"] == "boolean" and gate_input["default"] is False
     dump = steps["Dump, upload, verify, apply retention"]
-    # A manual run always backs up; a scheduled one unless the gate said "false". The gate answers "true"
-    # when it cannot list R2; if it crashed outright the job fails, which checks in `error` and opens dr-failure.
-    assert dump["if"] == "github.event_name != 'schedule' || steps.due.outputs.due != 'false'"
+    # A plain manual run skips the gate, so its output is empty and the backup runs; a gated run backs up
+    # unless the gate said "false". The gate answers "true" when it cannot list R2; if it crashed outright
+    # the job fails, which checks in `error` and opens dr-failure.
+    assert dump["if"] == "steps.due.outputs.due != 'false'"
     assert steps["Check in to the Sentry cron monitor"]["if"] == "always()"
+
+
+# ---------------------------------------------------------------------------
+# dispatch_backup (Sprint 913: the Render cron trigger)
+# ---------------------------------------------------------------------------
+
+
+class _Resp:
+    def __init__(self, status):
+        self.status = status
+
+
+def _http_error(code, body=b"{}"):
+    import urllib.error
+
+    return urllib.error.HTTPError("https://api.github.com/x", code, "err", {}, io.BytesIO(body))
+
+
+def test_dispatch_without_token_is_unverified_and_sends_nothing():
+    calls = []
+    code, msg = db.dispatch({}, opener=lambda *a, **k: calls.append(a))
+    assert code == 2 and "UNVERIFIED" in msg and "GITHUB_DISPATCH_TOKEN" in msg
+    assert calls == []
+
+
+def test_dispatch_posts_gated_run_on_main():
+    seen = {}
+
+    def opener(req, timeout):
+        seen["req"], seen["timeout"] = req, timeout
+        return _Resp(204)
+
+    code, msg = db.dispatch({"GITHUB_DISPATCH_TOKEN": "s3cr3t-value"}, opener=opener)
+    req = seen["req"]
+    assert code == 0 and msg.startswith("PASS")
+    assert req.get_method() == "POST"
+    assert req.full_url == (
+        "https://api.github.com/repos/Paciolus/Paciolus/actions/workflows/backup-pg-dump.yml/dispatches"
+    )
+    assert json.loads(req.data) == {"ref": "main", "inputs": {"gate": "true"}}
+    assert req.get_header("Authorization") == "Bearer s3cr3t-value"
+    assert "s3cr3t-value" not in msg  # the token is never printed
+
+
+@pytest.mark.parametrize("status,hint", [(401, "expired"), (403, "Actions: write"), (404, "not found"), (422, "gate")])
+def test_dispatch_http_errors_fail_with_a_hint(status, hint):
+    def opener(req, timeout):
+        raise _http_error(status, b'{"message":"nope"}')
+
+    code, msg = db.dispatch({"GITHUB_DISPATCH_TOKEN": "s3cr3t-value"}, opener=opener)
+    assert code == 1 and msg.startswith("FAIL") and hint in msg and "s3cr3t-value" not in msg
+
+
+def test_dispatch_network_error_fails():
+    import urllib.error
+
+    def opener(req, timeout):
+        raise urllib.error.URLError("dns")
+
+    code, msg = db.dispatch({"GITHUB_DISPATCH_TOKEN": "s3cr3t-value"}, opener=opener)
+    assert code == 1 and "could not reach GitHub" in msg
+
+
+def test_dispatch_script_runs_standalone_without_token():
+    # Render runs it with the system Python and no installed packages: stdlib only.
+    env = {"PATH": "", "SYSTEMROOT": __import__("os").environ.get("SYSTEMROOT", "")}
+    proc = subprocess.run(
+        [sys.executable, "-I", str(REPO_ROOT / "scripts" / "dispatch_backup.py")],
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=60,
+    )
+    assert proc.returncode == 2 and "UNVERIFIED" in proc.stdout
 
 
 # ---------------------------------------------------------------------------

@@ -16,6 +16,7 @@ import { useState, useCallback } from 'react'
 import type { ProposedActual } from '@/types/analytical-expectations'
 import type { AuditResult } from '@/types/diagnostic'
 import { apiPost, apiDownload, downloadBlob } from '@/utils'
+import { useUnexportedResultsGuard } from '@/lib/unexportedResults'
 
 // =============================================================================
 // TYPES
@@ -131,6 +132,7 @@ export interface UseMultiPeriodComparisonReturn {
 
 export function useMultiPeriodComparison(engagementId?: number | null): UseMultiPeriodComparisonReturn {
   const [comparison, setComparison] = useState<MovementSummaryResponse | null>(null)
+  useUnexportedResultsGuard(comparison)
   const [isComparing, setIsComparing] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
   const [error, setError] = useState<string | null>(null)

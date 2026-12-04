@@ -18,6 +18,7 @@ import { PopulationProfileSection } from '@/components/trialBalance/PopulationPr
 import type { BenchmarkComparisonResponse } from '@/hooks'
 import type { AuditResult } from '@/types/diagnostic'
 import { AccountType } from '@/types/mapping'
+import { formatCurrency, formatNumber } from '@/utils/formatting'
 
 interface AuditResultsPanelProps {
   result: AuditResult
@@ -125,15 +126,15 @@ export function AuditResultsPanel({
         <div className="theme-card p-4 text-left max-w-sm mx-auto">
           <div className="grid grid-cols-2 gap-2 text-sm font-sans">
             <span className="text-content-secondary">Total Debits:</span>
-            <span className="text-content-primary text-right font-mono">${result.total_debits.toLocaleString()}</span>
+            <span className="text-content-primary text-right font-mono">{formatCurrency(result.total_debits)}</span>
             <span className="text-content-secondary">Total Credits:</span>
-            <span className="text-content-primary text-right font-mono">${result.total_credits.toLocaleString()}</span>
+            <span className="text-content-primary text-right font-mono">{formatCurrency(result.total_credits)}</span>
             <span className="text-content-secondary">Difference:</span>
             <span className={`text-right font-mono ${result.difference === 0 ? 'text-sage-600' : 'text-clay-600'}`}>
-              ${result.difference.toLocaleString()}
+              {formatCurrency(result.difference)}
             </span>
             <span className="text-content-secondary">Rows Analyzed:</span>
-            <span className="text-content-primary text-right font-mono">{result.row_count}</span>
+            <span className="text-content-primary text-right font-mono">{formatNumber(result.row_count)}</span>
           </div>
         </div>
 

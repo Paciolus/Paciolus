@@ -59,6 +59,7 @@ describe('KeyMetricsSection', () => {
       )
       expect(screen.getByText(/59 unclassified accounts/)).toBeInTheDocument()
       expect(screen.getByText(/are excluded from these ratios/)).toBeInTheDocument()
+      expect(screen.getByText('$12,500.00')).toBeInTheDocument()
     })
 
     it('says nothing when every account is classified', () => {
