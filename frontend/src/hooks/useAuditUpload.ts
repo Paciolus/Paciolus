@@ -14,6 +14,7 @@ import { useToast } from '@/contexts/ToastContext'
 import type { UploadStatus } from '@/types/shared'
 import { fileTooLargeMessage, unsupportedFormatMessage } from '@/utils/fileFormats'
 import { uploadFetch } from '@/utils/uploadTransport'
+import { useUnexportedResultsGuard } from '@/lib/unexportedResults'
 
 /** Discriminated union on status — Sprint 226
  *  When `status === 'success'`, `result` is guaranteed non-null `T`.
@@ -88,6 +89,7 @@ export function useAuditUpload<T>(options: UseAuditUploadOptions<T>): UseAuditUp
   const [status, setStatus] = useState<UploadStatus>('idle')
   const [result, setResult] = useState<T | null>(null)
   const [error, setError] = useState('')
+  useUnexportedResultsGuard(result)
 
   const run = useCallback(async (...files: File[]) => {
     if (user && user.is_verified === false) {
