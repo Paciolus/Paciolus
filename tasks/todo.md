@@ -280,7 +280,7 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
 - [ ] SC-5 (M) Weekly server-side funnel: registered → verified → first upload → gate shown → checkout started → paid.
 
 ### Sprint 914: Sprint 875 security leftovers — re-auth lockout, shared revocation, refresh-chain maximum
-**Status:** IN REVIEW — branch `sprint-914-auth-leftovers`. **CEO merges** (auth change + one additive migration). **CEO 2026-12-05: 7/30-day limit approved; a session may
+**Status:** IN REVIEW — PR #385, branch `sprint-914-auth-leftovers`. **CEO merges** (auth change + one additive migration). **CEO 2026-12-05: 7/30-day limit approved; a session may
 merge it once green, after the Resend test.**
 **Priority:** P2 security (freeze-exempt: security defects). **Source:** the three Low findings of the 2026-11-16
 auth review left under Sprint 875. **Agents:** guardian (lead), executor, critic. **Complexity:** 4/10.
