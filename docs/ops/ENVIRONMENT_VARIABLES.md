@@ -102,6 +102,8 @@ These are non-sensitive configuration values. They can live in a repo-tracked
 |---|---|---|
 | `JWT_EXPIRATION_MINUTES` | `30` | JWT access token expiration time in minutes |
 | `REFRESH_TOKEN_EXPIRATION_DAYS` | `7` | Refresh token expiration time in days |
+| `REFRESH_SESSION_MAX_DAYS_REMEMBER_ME` | `30` | Sprint 914: a "Remember me" sign-in ends this many days after sign-in, however often it refreshes |
+| `REFRESH_SESSION_MAX_DAYS` | `REFRESH_TOKEN_EXPIRATION_DAYS` | Sprint 914: the same end for a sign-in without "Remember me" |
 | `TRUSTED_PROXY_IPS` | *(empty)* | Comma-separated list of trusted reverse proxy IPs / CIDRs for X-Forwarded-For. **Production must set it** (see below); empty in production makes `/health/ready` report `degraded` (`client_key_unreliable`). |
 
 **Production value (Sprint 870, set 2026-11-25).** Requests reach the app as client → Cloudflare edge → Render

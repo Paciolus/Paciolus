@@ -30,6 +30,8 @@ from config import (
     JWT_ALGORITHM,
     JWT_EXPIRATION_MINUTES,
     JWT_SECRET_KEY,
+    REFRESH_SESSION_MAX_DAYS,
+    REFRESH_SESSION_MAX_DAYS_REMEMBER_ME,
     REFRESH_TOKEN_EXPIRATION_DAYS,
 )
 from database import get_db
@@ -84,6 +86,42 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         plain_password.encode("utf-8"),
         hashed_password.encode("utf-8"),
     )
+
+
+def verify_reauth_password(db: Session, user: User, password: str) -> bool:
+    """Check the current password a signed-in user re-enters, under the sign-in lockout.
+
+    Sprint 914 (Sprint 875 review, Low): the email change, password change and
+    account delete re-checks had no attempt limit, so a stolen session could
+    guess the password at the route rate limit for as long as it lived. Each
+    check now takes a slot from the same per-account counter as sign-in
+    (``claim_login_attempt``): five wrong passwords lock the account for
+    ``LOCKOUT_DURATION_MINUTES``, and a locked account answers exactly like a
+    wrong password (same bcrypt cost), as sign-in does. The right password
+    resets the counter, as a successful sign-in does.
+    """
+    from security_middleware import (
+        check_lockout_status,
+        claim_login_attempt,
+        record_failed_login,
+        reset_failed_attempts,
+    )
+
+    user_id = user.id
+    is_locked, _locked_until, _remaining = check_lockout_status(db, user_id)
+    if is_locked or not claim_login_attempt(db, user_id):
+        _burn_password_check(password)
+        if not is_locked:
+            record_failed_login(db, user_id, claimed=True)  # applies the lock at the limit
+        log_secure_operation("reauth_refused_locked", "Account locked", db=db, user_id=user_id)
+        return False
+
+    if not verify_password(password, user.hashed_password):
+        record_failed_login(db, user_id, claimed=True)
+        return False
+
+    reset_failed_attempts(db, user_id)
+    return True
 
 
 # =============================================================================
@@ -659,7 +697,7 @@ def update_user_profile(db: Session, user: User, profile_data: UserProfileUpdate
         # address, so changing it needs the current password, like a password change.
         if not profile_data.current_password:
             raise ValueError("Enter your current password to change your email address.")
-        if not verify_password(profile_data.current_password, user.hashed_password):
+        if not verify_reauth_password(db, user, profile_data.current_password):
             log_secure_operation("email_change_failed", f"Invalid current password for user {user.id}")
             raise ValueError("Current password is incorrect.")
 
@@ -718,8 +756,8 @@ def change_user_password(db: Session, user: User, current_password: str, new_pas
 
     Returns True if successful, False if current password is incorrect.
     """
-    # Verify current password
-    if not verify_password(current_password, user.hashed_password):
+    # Verify current password (Sprint 914: counts against the sign-in lockout)
+    if not verify_reauth_password(db, user, current_password):
         log_secure_operation("password_change_failed", f"Invalid current password for user {user.id}")
         return False
 
@@ -746,11 +784,24 @@ def hash_token(raw_token: str) -> str:
     return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
 
 
+def _as_utc(value: datetime) -> datetime:
+    """SQLite (and ``DateTime`` without timezone) hands back naive UTC values."""
+    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+
+
+def refresh_session_deadline(session_started_at: datetime, remember_me: bool) -> datetime:
+    """When a sign-in's refresh chain ends, however often it is rotated (Sprint 914)."""
+    days = REFRESH_SESSION_MAX_DAYS_REMEMBER_ME if remember_me else REFRESH_SESSION_MAX_DAYS
+    return _as_utc(session_started_at) + timedelta(days=days)
+
+
 def create_refresh_token(
     db: Session,
     user_id: int,
     user_agent: Optional[str] = None,
     ip_address: Optional[str] = None,
+    *,
+    remember_me: bool = False,
 ) -> tuple[str, RefreshToken]:
     """
     Generate a new refresh token and store its hash in the database.
@@ -760,13 +811,19 @@ def create_refresh_token(
         user_id: ID of the owning user
         user_agent: Optional User-Agent string from the request
         ip_address: Optional client IP address
+        remember_me: The sign-in's "Remember me" choice; rotation keeps it and
+            it sets the chain's maximum length (Sprint 914)
 
     Returns:
         Tuple of (raw_token_string, RefreshToken_db_record)
     """
     raw_token = secrets.token_urlsafe(48)
     token_hash = hash_token(raw_token)
-    expires_at = datetime.now(UTC) + timedelta(days=REFRESH_TOKEN_EXPIRATION_DAYS)
+    now = datetime.now(UTC)
+    expires_at = min(
+        now + timedelta(days=REFRESH_TOKEN_EXPIRATION_DAYS),
+        refresh_session_deadline(now, remember_me),
+    )
 
     db_token = RefreshToken(
         user_id=user_id,
@@ -774,6 +831,8 @@ def create_refresh_token(
         expires_at=expires_at,
         user_agent=user_agent[:512] if user_agent else None,
         ip_address=ip_address[:45] if ip_address else None,
+        session_started_at=now,
+        remember_me=remember_me,
     )
     db.add(db_token)
     db.commit()
@@ -846,6 +905,18 @@ def rotate_refresh_token(db: Session, raw_token: str, csrf_user_id: Optional[str
             detail="Refresh token has expired",
         )
 
+    # Sprint 914: one sign-in's chain has an absolute end. Rows written before
+    # the column existed start their chain at the token being presented.
+    session_started_at = _as_utc(db_token.session_started_at or db_token.created_at)
+    remember_me = bool(db_token.remember_me)
+    session_deadline = refresh_session_deadline(session_started_at, remember_me)
+    if datetime.now(UTC) >= session_deadline:
+        log_secure_operation("refresh_session_max_reached", "Sign-in again required", db=db, user_id=db_token.user_id)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session has reached its maximum length. Sign in again.",
+        )
+
     # Atomic compare-and-swap: only revoke if still unrevoked.
     # This prevents two concurrent requests from both passing the is_revoked check
     # and minting duplicate successor tokens.
@@ -893,7 +964,7 @@ def rotate_refresh_token(db: Session, raw_token: str, csrf_user_id: Optional[str
         )
 
     # Create successor token — carry session metadata forward from predecessor
-    new_expires = datetime.now(UTC) + timedelta(days=REFRESH_TOKEN_EXPIRATION_DAYS)
+    new_expires = min(datetime.now(UTC) + timedelta(days=REFRESH_TOKEN_EXPIRATION_DAYS), session_deadline)
     new_db_token = RefreshToken(
         user_id=user.id,
         token_hash=new_hash,
@@ -901,6 +972,8 @@ def rotate_refresh_token(db: Session, raw_token: str, csrf_user_id: Optional[str
         user_agent=db_token.user_agent,
         ip_address=db_token.ip_address,
         last_used_at=now,
+        session_started_at=session_started_at,
+        remember_me=remember_me,
     )
     db.add(new_db_token)
 

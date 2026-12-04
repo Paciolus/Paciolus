@@ -3,6 +3,7 @@ Paciolus API — Authentication Routes
 """
 
 import logging
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field, field_validator
@@ -89,7 +90,22 @@ def _wants_bearer_in_body(request: Request) -> bool:
     return bool(raw) and raw.strip().lower() == _BEARER_RESPONSE_VALUE
 
 
-def _set_refresh_cookie(response: Response, token: str, remember_me: bool) -> None:
+def _cookie_max_age(remember_me: bool, expires_at: datetime | None) -> int | None:
+    """Persistent cookie lifetime for a "Remember me" sign-in, else None (session cookie).
+
+    Sprint 914: never longer than the refresh token itself, which never outlives
+    the sign-in's chain (``auth.refresh_session_deadline``).
+    """
+    if not remember_me:
+        return None
+    max_age = REFRESH_TOKEN_EXPIRATION_DAYS * 24 * 3600
+    if expires_at is not None:
+        aware = expires_at if expires_at.tzinfo is not None else expires_at.replace(tzinfo=UTC)
+        max_age = min(max_age, int((aware - datetime.now(UTC)).total_seconds()))
+    return max(max_age, 0)
+
+
+def _set_refresh_cookie(response: Response, token: str, remember_me: bool, expires_at: datetime | None = None) -> None:
     """Set the HttpOnly refresh token cookie.
 
     SameSite policy:
@@ -106,7 +122,7 @@ def _set_refresh_cookie(response: Response, token: str, remember_me: bool) -> No
         secure=COOKIE_SECURE,
         samesite="none" if COOKIE_SECURE else "lax",
         path="/auth",
-        max_age=REFRESH_TOKEN_EXPIRATION_DAYS * 24 * 3600 if remember_me else None,
+        max_age=_cookie_max_age(remember_me, expires_at),
     )
 
 
@@ -238,9 +254,12 @@ def login(request: Request, credentials: UserLogin, response: Response, db: Sess
         client_ip=get_client_ip(request),
         user_agent=request.headers.get("User-Agent"),
         request_host=get_client_ip(request),  # Sprint 840: real client, not the proxy
+        remember_me=credentials.remember_me,
     )
 
-    _set_refresh_cookie(response, issuance.raw_refresh_token, credentials.remember_me)
+    _set_refresh_cookie(
+        response, issuance.raw_refresh_token, credentials.remember_me, expires_at=issuance.refresh_expires_at
+    )
     _set_access_cookie(response, issuance.access_token)
 
     return AuthResponse(
@@ -429,8 +448,11 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
         csrf_user_id=getattr(request.state, "csrf_user_id", None),
     )
 
-    # Always issue a session cookie on rotation (security best-practice)
-    _set_refresh_cookie(response, issuance.raw_refresh_token, remember_me=False)
+    # Sprint 914: keep the sign-in's "Remember me" choice; the chain itself ends
+    # 30 days (Remember me) or 7 days after sign-in, however often it rotates.
+    _set_refresh_cookie(
+        response, issuance.raw_refresh_token, issuance.remember_me, expires_at=issuance.refresh_expires_at
+    )
     _set_access_cookie(response, issuance.access_token)
 
     return AuthResponse(
@@ -577,10 +599,11 @@ def delete_account(
     Refuses (409) the cases `services.account_erasure.check_erasable` names,
     and aborts (503) without deleting anything if Stripe or R2 refuses.
     """
-    from auth import verify_password
+    from auth import verify_reauth_password
     from services.account_erasure import ErasureBlocked, ErasureProviderError, erase_account
 
-    if not verify_password(body.password, current_user.hashed_password):
+    # Sprint 914: counts against the sign-in lockout; a locked account answers as a wrong password.
+    if not verify_reauth_password(db, current_user, body.password):
         raise HTTPException(status_code=400, detail="Password is incorrect.")
     try:
         erase_account(db, current_user)

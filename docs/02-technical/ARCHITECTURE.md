@@ -716,7 +716,7 @@ CREATE INDEX idx_diagnostic_summaries_user_id ON diagnostic_summaries(user_id);
 | Layer | Control | Implementation |
 |-------|---------|----------------|
 | **Transport** | TLS 1.3 encryption | All HTTPS connections |
-| **Authentication** | JWT tokens (HS256) | 30-min access + 7-day refresh token rotation |
+| **Authentication** | JWT tokens (HS256) | 15-min access + 7-day refresh token rotation; one sign-in ends after 7 days (30 with "Remember me") however often it refreshes (Sprint 914) |
 | **Authorization** | Multi-tenant isolation | User-level database filtering |
 | **Password** | bcrypt hashing | Work factor 12, auto-salted |
 | **Input Validation** | Server-side validation | All user inputs sanitized |
