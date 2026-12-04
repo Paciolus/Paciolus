@@ -28,6 +28,8 @@
 >   (`tasks/todo.md`, `tasks/ceo-actions.md`, `tasks/EXECUTIVE_BLOCKERS.md`).
 > - [2026-12-01] #372: Dependabot batch — @sentry/nextjs 11.20.0, recharts 3.11.2, lint-staged 17.6.3, pypdf>=7.2.0,
 >   hypothesis>=6.170.23 (replaces #364, #352, #347).
+> - [2026-12-04] (this PR): CEO session — backup token done, A2 DNS done, SendGrid 401 found → Sprint 915 Resend
+>   (`tasks/todo.md`, `tasks/ceo-actions.md`).
 > - [2026-12-03] (this PR): failed-run triage (Sprint 913 backup trigger, #374, stale DR issues, expected-red
 >   #350/#343) and the business bank account CEO action (`tasks/todo.md`, `tasks/ceo-actions.md`).
 
@@ -76,17 +78,15 @@
 >
 > **▶ CEO morning list 2026-12-04** (overnight session; everything engineering could do without you is done — see
 > SESSION_STATE.md). In order:
-> 1. **Backup token (~3 min, P0).** Create a fine-grained GitHub token: repo `Paciolus/Paciolus` only, **Actions: Read
->    and write**, longest expiry (steps: `docs/runbooks/backup-restore.md` §2). Paste it into Render →
->    `paciolus-backup-trigger` → Environment → `GITHUB_DISPATCH_TOKEN`, then **Trigger Run** — the log must end
->    `PASS — dispatched`. Until then the cron job fails every 6 h by design (Render failure emails — expected) and
->    backups are manual; the latest (2026-12-04 00:01 UTC) is fresh until about 2026-12-05 02:00 UTC.
+> 1. ~~**Backup token**~~ **Done 2026-12-04 19:27 UTC.** `GITHUB_DISPATCH_TOKEN` set on `paciolus-backup-trigger`;
+>    manual run successful, dispatched backup run 47408496983 succeeded. Backups now start from Render every 6 h. Open:
+>    write the token's expiry date into `docs/runbooks/backup-restore.md` (credential table) once the CEO reads it off GitHub.
 > 2. **Review and merge #385 (Sprint 914)** — re-entered passwords count toward the lockout, impersonation revocation
 >    fails closed, and sign-ins end after 7 days (30 with "Remember me", which now survives a restart). Product
 >    decision inside: a daily user without "Remember me" is signed out weekly. One additive migration. Green.
 > 3. **The dated items:** `api.paciolus.com` steps 1–2 by **12-08**; #336 W-2/1099 sign-off by **12-12** (else #379).
-> 4. **The P0 asks below**, unchanged: A1 iPhone check, A2 MX/email forwarder, A7 SendGrid plan, Render health-check
->    path, uptime monitor, business bank account.
+> 4. **The P0 asks below:** A1 iPhone check, A2 finish (DNS done 12-04), **A7 → Resend setup (Sprint 915 — all
+>    outbound email is down)**, Render health-check path, uptime monitor, business bank account.
 > 5. **New standing chore — every Monday:** `docs/runbooks/account-deletion.md` (CO-5). Nothing is due until the first
 >    closure request or termination; requests can only arrive once A2 is done. One-time setup: make your login a
 >    superadmin (Render Shell: `python scripts/set_superadmin.py --email <you>` — fixed overnight; it crashed before).
@@ -135,7 +135,21 @@
 > - [ ] **A1 (CEO, 10 min):** on the iPhone — sign in, run a TB, reload, idle 20 minutes, run again. CEO 2026-12-01:
 >       sign-in works on iPhone; the code predicts the *first data call or reload* is where a third-party-cookie
 >       block shows, so that is what decides. Record the result here; it picks the launch shape above.
-> - [ ] **A2 (CEO):** MX record — no `@paciolus.com` address receives mail today (see CEO asks).
+> - [ ] **A2 (CEO):** MX record — **DNS done 2026-12-04** (ImprovMX catch-all `*@paciolus.com` → CEO Gmail; MX + SPF
+>       live in Vercel DNS, ImprovMX checks green). Open: confirm the ImprovMX account email; one test mail that arrives
+>       (blocked by Sprint 915 — the contact form is the only non-Gmail sender available); DMARC `rua=`; support@ auto-reply.
+> - [ ] **Sprint 915 (P0) — replace SendGrid with Resend.** Found 2026-12-04: the SendGrid 60-day trial ended and the
+>       production `SENDGRID_API_KEY` returns **401** (Render log 19:44 UTC, contact form). **Every outbound email is
+>       down** — signup verification, password reset, contact form — so a new user cannot verify. CEO decision
+>       2026-12-04: switch to Resend's free tier (3,000/month, 100/day) before launch rather than pay SendGrid
+>       Essentials (~$20/month). Engineering (a session): swap the sender in `backend/email_service.py` (keep
+>       `EmailResult`, the dev-mode skip and the `safe_background_email` ERROR log), `RESEND_API_KEY` in `config.py`,
+>       drop `sendgrid` from requirements, update the ~34 test files that mention SendGrid; name Resend in place of SendGrid
+>       on the Privacy page (`frontend/src/app/(marketing)/privacy/page.tsx`, `policies.generated.ts`), the
+>       Subprocessor List and the other `docs/04-compliance` docs + runbooks that name it (flag the Privacy change in
+>       the counsel package). Production test: one real signup end to end and one contact-form submission
+>       arriving in the CEO's Gmail. CEO part: see CEO asks → "A7 — email sending". Cancel nothing at SendGrid
+>       until Resend is verified live; then delete the SendGrid API key and the SendGrid DNS records.
 > - [x] **Sprint 903** — money path and paywall copy (A3, A5, A6, A8, SC-2, CO-3). Merged 2026-12-01 (#365, `33f361fb`).
 >       Its cutover steps are in Phase 4.1 below. Found 2026-12-01: production has **no `STRIPE_SECRET_KEY` at all**
 >       (boot log "Billing features disabled"), so `/health/ready` shows no `billing` entry and no test-mode checkout can
@@ -211,8 +225,13 @@
 >       restating "1–2 business days" (QE-13).
 > - [x] **A7 — Sentry alert recipient:** done 2026-12-01 — "Error spike: an issue >10 events in 5 min (production)" emails
 >       the account owner (checked in Sentry 2026-12-03, rule 6437340). Nothing left for the CEO.
-> - [ ] **A7 — SendGrid (P0):** confirm the plan and daily cap (set up on the free 100/day tier); move to Essentials for
->       launch month if still capped. Then one real signup end to end on production (email arrives, verify, run a TB).
+> - [ ] **A7 — email sending (P0) → Resend (Sprint 915).** SendGrid trial ended; its key returns 401 (2026-12-04). CEO,
+>       ~15 minutes: (1) sign up at resend.com (free); (2) **Domains → Add Domain** → `paciolus.com` → add the DNS
+>       records it shows (DKIM TXT, plus MX + SPF TXT on the `send` subdomain) in Vercel DNS — leave the root MX/SPF
+>       (ImprovMX) and `_dmarc` untouched — and wait for **Verified**; (3) **API Keys → Create** → *Sending access*,
+>       domain `paciolus.com` → paste into Render → `paciolus-api` → Environment → `RESEND_API_KEY`. Order: the CEO part
+>       can happen before or after the Sprint 915 code merges; the switch is live only when both are. Then one real
+>       signup end to end on production (email arrives, verify, run a TB).
 > - [ ] **CO-7 — business address:** a registered-agent or virtual-mailbox address for Terms, Privacy, Contact and Stripe
 >       public details; ask counsel whether the Terms' Delaware governing law matches the LLC's formation state.
 > - [ ] **CO-6 — US-only at launch:** Stripe Radar rule blocking non-US cards; counsel adds an eligibility clause and

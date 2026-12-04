@@ -9,10 +9,18 @@ This list mirrors the "CEO asks" and P0 lines of the START HERE block in [`todo.
 source of truth; everything below the line is older context. Item IDs (A1, CO-7 …) refer to
 [`reports/launch-readiness-2026-11-30.md`](../reports/launch-readiness-2026-11-30.md).
 
-**This morning (2026-12-04) — new from the overnight session**
-- [ ] **Backup token (~3 min, P0):** fine-grained GitHub token, repo `Paciolus/Paciolus` only, *Actions: Read and
-      write*, longest expiry (`docs/runbooks/backup-restore.md` §2) → Render → `paciolus-backup-trigger` → Environment →
-      `GITHUB_DISPATCH_TOKEN` → **Trigger Run** → log ends `PASS — dispatched`. Until then it fails every 6 h by design.
+**Next up (2026-12-04 session) — the email problem**
+- [ ] **A7 → Resend (P0, ~15 min) — all outbound email is down.** Your SendGrid trial ended and its key now returns 401,
+      so signup verification, password reset and the contact form send nothing. Decided 2026-12-04: switch to Resend's
+      free tier (Sprint 915; a session does the code). Your part: (1) sign up at resend.com; (2) **Domains → Add
+      Domain** → `paciolus.com` → copy the records it shows into Vercel DNS (DKIM TXT, MX + SPF TXT on the `send`
+      subdomain — leave the root MX/SPF and `_dmarc` alone) → wait for **Verified**; (3) **API Keys → Create** →
+      *Sending access* → paste into Render → `paciolus-api` → Environment → `RESEND_API_KEY`. Then tell a session —
+      it finishes Sprint 915 and runs the end-to-end test with you.
+- [ ] **A2 — finish:** click "Confirm your ImprovMX email address" in Gmail. The test mail, DMARC `rua=` and
+      the support@ auto-reply follow once Resend is live.
+- [x] **Backup token** — done 2026-12-04 19:27 UTC; backups now start from Render every 6 h. Tell a session the
+      token's expiry date (GitHub → Settings → Developer settings → Fine-grained tokens) so it goes in the runbook.
 - [ ] **Review and merge PR #385 (Sprint 914):** auth leftovers. Decide whether a 7-day sign-in limit without
       "Remember me" (30 days with it) is what you want.
 - [ ] **Every Monday from now:** `docs/runbooks/account-deletion.md`. One-time: `python scripts/set_superadmin.py
@@ -20,10 +28,9 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
 
 **First — these decide the launch shape**
 - [ ] **A1 (10 min):** on your iPhone — sign in, run a TB, reload, wait 20 minutes, run again. Write the result in todo.
-- [ ] **A2:** email — `paciolus.com` has no MX record, so every published address bounces. Free forwarder (ImprovMX or
-      ForwardEmail) → MX + SPF in Vercel DNS → forward support@, privacy@, security@, legal@, contact@, sales@ to you →
-      test each. Check `CONTACT_EMAIL` on Render. Add DMARC `rua=` and a support@ auto-reply.
-- [ ] **A7:** SendGrid plan and daily cap (Essentials for launch month if still free); one real signup on production.
+- [x] **A2 DNS:** done 2026-12-04 — ImprovMX catch-all `*@paciolus.com` → your Gmail; MX + SPF live. `CONTACT_EMAIL`
+      needs no change (defaults to contact@, covered by the catch-all). Remaining steps are under "Next up".
+- [ ] **A7:** replaced by the Resend item under "Next up"; then one real signup on production.
 - [ ] **Sprint 868:** add `api.paciolus.com` on Render, then CNAME it in Vercel DNS — **by 2026-12-08**. Exact clicks:
       steps 1–2 of `docs/runbooks/api-domain-cutover.md` (~15 minutes); a session does the rest.
 
