@@ -299,6 +299,27 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
 - [ ] SC-5 (M) Weekly server-side funnel: registered → verified → first upload → gate shown → checkout started → paid.
 - [ ] CO-5 (S, before 2027-02-01) Weekly manual deletion runbook for accounts ended 30+ days ago, until a job exists (Sprint 888).
 
+### Sprint 913: The daily backup no longer depends on GitHub's scheduler
+**Status:** in review — branch `sprint-913-backup-trigger` (any session merges once green: ops trigger, no runtime
+change). **Priority:** P0 (freeze-exempt: backup path, as Sprint 911). **Agents:** guardian, executor.
+**Complexity:** 2/10.
+**Why:** after Sprint 911 merged, GitHub started *none* of the four 2026-12-03 backup slots; every backup since
+2026-12-02 04:33 UTC was a manual run. (The weekly/monthly DR workflows start hours late but do start.)
+- [x] `scripts/dispatch_backup.py` (stdlib only): POSTs `workflow_dispatch` for `backup-pg-dump.yml` on `main` with
+      `gate=true`. Exit 0 PASS, 1 FAIL (HTTP error with a hint per 401/403/404/422, or network), 2 UNVERIFIED (no
+      token — nothing sent). The token is never printed.
+- [x] `backup-pg-dump.yml`: new boolean input `gate` (default false). The due-gate runs on `schedule` or `gate`;
+      the dump step runs unless the gate said `false`, so a plain manual run still always backs up.
+- [x] Runbook `backup-restore.md`: §1 (two triggers), §2 (how to create the token), §5 alert paragraph, §6 inventory.
+- [x] Tests: `test_backup_scripts.py` +8 (no token sends nothing; request shape; four HTTP errors; network error;
+      runs standalone under `python -I`), gating test updated. 97 passed; ruff + mypy clean.
+- [ ] After merge (session): create the Render cron job `paciolus-backup-trigger` — region virginia, plan starter
+      (~$1/month, CEO approved 2026-12-03), runtime python, build `echo no-build`, start
+      `python scripts/dispatch_backup.py`, schedule `17 2,8,14,20 * * *`.
+- [ ] **CEO:** create the fine-grained token (runbook §2, ~3 minutes) and paste it into the cron job's
+      `GITHUB_DISPATCH_TOKEN`; then Render → Trigger Run → log ends `PASS`.
+- [ ] Then close #374 after a manual `dr-test-monthly.yml` run passes.
+
 ### Sprint 911: The daily backup started 10–21 hours late, then not at all
 **Status:** MERGED 2026-12-03 — PR #377 (`40e17a62`). **Priority:** P0 (freeze-exempt:
 backup path, as Sprint 905 GU-2). **Agents:** guardian, executor. **Complexity:** 3/10.

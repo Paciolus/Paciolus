@@ -19,13 +19,13 @@ R2 dump is restored into a throwaway database every month.
 
 | Workflow | Schedule | Does | Secrets |
 |---|---|---|---|
-| `backup-pg-dump.yml` | One backup a day: four slots (01:41, 07:41, 13:41, 19:41 UTC), the first that finds the newest backup ≥ 20 h old takes it, the rest exit after the check (Sprint 911); manual runs always back up | `pg_dump` → R2, writes manifest, verifies upload size, applies retention (30 daily + 3 monthly by default; inputs on manual run) | `NEON_BACKUP_DATABASE_URL` + the four `R2_BACKUPS_*`; `SENTRY_CRON_DSN` (check-in) |
+| `backup-pg-dump.yml` | One backup a day. **Primary trigger (Sprint 913):** the Render cron job `paciolus-backup-trigger` (02:17, 08:17, 14:17, 20:17 UTC) dispatches the workflow with `gate=true`. **Second trigger:** GitHub's own four slots (01:41, 07:41, 13:41, 19:41 UTC; Sprint 911), which GitHub often starts late or not at all. Either kind of run takes a backup only if the newest one is ≥ 20 h old, else exits after the check; a manual run (gate off) always backs up | `pg_dump` → R2, writes manifest, verifies upload size, applies retention (30 daily + 3 monthly by default; inputs on manual run) | `NEON_BACKUP_DATABASE_URL` + the four `R2_BACKUPS_*`; `SENTRY_CRON_DSN` (check-in) |
 | `backup-integrity-check.yml` | Mondays 06:00 UTC + manual | Newest R2 dump is complete, < 26 h old, sha256 matches its manifest; Neon's **live** PITR window ≥ floor; production branch `ready`. Opens/updates a `dr-failure` issue on non-PASS | four `R2_BACKUPS_*` + `NEON_API_KEY`, `NEON_PROJECT_ID` |
 | `dr-test-monthly.yml` | 1st of month 06:00 UTC + manual | The integrity checks **and** the restore drill; combined verdict; report artifact (365 days); `dr-failure` issue on non-PASS | all of the above except `NEON_BACKUP_DATABASE_URL` |
 | `backup-restore-drill.yml` | Called monthly by `dr-test-monthly.yml` + manual | Downloads a dump, checks sha256, restores into a Postgres container of the same major version, compares table list, exact row counts, schema fingerprint and alembic revision with the manifest | four `R2_BACKUPS_*` |
 | `neon-pitr-drill.yml` | 2nd of month 06:00 UTC + manual | **Neon PITR restore:** picks an R2 backup 24–120 h old, branches production *as of that backup's snapshot time*, reads the branch as `backup_ro`, compares tables, row counts, schema fingerprint and alembic revision with that manifest, deletes the branch (always; leftovers from a crashed run first). `dr-failure` issue on non-PASS | `NEON_API_KEY`, `NEON_PROJECT_ID`, `NEON_BACKUP_DATABASE_URL` + the four `R2_BACKUPS_*` |
 
-Code: `scripts/pg_backup.py` (backup, retention, locate, drill) and
+Code: `scripts/dispatch_backup.py` (the Render trigger), `scripts/pg_backup.py` (backup, retention, locate, drill) and
 `scripts/verify_backup_integrity.py` (integrity checks), `scripts/neon_pitr_drill.py`
 (PITR drill). Tests: `backend/tests/test_backup_scripts.py`, `backend/tests/test_neon_pitr_drill.py`.
 
@@ -88,6 +88,18 @@ Names are exact.
 | `NEON_PROJECT_ID` | e.g. `cool-name-12345678` | Neon Console → project → **Settings → General → Project ID**. |
 | `SENTRY_CRON_DSN` | The `python-fastapi` project DSN | Sentry → project `python-fastapi` → **Settings → Client Keys (DSN)**. Optional: without it the daily backup skips its cron check-in (the 60-idle-day alarm is off). |
 
+**Render trigger token (Sprint 913).** Not a GitHub secret: one environment variable on the Render cron job
+`paciolus-backup-trigger` (Render → that cron job → **Environment**).
+
+| Variable | Value | Where to get it |
+|---|---|---|
+| `GITHUB_DISPATCH_TOKEN` | Fine-grained personal access token | GitHub → your avatar → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**. Name `paciolus-backup-trigger`; resource owner `Paciolus`; **Only select repositories** → `Paciolus/Paciolus`; **Repository permissions → Actions: Read and write** (Metadata: read is added automatically); nothing else. Expiry: the longest allowed (one year); put the date in §6. |
+
+Without it the cron job logs `UNVERIFIED — GITHUB_DISPATCH_TOKEN is not set` and fails (Render emails failures to
+the workspace owner); the GitHub slots still run when GitHub starts them. To test after setting it: Render → the
+cron job → **Trigger Run**; the log ends `PASS — dispatched …`, and a `workflow_dispatch` run of *Backup — pg_dump
+to R2 (Daily)* appears in Actions within a minute (it skips if a backup under 20 h old exists).
+
 Optional repository **variables** are not used; the defaults (26 h freshness,
 1-day PITR floor, 30/12 retention) live in the scripts and can be overridden
 with env vars `BACKUP_MAX_AGE_HOURS`, `PITR_MIN_DAYS`, `BACKUP_KEEP_DAILY`,
@@ -116,7 +128,10 @@ hours' margin, so it alerts when no slot at all ran between 07:41 and 19:41 UTC.
 **If the alert fires:** run **Backup — pg_dump to R2 (Daily)** by hand (Actions →
 Run workflow; a manual run always backs up), then look at the run history. Before
 Sprint 911 a single 07:15 slot started 10–21 hours late and on 2026-12-02 not at all,
-which is why there are four slots now.
+which is why there are four slots now. On 2026-12-03 GitHub started none of the
+four, so Sprint 913 made the Render cron job the primary trigger (§1, §2). If the
+alert fires now, also open Render → `paciolus-backup-trigger` → **Logs**: a `FAIL`
+line names the cause (an expired token answers 401).
 
 ---
 
@@ -276,6 +291,12 @@ Referenced but **not set**: `SMOKE_USER`, `SMOKE_PASS` (`ci.yml`, job *E2E Smoke
 test step is skipped and the job still reports success, so that green check has never run a test. Setting the
 two secrets would not be enough on its own: the job starts a fresh SQLite backend with no users, so the login
 would fail. See the finding in `tasks/todo.md`.
+
+### Render cron job `paciolus-backup-trigger` (Sprint 913)
+
+| Variable | What it protects | Issuer / where created | Expires |
+|---|---|---|---|
+| `GITHUB_DISPATCH_TOKEN` | Can start (and read) Actions runs on `Paciolus/Paciolus`, nothing else | GitHub fine-grained token (§2) | Set at creation, at most one year — **fill in the date** |
 
 ### Render `paciolus-api` environment (production)
 
