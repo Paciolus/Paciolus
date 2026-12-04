@@ -142,7 +142,7 @@
 >       `913304cc`); UX-5 browser pass done 2026-12-02 (local, fresh DB): signup pushes
 >       `/verification-pending` first and the register redirect effect never fires — the `justRegisteredRef` guard holds.
 >       (Locally the page then moves on to `/dashboard` because development auto-verifies without SendGrid; production
->       keeps the user unverified.) Left: the optional `beforeunload` prompt.
+>       keeps the user unverified.) The optional `beforeunload` prompt shipped in Sprint 910.
 > - Also merged 2026-12-01: Sprint 907 R2 boto3 (#369, `33ad622a`) and Sprint 908 QP-1 (#370, `7fb08070`). Details of
 >   903–908: [`archive/sprints-903-908-details.md`](archive/sprints-903-908-details.md). Live deploy = `7fb08070`
 >   (Render, checked 2026-12-02 00:06 UTC).
@@ -233,6 +233,35 @@
 >       and whether the anomaly summary gets a download button. Engineering follow-ups are listed under the sprint.
 > Completed sprints: `tasks/archive/sprints-903-908-details.md`, `tasks/archive/sprints-870-896-details.md` and `tasks/archive/todo-cleanup-2026-11-25.md`.
 
+### Sprint 910: Launch defects a first user meets — error responses, headline numbers, lost results
+**Status:** IN PROGRESS — PR open 2026-12-03 (branch `sprint-910-launch-defects`). **Priority:** P1 (freeze-exempt:
+defects a CPA hits; CEO 2026-12-02 "go ahead with any items you can do right now"). **Agents:** executor, guardian.
+**Complexity:** 3/10.
+- [x] **QE-5 — CORS outermost** (`backend/main.py`): `CORSMiddleware` is now added last, so CSRF/impersonation 403,
+      body-size 413 and default rate-limit 429 responses carry `Access-Control-Allow-Origin` and the browser shows the
+      real message instead of "Unable to connect to server" (also the Sprint 874 related note). Preflights are answered
+      before rate limiting. Unchanged: a bare unhandled 500 is answered by Starlette's `ServerErrorMiddleware`, which
+      always sits outside user middleware, so it still has no CORS headers. `tests/test_cors_outermost.py` (6; the four
+      403/413/429/order tests fail on the old order).
+- [x] **QA-7 — headline numbers** (`AuditResultsPanel.tsx`): Total Debits/Credits/Difference through `formatCurrency`
+      ("$1,412,330.80", "-$12.50", not "$1,412,330.8" / "$-12.5"); rows analyzed grouped ("14,327"). Same raw
+      `toLocaleString()` money fixed in the TB "unclassified accounts" note (`KeyMetricsSection.tsx`) and the multi-period
+      account rows (`CategoryMovementSection.tsx`). Left as is: whole-dollar thresholds the user picks (materiality
+      slider, pricing estimator).
+- [x] **UX-2 optional — `beforeunload` prompt** (`lib/unexportedResults.ts`): while a result is on screen and no file
+      has been saved since it appeared, a reload or tab close asks first. Wired into `useAuditUpload` (every testing and
+      JSON tool), `useTrialBalanceUpload`, `useMultiPeriodComparison` and `useStatisticalSampling`; `downloadBlob` marks
+      the export. A re-run arms it again. Nothing is stored. Client-side navigation inside the app is not caught (no
+      unload). `__tests__/unexportedResults.test.tsx` (6).
+- [x] Verification: frontend jest 247 suites / 2,270 tests, `tsc`, lint clean; backend full suite (see Review).
+- [ ] After merge: on production, a cross-origin 429 (61 quick calls to `/benchmarks/industries` from the app) shows
+      "Too many requests…" rather than "Unable to connect"; reload with TB results on screen → the browser asks.
+
+**Commit SHA:** `8307cc97` (branch; the squash-merge SHA replaces it).
+**Review:** backend — `test_cors_outermost` 6/6 and 258 middleware/auth/rate-limit/export-sharing tests pass
+locally; the 2 `test_rate_limit_enforcement` failures come from this machine's stale SQLite file and fail identically
+on `main`. The full backend suite runs in CI (a local serial run takes hours).
+
 ### Sprint 909: Neon point-in-time restore drill (Sprint 778 remainder)
 **Status:** MERGED 2026-12-02 — PR #373 (`c2cd5f24`). **Agents:** guardian, executor. Ops verification only;
 no runtime change (freeze-exempt as launch readiness: GU-4's rollback page relies on PITR to a branch).
@@ -262,7 +291,7 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
 - [ ] QA-2 (S) Pricing line: "Published prices — no sales call for Solo" (never "cheaper than X").
 - [ ] QA-3 (S) Homepage: "Upload TB → see flags → export memo" with the readiness-check screenshot.
 - [ ] QA-4 (S) Social preview image = `tb-flagged-accounts.png`, not the logo (`app/layout.tsx:60-73`).
-- [ ] QA-7 (S) TB headline card uses `formatCurrency` ("$1,412,330.8", "$-12.5" today — `AuditResultsPanel.tsx:128-136`).
+- [x] QA-7 (S) — done in Sprint 910. TB headline card uses `formatCurrency` ("$1,412,330.8", "$-12.5" today — `AuditResultsPanel.tsx:128-136`).
 - [ ] QA-8 (S) "Welcome", not "Welcome back", for a new user; activity rows say "Summary only — re-upload to see detail" (`dashboard/page.tsx:111, 352-384`).
 - [ ] QA-9 (S) Optional "WP ref" and reviewer-date fields in the memo sign-off block (`shared/memo_base.py:693`).
 - [ ] QA-10 (S) Accessibility statement page; "Last updated" on `/trust`.
@@ -273,7 +302,7 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
 - [ ] QE-2 (S) TB "Download PDF" at the top of results (`AuditResultsPanel.tsx:297-304`).
 - [ ] QE-3 (S) Wrong file type → a message on 8 tools (`SingleFileTestingPage.tsx:104` etc.); call `isTooLarge` before upload (`useUploadCapabilities.ts:70`).
 - [ ] QE-4 (S) TB error copy for 413/415/429/5xx via `getActionableError` (`utils/trialBalanceUpload.ts:110-121`).
-- [ ] QE-5 (S) `CORSMiddleware` outermost so 403/413/429 reach the browser (`backend/main.py:239` vs `:274/280/297`; noted under Sprint 874).
+- [x] QE-5 (S) — done in Sprint 910. `CORSMiddleware` outermost so 403/413/429 reach the browser (`backend/main.py:239` vs `:274/280/297`; noted under Sprint 874).
 - [ ] QE-6 (S) Read UTF-16 text files: sniff the BOM before the Latin-1 fallback (`shared/upload_pipeline.py:434, 461, 535`).
 - [ ] QE-7 (S) Plan badges: Free Quick Launch defaults to TB + Flux, other tools badged "Solo"; explain the "Solo" badges on `/demo`.
 - [ ] QE-8 (S) Free as a pricing card ("TB + Flux, 10 uploads/month, no card").
@@ -294,6 +323,27 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
 - [ ] QP-13 (S) Plan GitHub Actions minutes before the repo goes private (uptime, backups and CI share 2,000 minutes).
 - [ ] SC-5 (M) Weekly server-side funnel: registered → verified → first upload → gate shown → checkout started → paid.
 - [ ] CO-5 (S, before 2027-02-01) Weekly manual deletion runbook for accounts ended 30+ days ago, until a job exists (Sprint 888).
+
+### Sprint 913: The daily backup no longer depends on GitHub's scheduler
+**Status:** in review — branch `sprint-913-backup-trigger` (any session merges once green: ops trigger, no runtime
+change). **Priority:** P0 (freeze-exempt: backup path, as Sprint 911). **Agents:** guardian, executor.
+**Complexity:** 2/10.
+**Why:** after Sprint 911 merged, GitHub started *none* of the four 2026-12-03 backup slots; every backup since
+2026-12-02 04:33 UTC was a manual run. (The weekly/monthly DR workflows start hours late but do start.)
+- [x] `scripts/dispatch_backup.py` (stdlib only): POSTs `workflow_dispatch` for `backup-pg-dump.yml` on `main` with
+      `gate=true`. Exit 0 PASS, 1 FAIL (HTTP error with a hint per 401/403/404/422, or network), 2 UNVERIFIED (no
+      token — nothing sent). The token is never printed.
+- [x] `backup-pg-dump.yml`: new boolean input `gate` (default false). The due-gate runs on `schedule` or `gate`;
+      the dump step runs unless the gate said `false`, so a plain manual run still always backs up.
+- [x] Runbook `backup-restore.md`: §1 (two triggers), §2 (how to create the token), §5 alert paragraph, §6 inventory.
+- [x] Tests: `test_backup_scripts.py` +8 (no token sends nothing; request shape; four HTTP errors; network error;
+      runs standalone under `python -I`), gating test updated. 97 passed; ruff + mypy clean.
+- [ ] After merge (session): create the Render cron job `paciolus-backup-trigger` — region virginia, plan starter
+      (~$1/month, CEO approved 2026-12-03), runtime python, build `echo no-build`, start
+      `python scripts/dispatch_backup.py`, schedule `17 2,8,14,20 * * *`.
+- [ ] **CEO:** create the fine-grained token (runbook §2, ~3 minutes) and paste it into the cron job's
+      `GITHUB_DISPATCH_TOKEN`; then Render → Trigger Run → log ends `PASS`.
+- [ ] Then close #374 after a manual `dr-test-monthly.yml` run passes.
 
 ### Sprint 911: The daily backup started 10–21 hours late, then not at all
 **Status:** MERGED 2026-12-03 — PR #377 (`40e17a62`). **Priority:** P0 (freeze-exempt:
@@ -410,8 +460,8 @@ Tests: `test_sprint_900_upload_responses_validate.py` (both routes; the OOB test
 
 - [ ] After deploy (CEO approved and merged 2026-11-24): sign in, reload twice, wait 20 minutes, act — still signed in.
       Then re-scope Sprint 868 to what remains (browsers that block the third-party refresh cookie, e.g. Safari).
-- [ ] Related, not changed: `CORSMiddleware` is added first in `main.py`, so it sits inside `CSRFMiddleware` and CSRF
-      403s carry no CORS headers — the browser reports them as network errors (how the PR #313 spinner presented).
+- [x] Related: `CORSMiddleware` sat inside `CSRFMiddleware`, so CSRF 403s carried no CORS headers — fixed in Sprint 910
+      (QE-5, CORS outermost).
 
 ### Sprint 875: Concurrent wrong passwords bypassed the 5-attempt lockout
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).

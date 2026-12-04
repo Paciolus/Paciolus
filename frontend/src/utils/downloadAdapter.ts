@@ -18,6 +18,7 @@ import {
   IDEMPOTENT_METHODS,
   MAX_RETRIES,
 } from '@/utils/transport'
+import { markResultsExported } from '@/lib/unexportedResults'
 
 /**
  * Download a file from an API endpoint.
@@ -125,8 +126,10 @@ export async function apiDownload(
 
 /**
  * Trigger a browser download for a blob.
+ * Also clears the unexported-results guard (Sprint 910): what is on screen has been saved.
  */
 export function downloadBlob(blob: Blob, filename: string): void {
+  markResultsExported();
   const url = window.URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

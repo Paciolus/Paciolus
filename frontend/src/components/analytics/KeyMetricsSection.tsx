@@ -403,7 +403,7 @@ export const KeyMetricsSection = memo(function KeyMetricsSection({
             <p className="mt-3 text-center font-sans text-xs text-clay-600 dark:text-clay-400">
               {analytics.excluded_accounts.count} unclassified account
               {analytics.excluded_accounts.count === 1 ? '' : 's'} (
-              <span className="font-mono">${analytics.excluded_accounts.total_abs_balance.toLocaleString()}</span>
+              <span className="font-mono">{formatCurrency(analytics.excluded_accounts.total_abs_balance)}</span>
               {' '}absolute balance) {analytics.excluded_accounts.count === 1 ? 'is' : 'are'} excluded from these ratios.
             </p>
           )}
