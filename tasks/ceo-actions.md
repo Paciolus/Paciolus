@@ -51,7 +51,8 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
 - [ ] **QE-13** Stripe receipts + renewal reminders; **QP-1** decide on a grace period for a first failed renewal.
 - [x] **Sprint 860:** 2025 and 2026 W-2 and 1099 figures signed off 2026-12-05 by Collin McGee (PR #336).
 - [x] **Render:** health-check path `/health/live` — done 2026-12-05.
-- [ ] **Uptime monitor:** a free keyword monitor on `https://paciolus-api.onrender.com/health/ready`, alerting unless
+- [x] **Uptime monitor:** already live in Sentry (found 2026-12-05) — no Better Stack needed. Optional: add a
+      `$.status` = `healthy` assertion in the Sentry UI. Original ask: a free keyword monitor on `https://paciolus-api.onrender.com/health/ready`, alerting unless
       the body contains `"status":"healthy"`.
 - [ ] **Counsel package:** Terms + Privacy + `reports/counsel-note-2026-11-14.md`. Ask counsel to (a) word the DPA as
       "removed from backups within 90 days" (backups are now 30 daily + 3 monthly), and (b) word the 2026-11-30 refund
