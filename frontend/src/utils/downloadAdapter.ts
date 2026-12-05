@@ -13,6 +13,7 @@ import {
   isRetryableError,
   parseApiError,
   getStatusMessage,
+  codedErrorMessage,
   buildUrl,
   BASE_RETRY_DELAY,
   IDEMPOTENT_METHODS,
@@ -73,7 +74,18 @@ export async function apiDownload(
       clearTimeout(timeoutId);
 
       if (!response.ok) {
-        lastError = getStatusMessage(response.status);
+        // Sprint 860: a coded refusal (e.g. TAX_YEAR_NOT_SIGNED_OFF) keeps its
+        // mapped message; anything else stays the generic status text.
+        let coded: string | null = null;
+        try {
+          const body: unknown = await response.json();
+          coded = body && typeof body === 'object' && 'detail' in body
+            ? codedErrorMessage((body as { detail: unknown }).detail)
+            : null;
+        } catch {
+          coded = null;
+        }
+        lastError = coded ?? getStatusMessage(response.status);
 
         // Sprint 903 (A8): a Free user's export reads as the plan limit it is.
         if (response.status === 403) {
