@@ -46,8 +46,12 @@ export {
   useMultiPeriodComparison,
   type AccountMovement,
   type BudgetVariance,
+  type BudgetVarianceDirection,
   type LeadSheetMovementSummary,
   type MovementSummaryResponse,
+  type PeriodBalance,
+  type PeriodRatioInputs,
+  type RatioTrends,
   type UseMultiPeriodComparisonReturn,
 } from './useMultiPeriodComparison';
 export {

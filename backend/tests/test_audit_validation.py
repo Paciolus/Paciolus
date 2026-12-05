@@ -24,6 +24,7 @@ from audit_engine import (
 # Test Fixtures
 # =============================================================================
 
+
 @pytest.fixture
 def small_balanced_csv() -> bytes:
     """Generate a small balanced CSV (10 rows)."""
@@ -35,12 +36,13 @@ Revenue,,15000
 Accounts Payable,,2000
 Retained Earnings,,1000
 """
-    return data.encode('utf-8')
+    return data.encode("utf-8")
 
 
 # =============================================================================
 # Balance Sheet Validator Tests (Sprint 43)
 # =============================================================================
+
 
 class TestBalanceSheetValidator:
     """Test balance sheet equation validation (Sprint 43 - Phase III)."""
@@ -61,7 +63,7 @@ Retained Earnings,,10000
         # Liabilities: 40000 + 30000 = 70000
         # Equity: 20000 + 10000 = 30000
         # L + E = 100000 = Assets
-        return data.encode('utf-8')
+        return data.encode("utf-8")
 
     @pytest.fixture
     def unbalanced_bs_assets_high_csv(self) -> bytes:
@@ -77,7 +79,7 @@ Retained Earnings,,10000
         # Liabilities: 40000
         # Equity: 20000 + 10000 = 30000
         # L + E = 70000 < 110000 Assets (diff = 40000)
-        return data.encode('utf-8')
+        return data.encode("utf-8")
 
     @pytest.fixture
     def unbalanced_bs_liabilities_high_csv(self) -> bytes:
@@ -93,7 +95,7 @@ Retained Earnings,,10000
         # Liabilities: 50000 + 30000 = 80000
         # Equity: 20000 + 10000 = 30000
         # L + E = 110000 > 30000 Assets (diff = -80000)
-        return data.encode('utf-8')
+        return data.encode("utf-8")
 
     @pytest.fixture
     def minor_imbalance_csv(self) -> bytes:
@@ -107,15 +109,11 @@ Common Stock,,100
         # Liabilities: 50000
         # Equity: 100
         # L + E = 50100, diff = 400
-        return data.encode('utf-8')
+        return data.encode("utf-8")
 
     def test_balanced_balance_sheet(self, balanced_bs_csv):
         """Verify balanced balance sheet is correctly identified."""
-        result = audit_trial_balance_streaming(
-            file_bytes=balanced_bs_csv,
-            filename="test.csv",
-            materiality_threshold=0
-        )
+        result = audit_trial_balance_streaming(file_bytes=balanced_bs_csv, filename="test.csv", materiality_threshold=0)
 
         bs_validation = result["balance_sheet_validation"]
 
@@ -127,9 +125,7 @@ Common Stock,,100
     def test_unbalanced_assets_high(self, unbalanced_bs_assets_high_csv):
         """Verify assets > L+E imbalance is detected."""
         result = audit_trial_balance_streaming(
-            file_bytes=unbalanced_bs_assets_high_csv,
-            filename="test.csv",
-            materiality_threshold=0
+            file_bytes=unbalanced_bs_assets_high_csv, filename="test.csv", materiality_threshold=0
         )
 
         bs_validation = result["balance_sheet_validation"]
@@ -142,9 +138,7 @@ Common Stock,,100
     def test_unbalanced_liabilities_high(self, unbalanced_bs_liabilities_high_csv):
         """Verify L+E > assets imbalance is detected."""
         result = audit_trial_balance_streaming(
-            file_bytes=unbalanced_bs_liabilities_high_csv,
-            filename="test.csv",
-            materiality_threshold=0
+            file_bytes=unbalanced_bs_liabilities_high_csv, filename="test.csv", materiality_threshold=0
         )
 
         bs_validation = result["balance_sheet_validation"]
@@ -156,9 +150,7 @@ Common Stock,,100
     def test_minor_imbalance_low_severity(self, minor_imbalance_csv):
         """Verify minor imbalance (<$1000) has low severity."""
         result = audit_trial_balance_streaming(
-            file_bytes=minor_imbalance_csv,
-            filename="test.csv",
-            materiality_threshold=0
+            file_bytes=minor_imbalance_csv, filename="test.csv", materiality_threshold=0
         )
 
         bs_validation = result["balance_sheet_validation"]
@@ -170,11 +162,7 @@ Common Stock,,100
 
     def test_validation_includes_equation(self, balanced_bs_csv):
         """Verify validation result includes the equation."""
-        result = audit_trial_balance_streaming(
-            file_bytes=balanced_bs_csv,
-            filename="test.csv",
-            materiality_threshold=0
-        )
+        result = audit_trial_balance_streaming(file_bytes=balanced_bs_csv, filename="test.csv", materiality_threshold=0)
 
         bs_validation = result["balance_sheet_validation"]
 
@@ -183,11 +171,7 @@ Common Stock,,100
 
     def test_validation_includes_totals(self, balanced_bs_csv):
         """Verify validation result includes all component totals."""
-        result = audit_trial_balance_streaming(
-            file_bytes=balanced_bs_csv,
-            filename="test.csv",
-            materiality_threshold=0
-        )
+        result = audit_trial_balance_streaming(file_bytes=balanced_bs_csv, filename="test.csv", materiality_threshold=0)
 
         bs_validation = result["balance_sheet_validation"]
 
@@ -199,9 +183,7 @@ Common Stock,,100
     def test_imbalance_added_to_risk_summary(self, unbalanced_bs_assets_high_csv):
         """Verify imbalance is added to risk_summary."""
         result = audit_trial_balance_streaming(
-            file_bytes=unbalanced_bs_assets_high_csv,
-            filename="test.csv",
-            materiality_threshold=0
+            file_bytes=unbalanced_bs_assets_high_csv, filename="test.csv", materiality_threshold=0
         )
 
         risk_summary = result["risk_summary"]
@@ -211,11 +193,7 @@ Common Stock,,100
 
     def test_balanced_not_in_risk_summary(self, balanced_bs_csv):
         """Verify balanced BS does not add to risk_summary."""
-        result = audit_trial_balance_streaming(
-            file_bytes=balanced_bs_csv,
-            filename="test.csv",
-            materiality_threshold=0
-        )
+        result = audit_trial_balance_streaming(file_bytes=balanced_bs_csv, filename="test.csv", materiality_threshold=0)
 
         risk_summary = result["risk_summary"]
 
@@ -227,28 +205,22 @@ Common Stock,,100
         from audit_engine import audit_trial_balance_multi_sheet
 
         output = io.BytesIO()
-        with pd.ExcelWriter(output, engine='openpyxl') as writer:
+        with pd.ExcelWriter(output, engine="openpyxl") as writer:
             # Sheet 1: Assets
-            df1 = pd.DataFrame({
-                "Account Name": ["Cash", "Inventory"],
-                "Debit": [50000, 30000],
-                "Credit": [0, 0]
-            })
+            df1 = pd.DataFrame({"Account Name": ["Cash", "Inventory"], "Debit": [50000, 30000], "Credit": [0, 0]})
             df1.to_excel(writer, sheet_name="Assets", index=False)
 
             # Sheet 2: Liabilities and Equity
-            df2 = pd.DataFrame({
-                "Account Name": ["Accounts Payable", "Common Stock"],
-                "Debit": [0, 0],
-                "Credit": [50000, 30000]
-            })
+            df2 = pd.DataFrame(
+                {"Account Name": ["Accounts Payable", "Common Stock"], "Debit": [0, 0], "Credit": [50000, 30000]}
+            )
             df2.to_excel(writer, sheet_name="Liabilities", index=False)
 
         result = audit_trial_balance_multi_sheet(
             file_bytes=output.getvalue(),
             filename="test.xlsx",
             selected_sheets=["Assets", "Liabilities"],
-            materiality_threshold=0
+            materiality_threshold=0,
         )
 
         assert "balance_sheet_validation" in result
@@ -261,11 +233,7 @@ Common Stock,,100
         from ratio_engine import CategoryTotals
 
         # Create balanced totals
-        totals = CategoryTotals(
-            total_assets=100000,
-            total_liabilities=70000,
-            total_equity=30000
-        )
+        totals = CategoryTotals(total_assets=100000, total_liabilities=70000, total_equity=30000)
 
         result = validate_balance_sheet_equation(totals)
 
@@ -277,6 +245,7 @@ Common Stock,,100
 # =============================================================================
 # Sprint 191: Vectorization & Precision Tests
 # =============================================================================
+
 
 class TestVectorizedKeywordMatching:
     """Test that vectorized str.contains() produces same results as apply()."""
@@ -290,19 +259,37 @@ class TestVectorizedKeywordMatching:
         rows = ["Account Name,Debit,Credit"]
         # Use names that contain exact keywords from ASSET_KEYWORDS and LIABILITY_KEYWORDS
         asset_names = [
-            "Cash in Bank", "Accounts Receivable", "Prepaid Insurance",
-            "Equipment - Office", "Land Holdings", "Building - HQ",
-            "Inventory - Raw Materials", "Vehicle Fleet", "Bank Account - Ops",
+            "Cash in Bank",
+            "Accounts Receivable",
+            "Prepaid Insurance",
+            "Equipment - Office",
+            "Land Holdings",
+            "Building - HQ",
+            "Inventory - Raw Materials",
+            "Vehicle Fleet",
+            "Bank Account - Ops",
         ]
         liability_names = [
-            "Accounts Payable", "Loan from Bank", "Tax Liability",
-            "Accrued Expenses", "Unearned Revenue", "Debt Facility",
-            "Mortgage - Property", "Note Payable - Short",
+            "Accounts Payable",
+            "Loan from Bank",
+            "Tax Liability",
+            "Accrued Expenses",
+            "Unearned Revenue",
+            "Debt Facility",
+            "Mortgage - Property",
+            "Note Payable - Short",
         ]
         neutral_names = [
-            "Revenue - Sales", "Cost of Goods Sold", "Rent Expense",
-            "Salary Expense", "Depreciation", "Retained Earnings",
-            "Common Stock", "Dividends", "Interest Income", "Utilities",
+            "Revenue - Sales",
+            "Cost of Goods Sold",
+            "Rent Expense",
+            "Salary Expense",
+            "Depreciation",
+            "Retained Earnings",
+            "Common Stock",
+            "Dividends",
+            "Interest Income",
+            "Utilities",
         ]
 
         total_debit = 0
@@ -339,7 +326,7 @@ class TestVectorizedKeywordMatching:
         elif diff < 0:
             rows.append(f"Balancing,{abs(diff)},")
 
-        csv_bytes = "\n".join(rows).encode('utf-8')
+        csv_bytes = "\n".join(rows).encode("utf-8")
         df = pd.read_csv(io.BytesIO(csv_bytes))
 
         # Call the standalone function directly (uses vectorized keyword matching)
@@ -385,7 +372,7 @@ class TestConcentrationDecimalAccumulation:
         # Add a balancing credit
         rows.append("Revenue,,100")
 
-        csv_bytes = "\n".join(rows).encode('utf-8')
+        csv_bytes = "\n".join(rows).encode("utf-8")
         df = pd.read_csv(io.BytesIO(csv_bytes))
         auditor.process_chunk(df, len(df))
 
@@ -396,14 +383,13 @@ class TestConcentrationDecimalAccumulation:
         # (Decimal accumulation prevents float drift)
         # Each account represents 0.1% — below concentration thresholds,
         # so no individual risks should be flagged
-        assert len(concentration) == 0, (
-            "1000 equal accounts should have no concentration risk"
-        )
+        assert len(concentration) == 0, "1000 equal accounts should have no concentration risk"
 
 
 # =============================================================================
 # Sprint 241: Financial Edge Cases — Anomaly Detection
 # =============================================================================
+
 
 class TestAnomalyDetectionEdgeCases:
     """Sprint 241: Targeted edge case tests for anomaly detection."""
@@ -439,8 +425,10 @@ Inventory,0,0
             materiality_threshold=0,
         )
 
-        # Should complete without division by zero errors
-        assert result["status"] == "success"
+        # Should complete without division by zero errors. Sprint 917 (MP-14): a file
+        # whose every amount reads zero is refused with a reason, not reported as balanced.
+        assert result["status"] == "failed"
+        assert result["failure_reason"] == "all_amounts_zero"
         abnormal = result.get("abnormal_balances", [])
         # No accounts should be flagged (all zeros)
         assert len(abnormal) == 0
@@ -449,31 +437,39 @@ Inventory,0,0
         """Account triggers suspense + concentration + abnormal — all flags set."""
         from audit_engine import _merge_anomalies
 
-        abnormal = [{
-            "account": "Suspense Account",
-            "type": "Asset",
-            "issue": "Net Credit balance (should be Debit)",
-            "amount": 50000.0,
-            "severity": "high",
-            "anomaly_type": "natural_balance_violation",
-        }]
+        abnormal = [
+            {
+                "account": "Suspense Account",
+                "type": "Asset",
+                "issue": "Net Credit balance (should be Debit)",
+                "amount": 50000.0,
+                "severity": "high",
+                "anomaly_type": "natural_balance_violation",
+            }
+        ]
 
-        suspense = [{
-            "account": "Suspense Account",
-            "confidence": 0.9,
-            "matched_keywords": ["suspense"],
-        }]
+        suspense = [
+            {
+                "account": "Suspense Account",
+                "confidence": 0.9,
+                "matched_keywords": ["suspense"],
+            }
+        ]
 
-        concentration = [{
-            "account": "Suspense Account",
-            "concentration_percent": 85.0,
-            "category_total": 58823.53,
-        }]
+        concentration = [
+            {
+                "account": "Suspense Account",
+                "concentration_percent": 85.0,
+                "category_total": 58823.53,
+            }
+        ]
 
-        rounding = [{
-            "account": "Suspense Account",
-            "rounding_pattern": "exact_thousands",
-        }]
+        rounding = [
+            {
+                "account": "Suspense Account",
+                "rounding_pattern": "exact_thousands",
+            }
+        ]
 
         merged = _merge_anomalies(abnormal, suspense, concentration, rounding)
 
@@ -507,8 +503,9 @@ Expenses,2000,
         abnormal = result.get("abnormal_balances", [])
         cash_entries = [ab for ab in abnormal if ab["account"].lower() == "cash"]
         if cash_entries:
-            assert cash_entries[0]["materiality"] == "material", \
+            assert cash_entries[0]["materiality"] == "material", (
                 "Amount exactly at threshold should be material (>= behavior)"
+            )
 
 
 class TestVarianceEdgeCases:

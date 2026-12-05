@@ -91,12 +91,31 @@ def audit_trial_balance_streaming(
         # exact failure mode the CEO remediation brief classified as
         # BLOCKING. A downstream consumer can key off `analysis_failed`
         # or `failure_reason` to display the failure notice.
-        if auditor.total_rows == 0 or auditor.debit_col is None or auditor.credit_col is None:
+        # Sprint 917 (MP-14): every amount read as zero — almost always a number
+        # format the reader does not understand (e.g. 1.234,50) — is refused, not
+        # reported as a "balanced" trial balance of zeros.
+        all_amounts_zero = (
+            auditor.total_rows > 0
+            and auditor.debit_col is not None
+            and auditor.credit_col is not None
+            and all(b["debit"] == 0 and b["credit"] == 0 for b in auditor.account_balances.values())
+        )
+        if all_amounts_zero:
+            failure_reason = "all_amounts_zero"
+            message = (
+                "ANALYSIS COULD NOT BE COMPLETED — Every debit and credit amount in the file read as "
+                "zero. Check the number format: amounts must use a period for decimals and an optional "
+                "comma for thousands (1,234.50). Amounts written as 1.234,50 are not read. Correct the "
+                "file, then resubmit."
+            )
+        if all_amounts_zero or auditor.total_rows == 0 or auditor.debit_col is None or auditor.credit_col is None:
             # Sprint 829: process_chunk returns before counting rows when the
             # columns are not found, so total_rows is 0 then too — a file of
             # rows with a single Net column was told it contained no data.
             # Rows were read but the columns were missing: say that.
-            if auditor.total_rows == 0 and not (
+            if all_amounts_zero:
+                pass  # reason and message set above
+            elif auditor.total_rows == 0 and not (
                 rows_read and (auditor.debit_col is None or auditor.credit_col is None)
             ):
                 failure_reason = "zero_rows_ingested"
@@ -386,6 +405,10 @@ def audit_trial_balance_streaming(
         unrecognized_count = sum(1 for issue in cv_dict.get("issues", []) if issue.get("issue_type") == "unclassified")
         if isinstance(result.get("data_quality"), dict):
             result["data_quality"]["unrecognized_types"] = unrecognized_count
+            # Sprint 917 (MP-11): a summary totals row left out of the analysis is reported
+            # (the top-level counter is not part of the response model).
+            result["data_quality"]["totals_rows_excluded"] = auditor.totals_rows_excluded
+            result["data_quality"]["totals_row_labels"] = list(auditor.totals_row_labels)
 
         # Expense Category Analytical Procedures
         from expense_category_engine import compute_expense_categories
@@ -656,6 +679,7 @@ def audit_trial_balance_multi_sheet(
             consolidated_category_totals.total_expenses += sheet_category_totals.total_expenses
             consolidated_category_totals.operating_expenses += sheet_category_totals.operating_expenses
             consolidated_category_totals.interest_expense += sheet_category_totals.interest_expense
+            consolidated_category_totals.other_income += sheet_category_totals.other_income
 
             for acct, bals in auditor.account_balances.items():
                 if acct not in consolidated_account_balances:

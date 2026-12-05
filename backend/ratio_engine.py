@@ -267,6 +267,9 @@ class CategoryTotals:
     total_expenses: Decimal = Decimal("0")
     operating_expenses: Decimal = Decimal("0")  # Sprint 26: For Operating Profit Margin
     interest_expense: Decimal = Decimal("0")  # Sprint 624: For Interest Coverage Ratio
+    # Sprint 917 (MP-1): the part of total_revenue that is not sales (interest
+    # income, gains). Gross margin uses ``net_sales`` = total_revenue - other_income.
+    other_income: Decimal = Decimal("0")
 
     def __post_init__(self) -> None:
         """Coerce any float/int/str inputs to Decimal for monetary precision."""
@@ -284,6 +287,7 @@ class CategoryTotals:
             "total_expenses",
             "operating_expenses",
             "interest_expense",
+            "other_income",
         ):
             val = getattr(self, f)
             if not isinstance(val, Decimal):
@@ -304,7 +308,13 @@ class CategoryTotals:
             "total_expenses": str(quantize_monetary(self.total_expenses)),
             "operating_expenses": str(quantize_monetary(self.operating_expenses)),
             "interest_expense": str(quantize_monetary(self.interest_expense)),
+            "other_income": str(quantize_monetary(self.other_income)),
         }
+
+    @property
+    def net_sales(self) -> Decimal:
+        """Sprint 917: revenue less non-sales income (interest, gains) — the gross-margin base."""
+        return self.total_revenue - self.other_income
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "CategoryTotals":
@@ -328,6 +338,7 @@ class CategoryTotals:
             total_expenses=_to_decimal(data.get("total_expenses", 0)),
             operating_expenses=_to_decimal(data.get("operating_expenses", 0)),
             interest_expense=_to_decimal(data.get("interest_expense", 0)),
+            other_income=_to_decimal(data.get("other_income", 0)),
         )
 
 
@@ -698,7 +709,9 @@ class RatioEngine:
         - LIFO vs FIFO inventory affects COGS differently
         - Threshold: Industry-dependent; generally >= 30% is healthy
         """
-        if self.totals.total_revenue == 0:
+        # Sprint 917 (MP-1): on net sales — interest income and gains are not sales.
+        net_sales = self.totals.net_sales
+        if net_sales == 0:
             return RatioResult(
                 name="Gross Margin",
                 value=None,
@@ -708,8 +721,8 @@ class RatioEngine:
                 threshold_status="neutral",
             )
 
-        gross_profit = self.totals.total_revenue - self.totals.cost_of_goods_sold
-        margin = (gross_profit / self.totals.total_revenue) * 100
+        gross_profit = net_sales - self.totals.cost_of_goods_sold
+        margin = (gross_profit / net_sales) * 100
 
         # Interpretation (varies significantly by industry)
         if margin >= GROSS_MARGIN_STRONG:
@@ -2630,6 +2643,35 @@ COGS_KEYWORDS = [
     "direct material",
     "direct labor",
     "manufacturing cost",
+    # Sprint 917 (MP-1): manufacturing cost-of-sales lines that were left in
+    # operating expenses (or out of every total), so the gross margin of every
+    # trial balance tool overstated it.
+    "manufacturing overhead",
+    "factory overhead",
+    "freight in",
+    "freight-in",
+    "inbound freight",
+    "purchase price variance",
+    "cost variance",
+    "shrinkage",
+]
+
+# Sprint 917 (MP-1): revenue-typed accounts that are not sales. Gross margin is
+# computed on net sales (ASC 606 revenue less returns and discounts), not on
+# interest income or a gain on disposal. They stay in ``total_revenue`` (so net
+# income is unchanged) and are also summed into ``other_income``.
+OTHER_INCOME_KEYWORDS = [
+    "interest income",
+    "dividend income",
+    "investment income",
+    "gain on",
+    "gains on",
+    "gain from",
+    "other income",
+    "non-operating",
+    "nonoperating",
+    "foreign exchange gain",
+    "exchange gain",
 ]
 
 # Sprint 26: Keywords for Operating Expenses identification
@@ -2821,6 +2863,8 @@ def extract_category_totals(
             # Revenue has natural credit balance
             amount = abs(net_balance) if net_balance < 0 else -abs(net_balance)
             totals.total_revenue += amount
+            if any(kw in account_lower for kw in OTHER_INCOME_KEYWORDS):
+                totals.other_income += amount
 
         elif category == "expense":
             # Expenses have natural debit balance

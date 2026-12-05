@@ -386,3 +386,9 @@
 - **Say only what the governing document says (Sprint 903).** The first draft of the refund line said "full refund
   within 30 days of your first payment"; Terms §8.3 says neither "full" nor when the 30 days start. Copy worded "from"
   a legal clause is quoted from it, not paraphrased into a stronger promise.
+- **A ratio is only as right as the account types under it (Sprint 917).** Rebuilding the multi-period memo's gross
+  margin on the TB tool's shared engine still gave the wrong answer at first: the shared classifier left Freight In,
+  Manufacturing Overhead Applied and Purchase Price Variance unclassified and read Inventory Shrinkage as an asset, so
+  the TB tool's own gross margin had always excluded them (and counted interest income as sales). Rule: when a figure
+  is verified against a hand computation, trace each input account through classification first, and fix the shared
+  layer — every tool that reads it was wrong the same way.

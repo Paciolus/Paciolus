@@ -433,6 +433,40 @@ class MultiPeriodThresholdsInput(BaseModel):
     significant_variance_amount: float = Field(ge=0)
     # 0 (or absent) means no materiality threshold was supplied for the run.
     materiality_threshold: Optional[float] = Field(default=None, ge=0)
+    # Sprint 917 (MP-15 / MP-13): the de minimis floor applied, and its basis.
+    de_minimis_amount: Optional[float] = Field(default=None, ge=0)
+    de_minimis_basis: Optional[str] = Field(default=None, max_length=64)
+
+
+class MultiPeriodPeriodBalanceInput(BaseModel):
+    """Sprint 917 (MP-8): one period's balance check, as the comparison reports it."""
+
+    period: str = Field(max_length=16)
+    label: str = Field(max_length=100)
+    total_debits: float
+    total_credits: float
+    difference: float
+    balanced: bool
+
+
+class MultiPeriodRatioInputsInput(BaseModel):
+    """Sprint 917 (MP-1): one period's ratio inputs, as the comparison reports them."""
+
+    net_sales: float
+    cost_of_goods_sold: float
+    gross_margin_percent: Optional[float] = None
+    marketing_expense: float = 0.0
+    largest_sales_account_share: Optional[float] = None
+    unclassified_account_count: int = 0
+    unclassified_abs_balance: float = 0.0
+
+
+class MultiPeriodRatioTrendsInput(BaseModel):
+    """Sprint 917 (MP-1): the comparison's ratio trends (every account, both periods)."""
+
+    basis: str = Field(default="", max_length=1000)
+    prior: MultiPeriodRatioInputsInput
+    current: MultiPeriodRatioInputsInput
 
 
 class MultiPeriodMemoInput(WorkpaperMetadata):
@@ -450,6 +484,10 @@ class MultiPeriodMemoInput(WorkpaperMetadata):
     dormant_accounts: list[str] = []
     # Sprint 887: the summary states the thresholds applied ("Not available" when absent).
     active_thresholds: Optional[MultiPeriodThresholdsInput] = None
+    # Sprint 917: MP-1 ratio trends over every account (absent → the section is omitted);
+    # MP-8 each period's balance check (a line in the scope).
+    ratio_trends: Optional[MultiPeriodRatioTrendsInput] = None
+    period_balances: list[MultiPeriodPeriodBalanceInput] = Field(default_factory=list, max_length=3)
     filename: str = "multi_period_comparison"
 
 

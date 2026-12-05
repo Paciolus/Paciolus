@@ -158,13 +158,22 @@ class TestBudgetVariance:
 
     def test_on_budget_detected(self):
         """Account exactly matching budget should count as on_budget."""
-        prior = [_acct("Cash", debit=50000)]
-        current = [_acct("Cash", debit=60000)]
-        budget = [_acct("Cash", debit=60000)]  # Exactly matches current
+        prior = [_acct("Rent Expense", debit=50000, acct_type="expense")]
+        current = [_acct("Rent Expense", debit=60000, acct_type="expense")]
+        budget = [_acct("Rent Expense", debit=60000, acct_type="expense")]  # Exactly matches current
         result = compare_three_periods(prior, current, budget)
         assert result.accounts_on_budget == 1
         assert result.accounts_over_budget == 0
         assert result.accounts_under_budget == 0
+
+    def test_balance_sheet_account_not_tallied(self):
+        """Sprint 917 (MP-9): a balance has no over/under direction — counted as neutral."""
+        prior = [_acct("Cash", debit=50000)]
+        current = [_acct("Cash", debit=65000)]
+        budget = [_acct("Cash", debit=60000)]
+        result = compare_three_periods(prior, current, budget)
+        assert (result.accounts_over_budget, result.accounts_under_budget, result.accounts_on_budget) == (0, 0, 0)
+        assert result.accounts_budget_neutral == 1
 
     def test_budget_variance_significance(self, prior, current, budget):
         """Revenue variance (current 120K vs budget 110K = 10K) should be significant."""
@@ -179,7 +188,13 @@ class TestBudgetVariance:
 
     def test_budget_aggregate_counts(self, prior, current, budget):
         result = compare_three_periods(prior, current, budget)
-        total = result.accounts_over_budget + result.accounts_under_budget + result.accounts_on_budget
+        # Sprint 917 (MP-9): balance-sheet accounts are tallied as neutral, not over/under.
+        total = (
+            result.accounts_over_budget
+            + result.accounts_under_budget
+            + result.accounts_on_budget
+            + result.accounts_budget_neutral
+        )
         assert total == result.total_accounts
 
     def test_budget_variances_by_significance(self, prior, current, budget):
@@ -298,8 +313,9 @@ class TestCsvExportTwoWay:
         reader = csv.reader(StringIO(csv_content))
         header = next(reader)
         assert "Account" in header
-        assert "Prior Balance" in header
-        assert "Current Balance" in header
+        # Sprint 917 (MP-4): balances say their sign convention.
+        assert "Prior Balance (Dr +, Cr -)" in header
+        assert "Current Balance (Dr +, Cr -)" in header
         assert "Movement Type" in header
         assert "Significance" in header
 
@@ -349,9 +365,10 @@ class TestCsvExportThreeWay:
         csv_content = export_movements_csv(three_way, include_budget=True, budget_data=True)
         reader = csv.reader(StringIO(csv_content))
         header = next(reader)
-        assert "Budget Balance" in header
+        assert "Budget Balance (Dr +, Cr -)" in header
         assert "Budget Variance" in header
         assert "Budget Variance %" in header
+        assert "Budget Direction" in header  # Sprint 917 (MP-9)
 
     def test_csv_budget_data_populated(self, prior, current, budget):
         three_way = compare_three_periods(prior, current, budget)
@@ -472,7 +489,9 @@ class TestThreeWayApiEndpoint:
                 assert response.status_code == 200
                 data = response.json()
                 assert data["budget_label"] == "Budget 2025"
-                assert data["accounts_over_budget"] == 1
+                # Sprint 917 (MP-9): Cash is a balance — neutral, not "over budget".
+                assert data["accounts_over_budget"] == 0
+                assert data["accounts_budget_neutral"] == 1
                 assert "budget_variances_by_significance" in data
                 # Verify movement has budget variance
                 m = data["all_movements"][0]

@@ -13,6 +13,7 @@ import {
   fadeIn,
   MOVEMENT_TYPE_LABELS,
   MovementSummaryCards,
+  PeriodBalanceBanner,
   PeriodFileDropZone,
   stagger,
 } from '@/components/multiPeriod'
@@ -355,6 +356,9 @@ export default function MultiPeriodPage() {
                       </button>
                     </div>
                   </div>
+
+                  {/* Sprint 917 (MP-8): an out-of-balance period is never compared silently */}
+                  <PeriodBalanceBanner periods={comparison.period_balances} />
 
                   <MovementSummaryCards comparison={comparison} />
 

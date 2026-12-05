@@ -4,8 +4,17 @@ import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { MovementSummaryResponse } from '@/hooks'
 import { formatCurrency as formatCurrencyExact } from '@/utils/formatting'
-import { formatCurrency } from './constants'
+import { budgetDirectionColor, changeColor, economicChange, formatBalance, formatCurrency } from './constants'
 import { MovementBadge } from './MovementBadge'
+
+/** Sprint 917 (MP-4): a lead sheet's net change on the economic basis. */
+function LeadSheetChange({ net }: { net: number }) {
+  return (
+    <span className={`font-mono text-sm ${changeColor(net)}`}>
+      {net > 0 ? '+' : ''}{formatCurrency(net)}
+    </span>
+  )
+}
 
 export function CategoryMovementSection({ comparison, hasBudget }: { comparison: MovementSummaryResponse; hasBudget: boolean }) {
   const [expandedLS, setExpandedLS] = useState<Set<string>>(new Set())
@@ -35,11 +44,9 @@ export function CategoryMovementSection({ comparison, hasBudget }: { comparison:
               <span className="text-xs font-sans text-content-tertiary">({ls.account_count} accounts)</span>
             </div>
             <div className="flex items-center gap-4">
-              <span className={`font-mono text-sm ${ls.net_change > 0 ? 'text-sage-600' : ls.net_change < 0 ? 'text-clay-600' : 'text-content-tertiary'}`}>
-                {ls.net_change > 0 ? '+' : ''}{formatCurrency(ls.net_change)}
-              </span>
+              <LeadSheetChange net={ls.display_net_change ?? ls.net_change} />
               {hasBudget && ls.budget_variance != null && (
-                <span className={`font-mono text-xs ${ls.budget_variance > 0 ? 'text-sage-600' : ls.budget_variance < 0 ? 'text-clay-600' : 'text-content-tertiary'}`}>
+                <span className={`font-mono text-xs ${budgetDirectionColor(ls.budget_variance_direction)}`}>
                   Bgt: {ls.budget_variance > 0 ? '+' : ''}{formatCurrency(ls.budget_variance)}
                 </span>
               )}
@@ -71,26 +78,25 @@ export function CategoryMovementSection({ comparison, hasBudget }: { comparison:
                       </tr>
                     </thead>
                     <tbody>
-                      {(ls.movements ?? []).map((m, i) => (
+                      {(ls.movements ?? []).map((m, i) => {
+                        const change = economicChange(m).amount
+                        return (
                         <tr key={i} className="border-b border-theme-divider">
                           <td className="py-1 px-2 font-sans text-content-primary max-w-[180px] truncate">{m.account_name}</td>
-                          <td className="py-1 px-2 text-right font-mono text-content-secondary">{formatCurrencyExact(Math.abs(m.prior_balance))}</td>
-                          <td className="py-1 px-2 text-right font-mono text-content-secondary">{formatCurrencyExact(Math.abs(m.current_balance))}</td>
-                          <td className={`py-1 px-2 text-right font-mono ${m.change_amount > 0 ? 'text-sage-600' : m.change_amount < 0 ? 'text-clay-600' : 'text-content-tertiary'}`}>
-                            {m.change_amount > 0 ? '+' : ''}{formatCurrency(m.change_amount)}
+                          <td className="py-1 px-2 text-right font-mono text-content-secondary">{formatBalance(m.prior_balance, formatCurrencyExact)}</td>
+                          <td className="py-1 px-2 text-right font-mono text-content-secondary">{formatBalance(m.current_balance, formatCurrencyExact)}</td>
+                          <td className={`py-1 px-2 text-right font-mono ${changeColor(change)}`}>
+                            {change > 0 ? '+' : ''}{formatCurrency(change)}
                           </td>
                           {hasBudget && (
-                            <td className={`py-1 px-2 text-right font-mono ${
-                              m.budget_variance
-                                ? m.budget_variance.variance_amount > 0 ? 'text-sage-600' : m.budget_variance.variance_amount < 0 ? 'text-clay-600' : 'text-content-tertiary'
-                                : 'text-content-tertiary'
-                            }`}>
+                            <td className={`py-1 px-2 text-right font-mono ${budgetDirectionColor(m.budget_variance?.variance_direction)}`}>
                               {m.budget_variance ? `${m.budget_variance.variance_amount > 0 ? '+' : ''}${formatCurrency(m.budget_variance.variance_amount)}` : '--'}
                             </td>
                           )}
                           <td className="py-1 px-2 text-center"><MovementBadge type={m.movement_type} /></td>
                         </tr>
-                      ))}
+                        )
+                      })}
                     </tbody>
                   </table>
                   </div>

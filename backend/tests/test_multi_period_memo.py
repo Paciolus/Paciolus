@@ -24,10 +24,7 @@ import inspect
 import pytest
 
 from multi_period_memo_generator import (
-    _COGS_KEYWORDS,
-    _REVENUE_KEYWORDS,
     _build_results_summary_text,
-    _match_keyword,
     compute_apc_diagnostic_score,
     generate_multi_period_memo,
 )
@@ -572,53 +569,60 @@ class TestResultsSummary:
 
 
 class TestRatioTrends:
-    """Test ratio computation uses full TB population."""
+    """Sprint 917 (MP-1): ratio trends come from the engine's ``ratio_trends`` (every account).
 
-    def test_revenue_keyword_matches_consulting(self):
-        assert _match_keyword("Revenue — Consulting Services", _REVENUE_KEYWORDS)
+    The keyword tests that lived here asserted the old name-matching logic (abs balances
+    of significant movements, "sales" counted as revenue); that logic is gone.
+    """
 
-    def test_revenue_keyword_matches_software_licensing(self):
-        assert _match_keyword("Revenue — Software Licensing", _REVENUE_KEYWORDS)
+    @staticmethod
+    def _ratio_trends() -> dict:
+        def period(net_sales: float, cogs: float, gm: float, marketing: float) -> dict:
+            return {
+                "net_sales": net_sales,
+                "cost_of_goods_sold": cogs,
+                "gross_margin_percent": gm,
+                "marketing_expense": marketing,
+                "largest_sales_account_share": 0.9,
+                "unclassified_account_count": 2,
+                "unclassified_abs_balance": 1000.0,
+            }
 
-    def test_revenue_keyword_matches_support(self):
-        assert _match_keyword("Revenue — Support & Maintenance", _REVENUE_KEYWORDS)
+        return {
+            "basis": "Every account in each period.",
+            "prior": period(8_755_000.0, 5_811_800.0, 33.6, 161_000.0),
+            "current": period(9_711_500.0, 6_501_800.0, 33.1, 198_500.0),
+        }
 
-    def test_cogs_keyword_matches(self):
-        assert _match_keyword("Cost of Goods Sold", _COGS_KEYWORDS)
+    @staticmethod
+    def _text(result: dict) -> str:
+        import io
 
-    def test_gpm_from_full_population(self):
-        """GPM computed from all revenue accounts, not just significant subset."""
-        from multi_period_memo_generator import _COGS_KEYWORDS, _REVENUE_KEYWORDS
+        from pypdf import PdfReader
 
-        all_movements = [
-            {"account_name": "Revenue — Consulting Services", "prior_balance": 3_600_000, "current_balance": 4_250_000},
-            {"account_name": "Revenue — Software Licensing", "prior_balance": 1_450_000, "current_balance": 1_720_000},
-            {"account_name": "Revenue — Support & Maintenance", "prior_balance": 750_000, "current_balance": 880_000},
-            {"account_name": "Cost of Goods Sold", "prior_balance": 2_400_000, "current_balance": 2_890_000},
-        ]
+        pdf = generate_multi_period_memo(result)
+        return "\n".join(p.extract_text() or "" for p in PdfReader(io.BytesIO(pdf)).pages)
 
-        prior_rev = sum(
-            abs(m["prior_balance"]) for m in all_movements if _match_keyword(m["account_name"], _REVENUE_KEYWORDS)
-        )
-        curr_rev = sum(
-            abs(m["current_balance"]) for m in all_movements if _match_keyword(m["account_name"], _REVENUE_KEYWORDS)
-        )
-        prior_cogs = sum(
-            abs(m["prior_balance"]) for m in all_movements if _match_keyword(m["account_name"], _COGS_KEYWORDS)
-        )
-        curr_cogs = sum(
-            abs(m["current_balance"]) for m in all_movements if _match_keyword(m["account_name"], _COGS_KEYWORDS)
-        )
+    def test_renders_engine_ratio_trends(self):
+        result = _make_comparison_result()
+        result["ratio_trends"] = self._ratio_trends()
+        text = self._text(result)
+        assert "Gross Profit Margin 33.6% 33.1% -0.5pp" in text
+        assert "10.9%" in text  # revenue growth on net sales
+        assert "Marketing expenditure increased 23.3%" in text
+        assert "Cash as % of Total Assets" not in text  # dropped: cash is not computed reliably
+        assert "left unclassified" in text
 
-        prior_gpm = (prior_rev - prior_cogs) / prior_rev
-        curr_gpm = (curr_rev - curr_cogs) / curr_rev
-
-        assert abs(prior_gpm - 0.586) < 0.01, f"Expected ~58.6%, got {prior_gpm:.1%}"
-        assert abs(curr_gpm - 0.578) < 0.01, f"Expected ~57.8%, got {curr_gpm:.1%}"
+    def test_section_omitted_without_ratio_trends(self):
+        """An older payload has no ratio inputs: the section is left out, never estimated."""
+        text = self._text(_make_enriched_result())
+        assert "Ratio Trends" not in text
+        assert "Gross Profit Margin" not in text
 
     def test_enriched_result_renders_ratios(self):
-        """Enriched result with all_movements should render ratio table."""
+        """Enriched result with ratio_trends should render the ratio table."""
         result = _make_enriched_result()
+        result["ratio_trends"] = self._ratio_trends()
         pdf = generate_multi_period_memo(result)
         assert isinstance(pdf, bytes)
         assert len(pdf) > 30_000

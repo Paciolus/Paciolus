@@ -203,6 +203,12 @@ class AccountMovementResponse(BaseModel):
     lead_sheet_name: str
     lead_sheet_category: str
     is_dormant: bool
+    # Sprint 917 (MP-4): the economic basis the movement_type label uses — for a
+    # credit-normal account growth in the balance is a positive change. The engine
+    # always emitted these; undeclared, the response model dropped them.
+    display_change_amount: Optional[MonetaryDecimal] = None
+    display_change_percent: Optional[float] = None
+    is_credit_normal: bool = False
 
 
 class LeadSheetMovementSummaryResponse(BaseModel):
@@ -215,8 +221,43 @@ class LeadSheetMovementSummaryResponse(BaseModel):
     current_total: MonetaryDecimal
     net_change: MonetaryDecimal
     change_percent: Optional[float] = None
+    # Sprint 917 (MP-4): economic basis, as for accounts.
+    display_net_change: Optional[MonetaryDecimal] = None
+    display_change_percent: Optional[float] = None
+    is_credit_normal: bool = False
     account_count: int
     movements: list[AccountMovementResponse]
+
+
+class PeriodBalanceResponse(BaseModel):
+    """Sprint 917 (MP-8): one period's debit and credit totals and whether they balance."""
+
+    period: Literal["prior", "current", "budget"]
+    label: str
+    total_debits: MonetaryDecimal
+    total_credits: MonetaryDecimal
+    difference: MonetaryDecimal
+    balanced: bool
+
+
+class PeriodRatioInputsResponse(BaseModel):
+    """Sprint 917 (MP-1): one period's ratio inputs over every account."""
+
+    net_sales: float
+    cost_of_goods_sold: float
+    gross_margin_percent: Optional[float] = None
+    marketing_expense: float
+    largest_sales_account_share: Optional[float] = None
+    unclassified_account_count: int
+    unclassified_abs_balance: float
+
+
+class RatioTrendsResponse(BaseModel):
+    """Sprint 917 (MP-1): the memo's Ratio Trends inputs, both periods."""
+
+    basis: str
+    prior: PeriodRatioInputsResponse
+    current: PeriodRatioInputsResponse
 
 
 class MovementSummaryResponse(BaseModel):
@@ -243,6 +284,9 @@ class MovementSummaryResponse(BaseModel):
     # ``active_thresholds`` carries the significance thresholds applied.
     active_thresholds: Optional[dict[str, Any]] = None
     duplicate_account_warnings: list[dict[str, Any]] = []
+    # Sprint 917: MP-8 balance check per period; MP-1 ratio inputs.
+    period_balances: list[PeriodBalanceResponse] = []
+    ratio_trends: Optional[RatioTrendsResponse] = None
     # Sprint 765: declarative variance basis on the response.
     variance_basis: Optional[str] = None
     variance_formula: Optional[str] = None
@@ -278,6 +322,11 @@ class ThreeWayLeadSheetSummaryResponse(BaseModel):
     budget_total: Optional[MonetaryDecimal] = None
     budget_variance: Optional[MonetaryDecimal] = None
     budget_variance_percent: Optional[float] = None
+    # Sprint 917: MP-9 direction of the lead sheet's budget variance; MP-4 economic basis.
+    budget_variance_direction: Literal["favorable", "unfavorable", "on_budget", "neutral"] = "neutral"
+    display_net_change: Optional[MonetaryDecimal] = None
+    display_change_percent: Optional[float] = None
+    is_credit_normal: bool = False
     account_count: int
     movements: list[dict[str, Any]] = []
 
@@ -304,9 +353,18 @@ class ThreeWayMovementSummaryResponse(BaseModel):
     budget_total_debits: MonetaryDecimal
     budget_total_credits: MonetaryDecimal
     budget_variances_by_significance: dict[str, int]
+    # Sprint 917 (MP-9): income-statement accounts only, economic basis.
     accounts_over_budget: int
     accounts_under_budget: int
     accounts_on_budget: int
+    accounts_favorable: int = 0
+    accounts_unfavorable: int = 0
+    accounts_budget_neutral: int = 0
+    # Sprint 917 (MP-3): budget lines with no actuals in either period.
+    budget_only_accounts: list[str] = []
+    # Sprint 917: MP-8 balance check per period (budget included); MP-1 ratio inputs.
+    period_balances: list[PeriodBalanceResponse] = []
+    ratio_trends: Optional[RatioTrendsResponse] = None
     framework_note: Optional[str] = None
     duplicate_account_warnings: list[dict[str, Any]] = []
     proposed_actuals: list[ProposedActualResponse] = []

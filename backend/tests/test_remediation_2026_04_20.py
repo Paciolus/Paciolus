@@ -294,6 +294,9 @@ class TestRPT02ConfigurableThresholds:
             "significant_variance_amount": 500.0,
             # Sprint 887 (OUT-07): the materiality threshold applied is disclosed too.
             "materiality_threshold": 0.0,
+            # Sprint 917 (MP-15): and the de minimis floor (none without materiality).
+            "de_minimis_amount": 0.0,
+            "de_minimis_basis": "none",
         }
         d = result.to_dict()
         assert d["active_thresholds"]["significant_variance_percent"] == 2.0

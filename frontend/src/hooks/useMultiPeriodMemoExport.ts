@@ -49,6 +49,8 @@ export function useMultiPeriodMemoExport(token: string | null): UseMultiPeriodMe
           prior_total: ls.prior_total,
           current_total: ls.current_total,
           net_change: ls.net_change,
+          // Sprint 917 (MP-4): the memo prints the economic basis, as the screen does.
+          display_net_change: ls.display_net_change ?? null,
         }))
 
         const result = await apiDownload('/export/multi-period-memo', token, {
@@ -67,6 +69,10 @@ export function useMultiPeriodMemoExport(token: string | null): UseMultiPeriodMe
             dormant_accounts: comparison.dormant_accounts,
             // Sprint 887: the summary states the thresholds applied.
             active_thresholds: comparison.active_thresholds ?? null,
+            // Sprint 917: MP-1 ratio trends over every account (the engine computes them);
+            // MP-8 each period's balance check for the memo scope.
+            ratio_trends: comparison.ratio_trends ?? null,
+            period_balances: comparison.period_balances ?? [],
             client_name: metadata.clientName || 'Not specified',
             period_tested: metadata.fiscalYearEnd || 'Not specified',
             prepared_by: metadata.practitioner || 'Not specified',

@@ -17,6 +17,7 @@ from auth import require_verified_user
 from database import get_db
 from models import User
 from multi_period_comparison import (
+    DE_MINIMIS_BASIS_ENGAGEMENT,
     SIGNIFICANT_VARIANCE_AMOUNT,
     SIGNIFICANT_VARIANCE_PERCENT,
     SignificanceThresholds,
@@ -85,6 +86,24 @@ def _resolve_sig_thresholds(
     return SignificanceThresholds(variance_percent=pct, variance_amount=amt)
 
 
+def _engagement_clearly_trivial(engagement_id: Optional[int], user_id: int, db: Session) -> Optional[float]:
+    """Sprint 917 (MP-15): the linked engagement's clearly-trivial threshold, if it has one.
+
+    None when the run is not linked, the engagement is not the user's, or it has no
+    materiality — the engine then uses 5% of the materiality supplied.
+    """
+    if engagement_id is None:
+        return None
+    from engagement_manager import EngagementManager
+
+    mgr = EngagementManager(db)
+    engagement = mgr.get_engagement(user_id, engagement_id)
+    if engagement is None or not engagement.materiality_amount:
+        return None
+    trivial = mgr.compute_materiality(engagement).get("trivial_threshold", 0.0)
+    return float(trivial) if trivial and trivial > 0 else None
+
+
 class ComparePeriodAccountsRequest(BaseModel):
     """Request to compare two trial balance datasets at the account level."""
 
@@ -135,6 +154,8 @@ class MovementExportRequest(BaseModel):
     materiality_threshold: float = Field(0.0, ge=0, description="Materiality threshold in dollars")
     significant_variance_percent: Optional[float] = Field(None, ge=0, le=100)
     significant_variance_amount: Optional[float] = Field(None, ge=0)
+    # Sprint 917 (MP-15): the export applies the same de minimis floor as the screen.
+    engagement_id: Optional[int] = Field(None, description="Optional engagement (its clearly-trivial threshold)")
 
 
 @router.post("/audit/compare-periods", response_model=MovementSummaryResponse)
@@ -161,6 +182,8 @@ def compare_period_trial_balances(
         current_label=payload.current_label,
         materiality_threshold=payload.materiality_threshold,
         thresholds=thresholds,
+        de_minimis=_engagement_clearly_trivial(payload.engagement_id, current_user.id, db),
+        de_minimis_basis=DE_MINIMIS_BASIS_ENGAGEMENT,
     )
 
     result_dict = result.to_dict()
@@ -219,6 +242,8 @@ def compare_three_way_trial_balances(
         budget_label=payload.budget_label,
         materiality_threshold=payload.materiality_threshold,
         thresholds=thresholds,
+        de_minimis=_engagement_clearly_trivial(payload.engagement_id, current_user.id, db),
+        de_minimis_basis=DE_MINIMIS_BASIS_ENGAGEMENT,
     )
 
     result_dict = result.to_dict()
@@ -257,6 +282,7 @@ def export_csv_movements(
     request: Request,
     payload: MovementExportRequest = ...,  # type: ignore[assignment]
     current_user: User = Depends(require_verified_user),
+    db: Session = Depends(get_db),
 ) -> Response:
     """Export movement comparison data as CSV."""
     log_secure_operation("csv_movements_export_start", f"User {current_user.id} exporting movements CSV")
@@ -264,6 +290,7 @@ def export_csv_movements(
     try:
         has_budget = payload.budget_accounts is not None and len(payload.budget_accounts) > 0
         thresholds = _resolve_sig_thresholds(payload.significant_variance_percent, payload.significant_variance_amount)
+        clearly_trivial = _engagement_clearly_trivial(payload.engagement_id, current_user.id, db)
 
         if has_budget:
             three_way = compare_three_periods(
@@ -275,6 +302,8 @@ def export_csv_movements(
                 budget_label=payload.budget_label,
                 materiality_threshold=payload.materiality_threshold,
                 thresholds=thresholds,
+                de_minimis=clearly_trivial,
+                de_minimis_basis=DE_MINIMIS_BASIS_ENGAGEMENT,
             )
             csv_content = export_movements_csv(
                 three_way,  # type: ignore[arg-type]
@@ -289,6 +318,8 @@ def export_csv_movements(
                 current_label=payload.current_label,
                 materiality_threshold=payload.materiality_threshold,
                 thresholds=thresholds,
+                de_minimis=clearly_trivial,
+                de_minimis_basis=DE_MINIMIS_BASIS_ENGAGEMENT,
             )
             csv_content = export_movements_csv(two_way)
 
