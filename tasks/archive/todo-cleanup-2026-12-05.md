@@ -377,7 +377,7 @@ Full history: [`archive/open-sprint-history-2026-11.md`](archive/open-sprint-his
 
 ## Sprint 741c: Enum labels disagree between the Alembic chain and the ORM
 
-**Closed 2026-12-05:** no unchecked items; listed in the todo's "Parked partial sprints" table.
+**Closed 2026-12-05:** resolved by Sprint 901 (#356): the migration chain was rebuilt from production's schema (the ORM's NAME labels, incl. `FLUX_ANALYSIS`), `e901a4c7b2d8` renamed the five lowercase types, and the PostgreSQL CI job checks every enum label against the models.
 
 **Status:** PENDING.
 **Priority:** P1 — one instance is a live production defect; the rest is a schema-truth problem.
@@ -415,3 +415,9 @@ Full history: [`archive/open-sprint-history-2026-11.md`](archive/open-sprint-his
 
 Full history: [`archive/open-sprint-history-2026-11.md`](archive/open-sprint-history-2026-11.md) (Sprint 782).
 
+
+## Refactor Intake row
+
+| Postgres enum-case drift (Alembic vs prod) | Production Postgres enum types store **uppercase** values (`FREE, SOLO, PROFESSIONAL, ENTERPRISE`); every Alembic migration in `backend/migrations/alembic/versions/` references **lowercase** literals. No user impact today (SQLAlchemy reads/writes consistently), but: (1) future migrations touching enum literals fail on prod with `22P02` (observed during 2026-04-22 CEO Phase 3 tier upgrade — `UPDATE users SET tier = 'enterprise'` was rejected); (2) `alembic upgrade head` against a fresh DB emits lowercase, so DR rebuild produces an enum shape the app can't populate; (3) same drift likely exists on every Postgres enum (`subscription_tier`, `userrole`, `subscriptionstatus`, etc.). Sprint scope when triggered: enumerate prod enums, decide canonical direction (`values_callable=[e.name]` vs `[e.value]`), one-shot reconciliation migration + rollback path, drift-guard pytest. Originally filed as PR #99 (closed — slot stale; Sprint 715 was actually used for SendGrid 403 investigation). | 2026-04-22 production tier-upgrade incident |
+
+**Closed 2026-12-05:** resolved by Sprint 901 (same as Sprint 741c above).
