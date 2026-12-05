@@ -35,6 +35,8 @@ fails if the two drift.
 from __future__ import annotations
 
 from datetime import UTC, date, datetime
+from decimal import Decimal
+from typing import Any
 
 from fastapi import HTTPException
 
@@ -56,22 +58,45 @@ def _join_years(years: list[int]) -> str:
     return f"{', '.join(words[:-1])} and {words[-1]}"
 
 
+def _sign_off_clause(tool: str) -> str:
+    """Who signed off which years, e.g. "2025 and 2026 signed off by A. Name on 2026-12-05"."""
+    groups: dict[tuple[str, str], list[int]] = {}
+    unsigned: list[int] = []
+    for year in tax_tables.years_for(tool):
+        if not tax_tables.is_signed_off(tool, year):
+            unsigned.append(year)
+            continue
+        record = tax_tables.TABLES[year].sign_off(tool)
+        who = (record.signed_off_by or "").strip() or "a practitioner"
+        on = record.signed_off_on.isoformat() if record.signed_off_on else ""
+        groups.setdefault((who, on), []).append(year)
+    if not groups:
+        return "signed off by a practitioner: none yet"
+    parts = [
+        f"{_join_years(years)} signed off by {who}{f' on {on}' if on else ''}" for (who, on), years in groups.items()
+    ]
+    if unsigned:
+        parts.append(f"not yet signed off: {_join_years(unsigned)}")
+    return "; ".join(parts)
+
+
+_SOURCES_SENTENCE = "Each figure links to the IRS document it was read from."
+
+
 def w2_banner() -> str:
     years = tax_tables.w2_years()
-    signed = tax_tables.signed_off_years("w2_reconciliation")
     return (
         f"Statutory limits built in for tax year{'s' if len(years) != 1 else ''} {_join_years(years)}; "
-        f"signed off by a practitioner: {_join_years(signed)}. Other years are refused unless you supply "
-        "the figures. Verify before relying."
+        f"{_sign_off_clause('w2_reconciliation')}. {_SOURCES_SENTENCE} Other years are refused unless you "
+        "supply the figures. Verify before relying."
     )
 
 
 def form_1099_banner() -> str:
     years = tax_tables.form_1099_years()
-    signed = tax_tables.signed_off_years("form_1099")
     return (
         f"Reporting thresholds built in for tax years through {max(years)} (years before {min(years)} use the "
-        f"{min(years)} figures); signed off by a practitioner: {_join_years(signed)}. Later years are refused "
+        f"{min(years)} figures); {_sign_off_clause('form_1099')}. {_SOURCES_SENTENCE} Later years are refused "
         "until their figures are added. Verify before relying."
     )
 
@@ -172,3 +197,104 @@ def season_table_gaps(today: date) -> list[str]:
         elif not tax_tables.is_signed_off(tool, year):
             gaps.append(f"{tool}: {year} table not signed off")
     return gaps
+
+
+def figure_sources(tool: str, tax_year: int | None = None) -> dict:
+    """Where each figure a run for ``tax_year`` applies was read, and who signed it off.
+
+    The sources panel, the CSV sources block and ``GET .../sources`` all read
+    this. ``tax_year=None`` means the latest built-in year. Raises
+    ``HTTPException(400, TAX_YEAR_NOT_AVAILABLE)`` when the year has no
+    built-in table for the tool.
+    """
+    years = tax_tables.years_for(tool)
+    if tax_year is None:
+        tax_year = max(years)
+    table_year = table_year_for(tool, tax_year)
+    if table_year is None:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "code": "TAX_YEAR_NOT_AVAILABLE",
+                "message": f"Tax year {tax_year} has no built-in figures. Built-in years: {_join_years(years)}.",
+                "resource": "tool_access",
+            },
+        )
+    table = tax_tables.TABLES[table_year]
+    record = table.sign_off(tool)
+    return {
+        "tool": tool,
+        "tax_year": tax_year,
+        "figures_from_tax_year": table_year,
+        "built_in_years": years,
+        "sources_read_on": table.sources_read_on,
+        "signed_off": record.is_signed,
+        "signed_off_by": record.signed_off_by if record.is_signed else None,
+        "signed_off_on": record.signed_off_on if record.is_signed else None,
+        "sign_off_line": sign_off_line(tool, table_year),
+        "figures": [
+            {
+                "key": key,
+                "label": label,
+                "value": format(figure.value.normalize(), "f"),
+                "display_value": display_value(figure.value),
+                "citation": figure.citation,
+                "source_url": figure.source_url,
+                "excerpt": figure.excerpt,
+            }
+            for key, label, figure in tax_tables.figure_rows(tool, table_year)
+        ],
+    }
+
+
+def display_value(value: Decimal) -> str:
+    """A figure as its source writes it: 6.2%, $184,500."""
+    if value < 1:
+        return f"{(value * 100).normalize():f}%"
+    return f"${value:,.0f}"
+
+
+def sign_off_line(tool: str, table_year: int) -> str:
+    """One sentence on the sign-off of one table year, for the panel, the CSV and the API."""
+    table = tax_tables.TABLES[table_year]
+    record = table.sign_off(tool)
+    read = f" Sources read {table.sources_read_on.isoformat()}." if table.sources_read_on else ""
+    if record.is_signed and record.signed_off_on:
+        return (
+            f"Tax year {table_year} figures signed off by {record.signed_off_by} on "
+            f"{record.signed_off_on.isoformat()}.{read}"
+        )
+    return f"Tax year {table_year} figures are not yet signed off by a practitioner.{read}"
+
+
+SOURCES_SECTION_TITLE = "Sources of statutory figures"
+
+
+def write_sources_csv_block(
+    writer: Any,
+    tool: str,
+    tax_year: int,
+    supplied: frozenset[str] = frozenset(),
+    fully_supplied: bool = False,
+) -> None:
+    """Append the sources block to a tool's CSV export, after the data.
+
+    One row per built-in figure the run applied: figure, value, citation, URL
+    and the quoted sentence; then the sign-off line. ``supplied`` names W-2
+    figures the request supplied itself (marked, not attributed to the IRS
+    document); ``fully_supplied`` means no built-in table was used at all.
+    Every cell is fixed text from ``backend/tax_tables``, never user input.
+    """
+    writer.writerow([])
+    writer.writerow([SOURCES_SECTION_TITLE])
+    if fully_supplied:
+        writer.writerow(["No built-in figures were used: this run applied the figures supplied with the request."])
+        return
+    sources = figure_sources(tool, tax_year)
+    writer.writerow(["Figure", "Value", "Citation", "Source URL", "Quoted sentence"])
+    for row in sources["figures"]:
+        if row["key"] in supplied:
+            writer.writerow([row["label"], "Supplied with the request", "", "", ""])
+            continue
+        writer.writerow([row["label"], row["display_value"], row["citation"], row["source_url"], row["excerpt"]])
+    writer.writerow([sources["sign_off_line"]])

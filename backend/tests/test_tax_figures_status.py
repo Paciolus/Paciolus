@@ -39,20 +39,30 @@ FRONTEND_TRANSPORT = REPO_ROOT / "frontend" / "src" / "utils" / "transport.ts"
 class TestBannerMatchesTables:
     def test_w2_banner_names_the_tabulated_and_signed_off_years(self):
         assert "tax years 2025 and 2026" in tfs.W2_TAX_FIGURES_BANNER
-        signed = tax_tables.signed_off_years("w2_reconciliation")
-        assert f"signed off by a practitioner: {tfs._join_years(signed)}." in tfs.W2_TAX_FIGURES_BANNER
+        assert tax_tables.signed_off_years("w2_reconciliation") == [2025, 2026]
+        assert "2025 and 2026 signed off by Collin McGee on 2026-12-05." in tfs.W2_TAX_FIGURES_BANNER
         assert "refused" in tfs.W2_TAX_FIGURES_BANNER
 
     def test_1099_banner_names_the_tabulated_and_signed_off_years(self):
         assert "through 2026" in tfs.FORM_1099_TAX_FIGURES_BANNER
-        signed = tax_tables.signed_off_years("form_1099")
-        assert f"signed off by a practitioner: {tfs._join_years(signed)}." in tfs.FORM_1099_TAX_FIGURES_BANNER
+        assert tax_tables.signed_off_years("form_1099") == [2025, 2026]
+        assert "2025 and 2026 signed off by Collin McGee on 2026-12-05." in tfs.FORM_1099_TAX_FIGURES_BANNER
         assert "Later years are refused" in tfs.FORM_1099_TAX_FIGURES_BANNER
+
+    def test_banners_point_to_the_sources_without_overclaiming(self):
+        for banner in tfs.TAX_FIGURES_BANNERS.values():
+            assert "Each figure links to the IRS document it was read from." in banner
+            for claim in ("verified by the IRS", "assurance", "guarantee", "CPA"):
+                assert claim not in banner
 
     def test_banner_follows_a_sign_off(self, monkeypatch):
         monkeypatch.setattr(tax_tables, "is_signed_off", lambda tool, year: year == 2026)
-        assert "signed off by a practitioner: 2026." in tfs.w2_banner()
-        assert "signed off by a practitioner: 2026." in tfs.form_1099_banner()
+        assert "2026 signed off by Collin McGee on 2026-12-05; not yet signed off: 2025." in tfs.w2_banner()
+        assert "2026 signed off by Collin McGee on 2026-12-05; not yet signed off: 2025." in tfs.form_1099_banner()
+
+    def test_banner_with_nothing_signed(self, monkeypatch):
+        monkeypatch.setattr(tax_tables, "is_signed_off", lambda tool, year: False)
+        assert "signed off by a practitioner: none yet." in tfs.w2_banner()
 
     def test_every_covered_tool_has_a_banner(self):
         assert set(tfs.TAX_FIGURES_BANNERS) == set(tfs.COVERED_TOOLS) == {"w2_reconciliation", "form_1099"}

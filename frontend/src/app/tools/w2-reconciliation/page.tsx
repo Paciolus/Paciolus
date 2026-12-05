@@ -15,6 +15,7 @@ import {
   CitationFooter,
   DisclaimerBox,
   GuestCTA,
+  TaxFigureSources,
   TaxFiguresBanner,
   UnverifiedCTA,
   UpgradeGate,
@@ -79,6 +80,8 @@ export default function W2ReconciliationPage() {
               )}
 
               {result && <W2Results result={result} />}
+
+              <TaxFigureSources tool="w2_reconciliation" taxYear={result?.tax_year ?? null} />
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="theme-card p-6">

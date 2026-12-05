@@ -51,6 +51,44 @@ def signed_off_years(tool: str) -> list[int]:
     return [year for year in years_for(tool) if is_signed_off(tool, year)]
 
 
+# How each W-2 figure is named to a user (the sources panel, the CSV sources block).
+W2_FIGURE_LABELS: dict[str, str] = {
+    "ss_wage_base": "Social Security wage base",
+    "ss_rate": "Social Security tax rate (employee)",
+    "medicare_rate": "Medicare tax rate (employee)",
+    "additional_medicare_rate": "Additional Medicare Tax rate",
+    "additional_medicare_threshold": "Additional Medicare Tax wage threshold",
+    "hsa_self_only": "HSA limit, self-only coverage",
+    "hsa_family": "HSA limit, family coverage",
+    "hsa_catchup_55": "HSA catch-up, age 55 or older",
+    "limit_401k_elective": "401(k) elective deferral limit",
+    "limit_401k_catchup_50": "401(k) catch-up, age 50 or older",
+    "limit_401k_catchup_60_63": "401(k) catch-up, ages 60 to 63",
+    "limit_simple_ira": "SIMPLE deferral limit",
+    "limit_simple_catchup_50": "SIMPLE catch-up, age 50 or older",
+    "limit_simple_catchup_60_63": "SIMPLE catch-up, ages 60 to 63",
+}
+
+
+def figure_rows(tool: str, year: int) -> list[tuple[str, str, Figure]]:
+    """``(key, label, figure)`` for every figure one tool applies from one table year.
+
+    W-2 rows follow ``W2_FIGURE_LABELS``; 1099 rows follow the table's order.
+    Raises ``KeyError`` when the year has no table for the tool.
+    """
+    table = TABLES[year]
+    if tool == "w2_reconciliation":
+        if table.w2 is None:
+            raise KeyError(year)
+        figures = table.w2.figures()
+        return [(key, label, figures[key]) for key, label in W2_FIGURE_LABELS.items() if key in figures]
+    if tool == "form_1099":
+        if table.form_1099 is None:
+            raise KeyError(year)
+        return [(item.key, f"{item.key}: {item.description}", item.amount) for item in table.form_1099]
+    raise KeyError(tool)
+
+
 __all__ = [
     "TABLES",
     "TOOLS",
@@ -59,6 +97,8 @@ __all__ = [
     "TaxYearTable",
     "ThresholdFigure",
     "W2Figures",
+    "W2_FIGURE_LABELS",
+    "figure_rows",
     "form_1099_years",
     "is_signed_off",
     "signed_off_years",

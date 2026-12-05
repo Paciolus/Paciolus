@@ -15,6 +15,7 @@ import {
   CitationFooter,
   DisclaimerBox,
   GuestCTA,
+  TaxFigureSources,
   TaxFiguresBanner,
   UnverifiedCTA,
   UpgradeGate,
@@ -72,6 +73,8 @@ export default function Form1099Page() {
               )}
 
               {result && <Form1099Results result={result} />}
+
+              <TaxFigureSources tool="form_1099" taxYear={result?.tax_year ?? null} />
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="theme-card p-6">

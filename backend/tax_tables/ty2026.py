@@ -5,9 +5,17 @@ it came from. ssa.gov refused automated reads (HTTP 403), so the Social Security
 wage base is quoted from IRS Tax Topic 751, which states the same base; a
 reviewer may also check it at https://www.ssa.gov/oact/cola/cbb.html.
 
-Not signed off. A practitioner checks each figure against its source and then
-records the sign-off below (``signed_off_by``, ``signed_off_on``). The sources
-are final documents, so ``sources_final`` is already true.
+Signed off by Collin McGee on 2026-12-05. The sources are final documents.
+Every figure was read again from its cited URL on 2026-12-05
+(``scripts/fetch_tax_tables.py --check-built-in``): all matched.
+
+The 1099-INT web page now shows the Rev. December 2026 instructions (the table
+cited Rev. January 2024 when it was read on 2026-11-24); both state the $10
+sentence quoted below. The
+new revision adds "or at least $2,000 of interest paid in the course of your
+trade or business" — interest a business (not a bank) pays, reportable under
+IRC §6041. The tool applies the $10 figure to all interest, so that threshold
+never hides such a payee; it may list one below $2,000.
 
 Not modelled, as in 2025: the higher SIMPLE limits for employers with 25 or
 fewer employees or that elect them (IRC §408(p)(2)(E)(i); $18,100 deferral and
@@ -17,6 +25,7 @@ checked against the standard figures.
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 
 from tax_tables._schema import Figure, SignOff, TaxYearTable, ThresholdFigure, W2Figures
@@ -193,20 +202,23 @@ FORM_1099: tuple[ThresholdFigure, ...] = (
         "Interest income",
         Figure(
             Decimal("10"),
-            "IRC §6049; IRS Instructions for Forms 1099-INT and 1099-OID (Rev. 01/2024)",
+            "IRC §6049; IRS Instructions for Forms 1099-INT and 1099-OID (Rev. December 2026)",
             _I1099INT,
             "To whom you paid amounts reportable in boxes 1, 3, or 8 of at least $10",
         ),
     ),
 )
 
+_SIGN_OFF = SignOff(signed_off_by="Collin McGee", signed_off_on=date(2026, 12, 5), sources_final=True)
+
 TABLE = TaxYearTable(
     tax_year=TAX_YEAR,
     w2=W2,
     form_1099=FORM_1099,
+    sources_read_on=date(2026, 11, 24),
     sign_offs={
-        "w2_reconciliation": SignOff(signed_off_by=None, signed_off_on=None, sources_final=True),
-        "form_1099": SignOff(signed_off_by=None, signed_off_on=None, sources_final=True),
+        "w2_reconciliation": _SIGN_OFF,
+        "form_1099": _SIGN_OFF,
     },
     acknowledged_large_moves={
         "limit_simple_catchup_50": "Notice 2025-67: increased from $3,500 to $4,000 (14%).",

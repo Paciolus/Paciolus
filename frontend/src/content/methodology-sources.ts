@@ -1650,7 +1650,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'requirement',
         sources: ['IRC §402(g)', 'IRC §414(v)'],
         configurable: false,
-        note: 'Figures from IRS Notice 2024-80 as recorded in the code; practitioner re-verification is pending.',
+        note: 'Figures from IRS Notice 2024-80 (2025) and Notice 2025-67 (2026); each figure, its source and the quoted sentence are listed in the Sources panel on the tool page.',
       },
       {
         test: 'SIMPLE IRA deferral limit',
@@ -1665,7 +1665,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'requirement',
         sources: ['IRC §223(b)(3)'],
         configurable: false,
-        note: '2025 base limits from Rev. Proc. 2024-25 as recorded in the code.',
+        note: 'Base limits from Rev. Proc. 2024-25 (2025) and Rev. Proc. 2025-19 (2026); the age-55 catch-up is statutory (IRC §223(b)(3)(B), stated in IRS Publication 969).',
       },
       {
         test: 'Form 941 quarters versus payroll and the W-3',
@@ -1710,7 +1710,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'requirement',
         sources: ['IRC §6045(f)'],
         configurable: false,
-        note: 'Kept at $600 for 2026 because it is unclear whether the 2025 change reaches this box; the lower figure cannot miss a required filing. Confirm against the IRS instructions.',
+        note: 'Stays $600 for 2026: the 2026 IRS Instructions for Forms 1099-MISC and 1099-NEC list it under "At least $600 in gross proceeds paid to an attorney". Attorney fees are nonemployee compensation (1099-NEC).',
       },
       {
         test: '1099-INT threshold',

@@ -34,6 +34,7 @@ export { UnverifiedCTA } from './UnverifiedCTA'
 export { UploadHandlingNotice } from './UploadHandlingNotice'
 export { DisclaimerBox } from './DisclaimerBox'
 export { TaxFiguresBanner } from './TaxFiguresBanner'
+export { TaxFigureSources } from './TaxFigureSources'
 export { BrandIcon, type BrandIconName, type IconSize, type IconTone, type IconState } from './BrandIcon'
 
 export {

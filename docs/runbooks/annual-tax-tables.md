@@ -15,6 +15,49 @@ from and the sentence that states it, plus a practitioner sign-off per tool.
 - CI (`backend/tests/test_sprint860_tax_tables.py::test_this_seasons_tables_are_ready`) **warns from
   Nov 1** when that year's table is missing or unsigned, and **fails from Jan 1**.
 
+## Users see the sources
+
+Every figure is shown to users with its source (CEO decision 2026-12-05, the condition of the
+practitioner sign-off):
+
+- **Sources panel** on the W-2 / W-3 Reconciliation and 1099 Vendor Threshold Review pages: for the
+  selected tax year, figure, value, the IRS document (link) and the quoted sentence, and the sign-off
+  line. It reads `GET /audit/w2-reconciliation/sources` and `GET /audit/form-1099/sources`
+  (`?tax_year=`; default the latest built-in year).
+- **CSV exports** end with a "Sources of statutory figures" block (figure, value, citation, URL,
+  sentence, then the sign-off line). The first line is still the banner. A W-2 figure the request
+  supplied itself is marked "Supplied with the request".
+- **Banners** name who signed off which years.
+
+So a `source_url` must open the document for **that** year, and the `excerpt` must be a sentence
+that is actually in it. For a closed year, cite the archived edition
+(`https://www.irs.gov/pub/irs-prior/<doc>--<year>.pdf`) — `ty2025.py` is the model — because the
+live web pages (Tax Topic 751, the 1099 instructions) move on to the next year.
+
+## The weekly check (a checker, not a feeder)
+
+`scripts/fetch_tax_tables.py` never writes a figure into code; a person writes `ty<year>.py` and a
+practitioner signs off. `.github/workflows/tax-tables-fetch.yml` runs weekly, October to January:
+
+1. `--check-built-in`: for **every** year in `tax_tables.TABLES` (2025 and 2026 today, not only the
+   newest), it reads each figure from the URL its table cites and compares it with the table. A
+   figure that differs (exit 2) or cannot be read (exit 1) is posted to the issue
+   **"Tax tables check"** and fails the run.
+2. `--year <next year>`: reads next year's figures and posts them to the issue
+   "Tax tables <year>" (the proposal for the new table).
+
+When the check fails:
+
+- **The source now states a different figure** (IRS correction): re-read the document, correct the
+  table, re-run the Sprint 860 tests, and get a new sign-off for that year (update the date).
+- **Not found / could not read**: usually the live page moved to the next year (e.g. Tax Topic 751
+  now says "For earnings in 2027"). Point that year's figures at the archived edition for the year,
+  update the `excerpt` to its wording, and re-run the check:
+  `python scripts/fetch_tax_tables.py --check-built-in`.
+
+Run it locally any time (needs `pypdf`): `python scripts/fetch_tax_tables.py --check-built-in`, or
+`--year 2025` / `--year 2026` to read one year from its documents.
+
 ## Calendar
 
 | When | Source | Figures |
@@ -29,7 +72,8 @@ from and the sentence that states it, plus a practitioner sign-off per tool.
 ## Adding a year
 
 1. Copy the latest `ty<year>.py` to `ty<next>.py`; set `TAX_YEAR`.
-2. Replace every figure from its source: value, citation, URL and the quoted sentence. Draft IRS
+2. Replace every figure from its source: value, citation, URL and the quoted sentence (the
+   sentence must state the value as the source writes it, e.g. `$184,500`, `6.2%`). Draft IRS
    instructions do not count: leave `sources_final=False` until the final version is out.
 3. Add the year to `TABLES` in `backend/tax_tables/__init__.py`.
 4. Run `pytest tests/test_sprint860_tax_tables.py tests/test_tax_figures_status.py`. The tests check
@@ -38,6 +82,13 @@ from and the sentence that states it, plus a practitioner sign-off per tool.
 5. The banners name the tabulated years: copy the new text from the failing
    `test_frontend_banner_matches_backend` into `frontend/src/content/tax-figures.ts`.
 
+## Sign-off record
+
+| Year | Signed off | Sources read |
+|------|------------|--------------|
+| 2025 | Collin McGee, 2026-12-05 (both tools) | 2026-12-05 (2025 editions, archived URLs) |
+| 2026 | Collin McGee, 2026-12-05 (both tools) | 2026-11-24 (1099-INT instructions re-read 2026-12-05: Rev. December 2026, same $10) |
+
 ## Signing off
 
 The practitioner checks each figure against its source (the URL and quoted sentence are in the file),
@@ -45,18 +96,23 @@ then records, per tool:
 
 ```python
 sign_offs={
-    "w2_reconciliation": SignOff(signed_off_by="Name, CPA", signed_off_on=date(2026, 12, 1), sources_final=True),
+    "w2_reconciliation": SignOff(signed_off_by="Collin McGee", signed_off_on=date(2026, 12, 5), sources_final=True),
     ...
 }
 ```
 
-(`from datetime import date` at the top of the file.) A partial record (a name without a date, or with
-draft sources) fails `test_recorded_sign_offs_are_complete`. The banner then names the year as signed
+(`from datetime import date` at the top of the file.) Also set `sources_read_on` on the table: the
+day the figures were read from their sources (shown to users next to the sign-off).
+
+A partial record (a name without a date, or with draft sources) fails `test_recorded_sign_offs_are_complete`. The banner then names the year as signed
 off: update `tax-figures.ts` in the same commit.
 
 ## Not modelled
 
 - The higher SIMPLE limits for employers with 25 or fewer employees, or that elect them
-  (IRC §408(p)(2)(E)(i)): 2026 $18,100 deferral, $3,850 age-50 catch-up. Such a plan is checked
-  against the standard figures.
+  (IRC §408(p)(2)(E)(i)): 2025 $17,600 deferral; 2026 $18,100 deferral, $3,850 age-50 catch-up.
+  Such a plan is checked against the standard figures.
+- 1099-INT interest a business (not a bank) pays in its trade or business: reportable from $600
+  (2025) / $2,000 (2026) under IRC §6041, per the 1099-INT instructions. The tool applies the $10
+  figure to all interest, so the threshold never hides such a payee; it may list one below $2,000.
 - The 2027+ indexed 1099 threshold: added as a new table when the IRS publishes it.

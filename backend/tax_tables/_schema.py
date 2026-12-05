@@ -98,6 +98,7 @@ class TaxYearTable:
     """Everything Paciolus applies for one tax year, with its sign-offs.
 
     ``sign_offs`` is keyed by tool (``w2_reconciliation``, ``form_1099``).
+    ``sources_read_on`` is the day the figures were read from their sources.
     ``acknowledged_large_moves`` names figures that moved more than 10% from the
     prior year, with the reason, so the year-over-year test passes only for a
     move a person has looked at.
@@ -107,6 +108,8 @@ class TaxYearTable:
     w2: W2Figures | None
     form_1099: tuple[ThresholdFigure, ...] | None
     sign_offs: dict[str, SignOff] = field(default_factory=dict)
+    # The day the figures' sources were read (shown to users with the sources).
+    sources_read_on: date | None = None
     acknowledged_large_moves: dict[str, str] = field(default_factory=dict)
 
     def sign_off(self, tool: str) -> SignOff:

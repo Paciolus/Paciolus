@@ -49,7 +49,7 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
       bank). Needs the EIN, Florida Articles, a one-page operating agreement and ID. Then Stripe payouts → that account,
       vendor charges → its card, and tell Claude to update the books.
 - [ ] **QE-13** Stripe receipts + renewal reminders; **QP-1** decide on a grace period for a first failed renewal.
-- [ ] **Sprint 860:** sign off the 2026 W-2 and 1099 figures (PR #336), ~15 minutes.
+- [x] **Sprint 860:** 2025 and 2026 W-2 and 1099 figures signed off 2026-12-05 by Collin McGee (PR #336).
 - [ ] **Render:** Settings → Health Checks → path `/health/live`.
 - [ ] **Uptime monitor:** a free keyword monitor on `https://paciolus-api.onrender.com/health/ready`, alerting unless
       the body contains `"status":"healthy"`.

@@ -143,8 +143,8 @@
 >       the counsel package). Production test: one real signup end to end and one contact-form submission
 >       arriving in the CEO's Gmail. CEO part: see CEO asks → "A7 — email sending". Cancel nothing at SendGrid
 >       until Resend is verified live; then delete the SendGrid API key and the SendGrid DNS records.
-> - [ ] **Sprint 860** — PR #336 awaits the CEO's sign-off of the 2026 W-2 and 1099 figures. Fallback if not signed by
->       2026-12-12: label W-2 and 1099 "Tax year 2025 only" in the UI and catalog (Sprint 904).
+> - [ ] **Sprint 860** — PR #336: 2025 and 2026 figures signed off by the CEO 2026-12-05 (with user-visible
+>       sources); awaits merge before 2026-12-15. The "Tax year 2025 only" fallback (#379) is no longer needed.
 > - [ ] **Sprint 868 / Phase 4.3** — `api.paciolus.com` on Render, by 2026-12-08 (re-scoped 2026-12-01, see the sprint).
 >       Runbook ready 2026-12-03: `docs/runbooks/api-domain-cutover.md`; the CEO's part is steps 1–2 (~15 minutes).
 >       `api.paciolus.com` is also the Stripe webhook target.
@@ -473,8 +473,8 @@ may therefore lose the session on the first data call, not after 15 minutes. The
       a test-mode checkout. Note: Safari caps this cookie at 7 days.
 
 ### Sprint 860: Annual tax tables — fetched, tested, signed off once a year
-**Status:** IN PROGRESS (2026-11-24) — tables, gate, invariants, early warning, 2026 figures and runbook in PR
-(branch `sprint-860-tax-tables`), **not merged: the CEO signs off the 2026 figures first**. Fetcher next.
+**Status:** SIGNED OFF 2026-12-05 by Collin McGee (2025 and 2026, both tools) — PR #336 (branch
+`sprint-860-tax-tables`) ready to merge, with the user-visible sources the sign-off was conditioned on.
 Scheduled 2026-11-14, target merge by 2026-11-21. **Priority:** P1 (launch gate — the W-2 and
 1099 tools must not go dark on launch day). **Source:** CEO directive 2026-11-14; supersedes council Q6 and the
 remainder of Sprint 793b. **Complexity:** 6/10 (2–3 days; the fetcher is the fiddly part). **Agents:** Executor
@@ -529,15 +529,39 @@ no process behind it.
   then indexes. The test checks `>= max(floor, 150% × 2025 figure)`.
 - Moves over 10% must be acknowledged with a reason: SIMPLE age-50 catch-up (+14%) and the four $600 → $2,000.
 - `tests/conftest.py` pins the gate clock to the grace date, so route tests do not start failing on 2026-12-16;
-  the real-date check is `test_this_seasons_tables_are_ready` (warns now: 2026 unsigned).
-- [ ] **CEO:** check the 2026 figures against the quoted sources (PR body lists them), record the sign-off in
-      `ty2026.py` (and `ty2025.py` if 2025 is still run), update `tax-figures.ts`, then merge. Before 2026-12-15.
+  the real-date check is `test_this_seasons_tables_are_ready` (warned until the 2026-12-05 sign-off).
+- [x] **CEO (2026-12-05):** approved the 2025 and 2026 figures and signed off on condition that every figure is
+      cited in a user-visible way. Recorded in `ty2025.py` / `ty2026.py`: `signed_off_by="Collin McGee"`,
+      `signed_off_on=2026-12-05` (no credential). Merge before 2026-12-15.
 - [x] Fetcher + weekly workflow. **Deviation:** it posts to an issue "Tax tables <year>" instead of opening a PR —
       a generated table file would put figures nobody has read into code; the issue carries each figure, its
       sentence, the prior year and what it could not read, and a person writes `ty<year>.py`. Notice and HSA
       Rev. Proc. URLs change yearly: `workflow_dispatch` inputs or `KNOWN_SOURCES`; until supplied the report says
       "source not configured" and the job fails. Run live on 2026-11-24: all 21 figures read, every one equal to
       `ty2026.py` (exit 0) — an independent check of the agent-read figures. `test_sprint860_fetcher.py` (9, offline).
+
+**Sign-off and sources (2026-12-05, CEO decisions):**
+- [x] **2025 citation parity:** every 2025 figure re-read from its 2025 IRS document, with URL and quoted sentence —
+      Pub. 15 (2025) for the wage base, rates and Additional Medicare threshold; Notice 2024-80; Rev. Proc. 2024-25;
+      Pub. 969 (2025); 1099-MISC/NEC instructions (Rev. April 2025); 1099-INT instructions (Rev. January 2024).
+      Archived `irs-prior` URLs, so the links keep showing the 2025 text. All 21 matched; no value changed.
+      `sources_read_on`: 2025 = 2026-12-05, 2026 = 2026-11-24. The invariant test now requires an IRS URL and an
+      excerpt stating the value for every year.
+- [x] **Sign-off** recorded for both years and tools; banners name it ("2025 and 2026 signed off by Collin McGee on
+      2026-12-05. Each figure links to the IRS document it was read from.").
+- [x] **User-visible sources:** `GET /audit/w2-reconciliation/sources` and `GET /audit/form-1099/sources`
+      (`?tax_year=`, default latest; gated like the tools; `TaxFigureSourcesResponse`; OpenAPI snapshot regenerated).
+      "Sources of the statutory figures" panel (`TaxFigureSources`, collapsible `<details>`, year selector, link
+      opens in a new tab) on both pages. CSV exports end with a "Sources of statutory figures" block (banner still
+      first; a W-2 figure supplied with the request is marked, not credited to the IRS).
+- [ ] **Memo PDF section: not built** — neither tool has a memo PDF (CSV only, Sprint 904 note). A memo for these
+      tools is its own sprint; the sources section goes in when it is built.
+- [x] **Fetcher stays a checker:** `--check-built-in` reads every built-in year (2025 and 2026) from the URL each
+      figure cites; the weekly workflow fails and posts to the issue "Tax tables check" on any mismatch or unread
+      figure. `--year 2025` reads the 2025 editions. Draft detection no longer flags the IRS proof stamp
+      "Draft Ok to Print". Live run 2026-12-05: 42/42 matched (exit 0).
+- Noted, not modelled: the Rev. December 2026 1099-INT instructions add a $2,000 threshold for interest paid in a
+  trade or business (IRC §6041); the tool applies $10 to all interest, so that threshold never hides a payee.
 
 **Commit SHA:** TBD.
 

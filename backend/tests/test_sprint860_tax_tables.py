@@ -24,8 +24,6 @@ import tax_tables
 from form_1099_engine import THRESHOLDS_BY_TABLE_YEAR
 from w2_reconciliation_engine import STATUTORY_LIMITS_BY_YEAR
 
-# Figures fetched with their excerpt from this year on (2025 was carried over).
-FIRST_EXCERPTED_YEAR = 2026
 LARGE_MOVE = Decimal("0.10")
 
 
@@ -58,11 +56,30 @@ CONSECUTIVE = list(zip(YEARS, YEARS[1:]))
 def test_every_figure_cites_a_source(year):
     for name, figure in _all_figures(year).items():
         assert figure.citation.strip(), f"{year} {name}: no citation"
-        assert figure.source_url.startswith("https://"), f"{year} {name}: no source URL"
+        assert figure.source_url.startswith("https://www.irs.gov/"), f"{year} {name}: no IRS source URL"
 
 
-@pytest.mark.parametrize("year", [y for y in YEARS if y >= FIRST_EXCERPTED_YEAR])
-def test_every_fetched_figure_quotes_the_sentence_that_states_it(year):
+@pytest.mark.parametrize("year", YEARS)
+def test_every_table_records_when_its_sources_were_read(year):
+    read_on = tax_tables.TABLES[year].sources_read_on
+    assert read_on is not None, f"{year}: no sources_read_on"
+    assert read_on.year > year or read_on.month >= 5, f"{year}: read before the year's figures could exist"
+
+
+@pytest.mark.parametrize("year", YEARS)
+def test_a_signed_off_year_names_who_and_when(year):
+    for tool in tax_tables.TOOLS:
+        record = tax_tables.TABLES[year].sign_off(tool)
+        if record.signed_off_by or record.signed_off_on:
+            assert record.is_signed, f"{year} {tool}: partial sign-off"
+            assert record.signed_off_on >= tax_tables.TABLES[year].sources_read_on, (
+                f"{year} {tool}: signed off before its sources were read"
+            )
+
+
+@pytest.mark.parametrize("year", YEARS)
+def test_every_figure_quotes_the_sentence_that_states_it(year):
+    """Every year, 2025 included (re-read from its 2025 sources on 2026-12-05)."""
     for name, figure in _all_figures(year).items():
         assert figure.excerpt.strip(), f"{year} {name}: no excerpt"
         assert _as_written(figure.value) in figure.excerpt, (
