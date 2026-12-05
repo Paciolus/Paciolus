@@ -85,8 +85,8 @@
 >
 > **▶ CEO morning list 2026-12-04** (overnight session; everything engineering could do without you is done — see
 > SESSION_STATE.md). In order:
-> 1. **Backup token — done 2026-12-04.** Left: read the token's expiry date off GitHub so it goes into the
->    credential table in `docs/runbooks/backup-restore.md` (and a reminder before it lapses).
+> 1. **Backup token — done 2026-12-04.** Expires **2027-12-04** (CEO, 2026-12-05) — in `docs/runbooks/backup-restore.md`
+>    §6; CEO calendar reminder 2027-11-27.
 > 2. **Review and merge #385 (Sprint 914)** — re-entered passwords count toward the lockout, impersonation revocation
 >    fails closed, and sign-ins end after 7 days (30 with "Remember me", which now survives a restart). Product
 >    decision inside: a daily user without "Remember me" is signed out weekly. One additive migration. Green.
@@ -124,7 +124,7 @@
 >       sign-in works on iPhone; the code predicts the *first data call or reload* is where a third-party-cookie
 >       block shows, so that is what decides. Record the result here; it picks the launch shape above.
 > - [ ] **A2 (CEO):** MX record — **DNS done 2026-12-04** (ImprovMX catch-all `*@paciolus.com` → CEO Gmail; MX + SPF
->       live in Vercel DNS, ImprovMX checks green). Open: confirm the ImprovMX account email; one test mail that arrives
+>       live in Vercel DNS, ImprovMX checks green). Open: ~~confirm the ImprovMX account email~~ (done, CEO 2026-12-05); one test mail that arrives
 >       (blocked by Sprint 915 — the contact form is the only non-Gmail sender available); DMARC `rua=`; support@ auto-reply.
 > - [ ] **Sprint 915 (P0) — replace SendGrid with Resend.** Code done 2026-12-05 in PR #389. **CEO part done
 >       2026-12-05:** Resend account (Google sign-in), domain `paciolus.com` (us-east-1) — Resend now publishes a DKIM TXT
@@ -145,7 +145,10 @@
 > - [ ] **Sprint 860** — PR #336: 2025 and 2026 figures signed off by the CEO 2026-12-05 (with user-visible
 >       sources); awaits merge before 2026-12-15. The "Tax year 2025 only" fallback (#379) is no longer needed.
 > - [ ] **Sprint 868 / Phase 4.3** — `api.paciolus.com` on Render, by 2026-12-08 (re-scoped 2026-12-01, see the sprint).
->       Runbook ready 2026-12-03: `docs/runbooks/api-domain-cutover.md`; the CEO's part is steps 1–2 (~15 minutes).
+>       Runbook ready 2026-12-03: `docs/runbooks/api-domain-cutover.md`. **Steps 1–3 done 2026-12-05:** custom domain
+>       added on Render (CEO), `CNAME api → paciolus-api.onrender.com` in Vercel DNS (session, CLI), certificate issued,
+>       `check_api_domain.py https://api.paciolus.com` → PASS on every line. Left: step 4 (Vercel `NEXT_PUBLIC_API_URL`
+>       + redeploy — after the Resend test passes) and step 5 (browser checks, then A1 on iPhone).
 >       `api.paciolus.com` is also the Stripe webhook target.
 > - [ ] **Phase 4.1 / Sprint 447** — Stripe live at Pricing v3, Solo only; one real-money checkout verified, then refunded.
 >       Blocked on 4.3 (Sprint 871 is merged). If A1 passes and 4.3 misses 2026-12-08, register the live webhook on
@@ -184,7 +187,7 @@
 > **CEO asks**
 > - [ ] **Sprint 781 demand validation:** the `waitlist_signups` count; unguided CPA sessions on their own TB; the
 >       price question. Success: ≥1 Solo checkout paid by someone outside the CEO's network within 30 days of Stripe going live.
-> - [ ] **Render:** Settings → Health Checks → path `/health/live` (the Render MCP cannot set it; Sprint 897).
+> - [x] **Render:** health-check path `/health/live` — done by the CEO 2026-12-05 (confirmed via the Render API).
 > - [ ] **Uptime monitor (O-3):** sign up for a free keyword monitor on `https://paciolus-api.onrender.com/health/ready`
 >       that alerts unless the body contains `"status":"healthy"` (a degraded service still answers 200). Better Stack's
 >       free tier also gives a public status page (QA-5). Launch review A7 promotes this and the Render health check to P0.
@@ -306,7 +309,7 @@ auth review left under Sprint 875. **Agents:** guardian (lead), executor, critic
 ### Sprint 897: Launch operations (council 2026-11-25, Scout)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
-- [ ] **CEO on Render:** Settings → Health Checks → path `/health/live` (the Render MCP cannot set it). No second
+- [x] **CEO on Render:** health-check path `/health/live` — done 2026-12-05. No second
       instance until the load test below (CEO 2026-11-30).
       **Done 2026-11-30:** `WEB_CONCURRENCY=2` set on the service (was overriding the image default); the redeploy
       boots two workers (`Booting worker` ×2, log 23:47 UTC).
@@ -449,8 +452,9 @@ days" of termination, which the 12-month backup retention contradicted. **CEO 20
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
 - [ ] Terms and DPA promise deletion within 30 days of termination; no job does it (erasure is manual or self-serve).
-- [ ] Confirm on Render: `S3_BUCKET_NAME` set (logos), `FORMAT_ODS_ENABLED` unset/false (copy now omits ODS), no
-      `RATE_LIMIT_{STARTER,TEAM,ORGANIZATION}_*` variables (now ignored).
+- [x] Confirmed on Render 2026-12-05 (env var names via the Render API): `FORMAT_ODS_ENABLED` unset, no
+      `RATE_LIMIT_{STARTER,TEAM,ORGANIZATION}_*` variables. `S3_BUCKET_NAME` is **not set**, so logo upload refuses
+      cleanly (Sprint 677) — deliberately left unset while Enterprise is "Contact us"; set it at the Enterprise launch.
 - [ ] Until `counsel-redline-863` merges, Privacy/Terms on this branch still say "up to 48 hours" and list bulk upload.
 
 ### Sprint 890: The edges between frontend, API and background work

@@ -20,10 +20,10 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
       *Sending access* → paste into Render → `paciolus-api` → Environment → `RESEND_API_KEY`. **Do this before the
       Sprint 915 PR (#389) merges** — the new code refuses to start in production without the key. Then tell a session — it
       merges #389 and runs the end-to-end test with you (one signup, one contact-form message).
-- [ ] **A2 — finish:** click "Confirm your ImprovMX email address" in Gmail. The test mail, DMARC `rua=` and
+- [ ] **A2 — finish:** ImprovMX email confirmed (you, 2026-12-05). The test mail, DMARC `rua=` and
       the support@ auto-reply follow once Resend is live.
-- [x] **Backup token** — done 2026-12-04 19:27 UTC; backups now start from Render every 6 h. Tell a session the
-      token's expiry date (GitHub → Settings → Developer settings → Fine-grained tokens) so it goes in the runbook.
+- [x] **Backup token** — done 2026-12-04 19:27 UTC; backups now start from Render every 6 h. Expires **2027-12-04**
+      (in the runbook; calendar reminder 2027-11-27).
 - [ ] **Review and merge PR #392 (Sprint 916):** files with `Account Number` + `Account Name` columns merged
       same-name accounts into one row in every TB tool; fixed. A session rebases it first.
 - [ ] **Prioritise the multi-period findings (PR #390, Sprint 823):** which of MP-1, MP-3 and the P2s get fixed, and
@@ -38,8 +38,8 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
 - [x] **A2 DNS:** done 2026-12-04 — ImprovMX catch-all `*@paciolus.com` → your Gmail; MX + SPF live. `CONTACT_EMAIL`
       needs no change (defaults to contact@, covered by the catch-all). Remaining steps are under "Next up".
 - [ ] **A7:** replaced by the Resend item under "Next up"; then one real signup on production.
-- [ ] **Sprint 868:** add `api.paciolus.com` on Render, then CNAME it in Vercel DNS — **by 2026-12-08**. Exact clicks:
-      steps 1–2 of `docs/runbooks/api-domain-cutover.md` (~15 minutes); a session does the rest.
+- [x] **Sprint 868, your part:** done 2026-12-05 — domain added on Render; the session added the CNAME and the gate
+      check passes. A session does steps 4–5; then you run A1 on the iPhone.
 
 **Before launch**
 - [ ] **CO-7** business address (registered agent / virtual mailbox); **CO-6** Stripe Radar rule for non-US cards;
@@ -50,7 +50,7 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
       vendor charges → its card, and tell Claude to update the books.
 - [ ] **QE-13** Stripe receipts + renewal reminders; **QP-1** decide on a grace period for a first failed renewal.
 - [x] **Sprint 860:** 2025 and 2026 W-2 and 1099 figures signed off 2026-12-05 by Collin McGee (PR #336).
-- [ ] **Render:** Settings → Health Checks → path `/health/live`.
+- [x] **Render:** health-check path `/health/live` — done 2026-12-05.
 - [ ] **Uptime monitor:** a free keyword monitor on `https://paciolus-api.onrender.com/health/ready`, alerting unless
       the body contains `"status":"healthy"`.
 - [ ] **Counsel package:** Terms + Privacy + `reports/counsel-note-2026-11-14.md`. Ask counsel to (a) word the DPA as
@@ -61,7 +61,7 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
 - [ ] **Custom domain (4.3)**, then **Stripe live (4.1)**: one real-money Solo checkout, then refund it. In the same
       sitting, Stripe Dashboard → Settings → Billing → Customer portal: turn off plan switching.
 - [ ] Registered address / agent / EU representative + DPO decisions.
-- [ ] Confirm the four `R2_EXPORTS_*` env vars on Render.
+- [x] The four `R2_EXPORTS_*` env vars are on Render (checked 2026-12-05).
 - [ ] Production checks (signed in): Sprint 874 (reload twice, idle 20 min, still signed in); Sprint 867 (balanced
       pre-closing TB); Sprint 900 (two checks under the sprint); Sprint 901 (an analytical expectation and an
       uncorrected misstatement both save); Sprint 871 dispute webhook in Stripe test mode.

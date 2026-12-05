@@ -296,7 +296,7 @@ would fail. See the finding in `tasks/todo.md`.
 
 | Variable | What it protects | Issuer / where created | Expires |
 |---|---|---|---|
-| `GITHUB_DISPATCH_TOKEN` | Can start (and read) Actions runs on `Paciolus/Paciolus`, nothing else | GitHub fine-grained token (§2) | Set at creation, at most one year — **fill in the date** |
+| `GITHUB_DISPATCH_TOKEN` | Can start (and read) Actions runs on `Paciolus/Paciolus`, nothing else | GitHub fine-grained token (§2) | **2027-12-04** (created 2026-12-04; CEO read it off GitHub 2026-12-05). Renew by 2027-11-27 — a calendar reminder is set |
 
 ### Render `paciolus-api` environment (production)
 
@@ -312,7 +312,7 @@ Values live only in Render → `paciolus-api` → Environment. Expiries are **un
 | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET` | Billing | Stripe Dashboard → Developers | Webhook secret is per endpoint. It changes when the endpoint moves to `api.paciolus.com` (Sprint 868) |
 | `RESEND_API_KEY` | Transactional email (Sprint 915; replaced `SENDGRID_API_KEY`) | Resend → API Keys | Production refuses to boot without it. Rotate by creating the new key, setting it on Render, then revoking the old one |
 | `SENTRY_DSN` | Error reporting (a DSN is not a secret in the usual sense, but treat it as private) | Sentry project settings | — |
-| `R2_EXPORTS_ACCESS_KEY_ID` / `R2_EXPORTS_SECRET_ACCESS_KEY` (+ `_BUCKET`, `_ENDPOINT`) | Export-share bytes in `paciolus-exports` | Cloudflare R2 token, scoped to that bucket | unknown — confirm all four are set (open CEO ask) |
+| `R2_EXPORTS_ACCESS_KEY_ID` / `R2_EXPORTS_SECRET_ACCESS_KEY` (+ `_BUCKET`, `_ENDPOINT`) | Export-share bytes in `paciolus-exports` | Cloudflare R2 token, scoped to that bucket | unknown — all four confirmed set on Render 2026-12-05 (names only, via the Render API) |
 | `R2_BACKUPS_*` (four) | Same names as the GitHub secrets; on Render since 2026-04-23 | Cloudflare R2 | unknown |
 | `LOKI_URL` / `LOKI_USER` / `LOKI_TOKEN` | Optional log shipping (off by default) | Grafana Cloud | Only if enabled |
 | `ANALYTICS_WRITE_KEY` | Optional analytics | — | Only if set |
