@@ -15,12 +15,17 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
       free tier (Sprint 915; a session does the code). Your part: (1) sign up at resend.com; (2) **Domains → Add
       Domain** → `paciolus.com` → copy the records it shows into Vercel DNS (DKIM TXT, MX + SPF TXT on the `send`
       subdomain — leave the root MX/SPF and `_dmarc` alone) → wait for **Verified**; (3) **API Keys → Create** →
-      *Sending access* → paste into Render → `paciolus-api` → Environment → `RESEND_API_KEY`. Then tell a session —
-      it finishes Sprint 915 and runs the end-to-end test with you.
+      *Sending access* → paste into Render → `paciolus-api` → Environment → `RESEND_API_KEY`. **Do this before the
+      Sprint 915 PR (#389) merges** — the new code refuses to start in production without the key. Then tell a session — it
+      merges #389 and runs the end-to-end test with you (one signup, one contact-form message).
 - [ ] **A2 — finish:** click "Confirm your ImprovMX email address" in Gmail. The test mail, DMARC `rua=` and
       the support@ auto-reply follow once Resend is live.
 - [x] **Backup token** — done 2026-12-04 19:27 UTC; backups now start from Render every 6 h. Tell a session the
       token's expiry date (GitHub → Settings → Developer settings → Fine-grained tokens) so it goes in the runbook.
+- [ ] **Review and merge PR #392 (Sprint 916):** files with `Account Number` + `Account Name` columns merged
+      same-name accounts into one row in every TB tool; fixed. A session rebases it first.
+- [ ] **Prioritise the multi-period findings (PR #390, Sprint 823):** which of MP-1, MP-3 and the P2s get fixed, and
+      your calls on MP-13 (diagnostic score weighting) and MP-15 (minimum size before a % change is flagged).
 - [ ] **Review and merge PR #385 (Sprint 914):** auth leftovers. Decide whether a 7-day sign-in limit without
       "Remember me" (30 days with it) is what you want.
 - [ ] **Every Monday from now:** `docs/runbooks/account-deletion.md`. One-time: `python scripts/set_superadmin.py
