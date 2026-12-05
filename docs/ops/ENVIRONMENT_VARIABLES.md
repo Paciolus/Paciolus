@@ -37,7 +37,7 @@ and rotated on the schedule noted below.
 | `STRIPE_PUBLISHABLE_KEY` | Stripe frontend publishable key (starts with `pk_live` or `pk_test`) | [DOCUMENT STORAGE] | [ASSIGN] | Per Stripe security policy |
 | `STRIPE_COUPON_MONTHLY_20` | Stripe coupon ID for 20% off first 3 months promotional pricing | [DOCUMENT STORAGE] | [ASSIGN] | As promotions change |
 | `STRIPE_COUPON_ANNUAL_10` | Stripe coupon ID for 10% off first annual invoice promotional pricing | [DOCUMENT STORAGE] | [ASSIGN] | As promotions change |
-| `SENDGRID_API_KEY` | SendGrid API key for transactional email delivery | [DOCUMENT STORAGE] | [ASSIGN] | Annually or on suspected compromise |
+| `RESEND_API_KEY` | Resend API key for transactional email delivery (required in production; replaced `SENDGRID_API_KEY` in Sprint 915) | [DOCUMENT STORAGE] | [ASSIGN] | Annually or on suspected compromise |
 | `SENTRY_DSN` | Backend Sentry error reporting data source name | [DOCUMENT STORAGE] | [ASSIGN] | Rarely (tied to Sentry project) |
 | `ANALYTICS_WRITE_KEY` | Analytics pipeline write key for billing/pricing telemetry | [DOCUMENT STORAGE] | [ASSIGN] | Annually |
 | `SENTRY_AUTH_TOKEN` | Sentry auth token for frontend source map uploads (Vercel build-time) | [DOCUMENT STORAGE] | [ASSIGN] | Annually |
@@ -157,8 +157,8 @@ new Cloudflare range missing here makes that edge the key, which is shared by ma
 
 | Variable | Default | Description |
 |---|---|---|
-| `SENDGRID_FROM_EMAIL` | `noreply@paciolus.com` | From email address for SendGrid messages |
-| `SENDGRID_FROM_NAME` | `Paciolus` | From name for SendGrid messages |
+| `EMAIL_FROM_ADDRESS` | `noreply@paciolus.com` | From address; its domain must be verified in Resend |
+| `EMAIL_FROM_NAME` | `Paciolus` | From name |
 | `CONTACT_EMAIL` | `contact@paciolus.com` | Destination email for contact form submissions |
 
 ### Frontend (NEXT_PUBLIC_)

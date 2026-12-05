@@ -9,9 +9,9 @@ Pins the three fixes:
      input returns 400 instead of leaking as HTTP 500, and also logs at
      WARNING.
   C. ``send_verification_email`` / ``send_password_reset_email`` /
-     ``send_email_change_notification`` catch SendGrid's
-     ``python_http_client.HTTPError`` (incl. ``ForbiddenError``) and
-     return ``EmailResult(success=False)`` instead of raising. (Sprint 905,
+     ``send_email_change_notification`` catch a provider HTTP error
+     (SendGrid's ``HTTPError`` until Sprint 915; now ``EmailProviderError``
+     raised from Resend's HTTP status) and return ``EmailResult(success=False)`` instead of raising. (Sprint 905,
      A7, reversed the log level: the background wrapper now logs a failed
      send at ERROR so it reaches Sentry — see test_background_email_alerting.py.)
 """
@@ -21,7 +21,7 @@ from __future__ import annotations
 import logging
 import sys
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 from fastapi import HTTPException
@@ -209,19 +209,19 @@ class TestFileToolScaffoldArithmeticError:
 
 
 # ---------------------------------------------------------------------------
-# Bug C — SendGrid HTTPError catch in email_service
+# Bug C — provider HTTP error catch in email_service (Resend since Sprint 915)
 # ---------------------------------------------------------------------------
 
 
-class TestSendGridHTTPErrorCatch:
-    """Bug C: SendGrid 4xx/5xx must not escalate to ERROR logs."""
+class TestProviderHTTPErrorCatch:
+    """Bug C: provider 4xx/5xx must not escalate to ERROR logs inside email_service."""
 
     def _make_forbidden_error(self):
-        """Build a python_http_client ForbiddenError instance (status_code=403)."""
-        from python_http_client.exceptions import ForbiddenError
+        """Build the urllib HTTPError a Resend 403 raises from ``urlopen``."""
+        import urllib.error
+        from email.message import Message
 
-        # ForbiddenError.__init__ accepts a 4-tuple (status, reason, body, headers)
-        return ForbiddenError(403, "Forbidden", b'{"errors":[]}', {})
+        return urllib.error.HTTPError("https://api.resend.com/emails", 403, "Forbidden", Message(), None)
 
     def test_verification_email_handles_forbidden(self, caplog: pytest.LogCaptureFixture) -> None:
         import email_service
@@ -229,13 +229,9 @@ class TestSendGridHTTPErrorCatch:
         err = self._make_forbidden_error()
         caplog.set_level(logging.DEBUG, logger="email_service")
 
-        fake_client = MagicMock()
-        fake_client.send.side_effect = err
-
         with (
-            patch("email_service.SENDGRID_API_KEY", "sg_test"),
-            patch("email_service.SENDGRID_AVAILABLE", True),
-            patch("email_service.SendGridAPIClient", return_value=fake_client),
+            patch("email_service.RESEND_API_KEY", "re_test"),
+            patch("email_service.urllib.request.urlopen", side_effect=err),
         ):
             result = email_service.send_verification_email(
                 to_email="blocked@example.com",
@@ -252,13 +248,10 @@ class TestSendGridHTTPErrorCatch:
         import email_service
 
         err = self._make_forbidden_error()
-        fake_client = MagicMock()
-        fake_client.send.side_effect = err
 
         with (
-            patch("email_service.SENDGRID_API_KEY", "sg_test"),
-            patch("email_service.SENDGRID_AVAILABLE", True),
-            patch("email_service.SendGridAPIClient", return_value=fake_client),
+            patch("email_service.RESEND_API_KEY", "re_test"),
+            patch("email_service.urllib.request.urlopen", side_effect=err),
         ):
             result = email_service.send_password_reset_email(
                 to_email="blocked@example.com",
@@ -272,13 +265,10 @@ class TestSendGridHTTPErrorCatch:
         import email_service
 
         err = self._make_forbidden_error()
-        fake_client = MagicMock()
-        fake_client.send.side_effect = err
 
         with (
-            patch("email_service.SENDGRID_API_KEY", "sg_test"),
-            patch("email_service.SENDGRID_AVAILABLE", True),
-            patch("email_service.SendGridAPIClient", return_value=fake_client),
+            patch("email_service.RESEND_API_KEY", "re_test"),
+            patch("email_service.urllib.request.urlopen", side_effect=err),
         ):
             result = email_service.send_email_change_notification(
                 to_email="user@example.com",
@@ -289,23 +279,20 @@ class TestSendGridHTTPErrorCatch:
         assert "403" in result.message
 
     def test_background_email_logs_one_error_on_failure(self, caplog: pytest.LogCaptureFixture) -> None:
-        """End-to-end: a SendGrid refusal is caught in email_service and logged once,
+        """End-to-end: a Resend refusal is caught in email_service and logged once,
         at ERROR, by the background wrapper (Sprint 905, A7 — was WARNING), with
         no address in the record."""
         import email_service
         from shared.background_email import safe_background_email
 
         err = self._make_forbidden_error()
-        fake_client = MagicMock()
-        fake_client.send.side_effect = err
 
         caplog.set_level(logging.DEBUG, logger="shared.background_email")
         caplog.set_level(logging.DEBUG, logger="email_service")
 
         with (
-            patch("email_service.SENDGRID_API_KEY", "sg_test"),
-            patch("email_service.SENDGRID_AVAILABLE", True),
-            patch("email_service.SendGridAPIClient", return_value=fake_client),
+            patch("email_service.RESEND_API_KEY", "re_test"),
+            patch("email_service.urllib.request.urlopen", side_effect=err),
         ):
             safe_background_email(
                 email_service.send_verification_email,
@@ -321,7 +308,7 @@ class TestSendGridHTTPErrorCatch:
         assert "blocked@example.com" not in error_records[0].getMessage()
         bg_msg = error_records[0].getMessage()
         assert "register_verification" in bg_msg
-        assert "403" in bg_msg, f"the record must surface SendGrid status, got: {bg_msg!r}"
+        assert "403" in bg_msg, f"the record must surface the provider status, got: {bg_msg!r}"
         assert "unknown" not in bg_msg, (
             f"the record must not fall back to 'unknown' when result.message is set, got: {bg_msg!r}"
         )

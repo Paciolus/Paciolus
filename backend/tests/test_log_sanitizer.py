@@ -112,7 +112,7 @@ class TestSanitizeException:
 
     def test_returns_class_name(self):
         """Should include the exception class name."""
-        e = OSError("Connection refused to smtp.sendgrid.net")
+        e = OSError("Connection refused to api.resend.com")
         result = sanitize_exception(e)
         assert "OSError" in result
 
@@ -165,15 +165,14 @@ class TestSanitizeException:
 class TestEmailServiceExceptionSanitization:
     """Integration tests verifying exception handlers use sanitize_exception."""
 
-    @patch("email_service.SENDGRID_API_KEY", "fake-key")
-    @patch("email_service.SENDGRID_AVAILABLE", True)
+    @patch("email_service.RESEND_API_KEY", "fake-key")
     def test_verification_email_exception_does_not_leak_in_log(self):
-        """SendGrid exception in send_verification_email must not leak raw error."""
+        """Provider exception in send_verification_email must not leak raw error."""
         from email_service import send_verification_email
 
         pii_message = "550 <secret@private.org> rejected"
-        with patch("email_service.SendGridAPIClient") as mock_sg:
-            mock_sg.return_value.send.side_effect = OSError(pii_message)
+        with patch("email_service.urllib.request.urlopen") as mock_urlopen:
+            mock_urlopen.side_effect = OSError(pii_message)
             with patch("email_service.log_secure_operation") as mock_log:
                 result = send_verification_email(
                     to_email="test@example.com",
@@ -189,15 +188,14 @@ class TestEmailServiceExceptionSanitization:
                     assert pii_message not in detail
                     assert "secret@private.org" not in detail
 
-    @patch("email_service.SENDGRID_API_KEY", "fake-key")
-    @patch("email_service.SENDGRID_AVAILABLE", True)
+    @patch("email_service.RESEND_API_KEY", "fake-key")
     def test_contact_email_exception_does_not_leak_in_log(self):
-        """SendGrid exception in send_contact_form_email must not leak raw error."""
+        """Provider exception in send_contact_form_email must not leak raw error."""
         from email_service import send_contact_form_email
 
-        pii_message = "Unauthorized: key=SG.leaked_api_key_here"
-        with patch("email_service.SendGridAPIClient") as mock_sg:
-            mock_sg.return_value.send.side_effect = ValueError(pii_message)
+        pii_message = "Unauthorized: key=re_leaked_api_key_here"
+        with patch("email_service.urllib.request.urlopen") as mock_urlopen:
+            mock_urlopen.side_effect = ValueError(pii_message)
             with patch("email_service.log_secure_operation") as mock_log:
                 result = send_contact_form_email(
                     name="Test",
@@ -207,20 +205,19 @@ class TestEmailServiceExceptionSanitization:
                     message="A long enough message for testing.",
                 )
                 assert result.success is False
-                assert "SG.leaked_api_key_here" not in result.message
+                assert "re_leaked_api_key_here" not in result.message
                 for call in mock_log.call_args_list:
                     detail = call[0][1] if len(call[0]) > 1 else ""
-                    assert "SG.leaked_api_key_here" not in detail
+                    assert "re_leaked_api_key_here" not in detail
 
-    @patch("email_service.SENDGRID_API_KEY", "fake-key")
-    @patch("email_service.SENDGRID_AVAILABLE", True)
+    @patch("email_service.RESEND_API_KEY", "fake-key")
     def test_email_change_notification_exception_does_not_leak(self):
-        """SendGrid exception in send_email_change_notification must not leak raw error."""
+        """Provider exception in send_email_change_notification must not leak raw error."""
         from email_service import send_email_change_notification
 
         pii_message = "Rejected: admin@secret-corp.com not allowed"
-        with patch("email_service.SendGridAPIClient") as mock_sg:
-            mock_sg.return_value.send.side_effect = RuntimeError(pii_message)
+        with patch("email_service.urllib.request.urlopen") as mock_urlopen:
+            mock_urlopen.side_effect = RuntimeError(pii_message)
             with patch("email_service.log_secure_operation") as mock_log:
                 result = send_email_change_notification(
                     to_email="old@example.com",

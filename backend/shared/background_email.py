@@ -1,4 +1,4 @@
-"""Background-task wrapper for SendGrid email dispatches.
+"""Background-task wrapper for transactional email dispatches (Resend).
 
 Catches all exceptions so a failed background send is observable via
 structured logs but never crashes the ASGI server.
@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 def safe_background_email(send_func: Callable[..., Any], *, label: str = "email", **kwargs: Any) -> None:
-    """Dispatch a SendGrid call safely from a FastAPI BackgroundTasks queue."""
+    """Dispatch an email send safely from a FastAPI BackgroundTasks queue."""
     try:
         result = send_func(**kwargs)
         if not result.success:

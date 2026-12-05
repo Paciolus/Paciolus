@@ -13,7 +13,7 @@ from shared.background_email import safe_background_email
 
 
 def _failing_send(**_kwargs):
-    return SimpleNamespace(success=False, message="Email delivery failed (SendGrid 403).")
+    return SimpleNamespace(success=False, message="Email delivery failed (Resend 403).")
 
 
 def test_failed_send_logs_at_error_without_the_address(caplog):

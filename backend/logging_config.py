@@ -10,7 +10,7 @@ PII/Token Log Sanitization (Sprint 300):
   in-memory circular buffer only — no PII is persisted to disk via this path.
 - All exception handlers use ``shared.log_sanitizer.sanitize_exception()``
   so raw ``str(e)`` (which may embed emails, API keys, or URLs from
-  third-party libraries like SendGrid) is never recorded.
+  third-party libraries like the email sender) is never recorded.
 - Email addresses in log details use ``shared.log_sanitizer.mask_email()``
   (``abc***@domain.com`` format) instead of inline ``[:10]`` slicing.
 - Token values use ``shared.log_sanitizer.token_fingerprint()``

@@ -37,4 +37,4 @@ outside working hours may be the next morning.
 ## Contacts
 
 security@paciolus.com for security reports; privacy@paciolus.com for data questions. Providers'
-own status pages (Render, Neon, Vercel, Cloudflare, Stripe, SendGrid) are checked during an incident.
+own status pages (Render, Neon, Vercel, Cloudflare, Stripe, Resend) are checked during an incident.

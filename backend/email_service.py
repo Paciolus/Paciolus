@@ -2,43 +2,33 @@
 Paciolus Email Service
 Sprint 57: Verified-Account-Only Model
 
-SendGrid integration for transactional emails.
-Currently supports:
-- Email verification
-- Resend verification (with cooldown)
+Transactional email through Resend's HTTP API (Sprint 915 — replaced SendGrid,
+whose trial ended on 2026-12-04 and left the production key returning 401).
+Covers verification, password reset, contact form, email-change notices,
+dunning and trial-ending notices.
+
+The request is a single JSON POST made with stdlib ``urllib.request`` (the same
+pattern as ``loki_handler.py``), so no email SDK is installed.
 
 All emails use Oat & Obsidian branding.
 """
 
+import json
 import logging
 import secrets
+import urllib.error
+import urllib.request
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Optional
-
-logger = logging.getLogger(__name__)
-
-# SendGrid is optional - gracefully handle when not installed
-try:
-    from python_http_client.exceptions import HTTPError as SendGridHTTPError
-    from sendgrid import SendGridAPIClient
-    from sendgrid.helpers.mail import Content, Email, HtmlContent, Mail, To
-
-    SENDGRID_AVAILABLE = True
-except ImportError:
-    SENDGRID_AVAILABLE = False
-
-    # Sprint 713: fallback sentinel so the `except` tuples below stay importable
-    # when SendGrid isn't installed (dev / test without the optional dep).
-    class SendGridHTTPError(Exception):  # type: ignore[no-redef]
-        pass
-
+from typing import Any, Optional
 
 from config import FRONTEND_URL
 from secrets_manager import get_secret
 from security_utils import log_secure_operation
 from shared.log_sanitizer import mask_email, sanitize_exception, token_fingerprint
+
+logger = logging.getLogger(__name__)
 
 # =============================================================================
 # CONFIGURATION
@@ -48,9 +38,15 @@ from shared.log_sanitizer import mask_email, sanitize_exception, token_fingerpri
 # (environment, then Docker secrets, then the cloud provider). Reading
 # os.getenv here meant a key supplied as a secrets file passed the production
 # startup check in config.py and then sent no email at all.
-SENDGRID_API_KEY = get_secret("SENDGRID_API_KEY")
-SENDGRID_FROM_EMAIL = get_secret("SENDGRID_FROM_EMAIL", "noreply@paciolus.com")
-SENDGRID_FROM_NAME = get_secret("SENDGRID_FROM_NAME", "Paciolus")
+RESEND_API_KEY = get_secret("RESEND_API_KEY")
+EMAIL_FROM_ADDRESS: str = get_secret("EMAIL_FROM_ADDRESS") or "noreply@paciolus.com"
+EMAIL_FROM_NAME: str = get_secret("EMAIL_FROM_NAME") or "Paciolus"
+
+RESEND_API_URL = "https://api.resend.com/emails"
+RESEND_TIMEOUT_SECONDS = 10
+# Resend sits behind Cloudflare, which can refuse urllib's default
+# "Python-urllib/x.y" agent; send a named one.
+_USER_AGENT = "paciolus-backend/1.0"
 
 # Token configuration
 VERIFICATION_TOKEN_LENGTH = 64  # Characters (32 bytes hex encoded)
@@ -79,6 +75,64 @@ class VerificationTokenResult:
 
     token: str
     expires_at: datetime
+
+
+class EmailProviderError(Exception):
+    """Resend answered with an HTTP error (4xx/5xx). Carries the status code only."""
+
+    def __init__(self, status_code: int):
+        super().__init__(f"Resend HTTP {status_code}")
+        self.status_code = status_code
+
+
+def _post_to_resend(payload: dict[str, Any]) -> dict[str, Any]:
+    """POST one message to Resend and return the parsed JSON body.
+
+    Raises ``EmailProviderError`` on an HTTP error status, ``OSError``
+    (``urllib.error.URLError``) on a network failure and ``ValueError`` on a
+    body that is not JSON. The response body of an error is never logged: it
+    can echo the recipient address.
+    """
+    req = urllib.request.Request(
+        RESEND_API_URL,
+        data=json.dumps(payload).encode("utf-8"),
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {RESEND_API_KEY}",
+            "Content-Type": "application/json",
+            "User-Agent": _USER_AGENT,
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=RESEND_TIMEOUT_SECONDS) as resp:  # nosec B310 — fixed https URL
+            body = resp.read()
+    except urllib.error.HTTPError as e:
+        raise EmailProviderError(e.code) from None
+    parsed: dict[str, Any] = json.loads(body) if body else {}
+    return parsed
+
+
+def _send_email(
+    to_email: str,
+    subject: str,
+    text: str,
+    html: Optional[str] = None,
+    reply_to: Optional[str] = None,
+) -> Optional[str]:
+    """Send one message; return Resend's message id. Raises as ``_post_to_resend``."""
+    payload: dict[str, Any] = {
+        "from": f"{EMAIL_FROM_NAME} <{EMAIL_FROM_ADDRESS}>",
+        "to": [to_email],
+        "subject": subject,
+        "text": text,
+    }
+    if html is not None:
+        payload["html"] = html
+    if reply_to:
+        payload["reply_to"] = reply_to
+    result = _post_to_resend(payload)
+    message_id = result.get("id")
+    return str(message_id) if message_id else None
 
 
 # =============================================================================
@@ -184,15 +238,8 @@ def send_verification_email(to_email: str, token: str, user_name: Optional[str] 
     Returns:
         EmailResult indicating success/failure
     """
-    if not SENDGRID_AVAILABLE:
-        log_secure_operation("email_skipped", "SendGrid library not installed")
-        log_secure_operation(
-            "verification_token", f"DEV MODE: token={token_fingerprint(token)} for {mask_email(to_email)}"
-        )
-        return EmailResult(success=True, message="Email sending skipped (SendGrid not installed).")
-
-    if not SENDGRID_API_KEY:
-        log_secure_operation("email_skipped", "SendGrid API key not configured")
+    if not RESEND_API_KEY:
+        log_secure_operation("email_skipped", "Resend API key not configured")
         log_secure_operation(
             "verification_token", f"DEV MODE: token={token_fingerprint(token)} for {mask_email(to_email)}"
         )
@@ -200,37 +247,22 @@ def send_verification_email(to_email: str, token: str, user_name: Optional[str] 
 
     try:
         verification_url = f"{FRONTEND_URL}/verify-email?token={token}"
-
-        message = Mail(
-            from_email=Email(SENDGRID_FROM_EMAIL, SENDGRID_FROM_NAME),
-            to_emails=To(to_email),
-            subject="Verify Your Paciolus Account",
+        message_id = _send_email(
+            to_email,
+            "Verify Your Paciolus Account",
+            _get_verification_email_text(verification_url, user_name),
+            html=_get_verification_email_html(verification_url, user_name),
         )
+        log_secure_operation("email_sent", f"Verification email sent to {mask_email(to_email)}")
+        return EmailResult(success=True, message="Verification email sent", message_id=message_id)
 
-        # Add both HTML and plain text versions
-        message.add_content(Content("text/plain", _get_verification_email_text(verification_url, user_name)))
-        message.add_content(HtmlContent(_get_verification_email_html(verification_url, user_name)))
-
-        sg = SendGridAPIClient(SENDGRID_API_KEY)
-        response = sg.send(message)
-
-        if response.status_code in (200, 201, 202):
-            log_secure_operation("email_sent", f"Verification email sent to {mask_email(to_email)}")
-            return EmailResult(
-                success=True, message="Verification email sent", message_id=response.headers.get("X-Message-Id")
-            )
-        else:
-            log_secure_operation("email_failed", f"SendGrid returned {response.status_code}")
-            return EmailResult(success=False, message=f"Failed to send email (status {response.status_code})")
-
-    except SendGridHTTPError as e:
-        # Sprint 713: SendGrid 4xx/5xx (e.g., 403 when recipient is in suppression
-        # list, API key scope missing, sender not verified). Surface as
-        # success=False; safe_background_email logs it at ERROR (Sprint 905, A7:
-        # a signup whose verification email never leaves must reach Sentry).
-        status = getattr(e, "status_code", "unknown")
-        log_secure_operation("email_error", f"SendGrid HTTPError status={status}")
-        return EmailResult(success=False, message=f"Email delivery failed (SendGrid {status}).")
+    except EmailProviderError as e:
+        # Sprint 713: provider 4xx/5xx (bad key, unverified sending domain,
+        # rate limit). Surface as success=False; safe_background_email logs it
+        # at ERROR (Sprint 905, A7: a signup whose verification email never
+        # leaves must reach Sentry).
+        log_secure_operation("email_error", f"Resend HTTP error status={e.status_code}")
+        return EmailResult(success=False, message=f"Email delivery failed (Resend {e.status_code}).")
     except (OSError, ValueError, RuntimeError) as e:
         logger.exception("Verification email send failed")
         log_secure_operation("email_error", sanitize_exception(e, context="email delivery"))
@@ -268,15 +300,8 @@ def _get_password_reset_email_text(reset_url: str, user_name: Optional[str] = No
 
 def send_password_reset_email(to_email: str, token: str, user_name: Optional[str] = None) -> EmailResult:
     """Send a password reset email with a one-time reset link."""
-    if not SENDGRID_AVAILABLE:
-        log_secure_operation("email_skipped", "SendGrid library not installed")
-        log_secure_operation(
-            "password_reset_token", f"DEV MODE: token={token_fingerprint(token)} for {mask_email(to_email)}"
-        )
-        return EmailResult(success=True, message="Email sending skipped (SendGrid not installed).")
-
-    if not SENDGRID_API_KEY:
-        log_secure_operation("email_skipped", "SendGrid API key not configured")
+    if not RESEND_API_KEY:
+        log_secure_operation("email_skipped", "Resend API key not configured")
         log_secure_operation(
             "password_reset_token", f"DEV MODE: token={token_fingerprint(token)} for {mask_email(to_email)}"
         )
@@ -284,33 +309,19 @@ def send_password_reset_email(to_email: str, token: str, user_name: Optional[str
 
     try:
         reset_url = f"{FRONTEND_URL}/reset-password?token={token}"
-
-        message = Mail(
-            from_email=Email(SENDGRID_FROM_EMAIL, SENDGRID_FROM_NAME),
-            to_emails=To(to_email),
-            subject="Reset Your Paciolus Password",
+        message_id = _send_email(
+            to_email,
+            "Reset Your Paciolus Password",
+            _get_password_reset_email_text(reset_url, user_name),
+            html=_get_password_reset_email_html(reset_url, user_name),
         )
+        log_secure_operation("email_sent", f"Password reset email sent to {mask_email(to_email)}")
+        return EmailResult(success=True, message="Password reset email sent", message_id=message_id)
 
-        message.add_content(Content("text/plain", _get_password_reset_email_text(reset_url, user_name)))
-        message.add_content(HtmlContent(_get_password_reset_email_html(reset_url, user_name)))
-
-        sg = SendGridAPIClient(SENDGRID_API_KEY)
-        response = sg.send(message)
-
-        if response.status_code in (200, 201, 202):
-            log_secure_operation("email_sent", f"Password reset email sent to {mask_email(to_email)}")
-            return EmailResult(
-                success=True, message="Password reset email sent", message_id=response.headers.get("X-Message-Id")
-            )
-        else:
-            log_secure_operation("email_failed", f"SendGrid returned {response.status_code}")
-            return EmailResult(success=False, message=f"Failed to send email (status {response.status_code})")
-
-    except SendGridHTTPError as e:
+    except EmailProviderError as e:
         # Sprint 713: see send_verification_email for rationale.
-        status = getattr(e, "status_code", "unknown")
-        log_secure_operation("email_error", f"SendGrid HTTPError (password reset) status={status}")
-        return EmailResult(success=False, message=f"Email delivery failed (SendGrid {status}).")
+        log_secure_operation("email_error", f"Resend HTTP error (password reset) status={e.status_code}")
+        return EmailResult(success=False, message=f"Email delivery failed (Resend {e.status_code}).")
     except (OSError, ValueError, RuntimeError) as e:
         logger.exception("Password reset email send failed")
         log_secure_operation("email_error", sanitize_exception(e, context="password reset email"))
@@ -321,7 +332,7 @@ def send_password_reset_email(to_email: str, token: str, user_name: Optional[str
 # CONTACT FORM
 # =============================================================================
 
-CONTACT_EMAIL = get_secret("CONTACT_EMAIL", "contact@paciolus.com")
+CONTACT_EMAIL: str = get_secret("CONTACT_EMAIL") or "contact@paciolus.com"
 
 
 def send_contact_form_email(
@@ -356,44 +367,22 @@ def send_contact_form_email(
         f"Message:\n{message}\n"
     )
 
-    if not SENDGRID_AVAILABLE:
-        log_secure_operation("contact_email_skipped", "SendGrid library not installed")
-        log_secure_operation("contact_form", f"DEV MODE — inquiry_type={inquiry_type}, message_length={len(message)}")
-        return EmailResult(success=True, message="Contact form logged (SendGrid not installed).")
-
-    if not SENDGRID_API_KEY:
-        log_secure_operation("contact_email_skipped", "SendGrid API key not configured")
+    if not RESEND_API_KEY:
+        log_secure_operation("contact_email_skipped", "Resend API key not configured")
         log_secure_operation("contact_form", f"DEV MODE — inquiry_type={inquiry_type}, message_length={len(message)}")
         return EmailResult(success=True, message="Contact form logged (no API key).")
 
     try:
-        mail_message = Mail(
-            from_email=Email(SENDGRID_FROM_EMAIL, SENDGRID_FROM_NAME),
-            to_emails=To(CONTACT_EMAIL),
-            subject=subject,
-        )
-        mail_message.add_content(Content("text/plain", body_text))
+        # Reply-to the sender so the team can respond directly. The bare
+        # address only: the visitor-supplied name never goes into a header.
+        message_id = _send_email(CONTACT_EMAIL, subject, body_text, reply_to=email)
+        log_secure_operation("contact_email_sent", f"Contact form from {mask_email(email)}")
+        return EmailResult(success=True, message="Contact form email sent", message_id=message_id)
 
-        # Reply-to the sender so team can respond directly
-        mail_message.reply_to = Email(email, name)
-
-        sg = SendGridAPIClient(SENDGRID_API_KEY)
-        response = sg.send(mail_message)
-
-        if response.status_code in (200, 201, 202):
-            log_secure_operation("contact_email_sent", f"Contact form from {mask_email(email)}")
-            return EmailResult(
-                success=True, message="Contact form email sent", message_id=response.headers.get("X-Message-Id")
-            )
-        else:
-            log_secure_operation("contact_email_failed", f"SendGrid returned {response.status_code}")
-            return EmailResult(success=False, message=f"Failed to send contact email (status {response.status_code})")
-
-    except SendGridHTTPError as e:
+    except EmailProviderError as e:
         # Sprint 713: see send_verification_email for rationale.
-        status = getattr(e, "status_code", "unknown")
-        log_secure_operation("contact_email_error", f"SendGrid HTTPError (contact) status={status}")
-        return EmailResult(success=False, message=f"Email delivery failed (SendGrid {status}).")
+        log_secure_operation("contact_email_error", f"Resend HTTP error (contact) status={e.status_code}")
+        return EmailResult(success=False, message=f"Email delivery failed (Resend {e.status_code}).")
     except (OSError, ValueError, RuntimeError) as e:
         logger.exception("Contact email send failed")
         log_secure_operation("contact_email_error", sanitize_exception(e, context="contact email delivery"))
@@ -440,54 +429,24 @@ def send_email_change_notification(
         f"— The Paciolus Team\n"
     )
 
-    if not SENDGRID_AVAILABLE:
-        log_secure_operation("email_change_notification_skipped", "SendGrid library not installed")
-        log_secure_operation(
-            "email_change_notification", f"DEV MODE: notifying {mask_email(to_email)} about change to {masked}"
-        )
-        return EmailResult(
-            success=True, message="Email change notification logged (SendGrid not installed). Check server logs."
-        )
-
-    if not SENDGRID_API_KEY:
-        log_secure_operation("email_change_notification_skipped", "SendGrid API key not configured")
+    if not RESEND_API_KEY:
+        log_secure_operation("email_change_notification_skipped", "Resend API key not configured")
         log_secure_operation(
             "email_change_notification", f"DEV MODE: notifying {mask_email(to_email)} about change to {masked}"
         )
         return EmailResult(success=True, message="Email change notification logged (no API key). Check server logs.")
 
     try:
-        message = Mail(
-            from_email=Email(SENDGRID_FROM_EMAIL, SENDGRID_FROM_NAME),
-            to_emails=To(to_email),
-            subject="Paciolus — Email Address Change Requested",
-        )
-        message.add_content(Content("text/plain", body_text))
+        message_id = _send_email(to_email, "Paciolus — Email Address Change Requested", body_text)
+        log_secure_operation("email_change_notification_sent", f"Notification sent to {mask_email(to_email)}")
+        return EmailResult(success=True, message="Email change notification sent", message_id=message_id)
 
-        sg = SendGridAPIClient(SENDGRID_API_KEY)
-        response = sg.send(message)
-
-        if response.status_code in (200, 201, 202):
-            log_secure_operation("email_change_notification_sent", f"Notification sent to {mask_email(to_email)}")
-            return EmailResult(
-                success=True,
-                message="Email change notification sent",
-                message_id=response.headers.get("X-Message-Id"),
-            )
-        else:
-            log_secure_operation("email_change_notification_failed", f"SendGrid returned {response.status_code}")
-            return EmailResult(
-                success=False,
-                message=f"Failed to send notification (status {response.status_code})",
-            )
-
-    except SendGridHTTPError as e:
+    except EmailProviderError as e:
         # Sprint 713: see send_verification_email for rationale.
-        status = getattr(e, "status_code", "unknown")
-        log_secure_operation("email_change_notification_error", f"SendGrid HTTPError status={status}")
+        log_secure_operation("email_change_notification_error", f"Resend HTTP error status={e.status_code}")
         return EmailResult(
             success=False,
-            message=f"Email delivery failed (SendGrid {status}).",
+            message=f"Email delivery failed (Resend {e.status_code}).",
         )
     except (OSError, ValueError, RuntimeError) as e:
         logger.exception("Email change notification send failed")
@@ -507,7 +466,7 @@ def send_email_change_notification(
 
 def is_email_service_configured() -> bool:
     """Check if email service is properly configured."""
-    return SENDGRID_AVAILABLE and bool(SENDGRID_API_KEY)
+    return bool(RESEND_API_KEY)
 
 
 # =============================================================================
@@ -522,34 +481,19 @@ def _send_dunning_email(
     plain_body: str,
 ) -> EmailResult:
     """Internal helper for dunning emails — fire-and-forget with error logging."""
-    if not SENDGRID_AVAILABLE or not SENDGRID_API_KEY:
+    if not RESEND_API_KEY:
         log_secure_operation("dunning_email_skipped", f"to={mask_email(to_email)} subj={subject[:40]}")
         return EmailResult(success=True, message="Email sending skipped (not configured).")
 
     try:
-        message = Mail(
-            from_email=Email(SENDGRID_FROM_EMAIL, SENDGRID_FROM_NAME),
-            to_emails=To(to_email),
-            subject=subject,
-        )
-        message.add_content(Content("text/plain", plain_body))
-        message.add_content(HtmlContent(html_body))
+        message_id = _send_email(to_email, subject, plain_body, html=html_body)
+        log_secure_operation("dunning_email_sent", f"to={mask_email(to_email)} subj={subject[:40]}")
+        return EmailResult(success=True, message="Dunning email sent", message_id=message_id)
 
-        sg = SendGridAPIClient(SENDGRID_API_KEY)
-        response = sg.send(message)
-
-        if response.status_code in (200, 201, 202):
-            log_secure_operation("dunning_email_sent", f"to={mask_email(to_email)} subj={subject[:40]}")
-            return EmailResult(
-                success=True, message="Dunning email sent", message_id=response.headers.get("X-Message-Id")
-            )
-        else:
-            log_secure_operation("dunning_email_failed", f"SendGrid {response.status_code}")
-            return EmailResult(success=False, message=f"Failed (status {response.status_code})")
-
+    except EmailProviderError as e:
+        log_secure_operation("dunning_email_failed", f"Resend {e.status_code}")
+        return EmailResult(success=False, message=f"Failed (status {e.status_code})")
     except (OSError, ValueError, RuntimeError) as e:
-        from shared.log_sanitizer import sanitize_exception
-
         log_secure_operation("dunning_email_error", sanitize_exception(e, context="dunning email"))
         return EmailResult(success=False, message="Email send error")
 
@@ -724,8 +668,9 @@ def get_service_status() -> dict:
     """Get email service configuration status (for admin/debug)."""
     return {
         "configured": is_email_service_configured(),
-        "from_email": SENDGRID_FROM_EMAIL,
-        "from_name": SENDGRID_FROM_NAME,
+        "provider": "resend",
+        "from_email": EMAIL_FROM_ADDRESS,
+        "from_name": EMAIL_FROM_NAME,
         "token_expiry_hours": VERIFICATION_TOKEN_EXPIRY_HOURS,
         "resend_cooldown_minutes": RESEND_COOLDOWN_MINUTES,
     }

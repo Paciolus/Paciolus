@@ -682,7 +682,7 @@ def handle_subscription_trial_will_end(db: Session, event_data: dict) -> None:
     )
 
     # Sprint 690: fire the trial-ending email.
-    # Wrapped in try/except so a SendGrid outage or bad template cannot break
+    # Wrapped in try/except so an email-provider outage or bad template cannot break
     # webhook processing — the billing event is the source of truth; email
     # is best-effort. Failures are surfaced via secure_operation logs.
     try:
