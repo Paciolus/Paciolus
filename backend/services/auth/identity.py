@@ -12,8 +12,8 @@ The service produces an `IdentityIssuance` value object with everything
 the route needs to write cookies and build the `AuthResponse`. The route
 remains responsible for:
 
-  - Cookie writes (refresh cookie SameSite/Secure semantics differ between
-    login `remember_me=True/False` and refresh, by design).
+  - Cookie writes (a persistent refresh cookie only for a "Remember me"
+    sign-in; since Sprint 914 rotation keeps that choice).
   - `AuthResponse` model assembly.
   - Pre-handler concerns: rate limiting (decorator), `X-Requested-With`
     enforcement on `/auth/refresh`.
@@ -66,6 +66,10 @@ class IdentityIssuance:
     raw_refresh_token: str
     expires_in: int
     csrf_token: str
+    # Sprint 914: the sign-in's "Remember me" choice and the refresh token's
+    # expiry, so the route can keep a persistent cookie across rotations.
+    remember_me: bool = False
+    refresh_expires_at: datetime | None = None
 
 
 def authenticate_login(
@@ -76,6 +80,7 @@ def authenticate_login(
     client_ip: str,
     user_agent: str | None,
     request_host: str | None,
+    remember_me: bool = False,
 ) -> IdentityIssuance:
     """
     Run the full login pipeline and return tokens for cookie + response.
@@ -125,11 +130,12 @@ def authenticate_login(
     access_token, expires = create_access_token(user.id, user.email, user.password_changed_at, tier=user.tier.value)
     expires_in = int((expires - datetime.now(UTC)).total_seconds())
 
-    raw_refresh_token, _ = create_refresh_token(
+    raw_refresh_token, refresh_row = create_refresh_token(
         db,
         user.id,
         user_agent=user_agent,
         ip_address=request_host,
+        remember_me=remember_me,
     )
 
     csrf_token_value = generate_csrf_token(user_id=str(user.id))
@@ -140,6 +146,8 @@ def authenticate_login(
         raw_refresh_token=raw_refresh_token,
         expires_in=expires_in,
         csrf_token=csrf_token_value,
+        remember_me=remember_me,
+        refresh_expires_at=refresh_row.expires_at,
     )
 
 
@@ -168,12 +176,19 @@ def refresh_session(
     expires_in = JWT_EXPIRATION_MINUTES * 60
     csrf_token_value = generate_csrf_token(user_id=str(user.id))
 
+    from auth import hash_token
+    from models import RefreshToken
+
+    new_row = db.query(RefreshToken).filter(RefreshToken.token_hash == hash_token(new_refresh_token)).one()
+
     return IdentityIssuance(
         user=user,
         access_token=access_token,
         raw_refresh_token=new_refresh_token,
         expires_in=expires_in,
         csrf_token=csrf_token_value,
+        remember_me=bool(new_row.remember_me),
+        refresh_expires_at=new_row.expires_at,
     )
 
 

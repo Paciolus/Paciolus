@@ -418,7 +418,7 @@ def stop_impersonation(
     from admin_audit_model import AdminActionType
     from billing.admin_customers import _create_audit_entry
     from config import JWT_ALGORITHM, JWT_SECRET_KEY
-    from shared.impersonation_revocation import revoke
+    from shared import impersonation_revocation
 
     try:
         payload = _jwt.decode(
@@ -441,7 +441,14 @@ def stop_impersonation(
     now = int(datetime.now(UTC).timestamp())
     ttl = max(60, exp - now + 60)
 
-    revoke(jti, ttl)
+    # Sprint 914: refuse rather than report a revocation only this worker would see.
+    try:
+        impersonation_revocation.revoke(jti, ttl)
+    except impersonation_revocation.RevocationUnavailable:
+        raise HTTPException(
+            status_code=503,
+            detail="The session could not be ended right now. Try again in a minute.",
+        )
 
     _create_audit_entry(
         db,
