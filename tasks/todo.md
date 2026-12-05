@@ -482,11 +482,19 @@ exactly this, on fewer than 70 synthetic accounts.
 **Source:** `tasks/ceo-actions.md:65` + the coverage gap measured 2026-10-23.
 
 Still open:
-- [ ] Then the remaining eleven, which have generators but whose *application* was never
+- [x] Then the remaining eleven, which have generators but whose *application* was never
       exercised end-to-end either
       **10 of 11 done:** Sprint 829 (discovery round 2, PR #218 `106c5782`) drove JE, AP, payroll,
       revenue, AR, inventory, TB, bank rec and three-way match; statistical sampling was driven by
-      823 itself (S1–S9). **Multi-period comparison was driven by neither** — it is the one left.
+      823 itself (S1–S9). Multi-period comparison was driven last.
+      **Done 2026-12-05 — 11 of 11:** multi-period two-way and three-way driven end to end (PR #390,
+      `reports/sprint-823-multi-period-discovery-2026-12-05.md`): 20 findings — 3 P1, 11 P2, 6 P3. MP-2 (the
+      `Account Number` column dropped, same-name accounts merged — every TB tool) is fixed in Sprint 916. Open for a
+      remediation sprint (CEO prioritises): MP-1 memo ratio trends computed from significant movements only and by
+      name keyword (gross margin 50.8% vs 33.6% by hand); MP-3 budget-only accounts dropped from the three-way
+      (budget variance overstated ~2×); P2s incl. credit-normal "increase" next to a negative %, out-of-balance
+      periods compared silently, revenue under budget shown as "over budget" in green. CEO calls: MP-13 (diagnostic
+      score weighting) and MP-15 (a minimum size before a % change is flagged).
 - [ ] **CEO, after the engineering half:** judge whether the output is professionally useful
       to a practitioner. That part is not mechanisable and is the half the action item was
       really asking for.
