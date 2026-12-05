@@ -103,9 +103,20 @@ class ColumnDetectionResult:
 # Higher weight = more confident match
 # Format: (pattern, weight, is_exact_match)
 
+# Sprint 916: a code/number header outranks a name/description header for the
+# account (key) column. The account column is assigned before the account-name
+# column, so when a file has both — "Account Number" + "Account Name", the
+# commonest export layout — the code must win here and the name is left for
+# TB_ACCOUNT_NAME_CONFIG. Before, "Account Name" scored 1.0, took the key slot,
+# the number column was dropped, and two accounts sharing a name ("1450
+# Deposits" asset, "2450 Deposits" liability) were silently summed into one.
+# A file with only a name column still keys on it (0.88, above the 0.80
+# low-confidence line).
+NAME_AS_ACCOUNT_WEIGHT = 0.88
+
 ACCOUNT_PATTERNS = [
     # Exact matches (highest confidence)
-    (r"^account\s*name$", 1.0, True),
+    (r"^account\s*name$", NAME_AS_ACCOUNT_WEIGHT, True),
     (r"^account$", 0.95, True),
     (r"^gl\s*account$", 0.95, True),
     (r"^account\s*code$", 0.95, True),
@@ -114,17 +125,19 @@ ACCOUNT_PATTERNS = [
     (r"^acct$", 0.95, True),
     (r"^acct\s*no\.?$", 0.95, True),
     (r"^acct\s*number$", 0.95, True),
-    (r"^acct\s*name$", 0.95, True),
+    (r"^acct\s*name$", NAME_AS_ACCOUNT_WEIGHT, True),
     (r"^acct\s*code$", 0.95, True),
     (r"^gl\s*code$", 0.95, True),
     (r"^gl\s*account\s*number$", 0.95, True),
     (r"^code$", 0.90, True),
-    (r"^account\s*description$", 0.90, True),
-    (r"^account\s*title$", 0.90, True),
+    (r"^account\s*description$", NAME_AS_ACCOUNT_WEIGHT, True),
+    (r"^account\s*title$", NAME_AS_ACCOUNT_WEIGHT, True),
     (r"^ledger\s*account$", 0.90, True),
     # Common variations with separators (underscores, hyphens)
-    (r"^account[_\-\s]*(code|number|num|no|id|name|desc)$", 0.95, True),
-    (r"^acct[_\-\s]*(code|number|num|no|id|name|desc)$", 0.95, True),
+    (r"^account[_\-\s]*(code|number|num|no|id)\.?$", 0.95, True),
+    (r"^acct[_\-\s]*(code|number|num|no|id)\.?$", 0.95, True),
+    (r"^account[_\-\s]*(name|desc|description)$", NAME_AS_ACCOUNT_WEIGHT, True),
+    (r"^acct[_\-\s]*(name|desc|description)$", NAME_AS_ACCOUNT_WEIGHT, True),
     (r"^gl[_\-\s]*(code|number|num|no|id|account)$", 0.95, True),
     # Partial matches (medium confidence)
     (r"account", 0.70, False),
