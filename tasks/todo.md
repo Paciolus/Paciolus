@@ -19,6 +19,10 @@
 > Completed entries are archived (CEO 2026-11-25: this file lists pending items only): 2026-10-26 → 2026-11-25 in
 > [`archive/hotfix-log-2026-10-to-2026-11.md`](archive/hotfix-log-2026-10-to-2026-11.md); older entries: [`archive/hotfix-log-2026-04-to-2026-10.md`](archive/hotfix-log-2026-04-to-2026-10.md).
 >
+> - [2026-12-04] (this PR): pin `opentelemetry-api<1.46.0` — 1.46.0 (published 2026-12-04 17:20 UTC) changed
+>   `get_logger()`, and fastapi 0.162.0's native telemetry then raises TypeError on every request (all 500s; the app still
+>   boots). Render builds with no cache and has no health-check path, so the next backend deploy would have gone live
+>   broken. Caught by CI "Backend Docker Image Boots" on #387 (backend/requirements.txt).
 > - [2026-11-30] (this PR): `main` red after #342 — not #342: CI installed pypdf 7.2.0 (local 7.1.1), which changes the
 >   spaces it reconstructs between glyphs (e.g. between adjacent table cells) for unchanged PDFs. The memo-render and
 >   Sprint 819 route snapshots now compare extracted text with whitespace removed (positions, fonts and content streams
