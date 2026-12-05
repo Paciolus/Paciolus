@@ -6,7 +6,7 @@ produces correct results for all TB column detection scenarios. This is a parity
 test suite ensuring the refactored adapter preserves the original behavior.
 """
 
-from column_detector import ColumnMapping, ColumnType, detect_columns
+from column_detector import NAME_AS_ACCOUNT_WEIGHT, ColumnMapping, ColumnType, detect_columns
 
 # =============================================================================
 # STANDARD DETECTION — high confidence exact matches
@@ -17,12 +17,12 @@ class TestStandardDetection:
     """Standard TB headers should be detected with full confidence."""
 
     def test_standard_tb_columns(self):
-        """Account Name / Debit / Credit — all 1.0 confidence."""
+        """Account Name / Debit / Credit — name as key 0.88 (Sprint 916), debit/credit 1.0."""
         result = detect_columns(["Account Name", "Debit", "Credit"])
         assert result.account_column == "Account Name"
         assert result.debit_column == "Debit"
         assert result.credit_column == "Credit"
-        assert result.account_confidence == 1.0
+        assert result.account_confidence == NAME_AS_ACCOUNT_WEIGHT
         assert result.debit_confidence == 1.0
         assert result.credit_confidence == 1.0
         assert result.overall_confidence == 1.0
@@ -196,7 +196,7 @@ class TestToDict:
         assert d["account_column"] == "Account Name"
         assert d["debit_column"] == "Debit"
         assert d["credit_column"] == "Credit"
-        assert d["account_confidence"] == 1.0
+        assert d["account_confidence"] == NAME_AS_ACCOUNT_WEIGHT
         assert d["debit_confidence"] == 1.0
         assert d["credit_confidence"] == 1.0
         assert d["overall_confidence"] == 1.0
@@ -322,7 +322,9 @@ class TestEdgeCases:
     def test_many_extra_columns(self):
         """Extra columns should not interfere with detection."""
         result = detect_columns(["ID", "Account Name", "Code", "Debit", "Credit", "Notes"])
-        assert result.account_column == "Account Name"
+        # Sprint 916: a code column is the key when one is present; the name is carried.
+        assert result.account_column == "Code"
+        assert result.account_name_column == "Account Name"
         assert result.debit_column == "Debit"
         assert result.credit_column == "Credit"
         assert result.overall_confidence == 1.0
@@ -333,7 +335,7 @@ class TestEdgeCases:
         assert result.account_column == "ACCOUNT NAME"
         assert result.debit_column == "DEBIT"
         assert result.credit_column == "CREDIT"
-        assert result.account_confidence == 1.0
+        assert result.account_confidence == NAME_AS_ACCOUNT_WEIGHT
 
     def test_overall_is_min_of_required(self):
         """Overall confidence should be min of debit and credit."""

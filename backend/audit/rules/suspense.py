@@ -115,7 +115,12 @@ def detect_suspense_accounts(
 
         # Sprint 670 Issue 10: structural patterns (symbolic, annotation,
         # FX prefix) augment the literal vocabulary check.
-        structural_weight, structural_matches = _detect_unusual_patterns(display)
+        # Sprint 916: the structural checks look at the account's own name.
+        # With a code column the display is "{code} — {name}"; the code's
+        # digits defeated the symbolic-name ratio and the anchored FX prefix.
+        structural_weight, structural_matches = _detect_unusual_patterns(
+            provided_account_names.get(account_key) or display
+        )
         if structural_matches:
             matched_keywords.extend(structural_matches)
             total_weight += structural_weight
