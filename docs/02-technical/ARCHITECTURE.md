@@ -383,7 +383,7 @@ backend/
 ├── ap_testing_memo_generator.py  # AP Testing Memo PDF (ISA 240 / PCAOB AS 2401)
 │
 ├── # Infrastructure
-├── email_verification.py         # Email verification with SendGrid
+├── email_verification.py         # Email verification (sent through Resend)
 ├── workbook_inspector.py         # Multi-sheet Excel inspection
 ├── client_manager.py             # Client CRUD operations
 ├── practice_settings.py          # Practice settings & materiality formulas

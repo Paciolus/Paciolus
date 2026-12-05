@@ -127,8 +127,11 @@
 > - [ ] **A2 (CEO):** MX record — **DNS done 2026-12-04** (ImprovMX catch-all `*@paciolus.com` → CEO Gmail; MX + SPF
 >       live in Vercel DNS, ImprovMX checks green). Open: confirm the ImprovMX account email; one test mail that arrives
 >       (blocked by Sprint 915 — the contact form is the only non-Gmail sender available); DMARC `rua=`; support@ auto-reply.
-> - [ ] **Sprint 915 (P0) — replace SendGrid with Resend.** Code done 2026-12-05 in PR #389 (waits for the CEO's
->       `RESEND_API_KEY` on Render — see the handoff above). Found 2026-12-04: the SendGrid 60-day trial ended and the
+> - [ ] **Sprint 915 (P0) — replace SendGrid with Resend.** Code done 2026-12-05 in PR #389. **CEO part done
+>       2026-12-05:** Resend account (Google sign-in), domain `paciolus.com` (us-east-1) — Resend now publishes a DKIM TXT
+>       `resend._domainkey` + CNAMEs `send`/`rsend` → `*.forge.rmta.net` (not the MX + SPF TXT described below), live in
+>       Vercel DNS; `RESEND_API_KEY` on Render. Left: merge #389, verify deploy SHA, signup + contact-form test, then
+>       remove SendGrid (key + `s1`/`s2._domainkey` and `em8369` CNAMEs + `SENDGRID_*` env vars on Render). Found 2026-12-04: the SendGrid 60-day trial ended and the
 >       production `SENDGRID_API_KEY` returns **401** (Render log 19:44 UTC, contact form). **Every outbound email is
 >       down** — signup verification, password reset, contact form — so a new user cannot verify. CEO decision
 >       2026-12-04: switch to Resend's free tier (3,000/month, 100/day) before launch rather than pay SendGrid

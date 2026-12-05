@@ -66,7 +66,7 @@ Create these under **Explore → Loki → Saved queries** in `https://paciolus.g
 | 2 | 5xx errors | `{service="paciolus-api"} \|~ "status.{1,3}5[0-9][0-9]"` |
 | 3 | Slow requests (>5s) | `{service="paciolus-api"} \| json \| duration_ms > 5000` |
 | 4 | Scheduler errors | `{service="paciolus-api"} \|= "cleanup_scheduler" \| json \| level="ERROR"` |
-| 5 | SendGrid 403 | `{service="paciolus-api"} \|= "SendGrid HTTPError status=403"` |
+| 5 | Email provider refused (Resend 4xx/5xx) | `{service="paciolus-api"} \|= "Resend HTTP error status="` |
 | 6 | Audit-engine warnings | `{service="paciolus-api"} \|= "audit_engine" \| json \| level="WARNING"` |
 
 **Label note:** our handler emits `level` and `logger` as stream labels, but Grafana Cloud's ingest pipeline keeps only `env`, `service`, and `service_name` as indexed stream labels at our traffic volume. Queries that filter on level/logger therefore use a line-filter (`|=` / `|~`) followed by `| json | level="…"` to parse the JSON body and filter on the parsed field, rather than indexed-label selectors. Same result, slightly heavier query cost, but the index overhead is fine at Free-tier volume.

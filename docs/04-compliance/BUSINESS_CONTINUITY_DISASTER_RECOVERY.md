@@ -40,4 +40,4 @@ service available and to restore it quickly, and we will tell customers what hap
 | Render Key Value (rate limiting) | Rate limits fall back to per-process memory | Automatic (degraded mode). |
 | Cloudflare R2 | Share links fail | Users download reports directly instead. |
 | Vercel (frontend) | Site unavailable | Wait for Vercel or redeploy elsewhere. |
-| Stripe / SendGrid | Checkout or email fails | Wait for the provider. |
+| Stripe / Resend | Checkout or email fails | Wait for the provider. |

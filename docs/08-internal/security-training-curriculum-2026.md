@@ -491,7 +491,7 @@ MFA is **mandatory** for all systems that support it:
 | Vercel | Required |
 | Stripe Dashboard | Required |
 | Sentry | Required |
-| SendGrid | Required |
+| Resend | Required |
 | Google Workspace (if applicable) | Required |
 
 Use a TOTP app (Authy, Google Authenticator) or hardware security key (YubiKey). SMS-based MFA is permitted only where TOTP is unavailable.

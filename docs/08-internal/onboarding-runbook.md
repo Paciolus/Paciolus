@@ -28,7 +28,7 @@ This runbook defines the mandatory steps for onboarding new Paciolus team member
 - [ ] Request Render access at appropriate tier (view-only for non-engineers; deploy access for engineers)
 - [ ] Request Vercel project access (viewer for non-engineers; developer for engineers)
 - [ ] Request Sentry project membership
-- [ ] **Do NOT provision:** Stripe dashboard, PostgreSQL direct access, SendGrid API keys — these require separate authorization per `ACCESS_CONTROL_POLICY.md §5`
+- [ ] **Do NOT provision:** Stripe dashboard, PostgreSQL direct access, Resend API keys — these require separate authorization per `ACCESS_CONTROL_POLICY.md §5`
 - [ ] Schedule Day 1 orientation meeting (30–60 min) with manager
 - [ ] Brief CISO of new hire (for access audit trail)
 
@@ -107,7 +107,7 @@ Manager conducts 30-day check-in:
 | Sentry | Member (project-specific) | Member (project-specific) |
 | PostgreSQL (direct) | Read-only staging only; production requires CTO approval | None |
 | Stripe Dashboard | None by default; requires CTO approval | None by default |
-| SendGrid | None by default; API key generated per-service, not personal | None |
+| Resend | None by default; API key generated per-service, not personal | None |
 
 ### Elevated Access (Requires CTO + CISO Approval)
 - Production database write access

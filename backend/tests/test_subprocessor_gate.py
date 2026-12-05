@@ -2,7 +2,7 @@
 Sprint 807 (finding C-1) — every third party the product talks to must be listed.
 
 `docs/04-compliance/SUBPROCESSOR_LIST.md` carried five entries: Render, Vercel,
-Stripe, Sentry, SendGrid. Two were missing:
+Stripe, Sentry, SendGrid (Resend since Sprint 915). Two were missing:
 
 - **Cloudflare (R2).** `shared/export_share_storage.py` has written export-share
   **file bytes** to the `paciolus-exports` bucket since Sprint 611 (2026-04-23),
@@ -61,8 +61,9 @@ class TestSubprocessorListParsing:
     def test_the_active_subprocessors_are_read(self):
         listed = gate._listed_providers()
 
-        # The five that were always there.
-        assert {"Render", "Vercel", "Stripe", "Sentry", "SendGrid"} <= listed
+        # The five that were always there (Resend replaced SendGrid, Sprint 915).
+        assert {"Render", "Vercel", "Stripe", "Sentry", "Resend"} <= listed
+        assert "SendGrid" not in listed
 
     def test_cloudflare_is_now_listed_as_a_processor(self):
         """C-1's substantive half: the one that actually holds customer bytes."""

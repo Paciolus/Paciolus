@@ -17,7 +17,7 @@
 | **Review date** | [YYYY-MM-DD] |
 | **Reviewer name** | [Name] |
 | **Reviewer role** | [e.g., CISO / CTO] |
-| **Scope** | All system access — GitHub, Render, Vercel, PostgreSQL, Sentry, SendGrid, Stripe |
+| **Scope** | All system access — GitHub, Render, Vercel, PostgreSQL, Sentry, Resend, Stripe |
 | **Next review due** | [YYYY-MM-DD] (approximately 90 days) |
 | **Report status** | DRAFT / FINAL |
 
@@ -151,9 +151,9 @@ This review covers all personnel and service account access across the 7 systems
 
 ---
 
-### 3.6 SendGrid — Transactional Email
+### 3.6 Resend — Transactional Email
 
-**Review source:** SendGrid Dashboard → Settings → API Keys; Settings → Teammates
+**Review source:** Resend Dashboard → API Keys; Settings → Team
 
 **Important:** Review both (a) team member dashboard access and (b) API keys in use. Revoke any keys not actively used by a service.
 
