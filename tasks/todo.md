@@ -20,7 +20,8 @@
 > [`archive/hotfix-log-2026-10-to-2026-11.md`](archive/hotfix-log-2026-10-to-2026-11.md); older entries: [`archive/hotfix-log-2026-04-to-2026-10.md`](archive/hotfix-log-2026-04-to-2026-10.md);
 > 2026-11-30 → 2026-12-04 in [`archive/todo-cleanup-2026-12-05.md`](archive/todo-cleanup-2026-12-05.md).
 >
-> - [2026-12-05] (this PR): todo cleanup — finished sprints and done items to `archive/todo-cleanup-2026-12-05.md`.
+> - [2026-12-05] #391: todo cleanup — finished sprints and done items to `archive/todo-cleanup-2026-12-05.md`.
+> - [2026-12-05] (this PR): handoff — open PRs in merge order, Resend key-before-merge order (`tasks/todo.md`, `tasks/ceo-actions.md`).
 
 ## Deferred Items
 
@@ -63,6 +64,25 @@
 > Long sprint histories are in [`archive/open-sprint-history-2026-11.md`](archive/open-sprint-history-2026-11.md) and
 > [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md) — this file lists **pending items only**
 > (CEO 2026-11-25); everything completed is archived.
+>
+> **▶ Handoff 2026-12-05 — open PRs, in merge order** (every one is green; each rebase conflicts on `tasks/todo.md`:
+> keep `main`'s text and re-add only the PR's own lines):
+> 1. **#392 Sprint 916 (CEO merges)** — `Account Number` + `Account Name` files: the number is now the account key
+>    (same-name accounts were merged into one row in every TB tool — MP-2); intercompany pairing and the FX/symbolic-name
+>    flags now read the account's own name. BEHIND `main`: rebase, wait for green, then the CEO merges. The full backend
+>    suite ran in CI only (local run stopped for low memory). Post-merge: upload a TB with `Account Number,Account Name`
+>    and two same-name accounts → two rows.
+> 2. **#390 Sprint 823 multi-period report (any session)** — docs + scripts. BEHIND: rebase, merge once green.
+> 3. **#389 Sprint 915 Resend (merge only after `RESEND_API_KEY` is on Render)** — `config.py` refuses to start in
+>    production without the key, so merging first takes the API down. Rebase onto `main` first. After it is live: one
+>    real signup end to end and one contact-form message into the CEO's Gmail; then delete the SendGrid API key and
+>    DNS records; remove any SendGrid mention still left.
+> 4. **#385 Sprint 914 (CEO merges)** — see item 2 of the morning list below.
+>
+> **Engineering waiting on a CEO call:** remediation of the #390 findings (MP-1 memo ratio trends, MP-3 budget-only
+> accounts dropped, the P2s) and the MP-13 / MP-15 decisions — see Sprint 823. **Hazard 2026-12-16:** if neither #336
+> nor the #379 fallback has merged, W-2/1099 return 403 and CI goes red. **Production 2026-12-05:** live at `630769e2`
+> (#388 pin) — healthy; later docs merges do not redeploy the backend.
 >
 > **▶ CEO morning list 2026-12-04** (overnight session; everything engineering could do without you is done — see
 > SESSION_STATE.md). In order:
@@ -107,7 +127,8 @@
 > - [ ] **A2 (CEO):** MX record — **DNS done 2026-12-04** (ImprovMX catch-all `*@paciolus.com` → CEO Gmail; MX + SPF
 >       live in Vercel DNS, ImprovMX checks green). Open: confirm the ImprovMX account email; one test mail that arrives
 >       (blocked by Sprint 915 — the contact form is the only non-Gmail sender available); DMARC `rua=`; support@ auto-reply.
-> - [ ] **Sprint 915 (P0) — replace SendGrid with Resend.** Found 2026-12-04: the SendGrid 60-day trial ended and the
+> - [ ] **Sprint 915 (P0) — replace SendGrid with Resend.** Code done 2026-12-05 in PR #389 (waits for the CEO's
+>       `RESEND_API_KEY` on Render — see the handoff above). Found 2026-12-04: the SendGrid 60-day trial ended and the
 >       production `SENDGRID_API_KEY` returns **401** (Render log 19:44 UTC, contact form). **Every outbound email is
 >       down** — signup verification, password reset, contact form — so a new user cannot verify. CEO decision
 >       2026-12-04: switch to Resend's free tier (3,000/month, 100/day) before launch rather than pay SendGrid
@@ -173,8 +194,8 @@
 >       ~15 minutes: (1) sign up at resend.com (free); (2) **Domains → Add Domain** → `paciolus.com` → add the DNS
 >       records it shows (DKIM TXT, plus MX + SPF TXT on the `send` subdomain) in Vercel DNS — leave the root MX/SPF
 >       (ImprovMX) and `_dmarc` untouched — and wait for **Verified**; (3) **API Keys → Create** → *Sending access*,
->       domain `paciolus.com` → paste into Render → `paciolus-api` → Environment → `RESEND_API_KEY`. Order: the CEO part
->       can happen before or after the Sprint 915 code merges; the switch is live only when both are. Then one real
+>       domain `paciolus.com` → paste into Render → `paciolus-api` → Environment → `RESEND_API_KEY`. Order: **the key goes on
+>       Render before #389 merges** — the new code refuses to start in production without it. Then one real
 >       signup end to end on production (email arrives, verify, run a TB).
 > - [ ] **CO-7 — business address:** a registered-agent or virtual-mailbox address for Terms, Privacy, Contact and Stripe
 >       public details; ask counsel whether the Terms' Delaware governing law matches the LLC's formation state.
