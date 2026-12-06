@@ -392,3 +392,11 @@
   the TB tool's own gross margin had always excluded them (and counted interest income as sales). Rule: when a figure
   is verified against a hand computation, trace each input account through classification first, and fix the shared
   layer — every tool that reads it was wrong the same way.
+- **2026-11-18 (Sprint 881):** a concurrency test passing proves nothing until it fails with the guard removed. The
+  first PostgreSQL checkout-race test passed with the user-row lock deleted, because the fake Stripe answered
+  instantly and the two requests never really overlapped. Give fakes realistic latency (0.3 s on `Customer.create` /
+  `Session.create`) and run the test once with each guard made a no-op; record the result. Writing that test also
+  exposed a real gap: committing the attempt row released the lock before the Stripe session existed.
+- **2026-11-18 (Sprint 881):** a seat count read from Stripe was really "quantity of the plan item" (always 1). When
+  syncing from a provider, name what each provider field *means* in our model before storing it; the plan, not the
+  line-item quantity, defines included seats. The same confusion made `add_seats` bump the plan item's quantity.
