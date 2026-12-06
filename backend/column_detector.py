@@ -12,7 +12,7 @@ Full removal deferred until next major version.
 
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Optional
+from typing import Any, Optional, TypeVar
 
 from shared.column_detector import ColumnFieldConfig
 from shared.column_detector import detect_columns as _shared_detect
@@ -355,6 +355,68 @@ def detect_columns(column_names: list[str]) -> ColumnDetectionResult:
         supplementary_balance_pairs=layout.supplementary_pairs,
         indicator_column=layout.indicator_column,
     )
+
+
+# ─────────────────────────────────────────────────────────────────────
+# Sprint 916: account key + name for code-keyed files
+# ─────────────────────────────────────────────────────────────────────
+# When a file has both a code column and a name column ("Account Number" +
+# "Account Name"), ``account_column`` is the code and ``account_name_column``
+# the name. A consumer that keys on ``account_column`` alone sees bare numbers:
+# keyword classification ("Salaries", "Accrued", "Lease") then has nothing to
+# read. These helpers give every consumer the TB path's convention — key on the
+# code (so two codes that share a name stay two accounts) and label each account
+# "{code} — {name}", the display ``StreamingAuditor`` shows and classifies on.
+# Files with one account column are unchanged: no names, label == key.
+
+ACCOUNT_DISPLAY_SEPARATOR = " — "
+
+_BLANK_NAMES = ("", "nan", "none")
+
+_V = TypeVar("_V")
+
+
+def account_display_name(account_key: str, account_name: Optional[str]) -> str:
+    """'{code} — {name}' when the account has a distinct name, else the key."""
+    if account_name and account_name != account_key:
+        return f"{account_key}{ACCOUNT_DISPLAY_SEPARATOR}{account_name}"
+    return account_key
+
+
+def collect_account_names(
+    rows: list[dict[str, Any]],
+    account_column: Optional[str],
+    account_name_column: Optional[str],
+) -> dict[str, str]:
+    """{account key: account name} from the name column (last non-blank name wins).
+
+    Same rule as ``StreamingAuditor.provided_account_names``. Empty when the
+    file has no separate name column.
+    """
+    if not account_column or not account_name_column or account_name_column == account_column:
+        return {}
+    names: dict[str, str] = {}
+    for row in rows:
+        key = row.get(account_column)
+        name = row.get(account_name_column)
+        if key is None or name is None:
+            continue
+        key_str = str(key).strip()
+        name_str = str(name).strip()
+        if key_str and name_str.lower() not in _BLANK_NAMES:
+            names[key_str] = name_str
+    return names
+
+
+def key_by_display_name(balances: dict[str, _V], names: dict[str, str]) -> dict[str, _V]:
+    """Re-key code-keyed per-account data by '{code} — {name}'.
+
+    Accounts stay separate (one entry per code); only the label gains the name,
+    so name-keyword engines can read it. Identity when ``names`` is empty.
+    """
+    if not names:
+        return balances
+    return {account_display_name(key, names.get(key)): value for key, value in balances.items()}
 
 
 @dataclass

@@ -336,6 +336,12 @@ Sprint 823 multi-period discovery MP-2 (PR #390). **Agents:** executor, critic. 
 - [x] `tests/test_sprint_916_account_number_column.py` (15; the header and merge tests fail without the detector fix,
       the name-rule parity test without the rule fixes). `test_legacy_column_detector.py`: name-as-key confidence is
       0.88; `Code` + `Account Name` keys on `Code`.
+- [x] Codex P1 (2026-12-06): consumers that read only `account_column` keyed and classified on bare numbers
+      (`6000` not `Salaries Expense`) — standalone expense-category, accrual-completeness, population-profile and
+      preflight (GAAP completeness / COGS gap, encoding), and the TB path's expense / accrual / lease / cut-off
+      engines. New `column_detector` helpers label each account "{code} — {name}" (the TB display, which the TB path
+      already classifies on) and keep one entry per code; population profile re-keys a caller's `classified_accounts`
+      (label, code or name). One-column files unchanged. 7 new tests in the Sprint 916 file (fail before, pass after).
 - [ ] After merge: on production, upload a TB with `Account Number,Account Name,Debit,Credit` → accounts show as
       "1450 — Deposits" / "2450 — Deposits", not one "Deposits".
 - Not in this sprint (MP-6, shared classification): `2450 Deposits` is classified by its name as an asset; the

@@ -123,3 +123,128 @@ def test_name_rules_give_the_same_answer_with_or_without_a_code_column():
     assert "EUR-AR (Euro Receivables)" in coded
     assert "????-UNIDENTIFIED" in coded
     assert not any("intercompany" in t for t in coded.get("Payable - Affiliate", set()))
+
+
+# ─────────────────────────────────────────────────────────────────────
+# Codex P1 on PR #392: consumers that read only ``account_column``
+# ─────────────────────────────────────────────────────────────────────
+# The standalone expense-category, accrual-completeness, population-profile and
+# preflight tools (and the TB path's name-keyword engines) keyed and classified
+# on the bare code once the code became the key: "6000" instead of "Salaries
+# Expense". They now label each account "{code} — {name}" (the TB display) and
+# classify on that, while keeping one entry per code.
+
+_CODED_HEADER = ["Account Number", "Account Name", "Debit", "Credit"]
+_CODED_ROWS = [
+    ("1000", "Cash", "500000", ""),
+    ("2100", "Accrued Liabilities", "", "12000"),
+    ("2110", "Accrued Liabilities", "", "8000"),
+    ("2400", "Deferred Revenue", "", "5000"),
+    ("3000", "Retained Earnings", "", "150000"),
+    ("4000", "Sales Revenue", "", "700000"),
+    ("5000", "Cost of Goods Sold", "250000", ""),
+    ("6000", "Salaries Expense", "90000", ""),
+    ("6050", "Salaries Expense", "30000", ""),
+    ("6100", "Depreciation Expense", "5000", ""),
+]
+
+
+def _rows(header: list[str], data: list[tuple[str, ...]]) -> list[dict]:
+    return [dict(zip(header, r)) for r in data]
+
+
+def _coded_rows() -> list[dict]:
+    return _rows(_CODED_HEADER, _CODED_ROWS)
+
+
+def _category_amounts(report) -> dict[str, float]:
+    return {c["key"]: float(c["amount"]) for c in report.to_dict()["categories"]}
+
+
+def test_expense_category_reads_the_name_on_a_code_keyed_file():
+    from expense_category_engine import run_expense_category_analytics
+
+    report = run_expense_category_analytics(_CODED_HEADER, _coded_rows(), "tb.csv")
+    amounts = _category_amounts(report)
+    # Both same-name payroll accounts are payroll; nothing lost by merging.
+    assert amounts.get("payroll") == 120000.0, amounts
+    assert amounts.get("cogs") == 250000.0, amounts
+    assert amounts.get("depreciation_amortization") == 5000.0, amounts
+    assert report.total_revenue == 700000.0
+
+    # Same answer as the name-only layout.
+    name_header = ["Account Name", "Debit", "Credit"]
+    name_only = run_expense_category_analytics(name_header, _rows(name_header, [r[1:] for r in _CODED_ROWS]), "tb.csv")
+    assert _category_amounts(name_only) == amounts
+
+
+def test_accrual_completeness_reads_the_name_and_keeps_same_name_accounts_apart():
+    from accrual_completeness_engine import run_accrual_completeness
+
+    report = run_accrual_completeness(_CODED_HEADER, _coded_rows(), "tb.csv")
+    accrual_names = sorted(a.account_name for a in report.accrual_accounts)
+    assert accrual_names == ["2100 — Accrued Liabilities", "2110 — Accrued Liabilities"]
+    assert float(report.total_accrued_balance) == 20000.0
+    assert [a.account_name for a in report.deferred_revenue_accounts] == ["2400 — Deferred Revenue"]
+
+
+def test_population_profile_labels_by_name_and_joins_classifications_on_any_key():
+    from population_profile_engine import run_population_profile
+
+    report = run_population_profile(_CODED_HEADER, _coded_rows(), "tb.csv")
+    assert report.account_count == len(_CODED_ROWS)  # same-name accounts not merged
+    top = {t.account for t in report.top_accounts}
+    assert "4000 — Sales Revenue" in top
+    assert {"6000 — Salaries Expense", "6050 — Salaries Expense"} <= top
+
+    # classified_accounts keyed by the label, the code or the bare name all join.
+    by_label = {"4000 — Sales Revenue": "revenue", "1000 — Cash": "asset"}
+    by_code = {"4000": "revenue", "1000": "asset"}
+    by_name = {"Sales Revenue": "revenue", "Cash": "asset"}
+    ginis = []
+    for classified in (by_label, by_code, by_name):
+        r = run_population_profile(_CODED_HEADER, _coded_rows(), "tb.csv", classified_accounts=classified)
+        cats = {t.account: t.category for t in r.top_accounts}
+        assert cats["4000 — Sales Revenue"].lower() == "revenue", cats
+        assert cats["1000 — Cash"].lower() == "asset", cats
+        ginis.append(r.category_gini)
+    assert ginis[0] == ginis[1] == ginis[2]
+
+
+@pytest.mark.parametrize(
+    ("header", "data"),
+    [
+        (["Account Number", "Debit", "Credit"], [("1000", "5", ""), ("4000", "", "5")]),
+        (["Account Name", "Debit", "Credit"], [("Cash", "5", ""), ("Sales Revenue", "", "5")]),
+    ],
+)
+def test_single_account_column_files_keep_their_keys(header, data):
+    from population_profile_engine import run_population_profile
+
+    report = run_population_profile(header, _rows(header, data), "tb.csv")
+    assert {t.account for t in report.top_accounts} == {d[0] for d in data}
+
+
+def test_preflight_classifies_and_checks_encoding_on_the_name():
+    from preflight_engine import run_preflight
+
+    data = _CODED_ROWS + [("6200", "Café Supplies", "1000", "")]
+    report = run_preflight(_CODED_HEADER, _rows(_CODED_HEADER, data), "tb.csv")
+    cc = report.category_completeness
+    assert cc is not None
+    # "5000 — Cost of Goods Sold" is seen as COGS: no false "Revenue but no COGS" gap.
+    assert cc.cogs_gap is False
+    assert cc.cogs_total == 250000.0
+    assert cc.missing_categories == []
+    # The non-ASCII name is reported, from the name column.
+    assert [(a.value, a.column) for a in report.encoding_anomalies] == [("Café Supplies", "Account Name")]
+
+
+def test_tb_path_name_keyword_engines_read_the_name():
+    """The TB path keys on the code too; its expense, accrual, lease and cut-off
+    engines get the "{code} — {name}" labels."""
+    result = audit_trial_balance_streaming(_tb(",".join(_CODED_HEADER), _CODED_ROWS), "tb.csv")
+    amounts = {c["key"]: float(c["amount"]) for c in result["expense_category_analytics"]["categories"]}
+    assert amounts.get("payroll") == 120000.0, amounts
+    accruals = sorted(a["account_name"] for a in result["accrual_completeness"]["accrual_accounts"])
+    assert accruals == ["2100 — Accrued Liabilities", "2110 — Accrued Liabilities"]

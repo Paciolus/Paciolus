@@ -18,6 +18,7 @@ from account_classifier import AccountClassifier
 from classification_rules import AccountCategory
 from column_detector import (
     ColumnDetectionResult,
+    account_display_name,
     detect_columns,
 )
 from shared.intake_utils import IntakeSummary, detect_totals_row
@@ -393,7 +394,10 @@ def run_preflight(
     duplicates = _check_duplicates(rows, account_col, row_count, issues)
 
     # ── Check 4: Encoding anomalies (weight 5%) ──
-    encoding_anomalies = _check_encoding(rows, account_col, row_count, issues)
+    # Sprint 916: with a code column and a name column, account_col is the
+    # code; the encoding check and the GAAP-category classifier need the name.
+    account_name_col = detection.account_name_column
+    encoding_anomalies = _check_encoding(rows, account_col, row_count, issues, account_name_col)
 
     # ── Check 5: Mixed debit/credit signs (weight 15%) ──
     mixed_signs = _check_mixed_signs(rows, account_col, debit_col, issues)
@@ -402,7 +406,9 @@ def run_preflight(
     zero_count = _check_zero_balances(rows, debit_col, credit_col, row_count, issues)
 
     # ── Check 7: GAAP category completeness (Sprint 631) ──
-    category_completeness = _check_category_completeness(rows, account_col, debit_col, credit_col, issues)
+    category_completeness = _check_category_completeness(
+        rows, account_col, debit_col, credit_col, issues, account_name_col
+    )
 
     # ── Populate downstream impact descriptions and tests_affected ──
     _populate_downstream_impact(issues)
@@ -1097,16 +1103,24 @@ def _check_encoding(
     account_col: str | None,
     row_count: int,
     issues: list[PreFlightIssue],
+    account_name_col: str | None = None,
 ) -> list[EncodingAnomaly]:
-    """Check 4: Encoding anomalies (non-ASCII in account names)."""
+    """Check 4: Encoding anomalies (non-ASCII in account names).
+
+    Sprint 916: when the file has a separate name column (account_col is then
+    the code), the name is checked first; at most one anomaly per row.
+    """
     if not account_col or row_count == 0:
         return []
 
+    check_cols = list(dict.fromkeys(c for c in (account_name_col, account_col) if c))
     anomalies: list[EncodingAnomaly] = []
     for i, row in enumerate(rows):
-        val = row.get(account_col)
-        if val is not None and isinstance(val, str) and _NON_ASCII_RE.search(val):
-            anomalies.append(EncodingAnomaly(row_index=i, value=val, column=account_col))
+        for col in check_cols:
+            val = row.get(col)
+            if val is not None and isinstance(val, str) and _NON_ASCII_RE.search(val):
+                anomalies.append(EncodingAnomaly(row_index=i, value=val, column=col))
+                break
 
     if not anomalies:
         return []
@@ -1284,6 +1298,7 @@ def _check_category_completeness(
     debit_col: str | None,
     credit_col: str | None,
     issues: list[PreFlightIssue],
+    account_name_col: str | None = None,
 ) -> CategoryCompleteness | None:
     """Sprint 631: Verify all 5 GAAP categories have ≥1 classified account.
 
@@ -1291,6 +1306,10 @@ def _check_category_completeness(
     per category, and flags:
       - Any GAAP category with zero accounts (high severity)
       - Revenue > 0 but COGS = 0 (medium severity; likely classification gap)
+
+    Sprint 916: when the file has a separate name column (account_col is then
+    the code), each row is classified on "{code} — {name}", as the TB path
+    classifies it, not on the bare code.
 
     Returns None when the inputs are insufficient to classify anything.
     """
@@ -1309,6 +1328,11 @@ def _check_category_completeness(
         name = str(name_val).strip()
         if not name:
             continue
+        if account_name_col and account_name_col != account_col:
+            own_name = row.get(account_name_col)
+            own_name_str = str(own_name).strip() if own_name is not None else ""
+            if own_name_str.lower() not in ("", "nan", "none"):
+                name = account_display_name(name, own_name_str)
 
         debit = parse_amount(row.get(debit_col)) if debit_col else Decimal("0")
         credit = parse_amount(row.get(credit_col)) if credit_col else Decimal("0")
