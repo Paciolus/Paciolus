@@ -524,7 +524,10 @@ no process behind it.
       you share by link for up to 48 hours."* Same facts for the Privacy commitment.
 
 ### Sprint 917: Multi-period fixes from the #390 register (CEO-approved 2026-12-05)
-**Status:** IN PROGRESS — PR open, not merged. Scope: MP-1, MP-3, MP-4, MP-8, MP-9, MP-11, MP-14 (minimum), MP-15, MP-13.
+**Status:** IN REVIEW — PR #394. **CEO 2026-12-05 approved the judgment calls:** gross margin on net sales (shared engine
+fix also corrects the TB tool), "Cash as % of Total Assets" dropped until MP-2/MP-6 land, dormant accounts score nothing
+under the floor, budget over/under counts income-statement accounts only. A session merges it once green.
+Scope: MP-1, MP-3, MP-4, MP-8, MP-9, MP-11, MP-14 (minimum), MP-15, MP-13.
 Out of scope (post-launch): MP-5/6/7/10/12/16–20; MP-2 is Sprint 916 (#392).
 - [x] MP-1 memo Ratio Trends rebuilt: each period through the TB tool's `extract_category_totals` → `RatioEngine`
       over every account (engine returns `ratio_trends`; memo renders it; name keywords removed). Shared fix: Freight In,
