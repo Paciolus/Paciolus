@@ -79,8 +79,7 @@
 >    DNS records; remove any SendGrid mention still left.
 > 4. **#385 Sprint 914 (CEO merges)** — see item 2 of the morning list below.
 >
-> **Engineering waiting on a CEO call:** remediation of the #390 findings (MP-1 memo ratio trends, MP-3 budget-only
-> accounts dropped, the P2s) and the MP-13 / MP-15 decisions — see Sprint 823. **Hazard 2026-12-16:** if neither #336
+> **#390 findings:** CEO decided 2026-12-05; the pre-launch set shipped in Sprint 917 (#394) — see Sprint 823. **Hazard 2026-12-16:** if neither #336
 > nor the #379 fallback has merged, W-2/1099 return 403 and CI goes red. **Production 2026-12-05:** live at `630769e2`
 > (#388 pin) — healthy; later docs merges do not redeploy the backend.
 >
@@ -653,6 +652,11 @@ Still open:
       (budget variance overstated ~2×); P2s incl. credit-normal "increase" next to a negative %, out-of-balance
       periods compared silently, revenue under budget shown as "over budget" in green. CEO calls: MP-13 (diagnostic
       score weighting) and MP-15 (a minimum size before a % change is flagged).
+      **CEO decisions 2026-12-05:** fix before the 12-11 freeze — MP-1 (*rebuilt*, not removed — CEO: "do it
+      correctly now"), MP-3, MP-4, MP-8, MP-9, MP-11, MP-14 (minimum: refuse an all-zero upload); MP-15 = de minimis
+      floor (engagement clearly-trivial, else 5% of materiality; under it "minor"); MP-13 = same floor for score inputs,
+      cash signal from lead sheet A, no sign-change points for variance/contra accounts. **All done in Sprint 917
+      (#394, merged 2026-12-06 `e88a2bec`).** After launch: MP-5, MP-6, MP-7, MP-10, MP-12, MP-16–20.
 - [ ] **CEO, after the engineering half:** judge whether the output is professionally useful
       to a practitioner. That part is not mechanisable and is the half the action item was
       really asking for.
