@@ -152,8 +152,14 @@
 > - [ ] **Sprint 868 / Phase 4.3** — `api.paciolus.com` on Render, by 2026-12-08 (re-scoped 2026-12-01, see the sprint).
 >       Runbook ready 2026-12-03: `docs/runbooks/api-domain-cutover.md`. **Steps 1–3 done 2026-12-05:** custom domain
 >       added on Render (CEO), `CNAME api → paciolus-api.onrender.com` in Vercel DNS (session, CLI), certificate issued,
->       `check_api_domain.py https://api.paciolus.com` → PASS on every line. Left: step 4 (Vercel `NEXT_PUBLIC_API_URL`
->       + redeploy — after the Resend test passes) and step 5 (browser checks, then A1 on iPhone).
+>       `check_api_domain.py https://api.paciolus.com` → PASS on every line. **Step 4 done 2026-12-06 ~01:40 UTC:** Vercel
+>       `NEXT_PUBLIC_API_URL` = `https://api.paciolus.com` (Production only; Preview/Development keep `onrender`),
+>       production redeployed without build cache; live bundle and CSP `connect-src` both show `api.paciolus.com`; the
+>       browser's `/auth/refresh` goes to `api.paciolus.com` with no CORS/CSP errors. Sentry uptime monitor 11126252
+>       repointed to `https://api.paciolus.com/health/ready`. **Left (CEO): step 5 signed-in checks** (sign in, reload
+>       twice, still signed in, run a TB) **and A1 on the iPhone.** Everyone was signed out once by the switch.
+>       Vercel CLI note: `vercel env rm NAME production` removes the variable from *every* environment; re-add each
+>       (`vercel env add NAME preview "" --value … --yes` for all Preview branches).
 >       `api.paciolus.com` is also the Stripe webhook target.
 > - [ ] **Phase 4.1 / Sprint 447** — Stripe live at Pricing v3, Solo only; one real-money checkout verified, then refunded.
 >       Blocked on 4.3 (Sprint 871 is merged). If A1 passes and 4.3 misses 2026-12-08, register the live webhook on

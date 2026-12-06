@@ -51,7 +51,9 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
       needs no change (defaults to contact@, covered by the catch-all). Remaining steps are under "Next up".
 - [ ] **A7:** replaced by the Resend item under "Next up"; then one real signup on production.
 - [x] **Sprint 868, your part:** done 2026-12-05 — domain added on Render; the session added the CNAME and the gate
-      check passes. A session does steps 4–5; then you run A1 on the iPhone.
+      check passes. **Step 4 done 2026-12-06: the site now talks to `api.paciolus.com`** (you were signed out once).
+- [ ] **Step 5 + A1 (you, ~25 min) — decides the launch shape.** On the computer: sign in, reload twice, still signed
+      in, run a TB. On the iPhone: sign in, run a TB, reload, wait 20 minutes, run again. Tell a session the result.
 
 **Before launch**
 - [ ] **CO-7** business address (registered agent / virtual mailbox); **CO-6** Stripe Radar rule for non-US cards;
