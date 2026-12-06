@@ -28770,6 +28770,150 @@
         "title": "TWMColumnDetectionResponse",
         "type": "object"
       },
+      "TaxFigureSourceResponse": {
+        "additionalProperties": false,
+        "description": "One statutory figure and where it was read.",
+        "properties": {
+          "citation": {
+            "title": "Citation",
+            "type": "string"
+          },
+          "display_value": {
+            "description": "The figure as its source writes it, e.g. $184,500 or 6.2%.",
+            "title": "Display Value",
+            "type": "string"
+          },
+          "excerpt": {
+            "description": "The sentence in the source that states the figure, quoted.",
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "key": {
+            "description": "Stable figure key, e.g. ss_wage_base or '1099-MISC box 1'.",
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          },
+          "value": {
+            "description": "Exact decimal string; a rate is a fraction (0.062 = 6.2%).",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "value",
+          "display_value",
+          "citation",
+          "source_url",
+          "excerpt"
+        ],
+        "title": "TaxFigureSourceResponse",
+        "type": "object"
+      },
+      "TaxFigureSourcesResponse": {
+        "additionalProperties": false,
+        "description": "The figures a run for ``tax_year`` applies, their sources, and the sign-off.",
+        "properties": {
+          "built_in_years": {
+            "description": "Every tax year with a built-in table for this tool.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Built In Years",
+            "type": "array"
+          },
+          "figures": {
+            "items": {
+              "$ref": "#/components/schemas/TaxFigureSourceResponse"
+            },
+            "title": "Figures",
+            "type": "array"
+          },
+          "figures_from_tax_year": {
+            "description": "The table year applied (1099: years before 2025 use 2025).",
+            "title": "Figures From Tax Year",
+            "type": "integer"
+          },
+          "sign_off_line": {
+            "title": "Sign Off Line",
+            "type": "string"
+          },
+          "signed_off": {
+            "title": "Signed Off",
+            "type": "boolean"
+          },
+          "signed_off_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed Off By"
+          },
+          "signed_off_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed Off On"
+          },
+          "sources_read_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sources Read On"
+          },
+          "tax_year": {
+            "title": "Tax Year",
+            "type": "integer"
+          },
+          "tool": {
+            "enum": [
+              "w2_reconciliation",
+              "form_1099"
+            ],
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "tax_year",
+          "figures_from_tax_year",
+          "built_in_years",
+          "sources_read_on",
+          "signed_off",
+          "signed_off_by",
+          "signed_off_on",
+          "sign_off_line",
+          "figures"
+        ],
+        "title": "TaxFigureSourcesResponse",
+        "type": "object"
+      },
       "TeamActivityEntryResponse": {
         "description": "Single entry in the team-activity list.",
         "properties": {
@@ -34872,6 +35016,65 @@
         ]
       }
     },
+    "/audit/form-1099/sources": {
+      "get": {
+        "description": "Where each built-in threshold for ``tax_year`` was read, and its sign-off (Sprint 860).\n\nEach threshold's value, citation, IRS document URL and the sentence that\nstates it. Years before the first table use it (``figures_from_tax_year``).\nGated like the tool itself. A year after the latest table is 400\n``TAX_YEAR_NOT_AVAILABLE``.",
+        "operationId": "get_threshold_sources_audit_form_1099_sources_get",
+        "parameters": [
+          {
+            "description": "Defaults to the latest built-in year.",
+            "in": "query",
+            "name": "tax_year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2099,
+                  "minimum": 2000,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Defaults to the latest built-in year.",
+              "title": "Tax Year"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxFigureSourcesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Threshold Sources",
+        "tags": [
+          "form-1099"
+        ]
+      }
+    },
     "/audit/inspect-workbook": {
       "post": {
         "description": "Inspect an Excel workbook to retrieve sheet metadata.",
@@ -36130,6 +36333,65 @@
           }
         ],
         "summary": "Export Reconciliation Csv",
+        "tags": [
+          "w2-reconciliation"
+        ]
+      }
+    },
+    "/audit/w2-reconciliation/sources": {
+      "get": {
+        "description": "Where each built-in figure for ``tax_year`` was read, and its sign-off (Sprint 860).\n\nEach figure's value, citation, IRS document URL and the sentence that states\nit. Gated like the tool itself. A year with no built-in table is 400\n``TAX_YEAR_NOT_AVAILABLE``.",
+        "operationId": "get_figure_sources_audit_w2_reconciliation_sources_get",
+        "parameters": [
+          {
+            "description": "Defaults to the latest built-in year.",
+            "in": "query",
+            "name": "tax_year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2099,
+                  "minimum": 2000,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Defaults to the latest built-in year.",
+              "title": "Tax Year"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxFigureSourcesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Figure Sources",
         "tags": [
           "w2-reconciliation"
         ]

@@ -4,6 +4,7 @@
 import Form1099Page from '@/app/tools/form-1099/page'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { useForm1099 } from '@/hooks/useForm1099'
+import { useTaxFigureSources } from '@/hooks/useTaxFigureSources'
 import { FORM_1099_TAX_FIGURES_BANNER } from '@/content/tax-figures'
 import { render, screen } from '@/test-utils'
 
@@ -13,6 +14,11 @@ jest.mock('@/contexts/AuthSessionContext', () => ({
 
 jest.mock('@/hooks/useForm1099', () => ({
   useForm1099: jest.fn(),
+}))
+
+// Sprint 860: the Sources panel reads its own endpoint.
+jest.mock('@/hooks/useTaxFigureSources', () => ({
+  useTaxFigureSources: jest.fn(() => ({ sources: null, error: '', loading: true })),
 }))
 
 jest.mock('@/utils/telemetry', () => ({
@@ -86,5 +92,15 @@ describe('Form1099Page', () => {
     const banner = screen.getByRole('note', { name: /tax figures notice/i })
     expect(banner).toHaveTextContent(FORM_1099_TAX_FIGURES_BANNER)
     expect(banner.querySelector('button')).toBeNull()
+  })
+
+  // Sprint 860: each figure's source is on the page, for the selected tax year.
+  it('shows the Sources panel for paid tiers', () => {
+    mockUseAuthSession.mockReturnValue({
+      user: { is_verified: true, tier: 'professional' }, isAuthenticated: true, isLoading: false, token: 't',
+    })
+    render(<Form1099Page />)
+    expect(screen.getByText('Sources of the statutory figures')).toBeInTheDocument()
+    expect(useTaxFigureSources).toHaveBeenCalledWith('form_1099', null)
   })
 })

@@ -3,6 +3,7 @@
  */
 import W2ReconciliationPage from '@/app/tools/w2-reconciliation/page'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
+import { useTaxFigureSources } from '@/hooks/useTaxFigureSources'
 import { useW2Reconciliation } from '@/hooks/useW2Reconciliation'
 import { W2_TAX_FIGURES_BANNER } from '@/content/tax-figures'
 import { fireEvent, render, screen } from '@/test-utils'
@@ -18,6 +19,11 @@ jest.mock('@/hooks/useW2Reconciliation', () => ({
     supported: { tax_years: [2025], note: 'Other years are refused rather than reconciled with the limits of another year.' },
     loaded: true,
   })),
+}))
+
+// Sprint 860: the Sources panel reads its own endpoint.
+jest.mock('@/hooks/useTaxFigureSources', () => ({
+  useTaxFigureSources: jest.fn(() => ({ sources: null, error: '', loading: true })),
 }))
 
 jest.mock('@/utils/telemetry', () => ({
@@ -124,5 +130,15 @@ describe('W2ReconciliationPage', () => {
       fireEvent.change(screen.getByLabelText('Tax year'), { target: { value: '2025' } })
       expect(screen.queryByTestId('w2-unsupported-year')).not.toBeInTheDocument()
     })
+  })
+
+  // Sprint 860: each figure's source is on the page, for the selected tax year.
+  it('shows the Sources panel for paid tiers', () => {
+    mockUseAuthSession.mockReturnValue({
+      user: { is_verified: true, tier: 'professional' }, isAuthenticated: true, isLoading: false, token: 't',
+    })
+    render(<W2ReconciliationPage />)
+    expect(screen.getByText('Sources of the statutory figures')).toBeInTheDocument()
+    expect(useTaxFigureSources).toHaveBeenCalledWith('w2_reconciliation', null)
   })
 })

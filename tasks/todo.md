@@ -143,8 +143,8 @@
 >       the counsel package). Production test: one real signup end to end and one contact-form submission
 >       arriving in the CEO's Gmail. CEO part: see CEO asks → "A7 — email sending". Cancel nothing at SendGrid
 >       until Resend is verified live; then delete the SendGrid API key and the SendGrid DNS records.
-> - [ ] **Sprint 860** — PR #336 awaits the CEO's sign-off of the 2026 W-2 and 1099 figures. Fallback if not signed by
->       2026-12-12: label W-2 and 1099 "Tax year 2025 only" in the UI and catalog (Sprint 904).
+> - [ ] **Sprint 860** — PR #336: 2025 and 2026 figures signed off by the CEO 2026-12-05 (with user-visible
+>       sources); awaits merge before 2026-12-15. The "Tax year 2025 only" fallback (#379) is no longer needed.
 > - [ ] **Sprint 868 / Phase 4.3** — `api.paciolus.com` on Render, by 2026-12-08 (re-scoped 2026-12-01, see the sprint).
 >       Runbook ready 2026-12-03: `docs/runbooks/api-domain-cutover.md`; the CEO's part is steps 1–2 (~15 minutes).
 >       `api.paciolus.com` is also the Stripe webhook target.
@@ -473,7 +473,9 @@ may therefore lose the session on the first data call, not after 15 minutes. The
       a test-mode checkout. Note: Safari caps this cookie at 7 days.
 
 ### Sprint 860: Annual tax tables — fetched, tested, signed off once a year
-**Status:** PENDING — scheduled 2026-11-14, target merge by 2026-11-21. **Priority:** P1 (launch gate — the W-2 and
+**Status:** SIGNED OFF 2026-12-05 by Collin McGee (2025 and 2026, both tools) — PR #336 (branch
+`sprint-860-tax-tables`) ready to merge, with the user-visible sources the sign-off was conditioned on.
+Scheduled 2026-11-14, target merge by 2026-11-21. **Priority:** P1 (launch gate — the W-2 and
 1099 tools must not go dark on launch day). **Source:** CEO directive 2026-11-14; supersedes council Q6 and the
 remainder of Sprint 793b. **Complexity:** 6/10 (2–3 days; the fetcher is the fiddly part). **Agents:** Executor
 (build), Accounting Expert (figure map + invariants), Guardian (fail-closed gate), Critic (fetcher brittleness).
@@ -484,29 +486,82 @@ disables both tools after 2026-12-15 unless a practitioner confirms — a one-of
 no process behind it.
 
 **Design (CEO-approved 2026-11-14).**
-- [ ] **One table file per tax year** (`backend/tax_tables/<year>.py`): every figure with its citation and source URL,
+- [x] **One table file per tax year** (`backend/tax_tables/ty<year>.py` — a module name cannot start with a digit): every figure with its citation and source URL,
       plus a sign-off record (`signed_off_by`, `signed_off_on`, `sources_final: bool`). The W-2 and 1099 engines read
       from these files; the hard-coded `STATUTORY_LIMITS_BY_YEAR` / `THRESHOLDS_BY_TABLE_YEAR` blocks go away. 2025
       moves over unchanged.
-- [ ] **Fetcher** (`scripts/tax_tables/fetch.py` + weekly scheduled workflow, Oct–Jan): reads SSA's wage-base
+- [x] **Fetcher** (`scripts/fetch_tax_tables.py` + `.github/workflows/tax-tables-fetch.yml`, weekly Oct–Jan): reads SSA's wage-base
       announcement, the IRS retirement-limits notice, the HSA Rev. Proc. and the 1099-NEC/MISC/INT instructions;
       extracts each figure with the sentence it came from; opens a PR proposing the next year's table (value, prior
       year, source excerpt, URL). Fails loudly and names the document when a figure can't be read cleanly — never
       guesses. Draft IRS instructions are marked `draft`, so `sources_final` stays false until the final version.
-- [ ] **Invariant tests** — the reviewer skims, the tests do the math: SS max tax = wage base × rate; age 60–63
+- [x] **Invariant tests** — the reviewer skims, the tests do the math: SS max tax = wage base × rate; age 60–63
       catch-ups = max(statutory floor, 150% of the regular catch-up); indexed limits never fall year over year;
       any move over ~10% is flagged; every figure has a citation; every table in use has a sign-off.
-- [ ] **Per-year gate replaces the 2026-12-15 disable**: a tool refuses a tax year whose table is missing or unsigned,
+- [x] **Per-year gate replaces the 2026-12-15 disable**: a tool refuses a tax year whose table is missing or unsigned,
       with an explicit code the frontend maps to "unavailable until this year's figures are signed off" (also closes
       the #308 Codex finding: `TAX_FIGURES_UNCONFIRMED` fell through to "Something went wrong" in
       `frontend/src/utils/transport.ts`). Cover the analysis and export error flows. Banners name the signed-off years.
-- [ ] **Early warning**: CI warns from Nov 1 when next year's table is missing or unsigned; fails from Jan 1.
-- [ ] **First run**: build the **2026** W-2 table and confirm the 2026 1099 table (incl. MISC box 10 attorney
+- [x] **Early warning**: CI warns from Nov 1 when next year's table is missing or unsigned; fails from Jan 1.
+- [x] **First run**: build the **2026** W-2 table and confirm the 2026 1099 table (incl. MISC box 10 attorney
       proceeds, now `needs_confirmation`) from primary sources. **CEO signs off before 2026-12-15.**
-- [ ] Runbook `docs/runbooks/annual-tax-tables.md`: the yearly calendar (SSA mid-Oct, IRS limits ~Nov, HSA ~May,
+- [x] Runbook `docs/runbooks/annual-tax-tables.md`: the yearly calendar (SSA mid-Oct, IRS limits ~Nov, HSA ~May,
       1099 instructions late in year), and the ~15-minute CEO sign-off steps.
 
 **Out of scope:** Book-to-Tax, Depreciation and Loan apply no year-indexed figures (verified in Sprint 856).
+
+**What was built (2026-11-24):**
+- `backend/tax_tables/` — `ty2025.py` (moved unchanged; no excerpts, it was carried over, not re-read) and `ty2026.py`
+  (every figure read from an IRS page, with URL and the quoted sentence). The engines build
+  `STATUTORY_LIMITS_BY_YEAR` / `THRESHOLDS_BY_TABLE_YEAR` from `tax_tables.TABLES`.
+- 2026 W-2: wage base $184,500 (IRS Tax Topic 751; ssa.gov refused automated reads), 401(k) $24,500, catch-up
+  $8,000, ages 60–63 $11,250, SIMPLE $17,000 / $4,000 / $5,250 (Notice 2025-67), HSA $4,400 / $8,750
+  (Rev. Proc. 2025-19), HSA 55+ $1,000 (Pub. 969). 2026 1099: $2,000 NEC and MISC 1/3/6, royalties $10, **box 10
+  attorney gross proceeds stays $600** (the IRS instructions list it under "At least $600" — `needs_confirmation`
+  cleared), INT $10.
+- Gate: unsigned tables run behind the banner through 2026-12-15 (the council date), then `403
+  TAX_YEAR_NOT_SIGNED_OFF`; 1099 after the latest table `400 TAX_YEAR_NOT_AVAILABLE` (it used to reuse 2026 with a
+  notice). A W-2 request that supplies all eleven figures is not gated. `/supported-years` lists only runnable years.
+  Frontend maps both codes, including on CSV export (the download path used to show "Access denied").
+- Banners name the tabulated and signed-off years; a sign-off changes them (test pins frontend = backend).
+- Design correction: "age 60–63 catch-ups = max(floor, 150% of the regular catch-up)" is wrong for 2026 — the IRS
+  figure stays $11,250 while the regular catch-up rose to $8,000. The statute uses the **2025** regular catch-up,
+  then indexes. The test checks `>= max(floor, 150% × 2025 figure)`.
+- Moves over 10% must be acknowledged with a reason: SIMPLE age-50 catch-up (+14%) and the four $600 → $2,000.
+- `tests/conftest.py` pins the gate clock to the grace date, so route tests do not start failing on 2026-12-16;
+  the real-date check is `test_this_seasons_tables_are_ready` (warned until the 2026-12-05 sign-off).
+- [x] **CEO (2026-12-05):** approved the 2025 and 2026 figures and signed off on condition that every figure is
+      cited in a user-visible way. Recorded in `ty2025.py` / `ty2026.py`: `signed_off_by="Collin McGee"`,
+      `signed_off_on=2026-12-05` (no credential). Merge before 2026-12-15.
+- [x] Fetcher + weekly workflow. **Deviation:** it posts to an issue "Tax tables <year>" instead of opening a PR —
+      a generated table file would put figures nobody has read into code; the issue carries each figure, its
+      sentence, the prior year and what it could not read, and a person writes `ty<year>.py`. Notice and HSA
+      Rev. Proc. URLs change yearly: `workflow_dispatch` inputs or `KNOWN_SOURCES`; until supplied the report says
+      "source not configured" and the job fails. Run live on 2026-11-24: all 21 figures read, every one equal to
+      `ty2026.py` (exit 0) — an independent check of the agent-read figures. `test_sprint860_fetcher.py` (9, offline).
+
+**Sign-off and sources (2026-12-05, CEO decisions):**
+- [x] **2025 citation parity:** every 2025 figure re-read from its 2025 IRS document, with URL and quoted sentence —
+      Pub. 15 (2025) for the wage base, rates and Additional Medicare threshold; Notice 2024-80; Rev. Proc. 2024-25;
+      Pub. 969 (2025); 1099-MISC/NEC instructions (Rev. April 2025); 1099-INT instructions (Rev. January 2024).
+      Archived `irs-prior` URLs, so the links keep showing the 2025 text. All 21 matched; no value changed.
+      `sources_read_on`: 2025 = 2026-12-05, 2026 = 2026-11-24. The invariant test now requires an IRS URL and an
+      excerpt stating the value for every year.
+- [x] **Sign-off** recorded for both years and tools; banners name it ("2025 and 2026 signed off by Collin McGee on
+      2026-12-05. Each figure links to the IRS document it was read from.").
+- [x] **User-visible sources:** `GET /audit/w2-reconciliation/sources` and `GET /audit/form-1099/sources`
+      (`?tax_year=`, default latest; gated like the tools; `TaxFigureSourcesResponse`; OpenAPI snapshot regenerated).
+      "Sources of the statutory figures" panel (`TaxFigureSources`, collapsible `<details>`, year selector, link
+      opens in a new tab) on both pages. CSV exports end with a "Sources of statutory figures" block (banner still
+      first; a W-2 figure supplied with the request is marked, not credited to the IRS).
+- [ ] **Memo PDF section: not built** — neither tool has a memo PDF (CSV only, Sprint 904 note). A memo for these
+      tools is its own sprint; the sources section goes in when it is built.
+- [x] **Fetcher stays a checker:** `--check-built-in` reads every built-in year (2025 and 2026) from the URL each
+      figure cites; the weekly workflow fails and posts to the issue "Tax tables check" on any mismatch or unread
+      figure. `--year 2025` reads the 2025 editions. Draft detection no longer flags the IRS proof stamp
+      "Draft Ok to Print". Live run 2026-12-05: 42/42 matched (exit 0).
+- Noted, not modelled: the Rev. December 2026 1099-INT instructions add a $2,000 threshold for interest paid in a
+  trade or business (IRC §6041); the tool applies $10 to all interest, so that threshold never hides a payee.
 
 **Commit SHA:** TBD.
 

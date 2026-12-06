@@ -12,7 +12,7 @@ import io
 import logging
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -35,8 +35,14 @@ from shared.filenames import number_cell, safe_csv_writer
 from shared.promoted_tool_response_schemas import Form1099Response
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.request_decimal import parse_request_decimal as _to_decimal
+from shared.tax_figure_sources_schema import TaxFigureSourcesResponse
 from shared.testing_route import enforce_tool_access, run_json_tool
-from tax_figures_status import FORM_1099_TAX_FIGURES_BANNER, enforce_tax_figures_confirmed
+from tax_figures_status import (
+    FORM_1099_TAX_FIGURES_BANNER,
+    enforce_tax_year_signed_off,
+    figure_sources,
+    write_sources_csv_block,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -121,6 +127,23 @@ def _build_config(payload: Form1099Request) -> Form1099Config:
     )
 
 
+@router.get("/audit/form-1099/sources", response_model=TaxFigureSourcesResponse)
+def get_threshold_sources(
+    tax_year: Optional[int] = Query(None, ge=2000, le=2099, description="Defaults to the latest built-in year."),
+    current_user: User = Depends(require_verified_user),
+    db: Session = Depends(get_db),
+) -> TaxFigureSourcesResponse:
+    """Where each built-in threshold for ``tax_year`` was read, and its sign-off (Sprint 860).
+
+    Each threshold's value, citation, IRS document URL and the sentence that
+    states it. Years before the first table use it (``figures_from_tax_year``).
+    Gated like the tool itself. A year after the latest table is 400
+    ``TAX_YEAR_NOT_AVAILABLE``.
+    """
+    enforce_tool_access(current_user, "form_1099", db)
+    return TaxFigureSourcesResponse.model_validate(figure_sources("form_1099", tax_year))
+
+
 @router.post("/audit/form-1099", response_model=Form1099Response)
 @limiter.limit(RATE_LIMIT_AUDIT)
 def prepare_1099_candidates(
@@ -133,7 +156,7 @@ def prepare_1099_candidates(
     # Sprint 787b: run recorded on the engagement workpaper trail (success
     # synchronously, before the response). Sprint 819: the sequence lives in
     # shared/testing_route.py::run_json_tool.
-    enforce_tax_figures_confirmed("form_1099")  # Sprint 856: council hard date
+    enforce_tax_year_signed_off("form_1099", payload.tax_year)  # Sprint 860: per-year sign-off
     result = run_json_tool(
         db=db,
         current_user=current_user,
@@ -157,7 +180,7 @@ def export_1099_csv(
     db: Session = Depends(get_db),
 ) -> Response:
     # Sprint 689e: gate promoted tool (export mirrors analyze-route gating).
-    enforce_tax_figures_confirmed("form_1099")  # Sprint 856: council hard date
+    enforce_tax_year_signed_off("form_1099", payload.tax_year)  # Sprint 860: per-year sign-off
     enforce_tool_access(current_user, "form_1099", db)
 
     try:
@@ -249,6 +272,9 @@ def export_1099_csv(
                 ]
             )
         writer.writerow([result.thresholds.confirm_against()])
+
+    # Sprint 860: where each built-in threshold came from, after the data.
+    write_sources_csv_block(writer, "form_1099", result.tax_year)
 
     buffer.seek(0)
     return attachment_response(

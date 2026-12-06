@@ -13,7 +13,7 @@ import logging
 from decimal import Decimal
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -26,10 +26,16 @@ from shared.filenames import number_cell, safe_csv_writer, sanitize_csv_value
 from shared.promoted_tool_response_schemas import W2ReconciliationResponse
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.request_decimal import parse_request_decimal as _to_decimal
+from shared.tax_figure_sources_schema import TaxFigureSourcesResponse
 from shared.testing_route import enforce_tool_access, run_json_tool
-from tax_figures_status import W2_TAX_FIGURES_BANNER, enforce_tax_figures_confirmed
+from tax_figures_status import (
+    W2_TAX_FIGURES_BANNER,
+    enforce_tax_year_signed_off,
+    figure_sources,
+    runnable_years,
+    write_sources_csv_block,
+)
 from w2_reconciliation_engine import (
-    STATUTORY_LIMITS_BY_YEAR,
     EmployeePayroll,
     EmployeeW2Draft,
     Form941Quarter,
@@ -242,12 +248,44 @@ def get_supported_tax_years() -> W2SupportedYearsResponse:
     the page reads them here instead of hard-coding them.
     """
     return W2SupportedYearsResponse(
-        tax_years=sorted(STATUTORY_LIMITS_BY_YEAR),
+        # Sprint 860: only the years a run can use today (signed off, or awaiting
+        # sign-off within the grace period).
+        tax_years=runnable_years("w2_reconciliation"),
         note=(
-            "Each year's wage base and contribution limits are built in only after the figures are "
-            "confirmed. Other years are refused rather than reconciled with another year's limits."
+            "Each year's wage base and contribution limits are built in from the IRS and SSA figures and "
+            "need a practitioner's sign-off. Other years are refused rather than reconciled with another "
+            "year's limits."
         ),
     )
+
+
+@router.get("/audit/w2-reconciliation/sources", response_model=TaxFigureSourcesResponse)
+def get_figure_sources(
+    tax_year: Optional[int] = Query(None, ge=2000, le=2099, description="Defaults to the latest built-in year."),
+    current_user: User = Depends(require_verified_user),
+    db: Session = Depends(get_db),
+) -> TaxFigureSourcesResponse:
+    """Where each built-in figure for ``tax_year`` was read, and its sign-off (Sprint 860).
+
+    Each figure's value, citation, IRS document URL and the sentence that states
+    it. Gated like the tool itself. A year with no built-in table is 400
+    ``TAX_YEAR_NOT_AVAILABLE``.
+    """
+    enforce_tool_access(current_user, "w2_reconciliation", db)
+    return TaxFigureSourcesResponse.model_validate(figure_sources("w2_reconciliation", tax_year))
+
+
+def _enforce_figures_signed_off(payload: W2ReconciliationRequest) -> None:
+    """Sprint 860: gate a run that applies built-in figures on that year's sign-off.
+
+    A request that supplies all eleven required figures consults no table
+    (the engine's full override), so the caller's own figures are not gated.
+    """
+    supplied = payload.statutory_limits.model_dump() if payload.statutory_limits is not None else {}
+    required = [attr for attr, _ in W2ReconciliationConfig._STATUTORY_FIELDS]
+    if all(supplied.get(attr) is not None for attr in required):
+        return
+    enforce_tax_year_signed_off("w2_reconciliation", payload.tax_year)
 
 
 @router.post("/audit/w2-reconciliation", response_model=W2ReconciliationResponse)
@@ -262,7 +300,7 @@ def run_reconciliation(
     # Sprint 787b: run recorded on the engagement workpaper trail (success
     # synchronously, before the response). Sprint 819: the sequence lives in
     # shared/testing_route.py::run_json_tool.
-    enforce_tax_figures_confirmed("w2_reconciliation")  # Sprint 856: council hard date
+    _enforce_figures_signed_off(payload)  # Sprint 860: per-year sign-off
     result = run_json_tool(
         db=db,
         current_user=current_user,
@@ -286,7 +324,7 @@ def export_reconciliation_csv(
     db: Session = Depends(get_db),
 ) -> Response:
     # Sprint 689d: gate promoted tool (export mirrors analyze-route gating).
-    enforce_tax_figures_confirmed("w2_reconciliation")  # Sprint 856: council hard date
+    _enforce_figures_signed_off(payload)  # Sprint 860: per-year sign-off
     enforce_tool_access(current_user, "w2_reconciliation", db)
 
     try:
@@ -379,6 +417,19 @@ def export_reconciliation_csv(
             # trigger (CWE-1236) before they reach a spreadsheet.
             employee_ids = " ".join(sanitize_csv_value(i) for i in notice["employee_ids"])
             writer.writerow([notice["check"], notice["reason"], employee_ids, sanitize_csv_value(notice["message"])])
+
+    # Sprint 860: where each built-in figure came from, after the data.
+    # A figure the request supplied is marked as such, not credited to the IRS.
+    supplied_fields = payload.statutory_limits.model_dump() if payload.statutory_limits is not None else {}
+    field_to_key = dict(W2ReconciliationConfig._STATUTORY_FIELDS)
+    supplied = frozenset(field_to_key.get(name, name) for name, raw in supplied_fields.items() if raw is not None)
+    write_sources_csv_block(
+        writer,
+        "w2_reconciliation",
+        result.tax_year,
+        supplied=supplied,
+        fully_supplied=all(supplied_fields.get(attr) is not None for attr in field_to_key),
+    )
 
     buffer.seek(0)
     return attachment_response(
