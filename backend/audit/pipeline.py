@@ -410,13 +410,19 @@ def audit_trial_balance_streaming(
             result["data_quality"]["totals_rows_excluded"] = auditor.totals_rows_excluded
             result["data_quality"]["totals_row_labels"] = list(auditor.totals_row_labels)
 
+        # Sprint 916: the four name-keyword engines below (expense sub-category,
+        # liability type, lease, cut-off) read the account label. With a code
+        # column the auditor keys on the bare code, so they get the
+        # "{code} — {name}" display-keyed structures built above (identical to
+        # the auditor's keys when the file has one account column).
+
         # Expense Category Analytical Procedures
         from expense_category_engine import compute_expense_categories
 
         category_totals_pre = auditor.get_category_totals(account_classifications)
         expense_analytics = compute_expense_categories(
-            auditor.account_balances,
-            account_classifications,
+            display_balances,
+            display_classifications,
             category_totals_pre.total_revenue,
             materiality_threshold,
         )
@@ -426,8 +432,8 @@ def audit_trial_balance_streaming(
         from accrual_completeness_engine import compute_accrual_completeness
 
         accrual_report = compute_accrual_completeness(
-            auditor.account_balances,
-            account_classifications,
+            display_balances,
+            display_classifications,
         )
         result["accrual_completeness"] = accrual_report.to_dict()
 
@@ -435,8 +441,8 @@ def audit_trial_balance_streaming(
         from lease_diagnostic_engine import compute_lease_diagnostic
 
         lease_report = compute_lease_diagnostic(
-            auditor.account_balances,
-            account_classifications,
+            display_balances,
+            display_classifications,
             materiality_threshold=materiality_threshold,
         )
         result["lease_diagnostic"] = lease_report.to_dict()
@@ -445,8 +451,8 @@ def audit_trial_balance_streaming(
         from cutoff_risk_engine import compute_cutoff_risk
 
         cutoff_report = compute_cutoff_risk(
-            auditor.account_balances,
-            account_classifications,
+            display_balances,
+            display_classifications,
             materiality_threshold=materiality_threshold,
         )
         result["cutoff_risk"] = cutoff_report.to_dict()

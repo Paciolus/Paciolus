@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any, Optional
 
-from column_detector import detect_columns
+from column_detector import account_display_name, collect_account_names, detect_columns, key_by_display_name
 from shared.benford import analyze_benford
 from shared.parsing_helpers import safe_decimal
 
@@ -1039,6 +1039,26 @@ def run_population_profile(
             account_balances[acct_str] = {"debit": Decimal("0"), "credit": Decimal("0")}
         account_balances[acct_str]["debit"] += debit
         account_balances[acct_str]["credit"] += credit
+
+    # Sprint 916: with a code column and a name column the key is the code;
+    # label each account "{code} — {name}" — the same keys the TB path hands
+    # compute_population_profile (pipeline display_balances), so top accounts
+    # show the name and two codes sharing a name stay two accounts. A caller's
+    # classified_accounts may be keyed by that label, the code or the name;
+    # re-key it so the join below still lines up.
+    account_names = collect_account_names(rows, account_col, detection.account_name_column)
+    if account_names:
+        if classified_accounts is not None:
+            remapped: dict[str, str] = {}
+            for code in account_balances:
+                name = account_names.get(code)
+                label = account_display_name(code, name)
+                for candidate in (label, code, name):
+                    if candidate is not None and candidate in classified_accounts:
+                        remapped[label] = classified_accounts[candidate]
+                        break
+            classified_accounts = remapped
+        account_balances = key_by_display_name(account_balances, account_names)
 
     profile = compute_population_profile(
         account_balances,

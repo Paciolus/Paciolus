@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Optional
 
-from column_detector import detect_columns
+from column_detector import collect_account_names, detect_columns, key_by_display_name
 from shared.monetary import quantize_monetary
 from shared.parsing_helpers import safe_decimal
 
@@ -1089,6 +1089,13 @@ def run_accrual_completeness(
             account_balances[acct_str] = {"debit": 0.0, "credit": 0.0}
         account_balances[acct_str]["debit"] += float(debit)
         account_balances[acct_str]["credit"] += float(credit)
+
+    # Sprint 916: with a code column and a name column the key is the code;
+    # label each account "{code} — {name}" (the TB path's display, which it
+    # also classifies on) so the classifier and the liability-type keywords
+    # read the name. Two codes sharing a name stay two accounts.
+    account_names = collect_account_names(rows, account_col, detection.account_name_column)
+    account_balances = key_by_display_name(account_balances, account_names)
 
     # Classify accounts
     classifier = create_classifier()

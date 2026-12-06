@@ -316,6 +316,39 @@ auth review left under Sprint 875. **Agents:** guardian (lead), executor, critic
       `"status":"healthy"` (CEO: account); Sentry 5xx alert.
 - [ ] O-5 (CEO 2026-11-30: no paid Key Value): move impersonation revocations into Postgres — after the freeze.
 
+### Sprint 916: "Account Number" + "Account Name" — the number column was dropped and same-name accounts merged
+**Status:** IN REVIEW — PR #392, branch `sprint-916-account-number-column`. **CEO approved 2026-12-05; a session
+merges it once green** (changes how every TB upload reads its columns). **Priority:** P1 (freeze-exempt: a defect a CPA hits on the commonest export layout). **Source:**
+Sprint 823 multi-period discovery MP-2 (PR #390). **Agents:** executor, critic. **Complexity:** 2/10.
+- [x] `column_detector.py`: the account (key) column is assigned before the account-name column, and "Account Name"
+      scored 1.0 against "Account Number" 0.95, so the name took the key, the number column was unused, and two
+      accounts sharing a name (asset `1450 Deposits`, liability `2450 Deposits`) were summed into one row with no
+      warning — in every TB tool. Name-like headers (`Account Name/Description/Title`, `Acct Name`) now score 0.88 as
+      the key; code-like headers stay 0.95. A file with both keys on the code and carries the name (the existing
+      `GL Code` + `Account Description` path); a name-only file still keys on the name (0.88, above the 0.80 line).
+- [x] Two name rules read the "{code} — {name}" display instead of the name, so they already misfired on every
+      code-keyed file (`GL Code` + `Account Description`) and would now misfire on the commonest layout too:
+      intercompany counterparty extraction (`audit/rules/relationships.py`: the em-dash made the whole name the
+      counterparty, so a receivable and its payable never paired and both were reported unmatched) and the structural
+      suspense checks (`audit/rules/suspense.py`: the code's digits defeated the symbolic-name ratio and the anchored FX
+      prefix). Both now read the account's own name. Found by the anomaly-framework tests, whose fixtures use
+      `Account` + `Account Name` and had been running name-keyed.
+- [x] `tests/test_sprint_916_account_number_column.py` (15; the header and merge tests fail without the detector fix,
+      the name-rule parity test without the rule fixes). `test_legacy_column_detector.py`: name-as-key confidence is
+      0.88; `Code` + `Account Name` keys on `Code`.
+- [x] Codex P1 (2026-12-06): consumers that read only `account_column` keyed and classified on bare numbers
+      (`6000` not `Salaries Expense`) — standalone expense-category, accrual-completeness, population-profile and
+      preflight (GAAP completeness / COGS gap, encoding), and the TB path's expense / accrual / lease / cut-off
+      engines. New `column_detector` helpers label each account "{code} — {name}" (the TB display, which the TB path
+      already classifies on) and keep one entry per code; population profile re-keys a caller's `classified_accounts`
+      (label, code or name). One-column files unchanged. 7 new tests in the Sprint 916 file (fail before, pass after).
+- [ ] After merge: on production, upload a TB with `Account Number,Account Name,Debit,Credit` → accounts show as
+      "1450 — Deposits" / "2450 — Deposits", not one "Deposits".
+- Not in this sprint (MP-6, shared classification): `2450 Deposits` is classified by its name as an asset; the
+  account number is not used for classification.
+
+**Commit SHA:** TBD.
+
 ### Sprint 898: Sampling and ratio methodology (council 2026-11-25, Accounting Expert)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 

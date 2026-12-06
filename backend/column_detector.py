@@ -12,7 +12,7 @@ Full removal deferred until next major version.
 
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Optional
+from typing import Any, Optional, TypeVar
 
 from shared.column_detector import ColumnFieldConfig
 from shared.column_detector import detect_columns as _shared_detect
@@ -103,9 +103,20 @@ class ColumnDetectionResult:
 # Higher weight = more confident match
 # Format: (pattern, weight, is_exact_match)
 
+# Sprint 916: a code/number header outranks a name/description header for the
+# account (key) column. The account column is assigned before the account-name
+# column, so when a file has both — "Account Number" + "Account Name", the
+# commonest export layout — the code must win here and the name is left for
+# TB_ACCOUNT_NAME_CONFIG. Before, "Account Name" scored 1.0, took the key slot,
+# the number column was dropped, and two accounts sharing a name ("1450
+# Deposits" asset, "2450 Deposits" liability) were silently summed into one.
+# A file with only a name column still keys on it (0.88, above the 0.80
+# low-confidence line).
+NAME_AS_ACCOUNT_WEIGHT = 0.88
+
 ACCOUNT_PATTERNS = [
     # Exact matches (highest confidence)
-    (r"^account\s*name$", 1.0, True),
+    (r"^account\s*name$", NAME_AS_ACCOUNT_WEIGHT, True),
     (r"^account$", 0.95, True),
     (r"^gl\s*account$", 0.95, True),
     (r"^account\s*code$", 0.95, True),
@@ -114,17 +125,19 @@ ACCOUNT_PATTERNS = [
     (r"^acct$", 0.95, True),
     (r"^acct\s*no\.?$", 0.95, True),
     (r"^acct\s*number$", 0.95, True),
-    (r"^acct\s*name$", 0.95, True),
+    (r"^acct\s*name$", NAME_AS_ACCOUNT_WEIGHT, True),
     (r"^acct\s*code$", 0.95, True),
     (r"^gl\s*code$", 0.95, True),
     (r"^gl\s*account\s*number$", 0.95, True),
     (r"^code$", 0.90, True),
-    (r"^account\s*description$", 0.90, True),
-    (r"^account\s*title$", 0.90, True),
+    (r"^account\s*description$", NAME_AS_ACCOUNT_WEIGHT, True),
+    (r"^account\s*title$", NAME_AS_ACCOUNT_WEIGHT, True),
     (r"^ledger\s*account$", 0.90, True),
     # Common variations with separators (underscores, hyphens)
-    (r"^account[_\-\s]*(code|number|num|no|id|name|desc)$", 0.95, True),
-    (r"^acct[_\-\s]*(code|number|num|no|id|name|desc)$", 0.95, True),
+    (r"^account[_\-\s]*(code|number|num|no|id)\.?$", 0.95, True),
+    (r"^acct[_\-\s]*(code|number|num|no|id)\.?$", 0.95, True),
+    (r"^account[_\-\s]*(name|desc|description)$", NAME_AS_ACCOUNT_WEIGHT, True),
+    (r"^acct[_\-\s]*(name|desc|description)$", NAME_AS_ACCOUNT_WEIGHT, True),
     (r"^gl[_\-\s]*(code|number|num|no|id|account)$", 0.95, True),
     # Partial matches (medium confidence)
     (r"account", 0.70, False),
@@ -342,6 +355,68 @@ def detect_columns(column_names: list[str]) -> ColumnDetectionResult:
         supplementary_balance_pairs=layout.supplementary_pairs,
         indicator_column=layout.indicator_column,
     )
+
+
+# ─────────────────────────────────────────────────────────────────────
+# Sprint 916: account key + name for code-keyed files
+# ─────────────────────────────────────────────────────────────────────
+# When a file has both a code column and a name column ("Account Number" +
+# "Account Name"), ``account_column`` is the code and ``account_name_column``
+# the name. A consumer that keys on ``account_column`` alone sees bare numbers:
+# keyword classification ("Salaries", "Accrued", "Lease") then has nothing to
+# read. These helpers give every consumer the TB path's convention — key on the
+# code (so two codes that share a name stay two accounts) and label each account
+# "{code} — {name}", the display ``StreamingAuditor`` shows and classifies on.
+# Files with one account column are unchanged: no names, label == key.
+
+ACCOUNT_DISPLAY_SEPARATOR = " — "
+
+_BLANK_NAMES = ("", "nan", "none")
+
+_V = TypeVar("_V")
+
+
+def account_display_name(account_key: str, account_name: Optional[str]) -> str:
+    """'{code} — {name}' when the account has a distinct name, else the key."""
+    if account_name and account_name != account_key:
+        return f"{account_key}{ACCOUNT_DISPLAY_SEPARATOR}{account_name}"
+    return account_key
+
+
+def collect_account_names(
+    rows: list[dict[str, Any]],
+    account_column: Optional[str],
+    account_name_column: Optional[str],
+) -> dict[str, str]:
+    """{account key: account name} from the name column (last non-blank name wins).
+
+    Same rule as ``StreamingAuditor.provided_account_names``. Empty when the
+    file has no separate name column.
+    """
+    if not account_column or not account_name_column or account_name_column == account_column:
+        return {}
+    names: dict[str, str] = {}
+    for row in rows:
+        key = row.get(account_column)
+        name = row.get(account_name_column)
+        if key is None or name is None:
+            continue
+        key_str = str(key).strip()
+        name_str = str(name).strip()
+        if key_str and name_str.lower() not in _BLANK_NAMES:
+            names[key_str] = name_str
+    return names
+
+
+def key_by_display_name(balances: dict[str, _V], names: dict[str, str]) -> dict[str, _V]:
+    """Re-key code-keyed per-account data by '{code} — {name}'.
+
+    Accounts stay separate (one entry per code); only the label gains the name,
+    so name-keyword engines can read it. Identity when ``names`` is empty.
+    """
+    if not names:
+        return balances
+    return {account_display_name(key, names.get(key)): value for key, value in balances.items()}
 
 
 @dataclass

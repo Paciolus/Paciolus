@@ -21,6 +21,7 @@ from classification_rules import (
     NormalBalance,
     is_contra_account,
 )
+from column_detector import account_display_name
 from ratio_engine import CategoryTotals, unclosed_current_period_earnings
 from security_utils import log_secure_operation
 from shared.monetary import BALANCE_TOLERANCE
@@ -215,10 +216,7 @@ def resolve_category(
 
 def build_display_name(account_key: str, provided_account_names: dict[str, str]) -> str:
     """Build display name: '[code] -- [name]' when account_name column is available."""
-    name = provided_account_names.get(account_key)
-    if name and name != account_key:
-        return f"{account_key} \u2014 {name}"
-    return account_key
+    return account_display_name(account_key, provided_account_names.get(account_key))
 
 
 def is_balance_abnormal(category: AccountCategory, net_balance: float, account_name: str = "") -> bool:

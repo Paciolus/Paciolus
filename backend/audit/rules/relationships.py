@@ -165,7 +165,12 @@ def detect_intercompany_imbalances(
             cp = metadata_cp.lower()
             method = "metadata_exact"
         else:
-            heuristic_cp = _extract_counterparty_heuristic(display)
+            # Sprint 916: read the account's own name, not the display. With a
+            # code column the display is "{code} — {name}", and the em-dash
+            # separator then made the whole name the counterparty ("1850 —
+            # Intercompany Receivable - Affiliate" → "intercompany receivable
+            # - affiliate"), so a receivable and payable never paired.
+            heuristic_cp = _extract_counterparty_heuristic(provided_account_names.get(key) or display)
             if heuristic_cp:
                 cp = heuristic_cp
                 method = "heuristic_separator"
