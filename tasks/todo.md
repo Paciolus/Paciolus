@@ -65,38 +65,30 @@
 > [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md) — this file lists **pending items only**
 > (CEO 2026-11-25); everything completed is archived.
 >
-> **▶ Handoff 2026-12-05 — open PRs, in merge order** (every one is green; each rebase conflicts on `tasks/todo.md`:
-> keep `main`'s text and re-add only the PR's own lines):
-> 1. **#392 Sprint 916 (CEO merges)** — `Account Number` + `Account Name` files: the number is now the account key
->    (same-name accounts were merged into one row in every TB tool — MP-2); intercompany pairing and the FX/symbolic-name
->    flags now read the account's own name. BEHIND `main`: rebase, wait for green, then the CEO merges. The full backend
->    suite ran in CI only (local run stopped for low memory). Post-merge: upload a TB with `Account Number,Account Name`
->    and two same-name accounts → two rows.
-> 2. **#390 Sprint 823 multi-period report (any session)** — docs + scripts. BEHIND: rebase, merge once green.
-> 3. **#389 Sprint 915 Resend (merge only after `RESEND_API_KEY` is on Render)** — `config.py` refuses to start in
->    production without the key, so merging first takes the API down. Rebase onto `main` first. After it is live: one
->    real signup end to end and one contact-form message into the CEO's Gmail; then delete the SendGrid API key and
->    DNS records; remove any SendGrid mention still left.
-> 4. **#385 Sprint 914 (CEO merges)** — see item 2 of the morning list below.
+> **▶ Handoff 2026-12-06 (CEO + overnight session 2026-12-05/06) — START HERE.**
+> **Production:** backend live at `11e24c97` (#392) — verify the Render live SHA equals `main` at the start of the
+> next session. Frontend talks to **`https://api.paciolus.com`** (Phase 4.3 step 4 done; `onrender` stays as rollback).
+> **Merged and verified tonight:** #393 handoff · #389 Sprint 915 Resend (email back up; signup + contact form tested on
+> production) · #385 Sprint 914 auth (migration `f914b2c6d1a3` ran) · #394 Sprint 917 multi-period fixes · #336 Sprint 860
+> tax tables (2025 + 2026 signed off by Collin McGee; sources shown to users; #379 fallback closed — the 12-16 hazard
+> is gone) · #392 Sprint 916 account-number key (+ Codex P1 fix: name-keyword engines read the name) · #390 Sprint 823
+> report + these records. **No open PRs except the held Dependabot majors (#343, #350, #351).**
 >
-> **Engineering waiting on a CEO call:** remediation of the #390 findings (MP-1 memo ratio trends, MP-3 budget-only
-> accounts dropped, the P2s) and the MP-13 / MP-15 decisions — see Sprint 823. **Hazard 2026-12-16:** if neither #336
-> nor the #379 fallback has merged, W-2/1099 return 403 and CI goes red. **Production 2026-12-05:** live at `630769e2`
-> (#388 pin) — healthy; later docs merges do not redeploy the backend.
+> **CEO — in this order** (detail in `ceo-actions.md`):
+> 1. **Connect Stripe (restricted key, test mode) and Neon (read-only role) to Claude Code** — commands in ceo-actions.
+> 2. **Step 5 + A1 (~25 min) — decides the launch shape.** Computer: sign in at paciolus.com, reload twice, still signed
+>    in, run a TB. iPhone: sign in, run a TB, reload, idle 20 minutes, run again. (Everyone was signed out once by the
+>    api switch.) Record the result under A1 below.
+> 3. Delete the SendGrid API key in the SendGrid dashboard (already dead — 401; no urgency).
+> 4. Business bank account (Mercury recommended) before Stripe live; then Phase 4.1.
+> 5. Optional: a `$.status == healthy` assertion on Sentry uptime monitor 11126252 (UI only).
+> 6. Every Monday: `docs/runbooks/account-deletion.md` (CO-5). One-time: `python scripts/set_superadmin.py --email <you>`
+>    in the Render Shell.
 >
-> **▶ CEO morning list 2026-12-04** (overnight session; everything engineering could do without you is done — see
-> SESSION_STATE.md). In order:
-> 1. **Backup token — done 2026-12-04.** Left: read the token's expiry date off GitHub so it goes into the
->    credential table in `docs/runbooks/backup-restore.md` (and a reminder before it lapses).
-> 2. **Review and merge #385 (Sprint 914)** — re-entered passwords count toward the lockout, impersonation revocation
->    fails closed, and sign-ins end after 7 days (30 with "Remember me", which now survives a restart). Product
->    decision inside: a daily user without "Remember me" is signed out weekly. One additive migration. Green.
-> 3. **The dated items:** `api.paciolus.com` steps 1–2 by **12-08**; #336 W-2/1099 sign-off by **12-12** (else #379).
-> 4. **The P0 asks below:** A1 iPhone check, A2 finish (DNS done 12-04), **A7 → Resend setup (Sprint 915 — all
->    outbound email is down)**, Render health-check path, uptime monitor, business bank account.
-> 5. **New standing chore — every Monday:** `docs/runbooks/account-deletion.md` (CO-5). Nothing is due until the first
->    closure request or termination; requests can only arrive once A2 is done. One-time setup: make your login a
->    superadmin (Render Shell: `python scripts/set_superadmin.py --email <you>` — fixed overnight; it crashed before).
+> **Engineering next (a session):** the post-merge checks below (Sprints 914/916/917/860);
+> Sprint 916 follow-ups — the classification validator's inconsistent-naming check still gets bare-code keys on
+> `Account Number`+`Account Name` files, and the multi-sheet consolidated population profile still keys on bare codes
+> (both minor, freeze-exempt only if a CPA hits them).
 >
 > **Held by the freeze or until after launch — no action now:** QP-12 (`Idempotency-Key` in CORS headers, latent);
 > the quick-wins backlog (QA-*, QE-*, QP-*, SC-5); C-04 async DB work; Sprint 876 guard; O-5 revocations to Postgres;
@@ -125,9 +117,14 @@
 >       sign-in works on iPhone; the code predicts the *first data call or reload* is where a third-party-cookie
 >       block shows, so that is what decides. Record the result here; it picks the launch shape above.
 > - [ ] **A2 (CEO):** MX record — **DNS done 2026-12-04** (ImprovMX catch-all `*@paciolus.com` → CEO Gmail; MX + SPF
->       live in Vercel DNS, ImprovMX checks green). Open: confirm the ImprovMX account email; one test mail that arrives
+>       live in Vercel DNS, ImprovMX checks green). Open: ~~confirm the ImprovMX account email~~ (done, CEO 2026-12-05); one test mail that arrives
 >       (blocked by Sprint 915 — the contact form is the only non-Gmail sender available); DMARC `rua=`; support@ auto-reply.
-> - [ ] **Sprint 915 (P0) — replace SendGrid with Resend.** Code done 2026-12-05 in PR #389. **CEO part done
+> - [x] **Sprint 915 (P0) — replace SendGrid with Resend. LIVE + VERIFIED 2026-12-06 00:55 UTC.** #389 merged
+>       (`722fc4c0`, Render live SHA = `main`, healthy). Contact form → Resend → ImprovMX → CEO Gmail inbox (00:49:40);
+>       real signup `+signup1205` → verification email in inbox (00:51:57) → verified → TB run 200 (00:55:03). SendGrid
+>       removed: `s1`/`s2._domainkey` + `em8369` CNAMEs deleted (Vercel CLI), `SENDGRID_*` env vars deleted on Render
+>       (saved without deploy; the next deploy applies it). **Left (CEO): delete the API key in the SendGrid dashboard**
+>       (it already answers 401). History: Code done 2026-12-05 in PR #389. **CEO part done
 >       2026-12-05:** Resend account (Google sign-in), domain `paciolus.com` (us-east-1) — Resend now publishes a DKIM TXT
 >       `resend._domainkey` + CNAMEs `send`/`rsend` → `*.forge.rmta.net` (not the MX + SPF TXT described below), live in
 >       Vercel DNS; `RESEND_API_KEY` on Render. Left: merge #389, verify deploy SHA, signup + contact-form test, then
@@ -146,7 +143,16 @@
 > - [ ] **Sprint 860** — PR #336: 2025 and 2026 figures signed off by the CEO 2026-12-05 (with user-visible
 >       sources); awaits merge before 2026-12-15. The "Tax year 2025 only" fallback (#379) is no longer needed.
 > - [ ] **Sprint 868 / Phase 4.3** — `api.paciolus.com` on Render, by 2026-12-08 (re-scoped 2026-12-01, see the sprint).
->       Runbook ready 2026-12-03: `docs/runbooks/api-domain-cutover.md`; the CEO's part is steps 1–2 (~15 minutes).
+>       Runbook ready 2026-12-03: `docs/runbooks/api-domain-cutover.md`. **Steps 1–3 done 2026-12-05:** custom domain
+>       added on Render (CEO), `CNAME api → paciolus-api.onrender.com` in Vercel DNS (session, CLI), certificate issued,
+>       `check_api_domain.py https://api.paciolus.com` → PASS on every line. **Step 4 done 2026-12-06 ~01:40 UTC:** Vercel
+>       `NEXT_PUBLIC_API_URL` = `https://api.paciolus.com` (Production only; Preview/Development keep `onrender`),
+>       production redeployed without build cache; live bundle and CSP `connect-src` both show `api.paciolus.com`; the
+>       browser's `/auth/refresh` goes to `api.paciolus.com` with no CORS/CSP errors. Sentry uptime monitor 11126252
+>       repointed to `https://api.paciolus.com/health/ready`. **Left (CEO): step 5 signed-in checks** (sign in, reload
+>       twice, still signed in, run a TB) **and A1 on the iPhone.** Everyone was signed out once by the switch.
+>       Vercel CLI note: `vercel env rm NAME production` removes the variable from *every* environment; re-add each
+>       (`vercel env add NAME preview "" --value … --yes` for all Preview branches).
 >       `api.paciolus.com` is also the Stripe webhook target.
 > - [ ] **Phase 4.1 / Sprint 447** — Stripe live at Pricing v3, Solo only; one real-money checkout verified, then refunded.
 >       Blocked on 4.3 (Sprint 871 is merged). If A1 passes and 4.3 misses 2026-12-08, register the live webhook on
@@ -160,6 +166,12 @@
 >       blocker: if counsel slips, launch under today's live Terms (Sprint 903 A3 makes the refund terms visible).
 >
 > **Post-merge checks on production (from merged sprints)**
+> - [ ] Sprint 914 (#385): sign in with "Remember me", reload after 20 minutes — still signed in, and the refresh cookie
+>       (`api.paciolus.com`, path `/auth`) still has an expiry.
+> - [ ] Sprint 916 (#392): upload a TB with `Account Number,Account Name,Debit,Credit` and two same-name accounts → two
+>       rows ("1450 — Deposits" / "2450 — Deposits"); the Expense Category tool on the same file classifies by name.
+> - [ ] Sprint 917 (#394): a three-way with a budget-only line, and a TB with a TOTAL row (dropped, reported), on production.
+> - [ ] Sprint 860 (#336): signed in, the W-2 and 1099 pages show "Sources of the statutory figures" with the sign-off line.
 > - [ ] Sprint 874: sign in, reload twice, idle 20 minutes, act — still signed in.
 > - [ ] Sprint 867: the 2026-11-15 pre-closing TB shows a balanced balance sheet (current-period earnings in equity).
 > - [ ] Sprint 907: one share round-trip on a Professional test account, when one exists (R2 reachability checked 2026-12-02).
@@ -183,17 +195,22 @@
 > - Partial sprints parked by the freeze are listed below with their open items.
 >
 > **CEO asks**
+> - [ ] **FIRST (CEO 2026-12-05) — connect Stripe (restricted key, test mode first) and Neon (read-only role) to Claude
+>       Code** via `claude mcp add` (commands in `ceo-actions.md`), then restart. Optional: Vercel MCP; later Cloudflare.
 > - [ ] **Sprint 781 demand validation:** the `waitlist_signups` count; unguided CPA sessions on their own TB; the
 >       price question. Success: ≥1 Solo checkout paid by someone outside the CEO's network within 30 days of Stripe going live.
-> - [ ] **Render:** Settings → Health Checks → path `/health/live` (the Render MCP cannot set it; Sprint 897).
-> - [ ] **Uptime monitor (O-3):** sign up for a free keyword monitor on `https://paciolus-api.onrender.com/health/ready`
+> - [x] **Render:** health-check path `/health/live` — done by the CEO 2026-12-05 (confirmed via the Render API).
+> - [x] **Uptime monitor (O-3) — exists (found 2026-12-05):** Sentry uptime monitor 11126252 on `/health/ready`, every
+>       5 min, 2 failures → email via alert rule "Outage or missed backup" (fired 2026-12-02). Optional: a `$.status ==
+>       healthy` assertion in the Sentry UI (the MCP cannot set it); repoint to `api.paciolus.com` after cutover step 4.
+>       Original ask, superseded: sign up for a free keyword monitor on `https://paciolus-api.onrender.com/health/ready`
 >       that alerts unless the body contains `"status":"healthy"` (a degraded service still answers 200). Better Stack's
 >       free tier also gives a public status page (QA-5). Launch review A7 promotes this and the Render health check to P0.
-> - [ ] **A2 — email (P0), finish:** DNS done 2026-12-04 (ImprovMX catch-all → your Gmail). Left: confirm the
->       ImprovMX account email; one test mail via the contact form once Sprint 915 is live; reply through ImprovMX's SMTP
+> - [ ] **A2 — email (P0), finish:** DNS done 2026-12-04 (ImprovMX catch-all → your Gmail). Done 2026-12-05/06: ImprovMX
+>       account email confirmed (CEO); the contact-form test mail arrived in the inbox. Left: reply through ImprovMX's SMTP
 >       (Gmail "send as" fails DMARC `p=quarantine`); confirm `CONTACT_EMAIL` on Render (default `contact@paciolus.com`);
 >       add `rua=` reporting to `_dmarc` (QP-3) and an auto-reply on support@ restating "1–2 business days" (QE-13).
-> - [ ] **A7 — email sending (P0) → Resend (Sprint 915).** SendGrid trial ended; its key returns 401 (2026-12-04). CEO,
+> - [x] **A7 — email sending (P0) → Resend (Sprint 915) — done 2026-12-06** (CEO set up Resend; tests passed). Original: SendGrid trial ended; its key returns 401 (2026-12-04). CEO,
 >       ~15 minutes: (1) sign up at resend.com (free); (2) **Domains → Add Domain** → `paciolus.com` → add the DNS
 >       records it shows (DKIM TXT, plus MX + SPF TXT on the `send` subdomain) in Vercel DNS — leave the root MX/SPF
 >       (ImprovMX) and `_dmarc` untouched — and wait for **Verified**; (3) **API Keys → Create** → *Sending access*,
@@ -236,7 +253,7 @@
 > - Sprint 876 (decided 2026-11-30): the `_ensure_mutable` guard + explicit reopen — first sprint after launch.
 > - [ ] Sprint 887 (after launch — CEO 2026-12-01): review the PR-T12/PR-T13 drafts and `reports/sprint-887-wording.md`; decide where `57c79d91` lives
 >       and whether the anomaly summary gets a download button. Engineering follow-ups are listed under the sprint.
-> Completed sprints: `tasks/archive/todo-cleanup-2026-12-05.md` (902, 909–911, 913 and the parked stubs), `tasks/archive/sprints-903-908-details.md`, `tasks/archive/sprints-870-896-details.md` and `tasks/archive/todo-cleanup-2026-11-25.md`.
+> Completed sprints: `tasks/archive/sprints-860-914-916-917-details.md` (2026-12-06), `tasks/archive/todo-cleanup-2026-12-05.md` (902, 909–911, 913 and the parked stubs), `tasks/archive/sprints-903-908-details.md`, `tasks/archive/sprints-870-896-details.md` and `tasks/archive/todo-cleanup-2026-11-25.md`.
 
 ### Launch review 2026-11-30: quick wins (not launch blockers; most wait for the freeze to lift)
 **Status:** BACKLOG — the CEO triages these (report §9). Detail and evidence: `reports/launch-readiness-2026-11-30.md` §5.
@@ -254,6 +271,7 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
 
 *Ease of use*
 - [ ] QE-1 (S) `/verification-pending`: from-address, spam hint, sample memo + demo links, re-check on window focus (`:32-45`).
+      Also (CEO 2026-12-05): the "Resend available in 4:59" countdown read as "5 minutes to verify" — label it as the resend wait.
 - [ ] QE-2 (S) TB "Download PDF" at the top of results (`AuditResultsPanel.tsx:297-304`).
 - [ ] QE-3 (S) Wrong file type → a message on 8 tools (`SingleFileTestingPage.tsx:104` etc.); call `isTooLarge` before upload (`useUploadCapabilities.ts:70`).
 - [ ] QE-4 (S) TB error copy for 413/415/429/5xx via `getActionableError` (`utils/trialBalanceUpload.ts:110-121`).
@@ -279,35 +297,10 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
       nullabilities the models do not declare (documented in `test_alembic_models_parity.py`).
 - [ ] SC-5 (M) Weekly server-side funnel: registered → verified → first upload → gate shown → checkout started → paid.
 
-### Sprint 914: Sprint 875 security leftovers — re-auth lockout, shared revocation, refresh-chain maximum
-**Status:** IN REVIEW — PR #385, branch `sprint-914-auth-leftovers`. **CEO merges** (auth change + one additive migration). **CEO 2026-12-05: 7/30-day limit approved; a session may
-merge it once green, after the Resend test.**
-**Priority:** P2 security (freeze-exempt: security defects). **Source:** the three Low findings of the 2026-11-16
-auth review left under Sprint 875. **Agents:** guardian (lead), executor, critic. **Complexity:** 4/10.
-- [x] **Re-auth lockout.** Email change, password change and account delete re-check the current password through
-      `auth.verify_reauth_password`, which takes a slot from the sign-in counter (`claim_login_attempt`) first: five
-      wrong passwords lock the account for 15 minutes (sign-in too), a locked account answers like a wrong password
-      with the same bcrypt cost, the right password resets the counter. All three routes already had `RATE_LIMIT_AUTH`.
-- [x] **Impersonation revocation.** Sprint 877 already made the *check* fail closed. Left: in production a *revoke*
-      that Redis could not record went to one worker's memory and answered 200 while the other workers still accepted
-      the token. `revoke()` now raises `RevocationUnavailable` there; `/internal/admin/impersonate/stop` answers 503
-      and writes no audit entry (the banner already shows "Could not end the session… Try again").
-- [x] **Refresh-chain maximum + remember-me.** `refresh_tokens` gains `session_started_at` and `remember_me`
-      (migration `f914b2c6d1a3`, additive; existing rows start their chain at the token presented). Rotation copies
-      both, refuses a chain older than `REFRESH_SESSION_MAX_DAYS_REMEMBER_ME` (30) or `REFRESH_SESSION_MAX_DAYS` (7,
-      = the refresh-token lifetime) with 401, and never issues a token past that end. `/auth/refresh` keeps a
-      persistent cookie for a "Remember me" sign-in (it always re-issued a session cookie before).
-- [x] Tests: `test_sprint_914_auth_leftovers.py` (18; 14 fail on `main`). Auth / CSRF / session / lockout /
-      impersonation / rate-limit / erasure / alembic-parity suites: 916 passed locally.
-- [ ] After merge: confirm the live deploy SHA and the migration line in the Render log; sign in with "Remember me",
-      reload after 20 minutes — still signed in, and the refresh cookie still has an expiry.
-
-**Commit SHA:** TBD.
-
 ### Sprint 897: Launch operations (council 2026-11-25, Scout)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
-- [ ] **CEO on Render:** Settings → Health Checks → path `/health/live` (the Render MCP cannot set it). No second
+- [x] **CEO on Render:** health-check path `/health/live` — done 2026-12-05. No second
       instance until the load test below (CEO 2026-11-30).
       **Done 2026-11-30:** `WEB_CONCURRENCY=2` set on the service (was overriding the image default); the redeploy
       boots two workers (`Booting worker` ×2, log 23:47 UTC).
@@ -315,39 +308,6 @@ auth review left under Sprint 875. **Agents:** guardian (lead), executor, critic
 - [ ] O-3 (CEO 2026-11-30: yes, a free keyword monitor): external monitor on `/health/ready` with a body match on
       `"status":"healthy"` (CEO: account); Sentry 5xx alert.
 - [ ] O-5 (CEO 2026-11-30: no paid Key Value): move impersonation revocations into Postgres — after the freeze.
-
-### Sprint 916: "Account Number" + "Account Name" — the number column was dropped and same-name accounts merged
-**Status:** IN REVIEW — PR #392, branch `sprint-916-account-number-column`. **CEO approved 2026-12-05; a session
-merges it once green** (changes how every TB upload reads its columns). **Priority:** P1 (freeze-exempt: a defect a CPA hits on the commonest export layout). **Source:**
-Sprint 823 multi-period discovery MP-2 (PR #390). **Agents:** executor, critic. **Complexity:** 2/10.
-- [x] `column_detector.py`: the account (key) column is assigned before the account-name column, and "Account Name"
-      scored 1.0 against "Account Number" 0.95, so the name took the key, the number column was unused, and two
-      accounts sharing a name (asset `1450 Deposits`, liability `2450 Deposits`) were summed into one row with no
-      warning — in every TB tool. Name-like headers (`Account Name/Description/Title`, `Acct Name`) now score 0.88 as
-      the key; code-like headers stay 0.95. A file with both keys on the code and carries the name (the existing
-      `GL Code` + `Account Description` path); a name-only file still keys on the name (0.88, above the 0.80 line).
-- [x] Two name rules read the "{code} — {name}" display instead of the name, so they already misfired on every
-      code-keyed file (`GL Code` + `Account Description`) and would now misfire on the commonest layout too:
-      intercompany counterparty extraction (`audit/rules/relationships.py`: the em-dash made the whole name the
-      counterparty, so a receivable and its payable never paired and both were reported unmatched) and the structural
-      suspense checks (`audit/rules/suspense.py`: the code's digits defeated the symbolic-name ratio and the anchored FX
-      prefix). Both now read the account's own name. Found by the anomaly-framework tests, whose fixtures use
-      `Account` + `Account Name` and had been running name-keyed.
-- [x] `tests/test_sprint_916_account_number_column.py` (15; the header and merge tests fail without the detector fix,
-      the name-rule parity test without the rule fixes). `test_legacy_column_detector.py`: name-as-key confidence is
-      0.88; `Code` + `Account Name` keys on `Code`.
-- [x] Codex P1 (2026-12-06): consumers that read only `account_column` keyed and classified on bare numbers
-      (`6000` not `Salaries Expense`) — standalone expense-category, accrual-completeness, population-profile and
-      preflight (GAAP completeness / COGS gap, encoding), and the TB path's expense / accrual / lease / cut-off
-      engines. New `column_detector` helpers label each account "{code} — {name}" (the TB display, which the TB path
-      already classifies on) and keep one entry per code; population profile re-keys a caller's `classified_accounts`
-      (label, code or name). One-column files unchanged. 7 new tests in the Sprint 916 file (fail before, pass after).
-- [ ] After merge: on production, upload a TB with `Account Number,Account Name,Debit,Credit` → accounts show as
-      "1450 — Deposits" / "2450 — Deposits", not one "Deposits".
-- Not in this sprint (MP-6, shared classification): `2450 Deposits` is classified by its name as an asset; the
-  account number is not used for classification.
-
-**Commit SHA:** TBD.
 
 ### Sprint 898: Sampling and ratio methodology (council 2026-11-25, Accounting Expert)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
@@ -450,8 +410,9 @@ days" of termination, which the 12-month backup retention contradicted. **CEO 20
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
 - [ ] Terms and DPA promise deletion within 30 days of termination; no job does it (erasure is manual or self-serve).
-- [ ] Confirm on Render: `S3_BUCKET_NAME` set (logos), `FORMAT_ODS_ENABLED` unset/false (copy now omits ODS), no
-      `RATE_LIMIT_{STARTER,TEAM,ORGANIZATION}_*` variables (now ignored).
+- [x] Confirmed on Render 2026-12-05 (env var names via the Render API): `FORMAT_ODS_ENABLED` unset, no
+      `RATE_LIMIT_{STARTER,TEAM,ORGANIZATION}_*` variables. `S3_BUCKET_NAME` is **not set**, so logo upload refuses
+      cleanly (Sprint 677) — deliberately left unset while Enterprise is "Contact us"; set it at the Enterprise launch.
 - [ ] Until `counsel-redline-863` merges, Privacy/Terms on this branch still say "up to 48 hours" and list bulk upload.
 
 ### Sprint 890: The edges between frontend, API and background work
@@ -505,99 +466,6 @@ may therefore lose the session on the first data call, not after 15 minutes. The
 - [ ] Acceptance on iPhone (and a Mac if one is available): sign in, reload twice, idle 20 minutes, run a tool, complete
       a test-mode checkout. Note: Safari caps this cookie at 7 days.
 
-### Sprint 860: Annual tax tables — fetched, tested, signed off once a year
-**Status:** SIGNED OFF 2026-12-05 by Collin McGee (2025 and 2026, both tools) — PR #336 (branch
-`sprint-860-tax-tables`) ready to merge, with the user-visible sources the sign-off was conditioned on.
-Scheduled 2026-11-14, target merge by 2026-11-21. **Priority:** P1 (launch gate — the W-2 and
-1099 tools must not go dark on launch day). **Source:** CEO directive 2026-11-14; supersedes council Q6 and the
-remainder of Sprint 793b. **Complexity:** 6/10 (2–3 days; the fetcher is the fiddly part). **Agents:** Executor
-(build), Accounting Expert (figure map + invariants), Guardian (fail-closed gate), Critic (fetcher brittleness).
-
-**Problem.** The W-2 tool holds one tax-year table (2025) and refuses every other year, so the first post-launch
-season (2026 W-2s, due 2027-01-31) cannot run. The 1099 2026 table rests on secondary sources. Sprint 856 then
-disables both tools after 2026-12-15 unless a practitioner confirms — a one-off date that recurs every year with
-no process behind it.
-
-**Design (CEO-approved 2026-11-14).**
-- [x] **One table file per tax year** (`backend/tax_tables/ty<year>.py` — a module name cannot start with a digit): every figure with its citation and source URL,
-      plus a sign-off record (`signed_off_by`, `signed_off_on`, `sources_final: bool`). The W-2 and 1099 engines read
-      from these files; the hard-coded `STATUTORY_LIMITS_BY_YEAR` / `THRESHOLDS_BY_TABLE_YEAR` blocks go away. 2025
-      moves over unchanged.
-- [x] **Fetcher** (`scripts/fetch_tax_tables.py` + `.github/workflows/tax-tables-fetch.yml`, weekly Oct–Jan): reads SSA's wage-base
-      announcement, the IRS retirement-limits notice, the HSA Rev. Proc. and the 1099-NEC/MISC/INT instructions;
-      extracts each figure with the sentence it came from; opens a PR proposing the next year's table (value, prior
-      year, source excerpt, URL). Fails loudly and names the document when a figure can't be read cleanly — never
-      guesses. Draft IRS instructions are marked `draft`, so `sources_final` stays false until the final version.
-- [x] **Invariant tests** — the reviewer skims, the tests do the math: SS max tax = wage base × rate; age 60–63
-      catch-ups = max(statutory floor, 150% of the regular catch-up); indexed limits never fall year over year;
-      any move over ~10% is flagged; every figure has a citation; every table in use has a sign-off.
-- [x] **Per-year gate replaces the 2026-12-15 disable**: a tool refuses a tax year whose table is missing or unsigned,
-      with an explicit code the frontend maps to "unavailable until this year's figures are signed off" (also closes
-      the #308 Codex finding: `TAX_FIGURES_UNCONFIRMED` fell through to "Something went wrong" in
-      `frontend/src/utils/transport.ts`). Cover the analysis and export error flows. Banners name the signed-off years.
-- [x] **Early warning**: CI warns from Nov 1 when next year's table is missing or unsigned; fails from Jan 1.
-- [x] **First run**: build the **2026** W-2 table and confirm the 2026 1099 table (incl. MISC box 10 attorney
-      proceeds, now `needs_confirmation`) from primary sources. **CEO signs off before 2026-12-15.**
-- [x] Runbook `docs/runbooks/annual-tax-tables.md`: the yearly calendar (SSA mid-Oct, IRS limits ~Nov, HSA ~May,
-      1099 instructions late in year), and the ~15-minute CEO sign-off steps.
-
-**Out of scope:** Book-to-Tax, Depreciation and Loan apply no year-indexed figures (verified in Sprint 856).
-
-**What was built (2026-11-24):**
-- `backend/tax_tables/` — `ty2025.py` (moved unchanged; no excerpts, it was carried over, not re-read) and `ty2026.py`
-  (every figure read from an IRS page, with URL and the quoted sentence). The engines build
-  `STATUTORY_LIMITS_BY_YEAR` / `THRESHOLDS_BY_TABLE_YEAR` from `tax_tables.TABLES`.
-- 2026 W-2: wage base $184,500 (IRS Tax Topic 751; ssa.gov refused automated reads), 401(k) $24,500, catch-up
-  $8,000, ages 60–63 $11,250, SIMPLE $17,000 / $4,000 / $5,250 (Notice 2025-67), HSA $4,400 / $8,750
-  (Rev. Proc. 2025-19), HSA 55+ $1,000 (Pub. 969). 2026 1099: $2,000 NEC and MISC 1/3/6, royalties $10, **box 10
-  attorney gross proceeds stays $600** (the IRS instructions list it under "At least $600" — `needs_confirmation`
-  cleared), INT $10.
-- Gate: unsigned tables run behind the banner through 2026-12-15 (the council date), then `403
-  TAX_YEAR_NOT_SIGNED_OFF`; 1099 after the latest table `400 TAX_YEAR_NOT_AVAILABLE` (it used to reuse 2026 with a
-  notice). A W-2 request that supplies all eleven figures is not gated. `/supported-years` lists only runnable years.
-  Frontend maps both codes, including on CSV export (the download path used to show "Access denied").
-- Banners name the tabulated and signed-off years; a sign-off changes them (test pins frontend = backend).
-- Design correction: "age 60–63 catch-ups = max(floor, 150% of the regular catch-up)" is wrong for 2026 — the IRS
-  figure stays $11,250 while the regular catch-up rose to $8,000. The statute uses the **2025** regular catch-up,
-  then indexes. The test checks `>= max(floor, 150% × 2025 figure)`.
-- Moves over 10% must be acknowledged with a reason: SIMPLE age-50 catch-up (+14%) and the four $600 → $2,000.
-- `tests/conftest.py` pins the gate clock to the grace date, so route tests do not start failing on 2026-12-16;
-  the real-date check is `test_this_seasons_tables_are_ready` (warned until the 2026-12-05 sign-off).
-- [x] **CEO (2026-12-05):** approved the 2025 and 2026 figures and signed off on condition that every figure is
-      cited in a user-visible way. Recorded in `ty2025.py` / `ty2026.py`: `signed_off_by="Collin McGee"`,
-      `signed_off_on=2026-12-05` (no credential). Merge before 2026-12-15.
-- [x] Fetcher + weekly workflow. **Deviation:** it posts to an issue "Tax tables <year>" instead of opening a PR —
-      a generated table file would put figures nobody has read into code; the issue carries each figure, its
-      sentence, the prior year and what it could not read, and a person writes `ty<year>.py`. Notice and HSA
-      Rev. Proc. URLs change yearly: `workflow_dispatch` inputs or `KNOWN_SOURCES`; until supplied the report says
-      "source not configured" and the job fails. Run live on 2026-11-24: all 21 figures read, every one equal to
-      `ty2026.py` (exit 0) — an independent check of the agent-read figures. `test_sprint860_fetcher.py` (9, offline).
-
-**Sign-off and sources (2026-12-05, CEO decisions):**
-- [x] **2025 citation parity:** every 2025 figure re-read from its 2025 IRS document, with URL and quoted sentence —
-      Pub. 15 (2025) for the wage base, rates and Additional Medicare threshold; Notice 2024-80; Rev. Proc. 2024-25;
-      Pub. 969 (2025); 1099-MISC/NEC instructions (Rev. April 2025); 1099-INT instructions (Rev. January 2024).
-      Archived `irs-prior` URLs, so the links keep showing the 2025 text. All 21 matched; no value changed.
-      `sources_read_on`: 2025 = 2026-12-05, 2026 = 2026-11-24. The invariant test now requires an IRS URL and an
-      excerpt stating the value for every year.
-- [x] **Sign-off** recorded for both years and tools; banners name it ("2025 and 2026 signed off by Collin McGee on
-      2026-12-05. Each figure links to the IRS document it was read from.").
-- [x] **User-visible sources:** `GET /audit/w2-reconciliation/sources` and `GET /audit/form-1099/sources`
-      (`?tax_year=`, default latest; gated like the tools; `TaxFigureSourcesResponse`; OpenAPI snapshot regenerated).
-      "Sources of the statutory figures" panel (`TaxFigureSources`, collapsible `<details>`, year selector, link
-      opens in a new tab) on both pages. CSV exports end with a "Sources of statutory figures" block (banner still
-      first; a W-2 figure supplied with the request is marked, not credited to the IRS).
-- [ ] **Memo PDF section: not built** — neither tool has a memo PDF (CSV only, Sprint 904 note). A memo for these
-      tools is its own sprint; the sources section goes in when it is built.
-- [x] **Fetcher stays a checker:** `--check-built-in` reads every built-in year (2025 and 2026) from the URL each
-      figure cites; the weekly workflow fails and posts to the issue "Tax tables check" on any mismatch or unread
-      figure. `--year 2025` reads the 2025 editions. Draft detection no longer flags the IRS proof stamp
-      "Draft Ok to Print". Live run 2026-12-05: 42/42 matched (exit 0).
-- Noted, not modelled: the Rev. December 2026 1099-INT instructions add a $2,000 threshold for interest paid in a
-  trade or business (IRC §6041); the tool applies $10 to all interest, so that threshold never hides a payee.
-
-**Commit SHA:** TBD.
-
 ### Sprint 834: Storage wording says what is stored; bulk upload no longer sold
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
@@ -610,27 +478,6 @@ no process behind it.
       names of accounts a tool flagged (without amounts), content you enter into an engagement
       (including materiality, analytical expectations and uncorrected misstatements), and report files
       you share by link for up to 48 hours."* Same facts for the Privacy commitment.
-
-### Sprint 917: Multi-period fixes from the #390 register (CEO-approved 2026-12-05)
-**Status:** IN REVIEW — PR #394. **CEO 2026-12-05 approved the judgment calls:** gross margin on net sales (shared engine
-fix also corrects the TB tool), "Cash as % of Total Assets" dropped until MP-2/MP-6 land, dormant accounts score nothing
-under the floor, budget over/under counts income-statement accounts only. A session merges it once green.
-Scope: MP-1, MP-3, MP-4, MP-8, MP-9, MP-11, MP-14 (minimum), MP-15, MP-13.
-Out of scope (post-launch): MP-5/6/7/10/12/16–20; MP-2 is Sprint 916 (#392).
-- [x] MP-1 memo Ratio Trends rebuilt: each period through the TB tool's `extract_category_totals` → `RatioEngine`
-      over every account (engine returns `ratio_trends`; memo renders it; name keywords removed). Shared fix: Freight In,
-      Manufacturing Overhead, Purchase Price / Standard Cost Variance, Inventory Shrinkage now COGS, and gross margin is
-      on net sales (interest income and gains excluded) — **the TB tool's gross margin was wrong too**. Harness: GPM
-      33.6% → 33.1%, revenue growth 10.9%, marketing +23.3% (was 50.8% → 50.6%, 11.4%, 25.6%). Cash % of assets dropped.
-- [x] MP-3 budget-only rows (`budget_only`), in lead-sheet budget totals and listed (N budget 2,337,900; +46,137.50; net +12,500)
-- [x] MP-4 display basis declared on the response; screen, CSV and memo show it (Product Revenue +$900,000 / +11.0%)
-- [x] MP-8 `period_balances` per period; banner on the page; memo scope line
-- [x] MP-9 over/under and colours by `variance_direction`; balance-sheet rows neutral
-- [x] MP-11 labelled TOTAL row equal to the column sums dropped (streaming auditor + preflight), reported in `data_quality`
-- [x] MP-14 upload refused when every amount reads zero (`all_amounts_zero`)
-- [x] MP-15 de minimis = engagement clearly-trivial, else 5% of materiality; disclosed in `active_thresholds`
-- [x] MP-13 score: floor, lead sheet A cash, variance/contra sign changes excluded (harness 84 → 59)
-- [ ] CEO merges; post-merge: run a three-way with a budget-only line and a TB with a TOTAL row on production
 
 ### Sprint 823: Seven of the eighteen tools have never been exercised against realistic input
 **Status:** PARTIAL — discovery done 2026-10-23 (58 findings, 21 P1; register in `reports/sprint-823-discovery-2026-10-23.md`, merged in PR #205 `40044bc7`); remediation in Sprints 824–827. Generator registration (item 3) done 2026-10-27; item 5 is 10/11 (multi-period remains); the CEO usefulness judgement remains.
@@ -653,6 +500,11 @@ Still open:
       (budget variance overstated ~2×); P2s incl. credit-normal "increase" next to a negative %, out-of-balance
       periods compared silently, revenue under budget shown as "over budget" in green. CEO calls: MP-13 (diagnostic
       score weighting) and MP-15 (a minimum size before a % change is flagged).
+      **CEO decisions 2026-12-05:** fix before the 12-11 freeze — MP-1 (*rebuilt*, not removed — CEO: "do it
+      correctly now"), MP-3, MP-4, MP-8, MP-9, MP-11, MP-14 (minimum: refuse an all-zero upload); MP-15 = de minimis
+      floor (engagement clearly-trivial, else 5% of materiality; under it "minor"); MP-13 = same floor for score inputs,
+      cash signal from lead sheet A, no sign-change points for variance/contra accounts. **All done in Sprint 917
+      (#394, merged 2026-12-06 `e88a2bec`).** After launch: MP-5, MP-6, MP-7, MP-10, MP-12, MP-16–20.
 - [ ] **CEO, after the engineering half:** judge whether the output is professionally useful
       to a practitioner. That part is not mechanisable and is the half the action item was
       really asking for.

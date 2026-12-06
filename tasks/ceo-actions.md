@@ -3,43 +3,36 @@
 > **Single source of truth for every action required to launch Paciolus.**
 > Top-to-bottom execution order. Each phase's exit criteria must be met before the next phase starts.
 
-## ▶ Your list — as of 2026-12-04 (launch goal 2026-12-15)
+## ▶ Your list — as of 2026-12-06 (launch goal 2026-12-15)
 
 This list mirrors the "CEO asks" and P0 lines of the START HERE block in [`todo.md`](todo.md), which stays the
 source of truth; everything below the line is older context. Item IDs (A1, CO-7 …) refer to
 [`reports/launch-readiness-2026-11-30.md`](../reports/launch-readiness-2026-11-30.md).
 
-**Next up (2026-12-04 session) — the email problem**
-- [ ] **A7 → Resend (P0, ~15 min) — all outbound email is down.** *2026-12-05: your part is done — account,
-      domain DNS (records added by Resend's Vercel setup) and `RESEND_API_KEY` on Render. Left: the session merges #389;
-      then the signup + contact-form test with you; then SendGrid is removed.* Your SendGrid trial ended and its key now returns 401,
-      so signup verification, password reset and the contact form send nothing. Decided 2026-12-04: switch to Resend's
-      free tier (Sprint 915; a session does the code). Your part: (1) sign up at resend.com; (2) **Domains → Add
-      Domain** → `paciolus.com` → copy the records it shows into Vercel DNS (DKIM TXT, MX + SPF TXT on the `send`
-      subdomain — leave the root MX/SPF and `_dmarc` alone) → wait for **Verified**; (3) **API Keys → Create** →
-      *Sending access* → paste into Render → `paciolus-api` → Environment → `RESEND_API_KEY`. **Do this before the
-      Sprint 915 PR (#389) merges** — the new code refuses to start in production without the key. Then tell a session — it
-      merges #389 and runs the end-to-end test with you (one signup, one contact-form message).
-- [ ] **A2 — finish:** click "Confirm your ImprovMX email address" in Gmail. The test mail, DMARC `rua=` and
-      the support@ auto-reply follow once Resend is live.
-- [x] **Backup token** — done 2026-12-04 19:27 UTC; backups now start from Render every 6 h. Tell a session the
-      token's expiry date (GitHub → Settings → Developer settings → Fine-grained tokens) so it goes in the runbook.
-- [ ] **Review and merge PR #392 (Sprint 916):** files with `Account Number` + `Account Name` columns merged
-      same-name accounts into one row in every TB tool; fixed. A session rebases it first.
-- [ ] **Prioritise the multi-period findings (PR #390, Sprint 823):** which of MP-1, MP-3 and the P2s get fixed, and
-      your calls on MP-13 (diagnostic score weighting) and MP-15 (minimum size before a % change is flagged).
-- [ ] **Review and merge PR #385 (Sprint 914):** auth leftovers. Decide whether a 7-day sign-in limit without
-      "Remember me" (30 days with it) is what you want.
-- [ ] **Every Monday from now:** `docs/runbooks/account-deletion.md`. One-time: `python scripts/set_superadmin.py
-      --email <you>` in the Render Shell.
+**Do first, in this order**
+1. [ ] **Connect Stripe and Neon to Claude Code (~10 min).** In the terminal, one command each, approve in the browser,
+      then restart Claude Code (check each URL against the provider's MCP docs first):
+      - `claude mcp add --transport http stripe https://mcp.stripe.com` — use a **restricted key**, test mode first.
+        Unlocks the Phase 4.1 setup (coupons, `api.paciolus.com` webhook, receipts) without your clicks; the
+        real-money checkout and refund stay with you.
+      - `claude mcp add --transport http neon https://mcp.neon.tech/mcp` — **read-only** (the `backup_ro` role or a
+        new read-only role, never the app role). Unlocks migration checks after deploys and the `waitlist_signups` count.
+      - Optional: Vercel MCP (runtime logs; the CLI covers the rest). Later: Cloudflare (R2). Not: Resend, banking.
+2. [ ] **Step 5 + A1 (~25 min) — decides the launch shape.** The site now talks to `api.paciolus.com` (you were signed
+      out once). Computer: sign in at paciolus.com, reload twice, still signed in, run a TB. iPhone: sign in, run a TB,
+      reload, wait 20 minutes, run again. Tell a session the result — it picks public launch vs private beta.
+3. [ ] **Delete the SendGrid API key** — SendGrid → Settings → API Keys (needs your sign-in). Already dead (401); no urgency.
+4. [ ] **Business bank account** (Mercury recommended) — see "Before launch" below; needed before Stripe live.
+5. [ ] Optional: Sentry → monitor 11126252 → Edit → assertion `$.status` equals `healthy` (catches "degraded").
+6. [ ] **Every Monday:** `docs/runbooks/account-deletion.md`. One-time: `python scripts/set_superadmin.py --email <you>`
+      in the Render Shell.
+- [ ] **A2 — finish:** DMARC `rua=` reporting and a support@ auto-reply ("1–2 business days").
 
-**First — these decide the launch shape**
-- [ ] **A1 (10 min):** on your iPhone — sign in, run a TB, reload, wait 20 minutes, run again. Write the result in todo.
-- [x] **A2 DNS:** done 2026-12-04 — ImprovMX catch-all `*@paciolus.com` → your Gmail; MX + SPF live. `CONTACT_EMAIL`
-      needs no change (defaults to contact@, covered by the catch-all). Remaining steps are under "Next up".
-- [ ] **A7:** replaced by the Resend item under "Next up"; then one real signup on production.
-- [ ] **Sprint 868:** add `api.paciolus.com` on Render, then CNAME it in Vercel DNS — **by 2026-12-08**. Exact clicks:
-      steps 1–2 of `docs/runbooks/api-domain-cutover.md` (~15 minutes); a session does the rest.
+**Done 2026-12-05/06 (CEO session + overnight)** — Resend live and tested (signup + contact form), SendGrid DNS and env
+vars removed; `api.paciolus.com` live (steps 1–4); Render health check `/health/live`; uptime monitor (already in
+Sentry, now on `api.`); backup token expiry recorded (2027-12-04, calendar reminder 2027-11-27); ImprovMX email
+confirmed; W-2/1099 2025 + 2026 signed off by you with sources shown to users (#336); 7/30-day sign-in limit (#385);
+multi-period decisions (MP-1 rebuilt, MP-13/MP-15 floor) shipped in #394; account-number fix (#392) merged.
 
 **Before launch**
 - [ ] **CO-7** business address (registered agent / virtual mailbox); **CO-6** Stripe Radar rule for non-US cards;
@@ -50,8 +43,9 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
       vendor charges → its card, and tell Claude to update the books.
 - [ ] **QE-13** Stripe receipts + renewal reminders; **QP-1** decide on a grace period for a first failed renewal.
 - [x] **Sprint 860:** 2025 and 2026 W-2 and 1099 figures signed off 2026-12-05 by Collin McGee (PR #336).
-- [ ] **Render:** Settings → Health Checks → path `/health/live`.
-- [ ] **Uptime monitor:** a free keyword monitor on `https://paciolus-api.onrender.com/health/ready`, alerting unless
+- [x] **Render:** health-check path `/health/live` — done 2026-12-05.
+- [x] **Uptime monitor:** already live in Sentry (found 2026-12-05) — no Better Stack needed. Optional: add a
+      `$.status` = `healthy` assertion in the Sentry UI. Original ask: a free keyword monitor on `https://paciolus-api.onrender.com/health/ready`, alerting unless
       the body contains `"status":"healthy"`.
 - [ ] **Counsel package:** Terms + Privacy + `reports/counsel-note-2026-11-14.md`. Ask counsel to (a) word the DPA as
       "removed from backups within 90 days" (backups are now 30 daily + 3 monthly), and (b) word the 2026-11-30 refund
@@ -61,7 +55,7 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
 - [ ] **Custom domain (4.3)**, then **Stripe live (4.1)**: one real-money Solo checkout, then refund it. In the same
       sitting, Stripe Dashboard → Settings → Billing → Customer portal: turn off plan switching.
 - [ ] Registered address / agent / EU representative + DPO decisions.
-- [ ] Confirm the four `R2_EXPORTS_*` env vars on Render.
+- [x] The four `R2_EXPORTS_*` env vars are on Render (checked 2026-12-05).
 - [ ] Production checks (signed in): Sprint 874 (reload twice, idle 20 min, still signed in); Sprint 867 (balanced
       pre-closing TB); Sprint 900 (two checks under the sprint); Sprint 901 (an analytical expectation and an
       uncorrected misstatement both save); Sprint 871 dispute webhook in Stripe test mode.

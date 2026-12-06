@@ -6,63 +6,54 @@ _Format rule (Sprint 857, enforced in CI by `scripts/check_state_docs.py`): keep
 ``**Main SHA:** `<short sha>` `` naming the current `origin/main` commit (`git rev-parse --short origin/main`). It
 must be an ancestor of HEAD. Refresh it after every merge._
 
-**Main SHA:** `e171fe2d`
+**Main SHA:** `11e24c97`
 
 ## START HERE — what the next session should pick up
 
-**1. The CEO's morning list** is the first block under START HERE in `tasks/todo.md` ("CEO morning list
-2026-12-04"), mirrored at the top of `tasks/ceo-actions.md`. Launch goal **2026-12-15** (a goal, not a hard date).
+**1. The CEO's list** is the "Handoff 2026-12-06" block under START HERE in `tasks/todo.md`, mirrored at the top of
+`tasks/ceo-actions.md` ("Do first, in this order"). First item: connect the Stripe (restricted, test mode) and Neon
+(read-only) MCP servers. Then **step 5 + A1** (signed-in checks on computer and iPhone) — it decides the launch shape.
+Launch goal **2026-12-15**; launch-window merge freeze **2026-12-11 → 12-22** (launch blockers and production defects only).
 
 **2. Session items (no CEO needed):**
-- **On or after 2026-12-04 18:40 UTC:** `gh workflow run neon-pitr-drill.yml` — the first drill against a backup that
-  records `snapshot_at` (`paciolus-20261203T183537Z`). The 2026-12-04 01:01 run passed but had to use the 12-02
-  backup: daily retention keeps the newest backup per day, so the 12-03 00:29 backup was deleted by the 18:35 run.
-  Record the verdict under Sprint 909.
-- **Until the CEO sets `GITHUB_DISPATCH_TOKEN`:** check `gh run list --workflow=backup-pg-dump.yml -L 3`; if the newest
-  backup is ≥ 20 h old, `gh workflow run backup-pg-dump.yml`. Latest: 2026-12-04 00:01 UTC (fresh until ~12-05 02:00).
-- **After the CEO merges #385 (Sprint 914):** confirm the Render live deploy SHA equals `main` and the migration
-  `f914b2c6d1a3` line is in the Render log.
+- At the start: confirm the Render live deploy SHA equals `main` (`11e24c97` + the docs merge of #390, which does not
+  change the backend image's behaviour) and `/health/ready` is healthy on `https://api.paciolus.com`.
+- The post-merge production checks listed in todo START HERE (Sprints 914/916/917/860) — signed-in ones need the CEO.
+- Sprint 916 follow-ups (minor): the classification validator's naming check and the multi-sheet consolidated
+  population profile still get bare-code keys on `Account Number`+`Account Name` files.
 
-**3. Two dated hazards** (unchanged): **2026-12-08** `api.paciolus.com` (CEO steps 1–2 of
-`docs/runbooks/api-domain-cutover.md`, then a session runs `scripts/check_api_domain.py` and steps 4–7);
-**2026-12-16** if neither #336 nor #379 has merged, W-2/1099 answer 403 and every CI run goes red.
+**3. Open PRs:** none to merge. Held: #350 stripe 17 (after Stripe live), #351 gunicorn 27 (after launch), #343 eslint
+10 (upstream). Branch `counsel-redline-863` never merges before counsel signs off.
 
-**4. Open PRs and who merges them:**
+**4. Production.** Render workspace `tea-d6ie7bngi27c738fa2ag`; API `srv-d6ie9l56ubrc73c7eq2g`, health-check path
+`/health/live`; cron `crn-dc91lhec6qcc73arv470` (backup trigger, token expires 2027-12-04). Frontend (Vercel project
+`paciolus`, id `prj_OpnF…`, root `frontend`) calls **`https://api.paciolus.com`** (Production); Preview/Development keep
+`https://paciolus-api.onrender.com`. Email: **Resend** (`RESEND_API_KEY`; DKIM `resend._domainkey`, CNAMEs `send`/`rsend`);
+inbound ImprovMX catch-all → CEO Gmail. Uptime: Sentry monitor 11126252 on `api.paciolus.com/health/ready` → email via
+alert rule "Outage or missed backup". No `STRIPE_SECRET_KEY` (billing off until Phase 4.1). `S3_BUCKET_NAME` unset on
+purpose (Enterprise logos; set at the Enterprise launch).
 
-| PR | What | Merge |
-|----|------|-------|
-| #385 | Sprint 914 — re-auth lockout, impersonation revocation fails closed, sign-in maximum (7 d / 30 d with Remember me); migration `f914b2c6d1a3` | **CEO** (auth behaviour). Green 2026-12-04 |
-| #336 | Sprint 860 tax tables | CEO sign-off of the 2026 W-2 + 1099 figures before 2026-12-12 |
-| #379 (draft) | Sprint 912 AE-2 fallback | CEO, only if #336 is unsigned on 2026-12-12; else close |
-| #350 / #351 / #343 | stripe 17 / gunicorn 27 / eslint 10 | **Hold** (after Stripe live / after launch / upstream) |
-| `counsel-redline-863` | Privacy + Terms redline | Never before counsel signs off |
+## This Session — 2026-12-05/06 (CEO session, then overnight merge chain)
 
-`main` is strict (up to date before merge); after one PR squash-merges, `gh pr update-branch <n>` on the others
-(CI ~40 min). Resolve every Codex thread.
-
-**5. Production.** Render workspace `tea-d6ie7bngi27c738fa2ag`; API `srv-d6ie9l56ubrc73c7eq2g`; new cron job
-`crn-dc91lhec6qcc73arv470` (`paciolus-backup-trigger`, Sprint 913). `WEB_CONCURRENCY=2`. Health-check path still
-empty (CEO). No `STRIPE_SECRET_KEY` (billing off until Phase 4.1).
-
-## This Session — 2026-12-03/04 overnight (CEO: "do everything you can without me")
-
-- **Merged:** #376 Sprint 910 (other session; live `fb7e00e1`), #383 **Sprint 913** (`adc94807`, backup trigger on a
-  Render cron job), #382 failed-run triage (`6413a548`), #384 CO-5 account-deletion runbook + `set_superadmin.py`
-  fix (`e171fe2d`).
-- **Render cron `paciolus-backup-trigger` created** (virginia, starter ~$1/mo, CEO-approved). First run 02:17 UTC
-  logged `UNVERIFIED — GITHUB_DISPATCH_TOKEN is not set` and exited 2, as designed — it fails every 6 h (Render
-  failure emails) until the CEO adds the token.
-- **Opened #385 Sprint 914** (Sprint 875's three Low auth findings) — CEO merges.
-- **DR:** manual DR test PASS (run 47234236094) → #374 closed; ten outage-era DR issues (#130–#164) closed as
-  superseded; Neon PITR drill PASS (run 47240068092, 12-02 backup, estimated restore point).
-- **Found:** `set_superadmin.py` crashed mapping `Engagement` (stale hand-kept imports) — fixed in #384.
-- **Not done (freeze or needs the CEO):** QP-12 (`Idempotency-Key` in CORS headers — latent, not a security defect;
-  waits for the freeze to lift), the signed-in production checks, the 100 MB load test.
+- **Merged + verified live (Render SHA = `main` each time):** #393 handoff; #389 **Sprint 915 Resend** (`722fc4c0`);
+  #385 **Sprint 914** (`42fa5487`, migration `f914b2c6d1a3` in the log); #394 **Sprint 917** multi-period fixes
+  (`e88a2bec`); #336 **Sprint 860** tax tables, signed off by Collin McGee with user-visible sources (`808ada99`; #379
+  closed); #392 **Sprint 916** account-number key (`11e24c97`) after a Codex P1 fix; #390 Sprint 823 report + records.
+- **Email restored:** CEO set up Resend (domain records added by Resend's Vercel integration); contact form and a real
+  signup (`+signup1205`) tested on production; SendGrid DNS records and env vars removed (the SendGrid API key itself
+  needs the CEO's SendGrid sign-in).
+- **`api.paciolus.com`:** CEO added the Render domain; session added the CNAME (Vercel CLI), gate PASS, switched
+  `NEXT_PUBLIC_API_URL` (Production) and redeployed without build cache; live bundle + CSP verified.
+- **CEO decisions:** 7/30-day sign-in limit; multi-period MP-1 rebuilt (not removed), MP-15/MP-13 de minimis floor
+  (clearly trivial, else 5% of materiality); W-2/1099 sign-off conditional on visible citations (built); Stripe + Neon
+  MCP connections first next session; live-site actions allowed for sessions while pre-launch.
+- **Found:** the TB tool's own gross margin was wrong (COGS lines missed, base = total revenue) — fixed in Sprint 917;
+  #392 would have made Expense Category / Accrual Completeness classify by bare numbers — caught by Codex, fixed.
 
 ## Verification
 
-**Backend tests:** `test_backup_scripts.py` 97 passed (Sprint 913); Sprint 914's suites 916 passed locally (agent) + full CI
-green; every merged PR passed the full CI. The account-deletion flow was run end to end on a local backend.
+**Backend tests:** every PR merged this session passed full CI (backend on Python 3.11, 3.12 and PostgreSQL 15, plus
+E2E); local runs were targeted suites only (per-PR detail in each PR description).
 
 ## Environment notes
 
@@ -84,3 +75,8 @@ green; every merged PR passed the full CI. The account-deletion flow was run end
 - `main` protection: strict up-to-date + linear history + conversation resolution.
 - `generate_sample_reports.py` rewrites `sample-reports/` — run it deliberately, not by accident.
 - Commit-msg hook: `Sprint N:` commits need `tasks/todo.md` staged; hotfix/docs commits use `fix:`.
+- **Vercel CLI (v50):** `vercel env rm NAME production` removes the variable from **every** environment; re-add each.
+  Preview for all branches: `vercel env add NAME preview "" --value <v> --yes` (the suggested form without `""` loops).
+  To rebuild without cache, set `VERCEL_FORCE_NO_BUILD_CACHE=1` (Production) for the redeploy, then remove it.
+- The Render MCP cannot delete a single env var (only replace-all); delete in the dashboard.
+- Merge chain under strict protection: one PR per ~45 min CI cycle; fold docs-only records into the last docs PR.
