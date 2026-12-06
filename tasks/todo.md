@@ -279,6 +279,31 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
       nullabilities the models do not declare (documented in `test_alembic_models_parity.py`).
 - [ ] SC-5 (M) Weekly server-side funnel: registered → verified → first upload → gate shown → checkout started → paid.
 
+### Sprint 914: Sprint 875 security leftovers — re-auth lockout, shared revocation, refresh-chain maximum
+**Status:** IN REVIEW — PR #385, branch `sprint-914-auth-leftovers`. **CEO merges** (auth change + one additive migration). **CEO 2026-12-05: 7/30-day limit approved; a session may
+merge it once green, after the Resend test.**
+**Priority:** P2 security (freeze-exempt: security defects). **Source:** the three Low findings of the 2026-11-16
+auth review left under Sprint 875. **Agents:** guardian (lead), executor, critic. **Complexity:** 4/10.
+- [x] **Re-auth lockout.** Email change, password change and account delete re-check the current password through
+      `auth.verify_reauth_password`, which takes a slot from the sign-in counter (`claim_login_attempt`) first: five
+      wrong passwords lock the account for 15 minutes (sign-in too), a locked account answers like a wrong password
+      with the same bcrypt cost, the right password resets the counter. All three routes already had `RATE_LIMIT_AUTH`.
+- [x] **Impersonation revocation.** Sprint 877 already made the *check* fail closed. Left: in production a *revoke*
+      that Redis could not record went to one worker's memory and answered 200 while the other workers still accepted
+      the token. `revoke()` now raises `RevocationUnavailable` there; `/internal/admin/impersonate/stop` answers 503
+      and writes no audit entry (the banner already shows "Could not end the session… Try again").
+- [x] **Refresh-chain maximum + remember-me.** `refresh_tokens` gains `session_started_at` and `remember_me`
+      (migration `f914b2c6d1a3`, additive; existing rows start their chain at the token presented). Rotation copies
+      both, refuses a chain older than `REFRESH_SESSION_MAX_DAYS_REMEMBER_ME` (30) or `REFRESH_SESSION_MAX_DAYS` (7,
+      = the refresh-token lifetime) with 401, and never issues a token past that end. `/auth/refresh` keeps a
+      persistent cookie for a "Remember me" sign-in (it always re-issued a session cookie before).
+- [x] Tests: `test_sprint_914_auth_leftovers.py` (18; 14 fail on `main`). Auth / CSRF / session / lockout /
+      impersonation / rate-limit / erasure / alembic-parity suites: 916 passed locally.
+- [ ] After merge: confirm the live deploy SHA and the migration line in the Render log; sign in with "Remember me",
+      reload after 20 minutes — still signed in, and the refresh cookie still has an expiry.
+
+**Commit SHA:** TBD.
+
 ### Sprint 897: Launch operations (council 2026-11-25, Scout)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
