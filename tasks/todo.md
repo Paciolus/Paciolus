@@ -317,8 +317,8 @@ auth review left under Sprint 875. **Agents:** guardian (lead), executor, critic
 - [ ] O-5 (CEO 2026-11-30: no paid Key Value): move impersonation revocations into Postgres — after the freeze.
 
 ### Sprint 916: "Account Number" + "Account Name" — the number column was dropped and same-name accounts merged
-**Status:** IN REVIEW — PR on branch `sprint-916-account-number-column`. **CEO merges** (changes how every TB upload
-reads its columns). **Priority:** P1 (freeze-exempt: a defect a CPA hits on the commonest export layout). **Source:**
+**Status:** IN REVIEW — PR #392, branch `sprint-916-account-number-column`. **CEO approved 2026-12-05; a session
+merges it once green** (changes how every TB upload reads its columns). **Priority:** P1 (freeze-exempt: a defect a CPA hits on the commonest export layout). **Source:**
 Sprint 823 multi-period discovery MP-2 (PR #390). **Agents:** executor, critic. **Complexity:** 2/10.
 - [x] `column_detector.py`: the account (key) column is assigned before the account-name column, and "Account Name"
       scored 1.0 against "Account Number" 0.95, so the name took the key, the number column was unused, and two
