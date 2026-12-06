@@ -523,6 +523,27 @@ no process behind it.
       (including materiality, analytical expectations and uncorrected misstatements), and report files
       you share by link for up to 48 hours."* Same facts for the Privacy commitment.
 
+### Sprint 917: Multi-period fixes from the #390 register (CEO-approved 2026-12-05)
+**Status:** IN REVIEW — PR #394. **CEO 2026-12-05 approved the judgment calls:** gross margin on net sales (shared engine
+fix also corrects the TB tool), "Cash as % of Total Assets" dropped until MP-2/MP-6 land, dormant accounts score nothing
+under the floor, budget over/under counts income-statement accounts only. A session merges it once green.
+Scope: MP-1, MP-3, MP-4, MP-8, MP-9, MP-11, MP-14 (minimum), MP-15, MP-13.
+Out of scope (post-launch): MP-5/6/7/10/12/16–20; MP-2 is Sprint 916 (#392).
+- [x] MP-1 memo Ratio Trends rebuilt: each period through the TB tool's `extract_category_totals` → `RatioEngine`
+      over every account (engine returns `ratio_trends`; memo renders it; name keywords removed). Shared fix: Freight In,
+      Manufacturing Overhead, Purchase Price / Standard Cost Variance, Inventory Shrinkage now COGS, and gross margin is
+      on net sales (interest income and gains excluded) — **the TB tool's gross margin was wrong too**. Harness: GPM
+      33.6% → 33.1%, revenue growth 10.9%, marketing +23.3% (was 50.8% → 50.6%, 11.4%, 25.6%). Cash % of assets dropped.
+- [x] MP-3 budget-only rows (`budget_only`), in lead-sheet budget totals and listed (N budget 2,337,900; +46,137.50; net +12,500)
+- [x] MP-4 display basis declared on the response; screen, CSV and memo show it (Product Revenue +$900,000 / +11.0%)
+- [x] MP-8 `period_balances` per period; banner on the page; memo scope line
+- [x] MP-9 over/under and colours by `variance_direction`; balance-sheet rows neutral
+- [x] MP-11 labelled TOTAL row equal to the column sums dropped (streaming auditor + preflight), reported in `data_quality`
+- [x] MP-14 upload refused when every amount reads zero (`all_amounts_zero`)
+- [x] MP-15 de minimis = engagement clearly-trivial, else 5% of materiality; disclosed in `active_thresholds`
+- [x] MP-13 score: floor, lead sheet A cash, variance/contra sign changes excluded (harness 84 → 59)
+- [ ] CEO merges; post-merge: run a three-way with a budget-only line and a TB with a TOTAL row on production
+
 ### Sprint 823: Seven of the eighteen tools have never been exercised against realistic input
 **Status:** PARTIAL — discovery done 2026-10-23 (58 findings, 21 P1; register in `reports/sprint-823-discovery-2026-10-23.md`, merged in PR #205 `40044bc7`); remediation in Sprints 824–827. Generator registration (item 3) done 2026-10-27; item 5 is 10/11 (multi-period remains); the CEO usefulness judgement remains.
 **Priority:** **P1 for discovery** — not a known defect, but the highest-yield unexamined

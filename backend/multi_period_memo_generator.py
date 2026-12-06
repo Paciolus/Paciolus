@@ -22,6 +22,7 @@ from typing import Any, Optional
 from reportlab.lib.units import inch
 from reportlab.platypus import Spacer, Table, TableStyle
 
+from classification_rules import AccountCategory, is_contra_account
 from pdf import (
     ClassicalColors,
     LedgerRule,
@@ -56,6 +57,21 @@ def _format_currency(value: float) -> str:
     if value >= 0:
         return f"${value:,.2f}"
     return f"-${abs(value):,.2f}"
+
+
+def _format_balance(value: float) -> str:
+    """Sprint 917 (MP-4): a debit-positive balance as "$x Dr" / "$x Cr"."""
+    if abs(value) < 0.005:
+        return "$0.00"
+    return f"${abs(value):,.2f} {'Dr' if value > 0 else 'Cr'}"
+
+
+def _display_change(movement: dict[str, Any]) -> tuple[float, Optional[float]]:
+    """Sprint 917 (MP-4): change amount and % on the economic basis (raw when absent)."""
+    amount = movement.get("display_change_amount")
+    if amount is None:
+        return float(movement.get("change_amount", 0) or 0), movement.get("change_percent")
+    return float(amount), movement.get("display_change_percent")
 
 
 # =============================================================================
@@ -105,6 +121,89 @@ def compute_apc_diagnostic_score(
 
 # Backward-compatible alias
 compute_apc_risk_score = compute_apc_diagnostic_score
+
+
+def _is_variance_or_contra(movement: dict[str, Any]) -> bool:
+    """A cost-variance account, or a contra account — a sign change is normal for either."""
+    name = str(movement.get("account_name", ""))
+    if "variance" in name.lower():
+        return True
+    try:
+        category = AccountCategory(str(movement.get("account_type", "unknown")).lower())
+    except ValueError:
+        category = AccountCategory.UNKNOWN
+    return is_contra_account(name, category)
+
+
+def derive_score_inputs(
+    significant_movements: list[dict[str, Any]],
+    lead_sheet_summaries: list[dict[str, Any]],
+    ratio_trends: Optional[dict[str, Any]],
+    active_thresholds: Optional[dict[str, Any]],
+    *,
+    material_count: int,
+    dormant_count: int,
+) -> dict[str, Any]:
+    """The composite score's inputs (Sprint 917, MP-13 — CEO 2026-12-05).
+
+    * A movement whose absolute change is under the de minimis floor (the
+      clearly-trivial amount the comparison applied, ``active_thresholds``)
+      contributes no points. Dormant accounts are zero in both periods, so with a
+      floor they contribute none either.
+    * The cash signal is the change in lead sheet A (cash and cash equivalents) as
+      a whole — not the largest % on any account whose name contains "cash".
+    * Cost-variance and contra accounts changing sign is normal; no points.
+    * COGS-vs-revenue growth and revenue concentration come from the engine's
+      ``ratio_trends`` (every account, by type), not from name keywords.
+    """
+    floor = float((active_thresholds or {}).get("de_minimis_amount") or 0.0)
+
+    def above_floor(amount: float) -> bool:
+        return abs(amount) >= floor
+
+    movements = [m for m in significant_movements if above_floor(float(m.get("change_amount") or 0.0))]
+    sign_change_count = sum(
+        1 for m in movements if m.get("movement_type") == "sign_change" and not _is_variance_or_contra(m)
+    )
+    high_growth_count = sum(
+        1 for m in movements if m.get("change_percent") is not None and abs(float(m["change_percent"])) > 25
+    )
+    new_closed_count = sum(1 for m in movements if m.get("movement_type") in ("new_account", "closed_account"))
+
+    cash_increase_pct = 0.0
+    for ls in lead_sheet_summaries:
+        if ls.get("lead_sheet") != "A":
+            continue
+        prior = float(ls.get("prior_total") or 0.0)
+        current = float(ls.get("current_total") or 0.0)
+        if prior > 0 and above_floor(current - prior):
+            cash_increase_pct = (current - prior) / prior
+
+    cogs_growth_vs_revenue = False
+    single_account_revenue_pct = 0.0
+    if ratio_trends:
+        prior_p = ratio_trends.get("prior") or {}
+        current_p = ratio_trends.get("current") or {}
+        prior_sales = float(prior_p.get("net_sales") or 0.0)
+        current_sales = float(current_p.get("net_sales") or 0.0)
+        prior_cogs = float(prior_p.get("cost_of_goods_sold") or 0.0)
+        current_cogs = float(current_p.get("cost_of_goods_sold") or 0.0)
+        if prior_sales > 0 and prior_cogs > 0:
+            cogs_growth_vs_revenue = (current_cogs - prior_cogs) / prior_cogs > (
+                current_sales - prior_sales
+            ) / prior_sales
+        single_account_revenue_pct = float(current_p.get("largest_sales_account_share") or 0.0)
+
+    return {
+        "material_movement_count": material_count,
+        "sign_change_count": sign_change_count,
+        "cash_increase_pct": cash_increase_pct,
+        "cogs_growth_vs_revenue": cogs_growth_vs_revenue,
+        "single_account_revenue_pct": single_account_revenue_pct,
+        "high_growth_accounts": high_growth_count,
+        "dormant_count": 0 if floor > 0 else dormant_count,
+        "new_closed_count": new_closed_count,
+    }
 
 
 def _build_results_summary_text(
@@ -171,10 +270,11 @@ def _build_significant_movements_table(
 
     for m in sorted_movements:
         name = m.get("account_name", "")
-        prior = _format_currency(m.get("prior_balance", 0))
-        current = _format_currency(m.get("current_balance", 0))
-        change = _format_currency(m.get("change_amount", 0))
-        pct = m.get("change_percent")
+        prior = _format_balance(m.get("prior_balance", 0))
+        current = _format_balance(m.get("current_balance", 0))
+        # Sprint 917 (MP-4): the change on the economic basis the Type column uses.
+        change_amount, pct = _display_change(m)
+        change = _format_currency(change_amount)
         pct_str = f"{pct:+.1f}%" if pct is not None else "N/A"
         movement = m.get("movement_type", "").replace("_", " ").title()
         data.append([Paragraph(user_text(name), styles["MemoTableCell"]), prior, current, change, pct_str, movement])
@@ -188,6 +288,13 @@ def _build_significant_movements_table(
         )
     )
     story.append(table)
+    story.append(
+        Paragraph(
+            "Balances show Dr or Cr. Change and % Change are on the economic basis: for a liability, "
+            "equity or revenue account, growth in the credit balance is a positive change.",
+            styles["MemoBodySmall"],
+        )
+    )
 
     total_sig = len(movements)
     if total_sig > 25:
@@ -300,7 +407,7 @@ def _build_suggested_procedures(
         procedure_text = get_follow_up_procedure("multi_period", procedure_key)
         if not procedure_text:
             procedure_text = get_follow_up_procedure("multi_period", "significant_movement")
-        pct = m.get("change_percent")
+        _, pct = _display_change(m)  # Sprint 917 (MP-4): the economic basis
         pct_str = f" ({pct:+.1f}%)" if pct is not None else ""
 
         story.append(
@@ -315,65 +422,16 @@ def _build_suggested_procedures(
 
 
 # =============================================================================
-# CONTENT: Ratio Trend Keyword Patterns
+# CONTENT: Ratio Trends (Sprint 917, MP-1)
 # =============================================================================
 
-_REVENUE_KEYWORDS = [
-    "revenue",
-    "sales",
-    "service income",
-    "fee income",
-    "interest income",
-    "consulting income",
-    "subscription",
-    "commission income",
-]
-_REVENUE_EXCLUSIONS = [
-    "deferred revenue",
-    "unearned revenue",
-    "deferred income",
-]
-_COGS_KEYWORDS = [
-    "cost of goods",
-    "cogs",
-    "cost of sales",
-    "cost of revenue",
-    "cost of services",
-    "direct cost",
-    "purchases",
-]
-_SALARY_KEYWORDS = [
-    "salary",
-    "salaries",
-    "wages",
-    "payroll",
-    "compensation",
-    "employee benefits",
-    "staff cost",
-]
-_MARKETING_KEYWORDS = [
-    "marketing",
-    "advertising",
-    "promotion",
-    "media",
-    "sponsorship",
-]
+# Cash-context notes only (``_build_cash_context``). The ratio trends no longer
+# match account names: they come from the comparison engine's ``ratio_trends``.
 _CASH_KEYWORDS = [
     "cash",
     "bank",
     "money market",
     "petty cash",
-]
-_ASSET_KEYWORDS = [
-    "receivable",
-    "inventory",
-    "equipment",
-    "property",
-    "prepaid",
-    "fixed asset",
-    "investment",
-    "cash",
-    "bank",
 ]
 
 
@@ -383,154 +441,88 @@ def _match_keyword(account_name: str, keywords: list[str]) -> bool:
     return any(kw in lower for kw in keywords)
 
 
+def _growth(prior: Optional[float], current: Optional[float]) -> Optional[float]:
+    """Percentage growth from a positive prior value, else None."""
+    if prior is None or current is None or prior <= 0:
+        return None
+    return (current - prior) / prior * 100
+
+
 def _build_ratio_trends_table(
     story: list,
     styles: dict,
-    all_movements: list[dict],
+    ratio_trends: Optional[dict[str, Any]],
     prior_label: str,
     current_label: str,
 ) -> None:
-    """Build an expanded ratio trends table from the full TB population.
+    """Ratio trends from every account in each period (Sprint 917, MP-1).
 
-    Computes 6 ratios from keyword-matched accounts across all movements
-    (not just significant movements). Includes flag column for notable changes.
+    The inputs are the comparison engine's ``ratio_trends``: each period run
+    through the trial balance tool's ``extract_category_totals`` and
+    ``RatioEngine`` over every account, by account type and signed balance — so
+    returns and discounts net against sales, and gross margin is the trial balance
+    tool's own figure. Before Sprint 917 this section summed absolute balances of
+    the *significant* movements matched by name keyword ("Salaries - Sales" as
+    revenue, "Bank Service Charges" as cash) and printed a 50.8% gross margin for
+    a 33.6% business. With no ``ratio_trends`` (an older payload) the section is
+    omitted rather than estimated.
     """
-    # Accumulate totals from ALL movements by keyword category
-    # Uses account_type when available, falling back to keyword matching
-    prior_revenue = 0.0
-    current_revenue = 0.0
-    prior_cogs = 0.0
-    current_cogs = 0.0
-    prior_salary = 0.0
-    current_salary = 0.0
-    prior_marketing = 0.0
-    current_marketing = 0.0
-    prior_cash = 0.0
-    current_cash = 0.0
-    prior_total_assets = 0.0
-    current_total_assets = 0.0
+    if not ratio_trends:
+        return
+    prior = ratio_trends.get("prior") or {}
+    current = ratio_trends.get("current") or {}
+    prior_sales = prior.get("net_sales")
+    current_sales = current.get("net_sales")
+    if not prior_sales or not current_sales or prior_sales <= 0 or current_sales <= 0:
+        return
 
-    for m in all_movements:
-        name = m.get("account_name", "")
-        acct_type = m.get("account_type", "").lower()
-        prior_bal = abs(m.get("prior_balance", 0))
-        current_bal = abs(m.get("current_balance", 0))
+    rows: list[tuple[str, str, str, str, str]] = []
 
-        # Revenue: check account_type OR keyword match (not exclusive fallback)
-        is_revenue = acct_type == "revenue" or (
-            _match_keyword(name, _REVENUE_KEYWORDS) and not _match_keyword(name, _REVENUE_EXCLUSIONS)
+    # 1. Gross Profit Margin (the trial balance tool's figure, net sales basis)
+    prior_gm = prior.get("gross_margin_percent")
+    current_gm = current.get("gross_margin_percent")
+    if prior_gm is not None and current_gm is not None:
+        rows.append(
+            (
+                "Gross Profit Margin",
+                f"{prior_gm:.1f}%",
+                f"{current_gm:.1f}%",
+                f"{current_gm - prior_gm:+.1f}pp",
+                "",
+            )
         )
-        # COGS: accounts may be typed as "expense" in the TB but contain COGS keywords
-        is_cogs = acct_type == "cogs" or _match_keyword(name, _COGS_KEYWORDS)
 
-        if is_revenue:
-            prior_revenue += prior_bal
-            current_revenue += current_bal
-        if is_cogs:
-            prior_cogs += prior_bal
-            current_cogs += current_bal
-        if _match_keyword(name, _SALARY_KEYWORDS):
-            prior_salary += prior_bal
-            current_salary += current_bal
-        if _match_keyword(name, _MARKETING_KEYWORDS):
-            prior_marketing += prior_bal
-            current_marketing += current_bal
-        if _match_keyword(name, _CASH_KEYWORDS):
-            prior_cash += prior_bal
-            current_cash += current_bal
-        if _match_keyword(name, _ASSET_KEYWORDS):
-            prior_total_assets += prior_bal
-            current_total_assets += current_bal
+    # 2. Revenue Growth Rate (net sales)
+    rev_growth = _growth(prior_sales, current_sales)
+    if rev_growth is not None:
+        rows.append(
+            (
+                "Revenue Growth Rate (net sales)",
+                "—",
+                f"{rev_growth:.1f}%",
+                "—",
+                "Unusual — obtain explanation" if rev_growth > 25 else "",
+            )
+        )
 
-    # Compute ratios: (name, prior_val, current_val, change_str, flag)
-    ratios: list[tuple[str, str, str, str, str]] = []
+    # 3. Marketing-to-Net Sales
+    prior_mkt = prior.get("marketing_expense") or 0.0
+    current_mkt = current.get("marketing_expense") or 0.0
+    if prior_mkt > 0 or current_mkt > 0:
+        prior_ratio = prior_mkt / prior_sales * 100
+        current_ratio = current_mkt / current_sales * 100
+        change_pp = current_ratio - prior_ratio
+        rows.append(
+            (
+                "Marketing-to-Net Sales",
+                f"{prior_ratio:.1f}%",
+                f"{current_ratio:.1f}%",
+                f"{change_pp:+.1f}pp",
+                "Increase above 0.5pp" if change_pp > 0.5 else "",
+            )
+        )
 
-    # 1. Gross Profit Margin
-    if prior_revenue > 0 or current_revenue > 0:
-        prior_gp = (prior_revenue - prior_cogs) / prior_revenue if prior_revenue > 0 else None
-        current_gp = (current_revenue - current_cogs) / current_revenue if current_revenue > 0 else None
-        prior_gp_str = f"{prior_gp:.1%}" if prior_gp is not None else "N/A"
-        current_gp_str = f"{current_gp:.1%}" if current_gp is not None else "N/A"
-        if prior_gp is not None and current_gp is not None:
-            change_pp = (current_gp - prior_gp) * 100
-            change_str = f"{change_pp:+.1f}pp"
-        else:
-            change_str = "N/A"
-        ratios.append(("Gross Profit Margin", prior_gp_str, current_gp_str, change_str, ""))
-
-    # 2. COGS as % of Revenue
-    if prior_revenue > 0 or current_revenue > 0:
-        prior_cogs_pct = prior_cogs / prior_revenue if prior_revenue > 0 else None
-        current_cogs_pct = current_cogs / current_revenue if current_revenue > 0 else None
-        prior_str = f"{prior_cogs_pct:.1%}" if prior_cogs_pct is not None else "N/A"
-        current_str = f"{current_cogs_pct:.1%}" if current_cogs_pct is not None else "N/A"
-        if prior_cogs_pct is not None and current_cogs_pct is not None:
-            change_pp = (current_cogs_pct - prior_cogs_pct) * 100
-            change_str = f"{change_pp:+.1f}pp"
-            # Flag if COGS growing faster than revenue
-            cogs_growth = (current_cogs - prior_cogs) / prior_cogs if prior_cogs > 0 else 0
-            rev_growth = (current_revenue - prior_revenue) / prior_revenue if prior_revenue > 0 else 0
-            flag = ""
-            if cogs_growth > rev_growth and change_pp > 0:
-                flag = "Margin compression"
-        else:
-            change_str = "N/A"
-            flag = ""
-        ratios.append(("COGS as % of Revenue", prior_str, current_str, change_str, flag))
-
-    # 3. Salary-to-Revenue
-    if (prior_revenue > 0 or current_revenue > 0) and (prior_salary > 0 or current_salary > 0):
-        prior_r = prior_salary / prior_revenue if prior_revenue > 0 else None
-        current_r = current_salary / current_revenue if current_revenue > 0 else None
-        prior_str = f"{prior_r:.1%}" if prior_r is not None else "N/A"
-        current_str = f"{current_r:.1%}" if current_r is not None else "N/A"
-        if prior_r is not None and current_r is not None:
-            change_pp = (current_r - prior_r) * 100
-            change_str = f"{change_pp:+.1f}pp"
-        else:
-            change_str = "N/A"
-        ratios.append(("Salary-to-Revenue", prior_str, current_str, change_str, ""))
-
-    # 4. Marketing-to-Revenue
-    if (prior_revenue > 0 or current_revenue > 0) and (prior_marketing > 0 or current_marketing > 0):
-        prior_r = prior_marketing / prior_revenue if prior_revenue > 0 else None
-        current_r = current_marketing / current_revenue if current_revenue > 0 else None
-        prior_str = f"{prior_r:.1%}" if prior_r is not None else "N/A"
-        current_str = f"{current_r:.1%}" if current_r is not None else "N/A"
-        if prior_r is not None and current_r is not None:
-            change_pp = (current_r - prior_r) * 100
-            change_str = f"{change_pp:+.1f}pp"
-            flag = ""
-            if abs(change_pp) > 0.5:
-                flag = "Material increase"
-        else:
-            change_str = "N/A"
-            flag = ""
-        ratios.append(("Marketing-to-Revenue", prior_str, current_str, change_str, flag))
-
-    # 5. Revenue Growth Rate
-    if prior_revenue > 0 and current_revenue > 0:
-        growth = (current_revenue - prior_revenue) / prior_revenue
-        growth_str = f"{growth:.1%}"
-        flag = ""
-        if growth > 0.25:
-            flag = "Unusual — obtain explanation"
-        ratios.append(("Revenue Growth Rate", "—", growth_str, "—", flag))
-
-    # 6. Cash as % of Total Assets
-    if current_total_assets > 0:
-        prior_cash_pct = prior_cash / prior_total_assets if prior_total_assets > 0 else None
-        current_cash_pct = current_cash / current_total_assets
-        prior_str = f"{prior_cash_pct:.1%}" if prior_cash_pct is not None else "N/A"
-        current_str = f"{current_cash_pct:.1%}"
-        if prior_cash_pct is not None:
-            change_pp = (current_cash_pct - prior_cash_pct) * 100
-            change_str = f"{change_pp:+.1f}pp"
-        else:
-            change_str = "N/A"
-        ratios.append(("Cash as % of Total Assets", prior_str, current_str, change_str, ""))
-
-    if not ratios:
+    if not rows:
         return
 
     story.append(Paragraph("<b>Ratio Trends</b>", styles["MemoBody"]))
@@ -539,48 +531,52 @@ def _build_ratio_trends_table(
     headers = ["Ratio", prior_label, current_label, "Change", "Flag"]
     col_widths = [2.0 * inch, 1.0 * inch, 1.0 * inch, 0.8 * inch, 1.9 * inch]
     data: list[list] = [headers]
-    for ratio_name, prior_val, current_val, change_val, flag in ratios:
+    for ratio_name, prior_val, current_val, change_val, flag in rows:
         data.append([ratio_name, prior_val, current_val, change_val, flag])
 
     table = Table(data, colWidths=col_widths, repeatRows=1)
     table.setStyle(TableStyle(ledger_table_style(font_size=8, extra=[("ALIGN", (1, 0), (3, -1), "RIGHT")])))
     story.append(table)
 
-    # Narrative paragraph about ratio trends
-    narrative_parts = []
-    if prior_revenue > 0 and current_revenue > 0 and prior_cogs > 0:
-        cogs_growth_pct = ((current_cogs - prior_cogs) / prior_cogs) * 100
-        rev_growth_pct = ((current_revenue - prior_revenue) / prior_revenue) * 100
-        prior_gpm = ((prior_revenue - prior_cogs) / prior_revenue) * 100
-        current_gpm = ((current_revenue - current_cogs) / current_revenue) * 100
-        if cogs_growth_pct > rev_growth_pct:
-            narrative_parts.append(
-                f"COGS growth (+{cogs_growth_pct:.1f}%) outpaced revenue growth "
-                f"(+{rev_growth_pct:.1f}%), compressing gross margin by "
-                f"{abs(current_gpm - prior_gpm):.1f} percentage points "
-                f"({prior_gpm:.1f}% to {current_gpm:.1f}%)."
+    # Narrative
+    narrative: list[str] = []
+    prior_cogs = prior.get("cost_of_goods_sold") or 0.0
+    current_cogs = current.get("cost_of_goods_sold") or 0.0
+    cogs_growth = _growth(prior_cogs, current_cogs)
+    if cogs_growth is not None and rev_growth is not None and prior_gm is not None and current_gm is not None:
+        if cogs_growth > rev_growth:
+            narrative.append(
+                f"Cost of goods sold grew {cogs_growth:.1f}%, faster than net sales ({rev_growth:.1f}%); "
+                f"gross margin moved from {prior_gm:.1f}% to {current_gm:.1f}% "
+                f"({current_gm - prior_gm:+.1f} percentage points)."
             )
-    if prior_marketing > 0 and current_marketing > 0 and prior_revenue > 0:
-        mkt_growth_pct = ((current_marketing - prior_marketing) / prior_marketing) * 100
-        rev_growth_pct = ((current_revenue - prior_revenue) / prior_revenue) * 100
-        if mkt_growth_pct > rev_growth_pct * 2:
-            prior_mkt_pct = (prior_marketing / prior_revenue) * 100
-            current_mkt_pct = (current_marketing / current_revenue) * 100
-            narrative_parts.append(
-                f"Marketing expenditure increased {mkt_growth_pct:.1f}%, significantly above "
-                f"the revenue growth rate, increasing marketing intensity from "
-                f"{prior_mkt_pct:.1f}% to {current_mkt_pct:.1f}% of revenue."
-            )
-    if prior_cash > 0 and current_cash > 0:
-        cash_growth_pct = ((current_cash - prior_cash) / prior_cash) * 100
-        if cash_growth_pct > 50:
-            narrative_parts.append(
-                f"Cash increased {cash_growth_pct:.1f}% — see Cash Flow Statement for source of funds detail."
-            )
-
-    if narrative_parts:
+    mkt_growth = _growth(prior_mkt, current_mkt)
+    if mkt_growth is not None and rev_growth is not None and mkt_growth > rev_growth * 2:
+        narrative.append(
+            f"Marketing expenditure increased {mkt_growth:.1f}%, more than twice the net sales growth "
+            f"rate, from {prior_mkt / prior_sales * 100:.1f}% to {current_mkt / current_sales * 100:.1f}% "
+            "of net sales."
+        )
+    if narrative:
         story.append(Spacer(1, 4))
-        story.append(Paragraph(" ".join(narrative_parts), styles["MemoBodySmall"]))
+        story.append(Paragraph(user_text(" ".join(narrative)), styles["MemoBodySmall"]))
+
+    # Basis and exclusions
+    basis = str(ratio_trends.get("basis") or "")
+    unclassified = [
+        (label, int(p.get("unclassified_account_count") or 0))
+        for label, p in ((prior_label, prior), (current_label, current))
+    ]
+    excluded = "; ".join(f"{label}: {count}" for label, count in unclassified if count)
+    note = basis
+    if excluded:
+        note += (
+            f" Accounts the trial balance left unclassified are not in these ratios ({excluded}); "
+            "classify them in the trial balance tool to include them."
+        )
+    if note:
+        story.append(Spacer(1, 2))
+        story.append(Paragraph(f"<i>{user_text(note.strip())}</i>", styles["MemoBodySmall"]))
 
     story.append(Spacer(1, 8))
 
@@ -876,7 +872,10 @@ def _build_lead_sheet_table(
         count = str(ls.get("account_count", 0))
         prior_total = ls.get("prior_total", 0)
         current_total = ls.get("current_total", 0)
-        net_change = ls.get("net_change", 0)
+        # Sprint 917 (MP-4): the economic basis when the payload carries it.
+        net_change = ls.get("display_net_change")
+        if net_change is None:
+            net_change = ls.get("net_change", 0)
 
         # Compute % change
         if abs(prior_total) > 0.005:
@@ -890,8 +889,8 @@ def _build_lead_sheet_table(
                 code,
                 Paragraph(user_text(name), styles["MemoTableCell"]),
                 count,
-                _format_currency(prior_total),
-                _format_currency(current_total),
+                _format_balance(prior_total),
+                _format_balance(current_total),
                 _format_currency(net_change),
                 pct_str,
             ]
@@ -1031,6 +1030,18 @@ def generate_multi_period_memo(
             )
         if dormant_count > 0:
             scope_lines.append(create_leader_dots("Dormant Accounts", str(dormant_count)))
+        # Sprint 917 (MP-8): say whether each period's trial balance balanced.
+        period_balances = comparison_result.get("period_balances") or []
+        out_of_balance = [pb for pb in period_balances if not pb.get("balanced", True)]
+        for pb in out_of_balance:
+            scope_lines.append(
+                create_leader_dots(
+                    f"{user_text(pb.get('label') or pb.get('period') or 'Period')} out of balance by",
+                    _format_currency(abs(float(pb.get("difference") or 0.0))),
+                )
+            )
+        if period_balances and not out_of_balance:
+            scope_lines.append(create_leader_dots("Trial Balances", "Every period balances"))
 
         for line in scope_lines:
             story.append(Paragraph(line, styles["MemoLeader"]))
@@ -1058,6 +1069,8 @@ def generate_multi_period_memo(
             "increase": "Increases",
             "decrease": "Decreases",
             "unchanged": "Unchanged",
+            # Sprint 917 (MP-3): budget lines with no actuals in either period.
+            "budget_only": "Budget Lines Without Actuals",
         }
         for type_key, type_label in type_labels.items():
             count = movements_by_type.get(type_key, 0)
@@ -1081,67 +1094,15 @@ def generate_multi_period_memo(
             risk_score = composite_data.get("score", 0)
             risk_tier = composite_data.get("risk_tier", "low")
         else:
-            # Derive risk inputs from available data
-            cash_increase_pct = 0.0
-            cogs_growth_vs_revenue = False
-            single_account_revenue_pct = 0.0
-            high_growth_count = 0
-
-            for m in significant_movements:
-                pct = m.get("change_percent")
-                if pct is not None and abs(pct) > 25:
-                    high_growth_count += 1
-                name = m.get("account_name", "").lower()
-                if "cash" in name and pct is not None:
-                    cash_increase_pct = max(cash_increase_pct, pct / 100.0)
-
-            # Check COGS vs revenue growth from all_movements
-            prior_rev = sum(
-                abs(m.get("prior_balance", 0))
-                for m in all_movements
-                if _match_keyword(m.get("account_name", ""), _REVENUE_KEYWORDS)
-            )
-            curr_rev = sum(
-                abs(m.get("current_balance", 0))
-                for m in all_movements
-                if _match_keyword(m.get("account_name", ""), _REVENUE_KEYWORDS)
-            )
-            prior_cogs = sum(
-                abs(m.get("prior_balance", 0))
-                for m in all_movements
-                if _match_keyword(m.get("account_name", ""), _COGS_KEYWORDS)
-            )
-            curr_cogs = sum(
-                abs(m.get("current_balance", 0))
-                for m in all_movements
-                if _match_keyword(m.get("account_name", ""), _COGS_KEYWORDS)
-            )
-
-            if prior_rev > 0 and prior_cogs > 0:
-                rev_growth = (curr_rev - prior_rev) / prior_rev
-                cogs_growth = (curr_cogs - prior_cogs) / prior_cogs
-                cogs_growth_vs_revenue = cogs_growth > rev_growth
-
-            # Single-account revenue concentration
-            if curr_rev > 0:
-                rev_accounts = [
-                    abs(m.get("current_balance", 0))
-                    for m in all_movements
-                    if _match_keyword(m.get("account_name", ""), _REVENUE_KEYWORDS)
-                ]
-                if rev_accounts:
-                    single_account_revenue_pct = max(rev_accounts) / curr_rev
-
-            risk_score = compute_apc_diagnostic_score(
-                material_movement_count=material_count,
-                sign_change_count=sign_change_count,
-                cash_increase_pct=cash_increase_pct,
-                cogs_growth_vs_revenue=cogs_growth_vs_revenue,
-                single_account_revenue_pct=single_account_revenue_pct,
-                high_growth_accounts=high_growth_count,
+            inputs = derive_score_inputs(
+                significant_movements,
+                lead_sheet_summaries,
+                comparison_result.get("ratio_trends"),
+                comparison_result.get("active_thresholds"),
+                material_count=material_count,
                 dormant_count=dormant_count,
-                new_closed_count=new_count + closed_count,
             )
+            risk_score = compute_apc_diagnostic_score(**inputs)
             risk_tier = score_to_risk_tier(risk_score).value
 
         base_tier_label, _ = RISK_TIER_DISPLAY.get(str(risk_tier).lower(), ("UNKNOWN", ClassicalColors.OBSIDIAN_DEEP))
@@ -1197,7 +1158,7 @@ def generate_multi_period_memo(
         _build_new_closed_account_detail(story, styles, new_accounts, closed_accounts)
 
         # Ratio Trends (computed from full TB population)
-        _build_ratio_trends_table(story, styles, all_movements, prior_label, current_label)
+        _build_ratio_trends_table(story, styles, comparison_result.get("ratio_trends"), prior_label, current_label)
 
         # ================================================================
         # V. LEAD SHEET SUMMARY
@@ -1214,6 +1175,7 @@ def generate_multi_period_memo(
                         "prior_total": ls.get("prior_total", 0),
                         "current_total": ls.get("current_total", 0),
                         "net_change": ls.get("net_change", 0),
+                        "display_net_change": ls.get("display_net_change"),
                     }
                 )
 

@@ -278,6 +278,21 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("property tax", AccountCategory.EXPENSE, 0.85, is_phrase=True),
     ClassificationRule("licenses and permit", AccountCategory.EXPENSE, 0.85, is_phrase=True),
     ClassificationRule("subscription", AccountCategory.EXPENSE, 0.75),
+    # Sprint 917 (MP-1, MP-3): manufacturing cost-of-sales names that were
+    # unclassified (Freight In, Manufacturing Overhead Applied, Purchase Price
+    # Variance) or read as an asset through "inventory" (Inventory Shrinkage).
+    # Unclassified, they fell out of cost of goods sold, so every trial balance
+    # tool overstated gross margin. "Sponsorships" (an operating expense) was
+    # unclassified and landed on the Unclassified lead sheet.
+    ClassificationRule("freight in", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("freight-in", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("inbound freight", AccountCategory.EXPENSE, 0.85, is_phrase=True),
+    ClassificationRule("manufacturing overhead", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("factory overhead", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("purchase price variance", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("cost variance", AccountCategory.EXPENSE, 0.85, is_phrase=True),
+    ClassificationRule("shrinkage", AccountCategory.EXPENSE, 1.0),  # outweighs "inventory" (asset, 0.90)
+    ClassificationRule("sponsorship", AccountCategory.EXPENSE, 0.85),
     ClassificationRule("expense", AccountCategory.EXPENSE, 0.50),
     ClassificationRule("cost", AccountCategory.EXPENSE, 0.45),
 ]

@@ -22,11 +22,16 @@ import { useUnexportedResultsGuard } from '@/lib/unexportedResults'
 // TYPES
 // =============================================================================
 
+export type BudgetVarianceDirection = 'favorable' | 'unfavorable' | 'on_budget' | 'neutral'
+
 export interface BudgetVariance {
   budget_balance: number
   variance_amount: number
   variance_percent: number | null
   variance_significance: string
+  // Sprint 917 (MP-9): counted and coloured by this, not by the raw sign.
+  variance_direction?: BudgetVarianceDirection
+  commentary_prompt?: string | null
 }
 
 export interface AccountMovement {
@@ -42,6 +47,11 @@ export interface AccountMovement {
   lead_sheet_name: string
   lead_sheet_category: string
   is_dormant: boolean
+  // Sprint 917 (MP-4): the economic basis the movement_type label uses — for a
+  // credit-normal account (liability, equity, revenue) growth is a positive change.
+  display_change_amount?: number | null
+  display_change_percent?: number | null
+  is_credit_normal?: boolean
   budget_variance?: BudgetVariance | null
 }
 
@@ -53,12 +63,44 @@ export interface LeadSheetMovementSummary {
   current_total: number
   net_change: number
   change_percent: number | null
+  // Sprint 917 (MP-4): economic basis, as for accounts.
+  display_net_change?: number | null
+  display_change_percent?: number | null
+  is_credit_normal?: boolean
   account_count: number
   movements: AccountMovement[]
   // Three-way fields (Sprint 63)
   budget_total?: number | null
   budget_variance?: number | null
   budget_variance_percent?: number | null
+  budget_variance_direction?: BudgetVarianceDirection
+}
+
+/** Sprint 917 (MP-8): one period's debit and credit totals and whether they balance. */
+export interface PeriodBalance {
+  period: 'prior' | 'current' | 'budget'
+  label: string
+  total_debits: number
+  total_credits: number
+  difference: number
+  balanced: boolean
+}
+
+/** Sprint 917 (MP-1): one period's ratio inputs over every account (the memo's Ratio Trends). */
+export interface PeriodRatioInputs {
+  net_sales: number
+  cost_of_goods_sold: number
+  gross_margin_percent: number | null
+  marketing_expense: number
+  largest_sales_account_share: number | null
+  unclassified_account_count: number
+  unclassified_abs_balance: number
+}
+
+export interface RatioTrends {
+  basis: string
+  prior: PeriodRatioInputs
+  current: PeriodRatioInputs
 }
 
 export interface MovementSummaryResponse {
@@ -82,7 +124,13 @@ export interface MovementSummaryResponse {
     significant_variance_percent: number
     significant_variance_amount: number
     materiality_threshold?: number | null
+    // Sprint 917 (MP-15): the de minimis floor applied and where it came from.
+    de_minimis_amount?: number | null
+    de_minimis_basis?: string | null
   } | null
+  // Sprint 917: MP-8 balance check per period; MP-1 ratio inputs for the memo.
+  period_balances?: PeriodBalance[]
+  ratio_trends?: RatioTrends | null
   // Three-way fields (Sprint 63)
   budget_label?: string
   budget_total_debits?: number
@@ -91,6 +139,11 @@ export interface MovementSummaryResponse {
   accounts_over_budget?: number
   accounts_under_budget?: number
   accounts_on_budget?: number
+  // Sprint 917: MP-9 tallies by variance direction; MP-3 budget lines with no actuals.
+  accounts_favorable?: number
+  accounts_unfavorable?: number
+  accounts_budget_neutral?: number
+  budget_only_accounts?: string[]
   // Sprint 879b: proposals for open expectations — nothing is saved until captured
   proposed_actuals?: ProposedActual[]
 }

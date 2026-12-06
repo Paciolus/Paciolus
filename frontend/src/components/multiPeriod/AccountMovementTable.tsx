@@ -2,7 +2,14 @@
 
 import { useState, useMemo } from 'react'
 import type { AccountMovement } from '@/hooks'
-import { formatCurrency, SIGNIFICANCE_COLORS } from './constants'
+import {
+  budgetDirectionColor,
+  changeColor,
+  economicChange,
+  formatBalance,
+  formatCurrency,
+  SIGNIFICANCE_COLORS,
+} from './constants'
 import { MovementBadge } from './MovementBadge'
 
 // Sprint 773c: hoisted out of the useMemo body so it's not recreated
@@ -13,13 +20,28 @@ function getSortValue(m: AccountMovement, sortKey: string): string | number {
     case 'account_name':
       return m.account_name.toLowerCase()
     case 'change_percent':
-      return Math.abs(m.change_percent || 0)
+      return Math.abs(economicChange(m).percent || 0)
     case 'budget_variance':
       return Math.abs(m.budget_variance?.variance_amount || 0)
     case 'change_amount':
     default:
       return Math.abs(m.change_amount)
   }
+}
+
+/** Sprint 917 (MP-4): change and % on the economic basis, so the number agrees with the badge. */
+function ChangeCells({ movement }: { movement: AccountMovement }) {
+  const { amount, percent } = economicChange(movement)
+  return (
+    <>
+      <td className={`px-3 py-2 text-right font-mono ${changeColor(amount)}`}>
+        {amount > 0 ? '+' : ''}{formatCurrency(amount)}
+      </td>
+      <td className={`px-3 py-2 text-right font-mono ${changeColor(percent ?? 0)}`}>
+        {percent !== null ? `${percent > 0 ? '+' : ''}${percent.toFixed(1)}%` : '--'}
+      </td>
+    </>
+  )
 }
 
 export function AccountMovementTable({ movements, filter, hasBudget }: {
@@ -89,24 +111,18 @@ export function AccountMovementTable({ movements, filter, hasBudget }: {
                 {m.account_name}
                 {m.is_dormant && <span className="ml-1 text-xs text-content-tertiary">(dormant)</span>}
               </td>
-              <td className="px-3 py-2 text-right font-mono text-content-secondary">{formatCurrency(m.prior_balance)}</td>
-              <td className="px-3 py-2 text-right font-mono text-content-secondary">{formatCurrency(m.current_balance)}</td>
-              <td className={`px-3 py-2 text-right font-mono ${m.change_amount > 0 ? 'text-sage-600' : m.change_amount < 0 ? 'text-clay-600' : 'text-content-tertiary'}`}>
-                {m.change_amount > 0 ? '+' : ''}{formatCurrency(m.change_amount)}
-              </td>
-              <td className={`px-3 py-2 text-right font-mono ${(m.change_percent || 0) > 0 ? 'text-sage-600' : (m.change_percent || 0) < 0 ? 'text-clay-600' : 'text-content-tertiary'}`}>
-                {m.change_percent !== null ? `${m.change_percent > 0 ? '+' : ''}${m.change_percent.toFixed(1)}%` : '--'}
-              </td>
+              <td className="px-3 py-2 text-right font-mono text-content-secondary">{formatBalance(m.prior_balance)}</td>
+              <td className="px-3 py-2 text-right font-mono text-content-secondary">{formatBalance(m.current_balance)}</td>
+              <ChangeCells movement={m} />
               {hasBudget && (
                 <>
                   <td className="px-3 py-2 text-right font-mono text-content-secondary">
-                    {m.budget_variance ? formatCurrency(m.budget_variance.budget_balance) : '--'}
+                    {m.budget_variance ? formatBalance(m.budget_variance.budget_balance) : '--'}
                   </td>
-                  <td className={`px-3 py-2 text-right font-mono ${
-                    m.budget_variance
-                      ? m.budget_variance.variance_amount > 0 ? 'text-sage-600' : m.budget_variance.variance_amount < 0 ? 'text-clay-600' : 'text-content-tertiary'
-                      : 'text-content-tertiary'
-                  }`}>
+                  <td
+                    className={`px-3 py-2 text-right font-mono ${budgetDirectionColor(m.budget_variance?.variance_direction)}`}
+                    title={m.budget_variance?.variance_direction?.replace('_', ' ')}
+                  >
                     {m.budget_variance
                       ? `${m.budget_variance.variance_amount > 0 ? '+' : ''}${formatCurrency(m.budget_variance.variance_amount)}`
                       : '--'}

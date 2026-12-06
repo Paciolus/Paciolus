@@ -2141,6 +2141,33 @@
             "title": "Current Balance",
             "type": "number"
           },
+          "display_change_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Change Amount"
+          },
+          "display_change_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Change Percent"
+          },
+          "is_credit_normal": {
+            "default": false,
+            "title": "Is Credit Normal",
+            "type": "boolean"
+          },
           "is_dormant": {
             "title": "Is Dormant",
             "type": "boolean"
@@ -18520,6 +18547,33 @@
             "title": "Current Total",
             "type": "number"
           },
+          "display_change_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Change Percent"
+          },
+          "display_net_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Net Change"
+          },
+          "is_credit_normal": {
+            "default": false,
+            "title": "Is Credit Normal",
+            "type": "boolean"
+          },
           "lead_sheet": {
             "title": "Lead Sheet",
             "type": "string"
@@ -19448,6 +19502,18 @@
             "title": "Current Label",
             "type": "string"
           },
+          "engagement_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional engagement (its clearly-trivial threshold)",
+            "title": "Engagement Id"
+          },
           "materiality_threshold": {
             "default": 0.0,
             "description": "Materiality threshold in dollars",
@@ -19601,6 +19667,14 @@
             "title": "New Accounts",
             "type": "array"
           },
+          "period_balances": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PeriodBalanceResponse"
+            },
+            "title": "Period Balances",
+            "type": "array"
+          },
           "prior_label": {
             "title": "Prior Label",
             "type": "string"
@@ -19620,6 +19694,16 @@
             },
             "title": "Proposed Actuals",
             "type": "array"
+          },
+          "ratio_trends": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RatioTrendsResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "significant_movements": {
             "items": {
@@ -19832,6 +19916,14 @@
             "title": "Movements By Type",
             "type": "object"
           },
+          "period_balances": {
+            "items": {
+              "$ref": "#/components/schemas/MultiPeriodPeriodBalanceInput"
+            },
+            "maxItems": 3,
+            "title": "Period Balances",
+            "type": "array"
+          },
           "period_tested": {
             "anyOf": [
               {
@@ -19858,6 +19950,16 @@
             "default": "Prior",
             "title": "Prior Label",
             "type": "string"
+          },
+          "ratio_trends": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiPeriodRatioTrendsInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "reviewed_by": {
             "anyOf": [
@@ -19918,9 +20020,153 @@
         "title": "MultiPeriodMemoInput",
         "type": "object"
       },
+      "MultiPeriodPeriodBalanceInput": {
+        "description": "Sprint 917 (MP-8): one period's balance check, as the comparison reports it.",
+        "properties": {
+          "balanced": {
+            "title": "Balanced",
+            "type": "boolean"
+          },
+          "difference": {
+            "title": "Difference",
+            "type": "number"
+          },
+          "label": {
+            "maxLength": 100,
+            "title": "Label",
+            "type": "string"
+          },
+          "period": {
+            "maxLength": 16,
+            "title": "Period",
+            "type": "string"
+          },
+          "total_credits": {
+            "title": "Total Credits",
+            "type": "number"
+          },
+          "total_debits": {
+            "title": "Total Debits",
+            "type": "number"
+          }
+        },
+        "required": [
+          "period",
+          "label",
+          "total_debits",
+          "total_credits",
+          "difference",
+          "balanced"
+        ],
+        "title": "MultiPeriodPeriodBalanceInput",
+        "type": "object"
+      },
+      "MultiPeriodRatioInputsInput": {
+        "description": "Sprint 917 (MP-1): one period's ratio inputs, as the comparison reports them.",
+        "properties": {
+          "cost_of_goods_sold": {
+            "title": "Cost Of Goods Sold",
+            "type": "number"
+          },
+          "gross_margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gross Margin Percent"
+          },
+          "largest_sales_account_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Largest Sales Account Share"
+          },
+          "marketing_expense": {
+            "default": 0.0,
+            "title": "Marketing Expense",
+            "type": "number"
+          },
+          "net_sales": {
+            "title": "Net Sales",
+            "type": "number"
+          },
+          "unclassified_abs_balance": {
+            "default": 0.0,
+            "title": "Unclassified Abs Balance",
+            "type": "number"
+          },
+          "unclassified_account_count": {
+            "default": 0,
+            "title": "Unclassified Account Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "net_sales",
+          "cost_of_goods_sold"
+        ],
+        "title": "MultiPeriodRatioInputsInput",
+        "type": "object"
+      },
+      "MultiPeriodRatioTrendsInput": {
+        "description": "Sprint 917 (MP-1): the comparison's ratio trends (every account, both periods).",
+        "properties": {
+          "basis": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Basis",
+            "type": "string"
+          },
+          "current": {
+            "$ref": "#/components/schemas/MultiPeriodRatioInputsInput"
+          },
+          "prior": {
+            "$ref": "#/components/schemas/MultiPeriodRatioInputsInput"
+          }
+        },
+        "required": [
+          "prior",
+          "current"
+        ],
+        "title": "MultiPeriodRatioTrendsInput",
+        "type": "object"
+      },
       "MultiPeriodThresholdsInput": {
         "description": "Sprint 887: the thresholds the comparison applied, as the engine reports them.",
         "properties": {
+          "de_minimis_amount": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "De Minimis Amount"
+          },
+          "de_minimis_basis": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "De Minimis Basis"
+          },
           "materiality_threshold": {
             "anyOf": [
               {
@@ -21948,6 +22194,50 @@
         "title": "PdfPreviewResponse",
         "type": "object"
       },
+      "PeriodBalanceResponse": {
+        "description": "Sprint 917 (MP-8): one period's debit and credit totals and whether they balance.",
+        "properties": {
+          "balanced": {
+            "title": "Balanced",
+            "type": "boolean"
+          },
+          "difference": {
+            "title": "Difference",
+            "type": "number"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "period": {
+            "enum": [
+              "prior",
+              "current",
+              "budget"
+            ],
+            "title": "Period",
+            "type": "string"
+          },
+          "total_credits": {
+            "title": "Total Credits",
+            "type": "number"
+          },
+          "total_debits": {
+            "title": "Total Debits",
+            "type": "number"
+          }
+        },
+        "required": [
+          "period",
+          "label",
+          "total_debits",
+          "total_credits",
+          "difference",
+          "balanced"
+        ],
+        "title": "PeriodBalanceResponse",
+        "type": "object"
+      },
       "PeriodComparisonResponse": {
         "description": "Complete prior period comparison response.",
         "properties": {
@@ -22108,6 +22398,62 @@
           "total_revenue"
         ],
         "title": "PeriodListItemResponse",
+        "type": "object"
+      },
+      "PeriodRatioInputsResponse": {
+        "description": "Sprint 917 (MP-1): one period's ratio inputs over every account.",
+        "properties": {
+          "cost_of_goods_sold": {
+            "title": "Cost Of Goods Sold",
+            "type": "number"
+          },
+          "gross_margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gross Margin Percent"
+          },
+          "largest_sales_account_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Largest Sales Account Share"
+          },
+          "marketing_expense": {
+            "title": "Marketing Expense",
+            "type": "number"
+          },
+          "net_sales": {
+            "title": "Net Sales",
+            "type": "number"
+          },
+          "unclassified_abs_balance": {
+            "title": "Unclassified Abs Balance",
+            "type": "number"
+          },
+          "unclassified_account_count": {
+            "title": "Unclassified Account Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "net_sales",
+          "cost_of_goods_sold",
+          "marketing_expense",
+          "unclassified_account_count",
+          "unclassified_abs_balance"
+        ],
+        "title": "PeriodRatioInputsResponse",
         "type": "object"
       },
       "PeriodSaveRequest": {
@@ -24018,6 +24364,28 @@
           }
         },
         "title": "RatioInput",
+        "type": "object"
+      },
+      "RatioTrendsResponse": {
+        "description": "Sprint 917 (MP-1): the memo's Ratio Trends inputs, both periods.",
+        "properties": {
+          "basis": {
+            "title": "Basis",
+            "type": "string"
+          },
+          "current": {
+            "$ref": "#/components/schemas/PeriodRatioInputsResponse"
+          },
+          "prior": {
+            "$ref": "#/components/schemas/PeriodRatioInputsResponse"
+          }
+        },
+        "required": [
+          "basis",
+          "prior",
+          "current"
+        ],
+        "title": "RatioTrendsResponse",
         "type": "object"
       },
       "RatioVarianceResponse": {
@@ -28608,6 +28976,17 @@
             ],
             "title": "Budget Variance"
           },
+          "budget_variance_direction": {
+            "default": "neutral",
+            "enum": [
+              "favorable",
+              "unfavorable",
+              "on_budget",
+              "neutral"
+            ],
+            "title": "Budget Variance Direction",
+            "type": "string"
+          },
           "budget_variance_percent": {
             "anyOf": [
               {
@@ -28633,6 +29012,33 @@
           "current_total": {
             "title": "Current Total",
             "type": "number"
+          },
+          "display_change_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Change Percent"
+          },
+          "display_net_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Net Change"
+          },
+          "is_credit_normal": {
+            "default": false,
+            "title": "Is Credit Normal",
+            "type": "boolean"
           },
           "lead_sheet": {
             "title": "Lead Sheet",
@@ -29336,6 +29742,16 @@
       "ThreeWayMovementSummaryResponse": {
         "description": "3-way period comparison (Prior vs Current vs Budget) response.",
         "properties": {
+          "accounts_budget_neutral": {
+            "default": 0,
+            "title": "Accounts Budget Neutral",
+            "type": "integer"
+          },
+          "accounts_favorable": {
+            "default": 0,
+            "title": "Accounts Favorable",
+            "type": "integer"
+          },
           "accounts_on_budget": {
             "title": "Accounts On Budget",
             "type": "integer"
@@ -29346,6 +29762,11 @@
           },
           "accounts_under_budget": {
             "title": "Accounts Under Budget",
+            "type": "integer"
+          },
+          "accounts_unfavorable": {
+            "default": 0,
+            "title": "Accounts Unfavorable",
             "type": "integer"
           },
           "active_thresholds": {
@@ -29371,6 +29792,14 @@
           "budget_label": {
             "title": "Budget Label",
             "type": "string"
+          },
+          "budget_only_accounts": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Budget Only Accounts",
+            "type": "array"
           },
           "budget_total_credits": {
             "title": "Budget Total Credits",
@@ -29461,6 +29890,14 @@
             "title": "New Accounts",
             "type": "array"
           },
+          "period_balances": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PeriodBalanceResponse"
+            },
+            "title": "Period Balances",
+            "type": "array"
+          },
           "prior_label": {
             "title": "Prior Label",
             "type": "string"
@@ -29480,6 +29917,16 @@
             },
             "title": "Proposed Actuals",
             "type": "array"
+          },
+          "ratio_trends": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RatioTrendsResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "significant_movements": {
             "items": {

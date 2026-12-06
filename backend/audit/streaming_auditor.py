@@ -62,8 +62,11 @@ from security_utils import DEFAULT_CHUNK_SIZE, log_secure_operation
 from shared.intake_utils import (
     TOTALS_ROW_WINDOW,
     account_identifier_columns,
+    is_labelled_totals_row_candidate,
+    is_total_label,
     is_totals_row_candidate,
     select_totals_row,
+    totals_row_matches_sums,
 )
 from shared.monetary import BALANCE_TOLERANCE, quantize_monetary
 from shared.parsing_helpers import parse_amount
@@ -108,6 +111,10 @@ class StreamingAuditor:
 
         # Sprint 666: Totals-row exclusion counter (see process_chunk)
         self.totals_rows_excluded = 0
+        # Sprint 917 (MP-11): the labels of excluded TOTAL / Grand Total rows, and
+        # the positions of held rows that carry such a label.
+        self.totals_row_labels: list[str] = []
+        self._labelled_held: set[int] = set()
 
         # Per-account aggregation for abnormal balance detection (read via the
         # ``account_balances`` property, which finishes ingestion first)
@@ -266,7 +273,7 @@ class StreamingAuditor:
         first_position = self._rows_seen
         self._rows_seen += len(chunk)
 
-        hold = self._totals_row_candidates(chunk, debits, credits)
+        hold = self._totals_row_candidates(chunk, debits, credits, first_position)
         for offset in np.flatnonzero(hold):
             self._held_rows.append(
                 (first_position + int(offset), chunk.iloc[[offset]], debits.iloc[[offset]], credits.iloc[[offset]])
@@ -297,14 +304,43 @@ class StreamingAuditor:
         """
         if not self._held_rows:
             return
-        excluded = select_totals_row([h[0] for h in self._held_rows], self._rows_seen)
-        rest = [h for h in self._held_rows if h[0] != excluded]
+        held = self._held_rows
         self._held_rows = []
+        labelled = [h for h in held if h[0] in self._labelled_held]
+        unlabelled = [h for h in held if h[0] not in self._labelled_held]
+        self._labelled_held = set()
+
+        excluded = select_totals_row([h[0] for h in unlabelled], self._rows_seen)
+        rest = [h for h in unlabelled if h[0] != excluded]
         if rest:
             self._aggregate_held(rest)
         if excluded is not None:
             self.totals_rows_excluded += 1
             log_secure_operation("totals_row_excluded", "Excluded 1 summary totals row from aggregation")
+
+        # Sprint 917 (MP-11): a row labelled TOTAL / Grand Total among the last rows
+        # is dropped only when its amounts restate the sums of every other row.
+        in_window = [h for h in labelled if h[0] >= self._rows_seen - TOTALS_ROW_WINDOW]
+        for h in labelled:
+            if h not in in_window:
+                self._aggregate_held([h])
+        for h in in_window:
+            row_debit = sum(h[2], Decimal("0"))
+            row_credit = sum(h[3], Decimal("0"))
+            others = [o for o in in_window if o is not h]
+            sum_debits = sum(self._debit_chunks, Decimal("0")) + sum(
+                (sum(o[2], Decimal("0")) for o in others), Decimal("0")
+            )
+            sum_credits = sum(self._credit_chunks, Decimal("0")) + sum(
+                (sum(o[3], Decimal("0")) for o in others), Decimal("0")
+            )
+            if totals_row_matches_sums(row_debit, row_credit, sum_debits, sum_credits):
+                self.totals_rows_excluded += 1
+                label = next((str(v).strip() for v in h[1].iloc[0].tolist() if is_total_label(v)), "TOTAL")
+                self.totals_row_labels.append(label)
+                log_secure_operation("totals_row_excluded", "Excluded 1 labelled totals row equal to the column sums")
+            else:
+                self._aggregate_held([h])
 
     @property
     def account_balances(self) -> dict[str, dict[str, Decimal]]:
@@ -316,8 +352,15 @@ class StreamingAuditor:
     def account_balances(self, value: dict[str, dict[str, Decimal]]) -> None:
         self._account_balances = value
 
-    def _totals_row_candidates(self, chunk: pd.DataFrame, debits: pd.Series, credits: pd.Series) -> np.ndarray:
-        """Boolean mask of rows with the totals-row shape (``shared.intake_utils`` rule)."""
+    def _totals_row_candidates(
+        self, chunk: pd.DataFrame, debits: pd.Series, credits: pd.Series, first_position: int = 0
+    ) -> np.ndarray:
+        """Boolean mask of rows with the totals-row shape (``shared.intake_utils`` rule).
+
+        Sprint 917 (MP-11): also rows labelled TOTAL / Grand Total; their positions
+        are remembered so :meth:`finish_ingestion` drops them only when they
+        restate the column sums.
+        """
         hold = np.zeros(len(chunk), dtype=bool)
         id_cols = account_identifier_columns(list(chunk.columns))
         if not id_cols:
@@ -326,6 +369,17 @@ class StreamingAuditor:
         for offset in np.flatnonzero(two_sided):
             row = chunk.iloc[offset].to_dict()
             hold[offset] = is_totals_row_candidate(row, id_cols, self.debit_col, self.credit_col)
+
+        labelled = np.zeros(len(chunk), dtype=bool)
+        for col in id_cols:
+            if col in chunk.columns:
+                labelled |= chunk[col].map(is_total_label).to_numpy(dtype=bool)
+        nonzero = ((debits != 0) | (credits != 0)).to_numpy(dtype=bool)
+        for offset in np.flatnonzero(labelled & nonzero & ~hold):
+            row = chunk.iloc[offset].to_dict()
+            if is_labelled_totals_row_candidate(row, id_cols, self.debit_col, self.credit_col):
+                hold[offset] = True
+                self._labelled_held.add(first_position + int(offset))
         return hold
 
     def _aggregate_held(self, held: list[tuple[int, pd.DataFrame, pd.Series, pd.Series]]) -> None:
@@ -448,6 +502,7 @@ class StreamingAuditor:
             "difference": str(quantize_monetary(difference)),
             "row_count": self.total_rows,
             "totals_rows_excluded": self.totals_rows_excluded,
+            "totals_row_labels": list(self.totals_row_labels),
             "timestamp": datetime.now(UTC).isoformat(),
             "message": "Trial balance is balanced" if is_balanced else "Trial balance is OUT OF BALANCE",
         }
@@ -640,6 +695,8 @@ class StreamingAuditor:
         """Clear all accumulated data and force garbage collection."""
         self._account_balances.clear()
         self._held_rows.clear()
+        self._labelled_held = set()
+        self.totals_row_labels = []
         self._rows_seen = 0
         self.provided_account_subtypes.clear()
         self._debit_chunks.clear()

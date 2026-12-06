@@ -20,6 +20,7 @@ import from here; do not duplicate the heuristics elsewhere.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import Any
 
 from shared.parsing_helpers import parse_amount
@@ -190,6 +191,62 @@ def is_totals_row_candidate(
     return parse_amount(row.get(debit_col)) != 0 and parse_amount(row.get(credit_col)) != 0
 
 
+# Sprint 917 (MP-11): labels of a totals row that carries a label instead of blanks.
+_TOTAL_LABELS = frozenset(
+    {
+        "total",
+        "totals",
+        "grand total",
+        "grand totals",
+        "total trial balance",
+        "trial balance total",
+        "trial balance totals",
+        "tb total",
+    }
+)
+
+
+def is_total_label(value: Any) -> bool:
+    """True if a cell reads TOTAL / Totals / Grand Total (case and a trailing colon ignored)."""
+    if _is_blank(value):
+        return False
+    return str(value).strip().lower().rstrip(":").strip() in _TOTAL_LABELS
+
+
+def is_labelled_totals_row_candidate(
+    row: dict[str, Any],
+    id_cols: list[str],
+    debit_col: str | None,
+    credit_col: str | None,
+) -> bool:
+    """True if ``row`` is labelled as a totals row (Sprint 917, MP-11).
+
+    At least one account-identifier column reads TOTAL / Totals / Grand Total,
+    every other identifier is blank, and an amount is non-zero. Whether it is
+    dropped is decided by the caller: only when its amounts equal the sums of
+    every other row (``totals_row_matches_sums``) — a real account named
+    "Totals" keeps its balance.
+    """
+    if not id_cols or not debit_col or not credit_col:
+        return False
+    labels = [row.get(col) for col in id_cols]
+    if not any(is_total_label(v) for v in labels):
+        return False
+    if not all(_is_blank(v) or is_total_label(v) for v in labels):
+        return False
+    return parse_amount(row.get(debit_col)) != 0 or parse_amount(row.get(credit_col)) != 0
+
+
+TOTALS_MATCH_TOLERANCE = Decimal("0.01")
+
+
+def totals_row_matches_sums(row_debit: Decimal, row_credit: Decimal, sum_debits: Decimal, sum_credits: Decimal) -> bool:
+    """A labelled totals row is dropped only when it restates the column sums of the other rows."""
+    return (
+        abs(row_debit - sum_debits) < TOTALS_MATCH_TOLERANCE and abs(row_credit - sum_credits) < TOTALS_MATCH_TOLERANCE
+    )
+
+
 def select_totals_row(candidate_positions: list[int], row_count: int) -> int | None:
     """Pick the totals row from candidate positions in a file of ``row_count`` rows.
 
@@ -222,7 +279,23 @@ def detect_totals_row(
         for idx in range(max(0, n - TOTALS_ROW_WINDOW), n)
         if is_totals_row_candidate(rows[idx], id_cols, debit_col, credit_col)
     ]
-    return select_totals_row(candidates, n)
+    selected = select_totals_row(candidates, n)
+    if selected is not None or not debit_col or not credit_col:
+        return selected
+
+    # Sprint 917 (MP-11): a row labelled TOTAL / Grand Total among the last rows,
+    # dropped only when it restates the sums of every other row (the streaming
+    # auditor applies the same rule, so preflight and analysis agree).
+    for idx in range(n - 1, max(0, n - TOTALS_ROW_WINDOW) - 1, -1):
+        if not is_labelled_totals_row_candidate(rows[idx], id_cols, debit_col, credit_col):
+            continue
+        sum_debits = sum((parse_amount(r.get(debit_col)) for i, r in enumerate(rows) if i != idx), Decimal("0"))
+        sum_credits = sum((parse_amount(r.get(credit_col)) for i, r in enumerate(rows) if i != idx), Decimal("0"))
+        if totals_row_matches_sums(
+            parse_amount(rows[idx].get(debit_col)), parse_amount(rows[idx].get(credit_col)), sum_debits, sum_credits
+        ):
+            return idx
+    return None
 
 
 def exclude_totals_row(
