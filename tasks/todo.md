@@ -73,7 +73,7 @@
 >    suite ran in CI only (local run stopped for low memory). Post-merge: upload a TB with `Account Number,Account Name`
 >    and two same-name accounts → two rows.
 > 2. **#390 Sprint 823 multi-period report (any session)** — docs + scripts. BEHIND: rebase, merge once green.
-> 3. **#389 Sprint 915 Resend (merge only after `RESEND_API_KEY` is on Render)** — `config.py` refuses to start in
+> 3. ~~**#389 Sprint 915 Resend**~~ — merged and verified 2026-12-06 (see Sprint 915 below). Was: **(merge only after `RESEND_API_KEY` is on Render)** — `config.py` refuses to start in
 >    production without the key, so merging first takes the API down. Rebase onto `main` first. After it is live: one
 >    real signup end to end and one contact-form message into the CEO's Gmail; then delete the SendGrid API key and
 >    DNS records; remove any SendGrid mention still left.
@@ -126,7 +126,12 @@
 > - [ ] **A2 (CEO):** MX record — **DNS done 2026-12-04** (ImprovMX catch-all `*@paciolus.com` → CEO Gmail; MX + SPF
 >       live in Vercel DNS, ImprovMX checks green). Open: ~~confirm the ImprovMX account email~~ (done, CEO 2026-12-05); one test mail that arrives
 >       (blocked by Sprint 915 — the contact form is the only non-Gmail sender available); DMARC `rua=`; support@ auto-reply.
-> - [ ] **Sprint 915 (P0) — replace SendGrid with Resend.** Code done 2026-12-05 in PR #389. **CEO part done
+> - [x] **Sprint 915 (P0) — replace SendGrid with Resend. LIVE + VERIFIED 2026-12-06 00:55 UTC.** #389 merged
+>       (`722fc4c0`, Render live SHA = `main`, healthy). Contact form → Resend → ImprovMX → CEO Gmail inbox (00:49:40);
+>       real signup `+signup1205` → verification email in inbox (00:51:57) → verified → TB run 200 (00:55:03). SendGrid
+>       removed: `s1`/`s2._domainkey` + `em8369` CNAMEs deleted (Vercel CLI), `SENDGRID_*` env vars deleted on Render
+>       (saved without deploy; the next deploy applies it). **Left (CEO): delete the API key in the SendGrid dashboard**
+>       (it already answers 401). History: Code done 2026-12-05 in PR #389. **CEO part done
 >       2026-12-05:** Resend account (Google sign-in), domain `paciolus.com` (us-east-1) — Resend now publishes a DKIM TXT
 >       `resend._domainkey` + CNAMEs `send`/`rsend` → `*.forge.rmta.net` (not the MX + SPF TXT described below), live in
 >       Vercel DNS; `RESEND_API_KEY` on Render. Left: merge #389, verify deploy SHA, signup + contact-form test, then
@@ -194,11 +199,11 @@
 >       Original ask, superseded: sign up for a free keyword monitor on `https://paciolus-api.onrender.com/health/ready`
 >       that alerts unless the body contains `"status":"healthy"` (a degraded service still answers 200). Better Stack's
 >       free tier also gives a public status page (QA-5). Launch review A7 promotes this and the Render health check to P0.
-> - [ ] **A2 — email (P0), finish:** DNS done 2026-12-04 (ImprovMX catch-all → your Gmail). Left: confirm the
->       ImprovMX account email; one test mail via the contact form once Sprint 915 is live; reply through ImprovMX's SMTP
+> - [ ] **A2 — email (P0), finish:** DNS done 2026-12-04 (ImprovMX catch-all → your Gmail). Done 2026-12-05/06: ImprovMX
+>       account email confirmed (CEO); the contact-form test mail arrived in the inbox. Left: reply through ImprovMX's SMTP
 >       (Gmail "send as" fails DMARC `p=quarantine`); confirm `CONTACT_EMAIL` on Render (default `contact@paciolus.com`);
 >       add `rua=` reporting to `_dmarc` (QP-3) and an auto-reply on support@ restating "1–2 business days" (QE-13).
-> - [ ] **A7 — email sending (P0) → Resend (Sprint 915).** SendGrid trial ended; its key returns 401 (2026-12-04). CEO,
+> - [x] **A7 — email sending (P0) → Resend (Sprint 915) — done 2026-12-06** (CEO set up Resend; tests passed). Original: SendGrid trial ended; its key returns 401 (2026-12-04). CEO,
 >       ~15 minutes: (1) sign up at resend.com (free); (2) **Domains → Add Domain** → `paciolus.com` → add the DNS
 >       records it shows (DKIM TXT, plus MX + SPF TXT on the `send` subdomain) in Vercel DNS — leave the root MX/SPF
 >       (ImprovMX) and `_dmarc` untouched — and wait for **Verified**; (3) **API Keys → Create** → *Sending access*,
@@ -259,6 +264,7 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
 
 *Ease of use*
 - [ ] QE-1 (S) `/verification-pending`: from-address, spam hint, sample memo + demo links, re-check on window focus (`:32-45`).
+      Also (CEO 2026-12-05): the "Resend available in 4:59" countdown read as "5 minutes to verify" — label it as the resend wait.
 - [ ] QE-2 (S) TB "Download PDF" at the top of results (`AuditResultsPanel.tsx:297-304`).
 - [ ] QE-3 (S) Wrong file type → a message on 8 tools (`SingleFileTestingPage.tsx:104` etc.); call `isTooLarge` before upload (`useUploadCapabilities.ts:70`).
 - [ ] QE-4 (S) TB error copy for 413/415/429/5xx via `getActionableError` (`utils/trialBalanceUpload.ts:110-121`).

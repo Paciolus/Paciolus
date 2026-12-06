@@ -10,7 +10,9 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
 [`reports/launch-readiness-2026-11-30.md`](../reports/launch-readiness-2026-11-30.md).
 
 **Next up (2026-12-04 session) — the email problem**
-- [ ] **A7 → Resend (P0, ~15 min) — all outbound email is down.** *2026-12-05: your part is done — account,
+- [x] **A7 → Resend — DONE 2026-12-06.** Signup + contact-form tests passed on production; SendGrid DNS records and
+      env vars removed. **One leftover for you:** delete the API key in the SendGrid dashboard (Settings → API Keys) — it
+      already answers 401, so no urgency. *History — 2026-12-05: your part is done — account,
       domain DNS (records added by Resend's Vercel setup) and `RESEND_API_KEY` on Render. Left: the session merges #389;
       then the signup + contact-form test with you; then SendGrid is removed.* Your SendGrid trial ended and its key now returns 401,
       so signup verification, password reset and the contact form send nothing. Decided 2026-12-04: switch to Resend's
@@ -20,7 +22,7 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
       *Sending access* → paste into Render → `paciolus-api` → Environment → `RESEND_API_KEY`. **Do this before the
       Sprint 915 PR (#389) merges** — the new code refuses to start in production without the key. Then tell a session — it
       merges #389 and runs the end-to-end test with you (one signup, one contact-form message).
-- [ ] **A2 — finish:** ImprovMX email confirmed (you, 2026-12-05). The test mail, DMARC `rua=` and
+- [ ] **A2 — finish:** ImprovMX email confirmed (you, 2026-12-05); the test mail arrived (contact form, 2026-12-06). DMARC `rua=` and
       the support@ auto-reply follow once Resend is live.
 - [x] **Backup token** — done 2026-12-04 19:27 UTC; backups now start from Render every 6 h. Expires **2027-12-04**
       (in the runbook; calendar reminder 2027-11-27).
