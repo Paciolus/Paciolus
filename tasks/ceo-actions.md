@@ -9,6 +9,16 @@ This list mirrors the "CEO asks" and P0 lines of the START HERE block in [`todo.
 source of truth; everything below the line is older context. Item IDs (A1, CO-7 …) refer to
 [`reports/launch-readiness-2026-11-30.md`](../reports/launch-readiness-2026-11-30.md).
 
+**First — at the start of your next session (CEO 2026-12-05)**
+- [ ] **Connect Stripe and Neon to Claude Code (~10 min).** In the terminal, one command each, approve in the browser,
+      then restart Claude Code (check each URL against the provider's MCP docs first):
+      - `claude mcp add --transport http stripe https://mcp.stripe.com` — use a **restricted key**, test mode first.
+        Unlocks the Phase 4.1 setup (coupons, `api.paciolus.com` webhook, receipts) without your clicks; the
+        real-money checkout and refund stay with you.
+      - `claude mcp add --transport http neon https://mcp.neon.tech/mcp` — **read-only** (the `backup_ro` role or a
+        new read-only role, never the app role). Unlocks migration checks after deploys and the `waitlist_signups` count.
+      - Optional: Vercel MCP (runtime logs; the CLI covers the rest). Later: Cloudflare (R2). Not: Resend, banking.
+
 **Next up (2026-12-04 session) — the email problem**
 - [x] **A7 → Resend — DONE 2026-12-06.** Signup + contact-form tests passed on production; SendGrid DNS records and
       env vars removed. **One leftover for you:** delete the API key in the SendGrid dashboard (Settings → API Keys) — it

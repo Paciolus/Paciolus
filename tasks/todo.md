@@ -190,6 +190,8 @@
 > - Partial sprints parked by the freeze are listed below with their open items.
 >
 > **CEO asks**
+> - [ ] **FIRST (CEO 2026-12-05) — connect Stripe (restricted key, test mode first) and Neon (read-only role) to Claude
+>       Code** via `claude mcp add` (commands in `ceo-actions.md`), then restart. Optional: Vercel MCP; later Cloudflare.
 > - [ ] **Sprint 781 demand validation:** the `waitlist_signups` count; unguided CPA sessions on their own TB; the
 >       price question. Success: ≥1 Solo checkout paid by someone outside the CEO's network within 30 days of Stripe going live.
 > - [x] **Render:** health-check path `/health/live` — done by the CEO 2026-12-05 (confirmed via the Render API).
