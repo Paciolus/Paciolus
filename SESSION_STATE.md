@@ -52,9 +52,8 @@ purpose (Enterprise logos; set at the Enterprise launch).
 
 ## Verification
 
-Every merged PR passed full CI (25 checks incl. backend on 3.11/3.12/PostgreSQL and E2E). Locally: Sprint 916 + 917
-suites together 455 passed after both rebased; Sprint 916 fix agent 602 targeted; Sprint 917 agent 3,768 related;
-Sprint 860 agent 483 + 187 memo + 2,280 frontend.
+**Backend tests:** every PR merged this session passed full CI (backend on Python 3.11, 3.12 and PostgreSQL 15, plus
+E2E); local runs were targeted suites only (per-PR detail in each PR description).
 
 ## Environment notes
 
