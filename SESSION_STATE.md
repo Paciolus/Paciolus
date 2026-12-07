@@ -48,7 +48,8 @@ purpose (Enterprise logos; set at the Enterprise launch).
 - **A1 on the iPhone:** Safari keeps the cookie (reload → `/auth/refresh` 200 at 17:02 and 17:10). The 20-minute
   upload failed — `uploadFetch`/`apiDownload` never renewed on 401 (every browser). Also found: the phone menu opened
   at 0px (backdrop-filter containing block) and a stale cookie's reuse detection revoked every session. All three
-  fixed in **Sprint 919, #406, merged `e21dd983`, live**. A1 rerun pending (CEO).
+  fixed in **Sprint 919, #406, merged `e21dd983`, live**. **A1 rerun PASSED** 23:15–23:33 UTC (TB, reload, ~18 min
+  idle, TB again, no sign-in prompt); menu opens in portrait. Public launch path.
 - **Sprint 920 (#407):** "Delete client" crashed (IntegrityError) for any client with a workspace → now archives
   (`clients.archived_at`, migration `a920c7e1d5b3`); 500s now carry CORS headers. CEO decided both. Codex P2 (dashboard
   active-workspace count) fixed `82eaf4ff`, thread resolved.

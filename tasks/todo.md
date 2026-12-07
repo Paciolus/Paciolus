@@ -113,7 +113,10 @@
 >   (holds for #350 stripe 17 and #351 gunicorn 27 already decided).
 >
 > **P0 before launch — in order**
-> - [ ] **A1 (CEO, 10 min):** on the iPhone — sign in, run a TB, reload, idle 20 minutes, run again. CEO 2026-12-01:
+> - [x] **A1 (CEO, 10 min):** on the iPhone — sign in, run a TB, reload, idle 20 minutes, run again. **PASS 2026-12-07 (CEO, iPhone Safari, after 919):** sign-in 23:15, TB run, reload → `/auth/refresh` 200,
+>       ~18 min idle, then preflight + TB 200 after a refresh 200 at 23:33 — no sign-in prompt; ☰ menu opens in portrait.
+>       Launch shape: **public launch path.**
+>       CEO 2026-12-01:
 >       sign-in works on iPhone; the code predicts the *first data call or reload* is where a third-party-cookie
 >       block shows, so that is what decides. Record the result here; it picks the launch shape above.
 > - [ ] **A2 (CEO):** MX record — **DNS done 2026-12-04** (ImprovMX catch-all `*@paciolus.com` → CEO Gmail; MX + SPF
@@ -366,7 +369,10 @@ production during the A1 iPhone check; launch-visible). **Freeze:** before 2026-
       37 failed locally — the same 37 that fail on `main` (stale local `paciolus.db` schema: `no such column:
       users.trial_used_at`; leftover `_pytest_tmp/`); the lockout/registration ones checked against `main`'s `auth.py`.
       9 new Sprint 919 tests (6 backend, 3 + 6 frontend).
-- [ ] CEO merges; post-merge on production: the iPhone menu opens in portrait; **A1 rerun** — sign in, run a TB,
+- [x] CEO merged (#406, `e21dd983`, live). Post-merge PASS 2026-12-07: iPhone menu opens in portrait; A1 rerun passed
+      (23:15–23:33 UTC, Render log). On wake the tab re-renewed on load (refresh 200, then upload 200), so the in-page
+      401 → renew → retry path was not hit on the phone; it is covered by the 919 frontend tests. Original plan:
+      the iPhone menu opens in portrait; **A1 rerun** — sign in, run a TB,
       reload, idle 20 minutes, upload again → "Balanced" (Render log shows 401 → refresh 200 → retry 200); (optional)
       reset the password on one device, then open the site on another with an old session — only that device is
       signed out.

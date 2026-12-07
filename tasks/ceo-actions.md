@@ -12,7 +12,7 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
 **Do first, in this order**
 1. [ ] **Merge #407 (Sprint 920), then #408 (Sprint 921), then #405 (records)** — in that order. After #407 a session
       checks the migration; then delete "QA — Sprint 901" in Portfolio (it should vanish, no error).
-2. [ ] **A1 rerun on the iPhone (~25 min) — decides the launch shape.** Sprint 919 is live (2026-12-07). Sign in, run
+2. [x] **A1 rerun on the iPhone — PASSED 2026-12-07 (23:15–23:33 UTC); menu works in portrait. Public launch path.** Sprint 919 is live (2026-12-07). Sign in, run
       the A1 test file (Gmail draft "Paciolus A1 iPhone test"), reload, wait 20 minutes, **upload again (no reload)** →
       "Balanced". Also: ☰ menu opens in portrait. 2026-12-07 first run: Safari holds sessions; the upload failed on a
       bug now fixed.
