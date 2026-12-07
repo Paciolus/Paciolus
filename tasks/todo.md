@@ -66,7 +66,7 @@
 > (CEO 2026-11-25); everything completed is archived.
 >
 > **▶ Handoff 2026-12-06 (CEO + overnight session 2026-12-05/06) — START HERE.**
-> **Production:** backend live at `11e24c97` (#392) — verify the Render live SHA equals `main` at the start of the
+> **Production:** backend live at `c7a48372` (#395, verified 2026-12-07) — verify the Render live SHA equals `main` at the start of the
 > next session. Frontend talks to **`https://api.paciolus.com`** (Phase 4.3 step 4 done; `onrender` stays as rollback).
 > **Merged and verified tonight:** #393 handoff · #389 Sprint 915 Resend (email back up; signup + contact form tested on
 > production) · #385 Sprint 914 auth (migration `f914b2c6d1a3` ran) · #394 Sprint 917 multi-period fixes · #336 Sprint 860
@@ -85,8 +85,8 @@
 > 6. Every Monday: `docs/runbooks/account-deletion.md` (CO-5). One-time: `python scripts/set_superadmin.py --email <you>`
 >    in the Render Shell.
 >
-> **Engineering next (a session):** Sprint 918 (PR open — fixes from the 2026-12-06 post-merge checks, which all
-> passed; CEO approved the repairs). Then Sprint 916 follow-ups — the classification validator's inconsistent-naming check still gets bare-code keys on
+> **Engineering next (a session):** Sprint 918 merged (`c7a48372`) and its post-merge checks passed on production
+> 2026-12-07. Next: Sprint 916 follow-ups — the classification validator's inconsistent-naming check still gets bare-code keys on
 > `Account Number`+`Account Name` files, and the multi-sheet consolidated population profile still keys on bare codes
 > (both minor, freeze-exempt only if a CPA hits them).
 >
@@ -260,7 +260,7 @@
 > Completed sprints: `tasks/archive/sprints-860-914-916-917-details.md` (2026-12-06), `tasks/archive/todo-cleanup-2026-12-05.md` (902, 909–911, 913 and the parked stubs), `tasks/archive/sprints-903-908-details.md`, `tasks/archive/sprints-870-896-details.md` and `tasks/archive/todo-cleanup-2026-11-25.md`.
 
 ### Sprint 918: Fixes from the 2026-12-06 post-merge checks on production
-**Status:** IN PROGRESS (2026-12-07) — branch `sprint-918-post-merge-check-fixes`. **Priority:** P1 (CPA-visible
+**Status:** COMPLETE (2026-12-07) — merged as `c7a48372` (PR #395), live on Render; post-merge checks passed on production. **Priority:** P1 (CPA-visible
 defects found on production). **Freeze:** CEO approved the repairs 2026-12-07 ("I trust in your ability to repair
 them"). **Agents:** Executor, Critic (Accounting Expert for item 2).
 - [x] **1. Dropped TOTAL row shown on screen.** The pipeline reported `data_quality.totals_rows_excluded` /
@@ -285,9 +285,15 @@ them"). **Agents:** Executor, Critic (Accounting Expert for item 2).
       37 failed locally and the same 37 fail on `main` (36 = stale local `paciolus.db` schema, 1 = leftover
       `_pytest_tmp/` copies read by the Sprint 879 source scan) — CI runs a fresh DB. 14 new Sprint 918 tests.
       Commit `b074ec19`.
-- [ ] CEO merges; post-merge on production: rerun the 916 file (2450 → Liability, sheet H, no abnormal flag), a
+- [x] **PASS 2026-12-07** (Render live `c7a48372`; CEO's Chrome, signed in) CEO merges; post-merge on production: rerun the 916 file (2450 → Liability, sheet H, no abnormal flag), a
       TOTAL-row TB (the note shows), the generic-header file with Col B mapped as the name, and New Workspace on the
-      portfolio card.
+      portfolio card. Results: 2450 alone on sheet H ($6.0K credit), liabilities $21,000, no anomaly flags; TOTAL-row TB
+      totals $145,000 with "1 summary row ("TOTAL") left out of the totals"; Col A–D file → "1000 — Cash", "6000 —
+      Salaries Expense", COA quality 100%, no suspense; New Workspace → card shows "2 active workspaces" and the new
+      FY2026 row at once (second workspace left on the "QA — Sprint 901" test client).
+- Seen during the checks (P3, not launch blockers, wait for the freeze to lift): (a) after a manual column mapping the
+      pre-mapping pre-flight panel (3 HIGH issues, "Debit: Not found", a second "Proceed to Full Analysis") stays above
+      the correct results; (b) "New Workspace" on a client card opens the dialog with the client unselected.
 
 ### Launch review 2026-11-30: quick wins (not launch blockers; most wait for the freeze to lift)
 **Status:** BACKLOG — the CEO triages these (report §9). Detail and evidence: `reports/launch-readiness-2026-11-30.md` §5.

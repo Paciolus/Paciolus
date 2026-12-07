@@ -6,7 +6,7 @@ _Format rule (Sprint 857, enforced in CI by `scripts/check_state_docs.py`): keep
 ``**Main SHA:** `<short sha>` `` naming the current `origin/main` commit (`git rev-parse --short origin/main`). It
 must be an ancestor of HEAD. Refresh it after every merge._
 
-**Main SHA:** `11e24c97`
+**Main SHA:** `c7a48372`
 
 ## START HERE — what the next session should pick up
 
@@ -16,9 +16,10 @@ must be an ancestor of HEAD. Refresh it after every merge._
 Launch goal **2026-12-15**; launch-window merge freeze **2026-12-11 → 12-22** (launch blockers and production defects only).
 
 **2. Session items (no CEO needed):**
-- At the start: confirm the Render live deploy SHA equals `main` (`11e24c97` + the docs merge of #390, which does not
-  change the backend image's behaviour) and `/health/ready` is healthy on `https://api.paciolus.com`.
-- The post-merge production checks listed in todo START HERE (Sprints 914/916/917/860) — signed-in ones need the CEO.
+- At the start: confirm the Render live deploy SHA equals `main` and `/health/ready` is healthy on
+  `https://api.paciolus.com`. 2026-12-07: live = `c7a48372` (Sprint 918, #395).
+- Post-merge production checks: all done — 860/916/917/900/910/867/901/914(computer) on 2026-12-06/07, and the four
+  Sprint 918 checks on 2026-12-07 (all PASS). Left: the 914 cookie-expiry check and A1 (CEO).
 - Sprint 916 follow-ups (minor): the classification validator's naming check and the multi-sheet consolidated
   population profile still get bare-code keys on `Account Number`+`Account Name` files.
 
