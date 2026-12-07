@@ -76,6 +76,7 @@ class TestDeleteClientArchives:
 
         stats = (await api.get("/dashboard/stats", headers=hdr)).json()
         assert stats["total_clients"] == 1
+        assert stats["active_workspaces"] == 0  # PR #407 review: the archived client's workspace is not counted
 
         # A new workspace cannot be opened under the archived client.
         r = await api.post(

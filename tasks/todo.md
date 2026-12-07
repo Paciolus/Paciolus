@@ -410,6 +410,9 @@ Guardian (data handling). **CEO decisions 2026-12-07:** delete archives the clie
       Starlette's ServerErrorMiddleware, outside CORSMiddleware — so Safari said "Load failed" and Chrome "Failed to
       fetch" instead of an error. The handler now echoes an allowed `Origin` (same allow-list) with credentials and
       `Vary: Origin`; other origins get nothing. (`main.py`)
+- [x] **PR #407 review (Codex P2):** the dashboard "active workspaces" count filtered engagements by creator and
+      status only, so a deleted client's ACTIVE workspaces were still counted. It now joins the client and skips
+      archived ones (`routes/activity.py`; the archive test asserts `active_workspaces == 0`).
 - [x] **3. Copy + published policy.** Delete dialog: "Its workspaces and saved history are archived with it, not
       erased. Deleting your account removes them." Data Handling Architecture v3.3: "delete client" archives, like
       "delete engagement" (`policies.generated.ts` regenerated; compliance README version row was stale at 3.1).
