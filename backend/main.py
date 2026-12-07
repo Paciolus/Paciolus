@@ -339,7 +339,17 @@ app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)  # typ
 async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     rid = resolve_request_id(request.scope)
     logger.exception("Unhandled exception on %s %s [request_id=%s]", request.method, request.url.path, rid)
-    return error_response(500, "Internal server error", scope=request.scope)
+    response = error_response(500, "Internal server error", scope=request.scope)
+    # Sprint 920: this handler runs in Starlette's ServerErrorMiddleware, outside
+    # CORSMiddleware, so a 500 had no CORS headers and the browser reported a
+    # network failure ("Load failed" / "Failed to fetch") instead of the error.
+    # Same rule as CORSMiddleware: only an allowed origin is echoed.
+    origin = request.headers.get("origin")
+    if origin and origin in CORS_ORIGINS:
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Access-Control-Allow-Credentials"] = "true"
+        response.headers.add_vary_header("Origin")
+    return response
 
 
 # Sprint 884 (TQ-12): an amount above MAX_SUPPORTED_AMOUNT is a clear 400,

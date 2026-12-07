@@ -1,8 +1,9 @@
 # Data Handling Architecture
 
-**Version:** 3.2 · **Effective:** 2026-11-20 · **Owner:** security@paciolus.com · **Classification:** Public
+**Version:** 3.3 · **Effective:** 2026-12-07 · **Owner:** security@paciolus.com · **Classification:** Public
 
-*(v3.2, 2026-11-20: checked against the code — flagged account names are saved with engagement tool runs,
+*(v3.3, 2026-12-07: "delete client" archives the client, its workspaces and their records, like "delete
+engagement". v3.2, 2026-11-20: checked against the code — flagged account names are saved with engagement tool runs,
 not every summary; adjusting entries are saved without their accounts and amounts; the currency tool's
 rate rows named as the one upload kept; Render Key Value's security counters listed. v3.1, 2026-11-14: renamed from its earlier filename, database backups added, and the deletion section
 corrected for them. Earlier versions are in [`archive/`](archive/).)*
@@ -38,7 +39,7 @@ removed before they are sent.
 | Data | Store | Retention |
 |------|-------|-----------|
 | **Accounts and settings** | Neon PostgreSQL, us-east-1 | Until account deletion |
-| **Client metadata** | Neon | Until deleted |
+| **Client metadata** | Neon | Until you delete the client (archived — see Deletion) or the account |
 | **Analysis summaries** | Neon | 365 days, then archived; deleted with the account |
 | **Tool Run Records** | Neon | Run status, score and the flagged account names (no amounts) for each tool run in an engagement |
 | **Engagement entries** (materiality, follow-ups, intercompany mappings, analytical expectations, uncorrected misstatements) | Neon | Until you delete them or the account |
@@ -63,7 +64,7 @@ Email, name, bcrypt password hash, tier, settings. Until account deletion.
 
 #### Clients Table
 
-Client name, industry, fiscal year-end. Until deleted.
+Client name, industry, fiscal year-end. "Delete client" archives it; deleting the account removes it.
 
 #### Activity Logs Table
 
@@ -123,7 +124,8 @@ payments and payroll records — except where those rows are inside a report a u
 
 ## Deletion
 
-"Clear history" and "delete engagement" **archive** records. **Deleting your account**
+"Clear history", "delete engagement" and "delete client" **archive** records (a deleted client's workspaces
+and their records are archived with it). **Deleting your account**
 (Settings → Profile → Your Data) physically removes everything above that belongs to you from the
 database, cancels your subscription with Stripe and removes your shared files from R2; billing history is
 kept with your identity removed. You can download everything first from the same page.

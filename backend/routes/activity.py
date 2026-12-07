@@ -328,7 +328,10 @@ def get_dashboard_stats(
 
     today_start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
 
-    total_clients = db.query(func.count(Client.id)).filter(Client.user_id == current_user.id).scalar() or 0
+    total_clients = (
+        db.query(func.count(Client.id)).filter(Client.user_id == current_user.id, Client.archived_at.is_(None)).scalar()
+        or 0
+    )
 
     # Legacy TB-only stats (backward compat)
     activity_stats = (
@@ -373,11 +376,15 @@ def get_dashboard_stats(
     # Active workspaces count (Engagement uses status enum, not SoftDeleteMixin)
     from engagement_model import Engagement, EngagementStatus
 
+    # Sprint 920 (PR #407 review): a deleted (archived) client's workspaces keep
+    # their ACTIVE status but are out of reach, so they are not counted.
     active_workspaces = (
         db.query(func.count(Engagement.id))
+        .join(Client, Engagement.client_id == Client.id)
         .filter(
             Engagement.created_by == current_user.id,
             Engagement.status == EngagementStatus.ACTIVE,
+            Client.archived_at.is_(None),
         )
         .scalar()
     ) or 0
