@@ -391,6 +391,10 @@ production during the A1 iPhone check; launch-visible). **Freeze:** before 2026-
 - [x] Verification 2026-12-07: `test_sprint_921_code_name_followups.py` (5; 3 fail on the old pipeline, the 2
       one-column/consolidation invariants pass on both). ruff clean; mypy: no errors in `pipeline.py`. Full backend 12,284 passed; the same 37
       local failures as `main` (stale local `paciolus.db`, leftover `_pytest_tmp/`).
+- [x] **Codex review (#408, P2):** the consolidated classification ignored a supplied Account Type column, so the
+      profile could call a typed-Asset "Director loan" a liability while the category totals said asset. It now uses
+      `resolve_category` with the per-sheet supplied types, as each sheet does. +2 tests (both fail on the previous
+      commit); 746 related backend tests pass.
 - [ ] CEO merges; post-merge: none required on production (covered by tests); optional — a two-sheet workbook with
       Account Number + Account Name shows "1000 — Cash" in the lead sheets.
 

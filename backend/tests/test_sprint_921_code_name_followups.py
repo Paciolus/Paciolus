@@ -100,3 +100,36 @@ class TestMultiSheetConsolidationReadsNames:
         assert "1000" not in top
         grouping = str(result["lead_sheet_grouping"])
         assert f"1000{SEP}Cash" in grouping
+
+
+def _typed_workbook() -> bytes:
+    """A supplied Account Type column must win over the name heuristic (Codex, #408)."""
+    out = io.BytesIO()
+    rows = {
+        "Account Number": ["1500", "3000"],
+        "Account Name": ["Director loan", "Common Stock"],
+        "Account Type": ["Asset", "Equity"],
+        "Debit": [1000, 0],
+        "Credit": [0, 1000],
+    }
+    with pd.ExcelWriter(out, engine="openpyxl") as writer:
+        pd.DataFrame(rows).to_excel(writer, sheet_name="Entity A", index=False)
+        pd.DataFrame(rows).to_excel(writer, sheet_name="Entity B", index=False)
+    return out.getvalue()
+
+
+class TestMultiSheetKeepsSuppliedAccountTypes:
+    def _run(self) -> dict:
+        return audit_trial_balance_multi_sheet(
+            file_bytes=_typed_workbook(), filename="group.xlsx", selected_sheets=["Entity A", "Entity B"]
+        )
+
+    def test_supplied_type_drives_the_account_list(self):
+        accounts = {a["account"]: a for a in self._run()["all_accounts"]}
+        assert accounts[f"1500{SEP}Director loan"]["type"] == "asset"
+
+    def test_population_profile_agrees_with_category_totals(self):
+        result = self._run()
+        assert float(result["category_totals"]["total_assets"]) == 2000.0
+        strata = {s["account_type"] for s in result["population_profile"]["account_type_stratification"]}
+        assert strata == {"Asset", "Equity"}

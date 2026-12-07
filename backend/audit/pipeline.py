@@ -18,6 +18,7 @@ from typing import Any, Optional
 from account_classifier import create_classifier
 from audit.classification import (
     build_display_name,
+    resolve_category,
     resolve_csv_type,
     validate_balance_sheet_equation,
 )
@@ -590,6 +591,7 @@ def audit_trial_balance_multi_sheet(
     # Sprint 921: account names from each sheet's name column (code-keyed), so the
     # consolidated list, lead sheets and population profile read '{code} — {name}'.
     consolidated_account_names: dict[str, str] = {}
+    consolidated_account_types: dict[str, str] = {}
     consolidated_missing_names = 0
     consolidated_missing_balances = 0
 
@@ -700,6 +702,7 @@ def audit_trial_balance_multi_sheet(
                 consolidated_account_balances[acct]["debit"] += bals["debit"]
                 consolidated_account_balances[acct]["credit"] += bals["credit"]
             consolidated_account_names.update(auditor.provided_account_names)
+            consolidated_account_types.update(auditor.provided_account_types)
 
             consolidated_missing_names += auditor.missing_names_count
             consolidated_missing_balances += auditor.missing_balances_count
@@ -805,15 +808,21 @@ def audit_trial_balance_multi_sheet(
         # Sprint 921: consolidate on the account code (as before), label and classify
         # on '{code} — {name}' — the single-sheet path's display keys. Bare codes
         # classified "1000" instead of "1000 — Cash" and showed no names.
-        consolidated_display_balances = {
-            build_display_name(acct, consolidated_account_names): bals
-            for acct, bals in consolidated_account_balances.items()
-        }
+        # A supplied Account Type column wins over the name heuristic, as on each sheet
+        # (resolve_category) — otherwise the profile could disagree with the category totals.
         classifier_instance = create_classifier(account_type_overrides)
-        consolidated_classifications = {
-            display: classifier_instance.classify(display, bals["debit"] - bals["credit"]).category.value
-            for display, bals in consolidated_display_balances.items()
-        }
+        consolidated_display_balances: dict[str, dict[str, Decimal]] = {}
+        consolidated_classifications: dict[str, str] = {}
+        for acct, bals in consolidated_account_balances.items():
+            display = build_display_name(acct, consolidated_account_names)
+            consolidated_display_balances[display] = bals
+            consolidated_classifications[display] = resolve_category(
+                acct,
+                bals["debit"] - bals["credit"],
+                consolidated_account_types,
+                consolidated_account_names,
+                classifier_instance,
+            ).value
 
         # Population Profile
         from population_profile_engine import compute_population_profile
