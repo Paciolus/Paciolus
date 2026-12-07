@@ -332,7 +332,7 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
 - [ ] SC-5 (M) Weekly server-side funnel: registered → verified → first upload → gate shown → checkout started → paid.
 
 ### Sprint 919: Phone menu at 0px; uploads/exports after 15 idle minutes; a stale cookie ended other sessions
-**Status:** IN PROGRESS (2026-12-07) — branch `sprint-919-mobile-menu-token-reuse`. **Priority:** P1 (both found on
+**Status:** IN PROGRESS (2026-12-07) — branch `sprint-919-mobile-menu-token-reuse`, commit `a0d81582`; awaiting CEO merge. **Priority:** P1 (both found on
 production during the A1 iPhone check; launch-visible). **Freeze:** before 2026-12-11. **Agents:** Executor, Guardian (auth).
 - [x] **1. Mobile menu invisible.** The CEO's iPhone (portrait): the menu button did nothing. The toolbar `<nav>` has
       `backdrop-blur-lg`; a backdrop-filter makes it the containing block for `position: fixed` descendants, so the
