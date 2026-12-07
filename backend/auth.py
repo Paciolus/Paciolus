@@ -885,7 +885,19 @@ def rotate_refresh_token(db: Session, raw_token: str, csrf_user_id: Optional[str
 
     _require_csrf_owner(db_token, csrf_user_id)
 
-    # Reuse detection: revoked token was presented → compromise detected
+    # Sprint 919: a token ended by sign-out, a password reset or "sign out
+    # everywhere" (revoked, never replaced) is only stale — typically another
+    # device's leftover cookie. It gets a plain 401 and must not sign the user
+    # out of the sessions they started since.
+    if db_token.is_revoked and db_token.replaced_by_hash is None:
+        log_secure_operation("refresh_token_revoked_presented", "Stale refresh token", db=db, user_id=db_token.user_id)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh token has been revoked. Sign in again.",
+        )
+
+    # Reuse detection: a token that was already rotated (replaced by a
+    # successor) was presented again → compromise detected
     if db_token.is_revoked:
         count = _revoke_all_user_tokens(db, db_token.user_id)
         log_secure_operation(
@@ -940,8 +952,19 @@ def rotate_refresh_token(db: Session, raw_token: str, csrf_user_id: Optional[str
     )
 
     if rows_updated == 0:
-        # Another concurrent request already revoked this token — treat as reuse
         db.rollback()
+        # Sprint 919: revoked meanwhile by sign-out / password reset, not by a
+        # competing rotation → stale, not reuse.
+        db.refresh(db_token)
+        if db_token.replaced_by_hash is None:
+            log_secure_operation(
+                "refresh_token_revoked_presented", "Stale refresh token", db=db, user_id=db_token.user_id
+            )
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Refresh token has been revoked. Sign in again.",
+            )
+        # Another concurrent request already rotated this token — treat as reuse
         count = _revoke_all_user_tokens(db, db_token.user_id)
         log_secure_operation(
             "refresh_token_race_detected",
