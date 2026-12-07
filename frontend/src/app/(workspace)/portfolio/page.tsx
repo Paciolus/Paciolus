@@ -348,6 +348,10 @@ export default function PortfolioPage() {
             <p className="text-content-secondary font-sans mb-6">
               Are you sure you want to delete <span className="font-semibold text-content-primary">{deleteConfirmClient.name}</span>?
             </p>
+            {/* Sprint 920: say what happens to the records (Data Handling §Deletion). */}
+            <p className="text-content-tertiary text-sm font-sans mb-6 -mt-3">
+              Its workspaces and saved history are archived with it, not erased. Deleting your account removes them.
+            </p>
 
             <div className="flex gap-3">
               <button

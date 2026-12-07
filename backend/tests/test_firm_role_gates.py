@@ -115,6 +115,13 @@ async def _delete_client(api, f, hdr):  # noqa: ANN001, ANN202
     return await api.delete(f"/clients/{f.empty_client_id}", headers=hdr)
 
 
+async def _delete_busy_client(api, f, hdr):  # noqa: ANN001, ANN202
+    # Sprint 920: a client with an engagement and workpaper records — the case
+    # that crashed on production (IntegrityError) while only the empty client
+    # was tested.
+    return await api.delete(f"/clients/{f.client_id}", headers=hdr)
+
+
 async def _archive_engagement(api, f, hdr):  # noqa: ANN001, ANN202
     return await api.delete(f"/engagements/{f.engagement_id}", headers=hdr)
 
@@ -133,8 +140,10 @@ async def _archive_misstatement(api, f, hdr):  # noqa: ANN001, ANN202
 
 def _intact(action: str, db: Session, f: _Firm) -> bool:
     db.expire_all()
-    if action == "delete_client":
-        return db.get(Client, f.empty_client_id) is not None
+    if action in ("delete_client", "delete_busy_client"):
+        # Sprint 920: "delete client" archives; intact = still active.
+        client = db.get(Client, f.empty_client_id if action == "delete_client" else f.client_id)
+        return client is not None and client.archived_at is None
     if action.startswith("archive_engagement"):
         return db.get(Engagement, f.engagement_id).status != EngagementStatus.ARCHIVED
     if action == "archive_expectation":
@@ -144,6 +153,7 @@ def _intact(action: str, db: Session, f: _Firm) -> bool:
 
 ACTIONS: dict[str, Action] = {
     "delete_client": _delete_client,
+    "delete_busy_client": _delete_busy_client,
     "archive_engagement": _archive_engagement,
     "archive_engagement_via_update": _archive_engagement_via_update,
     "archive_expectation": _archive_expectation,

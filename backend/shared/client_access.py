@@ -71,15 +71,19 @@ def client_scope(db: Session, user_id: int) -> ColumnElement[bool]:
     items and comments, expectations, misstatements, tool runs, saved
     summaries, exports, the workpaper index) goes through this filter.
     """
+    # Sprint 920: an archived ("deleted") client is out of reach everywhere.
+    active = Client.archived_at.is_(None)
     personal = and_(Client.organization_id.is_(None), Client.user_id == user_id)
     org_id = caller_organization_id(db, user_id)
     if org_id is None:
-        return personal
-    return or_(personal, Client.organization_id == org_id)
+        return and_(active, personal)
+    return and_(active, or_(personal, Client.organization_id == org_id))
 
 
 def can_access_client(db: Session, user_id: int, client: Client) -> bool:
     """Python form of :func:`client_scope` for an already-loaded client."""
+    if client.archived_at is not None:
+        return False
     if client.organization_id is None:
         return client.user_id == user_id
     return client.organization_id == caller_organization_id(db, user_id)
