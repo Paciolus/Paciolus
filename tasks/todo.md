@@ -426,7 +426,7 @@ production during the A1 iPhone check; launch-visible). **Freeze:** before 2026-
 - [ ] C-04 (P2, performance — needs the freeze lifted): TB and six routes do blocking DB work in `async def`.
 
 ### Sprint 920: "Delete client" crashed for any client with a workspace; 500s showed as "Load failed"
-**Status:** IN PROGRESS (2026-12-07) — branch `sprint-920-client-archive-500-cors`, commit `7728a7fe`; awaiting CEO merge. **Priority:** P1 (found on
+**Status:** MERGED (2026-12-07) — #407, `6c34908f`, live 23:14 UTC; migration `f914b2c6d1a3 → a920c7e1d5b3` ran (Render deploy log). **Priority:** P1 (found on
 production by the CEO deleting the "QA — Sprint 901" client). **Freeze:** before 2026-12-11. **Agents:** Executor,
 Guardian (data handling). **CEO decisions 2026-12-07:** delete archives the client; fix the 500 CORS gap in this sprint.
 - [x] **1. Delete client → IntegrityError.** Render log 18:19–18:20: ~12 × `DELETE /clients/1` → `IntegrityError`.
@@ -453,7 +453,7 @@ Guardian (data handling). **CEO decisions 2026-12-07:** delete archives the clie
       old code. Migration/schema/storage-claims/policy/erasure/entitlement tests 528 passed (5 PostgreSQL-only
       skipped locally). Frontend tsc, eslint, jest 2,297/2,297, `npm run build` pass. Full backend 12,283 passed; the
       same 37 local failures as `main` (stale local `paciolus.db`, leftover `_pytest_tmp/`), identical list.
-- [ ] CEO merges; post-merge on production: verify the migration ran (`alembic_version` = `a920c7e1d5b3`, via the
+- [~] Merged + live 2026-12-07; migration ran (Render log, 23:13:57). Left: CEO deletes "QA — Sprint 901". Post-merge on production: verify the migration ran (`alembic_version` = `a920c7e1d5b3`, via the
       Neon MCP); delete "QA — Sprint 901" in Portfolio → it disappears, no error.
 
 ### Sprint 871: Stripe dispute webhooks never find the customer (#273)
