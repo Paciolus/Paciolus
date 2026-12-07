@@ -281,8 +281,10 @@ them"). **Agents:** Executor, Critic (Accounting Expert for item 2).
       `/clients/with-engagement-summary`; an open card reloads its workspace list when the count changes.
 - [x] **6. "Sign in to get started" flashed on reload** while the silent refresh was in flight: `GuestCTA` holds a
       placeholder while the session is loading (all 17+ tool pages).
-- [ ] Verification: frontend jest + build, backend pytest (local `paciolus.db` is stale — 4 compare-periods tests
-      fail on `main` too with `no such column: subscriptions.conflicting_stripe_subscription_id`; CI uses a fresh DB).
+- [x] Verification 2026-12-07: frontend tsc, eslint, jest 2,297/2,297, `npm run build` pass. Backend 12,268 passed;
+      37 failed locally and the same 37 fail on `main` (36 = stale local `paciolus.db` schema, 1 = leftover
+      `_pytest_tmp/` copies read by the Sprint 879 source scan) — CI runs a fresh DB. 14 new Sprint 918 tests.
+      Commit `b074ec19`.
 - [ ] CEO merges; post-merge on production: rerun the 916 file (2450 → Liability, sheet H, no abnormal flag), a
       TOTAL-row TB (the note shows), the generic-header file with Col B mapped as the name, and New Workspace on the
       portfolio card.
