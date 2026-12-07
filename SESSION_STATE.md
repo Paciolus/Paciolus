@@ -6,24 +6,32 @@ _Format rule (Sprint 857, enforced in CI by `scripts/check_state_docs.py`): keep
 ``**Main SHA:** `<short sha>` `` naming the current `origin/main` commit (`git rev-parse --short origin/main`). It
 must be an ancestor of HEAD. Refresh it after every merge._
 
-**Main SHA:** `c7a48372`
+**Main SHA:** `e21dd983`
 
 ## START HERE — what the next session should pick up
 
 **1. The CEO's list** is the "Handoff 2026-12-06" block under START HERE in `tasks/todo.md`, mirrored at the top of
-`tasks/ceo-actions.md` ("Do first, in this order"). First item: connect the Stripe (restricted, test mode) and Neon
-(read-only) MCP servers. Then **step 5 + A1** (signed-in checks on computer and iPhone) — it decides the launch shape.
-Launch goal **2026-12-15**; launch-window merge freeze **2026-12-11 → 12-22** (launch blockers and production defects only).
+`tasks/ceo-actions.md` ("Do first, in this order"). As of 2026-12-07 evening: **merge #407 (Sprint 920), then #408
+(Sprint 921), then this records PR (#405)**; **rerun A1 on the iPhone** now that Sprint 919 is live (Safari already
+holds sessions — reload → refresh 200 twice on 12-07; the failure was the upload not renewing, fixed in 919). Stripe +
+Neon MCP servers are registered (`claude mcp list`) but need `/mcp` sign-in after a Claude Code restart (Stripe:
+sandbox only; Neon: `?readonly=true` + "Allow writes" unchecked). Business bank account applied for 2026-12-07
+(details in the private books, not this repo). Launch goal **2026-12-15**; launch-window merge freeze
+**2026-12-11 → 12-22** (launch blockers and production defects only).
 
 **2. Session items (no CEO needed):**
 - At the start: confirm the Render live deploy SHA equals `main` and `/health/ready` is healthy on
-  `https://api.paciolus.com`. 2026-12-07: live = `c7a48372` (Sprint 918, #395).
-- Post-merge production checks: all done — 860/916/917/900/910/867/901/914(computer) on 2026-12-06/07, and the four
-  Sprint 918 checks on 2026-12-07 (all PASS). Left: the 914 cookie-expiry check and A1 (CEO).
-- Sprint 916 follow-ups (minor): the classification validator's naming check and the multi-sheet consolidated
-  population profile still get bare-code keys on `Account Number`+`Account Name` files.
+  `https://api.paciolus.com`. 2026-12-07 19:00 UTC: live = `e21dd983` (Sprint 919, #406); frontend bundle carries the
+  919 drawer fix (production check: drawer 1,215px tall, was 0).
+- After #407 merges: confirm `alembic_version` = `a920c7e1d5b3` (Neon MCP, read-only), then the CEO deletes
+  "QA — Sprint 901" in Portfolio (it must vanish, no error). After #408: nothing on production.
+- Post-merge production checks done: 860/916/917/900/910/867/901/914(computer), the four Sprint 918 checks. Left: the
+  914 cookie-expiry check (CEO, DevTools) and the A1 rerun (CEO, iPhone).
+- **Do not open paciolus.com in the session's Chrome while the CEO runs an iPhone check** unless 919 is live (it is now):
+  before 919 an old cookie there signed the CEO out everywhere.
 
-**3. Open PRs:** none to merge. Held: #350 stripe 17 (after Stripe live), #351 gunicorn 27 (after launch), #343 eslint
+**3. Open PRs:** #407 (Sprint 920), #408 (Sprint 921), #405 (records) — merge in that order (strict protection re-runs
+CI after each merge). Held: #350 stripe 17 (after Stripe live), #351 gunicorn 27 (after launch), #343 eslint
 10 (upstream). Branch `counsel-redline-863` never merges before counsel signs off.
 
 **4. Production.** Render workspace `tea-d6ie7bngi27c738fa2ag`; API `srv-d6ie9l56ubrc73c7eq2g`, health-check path
@@ -34,7 +42,20 @@ inbound ImprovMX catch-all → CEO Gmail. Uptime: Sentry monitor 11126252 on `ap
 alert rule "Outage or missed backup". No `STRIPE_SECRET_KEY` (billing off until Phase 4.1). `S3_BUCKET_NAME` unset on
 purpose (Enterprise logos; set at the Enterprise launch).
 
-## This Session — 2026-12-05/06 (CEO session, then overnight merge chain)
+## This Session — 2026-12-07 (CEO session)
+
+- Render live verified `c7a48372` (918); all four Sprint 918 checks PASS on production (#405 records them).
+- **A1 on the iPhone:** Safari keeps the cookie (reload → `/auth/refresh` 200 at 17:02 and 17:10). The 20-minute
+  upload failed — `uploadFetch`/`apiDownload` never renewed on 401 (every browser). Also found: the phone menu opened
+  at 0px (backdrop-filter containing block) and a stale cookie's reuse detection revoked every session. All three
+  fixed in **Sprint 919, #406, merged `e21dd983`, live**. A1 rerun pending (CEO).
+- **Sprint 920 (#407):** "Delete client" crashed (IntegrityError) for any client with a workspace → now archives
+  (`clients.archived_at`, migration `a920c7e1d5b3`); 500s now carry CORS headers. CEO decided both. Codex P2 (dashboard
+  active-workspace count) fixed `82eaf4ff`, thread resolved.
+- **Sprint 921 (#408):** Sprint 916 follow-ups — classification validator and multi-sheet result read account names.
+- CEO: business bank account applied for (private books record it); Stripe + Neon MCP registered (auth after restart).
+
+## Previous Session — 2026-12-05/06 (CEO session, then overnight merge chain)
 
 - **Merged + verified live (Render SHA = `main` each time):** #393 handoff; #389 **Sprint 915 Resend** (`722fc4c0`);
   #385 **Sprint 914** (`42fa5487`, migration `f914b2c6d1a3` in the log); #394 **Sprint 917** multi-period fixes

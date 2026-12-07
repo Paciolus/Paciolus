@@ -66,7 +66,7 @@
 > (CEO 2026-11-25); everything completed is archived.
 >
 > **▶ Handoff 2026-12-06 (CEO + overnight session 2026-12-05/06) — START HERE.**
-> **Production:** backend live at `c7a48372` (#395, verified 2026-12-07) — verify the Render live SHA equals `main` at the start of the
+> **Production:** backend live at `e21dd983` (#406 Sprint 919, verified 2026-12-07 19:00 UTC) — verify the Render live SHA equals `main` at the start of the
 > next session. Frontend talks to **`https://api.paciolus.com`** (Phase 4.3 step 4 done; `onrender` stays as rollback).
 > **Merged and verified tonight:** #393 handoff · #389 Sprint 915 Resend (email back up; signup + contact form tested on
 > production) · #385 Sprint 914 auth (migration `f914b2c6d1a3` ran) · #394 Sprint 917 multi-period fixes · #336 Sprint 860
@@ -85,10 +85,10 @@
 > 6. Every Monday: `docs/runbooks/account-deletion.md` (CO-5). One-time: `python scripts/set_superadmin.py --email <you>`
 >    in the Render Shell.
 >
-> **Engineering next (a session):** Sprint 918 merged (`c7a48372`) and its post-merge checks passed on production
-> 2026-12-07. Next: Sprint 916 follow-ups — the classification validator's inconsistent-naming check still gets bare-code keys on
-> `Account Number`+`Account Name` files, and the multi-sheet consolidated population profile still keys on bare codes
-> (both minor, freeze-exempt only if a CPA hits them).
+> **Engineering next (a session):** 2026-12-07 — Sprint 918 checks passed; Sprint 919 (#406) merged + live. Open for
+> the CEO to merge, in order: **#407 Sprint 920** (client delete archives; 500 CORS), **#408 Sprint 921** (the Sprint 916
+> follow-ups), then this records PR. After #407: verify migration `a920c7e1d5b3` and delete the QA client. P3s for after
+> the freeze are listed under Sprint 918.
 >
 > **Held by the freeze or until after launch — no action now:** QP-12 (`Idempotency-Key` in CORS headers, latent);
 > the quick-wins backlog (QA-*, QE-*, QP-*, SC-5); C-04 async DB work; Sprint 876 guard; O-5 revocations to Postgres;
