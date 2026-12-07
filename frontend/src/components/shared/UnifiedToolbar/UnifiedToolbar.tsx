@@ -70,6 +70,7 @@ export function UnifiedToolbar() {
   const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.userAgent)
 
   return (
+    <>
     <nav
       aria-label="Primary navigation"
       className="fixed top-0 w-full toolbar-marble bg-oatmeal-100/95 backdrop-blur-lg border-b border-oatmeal-300/60 z-50"
@@ -183,6 +184,7 @@ export function UnifiedToolbar() {
           className="md:hidden ml-auto flex flex-col justify-center items-center w-9 h-9 gap-[5px] rounded-lg hover:bg-oatmeal-200/60 transition-colors"
           aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={mobileOpen}
+          aria-controls="mobile-nav-drawer"
         >
           <span
             className={`block w-5 h-[2px] bg-obsidian-700 rounded-full transition-transform duration-200 ${
@@ -201,11 +203,17 @@ export function UnifiedToolbar() {
           />
         </button>
       </div>
+    </nav>
 
-      {/* Mobile drawer */}
+      {/* Mobile drawer — rendered OUTSIDE <nav> (Sprint 919): the nav's
+          backdrop-filter makes it the containing block for fixed descendants,
+          so inside it the drawer's top/bottom resolved against the 56px bar and
+          it opened at 0px tall on every phone. */}
       <AnimatePresence>
         {mobileOpen && (
-          <motion.div
+          <motion.nav
+            id="mobile-nav-drawer"
+            aria-label="Mobile navigation"
             variants={drawerContainerVariants}
             initial="hidden"
             animate="visible"
@@ -330,9 +338,9 @@ export function UnifiedToolbar() {
                 )}
               </motion.div>
             </div>
-          </motion.div>
+          </motion.nav>
         )}
       </AnimatePresence>
-    </nav>
+    </>
   )
 }

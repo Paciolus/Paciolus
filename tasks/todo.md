@@ -331,6 +331,40 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
       nullabilities the models do not declare (documented in `test_alembic_models_parity.py`).
 - [ ] SC-5 (M) Weekly server-side funnel: registered → verified → first upload → gate shown → checkout started → paid.
 
+### Sprint 919: Phone menu at 0px; uploads/exports after 15 idle minutes; a stale cookie ended other sessions
+**Status:** IN PROGRESS (2026-12-07) — branch `sprint-919-mobile-menu-token-reuse`, commit `a0d81582`; awaiting CEO merge. **Priority:** P1 (both found on
+production during the A1 iPhone check; launch-visible). **Freeze:** before 2026-12-11. **Agents:** Executor, Guardian (auth).
+- [x] **1. Mobile menu invisible.** The CEO's iPhone (portrait): the menu button did nothing. The toolbar `<nav>` has
+      `backdrop-blur-lg`; a backdrop-filter makes it the containing block for `position: fixed` descendants, so the
+      drawer's `top: 56px; bottom: 0` resolved inside the 56px bar — measured on production: 0px tall with the blur,
+      1,215px without. Every phone browser in portrait; the drawer is the only way to Dashboard/Portfolio/History/
+      Settings there. The drawer now renders outside the `<nav>` as its own `Mobile navigation` landmark with
+      `aria-controls`. (`UnifiedToolbar.tsx`; `UnifiedToolbarMobileDrawer.test.tsx` — 2 of 3 fail on the old component)
+- [x] **2. A stale refresh cookie signed the user out everywhere.** Render log 2026-12-07: password reset on the
+      iPhone 17:00:46 (revoke-all, correct) → new iPhone sign-in → 17:05:30 an old Chrome cookie presented a token the
+      reset had revoked → `refresh_token_reuse_detected` → the iPhone's new session revoked. Reuse detection now
+      escalates only for a token that was **rotated** (`replaced_by_hash` set) — the theft signal. A token ended by
+      sign-out, password reset or "sign out everywhere" gets a plain 401 ("Sign in again") and a new
+      `refresh_token_revoked_presented` security event; the compare-and-swap loser path makes the same distinction.
+      Theft response unchanged. (`auth.py`, `security_utils.py`; `test_sprint_919_stale_refresh_token.py` — 6 tests,
+      4 fail on the old code, the 2 theft-path tests pass on both)
+- [x] **3. Uploads and exports said "Please sign in" after 15 idle minutes (every browser).** A1 rerun, Render log:
+      sign-in 17:10, TB run, reload → refresh 200; after 20 idle minutes `POST /audit/preflight` 401 at 17:35:14 and no
+      `/auth/refresh` followed — the page showed "Please sign in to run pre-flight checks". `apiFetch` renews on 401;
+      `uploadFetch` (preflight, TB run, every testing tool, sampling, batch) and `apiDownload` (every PDF/Excel/CSV
+      export) did not. New `renewSessionAfter401()` (`authMiddleware.ts`) reuses the single-flight refresh; uploads
+      and downloads renew once and retry once. The 2026-12-07 145-minute Chrome pass used an `apiFetch` action, so it
+      did not cover this. (`uploadTransport.ts`, `downloadAdapter.ts`; `Sprint919RenewOn401.test.ts` — 4 of 6 fail
+      on the old code)
+- [x] Verification 2026-12-07: frontend tsc, eslint, jest 2,306/2,306, `npm run build` pass. Backend 12,280 passed,
+      37 failed locally — the same 37 that fail on `main` (stale local `paciolus.db` schema: `no such column:
+      users.trial_used_at`; leftover `_pytest_tmp/`); the lockout/registration ones checked against `main`'s `auth.py`.
+      9 new Sprint 919 tests (6 backend, 3 + 6 frontend).
+- [ ] CEO merges; post-merge on production: the iPhone menu opens in portrait; **A1 rerun** — sign in, run a TB,
+      reload, idle 20 minutes, upload again → "Balanced" (Render log shows 401 → refresh 200 → retry 200); (optional)
+      reset the password on one device, then open the site on another with an old session — only that device is
+      signed out.
+
 ### Sprint 897: Launch operations (council 2026-11-25, Scout)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 

@@ -5,7 +5,7 @@
  * Uses auth middleware for header injection, transport for error helpers.
  */
 
-import { injectAuthHeaders, CSRF_METHODS } from '@/utils/authMiddleware'
+import { injectAuthHeaders, CSRF_METHODS, getCsrfToken, renewSessionAfter401 } from '@/utils/authMiddleware'
 import { DOWNLOAD_TIMEOUT } from '@/utils/constants'
 import { tierLimitFromBody } from '@/utils/tierLimit'
 import type { ApiRequestOptions } from '@/utils/transport'
@@ -57,6 +57,7 @@ export async function apiDownload(
   const url = buildUrl(endpoint);
 
   let lastError: string | undefined;
+  let renewed = false;
 
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
@@ -72,6 +73,18 @@ export async function apiDownload(
       });
 
       clearTimeout(timeoutId);
+
+      // Sprint 919: an expired access cookie (15 minutes) renews the session
+      // once and repeats this attempt, as apiFetch does.
+      if (response.status === 401 && !renewed) {
+        renewed = true;
+        if (await renewSessionAfter401()) {
+          const csrf = getCsrfToken();
+          if (csrf && CSRF_METHODS.has(method)) headers['X-CSRF-Token'] = csrf;
+          attempt--;
+          continue;
+        }
+      }
 
       if (!response.ok) {
         // Sprint 860: a coded refusal (e.g. TAX_YEAR_NOT_SIGNED_OFF) keeps its

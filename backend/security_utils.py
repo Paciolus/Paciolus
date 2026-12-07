@@ -364,6 +364,7 @@ SECURITY_EVENTS: frozenset[str] = frozenset(
         "auth_register_blocked",
         "refresh_token_reuse_detected",
         "refresh_token_race_detected",
+        "refresh_token_revoked_presented",
         "all_sessions_revoked",
         "all_tokens_revoked",
         "session_revoked",

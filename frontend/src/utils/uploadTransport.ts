@@ -9,6 +9,7 @@
  */
 
 import { getCsrfToken } from '@/utils/apiClient'
+import { renewSessionAfter401 } from '@/utils/authMiddleware'
 import { API_URL } from '@/utils/constants'
 import { TIER_LIMIT_CODE, tierLimitFromBody, type TierLimitNotice } from '@/utils/tierLimit'
 import { parseErrorResponse } from '@/utils/transport'
@@ -30,7 +31,7 @@ export interface UploadTransportResult<T = unknown> {
  * Handles:
  * - Authorization header attachment (Bearer token)
  * - CSRF token injection (X-CSRF-Token)
- * - 401 → { ok: false, error: 'auth', status: 401 }
+ * - 401 → renew the session once and retry (Sprint 919); still 401 → { ok: false, error: 'auth', status: 401 }
  * - 403 with EMAIL_NOT_VERIFIED code → { ok: false, errorCode: 'EMAIL_NOT_VERIFIED', status: 403 }
  * - 403 generic → { ok: false, error: 'access_denied', status: 403 }
  * - 4xx/5xx → { ok: false, error: detail string, status }
@@ -42,19 +43,28 @@ export async function uploadFetch<T = unknown>(
   _token: string | null,
 ): Promise<UploadTransportResult<T>> {
   try {
-    const csrfToken = getCsrfToken()
-    const headers: Record<string, string> = {}
-    // Auth via HttpOnly cookie (credentials: 'include') — no Bearer header needed
-    if (csrfToken) headers['X-CSRF-Token'] = csrfToken
-
     const url = endpoint.startsWith('http') ? endpoint : `${API_URL}${endpoint}`
+    const post = () => {
+      const csrfToken = getCsrfToken()
+      const headers: Record<string, string> = {}
+      // Auth via HttpOnly cookie (credentials: 'include') — no Bearer header needed
+      if (csrfToken) headers['X-CSRF-Token'] = csrfToken
+      return fetch(url, {
+        method: 'POST',
+        headers,
+        body: formData,
+        credentials: 'include',
+      })
+    }
 
-    const response = await fetch(url, {
-      method: 'POST',
-      headers,
-      body: formData,
-      credentials: 'include',
-    })
+    let response = await post()
+
+    // Sprint 919: the access cookie lasts 15 minutes. An upload after a pause
+    // renews the session and retries once, as apiFetch does — before this, the
+    // first upload after 15 idle minutes said "Please sign in".
+    if (response.status === 401 && await renewSessionAfter401()) {
+      response = await post()
+    }
 
     if (response.status === 401) {
       return { ok: false, status: 401, error: 'auth' }
