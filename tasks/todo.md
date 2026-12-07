@@ -378,7 +378,7 @@ production during the A1 iPhone check; launch-visible). **Freeze:** before 2026-
 - [ ] O-5 (CEO 2026-11-30: no paid Key Value): move impersonation revocations into Postgres — after the freeze.
 
 ### Sprint 921: Sprint 916 follow-ups — the validator and the multi-sheet result read account names
-**Status:** IN PROGRESS (2026-12-07) — branch `sprint-921-916-followups`. **Priority:** P2 (CPA-visible on
+**Status:** IN PROGRESS (2026-12-07) — branch `sprint-921-916-followups`, commit `2d380c59` (PR #408); awaiting CEO merge. **Priority:** P2 (CPA-visible on
 `Account Number` + `Account Name` files; queued since Sprint 916). **Freeze:** before 2026-12-11. **Agents:** Executor.
 - [x] **1. Classification validator got bare codes** (single sheet). It ran before the pipeline built its
       '{code} — {name}' labels, so CV-5 "inconsistent naming" had no names to compare on a code + name file. It now
