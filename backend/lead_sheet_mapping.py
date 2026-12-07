@@ -307,6 +307,14 @@ LEAD_SHEET_RULES: list[LeadSheetRule] = [
     LeadSheetRule("unearned revenue", LeadSheet.H, 0.95, is_phrase=True),
     LeadSheetRule("deferred revenue", LeadSheet.H, 0.95, is_phrase=True),
     LeadSheetRule("customer deposit", LeadSheet.H, 0.90, is_phrase=True),
+    # Sprint 918: deposits received and held for others (matched as substrings, so
+    # both singular and plural spellings are listed). Above "security deposit" (D)
+    # and "payable" (G), which these names also contain.
+    LeadSheetRule("deposit payable", LeadSheet.H, 0.96, is_phrase=True),
+    LeadSheetRule("deposits payable", LeadSheet.H, 0.96, is_phrase=True),
+    LeadSheetRule("deposits held", LeadSheet.H, 0.96, is_phrase=True),
+    LeadSheetRule("tenant deposit", LeadSheet.H, 0.96, is_phrase=True),
+    LeadSheetRule("tenant security deposit", LeadSheet.H, 0.96, is_phrase=True),
     # Sprint 918: a "deposit" account the number range puts in liabilities (see AMBIGUOUS_KEYWORDS)
     LeadSheetRule("deposit", LeadSheet.H, 0.70),
     LeadSheetRule("sales tax payable", LeadSheet.H, 0.95, is_phrase=True),

@@ -40,6 +40,13 @@ from lead_sheet_mapping import LeadSheet, assign_lead_sheet  # noqa: E402
         ("1500 Utility Deposit", 100.0, AccountCategory.ASSET, LeadSheet.D),
         ("2400 Customer Deposits", -100.0, AccountCategory.LIABILITY, LeadSheet.H),
         ("Customer Deposits", -100.0, AccountCategory.LIABILITY, LeadSheet.H),
+        ("Deposits in Transit", 100.0, AccountCategory.ASSET, LeadSheet.D),
+        # PR #395 review: a liability qualifier still wins over "security"/"utility deposit".
+        ("2450 Security Deposits Payable", -100.0, AccountCategory.LIABILITY, LeadSheet.H),
+        ("Security Deposits Payable", -100.0, AccountCategory.LIABILITY, LeadSheet.H),
+        ("2450 Utility Deposits Payable", -100.0, AccountCategory.LIABILITY, LeadSheet.H),
+        ("Tenant Security Deposits", -100.0, AccountCategory.LIABILITY, LeadSheet.H),
+        ("Security Deposits Held", -100.0, AccountCategory.LIABILITY, LeadSheet.H),
     ],
 )
 def test_deposit_classification_and_lead_sheet_agree(name, balance, category, sheet):

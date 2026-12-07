@@ -270,7 +270,7 @@ them"). **Agents:** Executor, Critic (Accounting Expert for item 2).
       customer-deposit liability was flagged as an abnormal credit and the balance sheet netted it against 1450.
       `AMBIGUOUS_KEYWORDS` ("deposit(s)"): when it is the only name match, the number range decides at 0.5 (review),
       and the lead sheet follows the category (H). New unambiguous phrases: security / utility deposit, deposit in
-      transit (asset). **Methodology change — CEO to confirm in the PR.** (`classification_rules.py`,
+      transit (asset). **Methodology change — CEO confirmed 2026-12-07.** PR review fix: liability qualifiers win — "Security/Utility Deposits Payable", "Tenant (Security) Deposits", "Deposits Held" → liability, sheet H; the asset phrases now weigh 0.10, enough to mark the name qualified without outvoting "payable". (`classification_rules.py`,
       `account_classifier.py`, `lead_sheet_mapping.py`)
 - [x] **3. Column mapping can name the account-name column.** A generic-header file mapped to the code alone flagged
       every account as suspense (no names). Optional `account_name_column` in the modal and `ColumnMapping`.
