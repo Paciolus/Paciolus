@@ -26,8 +26,10 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
 6. [ ] **Every Monday:** `docs/runbooks/account-deletion.md`. One-time: `python scripts/set_superadmin.py --email <you>`
       in the Render Shell.
 - [ ] **A2 — finish:** DMARC `rua=` reporting and a support@ auto-reply ("1–2 business days").
-- [ ] **914 cookie check (2 min):** Chrome → paciolus.com → F12 → Application → Cookies → `api.paciolus.com` → refresh
-      cookie's Expires (~7 days; 30 with "Remember me").
+- [x] **914 cookie check — PASS 2026-12-07 (CEO, Chrome):** `paciolus_refresh` is a session cookie without "Remember
+      me" and expires in 7 days with it (each renewal sets a fresh 7 days; the sign-in ends 30 days after it began).
+      How to see it: DevTools → Network → reload → filter `refresh` → the POST row → Cookies → Response Cookies (the
+      Application → Cookies tree does not list `api.paciolus.com`).
 
 **Done 2026-12-05/06 (CEO session + overnight)** — Resend live and tested (signup + contact form), SendGrid DNS and env
 vars removed; `api.paciolus.com` live (steps 1–4); Render health check `/health/live`; uptime monitor (already in

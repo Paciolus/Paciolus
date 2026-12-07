@@ -172,9 +172,10 @@
 > - Run 2026-12-06/07 on production (session, CEO's Chrome, CEO signed in): **all passed** — 860, 916, 917, 900, 910,
 >   867, 901, and 914/874 on the computer. Findings → Sprint 918. Test records left in the CEO's account: client
 >   "QA — Sprint 901" (one workspace, one expectation, one misstatement) — delete when convenient.
-> - [~] Sprint 914 (#385) / 874: **computer PASS 2026-12-07** — after 145 minutes idle, an in-app action (401 → refresh
->       200 → retry 200) and a full reload both stayed signed in. Left: the cookie's expiry attribute (HttpOnly — check in
->       DevTools → Application → Cookies, `api.paciolus.com`) and the iPhone half (A1).
+> - [x] Sprint 914 (#385) / 874: **PASS 2026-12-07** — computer: after 145 minutes idle, an in-app action (401 → refresh
+>       200 → retry 200) and a full reload both stayed signed in. Cookie (CEO, DevTools → Network → `/auth/refresh` →
+>       Cookies): session cookie without "Remember me"; 7 days with it (rolling per renewal, 30-day sign-in cap
+>       server-side). iPhone half: A1 passed 23:15–23:33 UTC.
 > - [x] **PASS 2026-12-06** Sprint 916 (#392): upload a TB with `Account Number,Account Name,Debit,Credit` and two same-name accounts → two
 >       rows ("1450 — Deposits" / "2450 — Deposits"); the Expense Category tool on the same file classifies by name.
 > - [x] **PASS 2026-12-06** (the dropped row was API-only — shown on screen by Sprint 918) Sprint 917 (#394): a three-way with a budget-only line, and a TB with a TOTAL row (dropped, reported), on production.
