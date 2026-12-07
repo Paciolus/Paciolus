@@ -400,3 +400,12 @@
 - **2026-11-18 (Sprint 881):** a seat count read from Stripe was really "quantity of the plan item" (always 1). When
   syncing from a provider, name what each provider field *means* in our model before storing it; the plan, not the
   line-item quantity, defines included seats. The same confusion made `add_seats` bump the plan item's quantity.
+- **2026-12-07 (Sprint 918): a field the API reports is not reported to the user until a screen reads it.** Sprint
+  917 put the dropped TOTAL row in `data_quality`, its tests checked the API, and the post-merge check found no
+  frontend code reading it. When a sprint says "reported", name the screen (or export) that shows it and test there.
+  Same check: a cache-invalidation rule keyed on the URL path misses reads cached under another path (`/engagements`
+  vs `/clients/with-engagement-summary`) — list the dependent reads when adding a mutation.
+- **2026-12-07 (Sprint 918): production post-merge checks are worth running with realistic, adversarial files.**
+  Six findings came from one session: same-name accounts on both sides of the balance sheet, generic headers, a
+  TOTAL row, an idle period. Browser note: a page's "Leave site?" guard leaves forced navigation hanging — use
+  in-app links or a fresh tab.

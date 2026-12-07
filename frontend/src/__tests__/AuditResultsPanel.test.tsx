@@ -227,6 +227,22 @@ describe('AuditResultsPanel', () => {
     expect(screen.getByText('150')).toBeInTheDocument()
   })
 
+  it('says when a TOTAL row was left out of the totals (Sprint 918)', () => {
+    const result: AuditResult = {
+      ...baseResult,
+      data_quality: { totals_rows_excluded: 1, totals_row_labels: ['TOTAL'] },
+    }
+    render(<AuditResultsPanel {...defaultProps} result={result} />)
+    expect(screen.getByTestId('totals-rows-excluded')).toHaveTextContent(
+      '1 summary row (“TOTAL”) left out of the totals: it equals the sum of the account rows.',
+    )
+  })
+
+  it('says nothing about summary rows when none was excluded', () => {
+    render(<AuditResultsPanel {...defaultProps} result={{ ...baseResult, data_quality: { totals_rows_excluded: 0 } }} />)
+    expect(screen.queryByTestId('totals-rows-excluded')).not.toBeInTheDocument()
+  })
+
   it('shows difference in sage color when zero', () => {
     render(<AuditResultsPanel {...defaultProps} />)
     const differenceValue = screen.getByText('$0.00')

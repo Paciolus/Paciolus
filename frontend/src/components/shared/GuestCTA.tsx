@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { motion } from 'framer-motion'
+import * as AuthSession from '@/contexts/AuthSessionContext'
 import { SessionEndNoticeBanner } from '@/components/shared/SessionEndNoticeBanner'
 
 interface GuestCTAProps {
@@ -17,6 +18,21 @@ interface GuestCTAProps {
  * Sprint 239: Extracted from duplicated inline blocks.
  */
 export function GuestCTA({ description }: GuestCTAProps) {
+  // Sprint 918: on a reload the page renders before the silent /auth/refresh settles,
+  // so a signed-in user saw "Sign in to get started" flash first. Hold a quiet
+  // placeholder until the session is known. Namespace access tolerates test doubles
+  // of the auth module that omit this hook (same pattern as SessionEndNoticeBanner).
+  const isLoading = AuthSession.useAuthSessionOptional?.()?.isLoading ?? false
+  if (isLoading) {
+    return (
+      <div
+        className="theme-card rounded-2xl p-8 mb-10 min-h-[11rem]"
+        aria-busy="true"
+        data-testid="guest-cta-pending"
+      />
+    )
+  }
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}

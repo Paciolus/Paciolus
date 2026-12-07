@@ -40,6 +40,12 @@ jest.mock('framer-motion', () => {
   }
 })
 
+// Sprint 918: undefined = no provider (the default for the tests above).
+let mockAuthLoading: boolean | undefined = undefined
+jest.mock('@/contexts/AuthSessionContext', () => ({
+  useAuthSessionOptional: () => (mockAuthLoading === undefined ? undefined : { isLoading: mockAuthLoading }),
+}))
+
 jest.mock('next/link', () => {
   return ({ children, href, ...rest }: any) => (
     <a href={href} {...rest}>
@@ -76,5 +82,24 @@ describe('GuestCTA', () => {
     const createLink = screen.getByRole('link', { name: 'Create Account' })
     expect(createLink).toBeInTheDocument()
     expect(createLink).toHaveAttribute('href', '/register')
+  })
+})
+
+describe('GuestCTA while the session is still loading (Sprint 918)', () => {
+  afterEach(() => {
+    mockAuthLoading = undefined
+  })
+
+  it('shows a placeholder, not the sign-in prompt, until the session is known', () => {
+    mockAuthLoading = true
+    render(<GuestCTA description="Test description" />)
+    expect(screen.getByTestId('guest-cta-pending')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Sign In' })).not.toBeInTheDocument()
+  })
+
+  it('shows the sign-in prompt once the session has loaded signed out', () => {
+    mockAuthLoading = false
+    render(<GuestCTA description="Test description" />)
+    expect(screen.getByRole('link', { name: 'Sign In' })).toBeInTheDocument()
   })
 })

@@ -75,7 +75,7 @@ describe('ColumnMappingModal', () => {
 
   it('pre-selects detected columns', () => {
     render(<ColumnMappingModal {...defaultProps} />)
-    const accountSelect = screen.getByLabelText(/Account Name Column/)
+    const accountSelect = screen.getByLabelText(/^Account Column/)
     const debitSelect = screen.getByLabelText(/Debit Column/)
     const creditSelect = screen.getByLabelText(/Credit Column/)
 
@@ -86,7 +86,7 @@ describe('ColumnMappingModal', () => {
 
   it('starts with empty selections when nothing detected', () => {
     render(<ColumnMappingModal {...defaultProps} columnDetection={emptyDetection} />)
-    const accountSelect = screen.getByLabelText(/Account Name Column/)
+    const accountSelect = screen.getByLabelText(/^Account Column/)
     expect(accountSelect).toHaveValue('')
   })
 
@@ -105,7 +105,7 @@ describe('ColumnMappingModal', () => {
   it('marks detected columns in option text', () => {
     render(<ColumnMappingModal {...defaultProps} />)
     // The detected account column option should show "(detected)"
-    const accountSelect = screen.getByLabelText(/Account Name Column/)
+    const accountSelect = screen.getByLabelText(/^Account Column/)
     const options = accountSelect.querySelectorAll('option')
     const detectedOption = Array.from(options).find(o => o.textContent?.includes('(detected)'))
     expect(detectedOption).toBeDefined()
@@ -212,6 +212,44 @@ describe('ColumnMappingModal', () => {
     })
   })
 
+  it('sends the optional account name column when one is chosen (Sprint 918)', async () => {
+    const user = userEvent.setup()
+    const onConfirm = jest.fn()
+    render(<ColumnMappingModal {...defaultProps} onConfirm={onConfirm} columnDetection={emptyDetection} />)
+
+    await user.selectOptions(screen.getByLabelText(/^Account Column/), 'Col A')
+    await user.selectOptions(screen.getByLabelText(/^Account Name Column/), 'Col B')
+    await user.selectOptions(screen.getByLabelText(/Debit Column/), 'Col C')
+    await user.selectOptions(screen.getByLabelText(/Credit Column/), 'Col D')
+    await user.click(screen.getByRole('button', { name: 'Confirm Mapping' }))
+
+    expect(onConfirm).toHaveBeenCalledWith({
+      account_column: 'Col A',
+      account_name_column: 'Col B',
+      debit_column: 'Col C',
+      credit_column: 'Col D',
+    })
+  })
+
+  it('rejects an account name column equal to another mapped column', async () => {
+    const user = userEvent.setup()
+    render(<ColumnMappingModal {...defaultProps} />)
+
+    await user.selectOptions(screen.getByLabelText(/^Account Name Column/), 'Account Name')
+
+    expect(screen.getByRole('button', { name: 'Confirm Mapping' })).toBeDisabled()
+  })
+
+  it('pre-selects a detected account name column', () => {
+    render(
+      <ColumnMappingModal
+        {...defaultProps}
+        columnDetection={{ ...emptyDetection, account_column: 'Col A', account_name_column: 'Col B' }}
+      />,
+    )
+    expect(screen.getByLabelText(/^Account Name Column/)).toHaveValue('Col B')
+  })
+
   it('does not call onConfirm when columns are invalid', async () => {
     const user = userEvent.setup()
     render(<ColumnMappingModal {...defaultProps} columnDetection={emptyDetection} />)
@@ -254,7 +292,7 @@ describe('ColumnMappingModal', () => {
     const user = userEvent.setup()
     render(<ColumnMappingModal {...defaultProps} />)
 
-    const accountSelect = screen.getByLabelText(/Account Name Column/)
+    const accountSelect = screen.getByLabelText(/^Account Column/)
     await user.selectOptions(accountSelect, 'Description')
 
     expect(accountSelect).toHaveValue('Description')

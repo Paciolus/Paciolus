@@ -162,6 +162,13 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("investment", AccountCategory.ASSET, 0.75),
     ClassificationRule("securities", AccountCategory.ASSET, 0.80),
     ClassificationRule("deposit", AccountCategory.ASSET, 0.70),
+    # Sprint 918: deposits paid, so "deposit" is not their only match and the number
+    # range does not decide them. Kept light on purpose: they only need to mark the
+    # name as qualified, and must not outvote a liability qualifier such as
+    # "Security Deposits Payable" or "Tenant Security Deposits" (see LIABILITIES).
+    ClassificationRule("security deposit", AccountCategory.ASSET, 0.10, is_phrase=True),
+    ClassificationRule("utility deposit", AccountCategory.ASSET, 0.10, is_phrase=True),
+    ClassificationRule("deposit in transit", AccountCategory.ASSET, 0.10, is_phrase=True),
     ClassificationRule("due from", AccountCategory.ASSET, 0.80, is_phrase=True),
     ClassificationRule("accumulated depreciation", AccountCategory.ASSET, 0.90, is_phrase=True),
     # -------------------------------------------------------------------------
@@ -186,6 +193,12 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("unearned", AccountCategory.LIABILITY, 0.85),
     ClassificationRule("deferred revenue", AccountCategory.LIABILITY, 0.90, is_phrase=True),
     ClassificationRule("customer deposit", AccountCategory.LIABILITY, 0.85, is_phrase=True),
+    # Sprint 918: deposits received and held for others are liabilities
+    ClassificationRule("deposit payable", AccountCategory.LIABILITY, 0.90, is_phrase=True),
+    ClassificationRule("deposits payable", AccountCategory.LIABILITY, 0.90, is_phrase=True),
+    ClassificationRule("deposits held", AccountCategory.LIABILITY, 0.90, is_phrase=True),
+    ClassificationRule("tenant deposit", AccountCategory.LIABILITY, 0.90, is_phrase=True),
+    ClassificationRule("tenant security deposit", AccountCategory.LIABILITY, 0.90, is_phrase=True),
     ClassificationRule("loan", AccountCategory.LIABILITY, 0.75),
     ClassificationRule("note payable", AccountCategory.LIABILITY, 0.90, is_phrase=True),
     ClassificationRule("notes payable", AccountCategory.LIABILITY, 0.90, is_phrase=True),
@@ -302,6 +315,15 @@ DEFAULT_RULES: list[ClassificationRule] = [
 # ACCOUNT NUMBER PATTERNS (Supplementary Signal)
 # Source: Standard Chart of Accounts numbering (GnuCash, academic textbooks)
 # =============================================================================
+
+# Sprint 918: keywords that name both an asset and a liability in practice — a
+# security or utility deposit paid is an asset, a customer deposit received is a
+# liability. When such a keyword is the only one an account name matches, the
+# chart-of-accounts number range decides the category (at review confidence),
+# and the lead sheet follows that category instead of the keyword's sheet.
+AMBIGUOUS_KEYWORDS: frozenset[str] = frozenset({"deposit", "deposits"})
+AMBIGUOUS_NUMBER_RANGE_CONFIDENCE = 0.5
+
 
 ACCOUNT_NUMBER_RANGES: list[tuple[str, str, AccountCategory, float]] = [
     # (start, end, category, weight)

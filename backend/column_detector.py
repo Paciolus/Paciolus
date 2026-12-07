@@ -426,6 +426,9 @@ class ColumnMapping:
     account_column: str
     debit_column: str
     credit_column: str
+    # Sprint 918: optional second identifier column. A file whose headers say nothing
+    # ("Col A, Col B, ...") still has a code and a name; mapping only one lost the other.
+    account_name_column: str = ""
 
     @classmethod
     def from_dict(cls, data: dict) -> "ColumnMapping":
@@ -434,6 +437,7 @@ class ColumnMapping:
             account_column=data.get("account_column", ""),
             debit_column=data.get("debit_column", ""),
             credit_column=data.get("credit_column", ""),
+            account_name_column=data.get("account_name_column", "") or "",
         )
 
     def is_valid(self, available_columns: list[str]) -> tuple[bool, list[str]]:
@@ -447,5 +451,7 @@ class ColumnMapping:
             errors.append(f"Debit column '{self.debit_column}' not found in file")
         if self.credit_column.strip().lower() not in normalized_available:
             errors.append(f"Credit column '{self.credit_column}' not found in file")
+        if self.account_name_column and self.account_name_column.strip().lower() not in normalized_available:
+            errors.append(f"Account name column '{self.account_name_column}' not found in file")
 
         return len(errors) == 0, errors

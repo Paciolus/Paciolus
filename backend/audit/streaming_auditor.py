@@ -192,6 +192,14 @@ class StreamingAuditor:
             supplementary = detect_columns(all_columns)
             self.account_type_col = supplementary.account_type_column
             self.account_name_col = supplementary.account_name_column
+            # Sprint 918: a name column the user mapped wins over detection; one equal
+            # to the account (key) column adds nothing and is ignored.
+            user_name = (self.user_column_mapping.account_name_column or "").lower().strip()
+            mapped_name_col = col_map_lower.get(user_name) if user_name else None
+            if mapped_name_col and mapped_name_col != self.account_col:
+                self.account_name_col = mapped_name_col
+            elif self.account_name_col == self.account_col:
+                self.account_name_col = None
             self.currency_col = _detect_currency_column(all_columns)
 
             self.column_detection = ColumnDetectionResult(
@@ -206,8 +214,8 @@ class StreamingAuditor:
                 detection_notes=["Using user-provided column mapping"],
                 account_type_column=supplementary.account_type_column,
                 account_type_confidence=supplementary.account_type_confidence,
-                account_name_column=supplementary.account_name_column,
-                account_name_confidence=supplementary.account_name_confidence,
+                account_name_column=self.account_name_col,
+                account_name_confidence=1.0 if mapped_name_col else supplementary.account_name_confidence,
             )
 
             log_secure_operation(
