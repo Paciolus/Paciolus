@@ -393,7 +393,7 @@ production during the A1 iPhone check; launch-visible). **Freeze:** before 2026-
 - [ ] C-04 (P2, performance — needs the freeze lifted): TB and six routes do blocking DB work in `async def`.
 
 ### Sprint 920: "Delete client" crashed for any client with a workspace; 500s showed as "Load failed"
-**Status:** IN PROGRESS (2026-12-07) — branch `sprint-920-client-archive-500-cors`. **Priority:** P1 (found on
+**Status:** IN PROGRESS (2026-12-07) — branch `sprint-920-client-archive-500-cors`, commit `7728a7fe`; awaiting CEO merge. **Priority:** P1 (found on
 production by the CEO deleting the "QA — Sprint 901" client). **Freeze:** before 2026-12-11. **Agents:** Executor,
 Guardian (data handling). **CEO decisions 2026-12-07:** delete archives the client; fix the 500 CORS gap in this sprint.
 - [x] **1. Delete client → IntegrityError.** Render log 18:19–18:20: ~12 × `DELETE /clients/1` → `IntegrityError`.
