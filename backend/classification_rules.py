@@ -162,6 +162,10 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("investment", AccountCategory.ASSET, 0.75),
     ClassificationRule("securities", AccountCategory.ASSET, 0.80),
     ClassificationRule("deposit", AccountCategory.ASSET, 0.70),
+    # Sprint 918: deposits that can only be assets, so "deposit" is not their only match
+    ClassificationRule("security deposit", AccountCategory.ASSET, 0.85, is_phrase=True),
+    ClassificationRule("utility deposit", AccountCategory.ASSET, 0.85, is_phrase=True),
+    ClassificationRule("deposit in transit", AccountCategory.ASSET, 0.85, is_phrase=True),
     ClassificationRule("due from", AccountCategory.ASSET, 0.80, is_phrase=True),
     ClassificationRule("accumulated depreciation", AccountCategory.ASSET, 0.90, is_phrase=True),
     # -------------------------------------------------------------------------
@@ -302,6 +306,15 @@ DEFAULT_RULES: list[ClassificationRule] = [
 # ACCOUNT NUMBER PATTERNS (Supplementary Signal)
 # Source: Standard Chart of Accounts numbering (GnuCash, academic textbooks)
 # =============================================================================
+
+# Sprint 918: keywords that name both an asset and a liability in practice — a
+# security or utility deposit paid is an asset, a customer deposit received is a
+# liability. When such a keyword is the only one an account name matches, the
+# chart-of-accounts number range decides the category (at review confidence),
+# and the lead sheet follows that category instead of the keyword's sheet.
+AMBIGUOUS_KEYWORDS: frozenset[str] = frozenset({"deposit", "deposits"})
+AMBIGUOUS_NUMBER_RANGE_CONFIDENCE = 0.5
+
 
 ACCOUNT_NUMBER_RANGES: list[tuple[str, str, AccountCategory, float]] = [
     # (start, end, category, weight)

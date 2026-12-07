@@ -33,7 +33,7 @@ from decimal import Decimal
 from enum import Enum
 from typing import Optional
 
-from classification_rules import AccountCategory
+from classification_rules import AMBIGUOUS_KEYWORDS, AccountCategory
 from security_utils import log_secure_operation
 from shared.monetary import quantize_monetary
 from shared.parsing_helpers import safe_decimal
@@ -307,6 +307,8 @@ LEAD_SHEET_RULES: list[LeadSheetRule] = [
     LeadSheetRule("unearned revenue", LeadSheet.H, 0.95, is_phrase=True),
     LeadSheetRule("deferred revenue", LeadSheet.H, 0.95, is_phrase=True),
     LeadSheetRule("customer deposit", LeadSheet.H, 0.90, is_phrase=True),
+    # Sprint 918: a "deposit" account the number range puts in liabilities (see AMBIGUOUS_KEYWORDS)
+    LeadSheetRule("deposit", LeadSheet.H, 0.70),
     LeadSheetRule("sales tax payable", LeadSheet.H, 0.95, is_phrase=True),
     LeadSheetRule("income tax payable", LeadSheet.H, 0.95, is_phrase=True),
     LeadSheetRule("tax payable", LeadSheet.H, 0.85, is_phrase=True),
@@ -670,8 +672,14 @@ def assign_lead_sheet(
     rules for compatible sheets still refine the placement.
     """
     assignment = _assign_by_keywords(account_name, account_category, override)
+    # Sprint 918: a match on an ambiguous keyword alone ("Deposits") says nothing
+    # about which side of the balance sheet the account is on, so the category
+    # (decided by the account-number range in that case) wins over the keyword's sheet.
+    ambiguous_only = bool(assignment.matched_keywords) and all(
+        k in AMBIGUOUS_KEYWORDS for k in assignment.matched_keywords
+    )
     if (
-        not trust_category
+        not (trust_category or ambiguous_only)
         or assignment.is_override
         or account_category is None
         or account_category == AccountCategory.UNKNOWN

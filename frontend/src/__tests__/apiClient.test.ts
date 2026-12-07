@@ -225,6 +225,24 @@ describe('cache operations', () => {
     expect(getCacheStats().size).toBe(1)
     expect(getCacheStats().keys[0]).toContain('/settings')
   })
+
+  it('creating a workspace clears the cached client engagement summary (Sprint 918)', async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve({ items: [] }),
+    })
+
+    await apiGet('/clients/with-engagement-summary?page=1&page_size=20', 'token')
+    await apiGet('/settings/practice', 'token')
+    expect(getCacheStats().size).toBe(2)
+
+    await apiPost('/engagements', 'token', { client_id: 1 })
+
+    const keys = getCacheStats().keys
+    expect(keys.some(k => k.includes('/clients/with-engagement-summary'))).toBe(false)
+    expect(keys.some(k => k.includes('/settings/practice'))).toBe(true)
+  })
 })
 
 // =============================================================================

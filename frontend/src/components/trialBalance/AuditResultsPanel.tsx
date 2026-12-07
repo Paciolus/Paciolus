@@ -68,6 +68,11 @@ export function AuditResultsPanel({
   onExportAccrualCompletenessCSV,
 }: AuditResultsPanelProps) {
   const mappingContext = useMappings()
+  // Sprint 918: the pipeline drops a TOTAL row equal to the column sums (Sprint 917 MP-11)
+  // and reports it in data_quality; show it so the row count and totals reconcile.
+  const totalsRowsExcluded = Number(result.data_quality?.totals_rows_excluded ?? 0) || 0
+  const rawLabels = result.data_quality?.totals_row_labels
+  const totalsRowLabels = Array.isArray(rawLabels) ? rawLabels.filter((l): l is string => typeof l === 'string') : []
 
   return (
     <div className="space-y-4 transition-opacity">
@@ -136,6 +141,13 @@ export function AuditResultsPanel({
             <span className="text-content-secondary">Rows Analyzed:</span>
             <span className="text-content-primary text-right font-mono">{formatNumber(result.row_count)}</span>
           </div>
+          {totalsRowsExcluded > 0 && (
+            <p className="mt-3 pt-3 border-t border-theme text-xs font-sans text-content-secondary" data-testid="totals-rows-excluded">
+              {totalsRowsExcluded === 1 ? '1 summary row' : `${formatNumber(totalsRowsExcluded)} summary rows`}
+              {totalsRowLabels.length > 0 && ` (${totalsRowLabels.map(l => `“${l}”`).join(', ')})`}
+              {' '}left out of the totals: {totalsRowsExcluded === 1 ? 'it equals' : 'each equals'} the sum of the account rows.
+            </p>
+          )}
         </div>
 
         {(result.material_count > 0 || result.immaterial_count > 0) && (

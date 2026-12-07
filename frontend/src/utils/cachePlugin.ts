@@ -172,12 +172,26 @@ export function invalidateCache(pattern?: string): void {
   }
 }
 
+/**
+ * Sprint 918: reads cached under another path that a mutation also changes. Creating a
+ * workspace (POST /engagements) left the portfolio card's summary
+ * (/clients/with-engagement-summary, 10-minute TTL) saying "No workspaces yet".
+ */
+const DEPENDENT_CACHES: Record<string, string[]> = {
+  '/engagements': ['/clients/with-engagement-summary'],
+}
+
 export function invalidateRelatedCaches(endpoint: string): void {
   const basePath = endpoint.split('?')[0] ?? endpoint
   invalidateCache(basePath)
   const parentPath = basePath.split('/').slice(0, -1).join('/')
   if (parentPath) {
     invalidateCache(parentPath)
+  }
+  for (const [prefix, dependents] of Object.entries(DEPENDENT_CACHES)) {
+    if (basePath === prefix || basePath.startsWith(`${prefix}/`)) {
+      dependents.forEach(dependent => invalidateCache(dependent))
+    }
   }
 }
 

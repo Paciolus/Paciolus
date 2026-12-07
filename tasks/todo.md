@@ -85,8 +85,8 @@
 > 6. Every Monday: `docs/runbooks/account-deletion.md` (CO-5). One-time: `python scripts/set_superadmin.py --email <you>`
 >    in the Render Shell.
 >
-> **Engineering next (a session):** the post-merge checks below (Sprints 914/916/917/860);
-> Sprint 916 follow-ups — the classification validator's inconsistent-naming check still gets bare-code keys on
+> **Engineering next (a session):** Sprint 918 (PR open — fixes from the 2026-12-06 post-merge checks, which all
+> passed; CEO approved the repairs). Then Sprint 916 follow-ups — the classification validator's inconsistent-naming check still gets bare-code keys on
 > `Account Number`+`Account Name` files, and the multi-sheet consolidated population profile still keys on bare codes
 > (both minor, freeze-exempt only if a CPA hits them).
 >
@@ -166,22 +166,26 @@
 >       blocker: if counsel slips, launch under today's live Terms (Sprint 903 A3 makes the refund terms visible).
 >
 > **Post-merge checks on production (from merged sprints)**
-> - [ ] Sprint 914 (#385): sign in with "Remember me", reload after 20 minutes — still signed in, and the refresh cookie
->       (`api.paciolus.com`, path `/auth`) still has an expiry.
-> - [ ] Sprint 916 (#392): upload a TB with `Account Number,Account Name,Debit,Credit` and two same-name accounts → two
+> - Run 2026-12-06/07 on production (session, CEO's Chrome, CEO signed in): **all passed** — 860, 916, 917, 900, 910,
+>   867, 901, and 914/874 on the computer. Findings → Sprint 918. Test records left in the CEO's account: client
+>   "QA — Sprint 901" (one workspace, one expectation, one misstatement) — delete when convenient.
+> - [~] Sprint 914 (#385) / 874: **computer PASS 2026-12-07** — after 145 minutes idle, an in-app action (401 → refresh
+>       200 → retry 200) and a full reload both stayed signed in. Left: the cookie's expiry attribute (HttpOnly — check in
+>       DevTools → Application → Cookies, `api.paciolus.com`) and the iPhone half (A1).
+> - [x] **PASS 2026-12-06** Sprint 916 (#392): upload a TB with `Account Number,Account Name,Debit,Credit` and two same-name accounts → two
 >       rows ("1450 — Deposits" / "2450 — Deposits"); the Expense Category tool on the same file classifies by name.
-> - [ ] Sprint 917 (#394): a three-way with a budget-only line, and a TB with a TOTAL row (dropped, reported), on production.
-> - [ ] Sprint 860 (#336): signed in, the W-2 and 1099 pages show "Sources of the statutory figures" with the sign-off line.
-> - [ ] Sprint 874: sign in, reload twice, idle 20 minutes, act — still signed in.
-> - [ ] Sprint 867: the 2026-11-15 pre-closing TB shows a balanced balance sheet (current-period earnings in equity).
+> - [x] **PASS 2026-12-06** (the dropped row was API-only — shown on screen by Sprint 918) Sprint 917 (#394): a three-way with a budget-only line, and a TB with a TOTAL row (dropped, reported), on production.
+> - [x] **PASS 2026-12-06** Sprint 860 (#336): signed in, the W-2 and 1099 pages show "Sources of the statutory figures" with the sign-off line.
+> - [x] Sprint 874: sign in, reload twice, idle 20 minutes, act — still signed in. (See 914 above.)
+> - [x] **PASS 2026-12-06** (synthetic pre-closing TB; current-period earnings $15,000 shown in equity) Sprint 867: the 2026-11-15 pre-closing TB shows a balanced balance sheet (current-period earnings in equity).
 > - [ ] Sprint 907: one share round-trip on a Professional test account, when one exists (R2 reachability checked 2026-12-02).
 > - [ ] Sprint 908: no production step until billing is live; at Phase 4.1, a test-mode failed renewal keeps the plan.
-> - [ ] Sprint 910 (#376): reload with TB results on screen → the browser asks first. (The cross-origin 429 check
+> - [x] **PASS 2026-12-06** Sprint 910 (#376): reload with TB results on screen → the browser asks first. (The cross-origin 429 check
 >       passed 2026-12-05: request 61 to `/benchmarks/industries` → 429 with `Access-Control-Allow-Origin`.)
-> - [ ] Sprint 900 (merged 2026-11-30, `0d42b194`): upload a TB with generic headers → pre-flight shows, the mapping
+> - [x] **PASS 2026-12-06** Sprint 900 (merged 2026-11-30, `0d42b194`): upload a TB with generic headers → pre-flight shows, the mapping
 >       modal opens, the mapped run shows results; upload an out-of-balance TB → results with the out-of-balance
 >       exception first.
-> - [ ] Sprint 901 (merged 2026-11-30, `b973ccf5`; migration verified in the Render log): signed in, add one analytical
+> - [x] **PASS 2026-12-07** Sprint 901 (merged 2026-11-30, `b973ccf5`; migration verified in the Render log): signed in, add one analytical
 >       expectation and one uncorrected misstatement to an engagement — both save.
 > - [ ] Sprints 897–899 (PR for branch `council-2026-11-25-remaining`): the Render steps under Sprint 897; a test-mode
 >       checkout lands on `/checkout/success` and shows "Your new plan is active" only once the webhook has run.
@@ -254,6 +258,34 @@
 > - [ ] Sprint 887 (after launch — CEO 2026-12-01): review the PR-T12/PR-T13 drafts and `reports/sprint-887-wording.md`; decide where `57c79d91` lives
 >       and whether the anomaly summary gets a download button. Engineering follow-ups are listed under the sprint.
 > Completed sprints: `tasks/archive/sprints-860-914-916-917-details.md` (2026-12-06), `tasks/archive/todo-cleanup-2026-12-05.md` (902, 909–911, 913 and the parked stubs), `tasks/archive/sprints-903-908-details.md`, `tasks/archive/sprints-870-896-details.md` and `tasks/archive/todo-cleanup-2026-11-25.md`.
+
+### Sprint 918: Fixes from the 2026-12-06 post-merge checks on production
+**Status:** IN PROGRESS (2026-12-07) — branch `sprint-918-post-merge-check-fixes`. **Priority:** P1 (CPA-visible
+defects found on production). **Freeze:** CEO approved the repairs 2026-12-07 ("I trust in your ability to repair
+them"). **Agents:** Executor, Critic (Accounting Expert for item 2).
+- [x] **1. Dropped TOTAL row shown on screen.** The pipeline reported `data_quality.totals_rows_excluded` /
+      `totals_row_labels` (Sprint 917 MP-11) but no frontend code read them; the results summary now says
+      "1 summary row ("TOTAL") left out of the totals". (`AuditResultsPanel.tsx`)
+- [x] **2. "2450 Deposits" was an asset.** "deposit" (0.70) outvoted the 2000–2999 liability range (0.30), so a
+      customer-deposit liability was flagged as an abnormal credit and the balance sheet netted it against 1450.
+      `AMBIGUOUS_KEYWORDS` ("deposit(s)"): when it is the only name match, the number range decides at 0.5 (review),
+      and the lead sheet follows the category (H). New unambiguous phrases: security / utility deposit, deposit in
+      transit (asset). **Methodology change — CEO to confirm in the PR.** (`classification_rules.py`,
+      `account_classifier.py`, `lead_sheet_mapping.py`)
+- [x] **3. Column mapping can name the account-name column.** A generic-header file mapped to the code alone flagged
+      every account as suspense (no names). Optional `account_name_column` in the modal and `ColumnMapping`.
+      (`ColumnMappingModal.tsx`, `column_detector.py`, `streaming_auditor.py`)
+- [x] **4. "-$0.00"** on empty credit-side statement lines: `formatCurrency` prints anything that rounds to zero as
+      `$0.00`. (`utils/formatting.ts`; backend Decimal exports were not affected)
+- [x] **5. Portfolio card stale after "New Workspace".** POST `/engagements` now also clears the cached
+      `/clients/with-engagement-summary`; an open card reloads its workspace list when the count changes.
+- [x] **6. "Sign in to get started" flashed on reload** while the silent refresh was in flight: `GuestCTA` holds a
+      placeholder while the session is loading (all 17+ tool pages).
+- [ ] Verification: frontend jest + build, backend pytest (local `paciolus.db` is stale — 4 compare-periods tests
+      fail on `main` too with `no such column: subscriptions.conflicting_stripe_subscription_id`; CI uses a fresh DB).
+- [ ] CEO merges; post-merge on production: rerun the 916 file (2450 → Liability, sheet H, no abnormal flag), a
+      TOTAL-row TB (the note shows), the generic-header file with Col B mapped as the name, and New Workspace on the
+      portfolio card.
 
 ### Launch review 2026-11-30: quick wins (not launch blockers; most wait for the freeze to lift)
 **Status:** BACKLOG — the CEO triages these (report §9). Detail and evidence: `reports/launch-readiness-2026-11-30.md` §5.

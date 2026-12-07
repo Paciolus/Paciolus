@@ -12,6 +12,8 @@ from typing import Optional
 
 from classification_rules import (
     ACCOUNT_NUMBER_RANGES,
+    AMBIGUOUS_KEYWORDS,
+    AMBIGUOUS_NUMBER_RANGE_CONFIDENCE,
     CATEGORY_DISPLAY_NAMES,
     CONFIDENCE_HIGH,
     CONFIDENCE_MEDIUM,
@@ -72,7 +74,7 @@ def fuzzy_match_score(account_name: str, keyword: str, max_distance: int = 2) ->
         return 1.0
 
     # Check each word in account name for fuzzy match
-    words = re.split(r'\W+', account_lower)
+    words = re.split(r"\W+", account_lower)
     best_score = 0.0
 
     for word in words:
@@ -95,9 +97,7 @@ class AccountClassifier:
     """Weighted heuristic classifier for trial balance accounts."""
 
     def __init__(
-        self,
-        rules: Optional[list[ClassificationRule]] = None,
-        user_overrides: Optional[dict[str, str]] = None
+        self, rules: Optional[list[ClassificationRule]] = None, user_overrides: Optional[dict[str, str]] = None
     ):
         self.rules = rules or DEFAULT_RULES
         self._user_overrides: dict[str, AccountCategory] = {}
@@ -122,7 +122,7 @@ class AccountClassifier:
                 # Sprint 829: allow a plural on the last word — "customer
                 # deposit" never matched "Customer Deposits", so the account
                 # fell to the bare "deposit" rule and was classified an asset.
-                pattern = re.compile(rf'\b{escaped}(?:s|es)?\b', re.IGNORECASE)
+                pattern = re.compile(rf"\b{escaped}(?:s|es)?\b", re.IGNORECASE)
                 self._phrase_patterns.append((pattern, rule))
             else:
                 self._keyword_rules.append(rule)
@@ -132,7 +132,7 @@ class AccountClassifier:
         Extract leading account number from account name.
         Handles formats: "1000 Cash", "1000-Cash", "1000.00 Cash"
         """
-        match = re.match(r'^(\d{3,6})[\s\-\.]', account_name)
+        match = re.match(r"^(\d{3,6})[\s\-\.]", account_name)
         return match.group(1) if match else None
 
     def _get_number_signal(self, account_number: Optional[str]) -> dict[AccountCategory, float]:
@@ -149,10 +149,7 @@ class AccountClassifier:
 
         return signals
 
-    def _calculate_keyword_scores(
-        self,
-        account_name: str
-    ) -> tuple[dict[AccountCategory, float], list[str]]:
+    def _calculate_keyword_scores(self, account_name: str) -> tuple[dict[AccountCategory, float], list[str]]:
         """Calculate weighted scores for each category based on keyword matches."""
         scores: dict[AccountCategory, float] = {cat: 0.0 for cat in AccountCategory}
         matched_keywords: list[str] = []
@@ -172,11 +169,7 @@ class AccountClassifier:
 
         return scores, matched_keywords
 
-    def classify(
-        self,
-        account_name: str,
-        net_balance: float = 0.0
-    ) -> ClassificationResult:
+    def classify(self, account_name: str, net_balance: float = 0.0) -> ClassificationResult:
         """Classify an account using weighted heuristics."""
         account_key = account_name.lower().strip()
 
@@ -190,7 +183,7 @@ class AccountClassifier:
                 normal_balance=NORMAL_BALANCE_MAP[category],
                 matched_keywords=["USER_OVERRIDE"],
                 is_abnormal=self._is_abnormal(category, net_balance),
-                requires_review=False
+                requires_review=False,
             )
 
         # 2. Extract account number for supplementary signal
@@ -215,6 +208,16 @@ class AccountClassifier:
                 best_score = score
                 best_category = category
 
+        # 5b. Sprint 918: an ambiguous keyword alone ("Deposits") does not outvote
+        # the chart's number range — 2450 Deposits is a customer-deposit liability,
+        # not an asset with an abnormal credit balance. Classified, flagged for review.
+        name_keywords = [k for k in matched_keywords if not k.startswith("ACCT#")]
+        if number_signals and name_keywords and all(k in AMBIGUOUS_KEYWORDS for k in name_keywords):
+            number_category = next(iter(number_signals))
+            if number_category != best_category:
+                best_category = number_category
+                best_score = AMBIGUOUS_NUMBER_RANGE_CONFIDENCE
+
         # 6. Apply confidence threshold
         if best_score < CONFIDENCE_MEDIUM:
             best_category = AccountCategory.UNKNOWN
@@ -232,11 +235,7 @@ class AccountClassifier:
         suggestions: list[ClassificationSuggestion] = []
         if confidence < SUGGESTION_THRESHOLD:
             suggestions = self._generate_suggestions(
-                account_name,
-                keyword_scores,
-                matched_keywords,
-                best_category,
-                best_score
+                account_name, keyword_scores, matched_keywords, best_category, best_score
             )
 
         return ClassificationResult(
@@ -247,7 +246,7 @@ class AccountClassifier:
             matched_keywords=matched_keywords[:5],  # Top 5 for brevity
             is_abnormal=is_abnormal,
             requires_review=requires_review,
-            suggestions=suggestions
+            suggestions=suggestions,
         )
 
     def _is_abnormal(self, category: AccountCategory, net_balance: float) -> bool:
@@ -277,7 +276,7 @@ class AccountClassifier:
         keyword_scores: dict[AccountCategory, float],
         matched_keywords: list[str],
         best_category: AccountCategory,
-        best_score: float
+        best_score: float,
     ) -> list[ClassificationSuggestion]:
         """
         Generate alternative classification suggestions for low-confidence accounts.
@@ -289,7 +288,8 @@ class AccountClassifier:
 
         # Get all categories with scores, excluding the best one and UNKNOWN
         alternatives = [
-            (cat, score) for cat, score in keyword_scores.items()
+            (cat, score)
+            for cat, score in keyword_scores.items()
             if cat != best_category and cat != AccountCategory.UNKNOWN and score > 0
         ]
 
@@ -300,7 +300,8 @@ class AccountClassifier:
         for category, score in alternatives[:3]:
             # Find keywords that contributed to this category's score
             category_keywords = [
-                rule.keyword for rule in self.rules
+                rule.keyword
+                for rule in self.rules
                 if rule.category == category and rule.keyword.lower() in account_name.lower()
             ]
 
@@ -310,19 +311,19 @@ class AccountClassifier:
             else:
                 reason = f"Partial match for {CATEGORY_DISPLAY_NAMES[category]}"
 
-            suggestions.append(ClassificationSuggestion(
-                category=category,
-                confidence=round(min(score, 1.0), 2),
-                reason=reason,
-                matched_keywords=category_keywords[:3]
-            ))
+            suggestions.append(
+                ClassificationSuggestion(
+                    category=category,
+                    confidence=round(min(score, 1.0), 2),
+                    reason=reason,
+                    matched_keywords=category_keywords[:3],
+                )
+            )
 
         # If we have few suggestions, try fuzzy matching for additional ideas
         if len(suggestions) < 3:
             fuzzy_suggestions = self._generate_fuzzy_suggestions(
-                account_name,
-                best_category,
-                [s.category for s in suggestions]
+                account_name, best_category, [s.category for s in suggestions]
             )
             suggestions.extend(fuzzy_suggestions)
             suggestions = suggestions[:3]  # Keep only top 3
@@ -330,10 +331,7 @@ class AccountClassifier:
         return suggestions
 
     def _generate_fuzzy_suggestions(
-        self,
-        account_name: str,
-        exclude_category: AccountCategory,
-        exclude_categories: list[AccountCategory]
+        self, account_name: str, exclude_category: AccountCategory, exclude_categories: list[AccountCategory]
     ) -> list[ClassificationSuggestion]:
         """
         Generate suggestions using fuzzy (Levenshtein) matching.
@@ -350,11 +348,13 @@ class AccountClassifier:
             score = fuzzy_match_score(account_name, rule.keyword)
 
             if score > 0.6:  # Only consider reasonable fuzzy matches
-                fuzzy_matches.append((
-                    rule.category,
-                    score * rule.weight,  # Weight by rule confidence
-                    rule.keyword
-                ))
+                fuzzy_matches.append(
+                    (
+                        rule.category,
+                        score * rule.weight,  # Weight by rule confidence
+                        rule.keyword,
+                    )
+                )
 
         # Group by category and take best match per category
         category_best: dict[AccountCategory, tuple[float, str]] = {}
@@ -364,17 +364,17 @@ class AccountClassifier:
 
         # Convert to suggestions
         suggestions = []
-        for category, (score, keyword) in sorted(
-            category_best.items(),
-            key=lambda x: x[1][0],
-            reverse=True
-        )[:2]:  # Max 2 fuzzy suggestions
-            suggestions.append(ClassificationSuggestion(
-                category=category,
-                confidence=round(min(score, 0.6), 2),  # Cap fuzzy confidence
-                reason=f"Similar to '{keyword}'",
-                matched_keywords=[keyword]
-            ))
+        for category, (score, keyword) in sorted(category_best.items(), key=lambda x: x[1][0], reverse=True)[
+            :2
+        ]:  # Max 2 fuzzy suggestions
+            suggestions.append(
+                ClassificationSuggestion(
+                    category=category,
+                    confidence=round(min(score, 0.6), 2),  # Cap fuzzy confidence
+                    reason=f"Similar to '{keyword}'",
+                    matched_keywords=[keyword],
+                )
+            )
 
         return suggestions
 

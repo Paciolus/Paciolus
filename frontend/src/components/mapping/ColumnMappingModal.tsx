@@ -3,7 +3,8 @@
 /**
  * Paciolus Column Mapping Modal
  * Triggered when backend column detection confidence is below 80%.
- * Allows users to manually select which CSV columns represent Account Name, Debit, and Credit.
+ * Allows users to manually select which CSV columns represent the account (code or name),
+ * an optional separate account-name column (Sprint 918), Debit, and Credit.
  *
  * data-handling rules:
  * - Column mappings stored in React state only
@@ -22,12 +23,15 @@ export interface ColumnMapping {
   account_column: string;
   debit_column: string;
   credit_column: string;
+  /** Sprint 918: optional second identifier — the name when account_column holds the code. */
+  account_name_column?: string;
 }
 
 export interface ColumnDetectionInfo {
   account_column: string | null;
   debit_column: string | null;
   credit_column: string | null;
+  account_name_column?: string | null;
   account_confidence: number;
   debit_confidence: number;
   credit_confidence: number;
@@ -62,6 +66,9 @@ export function ColumnMappingModal({
   const [creditColumn, setCreditColumn] = useState<string>(
     columnDetection.credit_column || ''
   );
+  const [nameColumn, setNameColumn] = useState<string>(
+    columnDetection.account_name_column || ''
+  );
   const focusTrapRef = useFocusTrap(isOpen, onClose);
 
   // Update state when columnDetection changes
@@ -69,6 +76,7 @@ export function ColumnMappingModal({
     setAccountColumn(columnDetection.account_column || '');
     setDebitColumn(columnDetection.debit_column || '');
     setCreditColumn(columnDetection.credit_column || '');
+    setNameColumn(columnDetection.account_name_column || '');
   }, [columnDetection]);
 
   const handleConfirm = () => {
@@ -77,6 +85,7 @@ export function ColumnMappingModal({
         account_column: accountColumn,
         debit_column: debitColumn,
         credit_column: creditColumn,
+        ...(nameColumn ? { account_name_column: nameColumn } : {}),
       });
     }
   };
@@ -84,7 +93,8 @@ export function ColumnMappingModal({
   const isValid = accountColumn && debitColumn && creditColumn &&
     accountColumn !== debitColumn &&
     accountColumn !== creditColumn &&
-    debitColumn !== creditColumn;
+    debitColumn !== creditColumn &&
+    (!nameColumn || (nameColumn !== accountColumn && nameColumn !== debitColumn && nameColumn !== creditColumn));
 
   // Format confidence as percentage with color coding
   const getConfidenceDisplay = (confidence: number) => {
@@ -160,7 +170,8 @@ export function ColumnMappingModal({
           {/* Account Column */}
           <div>
             <label htmlFor="account-column" className="block text-sm font-sans font-medium text-content-primary mb-2">
-              Account Name Column
+              Account Column
+              <span className="ml-1 text-xs text-content-tertiary font-normal">(account number or name)</span>
               <span className="ml-2 text-xs text-content-tertiary">
                 (detected: {getConfidenceDisplay(columnDetection.account_confidence)})
               </span>
@@ -176,6 +187,30 @@ export function ColumnMappingModal({
                 <option key={col} value={col}>
                   {col}
                   {col === columnDetection.account_column ? ' (detected)' : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Account Name Column (optional) — Sprint 918 */}
+          <div>
+            <label htmlFor="account-name-column" className="block text-sm font-sans font-medium text-content-primary mb-2">
+              Account Name Column
+              <span className="ml-2 text-xs text-content-tertiary font-normal">
+                (optional — when the account column holds the number)
+              </span>
+            </label>
+            <select
+              id="account-name-column"
+              value={nameColumn}
+              onChange={(e) => setNameColumn(e.target.value)}
+              className="w-full px-4 py-3 bg-surface-card-secondary border border-theme rounded-xl text-content-primary font-sans focus:outline-hidden focus:ring-2 focus:ring-sage-500 focus:border-transparent"
+            >
+              <option value="">-- None --</option>
+              {columnDetection.all_columns.map((col) => (
+                <option key={col} value={col}>
+                  {col}
+                  {col === columnDetection.account_name_column ? ' (detected)' : ''}
                 </option>
               ))}
             </select>

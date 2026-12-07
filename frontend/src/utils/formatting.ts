@@ -94,7 +94,15 @@ export function formatCurrency(
   showZeroAsEmpty: boolean = false
 ): string {
   if (showZeroAsEmpty && amount === 0) return '-';
-  return currencyFormatter.format(amount);
+  return currencyFormatter.format(noNegativeZero(amount, 0.005));
+}
+
+/**
+ * Sprint 918: a credit-side line with no balance arrives as -0 (or a float residue that
+ * rounds to zero), which Intl prints as "-$0.00". Anything that rounds to zero prints as zero.
+ */
+function noNegativeZero(amount: number, halfUnit: number): number {
+  return Math.abs(amount) < halfUnit ? 0 : amount;
 }
 
 /**
@@ -106,7 +114,7 @@ export function formatCurrency(
  * formatCurrencyWhole(5000)     // "$5,000"
  */
 export function formatCurrencyWhole(amount: number): string {
-  return currencyFormatterNoDecimals.format(amount);
+  return currencyFormatterNoDecimals.format(noNegativeZero(amount, 0.5));
 }
 
 /**

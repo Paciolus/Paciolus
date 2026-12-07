@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthSession } from '@/contexts/AuthSessionContext';
@@ -94,28 +94,32 @@ export function ClientCard({ client, index, engagementSummary, onEdit, onDelete,
     tap: { y: 0, scale: 0.98 },
   } as const;
 
-  // Lazy-load engagements when expanding
-  const handleToggleExpand = useCallback(async () => {
-    const willExpand = !expanded;
-    setExpanded(willExpand);
-
-    if (willExpand && engagements.length === 0 && token) {
-      setEngagementsLoading(true);
-      try {
-        const { data, ok } = await apiGet<EngagementListResponse>(
-          `/engagements?client_id=${client.id}&page_size=20`,
-          token
-        );
-        if (ok && data) {
-          setEngagements(data.items);
-        }
-      } catch {
+  // Lazy-load engagements while expanded. Sprint 918: also reload when the workspace
+  // count changes — a workspace created from this card used to leave the open list
+  // saying "No workspaces created for this client yet."
+  const activeWorkspaceCount = engagementSummary?.active_count ?? 0;
+  useEffect(() => {
+    if (!expanded || !token) return;
+    let cancelled = false;
+    setEngagementsLoading(true);
+    apiGet<EngagementListResponse>(`/engagements?client_id=${client.id}&page_size=20`, token)
+      .then(({ data, ok }) => {
+        if (!cancelled && ok && data) setEngagements(data.items);
+      })
+      .catch(() => {
         // Silently fail — summary data still visible
-      } finally {
-        setEngagementsLoading(false);
-      }
-    }
-  }, [expanded, engagements.length, token, client.id]);
+      })
+      .finally(() => {
+        if (!cancelled) setEngagementsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [expanded, activeWorkspaceCount, token, client.id]);
+
+  const handleToggleExpand = useCallback(() => {
+    setExpanded(prev => !prev);
+  }, []);
 
   // Workspace summary line
   const summaryParts: string[] = [];

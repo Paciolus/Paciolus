@@ -28,6 +28,13 @@ describe('formatCurrency', () => {
     expect(formatCurrency(0, true)).toBe('-')
   })
 
+  it('prints negative zero and sub-cent residue as $0.00 (Sprint 918)', () => {
+    expect(formatCurrency(-0)).toBe('$0.00')
+    expect(formatCurrency(-0.004)).toBe('$0.00')
+    expect(formatCurrency(-0.005)).toBe('-$0.01')
+    expect(formatCurrency(-12.5)).toBe('-$12.50')
+  })
+
   it('formats negative amounts', () => {
     expect(formatCurrency(-500)).toBe('-$500.00')
   })
@@ -44,6 +51,11 @@ describe('formatCurrencyWhole', () => {
 
   it('rounds to nearest whole number', () => {
     expect(formatCurrencyWhole(1234.56)).toBe('$1,235')
+  })
+
+  it('prints negative zero as $0 (Sprint 918)', () => {
+    expect(formatCurrencyWhole(-0)).toBe('$0')
+    expect(formatCurrencyWhole(-0.4)).toBe('$0')
   })
 })
 
