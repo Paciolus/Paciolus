@@ -286,6 +286,13 @@ class Client(Base):
         Integer, ForeignKey("organizations.id", ondelete="RESTRICT"), nullable=True, index=True
     )
 
+    # Sprint 920: "Delete client" archives. An archived client drops out of
+    # ``client_scope`` (lists, counts, its engagements and their records) but
+    # its rows stay — engagements reference it with RESTRICT and audit records
+    # are never physically deleted outside account erasure, which still
+    # removes archived clients with everything else.
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
+
     # Reverse relationships (Sprint 280: backref → back_populates)
     diagnostic_summaries: Mapped[list["DiagnosticSummary"]] = relationship("DiagnosticSummary", back_populates="client")
     engagements: Mapped[list["Engagement"]] = relationship("Engagement", back_populates="client")

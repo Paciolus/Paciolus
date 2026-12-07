@@ -328,7 +328,10 @@ def get_dashboard_stats(
 
     today_start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
 
-    total_clients = db.query(func.count(Client.id)).filter(Client.user_id == current_user.id).scalar() or 0
+    total_clients = (
+        db.query(func.count(Client.id)).filter(Client.user_id == current_user.id, Client.archived_at.is_(None)).scalar()
+        or 0
+    )
 
     # Legacy TB-only stats (backward compat)
     activity_stats = (

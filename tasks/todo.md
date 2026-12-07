@@ -392,6 +392,34 @@ production during the A1 iPhone check; launch-visible). **Freeze:** before 2026-
 - [ ] P3 later: G-04 (IP counter reset on own login), C-05, C-06, D-7…D-10.
 - [ ] C-04 (P2, performance — needs the freeze lifted): TB and six routes do blocking DB work in `async def`.
 
+### Sprint 920: "Delete client" crashed for any client with a workspace; 500s showed as "Load failed"
+**Status:** IN PROGRESS (2026-12-07) — branch `sprint-920-client-archive-500-cors`. **Priority:** P1 (found on
+production by the CEO deleting the "QA — Sprint 901" client). **Freeze:** before 2026-12-11. **Agents:** Executor,
+Guardian (data handling). **CEO decisions 2026-12-07:** delete archives the client; fix the 500 CORS gap in this sprint.
+- [x] **1. Delete client → IntegrityError.** Render log 18:19–18:20: ~12 × `DELETE /clients/1` → `IntegrityError`.
+      `db.delete(client)` made SQLAlchemy null `engagements.client_id` / `diagnostic_summaries.client_id` (NOT NULL;
+      engagements RESTRICT by design). Engagements are archived, never deleted, so any client that ever had a
+      workspace or a saved analysis could not be deleted. "Delete client" now sets `clients.archived_at`
+      (migration `a920c7e1d5b3`); `client_scope` and `can_access_client` exclude archived clients, so the client, its
+      engagements and their records leave every list, read and count; the client-limit, usage and dashboard counts
+      skip archived clients. Account erasure and the data export query by user, so archived clients are still
+      exported and still physically removed. Only the empty-client case was tested before; the role-gate matrix
+      now also deletes a client with an engagement and workpaper records. (`models.py`, `client_manager.py`,
+      `shared/client_access.py`, `billing/usage_service.py`, `shared/entitlement_checks.py`, `routes/activity.py`)
+- [x] **2. Every unhandled 500 reached the browser without CORS headers** — the catch-all handler runs in
+      Starlette's ServerErrorMiddleware, outside CORSMiddleware — so Safari said "Load failed" and Chrome "Failed to
+      fetch" instead of an error. The handler now echoes an allowed `Origin` (same allow-list) with credentials and
+      `Vary: Origin`; other origins get nothing. (`main.py`)
+- [x] **3. Copy + published policy.** Delete dialog: "Its workspaces and saved history are archived with it, not
+      erased. Deleting your account removes them." Data Handling Architecture v3.3: "delete client" archives, like
+      "delete engagement" (`policies.generated.ts` regenerated; compliance README version row was stale at 3.1).
+- [x] Verification 2026-12-07: `test_sprint_920_client_archive.py` (5) + role-gate matrix (+2 rows); 5 fail on the
+      old code. Migration/schema/storage-claims/policy/erasure/entitlement tests 528 passed (5 PostgreSQL-only
+      skipped locally). Frontend tsc, eslint, jest 2,297/2,297, `npm run build` pass. Full backend 12,283 passed; the
+      same 37 local failures as `main` (stale local `paciolus.db`, leftover `_pytest_tmp/`), identical list.
+- [ ] CEO merges; post-merge on production: verify the migration ran (`alembic_version` = `a920c7e1d5b3`, via the
+      Neon MCP); delete "QA — Sprint 901" in Portfolio → it disappears, no error.
+
 ### Sprint 871: Stripe dispute webhooks never find the customer (#273)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 

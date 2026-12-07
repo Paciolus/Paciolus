@@ -458,7 +458,10 @@ def check_client_limit(
     if entitlements.max_clients == 0:
         return user  # unlimited
 
-    count = (db.query(func.count(Client.id)).filter(Client.user_id == user.id).scalar()) or 0
+    # Sprint 920: an archived ("deleted") client frees its slot.
+    count = (
+        db.query(func.count(Client.id)).filter(Client.user_id == user.id, Client.archived_at.is_(None)).scalar()
+    ) or 0
 
     if count >= entitlements.max_clients:
         _raise_or_log(

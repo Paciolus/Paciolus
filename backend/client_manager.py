@@ -231,8 +231,12 @@ class ClientManager:
             return False
         require_destructive_role(self.db, user_id, client)
 
+        # Sprint 920: archive, never a physical delete. Its engagements
+        # (RESTRICT) and audit records stay; client_scope hides all of them.
+        # Physically deleting crashed with an IntegrityError for any client
+        # that had an engagement or a saved summary (found 2026-12-07).
         client_name = client.name
-        self.db.delete(client)
+        client.archived_at = datetime.now(UTC)
         self.db.commit()
 
         log_secure_operation(
