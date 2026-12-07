@@ -294,7 +294,7 @@ them"). **Agents:** Executor, Critic (Accounting Expert for item 2).
       totals $145,000 with "1 summary row ("TOTAL") left out of the totals"; Col A–D file → "1000 — Cash", "6000 —
       Salaries Expense", COA quality 100%, no suspense; New Workspace → card shows "2 active workspaces" and the new
       FY2026 row at once (second workspace left on the "QA — Sprint 901" test client).
-- Seen during the checks (P3, not launch blockers, wait for the freeze to lift): (a) after a manual column mapping the
+- Seen during the checks (P3; **moved to Sprint 922** items 2–3): (a) after a manual column mapping the
       pre-mapping pre-flight panel (3 HIGH issues, "Debit: Not found", a second "Proceed to Full Analysis") stays above
       the correct results; (b) "New Workspace" on a client card opens the dialog with the client unselected.
 
@@ -453,8 +453,35 @@ Guardian (data handling). **CEO decisions 2026-12-07:** delete archives the clie
       old code. Migration/schema/storage-claims/policy/erasure/entitlement tests 528 passed (5 PostgreSQL-only
       skipped locally). Frontend tsc, eslint, jest 2,297/2,297, `npm run build` pass. Full backend 12,283 passed; the
       same 37 local failures as `main` (stale local `paciolus.db`, leftover `_pytest_tmp/`), identical list.
-- [~] Merged + live 2026-12-07; migration ran (Render log, 23:13:57). Left: CEO deletes "QA — Sprint 901". Post-merge on production: verify the migration ran (`alembic_version` = `a920c7e1d5b3`, via the
+- [x] Merged + live 2026-12-07; migration ran (Render log, 23:13:57). CEO deleted "QA — Sprint 901" 2026-12-07: it vanished, no error. Post-merge on production: verify the migration ran (`alembic_version` = `a920c7e1d5b3`, via the
       Neon MCP); delete "QA — Sprint 901" in Portfolio → it disappears, no error.
+
+### Sprint 922: Dashboard stat boxes open the page behind the number; two portfolio/TB small fixes
+**Status:** QUEUED (CEO 2026-12-07; not started). **Priority:** P3 (usability, not a launch blocker). **When:** before
+2026-12-11 only if a session has spare time after launch blockers; otherwise after the freeze (2026-12-22).
+**Agents:** Executor, Designer. Frontend only, no backend or API change.
+- [ ] **1. Dashboard stat boxes are not links** (CEO, iPhone; same on desktop). `frontend/src/app/dashboard/page.tsx`
+      ~lines 120–210: four `motion.div.theme-card` boxes show counts but nothing is tappable, so reaching the clients
+      or workspaces takes extra navigation. Make each box a `next/link` (wrap the card; keep `motion` variants):
+      | Box | Opens | Why |
+      |---|---|---|
+      | Clients | `/portfolio` | client cards |
+      | Workspaces | `/portfolio` | workspaces live on the client cards (Sprint 580 merged them; `/engagements` only redirects to `/portfolio`) |
+      | Tool runs today | `/history` | the runs themselves |
+      | Last activity | `/history` | same |
+      CEO 2026-12-07: Clients/Workspaces → Portfolio. Do **not** deep-link Workspaces into one workspace
+      (`/portfolio/[clientId]/workspace`) even when there is only one; predictable beats clever. Affordance: hover/focus
+      ring + a small chevron (Oat & Obsidian tokens only, `sage-*` accents); whole card is the tap target (≥44px on
+      phones); `aria-label` e.g. "Clients: 3 — open Portfolio". Keep the loading skeleton and the stats-error state;
+      a box with 0 still links. Tests: extend `frontend/src/__tests__/DashboardPage.test.tsx` — each box is a link
+      with the right `href` and an accessible name. Verify: `npm run lint`, `npm test`, `npm run build`; on production
+      after merge, tap each box on the iPhone (portrait) and on desktop.
+- [ ] **2. "New Workspace" on a client card opens the dialog with no client selected** (seen 2026-12-07, Sprint 918
+      checks). Preselect that card's client. Test: open from a card → the client field holds that client.
+- [ ] **3. After a manual column mapping, the pre-mapping pre-flight panel stays above the results** (seen 2026-12-07:
+      3 HIGH issues, "Debit: Not found", a second "Proceed to Full Analysis"). Clear or rerun pre-flight once the
+      mapping is applied. Test: map columns by hand → only the post-mapping results show.
+- [ ] CEO merges; post-merge on production: the checks named in each item.
 
 ### Sprint 871: Stripe dispute webhooks never find the customer (#273)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
