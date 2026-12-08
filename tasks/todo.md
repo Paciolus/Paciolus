@@ -66,7 +66,7 @@
 > (CEO 2026-11-25); everything completed is archived.
 >
 > **▶ Handoff 2026-12-06 (CEO + overnight session 2026-12-05/06) — START HERE.**
-> **Production:** backend live at `11e24c97` (#392) — verify the Render live SHA equals `main` at the start of the
+> **Production:** backend live at `e21dd983` (#406 Sprint 919, verified 2026-12-07 19:00 UTC) — verify the Render live SHA equals `main` at the start of the
 > next session. Frontend talks to **`https://api.paciolus.com`** (Phase 4.3 step 4 done; `onrender` stays as rollback).
 > **Merged and verified tonight:** #393 handoff · #389 Sprint 915 Resend (email back up; signup + contact form tested on
 > production) · #385 Sprint 914 auth (migration `f914b2c6d1a3` ran) · #394 Sprint 917 multi-period fixes · #336 Sprint 860
@@ -85,10 +85,9 @@
 > 6. Every Monday: `docs/runbooks/account-deletion.md` (CO-5). One-time: `python scripts/set_superadmin.py --email <you>`
 >    in the Render Shell.
 >
-> **Engineering next (a session):** Sprint 918 (PR open — fixes from the 2026-12-06 post-merge checks, which all
-> passed; CEO approved the repairs). Then Sprint 916 follow-ups — the classification validator's inconsistent-naming check still gets bare-code keys on
-> `Account Number`+`Account Name` files, and the multi-sheet consolidated population profile still keys on bare codes
-> (both minor, freeze-exempt only if a CPA hits them).
+> **Engineering next (a session):** 2026-12-07 — Sprints 918–921 merged and live (919 `e21dd983`, 920 `6c34908f`, 921
+> `7e63130d`); A1 and the 914 cookie check passed; QA client deleted. Next: rehearse Stripe checkout in the sandbox once
+> the CEO finishes `/mcp` sign-in; Sprint 922 (dashboard links + two P3s) is queued, pre-freeze only if time allows.
 >
 > **Held by the freeze or until after launch — no action now:** QP-12 (`Idempotency-Key` in CORS headers, latent);
 > the quick-wins backlog (QA-*, QE-*, QP-*, SC-5); C-04 async DB work; Sprint 876 guard; O-5 revocations to Postgres;
@@ -113,7 +112,10 @@
 >   (holds for #350 stripe 17 and #351 gunicorn 27 already decided).
 >
 > **P0 before launch — in order**
-> - [ ] **A1 (CEO, 10 min):** on the iPhone — sign in, run a TB, reload, idle 20 minutes, run again. CEO 2026-12-01:
+> - [x] **A1 (CEO, 10 min):** on the iPhone — sign in, run a TB, reload, idle 20 minutes, run again. **PASS 2026-12-07 (CEO, iPhone Safari, after 919):** sign-in 23:15, TB run, reload → `/auth/refresh` 200,
+>       ~18 min idle, then preflight + TB 200 after a refresh 200 at 23:33 — no sign-in prompt; ☰ menu opens in portrait.
+>       Launch shape: **public launch path.**
+>       CEO 2026-12-01:
 >       sign-in works on iPhone; the code predicts the *first data call or reload* is where a third-party-cookie
 >       block shows, so that is what decides. Record the result here; it picks the launch shape above.
 > - [ ] **A2 (CEO):** MX record — **DNS done 2026-12-04** (ImprovMX catch-all `*@paciolus.com` → CEO Gmail; MX + SPF
@@ -169,9 +171,10 @@
 > - Run 2026-12-06/07 on production (session, CEO's Chrome, CEO signed in): **all passed** — 860, 916, 917, 900, 910,
 >   867, 901, and 914/874 on the computer. Findings → Sprint 918. Test records left in the CEO's account: client
 >   "QA — Sprint 901" (one workspace, one expectation, one misstatement) — delete when convenient.
-> - [~] Sprint 914 (#385) / 874: **computer PASS 2026-12-07** — after 145 minutes idle, an in-app action (401 → refresh
->       200 → retry 200) and a full reload both stayed signed in. Left: the cookie's expiry attribute (HttpOnly — check in
->       DevTools → Application → Cookies, `api.paciolus.com`) and the iPhone half (A1).
+> - [x] Sprint 914 (#385) / 874: **PASS 2026-12-07** — computer: after 145 minutes idle, an in-app action (401 → refresh
+>       200 → retry 200) and a full reload both stayed signed in. Cookie (CEO, DevTools → Network → `/auth/refresh` →
+>       Cookies): session cookie without "Remember me"; 7 days with it (rolling per renewal, 30-day sign-in cap
+>       server-side). iPhone half: A1 passed 23:15–23:33 UTC.
 > - [x] **PASS 2026-12-06** Sprint 916 (#392): upload a TB with `Account Number,Account Name,Debit,Credit` and two same-name accounts → two
 >       rows ("1450 — Deposits" / "2450 — Deposits"); the Expense Category tool on the same file classifies by name.
 > - [x] **PASS 2026-12-06** (the dropped row was API-only — shown on screen by Sprint 918) Sprint 917 (#394): a three-way with a budget-only line, and a TB with a TOTAL row (dropped, reported), on production.
@@ -260,7 +263,7 @@
 > Completed sprints: `tasks/archive/sprints-860-914-916-917-details.md` (2026-12-06), `tasks/archive/todo-cleanup-2026-12-05.md` (902, 909–911, 913 and the parked stubs), `tasks/archive/sprints-903-908-details.md`, `tasks/archive/sprints-870-896-details.md` and `tasks/archive/todo-cleanup-2026-11-25.md`.
 
 ### Sprint 918: Fixes from the 2026-12-06 post-merge checks on production
-**Status:** IN PROGRESS (2026-12-07) — branch `sprint-918-post-merge-check-fixes`. **Priority:** P1 (CPA-visible
+**Status:** COMPLETE (2026-12-07) — merged as `c7a48372` (PR #395), live on Render; post-merge checks passed on production. **Priority:** P1 (CPA-visible
 defects found on production). **Freeze:** CEO approved the repairs 2026-12-07 ("I trust in your ability to repair
 them"). **Agents:** Executor, Critic (Accounting Expert for item 2).
 - [x] **1. Dropped TOTAL row shown on screen.** The pipeline reported `data_quality.totals_rows_excluded` /
@@ -285,9 +288,15 @@ them"). **Agents:** Executor, Critic (Accounting Expert for item 2).
       37 failed locally and the same 37 fail on `main` (36 = stale local `paciolus.db` schema, 1 = leftover
       `_pytest_tmp/` copies read by the Sprint 879 source scan) — CI runs a fresh DB. 14 new Sprint 918 tests.
       Commit `b074ec19`.
-- [ ] CEO merges; post-merge on production: rerun the 916 file (2450 → Liability, sheet H, no abnormal flag), a
+- [x] **PASS 2026-12-07** (Render live `c7a48372`; CEO's Chrome, signed in) CEO merges; post-merge on production: rerun the 916 file (2450 → Liability, sheet H, no abnormal flag), a
       TOTAL-row TB (the note shows), the generic-header file with Col B mapped as the name, and New Workspace on the
-      portfolio card.
+      portfolio card. Results: 2450 alone on sheet H ($6.0K credit), liabilities $21,000, no anomaly flags; TOTAL-row TB
+      totals $145,000 with "1 summary row ("TOTAL") left out of the totals"; Col A–D file → "1000 — Cash", "6000 —
+      Salaries Expense", COA quality 100%, no suspense; New Workspace → card shows "2 active workspaces" and the new
+      FY2026 row at once (second workspace left on the "QA — Sprint 901" test client).
+- Seen during the checks (P3; **moved to Sprint 922** items 2–3): (a) after a manual column mapping the
+      pre-mapping pre-flight panel (3 HIGH issues, "Debit: Not found", a second "Proceed to Full Analysis") stays above
+      the correct results; (b) "New Workspace" on a client card opens the dialog with the client unselected.
 
 ### Launch review 2026-11-30: quick wins (not launch blockers; most wait for the freeze to lift)
 **Status:** BACKLOG — the CEO triages these (report §9). Detail and evidence: `reports/launch-readiness-2026-11-30.md` §5.
@@ -360,7 +369,10 @@ production during the A1 iPhone check; launch-visible). **Freeze:** before 2026-
       37 failed locally — the same 37 that fail on `main` (stale local `paciolus.db` schema: `no such column:
       users.trial_used_at`; leftover `_pytest_tmp/`); the lockout/registration ones checked against `main`'s `auth.py`.
       9 new Sprint 919 tests (6 backend, 3 + 6 frontend).
-- [ ] CEO merges; post-merge on production: the iPhone menu opens in portrait; **A1 rerun** — sign in, run a TB,
+- [x] CEO merged (#406, `e21dd983`, live). Post-merge PASS 2026-12-07: iPhone menu opens in portrait; A1 rerun passed
+      (23:15–23:33 UTC, Render log). On wake the tab re-renewed on load (refresh 200, then upload 200), so the in-page
+      401 → renew → retry path was not hit on the phone; it is covered by the 919 frontend tests. Original plan:
+      the iPhone menu opens in portrait; **A1 rerun** — sign in, run a TB,
       reload, idle 20 minutes, upload again → "Balanced" (Render log shows 401 → refresh 200 → retry 200); (optional)
       reset the password on one device, then open the site on another with an old session — only that device is
       signed out.
@@ -378,7 +390,7 @@ production during the A1 iPhone check; launch-visible). **Freeze:** before 2026-
 - [ ] O-5 (CEO 2026-11-30: no paid Key Value): move impersonation revocations into Postgres — after the freeze.
 
 ### Sprint 921: Sprint 916 follow-ups — the validator and the multi-sheet result read account names
-**Status:** IN PROGRESS (2026-12-07) — branch `sprint-921-916-followups`, commit `2d380c59` (PR #408); awaiting CEO merge. **Priority:** P2 (CPA-visible on
+**Status:** MERGED (2026-12-07) — #408, `7e63130d`. **Priority:** P2 (CPA-visible on
 `Account Number` + `Account Name` files; queued since Sprint 916). **Freeze:** before 2026-12-11. **Agents:** Executor.
 - [x] **1. Classification validator got bare codes** (single sheet). It ran before the pipeline built its
       '{code} — {name}' labels, so CV-5 "inconsistent naming" had no names to compare on a code + name file. It now
@@ -395,7 +407,7 @@ production during the A1 iPhone check; launch-visible). **Freeze:** before 2026-
       profile could call a typed-Asset "Director loan" a liability while the category totals said asset. It now uses
       `resolve_category` with the per-sheet supplied types, as each sheet does. +2 tests (both fail on the previous
       commit); 746 related backend tests pass.
-- [ ] CEO merges; post-merge: none required on production (covered by tests); optional — a two-sheet workbook with
+- [x] CEO merged 2026-12-07 (`7e63130d`); post-merge: none required on production (covered by tests); optional — a two-sheet workbook with
       Account Number + Account Name shows "1000 — Cash" in the lead sheets.
 
 ### Sprint 898: Sampling and ratio methodology (council 2026-11-25, Accounting Expert)
@@ -414,7 +426,7 @@ production during the A1 iPhone check; launch-visible). **Freeze:** before 2026-
 - [ ] C-04 (P2, performance — needs the freeze lifted): TB and six routes do blocking DB work in `async def`.
 
 ### Sprint 920: "Delete client" crashed for any client with a workspace; 500s showed as "Load failed"
-**Status:** IN PROGRESS (2026-12-07) — branch `sprint-920-client-archive-500-cors`, commit `7728a7fe`; awaiting CEO merge. **Priority:** P1 (found on
+**Status:** MERGED (2026-12-07) — #407, `6c34908f`, live 23:14 UTC; migration `f914b2c6d1a3 → a920c7e1d5b3` ran (Render deploy log). **Priority:** P1 (found on
 production by the CEO deleting the "QA — Sprint 901" client). **Freeze:** before 2026-12-11. **Agents:** Executor,
 Guardian (data handling). **CEO decisions 2026-12-07:** delete archives the client; fix the 500 CORS gap in this sprint.
 - [x] **1. Delete client → IntegrityError.** Render log 18:19–18:20: ~12 × `DELETE /clients/1` → `IntegrityError`.
@@ -441,8 +453,35 @@ Guardian (data handling). **CEO decisions 2026-12-07:** delete archives the clie
       old code. Migration/schema/storage-claims/policy/erasure/entitlement tests 528 passed (5 PostgreSQL-only
       skipped locally). Frontend tsc, eslint, jest 2,297/2,297, `npm run build` pass. Full backend 12,283 passed; the
       same 37 local failures as `main` (stale local `paciolus.db`, leftover `_pytest_tmp/`), identical list.
-- [ ] CEO merges; post-merge on production: verify the migration ran (`alembic_version` = `a920c7e1d5b3`, via the
+- [x] Merged + live 2026-12-07; migration ran (Render log, 23:13:57). CEO deleted "QA — Sprint 901" 2026-12-07: it vanished, no error. Post-merge on production: verify the migration ran (`alembic_version` = `a920c7e1d5b3`, via the
       Neon MCP); delete "QA — Sprint 901" in Portfolio → it disappears, no error.
+
+### Sprint 922: Dashboard stat boxes open the page behind the number; two portfolio/TB small fixes
+**Status:** QUEUED (CEO 2026-12-07; not started). **Priority:** P3 (usability, not a launch blocker). **When:** before
+2026-12-11 only if a session has spare time after launch blockers; otherwise after the freeze (2026-12-22).
+**Agents:** Executor, Designer. Frontend only, no backend or API change.
+- [ ] **1. Dashboard stat boxes are not links** (CEO, iPhone; same on desktop). `frontend/src/app/dashboard/page.tsx`
+      ~lines 120–210: four `motion.div.theme-card` boxes show counts but nothing is tappable, so reaching the clients
+      or workspaces takes extra navigation. Make each box a `next/link` (wrap the card; keep `motion` variants):
+      | Box | Opens | Why |
+      |---|---|---|
+      | Clients | `/portfolio` | client cards |
+      | Workspaces | `/portfolio` | workspaces live on the client cards (Sprint 580 merged them; `/engagements` only redirects to `/portfolio`) |
+      | Tool runs today | `/history` | the runs themselves |
+      | Last activity | `/history` | same |
+      CEO 2026-12-07: Clients/Workspaces → Portfolio. Do **not** deep-link Workspaces into one workspace
+      (`/portfolio/[clientId]/workspace`) even when there is only one; predictable beats clever. Affordance: hover/focus
+      ring + a small chevron (Oat & Obsidian tokens only, `sage-*` accents); whole card is the tap target (≥44px on
+      phones); `aria-label` e.g. "Clients: 3 — open Portfolio". Keep the loading skeleton and the stats-error state;
+      a box with 0 still links. Tests: extend `frontend/src/__tests__/DashboardPage.test.tsx` — each box is a link
+      with the right `href` and an accessible name. Verify: `npm run lint`, `npm test`, `npm run build`; on production
+      after merge, tap each box on the iPhone (portrait) and on desktop.
+- [ ] **2. "New Workspace" on a client card opens the dialog with no client selected** (seen 2026-12-07, Sprint 918
+      checks). Preselect that card's client. Test: open from a card → the client field holds that client.
+- [ ] **3. After a manual column mapping, the pre-mapping pre-flight panel stays above the results** (seen 2026-12-07:
+      3 HIGH issues, "Debit: Not found", a second "Proceed to Full Analysis"). Clear or rerun pre-flight once the
+      mapping is applied. Test: map columns by hand → only the post-mapping results show.
+- [ ] CEO merges; post-merge on production: the checks named in each item.
 
 ### Sprint 871: Stripe dispute webhooks never find the customer (#273)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).

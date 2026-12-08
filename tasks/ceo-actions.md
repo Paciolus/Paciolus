@@ -10,23 +10,26 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
 [`reports/launch-readiness-2026-11-30.md`](../reports/launch-readiness-2026-11-30.md).
 
 **Do first, in this order**
-1. [ ] **Connect Stripe and Neon to Claude Code (~10 min).** In the terminal, one command each, approve in the browser,
-      then restart Claude Code (check each URL against the provider's MCP docs first):
-      - `claude mcp add --transport http stripe https://mcp.stripe.com` — use a **restricted key**, test mode first.
-        Unlocks the Phase 4.1 setup (coupons, `api.paciolus.com` webhook, receipts) without your clicks; the
-        real-money checkout and refund stay with you.
-      - `claude mcp add --transport http neon https://mcp.neon.tech/mcp` — **read-only** (the `backup_ro` role or a
-        new read-only role, never the app role). Unlocks migration checks after deploys and the `waitlist_signups` count.
-      - Optional: Vercel MCP (runtime logs; the CLI covers the rest). Later: Cloudflare (R2). Not: Resend, banking.
-2. [ ] **Step 5 + A1 (~25 min) — decides the launch shape.** The site now talks to `api.paciolus.com` (you were signed
-      out once). Computer: sign in at paciolus.com, reload twice, still signed in, run a TB. iPhone: sign in, run a TB,
-      reload, wait 20 minutes, run again. Tell a session the result — it picks public launch vs private beta.
+1. [x] **Merge #407 (Sprint 920), then #408 (Sprint 921), then #405 (records)** — #407 and #408 merged 2026-12-07; QA client deleted. After #407 a session
+      checks the migration; then delete "QA — Sprint 901" in Portfolio (it should vanish, no error).
+2. [x] **A1 rerun on the iPhone — PASSED 2026-12-07 (23:15–23:33 UTC); menu works in portrait. Public launch path.** Sprint 919 is live (2026-12-07). Sign in, run
+      the A1 test file (Gmail draft "Paciolus A1 iPhone test"), reload, wait 20 minutes, **upload again (no reload)** →
+      "Balanced". Also: ☰ menu opens in portrait. 2026-12-07 first run: Safari holds sessions; the upload failed on a
+      bug now fixed.
+2b. [~] **Stripe + Neon MCP** — registered 2026-12-07 (`claude mcp list`). Left: restart Claude Code, `/mcp`, finish
+      each sign-in — **Stripe: sandbox only** (OAuth; Stripe ends non-agent restricted keys 2027-01-11); **Neon:
+      URL has `?readonly=true`, and uncheck "Allow writes"**.
 3. [ ] **Delete the SendGrid API key** — SendGrid → Settings → API Keys (needs your sign-in). Already dead (401); no urgency.
-4. [ ] **Business bank account** (Mercury recommended) — see "Before launch" below; needed before Stripe live.
+4. [~] **Business bank account** — applied 2026-12-07 (details in the private books, not this repo). When approved:
+      tell a session, which updates the private books; then Stripe payouts → that account.
 5. [ ] Optional: Sentry → monitor 11126252 → Edit → assertion `$.status` equals `healthy` (catches "degraded").
 6. [ ] **Every Monday:** `docs/runbooks/account-deletion.md`. One-time: `python scripts/set_superadmin.py --email <you>`
       in the Render Shell.
 - [ ] **A2 — finish:** DMARC `rua=` reporting and a support@ auto-reply ("1–2 business days").
+- [x] **914 cookie check — PASS 2026-12-07 (CEO, Chrome):** `paciolus_refresh` is a session cookie without "Remember
+      me" and expires in 7 days with it (each renewal sets a fresh 7 days; the sign-in ends 30 days after it began).
+      How to see it: DevTools → Network → reload → filter `refresh` → the POST row → Cookies → Response Cookies (the
+      Application → Cookies tree does not list `api.paciolus.com`).
 
 **Done 2026-12-05/06 (CEO session + overnight)** — Resend live and tested (signup + contact form), SendGrid DNS and env
 vars removed; `api.paciolus.com` live (steps 1–4); Render health check `/health/live`; uptime monitor (already in
