@@ -6,14 +6,14 @@ _Format rule (Sprint 857, enforced in CI by `scripts/check_state_docs.py`): keep
 ``**Main SHA:** `<short sha>` `` naming the current `origin/main` commit (`git rev-parse --short origin/main`). It
 must be an ancestor of HEAD. Refresh it after every merge._
 
-**Main SHA:** `e21dd983`
+**Main SHA:** `7e63130d`
 
 ## START HERE — what the next session should pick up
 
 **1. The CEO's list** is the "Handoff 2026-12-06" block under START HERE in `tasks/todo.md`, mirrored at the top of
-`tasks/ceo-actions.md` ("Do first, in this order"). As of 2026-12-07 evening: **merge #407 (Sprint 920), then #408
-(Sprint 921), then this records PR (#405)**; **rerun A1 on the iPhone** now that Sprint 919 is live (Safari already
-holds sessions — reload → refresh 200 twice on 12-07; the failure was the upload not renewing, fixed in 919). Stripe +
+`tasks/ceo-actions.md` ("Do first, in this order"). As of 2026-12-07 late: Sprints 919, 920, 921 merged and live
+(`main` `7e63130d`); **A1 passed on the iPhone** (public launch path); 914 cookie check passed; QA client deleted.
+Next: business bank approval → Stripe live; rehearse checkout in the Stripe sandbox first. Stripe +
 Neon MCP servers are registered (`claude mcp list`) but need `/mcp` sign-in after a Claude Code restart (Stripe:
 sandbox only; Neon: `?readonly=true` + "Allow writes" unchecked). Business bank account applied for 2026-12-07
 (details in the private books, not this repo). Launch goal **2026-12-15**; launch-window merge freeze
