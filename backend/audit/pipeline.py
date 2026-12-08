@@ -17,6 +17,8 @@ from typing import Any, Optional
 
 from account_classifier import create_classifier
 from audit.classification import (
+    build_display_name,
+    resolve_category,
     resolve_csv_type,
     validate_balance_sheet_equation,
 )
@@ -359,10 +361,6 @@ def audit_trial_balance_streaming(
         result["risk_summary"]["coverage_pct"] = float(Decimal(str(_coverage_pct)).quantize(Decimal("0.1")))
 
         # ── Supplementary analytics ──────────────────────────────────
-        # Classification Validator
-        cv_result = run_classification_validation(auditor.account_balances, account_classifications)
-        result["classification_quality"] = cv_result.to_dict()
-
         # Build canonical display-name-keyed structures (single pass over accounts).
         # Reused by population profile, all_accounts, result exports, and lead sheets.
         display_balances: dict[str, dict[str, Any]] = {}
@@ -378,6 +376,13 @@ def audit_trial_balance_streaming(
             # Only a type the file supplied *and* we could read counts.
             if resolve_csv_type(auditor.provided_account_types.get(acct_key, ""))[0] is not None:
                 type_supplied.add(display)
+
+        # Classification Validator — Sprint 921: on the '{code} — {name}' labels, as
+        # every other name-reading engine since Sprint 916. On an Account Number +
+        # Account Name file the bare codes left CV-5 (inconsistent naming) with no
+        # names to compare; one-column files are unchanged (label == key).
+        cv_result = run_classification_validation(display_balances, display_classifications)
+        result["classification_quality"] = cv_result.to_dict()
 
         # Population Profile
         from population_profile_engine import compute_population_profile
@@ -583,6 +588,10 @@ def audit_trial_balance_multi_sheet(
     consolidated_category_totals = CategoryTotals()
     consolidated_excluded: dict[str, Any] = {"count": 0, "total_abs_balance": 0.0}
     consolidated_account_balances: dict[str, dict[str, Any]] = {}
+    # Sprint 921: account names from each sheet's name column (code-keyed), so the
+    # consolidated list, lead sheets and population profile read '{code} — {name}'.
+    consolidated_account_names: dict[str, str] = {}
+    consolidated_account_types: dict[str, str] = {}
     consolidated_missing_names = 0
     consolidated_missing_balances = 0
 
@@ -692,6 +701,8 @@ def audit_trial_balance_multi_sheet(
                     consolidated_account_balances[acct] = {"debit": Decimal("0"), "credit": Decimal("0")}
                 consolidated_account_balances[acct]["debit"] += bals["debit"]
                 consolidated_account_balances[acct]["credit"] += bals["credit"]
+            consolidated_account_names.update(auditor.provided_account_names)
+            consolidated_account_types.update(auditor.provided_account_types)
 
             consolidated_missing_names += auditor.missing_names_count
             consolidated_missing_balances += auditor.missing_balances_count
@@ -794,11 +805,31 @@ def audit_trial_balance_multi_sheet(
                 bs_risk["low_severity"] += 1
             bs_risk["total_anomalies"] += 1
 
+        # Sprint 921: consolidate on the account code (as before), label and classify
+        # on '{code} — {name}' — the single-sheet path's display keys. Bare codes
+        # classified "1000" instead of "1000 — Cash" and showed no names.
+        # A supplied Account Type column wins over the name heuristic, as on each sheet
+        # (resolve_category) — otherwise the profile could disagree with the category totals.
+        classifier_instance = create_classifier(account_type_overrides)
+        consolidated_display_balances: dict[str, dict[str, Decimal]] = {}
+        consolidated_classifications: dict[str, str] = {}
+        for acct, bals in consolidated_account_balances.items():
+            display = build_display_name(acct, consolidated_account_names)
+            consolidated_display_balances[display] = bals
+            consolidated_classifications[display] = resolve_category(
+                acct,
+                bals["debit"] - bals["credit"],
+                consolidated_account_types,
+                consolidated_account_names,
+                classifier_instance,
+            ).value
+
         # Population Profile
         from population_profile_engine import compute_population_profile
 
         pop_profile = compute_population_profile(
-            consolidated_account_balances,
+            consolidated_display_balances,
+            consolidated_classifications,
             missing_names=consolidated_missing_names,
             missing_balances=consolidated_missing_balances,
         )
@@ -816,17 +847,15 @@ def audit_trial_balance_multi_sheet(
                 "total_issues": 0,
             }
 
-        # Full parsed account list (classify and build in a single pass)
-        classifier_instance = create_classifier(account_type_overrides)
+        # Full parsed account list (Sprint 921: display labels + classifications above)
         all_accounts_list = []
-        for acct_name, bals in consolidated_account_balances.items():
-            net = bals["debit"] - bals["credit"]
+        for acct_name, bals in consolidated_display_balances.items():
             all_accounts_list.append(
                 {
                     "account": acct_name,
                     "debit": bals["debit"],
                     "credit": bals["credit"],
-                    "type": classifier_instance.classify(acct_name, net).category.value,
+                    "type": consolidated_classifications[acct_name],
                 }
             )
         result["all_accounts"] = all_accounts_list

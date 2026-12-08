@@ -377,6 +377,27 @@ production during the A1 iPhone check; launch-visible). **Freeze:** before 2026-
       `"status":"healthy"` (CEO: account); Sentry 5xx alert.
 - [ ] O-5 (CEO 2026-11-30: no paid Key Value): move impersonation revocations into Postgres — after the freeze.
 
+### Sprint 921: Sprint 916 follow-ups — the validator and the multi-sheet result read account names
+**Status:** IN PROGRESS (2026-12-07) — branch `sprint-921-916-followups`, commit `2d380c59` (PR #408); awaiting CEO merge. **Priority:** P2 (CPA-visible on
+`Account Number` + `Account Name` files; queued since Sprint 916). **Freeze:** before 2026-12-11. **Agents:** Executor.
+- [x] **1. Classification validator got bare codes** (single sheet). It ran before the pipeline built its
+      '{code} — {name}' labels, so CV-5 "inconsistent naming" had no names to compare on a code + name file. It now
+      runs on the display labels like every other name-reading engine since Sprint 916; issue rows read
+      "6300 — Travel costs". One-column files unchanged.
+- [x] **2. Multi-sheet consolidated result keyed on bare codes** — wider than the note said: the account list and
+      lead-sheet grouping classified "1000" (not "1000 — Cash") and showed no names, and the population profile had
+      neither names nor classifications. Consolidation still sums by account code; names are collected per sheet
+      and the list, lead sheets and profile use '{code} — {name}' with one classification pass. (`audit/pipeline.py`)
+- [x] Verification 2026-12-07: `test_sprint_921_code_name_followups.py` (5; 3 fail on the old pipeline, the 2
+      one-column/consolidation invariants pass on both). ruff clean; mypy: no errors in `pipeline.py`. Full backend 12,284 passed; the same 37
+      local failures as `main` (stale local `paciolus.db`, leftover `_pytest_tmp/`).
+- [x] **Codex review (#408, P2):** the consolidated classification ignored a supplied Account Type column, so the
+      profile could call a typed-Asset "Director loan" a liability while the category totals said asset. It now uses
+      `resolve_category` with the per-sheet supplied types, as each sheet does. +2 tests (both fail on the previous
+      commit); 746 related backend tests pass.
+- [ ] CEO merges; post-merge: none required on production (covered by tests); optional — a two-sheet workbook with
+      Account Number + Account Name shows "1000 — Cash" in the lead sheets.
+
 ### Sprint 898: Sampling and ratio methodology (council 2026-11-25, Accounting Expert)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
