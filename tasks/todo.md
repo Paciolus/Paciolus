@@ -20,6 +20,7 @@
 > [`archive/hotfix-log-2026-10-to-2026-11.md`](archive/hotfix-log-2026-10-to-2026-11.md); older entries: [`archive/hotfix-log-2026-04-to-2026-10.md`](archive/hotfix-log-2026-04-to-2026-10.md);
 > 2026-11-30 → 2026-12-04 in [`archive/todo-cleanup-2026-12-05.md`](archive/todo-cleanup-2026-12-05.md).
 >
+> - [2026-12-07] (this PR): todo cleanup — Sprints 918–921 to `archive/sprints-918-921-details.md`; done P0/CEO items shortened, full text in `archive/todo-cleanup-2026-12-07.md`.
 > - [2026-12-05] #391: todo cleanup — finished sprints and done items to `archive/todo-cleanup-2026-12-05.md`.
 > - [2026-12-05] (this PR): handoff — open PRs in merge order, Resend key-before-merge order (`tasks/todo.md`, `tasks/ceo-actions.md`).
 
@@ -66,21 +67,19 @@
 > (CEO 2026-11-25); everything completed is archived.
 >
 > **▶ Handoff 2026-12-06 (CEO + overnight session 2026-12-05/06) — START HERE.**
-> **Production:** backend live at `e21dd983` (#406 Sprint 919, verified 2026-12-07 19:00 UTC) — verify the Render live SHA equals `main` at the start of the
-> next session. Frontend talks to **`https://api.paciolus.com`** (Phase 4.3 step 4 done; `onrender` stays as rollback).
+> **Production:** backend live at `7e63130d` (#408 Sprint 921, verified 2026-12-08 00:22 UTC) — verify the Render live SHA equals `main` at the start of the next session. Frontend talks to **`https://api.paciolus.com`** (Phase 4.3 step 4 done; `onrender` stays as rollback).
 > **Merged and verified tonight:** #393 handoff · #389 Sprint 915 Resend (email back up; signup + contact form tested on
 > production) · #385 Sprint 914 auth (migration `f914b2c6d1a3` ran) · #394 Sprint 917 multi-period fixes · #336 Sprint 860
 > tax tables (2025 + 2026 signed off by Collin McGee; sources shown to users; #379 fallback closed — the 12-16 hazard
 > is gone) · #392 Sprint 916 account-number key (+ Codex P1 fix: name-keyword engines read the name) · #390 Sprint 823
 > report + these records. **No open PRs except the held Dependabot majors (#343, #350, #351).**
 >
-> **CEO — in this order** (detail in `ceo-actions.md`):
-> 1. **Connect Stripe (restricted key, test mode) and Neon (read-only role) to Claude Code** — commands in ceo-actions.
-> 2. **Step 5 + A1 (~25 min) — decides the launch shape.** Computer: sign in at paciolus.com, reload twice, still signed
->    in, run a TB. iPhone: sign in, run a TB, reload, idle 20 minutes, run again. (Everyone was signed out once by the
->    api switch.) Record the result under A1 below.
-> 3. Delete the SendGrid API key in the SendGrid dashboard (already dead — 401; no urgency).
-> 4. Business bank account (Mercury recommended) before Stripe live; then Phase 4.1.
+> **CEO — in this order** (detail in `ceo-actions.md`; updated 2026-12-07 late):
+> 1. **Merge #405** (records) if still open.
+> 2. **Restart Claude Code → `/mcp`** to finish the Stripe (sandbox only) and Neon ("Allow writes" unchecked) sign-ins.
+> 3. **Business bank account:** applied 2026-12-07 (details in the private books). On approval, tell a session the date
+>    and last four digits; then Phase 4.1 (Stripe live).
+> 4. A2 email finish (test mail from a non-Gmail sender, support@ auto-reply, DMARC `rua=`); delete the SendGrid API key.
 > 5. Optional: a `$.status == healthy` assertion on Sentry uptime monitor 11126252 (UI only).
 > 6. Every Monday: `docs/runbooks/account-deletion.md` (CO-5). One-time: `python scripts/set_superadmin.py --email <you>`
 >    in the Render Shell.
@@ -121,44 +120,16 @@
 > - [ ] **A2 (CEO):** MX record — **DNS done 2026-12-04** (ImprovMX catch-all `*@paciolus.com` → CEO Gmail; MX + SPF
 >       live in Vercel DNS, ImprovMX checks green). Open: ~~confirm the ImprovMX account email~~ (done, CEO 2026-12-05); one test mail that arrives
 >       (blocked by Sprint 915 — the contact form is the only non-Gmail sender available); DMARC `rua=`; support@ auto-reply.
-> - [x] **Sprint 915 (P0) — replace SendGrid with Resend. LIVE + VERIFIED 2026-12-06 00:55 UTC.** #389 merged
->       (`722fc4c0`, Render live SHA = `main`, healthy). Contact form → Resend → ImprovMX → CEO Gmail inbox (00:49:40);
->       real signup `+signup1205` → verification email in inbox (00:51:57) → verified → TB run 200 (00:55:03). SendGrid
->       removed: `s1`/`s2._domainkey` + `em8369` CNAMEs deleted (Vercel CLI), `SENDGRID_*` env vars deleted on Render
->       (saved without deploy; the next deploy applies it). **Left (CEO): delete the API key in the SendGrid dashboard**
->       (it already answers 401). History: Code done 2026-12-05 in PR #389. **CEO part done
->       2026-12-05:** Resend account (Google sign-in), domain `paciolus.com` (us-east-1) — Resend now publishes a DKIM TXT
->       `resend._domainkey` + CNAMEs `send`/`rsend` → `*.forge.rmta.net` (not the MX + SPF TXT described below), live in
->       Vercel DNS; `RESEND_API_KEY` on Render. Left: merge #389, verify deploy SHA, signup + contact-form test, then
->       remove SendGrid (key + `s1`/`s2._domainkey` and `em8369` CNAMEs + `SENDGRID_*` env vars on Render). Found 2026-12-04: the SendGrid 60-day trial ended and the
->       production `SENDGRID_API_KEY` returns **401** (Render log 19:44 UTC, contact form). **Every outbound email is
->       down** — signup verification, password reset, contact form — so a new user cannot verify. CEO decision
->       2026-12-04: switch to Resend's free tier (3,000/month, 100/day) before launch rather than pay SendGrid
->       Essentials (~$20/month). Engineering (a session): swap the sender in `backend/email_service.py` (keep
->       `EmailResult`, the dev-mode skip and the `safe_background_email` ERROR log), `RESEND_API_KEY` in `config.py`,
->       drop `sendgrid` from requirements, update the ~34 test files that mention SendGrid; name Resend in place of SendGrid
->       on the Privacy page (`frontend/src/app/(marketing)/privacy/page.tsx`, `policies.generated.ts`), the
->       Subprocessor List and the other `docs/04-compliance` docs + runbooks that name it (flag the Privacy change in
->       the counsel package). Production test: one real signup end to end and one contact-form submission
->       arriving in the CEO's Gmail. CEO part: see CEO asks → "A7 — email sending". Cancel nothing at SendGrid
->       until Resend is verified live; then delete the SendGrid API key and the SendGrid DNS records.
-> - [ ] **Sprint 860** — PR #336: 2025 and 2026 figures signed off by the CEO 2026-12-05 (with user-visible
->       sources); awaits merge before 2026-12-15. The "Tax year 2025 only" fallback (#379) is no longer needed.
-> - [ ] **Sprint 868 / Phase 4.3** — `api.paciolus.com` on Render, by 2026-12-08 (re-scoped 2026-12-01, see the sprint).
->       Runbook ready 2026-12-03: `docs/runbooks/api-domain-cutover.md`. **Steps 1–3 done 2026-12-05:** custom domain
->       added on Render (CEO), `CNAME api → paciolus-api.onrender.com` in Vercel DNS (session, CLI), certificate issued,
->       `check_api_domain.py https://api.paciolus.com` → PASS on every line. **Step 4 done 2026-12-06 ~01:40 UTC:** Vercel
->       `NEXT_PUBLIC_API_URL` = `https://api.paciolus.com` (Production only; Preview/Development keep `onrender`),
->       production redeployed without build cache; live bundle and CSP `connect-src` both show `api.paciolus.com`; the
->       browser's `/auth/refresh` goes to `api.paciolus.com` with no CORS/CSP errors. Sentry uptime monitor 11126252
->       repointed to `https://api.paciolus.com/health/ready`. **Left (CEO): step 5 signed-in checks** (sign in, reload
->       twice, still signed in, run a TB) **and A1 on the iPhone.** Everyone was signed out once by the switch.
->       Vercel CLI note: `vercel env rm NAME production` removes the variable from *every* environment; re-add each
->       (`vercel env add NAME preview "" --value … --yes` for all Preview branches).
->       `api.paciolus.com` is also the Stripe webhook target.
+> - [x] **Sprint 915 (P0) — replace SendGrid with Resend. LIVE + VERIFIED 2026-12-06** (#389, `722fc4c0`; signup and
+>       contact form tested end to end). Left (CEO): delete the SendGrid API key (it already answers 401). History archived.
+> - [x] **Sprint 860** — #336 merged 2026-12-06; post-merge check passed (sources shown on W-2 and 1099 pages).
+> - [x] **Sprint 868 / Phase 4.3** — `api.paciolus.com` live 2026-12-06 (runbook `docs/runbooks/api-domain-cutover.md`,
+>       all five steps done; step 5 computer checks 2026-12-07, A1 iPhone 2026-12-07). `onrender` stays as rollback.
+>       Vercel CLI note: `vercel env rm NAME production` removes the variable from *every* environment; re-add each.
+>       `api.paciolus.com` is also the Stripe webhook target. History archived.
 > - [ ] **Phase 4.1 / Sprint 447** — Stripe live at Pricing v3, Solo only; one real-money checkout verified, then refunded.
->       Blocked on 4.3 (Sprint 871 is merged). If A1 passes and 4.3 misses 2026-12-08, register the live webhook on
->       `paciolus-api.onrender.com` instead and add the `api.` endpoint later (report T-1). Cutover checklist additions:
+>       4.3 done (2026-12-06); now waits on the business bank account. Rehearse the full checkout in the Stripe sandbox
+>       (Stripe MCP) before the key swap; register the live webhook on `api.paciolus.com`. Cutover checklist additions:
 >       Sprint 903 A5 merged first; live `MONTHLY20` coupon created; Terms URL in Stripe public details; confirm the live
 >       deploy SHA after the key swap; live charge → webhook → tier → refund → cancel on the CEO's card. From Sprint 903:
 >       create the live `ANNUAL10` coupon too (the pricing page names it); Terms URL in Stripe public details (test mode
@@ -169,8 +140,8 @@
 >
 > **Post-merge checks on production (from merged sprints)**
 > - Run 2026-12-06/07 on production (session, CEO's Chrome, CEO signed in): **all passed** — 860, 916, 917, 900, 910,
->   867, 901, and 914/874 on the computer. Findings → Sprint 918. Test records left in the CEO's account: client
->   "QA — Sprint 901" (one workspace, one expectation, one misstatement) — delete when convenient.
+>   867, 901, and 914/874 on the computer. Findings → Sprints 918–920 (all merged). The "QA — Sprint 901" test client
+>   was deleted by the CEO 2026-12-07 (archived by Sprint 920).
 > - [x] Sprint 914 (#385) / 874: **PASS 2026-12-07** — computer: after 145 minutes idle, an in-app action (401 → refresh
 >       200 → retry 200) and a full reload both stayed signed in. Cookie (CEO, DevTools → Network → `/auth/refresh` →
 >       Cookies): session cookie without "Remember me"; 7 days with it (rolling per renewal, 30-day sign-in cap
@@ -202,28 +173,18 @@
 > - Partial sprints parked by the freeze are listed below with their open items.
 >
 > **CEO asks**
-> - [ ] **FIRST (CEO 2026-12-05) — connect Stripe (restricted key, test mode first) and Neon (read-only role) to Claude
->       Code** via `claude mcp add` (commands in `ceo-actions.md`), then restart. Optional: Vercel MCP; later Cloudflare.
+> - [~] **Stripe + Neon MCP:** registered 2026-12-07 (`claude mcp list`; Stripe OAuth, Neon `?readonly=true`). Left:
+>       restart Claude Code → `/mcp` sign-in — Stripe: sandbox only; Neon: "Allow writes" unchecked.
 > - [ ] **Sprint 781 demand validation:** the `waitlist_signups` count; unguided CPA sessions on their own TB; the
 >       price question. Success: ≥1 Solo checkout paid by someone outside the CEO's network within 30 days of Stripe going live.
 > - [x] **Render:** health-check path `/health/live` — done by the CEO 2026-12-05 (confirmed via the Render API).
-> - [x] **Uptime monitor (O-3) — exists (found 2026-12-05):** Sentry uptime monitor 11126252 on `/health/ready`, every
->       5 min, 2 failures → email via alert rule "Outage or missed backup" (fired 2026-12-02). Optional: a `$.status ==
->       healthy` assertion in the Sentry UI (the MCP cannot set it); repoint to `api.paciolus.com` after cutover step 4.
->       Original ask, superseded: sign up for a free keyword monitor on `https://paciolus-api.onrender.com/health/ready`
->       that alerts unless the body contains `"status":"healthy"` (a degraded service still answers 200). Better Stack's
->       free tier also gives a public status page (QA-5). Launch review A7 promotes this and the Render health check to P0.
+> - [x] **Uptime monitor (O-3):** Sentry uptime monitor 11126252 on `https://api.paciolus.com/health/ready`, every 5 min,
+>       2 failures → email (alert rule "Outage or missed backup"). Optional: a `$.status == healthy` assertion (UI only).
 > - [ ] **A2 — email (P0), finish:** DNS done 2026-12-04 (ImprovMX catch-all → your Gmail). Done 2026-12-05/06: ImprovMX
 >       account email confirmed (CEO); the contact-form test mail arrived in the inbox. Left: reply through ImprovMX's SMTP
 >       (Gmail "send as" fails DMARC `p=quarantine`); confirm `CONTACT_EMAIL` on Render (default `contact@paciolus.com`);
 >       add `rua=` reporting to `_dmarc` (QP-3) and an auto-reply on support@ restating "1–2 business days" (QE-13).
-> - [x] **A7 — email sending (P0) → Resend (Sprint 915) — done 2026-12-06** (CEO set up Resend; tests passed). Original: SendGrid trial ended; its key returns 401 (2026-12-04). CEO,
->       ~15 minutes: (1) sign up at resend.com (free); (2) **Domains → Add Domain** → `paciolus.com` → add the DNS
->       records it shows (DKIM TXT, plus MX + SPF TXT on the `send` subdomain) in Vercel DNS — leave the root MX/SPF
->       (ImprovMX) and `_dmarc` untouched — and wait for **Verified**; (3) **API Keys → Create** → *Sending access*,
->       domain `paciolus.com` → paste into Render → `paciolus-api` → Environment → `RESEND_API_KEY`. Order: **the key goes on
->       Render before #389 merges** — the new code refuses to start in production without it. Then one real
->       signup end to end on production (email arrives, verify, run a TB).
+> - [x] **A7 — email sending → Resend (Sprint 915), done 2026-12-06.** History archived.
 > - [ ] **CO-7 — business address:** a registered-agent or virtual-mailbox address for Terms, Privacy, Contact and Stripe
 >       public details; ask counsel whether the Terms' Delaware governing law matches the LLC's formation state.
 > - [ ] **CO-6 — US-only at launch:** Stripe Radar rule blocking non-US cards; counsel adds an eligibility clause and
@@ -236,12 +197,9 @@
 > - [ ] **SC-6 — founder paragraph for `/about`:** name, photo, background stated exactly, why you built it (you write it,
 >       engineering places it). The largest trust gap for a CPA uploading a client ledger.
 > - [ ] **QE-13 — Stripe Dashboard:** turn on successful-payment receipts and upcoming-renewal reminders.
-> - [ ] **Business bank account (before Stripe live, Phase 4.1) — CEO 2026-12-03: an online bank.** Open a Paciolus LLC
->       account at Mercury, Relay or Bluevine (no monthly fee, ACH for Stripe payouts, a business debit/credit card, CSV
->       export). Bring the EIN (IRS.gov, free, ~10 min, if not yet issued), the Florida Articles of Organization, a
->       one-page single-member operating agreement and ID. Then point Stripe payouts at it, move the recurring vendor
->       charges (Render, Neon, Vercel, Anthropic, OpenAI) to the business card, and tell Claude so the private books
->       (Drive) record the new account.
+> - [~] **Business bank account (before Stripe live, Phase 4.1):** applied 2026-12-07 (details in the private books, not
+>       this repo). On approval: point Stripe payouts at it, move the recurring vendor charges (Render, Neon, Vercel,
+>       Anthropic, OpenAI) to the business card, and tell a session so the private books record the account.
 > - [ ] **Public JE sample memo:** a session together — commit the Meridian JE input file and a one-command regenerate
 >       script, regenerate the memo and `je-memo-proof-summary.png` (Sprint 887 engineering item).
 > - [ ] **A-F1 (Sprint 898):** in a Sprint 781 session, a practitioner confirms taking credits out of the MUS
@@ -260,43 +218,7 @@
 > - Sprint 876 (decided 2026-11-30): the `_ensure_mutable` guard + explicit reopen — first sprint after launch.
 > - [ ] Sprint 887 (after launch — CEO 2026-12-01): review the PR-T12/PR-T13 drafts and `reports/sprint-887-wording.md`; decide where `57c79d91` lives
 >       and whether the anomaly summary gets a download button. Engineering follow-ups are listed under the sprint.
-> Completed sprints: `tasks/archive/sprints-860-914-916-917-details.md` (2026-12-06), `tasks/archive/todo-cleanup-2026-12-05.md` (902, 909–911, 913 and the parked stubs), `tasks/archive/sprints-903-908-details.md`, `tasks/archive/sprints-870-896-details.md` and `tasks/archive/todo-cleanup-2026-11-25.md`.
-
-### Sprint 918: Fixes from the 2026-12-06 post-merge checks on production
-**Status:** COMPLETE (2026-12-07) — merged as `c7a48372` (PR #395), live on Render; post-merge checks passed on production. **Priority:** P1 (CPA-visible
-defects found on production). **Freeze:** CEO approved the repairs 2026-12-07 ("I trust in your ability to repair
-them"). **Agents:** Executor, Critic (Accounting Expert for item 2).
-- [x] **1. Dropped TOTAL row shown on screen.** The pipeline reported `data_quality.totals_rows_excluded` /
-      `totals_row_labels` (Sprint 917 MP-11) but no frontend code read them; the results summary now says
-      "1 summary row ("TOTAL") left out of the totals". (`AuditResultsPanel.tsx`)
-- [x] **2. "2450 Deposits" was an asset.** "deposit" (0.70) outvoted the 2000–2999 liability range (0.30), so a
-      customer-deposit liability was flagged as an abnormal credit and the balance sheet netted it against 1450.
-      `AMBIGUOUS_KEYWORDS` ("deposit(s)"): when it is the only name match, the number range decides at 0.5 (review),
-      and the lead sheet follows the category (H). New unambiguous phrases: security / utility deposit, deposit in
-      transit (asset). **Methodology change — CEO confirmed 2026-12-07.** PR review fix: liability qualifiers win — "Security/Utility Deposits Payable", "Tenant (Security) Deposits", "Deposits Held" → liability, sheet H; the asset phrases now weigh 0.10, enough to mark the name qualified without outvoting "payable". (`classification_rules.py`,
-      `account_classifier.py`, `lead_sheet_mapping.py`)
-- [x] **3. Column mapping can name the account-name column.** A generic-header file mapped to the code alone flagged
-      every account as suspense (no names). Optional `account_name_column` in the modal and `ColumnMapping`.
-      (`ColumnMappingModal.tsx`, `column_detector.py`, `streaming_auditor.py`)
-- [x] **4. "-$0.00"** on empty credit-side statement lines: `formatCurrency` prints anything that rounds to zero as
-      `$0.00`. (`utils/formatting.ts`; backend Decimal exports were not affected)
-- [x] **5. Portfolio card stale after "New Workspace".** POST `/engagements` now also clears the cached
-      `/clients/with-engagement-summary`; an open card reloads its workspace list when the count changes.
-- [x] **6. "Sign in to get started" flashed on reload** while the silent refresh was in flight: `GuestCTA` holds a
-      placeholder while the session is loading (all 17+ tool pages).
-- [x] Verification 2026-12-07: frontend tsc, eslint, jest 2,297/2,297, `npm run build` pass. Backend 12,268 passed;
-      37 failed locally and the same 37 fail on `main` (36 = stale local `paciolus.db` schema, 1 = leftover
-      `_pytest_tmp/` copies read by the Sprint 879 source scan) — CI runs a fresh DB. 14 new Sprint 918 tests.
-      Commit `b074ec19`.
-- [x] **PASS 2026-12-07** (Render live `c7a48372`; CEO's Chrome, signed in) CEO merges; post-merge on production: rerun the 916 file (2450 → Liability, sheet H, no abnormal flag), a
-      TOTAL-row TB (the note shows), the generic-header file with Col B mapped as the name, and New Workspace on the
-      portfolio card. Results: 2450 alone on sheet H ($6.0K credit), liabilities $21,000, no anomaly flags; TOTAL-row TB
-      totals $145,000 with "1 summary row ("TOTAL") left out of the totals"; Col A–D file → "1000 — Cash", "6000 —
-      Salaries Expense", COA quality 100%, no suspense; New Workspace → card shows "2 active workspaces" and the new
-      FY2026 row at once (second workspace left on the "QA — Sprint 901" test client).
-- Seen during the checks (P3; **moved to Sprint 922** items 2–3): (a) after a manual column mapping the
-      pre-mapping pre-flight panel (3 HIGH issues, "Debit: Not found", a second "Proceed to Full Analysis") stays above
-      the correct results; (b) "New Workspace" on a client card opens the dialog with the client unselected.
+> Completed sprints: `tasks/archive/sprints-918-921-details.md` (2026-12-07), `tasks/archive/todo-cleanup-2026-12-07.md` (done items shortened 2026-12-07), `tasks/archive/sprints-860-914-916-917-details.md` (2026-12-06), `tasks/archive/todo-cleanup-2026-12-05.md` (902, 909–911, 913 and the parked stubs), `tasks/archive/sprints-903-908-details.md`, `tasks/archive/sprints-870-896-details.md` and `tasks/archive/todo-cleanup-2026-11-25.md`.
 
 ### Launch review 2026-11-30: quick wins (not launch blockers; most wait for the freeze to lift)
 **Status:** BACKLOG — the CEO triages these (report §9). Detail and evidence: `reports/launch-readiness-2026-11-30.md` §5.
@@ -340,43 +262,6 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
       nullabilities the models do not declare (documented in `test_alembic_models_parity.py`).
 - [ ] SC-5 (M) Weekly server-side funnel: registered → verified → first upload → gate shown → checkout started → paid.
 
-### Sprint 919: Phone menu at 0px; uploads/exports after 15 idle minutes; a stale cookie ended other sessions
-**Status:** IN PROGRESS (2026-12-07) — branch `sprint-919-mobile-menu-token-reuse`, commit `a0d81582`; awaiting CEO merge. **Priority:** P1 (both found on
-production during the A1 iPhone check; launch-visible). **Freeze:** before 2026-12-11. **Agents:** Executor, Guardian (auth).
-- [x] **1. Mobile menu invisible.** The CEO's iPhone (portrait): the menu button did nothing. The toolbar `<nav>` has
-      `backdrop-blur-lg`; a backdrop-filter makes it the containing block for `position: fixed` descendants, so the
-      drawer's `top: 56px; bottom: 0` resolved inside the 56px bar — measured on production: 0px tall with the blur,
-      1,215px without. Every phone browser in portrait; the drawer is the only way to Dashboard/Portfolio/History/
-      Settings there. The drawer now renders outside the `<nav>` as its own `Mobile navigation` landmark with
-      `aria-controls`. (`UnifiedToolbar.tsx`; `UnifiedToolbarMobileDrawer.test.tsx` — 2 of 3 fail on the old component)
-- [x] **2. A stale refresh cookie signed the user out everywhere.** Render log 2026-12-07: password reset on the
-      iPhone 17:00:46 (revoke-all, correct) → new iPhone sign-in → 17:05:30 an old Chrome cookie presented a token the
-      reset had revoked → `refresh_token_reuse_detected` → the iPhone's new session revoked. Reuse detection now
-      escalates only for a token that was **rotated** (`replaced_by_hash` set) — the theft signal. A token ended by
-      sign-out, password reset or "sign out everywhere" gets a plain 401 ("Sign in again") and a new
-      `refresh_token_revoked_presented` security event; the compare-and-swap loser path makes the same distinction.
-      Theft response unchanged. (`auth.py`, `security_utils.py`; `test_sprint_919_stale_refresh_token.py` — 6 tests,
-      4 fail on the old code, the 2 theft-path tests pass on both)
-- [x] **3. Uploads and exports said "Please sign in" after 15 idle minutes (every browser).** A1 rerun, Render log:
-      sign-in 17:10, TB run, reload → refresh 200; after 20 idle minutes `POST /audit/preflight` 401 at 17:35:14 and no
-      `/auth/refresh` followed — the page showed "Please sign in to run pre-flight checks". `apiFetch` renews on 401;
-      `uploadFetch` (preflight, TB run, every testing tool, sampling, batch) and `apiDownload` (every PDF/Excel/CSV
-      export) did not. New `renewSessionAfter401()` (`authMiddleware.ts`) reuses the single-flight refresh; uploads
-      and downloads renew once and retry once. The 2026-12-07 145-minute Chrome pass used an `apiFetch` action, so it
-      did not cover this. (`uploadTransport.ts`, `downloadAdapter.ts`; `Sprint919RenewOn401.test.ts` — 4 of 6 fail
-      on the old code)
-- [x] Verification 2026-12-07: frontend tsc, eslint, jest 2,306/2,306, `npm run build` pass. Backend 12,280 passed,
-      37 failed locally — the same 37 that fail on `main` (stale local `paciolus.db` schema: `no such column:
-      users.trial_used_at`; leftover `_pytest_tmp/`); the lockout/registration ones checked against `main`'s `auth.py`.
-      9 new Sprint 919 tests (6 backend, 3 + 6 frontend).
-- [x] CEO merged (#406, `e21dd983`, live). Post-merge PASS 2026-12-07: iPhone menu opens in portrait; A1 rerun passed
-      (23:15–23:33 UTC, Render log). On wake the tab re-renewed on load (refresh 200, then upload 200), so the in-page
-      401 → renew → retry path was not hit on the phone; it is covered by the 919 frontend tests. Original plan:
-      the iPhone menu opens in portrait; **A1 rerun** — sign in, run a TB,
-      reload, idle 20 minutes, upload again → "Balanced" (Render log shows 401 → refresh 200 → retry 200); (optional)
-      reset the password on one device, then open the site on another with an old session — only that device is
-      signed out.
-
 ### Sprint 897: Launch operations (council 2026-11-25, Scout)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
@@ -388,27 +273,6 @@ production during the A1 iPhone check; launch-visible). **Freeze:** before 2026-
 - [ ] O-3 (CEO 2026-11-30: yes, a free keyword monitor): external monitor on `/health/ready` with a body match on
       `"status":"healthy"` (CEO: account); Sentry 5xx alert.
 - [ ] O-5 (CEO 2026-11-30: no paid Key Value): move impersonation revocations into Postgres — after the freeze.
-
-### Sprint 921: Sprint 916 follow-ups — the validator and the multi-sheet result read account names
-**Status:** MERGED (2026-12-07) — #408, `7e63130d`. **Priority:** P2 (CPA-visible on
-`Account Number` + `Account Name` files; queued since Sprint 916). **Freeze:** before 2026-12-11. **Agents:** Executor.
-- [x] **1. Classification validator got bare codes** (single sheet). It ran before the pipeline built its
-      '{code} — {name}' labels, so CV-5 "inconsistent naming" had no names to compare on a code + name file. It now
-      runs on the display labels like every other name-reading engine since Sprint 916; issue rows read
-      "6300 — Travel costs". One-column files unchanged.
-- [x] **2. Multi-sheet consolidated result keyed on bare codes** — wider than the note said: the account list and
-      lead-sheet grouping classified "1000" (not "1000 — Cash") and showed no names, and the population profile had
-      neither names nor classifications. Consolidation still sums by account code; names are collected per sheet
-      and the list, lead sheets and profile use '{code} — {name}' with one classification pass. (`audit/pipeline.py`)
-- [x] Verification 2026-12-07: `test_sprint_921_code_name_followups.py` (5; 3 fail on the old pipeline, the 2
-      one-column/consolidation invariants pass on both). ruff clean; mypy: no errors in `pipeline.py`. Full backend 12,284 passed; the same 37
-      local failures as `main` (stale local `paciolus.db`, leftover `_pytest_tmp/`).
-- [x] **Codex review (#408, P2):** the consolidated classification ignored a supplied Account Type column, so the
-      profile could call a typed-Asset "Director loan" a liability while the category totals said asset. It now uses
-      `resolve_category` with the per-sheet supplied types, as each sheet does. +2 tests (both fail on the previous
-      commit); 746 related backend tests pass.
-- [x] CEO merged 2026-12-07 (`7e63130d`); post-merge: none required on production (covered by tests); optional — a two-sheet workbook with
-      Account Number + Account Name shows "1000 — Cash" in the lead sheets.
 
 ### Sprint 898: Sampling and ratio methodology (council 2026-11-25, Accounting Expert)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
@@ -424,37 +288,6 @@ production during the A1 iPhone check; launch-visible). **Freeze:** before 2026-
 - [ ] Counsel package: L-3 (rate-table rows kept 2 h), L-4 (security events kept unlinked), L-8 (GDPR Art. 12(3)).
 - [ ] P3 later: G-04 (IP counter reset on own login), C-05, C-06, D-7…D-10.
 - [ ] C-04 (P2, performance — needs the freeze lifted): TB and six routes do blocking DB work in `async def`.
-
-### Sprint 920: "Delete client" crashed for any client with a workspace; 500s showed as "Load failed"
-**Status:** MERGED (2026-12-07) — #407, `6c34908f`, live 23:14 UTC; migration `f914b2c6d1a3 → a920c7e1d5b3` ran (Render deploy log). **Priority:** P1 (found on
-production by the CEO deleting the "QA — Sprint 901" client). **Freeze:** before 2026-12-11. **Agents:** Executor,
-Guardian (data handling). **CEO decisions 2026-12-07:** delete archives the client; fix the 500 CORS gap in this sprint.
-- [x] **1. Delete client → IntegrityError.** Render log 18:19–18:20: ~12 × `DELETE /clients/1` → `IntegrityError`.
-      `db.delete(client)` made SQLAlchemy null `engagements.client_id` / `diagnostic_summaries.client_id` (NOT NULL;
-      engagements RESTRICT by design). Engagements are archived, never deleted, so any client that ever had a
-      workspace or a saved analysis could not be deleted. "Delete client" now sets `clients.archived_at`
-      (migration `a920c7e1d5b3`); `client_scope` and `can_access_client` exclude archived clients, so the client, its
-      engagements and their records leave every list, read and count; the client-limit, usage and dashboard counts
-      skip archived clients. Account erasure and the data export query by user, so archived clients are still
-      exported and still physically removed. Only the empty-client case was tested before; the role-gate matrix
-      now also deletes a client with an engagement and workpaper records. (`models.py`, `client_manager.py`,
-      `shared/client_access.py`, `billing/usage_service.py`, `shared/entitlement_checks.py`, `routes/activity.py`)
-- [x] **2. Every unhandled 500 reached the browser without CORS headers** — the catch-all handler runs in
-      Starlette's ServerErrorMiddleware, outside CORSMiddleware — so Safari said "Load failed" and Chrome "Failed to
-      fetch" instead of an error. The handler now echoes an allowed `Origin` (same allow-list) with credentials and
-      `Vary: Origin`; other origins get nothing. (`main.py`)
-- [x] **PR #407 review (Codex P2):** the dashboard "active workspaces" count filtered engagements by creator and
-      status only, so a deleted client's ACTIVE workspaces were still counted. It now joins the client and skips
-      archived ones (`routes/activity.py`; the archive test asserts `active_workspaces == 0`).
-- [x] **3. Copy + published policy.** Delete dialog: "Its workspaces and saved history are archived with it, not
-      erased. Deleting your account removes them." Data Handling Architecture v3.3: "delete client" archives, like
-      "delete engagement" (`policies.generated.ts` regenerated; compliance README version row was stale at 3.1).
-- [x] Verification 2026-12-07: `test_sprint_920_client_archive.py` (5) + role-gate matrix (+2 rows); 5 fail on the
-      old code. Migration/schema/storage-claims/policy/erasure/entitlement tests 528 passed (5 PostgreSQL-only
-      skipped locally). Frontend tsc, eslint, jest 2,297/2,297, `npm run build` pass. Full backend 12,283 passed; the
-      same 37 local failures as `main` (stale local `paciolus.db`, leftover `_pytest_tmp/`), identical list.
-- [x] Merged + live 2026-12-07; migration ran (Render log, 23:13:57). CEO deleted "QA — Sprint 901" 2026-12-07: it vanished, no error. Post-merge on production: verify the migration ran (`alembic_version` = `a920c7e1d5b3`, via the
-      Neon MCP); delete "QA — Sprint 901" in Portfolio → it disappears, no error.
 
 ### Sprint 922: Dashboard stat boxes open the page behind the number; two portfolio/TB small fixes
 **Status:** QUEUED (CEO 2026-12-07; not started). **Priority:** P3 (usability, not a launch blocker). **When:** before

@@ -409,3 +409,21 @@
   Six findings came from one session: same-name accounts on both sides of the balance sheet, generic headers, a
   TOTAL row, an idle period. Browser note: a page's "Leave site?" guard leaves forced navigation hanging — use
   in-app links or a fresh tab.
+- **2026-12-07 (Sprint 919): every network path needs the same session-renewal rule.** `apiClient` renewed on 401,
+  but `uploadFetch` and `apiDownload` were written separately and never did, so uploads and exports said "Please
+  sign in" after 15 idle minutes on every browser. A 145-minute idle check passed because it used a JSON action. When
+  adding a transport, route its 401 through the shared renewal (`renewSessionAfter401`) and test an idle upload *and*
+  an idle export, not just an idle page action.
+- **2026-12-07 (Sprint 919): `backdrop-filter` (and `transform`, `filter`) makes an element the containing block for
+  `position: fixed` children.** The phone menu sat inside the blurred toolbar and opened 0px tall. jsdom does no
+  layout, so the guard is structural: overlays render outside any element carrying those classes.
+- **2026-12-07 (Sprint 919): token-reuse detection must tell "rotated" from "revoked".** A stale cookie from the
+  session's own Chrome tab, revoked by a password reset, triggered revoke-all and signed the CEO's iPhone out mid-check.
+  Only a token that was *replaced* (`replaced_by_hash`) signals theft; a signed-out token gets a plain 401. Also: a
+  session's browser must not open the site with an old cookie while the CEO runs a sign-in check.
+- **2026-12-07 (Sprint 920): a delete test on an empty parent proves nothing.** `DELETE /clients/{id}` was tested only
+  on a client with no engagements; any real client hit an IntegrityError (NOT NULL / RESTRICT children). Test deletes
+  on a parent with every child type it can have. Same sprint: Starlette's catch-all 500 runs outside CORS, so every
+  crash reached the browser as "Load failed" — the error handler must add CORS headers itself.
+- **2026-12-07 (process): never switch branches in a checkout while a background test run reads it.** A mid-run
+  `git checkout` produced a spurious alembic-parity failure. Use a worktree for the second branch.
