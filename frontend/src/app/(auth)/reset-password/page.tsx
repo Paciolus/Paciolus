@@ -192,7 +192,7 @@ function ResetPasswordContent() {
         Enter your new password below. Must be at least 8 characters with uppercase, lowercase, and a number.
       </p>
 
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form method="post" onSubmit={handleSubmit} className="space-y-5">
         {errorMessage && (
           <div className="p-3 rounded-lg bg-clay-900/30 border border-clay-800 text-clay-400 text-sm font-sans">
             {errorMessage}

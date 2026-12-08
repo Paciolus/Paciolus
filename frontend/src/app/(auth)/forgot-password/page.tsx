@@ -112,7 +112,7 @@ export default function ForgotPasswordPage() {
         Enter your email address and we&apos;ll send you a link to reset your password.
       </p>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form method="post" onSubmit={handleSubmit} className="space-y-6">
         {error && (
           <div className="p-3 rounded-lg bg-clay-900/30 border border-clay-800 text-clay-400 text-sm font-sans">
             {error}
