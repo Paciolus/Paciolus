@@ -75,8 +75,8 @@
 > report + these records. **No open PRs except the held Dependabot majors (#343, #350, #351).**
 >
 > **CEO — in this order** (detail in `ceo-actions.md`; updated 2026-12-07 late):
-> 1. **Merge the Sprint 923 PR** (sign-in forms post; must land before the 12-11 freeze).
-> 2. Done 2026-12-08: `/mcp` sign-ins (Neon read-only verified; Stripe MCP reads only, writes refused) and `stripe login`
+> 1. Done 2026-12-08: Sprint 923 merged (#411, `ca326036`) and verified live.
+> 2. Done 2026-12-08: `/mcp` sign-ins (Neon read-only verified; Stripe MCP sandbox, writes allowed after re-auth) and `stripe login`
 >    (sandbox). Sandbox rehearsal passed (see Phase 4.1).
 > 3. **Business bank account:** applied 2026-12-07 (details in the private books). On approval, tell a session the date
 >    and last four digits; then Phase 4.1 (Stripe live).
@@ -87,7 +87,7 @@
 >
 > **Engineering next (a session):** 2026-12-07 — Sprints 918–921 merged and live (919 `e21dd983`, 920 `6c34908f`, 921
 > `7e63130d`); A1 and the 914 cookie check passed; QA client deleted. 2026-12-08: #405 + #409 merged; Stripe sandbox
-> checkout rehearsal **PASSED** locally (Phase 4.1 note); Sprint 923 (sign-in forms POST) in review; Sprint 922 (dashboard links + two P3s) is queued, pre-freeze only if time allows.
+> checkout rehearsal **PASSED** locally (Phase 4.1 note); Sprint 923 (sign-in forms POST) merged `ca326036` and verified live; Sprint 922 (dashboard links + two P3s) is queued, pre-freeze only if time allows.
 >
 > **Held by the freeze or until after launch — no action now:** QP-12 (`Idempotency-Key` in CORS headers, latent);
 > the quick-wins backlog (QA-*, QE-*, QP-*, SC-5); C-04 async DB work; Sprint 876 guard; O-5 revocations to Postgres;
@@ -319,13 +319,14 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
 - [ ] C-04 (P2, performance — needs the freeze lifted): TB and six routes do blocking DB work in `async def`.
 
 ### Sprint 923: Sign-in and password forms submit with POST
-**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P1 — must merge before the 12-11 freeze.
+**Status:** COMPLETE — merged 2026-12-08 as `ca326036` (#411). **Priority:** P1.
 Found in the 2026-12-08 sandbox rehearsal: clicking sign-in before the page finished loading sent
 `/login?email=…&password=…` — a `<form>` without `method` submits as GET before React hydrates, putting the password
 in browser history, server/proxy logs and Referer headers. Fix: `method="post"` on login, register, reset-password,
 forgot-password and the shared-export passcode form. Guard: `src/__tests__/SensitiveFormsPostMethod.test.ts` (fails on
 the old code: 2 of 3). Checks: tsc clean, eslint clean, jest 2,309/2,309, `npm run build` passes.
-Post-merge: on paciolus.com, view-source of `/login` shows `method="post"` on the form.
+- [x] Post-merge (2026-12-08): Vercel deploy of `ca326036` succeeded; live HTML of `/login`, `/register` and
+      `/forgot-password` shows `method="post"` on the form (`/reset-password` renders no form without a token).
 
 ### Sprint 922: Dashboard stat boxes open the page behind the number; two portfolio/TB small fixes
 **Status:** IN REVIEW (PR pending CEO merge). **Priority:** P3 (usability, not a launch blocker). **When:** before
