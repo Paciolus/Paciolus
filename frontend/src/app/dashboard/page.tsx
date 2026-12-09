@@ -9,7 +9,7 @@
  * `content/dashboard-tools.ts`; SVG paths moved to `components/dashboard/ToolIcon.tsx`.
  */
 
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
@@ -36,6 +36,65 @@ function formatRelativeTime(dateString: string): string {
   const diffDays = Math.floor(diffHours / 24)
   if (diffDays < 7) return `${diffDays}d ago`
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
+/* ─── Stat card (Sprint 922) ────────────────────────────────────────── */
+
+interface StatLinkCardProps {
+  label: string
+  /** Name read out by screen readers, e.g. "Clients". */
+  ariaName: string
+  href: string
+  /** Page the card opens, e.g. "Portfolio". */
+  destination: string
+  iconPath: string
+  loading: boolean
+  value: ReactNode
+  valueText: string
+  skeletonClassName?: string
+}
+
+/** A stat box whose whole card is a link to the page behind the number. */
+function StatLinkCard({
+  label, ariaName, href, destination, iconPath, loading, value, valueText, skeletonClassName = 'w-12',
+}: StatLinkCardProps) {
+  const ariaLabel = loading
+    ? `${ariaName} — open ${destination}`
+    : `${ariaName}: ${valueText} — open ${destination}`
+  return (
+    <motion.div variants={fadeUp}>
+      <Link
+        href={href}
+        aria-label={ariaLabel}
+        className="theme-card group p-5 block h-full min-h-[44px] transition-all hover:shadow-theme-card-hover hover:ring-1 hover:ring-sage-500/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sage-500"
+      >
+        <div className="flex items-center justify-between mb-3">
+          <p className="text-xs font-sans text-content-tertiary uppercase tracking-wider">{label}</p>
+          <div className="w-8 h-8 rounded-lg bg-sage-50 flex items-center justify-center">
+            <svg className="w-4 h-4 text-sage-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d={iconPath} />
+            </svg>
+          </div>
+        </div>
+        <div className="flex items-end justify-between gap-2">
+          {loading ? (
+            <div className={`h-8 ${skeletonClassName} bg-oatmeal-200 rounded animate-pulse`} />
+          ) : (
+            value
+          )}
+          <svg
+            className="w-4 h-4 flex-shrink-0 text-sage-500 transition-transform group-hover:translate-x-0.5 group-focus-visible:translate-x-0.5"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </Link>
+    </motion.div>
+  )
 }
 
 /* ─── Component ─────────────────────────────────────────────────────── */
@@ -98,6 +157,13 @@ export default function DashboardPage() {
 
   const displayName = user?.name || user?.email?.split('@')[0] || 'there'
 
+  const runsToday = stats?.tool_runs_today ?? stats?.assessments_today ?? 0
+  const totalClients = stats?.total_clients ?? 0
+  const activeWorkspaces = stats?.active_workspaces ?? 0
+  const lastActivity = stats?.last_assessment_date
+    ? formatRelativeTime(stats.last_assessment_date)
+    : 'No activity yet'
+
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       {/* Subtle accent strip below toolbar */}
@@ -131,83 +197,60 @@ export default function DashboardPage() {
             animate="visible"
             className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-10"
           >
-            {/* Tool Runs Today */}
-            <motion.div variants={fadeUp} className="theme-card p-5">
-              <div className="flex items-center justify-between mb-3">
-                <p className="text-xs font-sans text-content-tertiary uppercase tracking-wider">Runs Today</p>
-                <div className="w-8 h-8 rounded-lg bg-sage-50 flex items-center justify-center">
-                  <svg className="w-4 h-4 text-sage-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                  </svg>
-                </div>
-              </div>
-              {statsLoading ? (
-                <div className="h-8 w-12 bg-oatmeal-200 rounded animate-pulse" />
-              ) : (
-                <p className={`font-mono text-2xl font-bold ${(stats?.tool_runs_today ?? 0) > 0 ? 'text-content-primary' : 'text-content-tertiary'}`}>
-                  {stats?.tool_runs_today ?? stats?.assessments_today ?? 0}
+            {/* Sprint 922: each box opens the page behind its number. */}
+            <StatLinkCard
+              label="Runs Today"
+              ariaName="Tool runs today"
+              href="/history"
+              destination="History"
+              iconPath="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+              loading={statsLoading}
+              valueText={String(runsToday)}
+              value={
+                <p className={`font-mono text-2xl font-bold ${runsToday > 0 ? 'text-content-primary' : 'text-content-tertiary'}`}>
+                  {runsToday}
                 </p>
-              )}
-            </motion.div>
-
-            {/* Total Clients */}
-            <motion.div variants={fadeUp} className="theme-card p-5">
-              <div className="flex items-center justify-between mb-3">
-                <p className="text-xs font-sans text-content-tertiary uppercase tracking-wider">Clients</p>
-                <div className="w-8 h-8 rounded-lg bg-sage-50 flex items-center justify-center">
-                  <svg className="w-4 h-4 text-sage-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
-                  </svg>
-                </div>
-              </div>
-              {statsLoading ? (
-                <div className="h-8 w-12 bg-oatmeal-200 rounded animate-pulse" />
-              ) : (
-                <p className={`font-mono text-2xl font-bold ${(stats?.total_clients ?? 0) > 0 ? 'text-content-primary' : 'text-content-tertiary'}`}>
-                  {stats?.total_clients ?? 0}
+              }
+            />
+            <StatLinkCard
+              label="Clients"
+              ariaName="Clients"
+              href="/portfolio"
+              destination="Portfolio"
+              iconPath="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"
+              loading={statsLoading}
+              valueText={String(totalClients)}
+              value={
+                <p className={`font-mono text-2xl font-bold ${totalClients > 0 ? 'text-content-primary' : 'text-content-tertiary'}`}>
+                  {totalClients}
                 </p>
-              )}
-            </motion.div>
-
-            {/* Active Workspaces */}
-            <motion.div variants={fadeUp} className="theme-card p-5">
-              <div className="flex items-center justify-between mb-3">
-                <p className="text-xs font-sans text-content-tertiary uppercase tracking-wider">Workspaces</p>
-                <div className="w-8 h-8 rounded-lg bg-sage-50 flex items-center justify-center">
-                  <svg className="w-4 h-4 text-sage-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
-                  </svg>
-                </div>
-              </div>
-              {statsLoading ? (
-                <div className="h-8 w-12 bg-oatmeal-200 rounded animate-pulse" />
-              ) : (
-                <p className={`font-mono text-2xl font-bold ${(stats?.active_workspaces ?? 0) > 0 ? 'text-content-primary' : 'text-content-tertiary'}`}>
-                  {stats?.active_workspaces ?? 0}
+              }
+            />
+            <StatLinkCard
+              label="Workspaces"
+              ariaName="Workspaces"
+              href="/portfolio"
+              destination="Portfolio"
+              iconPath="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"
+              loading={statsLoading}
+              valueText={String(activeWorkspaces)}
+              value={
+                <p className={`font-mono text-2xl font-bold ${activeWorkspaces > 0 ? 'text-content-primary' : 'text-content-tertiary'}`}>
+                  {activeWorkspaces}
                 </p>
-              )}
-            </motion.div>
-
-            {/* Last Activity */}
-            <motion.div variants={fadeUp} className="theme-card p-5">
-              <div className="flex items-center justify-between mb-3">
-                <p className="text-xs font-sans text-content-tertiary uppercase tracking-wider">Last Activity</p>
-                <div className="w-8 h-8 rounded-lg bg-sage-50 flex items-center justify-center">
-                  <svg className="w-4 h-4 text-sage-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                </div>
-              </div>
-              {statsLoading ? (
-                <div className="h-8 w-20 bg-oatmeal-200 rounded animate-pulse" />
-              ) : (
-                <p className="text-sm font-sans text-content-secondary">
-                  {stats?.last_assessment_date
-                    ? formatRelativeTime(stats.last_assessment_date)
-                    : 'No activity yet'}
-                </p>
-              )}
-            </motion.div>
+              }
+            />
+            <StatLinkCard
+              label="Last Activity"
+              ariaName="Last activity"
+              href="/history"
+              destination="History"
+              iconPath="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"
+              loading={statsLoading}
+              skeletonClassName="w-20"
+              valueText={lastActivity}
+              value={<p className="text-sm font-sans text-content-secondary">{lastActivity}</p>}
+            />
           </motion.div>
         </Reveal>
 

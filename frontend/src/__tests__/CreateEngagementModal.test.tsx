@@ -176,4 +176,29 @@ describe('CreateEngagementModal', () => {
     render(<CreateEngagementModal {...defaultProps} isLoading={true} />)
     expect(screen.getByText('Creating...')).toBeInTheDocument()
   })
+
+  // Sprint 922: the Portfolio page keeps the modal mounted while closed and
+  // sets defaultClientId when "New Workspace" on a client card is clicked.
+  it('preselects the client of the card it was opened from', () => {
+    const { rerender } = render(<CreateEngagementModal {...defaultProps} isOpen={false} />)
+
+    // Open from the Widget Inc card
+    rerender(<CreateEngagementModal {...defaultProps} isOpen={true} defaultClientId={2} />)
+    expect(screen.getByLabelText('Client')).toHaveValue('2')
+
+    // Close, then open from the Acme Corp card
+    rerender(<CreateEngagementModal {...defaultProps} isOpen={false} />)
+    rerender(<CreateEngagementModal {...defaultProps} isOpen={true} defaultClientId={1} />)
+    expect(screen.getByLabelText('Client')).toHaveValue('1')
+  })
+
+  it('opens with no client selected when no defaultClientId is given', () => {
+    const { rerender } = render(<CreateEngagementModal {...defaultProps} isOpen={false} />)
+    rerender(<CreateEngagementModal {...defaultProps} isOpen={true} defaultClientId={2} />)
+    rerender(<CreateEngagementModal {...defaultProps} isOpen={false} />)
+
+    // Opened from somewhere other than a client card
+    rerender(<CreateEngagementModal {...defaultProps} isOpen={true} />)
+    expect(screen.getByLabelText('Client')).toHaveValue('')
+  })
 })
