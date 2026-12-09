@@ -325,6 +325,18 @@ describe('AuditResultsPanel', () => {
     expect(screen.getByTestId('lead-sheet')).toBeInTheDocument()
   })
 
+  // Sprint 924 (QE-2): the report download sat below the lead sheets and the FS preview.
+  it('puts the report download right under the totals, above the lead sheets and statements', () => {
+    render(<AuditResultsPanel {...defaultProps} result={resultWithLeadSheet} />)
+    const download = screen.getByTestId('tb-report-download')
+    const follows = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+    expect(download).toHaveTextContent('Download Report')
+    expect(follows(screen.getByText('Rows Analyzed:'), download)).toBe(true)
+    expect(follows(download, screen.getByTestId('lead-sheet'))).toBe(true)
+    expect(follows(download, screen.getByTestId('financial-statements'))).toBe(true)
+    expect(screen.getAllByText('Download Report')).toHaveLength(1)
+  })
+
   it('shows FinancialStatementsPreview when lead_sheet_grouping present', () => {
     render(<AuditResultsPanel {...defaultProps} result={resultWithLeadSheet} />)
     expect(screen.getByTestId('financial-statements')).toBeInTheDocument()

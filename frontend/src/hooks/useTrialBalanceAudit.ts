@@ -103,6 +103,7 @@ export function useTrialBalanceAudit() {
     handleDragOver: preflight.handleDragOver,
     handleDragLeave: preflight.handleDragLeave,
     handleFileSelect: preflight.handleFileSelect,
+    fileProblem: preflight.fileProblem,
     // Actions
     resetAudit: preflight.resetAll,
     handleRerunAudit: upload.handleRerunAudit,

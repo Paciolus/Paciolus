@@ -115,10 +115,23 @@ describe('classifyTrialBalanceFailure', () => {
     expect(r).toEqual({ kind: 'transport', status: 422, message: 'Column mapping required' })
   })
 
-  it('falls back when backend provides no message', () => {
-    const r = classifyTrialBalanceFailure({ ok: false, status: 500, error: '' })
+  it('falls back to the status when backend provides no message', () => {
+    const r = classifyTrialBalanceFailure({ ok: false, status: 400, error: '' })
     expect(r.kind).toBe('transport')
-    if (r.kind === 'transport') expect(r.message).toContain('500')
+    if (r.kind === 'transport') expect(r.message).toContain('400')
+  })
+
+  // Sprint 924 (QE-4): these used to read "Failed to analyze file (500)" or the raw server text.
+  it.each([
+    [413, 'Request Entity Too Large', /File is too large\. Maximum upload size is 100 MB/],
+    [415, 'Unsupported Media Type', /Unsupported file format\. Please upload a/],
+    [429, 'Rate limit exceeded: 10 per 1 minute', /Too many requests\. Please wait a moment/],
+    [500, '', /Our server encountered an issue\. Please try again in a few seconds/],
+    [502, 'Bad Gateway', /Our server encountered an issue/],
+    [0, 'Unable to connect to server. Please try again.', /Unable to connect to the server\. Check your internet connection/],
+  ])('status %i gets actionable copy', (status, error, expected) => {
+    const r = classifyTrialBalanceFailure({ ok: false, status, error })
+    expect(r).toEqual({ kind: 'transport', status, message: expect.stringMatching(expected) })
   })
 })
 

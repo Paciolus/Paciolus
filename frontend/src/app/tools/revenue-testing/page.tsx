@@ -3,7 +3,7 @@
 import { useState, useCallback } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { RevenueScoreCard, RevenueTestResultGrid, RevenueDataQualityBadge, FlaggedRevenueTable } from '@/components/revenueTesting'
-import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
+import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractRevenueProof } from '@/components/shared/proof'
 import { Button } from '@/components/ui/Button'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
@@ -11,9 +11,9 @@ import { useFileUpload } from '@/hooks/useFileUpload'
 import { useRevenueTesting } from '@/hooks/useRevenueTesting'
 import { useTestingExport } from '@/hooks/useTestingExport'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
+import { useUploadFileCheck } from '@/hooks/useUploadFileCheck'
 import { testCountFor } from '@/content/tool-ledger'
 import type { ContractEvidenceLevel } from '@/types/revenueTesting'
-import { isAcceptedFileType } from '@/utils/fileFormats'
 
 const EVIDENCE_LEVEL_CONFIG: Record<string, { label: string; color: string }> = {
   full: { label: 'Full Contract Data', color: 'bg-sage-50 border-sage-200 text-sage-700' },
@@ -79,19 +79,21 @@ export default function RevenueTestingPage() {
     filename: selectedFile?.name.replace(/\.[^.]+$/, '') || 'revenue_testing',
   } : null
 
+  const { problem: fileProblem, check: checkFile, clear: clearFileProblem } = useUploadFileCheck()
   const handleFileUpload = useCallback(async (file: File) => {
-    if (!isAcceptedFileType(file)) return
+    if (!checkFile(file)) return
     setSelectedFile(file)
     await runTests(file)
-  }, [runTests])
+  }, [runTests, checkFile])
 
   const { isDragging, fileInputRef, handleDrop, handleDragOver, handleDragLeave, handleFileSelect } = useFileUpload(handleFileUpload)
 
   const handleNewTest = useCallback(() => {
     reset()
+    clearFileProblem()
     setSelectedFile(null)
     if (fileInputRef.current) fileInputRef.current.value = ''
-  }, [reset, fileInputRef])
+  }, [reset, fileInputRef, clearFileProblem])
 
   const isVerified = user?.is_verified !== false
 
@@ -169,6 +171,7 @@ export default function RevenueTestingPage() {
                   </p>
                 </div>
 
+                <FileProblemNotice message={fileProblem} className="mt-4" />
                 <UploadHandlingNotice className="mt-4" />
               </div>
             )}

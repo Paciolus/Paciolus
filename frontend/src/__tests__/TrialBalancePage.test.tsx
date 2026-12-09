@@ -54,6 +54,7 @@ jest.mock('@/components/shared', () => ({
   DisclaimerBox: ({ children }: any) => <div data-testid="disclaimer-box">{children}</div>,
   Citation: ({ code }: any) => <span data-testid="citation">{code}</span>,
   CitationFooter: () => <div data-testid="citation-footer">Citations</div>,
+  FileProblemNotice: jest.requireActual('@/components/shared/FileProblemNotice').FileProblemNotice,
   UploadHandlingNotice: () => <div data-testid="upload-handling-notice">Your uploaded files are processed in memory and not kept after analysis. We save your account, client list, analysis summaries and anything you enter in an engagement.</div>,
 }))
 jest.mock('@/components/shared/PdfExtractionPreview', () => ({
@@ -135,6 +136,25 @@ describe('TrialBalancePage', () => {
   it('shows upload zone with drop target', () => {
     render(<TrialBalancePage />)
     expect(screen.getByText(/Drag and drop your trial balance/)).toBeInTheDocument()
+  })
+
+  // Sprint 924 (QE-11, WCAG 2.4.7): the focus target is an invisible file input, so the drop
+  // zone draws the ring when that input has keyboard focus, and the input has a name.
+  it('shows keyboard focus on the drop zone and names the file input', () => {
+    render(<TrialBalancePage />)
+    const input = screen.getByLabelText('Upload a trial balance file')
+    expect(input).toHaveAttribute('type', 'file')
+    expect(input).toHaveAttribute('tabindex', '0')
+    const zone = input.closest('.drop-zone')
+    expect(zone).not.toBeNull()
+    expect(zone!.className).toContain('has-[input:focus-visible]:outline-sage-500')
+    expect(zone!.className).toContain('has-[input:focus-visible]:outline-2')
+  })
+
+  it('says why a picked file was refused (Sprint 924, QE-3)', () => {
+    mockUseTrialBalanceAudit.mockReturnValue({ ...defaultHookReturn, fileProblem: 'Unsupported file format. Please upload a CSV file.' })
+    render(<TrialBalancePage />)
+    expect(screen.getByTestId('file-problem')).toHaveTextContent('Unsupported file format')
   })
 
   it('shows guest CTA for unauthenticated user', () => {

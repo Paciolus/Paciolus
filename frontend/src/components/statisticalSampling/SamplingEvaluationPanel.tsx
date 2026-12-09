@@ -1,12 +1,12 @@
 'use client'
 
 import { useState, useCallback } from 'react'
-import { UploadHandlingNotice } from '@/components/shared'
+import { FileProblemNotice, UploadHandlingNotice } from '@/components/shared'
 import { useFileUpload } from '@/hooks/useFileUpload'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
+import { useUploadFileCheck } from '@/hooks/useUploadFileCheck'
 import type { UploadStatus } from '@/types/shared'
 import type { SamplingEvaluationConfig, SamplingDesignResult } from '@/types/statisticalSampling'
-import { isAcceptedFileType } from '@/utils/fileFormats'
 
 interface SamplingEvaluationPanelProps {
   status: UploadStatus
@@ -31,11 +31,12 @@ export function SamplingEvaluationPanel({ status, error, designResult, onRun, is
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [validationError, setValidationError] = useState('')
 
+  const { problem: fileProblem, check: checkFile } = useUploadFileCheck()
   const handleFileUpload = useCallback(async (file: File) => {
-    if (!isAcceptedFileType(file)) return
+    if (!checkFile(file)) return
     setSelectedFile(file)
     setValidationError('')
-  }, [])
+  }, [checkFile])
 
   const { isDragging, fileInputRef, handleDrop, handleDragOver, handleDragLeave, handleFileSelect } = useFileUpload(handleFileUpload)
 
@@ -171,6 +172,7 @@ export function SamplingEvaluationPanel({ status, error, designResult, onRun, is
             </p>
           </div>
         )}
+        <FileProblemNotice message={fileProblem} className="mt-4" />
         <UploadHandlingNotice className="mt-4" />
       </div>
 

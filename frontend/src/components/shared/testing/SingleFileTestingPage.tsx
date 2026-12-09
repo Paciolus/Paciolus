@@ -13,13 +13,13 @@
  */
 import { useCallback, useState, type ReactNode } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
-import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, ToolStatePresence, UpgradeGate, ToolSettingsDrawer, type ToolSettingsKey } from '@/components/shared'
+import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, ToolStatePresence, UpgradeGate, ToolSettingsDrawer, type ToolSettingsKey } from '@/components/shared'
 import { Button } from '@/components/ui/Button'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useFileUpload } from '@/hooks/useFileUpload'
 import { useTestingExport } from '@/hooks/useTestingExport'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
-import { isAcceptedFileType } from '@/utils/fileFormats'
+import { useUploadFileCheck } from '@/hooks/useUploadFileCheck'
 
 /** The parts of a testing hook's result the shell needs for the export request. */
 export interface TestingResultCore {
@@ -86,6 +86,7 @@ export function SingleFileTestingPage<R extends TestingResultCore>(props: Single
   useCanvasAccentSync(status)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const { problem: fileProblem, check: checkFile, clear: clearFileProblem } = useUploadFileCheck()
   const { exporting, handleExportMemo, handleExportCSV } = useTestingExport(
     props.exports.memoEndpoint,
     props.exports.csvEndpoint,
@@ -106,11 +107,11 @@ export function SingleFileTestingPage<R extends TestingResultCore>(props: Single
 
   const handleFileUpload = useCallback(
     async (file: File) => {
-      if (!isAcceptedFileType(file)) return
+      if (!checkFile(file)) return
       setSelectedFile(file)
       await runTests(file)
     },
-    [runTests],
+    [runTests, checkFile],
   )
 
   const { isDragging, fileInputRef, handleDrop, handleDragOver, handleDragLeave, handleFileSelect } =
@@ -119,8 +120,9 @@ export function SingleFileTestingPage<R extends TestingResultCore>(props: Single
   const handleNewTest = useCallback(() => {
     reset()
     setSelectedFile(null)
+    clearFileProblem()
     if (fileInputRef.current) fileInputRef.current.value = ''
-  }, [reset, fileInputRef])
+  }, [reset, fileInputRef, clearFileProblem])
 
   const isVerified = user?.is_verified !== false
 
@@ -199,6 +201,7 @@ export function SingleFileTestingPage<R extends TestingResultCore>(props: Single
                     </p>
                   </div>
 
+                  <FileProblemNotice message={fileProblem} className="mt-4" />
                   <UploadHandlingNotice className="mt-4" />
                 </div>
               )}
