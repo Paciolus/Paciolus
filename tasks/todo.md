@@ -130,10 +130,12 @@
 >       Vercel CLI note: `vercel env rm NAME production` removes the variable from *every* environment; re-add each.
 >       `api.paciolus.com` is also the Stripe webhook target. History archived.
 > - [ ] **Phase 4.1 / Sprint 447** — Stripe live at Pricing v3, Solo only; one real-money checkout verified, then refunded.
->       4.3 done (2026-12-06); now waits on the business bank account. **Sandbox rehearsal PASSED 2026-12-08**
+>       4.3 done (2026-12-06); now waits on the business bank account. **Step-by-step guide:
+       `docs/runbooks/stripe-live-cutover.md`** (2026-12-08). **Sandbox rehearsal PASSED 2026-12-08**
 >       (local app + `stripe listen`): Solo $100/mo checkout with 7-day trial → 5 webhooks 200 → tier SOLO trialing →
 >       trial ended → $100 test charge → in-app cancel (ends at period end) → refund + immediate cancel → tier FREE.
->       Sandbox now has Solo v3 prices (`solo_monthly_v3` $100, `solo_annual_v3` $1,000; old $50/$500 prices unused).
+>       Sandbox now has Solo v3 prices (`solo_monthly_v3` $100, `solo_annual_v3` $1,000; old $50/$500 prices archived 12-08)
+       and the corrected Solo description.
 >       At cutover: write the live Solo product description from today's plan (the sandbox one still says "20 uploads/mo,
 >       10 clients, 9 diagnostic tools" and Stripe Checkout shows it); live prices $100/$1,000; register the live webhook on `api.paciolus.com`. Cutover checklist additions:
 >       Sprint 903 A5 merged first; live `MONTHLY20` coupon created; Terms URL in Stripe public details; confirm the live
@@ -361,7 +363,9 @@ the old code: 2 of 3). Checks: tsc clean, eslint clean, jest 2,309/2,309, `npm r
 ### Sprint 871: Stripe dispute webhooks never find the customer (#273)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
-- [ ] **CEO / needs Stripe test-mode access:** verify end to end in Stripe **test mode** (`stripe trigger charge.dispute.created`): account suspended + `DISPUTE_CREATED` recorded. Close #273.
+- [x] Verified 2026-12-08 in the Stripe sandbox (local API + `stripe listen`): a disputed test payment on a Solo
+      customer → `charge.dispute.created` 200 → subscription PAUSED, tier FREE, `DISPUTE_CREATED` recorded; dispute won →
+      `charge.dispute.closed` 200 → ACTIVE, SOLO, `DISPUTE_RESOLVED_WON`. #273 closed.
 
 ### Sprint 895: Re-running a trial balance with new settings answered "duplicate"
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
@@ -378,8 +382,7 @@ the old code: 2 of 3). Checks: tsc clean, eslint clean, jest 2,309/2,309, `npm r
 ### Sprint 874: Every reload signs production users out — the CSRF rule on /auth/refresh cannot be satisfied
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
-- [ ] After deploy (CEO approved and merged 2026-11-24): sign in, reload twice, wait 20 minutes, act — still signed in.
-      Then re-scope Sprint 868 to what remains (browsers that block the third-party refresh cookie, e.g. Safari).
+- [x] Done: the computer check passed 2026-12-06 and the iPhone Safari A1 check passed 2026-12-07 (after Sprint 919).
 
 ### Sprint 875: Concurrent wrong passwords bypassed the 5-attempt lockout
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
