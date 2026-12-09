@@ -175,6 +175,7 @@ export default function LoginPage() {
 
           {/* Login Form */}
           <form
+            method="post"
             onSubmit={handleSubmit}
             className="px-8 py-6 space-y-5"
           >

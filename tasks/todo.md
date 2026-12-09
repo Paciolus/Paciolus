@@ -75,8 +75,9 @@
 > report + these records. **No open PRs except the held Dependabot majors (#343, #350, #351).**
 >
 > **CEO — in this order** (detail in `ceo-actions.md`; updated 2026-12-07 late):
-> 1. **Merge #405** (records) if still open.
-> 2. **Restart Claude Code → `/mcp`** to finish the Stripe (sandbox only) and Neon ("Allow writes" unchecked) sign-ins.
+> 1. **Merge the Sprint 923 PR** (sign-in forms post; must land before the 12-11 freeze).
+> 2. Done 2026-12-08: `/mcp` sign-ins (Neon read-only verified; Stripe MCP reads only, writes refused) and `stripe login`
+>    (sandbox). Sandbox rehearsal passed (see Phase 4.1).
 > 3. **Business bank account:** applied 2026-12-07 (details in the private books). On approval, tell a session the date
 >    and last four digits; then Phase 4.1 (Stripe live).
 > 4. A2 email finish (test mail from a non-Gmail sender, support@ auto-reply, DMARC `rua=`); delete the SendGrid API key.
@@ -85,8 +86,8 @@
 >    in the Render Shell.
 >
 > **Engineering next (a session):** 2026-12-07 — Sprints 918–921 merged and live (919 `e21dd983`, 920 `6c34908f`, 921
-> `7e63130d`); A1 and the 914 cookie check passed; QA client deleted. Next: rehearse Stripe checkout in the sandbox once
-> the CEO finishes `/mcp` sign-in; Sprint 922 (dashboard links + two P3s) is queued, pre-freeze only if time allows.
+> `7e63130d`); A1 and the 914 cookie check passed; QA client deleted. 2026-12-08: #405 + #409 merged; Stripe sandbox
+> checkout rehearsal **PASSED** locally (Phase 4.1 note); Sprint 923 (sign-in forms POST) in review; Sprint 922 (dashboard links + two P3s) is queued, pre-freeze only if time allows.
 >
 > **Held by the freeze or until after launch — no action now:** QP-12 (`Idempotency-Key` in CORS headers, latent);
 > the quick-wins backlog (QA-*, QE-*, QP-*, SC-5); C-04 async DB work; Sprint 876 guard; O-5 revocations to Postgres;
@@ -128,8 +129,12 @@
 >       Vercel CLI note: `vercel env rm NAME production` removes the variable from *every* environment; re-add each.
 >       `api.paciolus.com` is also the Stripe webhook target. History archived.
 > - [ ] **Phase 4.1 / Sprint 447** — Stripe live at Pricing v3, Solo only; one real-money checkout verified, then refunded.
->       4.3 done (2026-12-06); now waits on the business bank account. Rehearse the full checkout in the Stripe sandbox
->       (Stripe MCP) before the key swap; register the live webhook on `api.paciolus.com`. Cutover checklist additions:
+>       4.3 done (2026-12-06); now waits on the business bank account. **Sandbox rehearsal PASSED 2026-12-08**
+>       (local app + `stripe listen`): Solo $100/mo checkout with 7-day trial → 5 webhooks 200 → tier SOLO trialing →
+>       trial ended → $100 test charge → in-app cancel (ends at period end) → refund + immediate cancel → tier FREE.
+>       Sandbox now has Solo v3 prices (`solo_monthly_v3` $100, `solo_annual_v3` $1,000; old $50/$500 prices unused).
+>       At cutover: write the live Solo product description from today's plan (the sandbox one still says "20 uploads/mo,
+>       10 clients, 9 diagnostic tools" and Stripe Checkout shows it); live prices $100/$1,000; register the live webhook on `api.paciolus.com`. Cutover checklist additions:
 >       Sprint 903 A5 merged first; live `MONTHLY20` coupon created; Terms URL in Stripe public details; confirm the live
 >       deploy SHA after the key swap; live charge → webhook → tier → refund → cancel on the CEO's card. From Sprint 903:
 >       create the live `ANNUAL10` coupon too (the pricing page names it); Terms URL in Stripe public details (test mode
@@ -288,6 +293,15 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
 - [ ] Counsel package: L-3 (rate-table rows kept 2 h), L-4 (security events kept unlinked), L-8 (GDPR Art. 12(3)).
 - [ ] P3 later: G-04 (IP counter reset on own login), C-05, C-06, D-7…D-10.
 - [ ] C-04 (P2, performance — needs the freeze lifted): TB and six routes do blocking DB work in `async def`.
+
+### Sprint 923: Sign-in and password forms submit with POST
+**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P1 — must merge before the 12-11 freeze.
+Found in the 2026-12-08 sandbox rehearsal: clicking sign-in before the page finished loading sent
+`/login?email=…&password=…` — a `<form>` without `method` submits as GET before React hydrates, putting the password
+in browser history, server/proxy logs and Referer headers. Fix: `method="post"` on login, register, reset-password,
+forgot-password and the shared-export passcode form. Guard: `src/__tests__/SensitiveFormsPostMethod.test.ts` (fails on
+the old code: 2 of 3). Checks: tsc clean, eslint clean, jest 2,309/2,309, `npm run build` passes.
+Post-merge: on paciolus.com, view-source of `/login` shows `method="post"` on the form.
 
 ### Sprint 922: Dashboard stat boxes open the page behind the number; two portfolio/TB small fixes
 **Status:** QUEUED (CEO 2026-12-07; not started). **Priority:** P3 (usability, not a launch blocker). **When:** before

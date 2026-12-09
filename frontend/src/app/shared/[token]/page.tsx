@@ -296,6 +296,7 @@ function ShareStateView({
   // passcode_required
   return (
     <form
+      method="post"
       onSubmit={e => {
         e.preventDefault()
         if (!submitting) onSubmit()
