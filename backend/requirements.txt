@@ -72,7 +72,7 @@ reportlab==5.1.3
 # PyJWKClient/jku are unused (PYSEC-2026-175 SSRF) -- but pip-audit gates
 # the dependency-compliance CI job on them.
 PyJWT[crypto]==2.15.1
-bcrypt>=5.0.0
+bcrypt>=5.1.0
 # Sprint 697: export-share passcode hashing upgraded from bcrypt → Argon2id
 # (OWASP 2024 recommendation). bcrypt retained for legacy-hash verification
 # during the ≤48h share-TTL transition window; argon2-cffi is the required
