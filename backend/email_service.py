@@ -664,6 +664,77 @@ def send_trial_ending_email(
     )
 
 
+# Sprint 926 (QP-9): wording taken from the Terms (§8.2, §8.3) and the checkout page's trial,
+# renewal and refund disclosure; it adds no promise those pages do not make.
+SUBSCRIPTION_REFUND_LINE = (
+    "First-time paid subscribers are covered by a 30-day money-back guarantee — email support@paciolus.com."
+)
+
+
+def send_subscription_confirmation_email(
+    to_email: str,
+    plan_name: str,
+    price: str,
+    interval_word: str,
+    discounted: bool,
+    trial_end: str | None,
+    renewal_date: str | None,
+    billing_url: str,
+    terms_url: str,
+) -> EmailResult:
+    """Sprint 926 (QP-9): confirmation after checkout — plan, price, trial end and first charge,
+    renewal, how to cancel and the 30-day money-back guarantee as the Terms state it.
+
+    Sent once per subscription from the ``checkout.session.completed`` webhook, after the
+    webhook's transaction commits (``billing.webhook_handler``). ``price`` is the plan price
+    per ``interval_word`` ("month" / "year"); ``discounted`` adds "less your promo discount" to
+    the first charge, as the checkout page does. ``trial_end`` is set while the subscription is
+    trialing (first charge on that date); otherwise ``renewal_date`` is the next charge.
+    """
+    less_promo = " less your promo discount" if discounted else ""
+    rows: list[tuple[str, str]] = [
+        ("Plan", f"{plan_name}, billed {'annually' if interval_word == 'year' else 'monthly'}")
+    ]
+    rows.append(("Price", f"{price} per {interval_word}"))
+    if trial_end:
+        rows.append(("Free trial", f"ends {trial_end} — you won't be charged before then"))
+        rows.append(("First charge", f"{price}{less_promo} on {trial_end}"))
+    else:
+        rows.append(("First charge", f"{price}{less_promo}, at checkout"))
+        if renewal_date:
+            rows.append(("Next charge", f"{price} on {renewal_date}"))
+    rows.append(("Renewal", f"renews automatically every {interval_word} until you cancel"))
+
+    cancel_line = "You can cancel at any time in Settings → Billing."
+    if trial_end:
+        cancel_line += f" Cancel before {trial_end} and you won't be charged."
+
+    table = "".join(
+        f'<tr><td style="padding:6px 12px 6px 0;color:#666;font-size:14px;vertical-align:top;white-space:nowrap">{label}</td>'
+        f'<td style="padding:6px 0;color:#212121;font-size:14px">{value}</td></tr>'
+        for label, value in rows
+    )
+    body = (
+        f"{_P}Thank you for subscribing. Here are the details of your plan.</p>"
+        f'<table cellpadding="0" cellspacing="0" style="margin:8px 0 16px">{table}</table>'
+        f"{_P}{cancel_line}</p>"
+        f"{_P}{SUBSCRIPTION_REFUND_LINE} "
+        f'<a href="{terms_url}" style="color:#4A7C59">Terms of Service</a></p>'
+    )
+    plain = (
+        "Thank you for subscribing. Here are the details of your plan.\n\n"
+        + "\n".join(f"{label}: {value}" for label, value in rows)
+        + f"\n\n{cancel_line}\n{SUBSCRIPTION_REFUND_LINE}\nTerms of Service: {terms_url}\n"
+        + f"Manage your subscription: {billing_url}\n"
+    )
+    return _send_dunning_email(
+        to_email,
+        f"Your {plan_name} subscription is confirmed",
+        _dunning_html("Subscription Confirmed", body, billing_url, "Manage Subscription"),
+        plain,
+    )
+
+
 def get_service_status() -> dict:
     """Get email service configuration status (for admin/debug)."""
     return {

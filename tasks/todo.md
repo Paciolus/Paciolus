@@ -435,6 +435,31 @@ days" of termination, which the 12-month backup retention contradicted. **CEO 20
       `backend/tests/qa/` and a script that runs it through the two endpoints and stamps it, so the next wording change
       regenerates in one command; refresh `je-memo-proof-summary.png` in the same session.
 
+### Sprint 926: Post-checkout confirmation email (launch review QP-9)
+**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P2 (auto-renewal acknowledgment; reassures the buyer).
+**Agents:** Executor, Compliance, Critic. Branch `sprint-926-checkout-email`. Backend only, no migration.
+- [x] `checkout.session.completed` queues one email per subscription (`billing/webhook_handler.py`): plan, price,
+      trial end and first charge (or, without a trial, the next charge), "renews automatically every month/year until
+      you cancel", "You can cancel at any time in Settings → Billing" (+ "Cancel before <trial end> and you won't be
+      charged"), and the guarantee in the checkout page's words from Terms §8.3. Amounts and dates come from the
+      Stripe subscription; "less your promo discount" when a coupon applies (as the checkout page says). Template:
+      `send_subscription_confirmation_email` (existing Resend dunning layout, Oat & Obsidian).
+- [x] **Idempotent:** a `confirmation-email:<subscription id>` row in `processed_webhook_events` (unique key) is
+      written in the webhook's transaction, and the email is sent only after that commit (`webhook_service.py`
+      post-commit actions). Retries, duplicate deliveries, replays and failed-then-retried events send nothing more;
+      a failed send is logged (Sentry) and not retried — at most one email.
+- [x] Dates are US Pacific dates: Stripe Checkout shows the buyer's local date, and UTC read a day late for an
+      evening checkout (seen in the sandbox: Stripe said December 15, UTC said December 16).
+- [x] Tests: `test_sprint926_checkout_confirmation_email.py` (14; 7 fail on the old handler) — one email,
+      redelivery, second event, failed event + retry, failed commit, paid + promo, annual, incomplete, provider failure,
+      evening date; wording pinned to the checkout page and Terms §8.2/8.3.
+- [x] **Sandbox, 2026-12-08 (local API, `stripe listen`, `RESEND_API_KEY` empty so nothing was sent):** two Solo
+      monthly checkouts with the 4242 test card → 5 webhooks 200 each → marker row written, log "confirmation email
+      dispatched … (Email sending skipped (not configured).)"; `stripe events resend` of the checkout event → 200, no
+      second dispatch; rendered email for the real subscription says "ends December 15, 2026" as Stripe Checkout did.
+      Both sandbox subscriptions canceled afterwards.
+- [ ] CEO merges; at the Phase 4.1 live checkout: the confirmation email arrives once, with the right date and price.
+
 ### Sprint 888: What we publish about plans, billing and data handling matches the code
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
