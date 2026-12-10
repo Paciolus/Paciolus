@@ -414,6 +414,24 @@ days" of termination, which the 12-month backup retention contradicted. **CEO 20
 
 **Commit SHA:** TBD (redline merges only after sign-off).
 
+### Sprint 925: Small backend fixes — UTF-16 text uploads, Idempotency-Key in CORS
+**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P3 (launch review quick wins QE-6, QP-12). **Agents:** Executor, Critic.
+Branch `sprint-925-backend-small-fixes`. Backend only, no migration, no frontend change.
+- [x] **QE-6 — UTF-16 text files.** Excel "Unicode Text" (UTF-16 with a byte-order mark) was refused by the upload
+      sniff (NUL bytes) or, past it, read as Latin-1 with a NUL after every header character. New
+      `shared/text_encoding.py`: a UTF-16/32 byte-order mark decides the encoding; files without one keep UTF-8 →
+      Latin-1. Used by the CSV/TSV/TXT parsers, delimiter detection, the text sniff (`upload_pipeline.py`) and the raw
+      row count (`intake_utils.py`). Test: `test_sprint925_utf16_text_uploads.py` (13 of 20 fail on the old code).
+- [x] **QP-12 — `Idempotency-Key` in CORS `allow_headers`** (`main.py`); the frontend sends it on retried mutations.
+      Test: `test_sprint925_cors_idempotency_key.py` (the preflight test fails on the old code; an unlisted header is
+      still refused).
+- [x] **Sprint 875 leftover (re-entering the current password has no attempt limit): already done by Sprint 914**
+      (#385, live): `auth.verify_reauth_password` puts email change, password change and account delete under the
+      sign-in lockout (5 wrong → locked), tested in `test_sprint_914_auth_leftovers.py`. No code here; the Sprint 875
+      note is stale (tidied in the records PR).
+- [ ] CEO merges; post-merge on production: upload a TB saved from Excel as "Unicode Text (*.txt)" → pre-flight shows
+      the real column names.
+
 ### Sprint 884: Rounding, precision loss and totals that disagree with their detail
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 

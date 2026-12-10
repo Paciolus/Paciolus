@@ -24,6 +24,7 @@ from decimal import Decimal
 from typing import Any
 
 from shared.parsing_helpers import parse_amount
+from shared.text_encoding import decode_text
 
 # ═══════════════════════════════════════════════════════════════
 # Row reconciliation
@@ -88,13 +89,8 @@ def count_raw_data_rows(file_bytes: bytes, filename: str | None) -> int | None:
     if ext not in ("csv", "tsv", "txt"):
         return None
 
-    text: str | None = None
-    for encoding in ("utf-8", "latin-1"):
-        try:
-            text = file_bytes.decode(encoding)
-            break
-        except UnicodeDecodeError:
-            continue
+    # Sprint 925 (QE-6): a UTF-16/32 byte-order mark decides the encoding.
+    text = decode_text(file_bytes)
     if text is None:
         return None
 
