@@ -309,7 +309,9 @@ app.add_middleware(
     allow_origins=CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token", "X-Requested-With", "Accept"],
+    # Sprint 925 (QP-12): the frontend sends Idempotency-Key on retried mutations
+    # (utils/authMiddleware.ts); without it here every such preflight would fail.
+    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token", "X-Requested-With", "Accept", "Idempotency-Key"],
     # Sprint 880 (OUT-03): the browser must be able to read the export token to share an export.
     # Council 2026-11-25 D-6: the share page reads whether a download consumed a single-use link,
     # and the filename (Content-Disposition is not CORS-safelisted).
