@@ -50,6 +50,7 @@ from shared.file_formats import (
     get_active_extensions_display,
 )
 from shared.parse_concurrency import limit_parse_concurrency
+from shared.text_encoding import bom_encoding, decode_text, text_encodings
 
 logger = logging.getLogger(__name__)
 
@@ -226,6 +227,10 @@ def _sniff_text_format(file_bytes: bytes, declared_extension: str) -> bool:
     ext = declared_extension.lower()
 
     if ext in (".csv", ".tsv", ".txt"):
+        # Sprint 925 (QE-6): UTF-16/32 text has NUL bytes by design; check the decoded text instead.
+        codec = bom_encoding(header)
+        if codec:
+            return "\x00" not in header.decode(codec, errors="ignore")
         return b"\x00" not in header
 
     if ext == ".qbo":
@@ -429,9 +434,9 @@ def memory_cleanup() -> Generator[None, None, None]:
 
 
 def _parse_csv(file_bytes: bytes, filename: str) -> pd.DataFrame:
-    """Parse CSV bytes with UTF-8 → Latin-1 encoding fallback."""
+    """Parse CSV bytes: a UTF-16/32 byte-order mark decides, else UTF-8 → Latin-1 (Sprint 925)."""
     df = None
-    for encoding in ("utf-8", "latin-1"):
+    for encoding in text_encodings(file_bytes):
         try:
             df = pd.read_csv(io.BytesIO(file_bytes), encoding=encoding)
             break
@@ -456,9 +461,9 @@ def _parse_csv(file_bytes: bytes, filename: str) -> pd.DataFrame:
 
 
 def _parse_tsv(file_bytes: bytes, filename: str) -> pd.DataFrame:
-    """Parse TSV bytes with UTF-8 → Latin-1 encoding fallback."""
+    """Parse TSV bytes: a UTF-16/32 byte-order mark decides, else UTF-8 → Latin-1 (Sprint 925)."""
     df = None
-    for encoding in ("utf-8", "latin-1"):
+    for encoding in text_encodings(file_bytes):
         try:
             df = pd.read_csv(io.BytesIO(file_bytes), sep="\t", encoding=encoding)
             break
@@ -484,10 +489,12 @@ def _parse_tsv(file_bytes: bytes, filename: str) -> pd.DataFrame:
 
 def _detect_delimiter(file_bytes: bytes, filename: str) -> str:
     """Detect the delimiter in a text file by analyzing up to 20 non-empty lines."""
-    try:
-        text = file_bytes.decode("utf-8")
-    except UnicodeDecodeError:
-        text = file_bytes.decode("latin-1")
+    text = decode_text(file_bytes)
+    if text is None:
+        raise HTTPException(
+            status_code=400,
+            detail="The file contains characters that could not be decoded. Try saving the file as UTF-8.",
+        )
 
     lines = [line for line in text.splitlines() if line.strip()][:20]
     if len(lines) < 2:
@@ -532,7 +539,7 @@ def _parse_txt(file_bytes: bytes, filename: str) -> pd.DataFrame:
     delimiter = _detect_delimiter(file_bytes, filename)
 
     df = None
-    for encoding in ("utf-8", "latin-1"):
+    for encoding in text_encodings(file_bytes):
         try:
             df = pd.read_csv(io.BytesIO(file_bytes), sep=delimiter, encoding=encoding)
             break
