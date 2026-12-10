@@ -260,10 +260,15 @@ export function useTrialBalancePreflight(upload: UploadControls): UseTrialBalanc
     upload.setUserColumnMapping(mapping)
     setColumnMappingSource('manual')
     upload.clearMappingRequired()
+    // Sprint 922: the pre-flight report was built before this mapping (it
+    // reads "Debit: Not found" and offers its own "Proceed"). Once the user
+    // has mapped the columns it is stale — drop it so only the results show.
+    setShowPreflight(false)
+    preflight.reset()
     if (upload.selectedFile) {
       upload.runAudit(upload.selectedFile, upload.materialityThreshold, false, mapping, upload.selectedSheets)
     }
-  }, [upload])
+  }, [upload, preflight])
 
   const handleColumnMappingClose = useCallback(() => {
     upload.clearMappingRequired()
