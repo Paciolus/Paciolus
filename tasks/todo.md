@@ -67,15 +67,17 @@
 > (CEO 2026-11-25); everything completed is archived.
 >
 > **▶ Handoff 2026-12-06 (CEO + overnight session 2026-12-05/06) — START HERE.**
-> **Production:** backend live at `7e63130d` (#408 Sprint 921, verified 2026-12-08 00:22 UTC) — verify the Render live SHA equals `main` at the start of the next session. Frontend talks to **`https://api.paciolus.com`** (Phase 4.3 step 4 done; `onrender` stays as rollback).
+> **Production:** backend live at `7e63130d` (#408 Sprint 921, verified 2026-12-08 00:22 UTC; Sprints 923 and 924 were frontend-only, so Render rightly did not redeploy); frontend at `62427cbb` (#414 Sprint 924, Vercel, verified 2026-12-09 from the live bundle) — verify the Render live SHA equals `main` at the start of the next session. Frontend talks to **`https://api.paciolus.com`** (Phase 4.3 step 4 done; `onrender` stays as rollback).
 > **Merged and verified tonight:** #393 handoff · #389 Sprint 915 Resend (email back up; signup + contact form tested on
 > production) · #385 Sprint 914 auth (migration `f914b2c6d1a3` ran) · #394 Sprint 917 multi-period fixes · #336 Sprint 860
 > tax tables (2025 + 2026 signed off by Collin McGee; sources shown to users; #379 fallback closed — the 12-16 hazard
 > is gone) · #392 Sprint 916 account-number key (+ Codex P1 fix: name-keyword engines read the name) · #390 Sprint 823
-> report + these records. **No open PRs except the held Dependabot majors (#343, #350, #351).**
+> report + these records.
+> **Open PRs 2026-12-09 (overnight), merge in this order:** #413 Sprint 922 → #415 Sprint 925 → #416 Sprint 926 → #412
+> records (this file). Then the held Dependabot majors (#343, #350, #351) stay held.
 >
 > **CEO — in this order** (detail in `ceo-actions.md`; updated 2026-12-07 late):
-> 1. Done 2026-12-08: Sprint 923 merged (#411, `ca326036`) and verified live.
+> 1. Merge #413 → #415 → #416 → #412 (2026-12-09). Done 2026-12-09: #414 Sprint 924 merged `62427cbb`, live.
 > 2. Done 2026-12-08: `/mcp` sign-ins (Neon read-only verified; Stripe MCP sandbox, writes allowed after re-auth) and `stripe login`
 >    (sandbox). Sandbox rehearsal passed (see Phase 4.1).
 > 3. **Business bank account:** applied 2026-12-07 (details in the private books). On approval, tell a session the date
@@ -87,9 +89,11 @@
 >
 > **Engineering next (a session):** 2026-12-07 — Sprints 918–921 merged and live (919 `e21dd983`, 920 `6c34908f`, 921
 > `7e63130d`); A1 and the 914 cookie check passed; QA client deleted. 2026-12-08: #405 + #409 merged; Stripe sandbox
-> checkout rehearsal **PASSED** locally (Phase 4.1 note); Sprint 923 (sign-in forms POST) merged `ca326036` and verified live; Sprint 922 (dashboard links + two P3s) is queued, pre-freeze only if time allows.
+> checkout rehearsal **PASSED** locally (Phase 4.1 note); Sprint 923 (sign-in forms POST) merged `ca326036` and verified live; Sprint 922 (dashboard links + two P3s) is PR #413.
+> 2026-12-09: #414 (Sprint 924) merged and live; #413 fixed (one `text-sage-500` failed the contrast lint);
+> Sprints 925 (#415) and 926 (#416) committed from last night's worktrees, full backend suite passed locally for each.
 >
-> **Held by the freeze or until after launch — no action now:** QP-12 (`Idempotency-Key` in CORS headers, latent);
+> **Held by the freeze or until after launch — no action now:** (QP-12 is in Sprint 925, #415);
 > the quick-wins backlog (QA-*, QE-*, QP-*, SC-5); C-04 async DB work; Sprint 876 guard; O-5 revocations to Postgres;
 > #350 stripe 17 (after Stripe live), #351 gunicorn 27 and #343 eslint 10 (after launch / upstream).
 >
@@ -269,6 +273,13 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
 - [ ] (from Sprint 902) `docker-image-boot` could boot against PostgreSQL; production holds a few server defaults and
       nullabilities the models do not declare (documented in `test_alembic_models_parity.py`).
 - [ ] SC-5 (M) Weekly server-side funnel: registered → verified → first upload → gate shown → checkout started → paid.
+- [ ] P3 (found 2026-12-08; note only, not fixed): a firm or engagement **materiality default can start the TB audit
+      ~300 ms after a file is picked**, alongside pre-flight. `useTrialBalanceUpload.ts` ~line 311: the debounced
+      recalculation effect returns early while no file is selected, so `prevThresholdRef` keeps the initial threshold
+      when the default (`practiceSettings.default_materiality`, ~line 152) is applied. Picking a file then reads as a
+      threshold change and schedules `runAudit` 300 ms later, racing pre-flight. Likely fix: record the threshold in
+      the early-return path (or skip recalculation until a first run exists); test: set a default, pick a file → only
+      pre-flight runs.
 
 ### Sprint 924: Trial balance and upload error messages (launch review quick wins)
 **Status:** IN REVIEW (PR pending CEO merge). **Priority:** P3 (QE-2, QE-3, QE-4, QE-11, QA-8 from the 2026-11-30 review).
@@ -383,14 +394,6 @@ the old code: 2 of 3). Checks: tsc clean, eslint clean, jest 2,309/2,309, `npm r
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
 - [x] Done: the computer check passed 2026-12-06 and the iPhone Safari A1 check passed 2026-12-07 (after Sprint 919).
-
-### Sprint 875: Concurrent wrong passwords bypassed the 5-attempt lockout
-**Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
-
-- [ ] Not in this PR (same review, Low): re-entering the current password on email change / password change / account
-      delete has no attempt limit (`auth.py:667,727`, `auth_routes.py:570`); a revoked impersonation token can stay
-      valid if a worker's first Redis probe fails (`shared/impersonation_revocation.py`); refresh-token chains have no
-      absolute maximum and remember-me is lost after the first rotation (`auth.py:886`).
 
 ### Sprint 876: Industry-ratio evaluation could write to another client's engagement
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
@@ -691,34 +694,6 @@ it merges. Backend only, no migration. Pairs with Sprint 932 (#423), which class
       payroll analysis (9), JE analysis (8), revenue analysis (7), audit/pipeline (6), ratio_engine (6).
       Done: `sampling_memo_generator` — Section I (Scope) and the method label out of `_generate_sampling_memo`
       (memo equivalence and output snapshots unchanged). Remaining: its sections II–Next Steps, then the next units.
-
-### Sprint 868: Sessions die every 15 minutes when the refresh cookie is not sent
-**Status:** PENDING. **Priority:** P0 (before launch). **Owner:** C + CEO (DNS).
-Seen 2026-11-15: in a browser that does not send the `paciolus-api.onrender.com` refresh cookie from
-`paciolus.com` (third-party cookie), every reload signs the user out, and the session ends when the 15-minute access
-token expires — mid-analysis ("Please sign in to run diagnostics"). The API on a separate site is the cause; Phase 4.3
-(`api.paciolus.com`, first-party) is the fix. Re-test reload and 20-minute idle after the move. The spinner half of
-this was fixed in PR #313.
-**Re-scoped 2026-12-01 (launch review CR-1):** both auth cookies are set by `paciolus-api.onrender.com` with
-`SameSite=None` (`routes/auth_routes.py:130-138`), the login body omits the token (`:247`) and the frontend sends no
-bearer (`utils/authMiddleware.ts:64-69`). A browser that *blocks* third-party cookies (Safari, every iPhone browser)
-may therefore lose the session on the first data call, not after 15 minutes. The A1 iPhone check settles it.
-- [x] **Prepared 2026-12-03 (merged #378, `e9645ff4`):** runbook [`docs/runbooks/api-domain-cutover.md`](../docs/runbooks/api-domain-cutover.md)
-      (CEO steps 1–2, gate, switch, browser checks, monitors, rollback) and the read-only gate
-      `scripts/check_api_domain.py` (TLS, `/health/live` + `/health/ready`, Render origin, CORS preflight and simple
-      request with credentials for both frontend origins, HSTS; `tests/test_check_api_domain.py`, 12). Baseline
-      2026-12-03: `paciolus-api.onrender.com` PASS on all 9 checks; `api.paciolus.com` resolves to Vercel and FAILs
-      `render_origin` (404 `DEPLOYMENT_NOT_FOUND`). Review: no backend change is needed — the browser origin stays
-      `https://paciolus.com`, so `CORS_ORIGINS` and the CSRF Origin check are unchanged; cookies are host-only and
-      become first-party; CSP `connect-src` follows `NEXT_PUBLIC_API_URL`. Every signed-in user is signed out once.
-- [ ] CEO (runbook steps 1–2, ~15 min): Render → paciolus-api → Custom Domains → add `api.paciolus.com`; Vercel → remove
-      `api.paciolus.com` from any Vercel project, then DNS `api` CNAME → `paciolus-api.onrender.com`; Render → Verify
-      until the certificate is issued. **By 2026-12-08.**
-- [ ] Engineering (runbook steps 3–7): gate PASS → Vercel `NEXT_PUBLIC_API_URL` → `https://api.paciolus.com` + redeploy →
-      browser checks → repoint uptime-check.yml, the Sentry uptime monitor and the Stripe webhook (at 4.1). Rejected: a Vercel `/api` rewrite (100 MB uploads through the proxy; per-IP limits see Vercel).
-      Stopgap only if the domain slips: a bearer token held in memory.
-- [ ] Acceptance on iPhone (and a Mac if one is available): sign in, reload twice, idle 20 minutes, run a tool, complete
-      a test-mode checkout. Note: Safari caps this cookie at 7 days.
 
 ### Sprint 834: Storage wording says what is stored; bulk upload no longer sold
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).

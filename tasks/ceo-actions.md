@@ -10,6 +10,7 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
 [`reports/launch-readiness-2026-11-30.md`](../reports/launch-readiness-2026-11-30.md).
 
 **Do first, in this order**
+0. [ ] **2026-12-09: merge #413 (Sprint 922) → #415 (Sprint 925) → #416 (Sprint 926) → #412 (records).** #414 merged + live.
 1. [x] **Merge #407 (Sprint 920), then #408 (Sprint 921), then #405 (records)** — #407 and #408 merged 2026-12-07; QA client deleted. After #407 a session
       checks the migration; then delete "QA — Sprint 901" in Portfolio (it should vanish, no error).
 2. [x] **A1 rerun on the iPhone — PASSED 2026-12-07 (23:15–23:33 UTC); menu works in portrait. Public launch path.** Sprint 919 is live (2026-12-07). Sign in, run
