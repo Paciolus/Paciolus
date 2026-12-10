@@ -133,7 +133,7 @@ boto3>=1.35.0
 # Floors by rule (see PINNING RULE above) — these self-heal to latest on
 # every fresh resolve, which is the point. Do NOT convert to == without
 # reading the tradeoff note; that would make them rot like PyJWT did.
-cryptography>=50.0.2  # CVE-2026-26007
+cryptography>=51.0.0  # CVE-2026-26007
 pillow>=13.0.0  # CVE-2026-25990
 werkzeug>=3.1.9  # CVE-2026-27199
 pyasn1>=0.6.5  # CVE-2026-30922 (DoS via recursive ASN.1 decoding)
