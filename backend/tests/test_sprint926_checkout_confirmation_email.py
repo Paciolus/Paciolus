@@ -252,8 +252,15 @@ class TestWording:
     def test_paid_email_with_promo(self):
         _s, _h, plain = self._render(trial_end=None, renewal_date="January 9, 2027", discounted=True)
         assert "First charge: $100.00 less your promo discount, at checkout" in plain
-        assert "Next charge: $100.00 on January 9, 2027" in plain
+        # Codex #416: the promo can still apply at the next charge; never state the list price as fact.
+        assert "Next charge: $100.00 less your promo discount while it applies, on January 9, 2027" in plain
         assert "Cancel before" not in plain
+
+    def test_paid_email_without_promo_states_the_price(self):
+        _s, html, plain = self._render(trial_end=None, renewal_date="January 9, 2027")
+        assert "First charge: $100.00, at checkout" in plain
+        assert "Next charge: $100.00 on January 9, 2027" in plain
+        assert "promo" not in plain and "promo" not in html
 
     def test_refund_line_matches_the_checkout_page_and_the_terms(self):
         """Pin the guarantee to the live wording: the checkout page's disclosure and Terms §8.3."""

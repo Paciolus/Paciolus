@@ -688,7 +688,7 @@ def send_subscription_confirmation_email(
     Sent once per subscription from the ``checkout.session.completed`` webhook, after the
     webhook's transaction commits (``billing.webhook_handler``). ``price`` is the plan price
     per ``interval_word`` ("month" / "year"); ``discounted`` adds "less your promo discount" to
-    the first charge, as the checkout page does. ``trial_end`` is set while the subscription is
+    the first charge, as the checkout page does, and "while it applies" to the next charge. ``trial_end`` is set while the subscription is
     trialing (first charge on that date); otherwise ``renewal_date`` is the next charge.
     """
     less_promo = " less your promo discount" if discounted else ""
@@ -702,7 +702,10 @@ def send_subscription_confirmation_email(
     else:
         rows.append(("First charge", f"{price}{less_promo}, at checkout"))
         if renewal_date:
-            rows.append(("Next charge", f"{price} on {renewal_date}"))
+            # Codex #416 (P2): a promo can last past the first charge (MONTHLY20 is three months),
+            # so the next charge is qualified rather than shown as the list price.
+            promo_note = " less your promo discount while it applies," if discounted else ""
+            rows.append(("Next charge", f"{price}{promo_note} on {renewal_date}"))
     rows.append(("Renewal", f"renews automatically every {interval_word} until you cancel"))
 
     cancel_line = "You can cancel at any time in Settings → Billing."
