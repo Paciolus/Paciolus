@@ -267,6 +267,29 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
       nullabilities the models do not declare (documented in `test_alembic_models_parity.py`).
 - [ ] SC-5 (M) Weekly server-side funnel: registered → verified → first upload → gate shown → checkout started → paid.
 
+### Sprint 924: Trial balance and upload error messages (launch review quick wins)
+**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P3 (QE-2, QE-3, QE-4, QE-11, QA-8 from the 2026-11-30 review).
+**Agents:** Executor, Designer. Branch `sprint-924-tb-upload-errors`. Frontend only, no backend or API change.
+- [x] **QE-2** — TB "Download PDF" sits right under the totals (was below the lead sheets and the FS preview);
+      `AuditResultsPanel.tsx`. Test: `AuditResultsPanel` "puts the report download right under the totals…".
+- [x] **QE-3** — a file of the wrong type, or over the size limit, is refused before upload with a message under the
+      drop zone, on the 8 tools that ignored it silently (AP, payroll, fixed assets, inventory via the shared shell; JE,
+      revenue, AR aging, statistical sampling) and on the TB (pre-flight no longer uploads it). New
+      `uploadFileProblem` (`utils/fileFormats.ts`), `useUploadFileCheck`, `FileProblemNotice`. Tests:
+      `UploadFileCheck.test.tsx`, `useTrialBalanceFileCheck.test.ts`, the AP/JE/revenue page tests.
+- [x] **QE-4** — TB upload failures 413/415/429/5xx/network use the testing tools' copy (`getActionableError`, moved to
+      `utils/uploadErrors.ts`) instead of "Failed to analyze file (500)". Test: `trialBalanceUpload.test.ts`.
+- [x] **QE-11** — TB drop zone shows a sage focus ring when its file input has keyboard focus (WCAG 2.4.7); the input is
+      named "Upload a trial balance file". Test: `TrialBalancePage` "shows keyboard focus on the drop zone…".
+- [x] **QA-8** — dashboard says "Welcome" (not "Welcome back") until the account has a client or a tool run; the
+      activity list says "Summary only — re-upload to see detail." and the rows no longer have a hover lift that looked
+      clickable. Test: `DashboardWelcome.test.tsx` (separate from `DashboardPage.test.tsx`, which #413 edits).
+- Checks: all 25 new behaviour tests fail with the source changes reverted; tsc, eslint, jest 2,342/2,342 and
+  `npm run build` pass.
+- [ ] CEO merges (after #413 — both touch `dashboard/page.tsx` in different places; merge checked clean); post-merge on
+      production: drop a `.png` on the TB and on AP testing → the message, no upload; Tab to the TB drop zone → ring;
+      TB results show "Download PDF" under the totals.
+
 ### Sprint 897: Launch operations (council 2026-11-25, Scout)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 

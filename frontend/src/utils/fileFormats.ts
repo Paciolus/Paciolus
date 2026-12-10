@@ -94,6 +94,17 @@ export function isAcceptedFileType(file: File, caps: UploadCapabilities = curren
   return acceptedExtensions(caps).includes(file.name.slice(dot).toLowerCase())
 }
 
+/**
+ * Sprint 924 (QE-3): why a picked or dropped file cannot be uploaded, or null when it can.
+ * Checked before upload so a wrong type gets a message instead of being ignored, and a file
+ * over the limit is refused before it is sent in full only to come back as a 413.
+ */
+export function uploadFileProblem(file: File, caps: UploadCapabilities = current): string | null {
+  if (!isAcceptedFileType(file, caps)) return unsupportedFormatMessage(caps)
+  if (file.size > caps.max_file_size_bytes) return fileTooLargeMessage(caps)
+  return null
+}
+
 /* ── kept for existing imports: the defaults, as constants ── */
 
 /** @deprecated Sprint 890 — use `useUploadCapabilities().accept`. */

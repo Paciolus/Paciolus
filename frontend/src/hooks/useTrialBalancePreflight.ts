@@ -9,6 +9,7 @@ import { useState, useCallback } from 'react'
 import type { ColumnMapping, ColumnDetectionInfo } from '@/components/mapping'
 import { useFileUpload } from '@/hooks/useFileUpload'
 import { usePreflight } from '@/hooks/usePreflight'
+import { useUploadFileCheck } from '@/hooks/useUploadFileCheck'
 import type { WorkbookInfo } from '@/types/mapping'
 import type { PdfPreviewResult } from '@/types/pdf'
 import type { UploadStatus } from '@/types/shared'
@@ -64,6 +65,8 @@ export interface UseTrialBalancePreflightReturn {
   handleDragOver: (e: React.DragEvent) => void
   handleDragLeave: (e: React.DragEvent) => void
   handleFileSelect: (e: React.ChangeEvent<HTMLInputElement>) => void
+  /** Sprint 924 (QE-3): why the last picked file was not uploaded (wrong type, too large), or null. */
+  fileProblem: string | null
   // Reset (augmented — clears preflight state too)
   resetAll: () => void
 }
@@ -88,11 +91,15 @@ export function useTrialBalancePreflight(upload: UploadControls): UseTrialBalanc
   // Preflight token from preview/inspect (used to skip re-upload on audit)
   const [preflightToken, setPreflightToken] = useState<string | null>(null)
 
+  const { problem: fileProblem, check: checkFile, clear: clearFileProblem } = useUploadFileCheck()
+
   const handleFileUpload = useCallback(async (file: File) => {
     if (upload.user && upload.user.is_verified === false) {
       upload.setAuditStatus('error')
       return
     }
+    // Sprint 924 (QE-3): refuse a wrong type or an oversized file before sending it.
+    if (!checkFile(file)) return
 
     upload.setSelectedFile(file)
     upload.setUserColumnMapping(null)
@@ -103,7 +110,7 @@ export function useTrialBalancePreflight(upload: UploadControls): UseTrialBalanc
     setShowPreflight(false)
     await preflight.runPreflight(file)
     setShowPreflight(true)
-  }, [preflight, upload])
+  }, [preflight, upload, checkFile])
 
   const handlePreflightProceed = useCallback(async () => {
     setShowPreflight(false)
@@ -279,9 +286,10 @@ export function useTrialBalancePreflight(upload: UploadControls): UseTrialBalanc
     setPendingPdfPreview(null)
     setColumnMappingSource(null)
     setPreflightToken(null)
+    clearFileProblem()
     preflight.reset()
     upload.resetAudit()
-  }, [preflight, upload])
+  }, [preflight, upload, clearFileProblem])
 
   return {
     preflightStatus: preflight.status,
@@ -297,6 +305,7 @@ export function useTrialBalancePreflight(upload: UploadControls): UseTrialBalanc
     showPdfPreview, pendingPdfPreview,
     handlePdfPreviewConfirm, handlePdfPreviewClose,
     isDragging, handleDrop, handleDragOver, handleDragLeave, handleFileSelect,
+    fileProblem,
     resetAll,
   }
 }

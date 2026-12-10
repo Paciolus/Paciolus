@@ -128,6 +128,10 @@ export default function DashboardPage() {
     return parts.length > 0 ? parts.join(' \u00B7 ') : 'Get started by launching any diagnostic tool below'
   }, [stats])
 
+  // Sprint 924 (QA-8): "Welcome back" only once the account has been used; a brand-new
+  // account (no clients, no tool runs) is greeted with "Welcome".
+  const hasUsedBefore = !!stats && (stats.total_clients > 0 || stats.tools_used > 0 || stats.total_assessments > 0 || !!stats.last_assessment_date)
+
   const displayTools = useMemo(() => {
     const favoritedTools = DASHBOARD_TOOLS.filter(t => favorites.includes(t.key))
     return favoritedTools.length > 0 ? favoritedTools : DASHBOARD_TOOLS.slice(0, 6)
@@ -175,7 +179,7 @@ export default function DashboardPage() {
           <div className="mb-8">
             <p className="text-sm font-sans text-content-tertiary mb-1">{todayStr}</p>
             <h1 className="text-3xl md:text-4xl font-serif font-bold text-content-primary">
-              Welcome back, <span className="text-sage-600">{displayName}</span>
+              {hasUsedBefore ? 'Welcome back' : 'Welcome'}, <span className="text-sage-600">{displayName}</span>
             </h1>
             <p className="text-sm font-sans text-content-secondary mt-1.5">{summaryLine}</p>
           </div>
@@ -381,6 +385,10 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div className="space-y-2">
+                {/* Sprint 924 (QA-8): the rows are summaries, not links to the results. */}
+                <p className="text-xs font-sans text-content-tertiary" data-testid="activity-summary-note">
+                  Summary only — re-upload to see detail.
+                </p>
                 {activity.map(item => {
                   const tool = toolByKey.get(item.tool_name)
                   const anomalyCount = typeof item.summary?.anomaly_count === 'number' ? (item.summary.anomaly_count as number) : 0
@@ -394,7 +402,7 @@ export default function DashboardPage() {
                   return (
                     <div
                       key={item.id}
-                      className="theme-card p-4 flex items-center gap-4 hover:shadow-theme-card-hover transition-shadow"
+                      className="theme-card p-4 flex items-center gap-4"
                     >
                       <div className="w-8 h-8 rounded-lg bg-sage-50 text-sage-600 flex items-center justify-center flex-shrink-0">
                         <ToolIcon iconKey={tool?.icon || 'cube'} />

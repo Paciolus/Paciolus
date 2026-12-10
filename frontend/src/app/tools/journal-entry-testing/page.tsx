@@ -4,7 +4,7 @@ import { useState, useCallback } from 'react'
 import dynamic from 'next/dynamic'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { JEScoreCard, TestResultGrid, GLDataQualityBadge, FlaggedEntryTable, SamplingPanel, HolidayCalendarPanel } from '@/components/jeTesting'
-import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, DisclaimerBox, ToolStatePresence, ToolSettingsDrawer, Citation, CitationFooter, UpgradeGate, SavedSettingsNotice } from '@/components/shared'
+import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, DisclaimerBox, ToolStatePresence, ToolSettingsDrawer, Citation, CitationFooter, UpgradeGate, SavedSettingsNotice } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractJEProof } from '@/components/shared/proof'
 import { ChartSkeleton } from '@/components/shared/skeletons'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
@@ -12,8 +12,8 @@ import { useFileUpload } from '@/hooks/useFileUpload'
 import { useJETesting } from '@/hooks/useJETesting'
 import { useTestingExport } from '@/hooks/useTestingExport'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
+import { useUploadFileCheck } from '@/hooks/useUploadFileCheck'
 import type { HolidayCalendar } from '@/types/jeTesting'
-import { isAcceptedFileType } from '@/utils/fileFormats'
 
 // Sprint 772a: BenfordChart pulls recharts (~90 kB gzipped). Defer until
 // the success branch actually renders it so first-load JS for the upload
@@ -41,19 +41,21 @@ export default function JournalEntryTestingPage() {
     'JE_Testing_Memo.pdf', 'JE_Flagged_Entries.csv',
   )
 
+  const { problem: fileProblem, check: checkFile, clear: clearFileProblem } = useUploadFileCheck()
   const handleFileUpload = useCallback(async (file: File) => {
-    if (!isAcceptedFileType(file)) return
+    if (!checkFile(file)) return
     setSelectedFile(file)
     await runTests(file)
-  }, [runTests])
+  }, [runTests, checkFile])
 
   const { isDragging, fileInputRef, handleDrop, handleDragOver, handleDragLeave, handleFileSelect } = useFileUpload(handleFileUpload)
 
   const handleNewTest = useCallback(() => {
     reset()
+    clearFileProblem()
     setSelectedFile(null)
     if (fileInputRef.current) fileInputRef.current.value = ''
-  }, [reset, fileInputRef])
+  }, [reset, fileInputRef, clearFileProblem])
 
   const jeExportBody = result ? {
     composite_score: result.composite_score,
@@ -159,6 +161,7 @@ export default function JournalEntryTestingPage() {
                 </div>
 
                 <HolidayCalendarPanel calendar={holidayCalendar} onChange={setHolidayCalendar} />
+                <FileProblemNotice message={fileProblem} className="mt-4" />
                 <UploadHandlingNotice className="mt-4" />
               </div>
             )}
