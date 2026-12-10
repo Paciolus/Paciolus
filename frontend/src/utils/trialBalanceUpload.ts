@@ -19,6 +19,7 @@ import type {
   AuditRunResponse,
 } from '@/types/diagnostic'
 import { isAuditErrorResponse } from '@/types/diagnostic'
+import { getActionableError } from '@/utils/uploadErrors'
 import { uploadFetch, type UploadTransportResult } from '@/utils/uploadTransport'
 
 export interface TrialBalanceUploadArgs {
@@ -90,6 +91,9 @@ export type TrialBalanceUploadOutcome =
 /** The columns could not be identified and no mapping was sent: ask the user to map them. */
 export type MappingRequiredOutcome = { kind: 'mapping_required'; detection: ColumnDetectionInfo }
 
+/** How the shared upload error copy names this tool. */
+const TB_TOOL_NAME = 'the trial balance diagnostic'
+
 export const DUPLICATE_MSG =
   'You ran this file with the same settings in the last 5 minutes, so it was not run again.'
 
@@ -118,10 +122,13 @@ export function classifyTrialBalanceFailure(
   if (raw.status === 409) {
     return { kind: 'duplicate', message: DUPLICATE_MSG }
   }
+  // Sprint 924 (QE-4): 413, 415, 429, 5xx and network failures get the same actionable copy as
+  // the testing tools (what happened and what to do), not "Failed to analyze file (500)".
+  // Other statuses keep the server's own message.
   return {
     kind: 'transport',
     status: raw.status,
-    message: raw.error || `Failed to analyze file (${raw.status})`,
+    message: getActionableError(TB_TOOL_NAME, raw.status, raw.errorCode, raw.error || `Failed to analyze file (${raw.status})`),
   }
 }
 

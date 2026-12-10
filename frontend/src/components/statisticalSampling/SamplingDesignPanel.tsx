@@ -2,13 +2,13 @@
 
 import { useState, useCallback, useRef } from 'react'
 import { motion } from 'framer-motion'
-import { UploadHandlingNotice } from '@/components/shared'
+import { FileProblemNotice, UploadHandlingNotice } from '@/components/shared'
 import { useFileUpload } from '@/hooks/useFileUpload'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
+import { useUploadFileCheck } from '@/hooks/useUploadFileCheck'
 import type { UploadStatus } from '@/types/shared'
 import type { SamplingDesignConfig, SamplingMethod } from '@/types/statisticalSampling'
 import { CONFIDENCE_LEVELS, SAMPLING_METHOD_LABELS } from '@/types/statisticalSampling'
-import { isAcceptedFileType } from '@/utils/fileFormats'
 
 interface SamplingDesignPanelProps {
   status: UploadStatus
@@ -32,11 +32,12 @@ export function SamplingDesignPanel({ status, error, onRun, isVerified }: Sampli
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [validationError, setValidationError] = useState('')
 
+  const { problem: fileProblem, check: checkFile } = useUploadFileCheck()
   const handleFileUpload = useCallback(async (file: File) => {
-    if (!isAcceptedFileType(file)) return
+    if (!checkFile(file)) return
     setSelectedFile(file)
     setValidationError('')
-  }, [])
+  }, [checkFile])
 
   const { isDragging, fileInputRef, handleDrop, handleDragOver, handleDragLeave, handleFileSelect } = useFileUpload(handleFileUpload)
 
@@ -207,6 +208,7 @@ export function SamplingDesignPanel({ status, error, onRun, isVerified }: Sampli
             </p>
           </div>
         )}
+        <FileProblemNotice message={fileProblem} className="mt-4" />
         <UploadHandlingNotice className="mt-4" />
       </div>
 

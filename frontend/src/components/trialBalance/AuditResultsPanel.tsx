@@ -150,6 +150,17 @@ export function AuditResultsPanel({
           )}
         </div>
 
+        {/* Sprint 924 (QE-2): the report download sits right under the totals, as on the testing
+            tools, instead of below the lead sheets and the financial statements preview. */}
+        <div className="mt-4" data-testid="tb-report-download">
+          <DownloadReportButton
+            auditResult={result}
+            filename={filename}
+            disabled={isRecalculating}
+            token={token}
+          />
+        </div>
+
         {(result.material_count > 0 || result.immaterial_count > 0) && (
           <div className="max-w-md mx-auto mt-4">
             <MappingToolbar
@@ -305,15 +316,6 @@ export function AuditResultsPanel({
             interpreted in the context of the specific engagement and are not a substitute for professional
             judgment or sufficient audit evidence per ISA 500.
           </p>
-        </div>
-
-        <div className="mt-6 pt-4 border-t border-theme">
-          <DownloadReportButton
-            auditResult={result}
-            filename={filename}
-            disabled={isRecalculating}
-            token={token}
-          />
         </div>
 
         <button

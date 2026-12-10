@@ -2,8 +2,12 @@
  * Sprint 96.5 / Sprint 548: Journal Entry Testing page tests
  * Refactored to use shared toolPageScenarios harness.
  */
+import { act } from 'react'
 import JournalEntryTestingPage from '@/app/tools/journal-entry-testing/page'
+import { useAuthSession } from '@/contexts/AuthSessionContext'
+import { useFileUpload } from '@/hooks/useFileUpload'
 import { useJETesting } from '@/hooks/useJETesting'
+import { render, screen } from '@/test-utils'
 import jeTestingResponse from './fixtures/je-testing-response.json'
 import { runStandardToolPageScenarios } from './helpers/toolPageScenarios'
 
@@ -69,4 +73,47 @@ runStandardToolPageScenarios({
   // Sprint 889 (14D): a body valid against JETestingResponse (checked by
   // backend/tests/test_sprint_889_frontend_fixtures_match_schemas.py), not empty objects.
   mockSuccessResult: jeTestingResponse,
+})
+
+/* Sprint 924 (QE-3): a wrong type or an oversized file gets a message and is not uploaded. */
+describe('JournalEntryTestingPage: refused files', () => {
+  const lastUploadHandler = () =>
+    (useFileUpload as jest.Mock).mock.calls.at(-1)![0] as (file: File) => Promise<void>
+  const pick = (name: string, size?: number) => {
+    const file = new File(['a'], name)
+    if (size) Object.defineProperty(file, 'size', { value: size })
+    return file
+  }
+
+  beforeEach(() => {
+    // A paid plan, so the upload zone (and the message under it) is not behind the plan gate.
+    ;(useAuthSession as jest.Mock).mockReturnValue({
+      user: { is_verified: true, tier: 'solo' }, isAuthenticated: true, isLoading: false, logout: jest.fn(), token: 'test-token',
+    })
+  })
+
+  it.each([
+    ['photo.png', undefined, /Unsupported file format/],
+    ['ledger.csv', 200 * 1024 * 1024, /File is too large/],
+  ])('%s is refused with a message', async (name, size, message) => {
+    const runTests = jest.fn()
+    ;(useJETesting as jest.Mock).mockReturnValue({ status: 'idle', result: null, error: '', runTests, reset: jest.fn() })
+    render(<JournalEntryTestingPage />)
+    await act(async () => {
+      await lastUploadHandler()(pick(name, size))
+    })
+    expect(screen.getByTestId('file-problem')).toHaveTextContent(message)
+    expect(runTests).not.toHaveBeenCalled()
+  })
+
+  it('an accepted file is uploaded with no message', async () => {
+    const runTests = jest.fn()
+    ;(useJETesting as jest.Mock).mockReturnValue({ status: 'idle', result: null, error: '', runTests, reset: jest.fn() })
+    render(<JournalEntryTestingPage />)
+    await act(async () => {
+      await lastUploadHandler()(pick('ledger.csv'))
+    })
+    expect(screen.queryByTestId('file-problem')).toBeNull()
+    expect(runTests).toHaveBeenCalledTimes(1)
+  })
 })

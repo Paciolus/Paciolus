@@ -8,7 +8,7 @@ import { EngagementDetailsPanel, MaterialityControl, DEFAULT_ENGAGEMENT_METADATA
 import type { EngagementMetadata } from '@/components/diagnostic'
 import { ColumnMappingModal } from '@/components/mapping'
 import { PreFlightSummary } from '@/components/preflight/PreFlightSummary'
-import { GuestCTA, UnverifiedCTA, DisclaimerBox, Citation, CitationFooter , UploadHandlingNotice } from '@/components/shared'
+import { GuestCTA, UnverifiedCTA, DisclaimerBox, Citation, CitationFooter, UploadHandlingNotice, FileProblemNotice } from '@/components/shared'
 import { PdfExtractionPreview } from '@/components/shared/PdfExtractionPreview'
 import { AuditResultsPanel } from '@/components/trialBalance/AuditResultsPanel'
 import { WorkbookInspector } from '@/components/workbook'
@@ -65,7 +65,7 @@ function HomeContent() {
     // Benchmarks
     selectedIndustry, availableIndustries, comparisonResults, isLoadingComparison, handleIndustryChange,
     // File upload
-    isDragging, handleDrop, handleDragOver, handleDragLeave, handleFileSelect,
+    isDragging, handleDrop, handleDragOver, handleDragLeave, handleFileSelect, fileProblem,
     // Actions
     resetAudit, handleRerunAudit,
   } = useTrialBalanceAudit()
@@ -133,11 +133,12 @@ function HomeContent() {
                 onDrop={handleDrop}
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
-                className={`drop-zone ${auditStatus === 'idle' ? 'cursor-pointer' : ''} ${isDragging ? 'dragging' : ''}`}
+                className={`drop-zone has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-sage-500 ${auditStatus === 'idle' ? 'cursor-pointer' : ''} ${isDragging ? 'dragging' : ''}`}
               >
                 <input
                   type="file"
                   accept={upload.accept}
+                  aria-label="Upload a trial balance file"
                   onChange={handleFileSelect}
                   className={`absolute inset-0 w-full h-full opacity-0 ${auditStatus === 'idle' && !showPreflight && preflightStatus !== 'loading' ? 'cursor-pointer' : 'pointer-events-none'}`}
                   tabIndex={auditStatus === 'idle' && !showPreflight && preflightStatus !== 'loading' ? 0 : -1}
@@ -262,6 +263,7 @@ function HomeContent() {
                 )}
               </div>
 
+              <FileProblemNotice message={fileProblem} className="mt-4" />
               <UploadHandlingNotice className="mt-4" />
             </section>
 

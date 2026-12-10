@@ -3,14 +3,14 @@
 import { useState, useCallback, useRef } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { ARScoreCard, ARTestResultGrid, ARDataQualityBadge, FlaggedARTable } from '@/components/arAging'
-import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
+import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractARProof } from '@/components/shared/proof'
 import { useARAging } from '@/hooks/useARAging'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useTestingExport } from '@/hooks/useTestingExport'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
+import { useUploadFileCheck } from '@/hooks/useUploadFileCheck'
 import { testCountFor } from '@/content/tool-ledger'
-import { isAcceptedFileType } from '@/utils/fileFormats'
 
 /**
  * AR Aging Analysis — Tool 9 (Sprint 109)
@@ -49,15 +49,16 @@ export default function ARAgingPage() {
     filename: tbFile?.name.replace(/\.[^.]+$/, '') || 'ar_aging',
   } : null
 
+  const { problem: fileProblem, check: checkFile, clear: clearFileProblem } = useUploadFileCheck()
   const handleTbFile = useCallback((file: File) => {
-    if (!isAcceptedFileType(file)) return
+    if (!checkFile(file)) return
     setTbFile(file)
-  }, [])
+  }, [checkFile])
 
   const handleSlFile = useCallback((file: File) => {
-    if (!isAcceptedFileType(file)) return
+    if (!checkFile(file)) return
     setSlFile(file)
-  }, [])
+  }, [checkFile])
 
   const handleRunTests = useCallback(async () => {
     if (!tbFile) return
@@ -66,11 +67,12 @@ export default function ARAgingPage() {
 
   const handleNewTest = useCallback(() => {
     reset()
+    clearFileProblem()
     setTbFile(null)
     setSlFile(null)
     if (tbInputRef.current) tbInputRef.current.value = ''
     if (slInputRef.current) slInputRef.current.value = ''
-  }, [reset])
+  }, [reset, clearFileProblem])
 
   const isVerified = user?.is_verified !== false
   const hasFiles = tbFile !== null
@@ -234,6 +236,7 @@ export default function ARAgingPage() {
                 )}
 
                 {/* Data-handling notice */}
+                <FileProblemNotice message={fileProblem} className="mt-4" />
                 <UploadHandlingNotice className="mt-4" />
               </div>
             )}
