@@ -150,4 +150,48 @@ describe('DashboardPage', () => {
     })
     expect(mockPush).not.toHaveBeenCalled()
   })
+
+  // Sprint 922: each stat box is a link to the page behind its number.
+  it('makes each stat box a link to the page behind its number', async () => {
+    render(<DashboardPage />)
+
+    const clients = await screen.findByRole('link', { name: 'Clients: 5 — open Portfolio' })
+    expect(clients).toHaveAttribute('href', '/portfolio')
+    expect(screen.getByRole('link', { name: 'Workspaces: 1 — open Portfolio' }))
+      .toHaveAttribute('href', '/portfolio')
+    expect(screen.getByRole('link', { name: 'Tool runs today: 3 — open History' }))
+      .toHaveAttribute('href', '/history')
+    expect(screen.getByRole('link', { name: /^Last activity: .+ — open History$/ }))
+      .toHaveAttribute('href', '/history')
+  })
+
+  it('still links a stat box whose count is 0', async () => {
+    mockApiGet.mockImplementation((endpoint: string) => {
+      if (endpoint === '/dashboard/stats') {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          data: { ...sampleStats, total_clients: 0, active_workspaces: 0, tool_runs_today: 0, last_assessment_date: null },
+        })
+      }
+      if (endpoint.startsWith('/activity/tool-feed')) {
+        return Promise.resolve({ ok: true, status: 200, data: [] })
+      }
+      if (endpoint === '/settings/preferences') {
+        return Promise.resolve({ ok: true, status: 200, data: { favorite_tools: [] } })
+      }
+      return Promise.resolve({ ok: false, status: 404 })
+    })
+
+    render(<DashboardPage />)
+
+    expect(await screen.findByRole('link', { name: 'Clients: 0 — open Portfolio' }))
+      .toHaveAttribute('href', '/portfolio')
+    expect(screen.getByRole('link', { name: 'Workspaces: 0 — open Portfolio' }))
+      .toHaveAttribute('href', '/portfolio')
+    expect(screen.getByRole('link', { name: 'Tool runs today: 0 — open History' }))
+      .toHaveAttribute('href', '/history')
+    expect(screen.getByRole('link', { name: 'Last activity: No activity yet — open History' }))
+      .toHaveAttribute('href', '/history')
+  })
 })
