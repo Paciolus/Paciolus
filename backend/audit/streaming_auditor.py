@@ -79,6 +79,16 @@ def _detect_currency_column(columns: list[str]) -> Optional[str]:
     return detect_currency_column(columns)
 
 
+def _text(column: "pd.Series") -> "pd.Series":
+    """A column as stripped text, a missing cell as "".
+
+    Sprint 929: under pandas 3 ``astype(str)`` keeps a missing cell as NaN (a
+    float), so a blank Account Name next to an account number, or a trailing
+    empty row, raised AttributeError on ``.lower()`` and the analysis 500ed.
+    """
+    return column.astype(object).where(column.notna(), "").astype(str).str.strip()
+
+
 class StreamingAuditor:
     """Memory-efficient streaming auditor that processes trial balances in chunks."""
 
@@ -439,8 +449,8 @@ class StreamingAuditor:
             # Sprint 890 (15D): each account's currency codes (three letters), for conversion.
             if self.currency_col and self.currency_col in chunk.columns:
                 for acct_key, code in zip(
-                    chunk[self.account_col].astype(str).str.strip(),
-                    chunk[self.currency_col].astype(str).str.strip().str.upper(),
+                    _text(chunk[self.account_col]),
+                    _text(chunk[self.currency_col]).str.upper(),
                 ):
                     if acct_key and len(code) == 3 and code.isalpha():
                         self.provided_account_currencies.setdefault(acct_key, set()).add(code)
@@ -448,8 +458,8 @@ class StreamingAuditor:
             # Sprint 526: Extract account_type values
             if self.account_type_col and self.account_type_col in chunk.columns:
                 for acct_key, acct_type in zip(
-                    chunk[self.account_col].astype(str).str.strip(),
-                    chunk[self.account_type_col].astype(str).str.strip(),
+                    _text(chunk[self.account_col]),
+                    _text(chunk[self.account_type_col]),
                 ):
                     if acct_key and acct_type and acct_type.lower() not in ("", "nan", "none"):
                         self.provided_account_types[acct_key] = acct_type
@@ -457,8 +467,8 @@ class StreamingAuditor:
             # Sprint 526: Extract account_name values
             if self.account_name_col and self.account_name_col in chunk.columns:
                 for acct_key, acct_name in zip(
-                    chunk[self.account_col].astype(str).str.strip(),
-                    chunk[self.account_name_col].astype(str).str.strip(),
+                    _text(chunk[self.account_col]),
+                    _text(chunk[self.account_name_col]),
                 ):
                     if acct_key and acct_name and acct_name.lower() not in ("", "nan", "none"):
                         self.provided_account_names[acct_key] = acct_name
@@ -474,8 +484,8 @@ class StreamingAuditor:
                         break
             if self._subtype_col and self._subtype_col in chunk.columns:
                 for acct_key, acct_sub in zip(
-                    chunk[self.account_col].astype(str).str.strip(),
-                    chunk[self._subtype_col].astype(str).str.strip(),
+                    _text(chunk[self.account_col]),
+                    _text(chunk[self._subtype_col]),
                 ):
                     if acct_key and acct_sub and acct_sub.lower() not in ("", "nan", "none"):
                         self.provided_account_subtypes[acct_key] = acct_sub
