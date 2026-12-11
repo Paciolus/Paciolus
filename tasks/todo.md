@@ -108,7 +108,8 @@
 >   **2026-12-08** — no two production cutovers in the final week.
 > - **Refund policy at launch (CEO, 2026-12-01):** the live Terms' 30-day money-back guarantee for first-time paid
 >   subscribers stands. The 2026-11-30 narrower policy goes to counsel for a later Terms version (30 days' notice, §13).
-> - **Launch-window merge freeze:** 2026-12-11 → 2026-12-22, only launch blockers and production defects merge
+> - **Launch-window merge freeze: CANCELLED (CEO, 2026-12-11)** — the CEO found things across Paciolus that need
+>   adjusting; work keeps merging and launch is likely postponed for a short period (no new date yet). Was: 2026-12-11 → 2026-12-22, only launch blockers and production defects merge
 >   (holds for #350 stripe 17 and #351 gunicorn 27 already decided).
 >
 > **P0 before launch — in order**
@@ -370,8 +371,8 @@ Post-merge: on paciolus.com, view-source of `/login` shows `method="post"` on th
 ### Sprint 873: Coverage observations listed as "Material Risks"
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
-- [ ] **After merge:** on production, a TB with a dominant revenue account shows the concentration row under
-      Informational Notes, and the TB PDF shows "Materiality Coverage Analysis".
+- [x] **After merge:** the TB PDF shows "Materiality Coverage Analysis" (production, 2026-12-11, the Sprint 925 check
+      file). The figures around it were wrong — fixed in Sprint 927. Screen half not separately checked.
 
 ### Sprint 874: Every reload signs production users out — the CSRF rule on /auth/refresh cannot be satisfied
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
@@ -429,8 +430,8 @@ Branch `sprint-925-backend-small-fixes`. Backend only, no migration, no frontend
       (#385, live): `auth.verify_reauth_password` puts email change, password change and account delete under the
       sign-in lockout (5 wrong → locked), tested in `test_sprint_914_auth_leftovers.py`. No code here; the Sprint 875
       note is stale (tidied in the records PR).
-- [ ] CEO merges; post-merge on production: upload a TB saved from Excel as "Unicode Text (*.txt)" → pre-flight shows
-      the real column names.
+- [x] Post-merge on production — **PASS 2026-12-11 (CEO):** a UTF-16 "Unicode Text" TB (19 accounts) read with 100%
+      column confidence and Balanced at $340,900.00. The live CORS preflight lists `Idempotency-Key` (checked 2026-12-10).
 
 ### Sprint 884: Rounding, precision loss and totals that disagree with their detail
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
@@ -492,6 +493,51 @@ Branch `sprint-929-blank-name-crash`. Backend only, no migration. Found 2026-12-
       missing cell as "". The unnamed account is kept under its number.
 - [x] Tests: `test_sprint929_blank_name_cells.py` (4; both input files crashed on the old code).
 - [ ] CEO merges; post-merge: upload a CSV with a trailing empty row (`,,,`) → the analysis runs.
+
+### Sprint 927: TB report — counts, coverage and intake figures agree with what the report shows
+**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P1 (production defect on every TB PDF). **Agents:** Executor, Critic, Accounting.
+Branch `sprint-927-tb-report-coverage-metric`. Backend only, no migration. Found 2026-12-11 on the CEO's Sprint 925
+check PDF (19 accounts, one $50,000 round-dollar exception, six coverage rows).
+- [x] **Coverage metric:** the PDF summed the coverage rows (which its own section says are excluded from scoring):
+      "Flagged Value $508,900" on a $340,900 TB, "Risk-Weighted Coverage 100.0%". Now $50,000 / 14.7%. One helper,
+      `audit/risk_summary.material_exception_coverage`, serves the pipeline score and the PDF.
+- [x] **Items Flagged:** `build_risk_summary` counted coverage rows — screen and PDF said "8 items, 3 high" for one
+      exception. Totals and severity counts now exclude them (type counts still include them). The multi-sheet path
+      never had the Sprint 668 split at all (counts, score, coverage); it now uses the same helpers.
+- [x] **Balance-sheet check:** a failed check was counted under Items Flagged but shown nowhere. The PDF Executive
+      Summary now shows it (assets, L + E + current-period earnings, difference) and names unclassified balances that
+      are left out of the totals. `current_period_earnings` (Sprint 829) declared on the response — it was stripped.
+- [x] **Data Intake Summary:** `AuditResultInput` dropped `data_quality`, so every PDF printed defaults ("0
+      unrecognized", "100%", "No data quality issues"). Declared; a value not reported prints "Not reported", duplicate
+      codes (never checked by the TB analysis) "Not checked"; rows skipped = excluded totals rows; blank account cells
+      now reported (`null_account_codes`). "No issues" only when every count was reported and clean.
+- [x] "✓ OUT OF BALANCE" — the check mark only on a balanced TB.
+- [x] **Excel + CSV exports** (evaluation P1-6): the Flagged Accounts sheet listed coverage rows as "MATERIAL RISKS"
+      with subtotals larger than the TB, and the CSV said "Total Anomalies 8". Coverage rows now have their own
+      section / "Coverage" label outside the totals; the CSV count reads "Flagged Accounts (rows above)" and a failed
+      balance-sheet check gets its own line. Coverage rows use the reference prefix TB-C in all three exports (the PDF
+      gave them TB-I, the same as items below materiality).
+- [x] **Codex P2 on #418:** a structural finding on an account already listed for coverage (a round $40,000 Notes
+      Payable that is also the largest liability) was merged into the coverage row and dropped by the new count
+      filter. It is now its own row beside the coverage row (both statements stand; `audit/rules/merger.py`). On the
+      check file this surfaces the hidden finding: 2 material exceptions ($90,000, 26.4%), 6 coverage rows.
+- [x] OpenAPI snapshot regenerated (three additive optional fields).
+- [x] Tests: `test_sprint927_tb_report_consistency.py` (17); on the old code the file cannot import, and the old
+      behaviour was shown directly (8 items, `data_quality` dropped, $508,900, "Unrecognized 0" + "no issues").
+      Snapshots regenerated for the TB diagnostic only (route export pipeline + memo render). Related tests (91
+      files, 3,332) pass locally; the full suite runs in CI.
+- [ ] CEO merges; post-merge: re-export the Sprint 925 check file's PDF → coverage 14.7%, Items Flagged 2, a
+      "Balance Sheet Equation Check" naming the $4,100 unclassified account.
+- [ ] Follow-up (screen): the app does not show the failed balance-sheet check either; its anomaly count includes it.
+
+### Sprint 928 (proposed — needs CEO): common expense names the classifier leaves unknown or gets wrong
+**Status:** PROPOSED. **Priority:** P1 (feeds every category total, ratio and the balance-sheet check).
+Found 2026-12-11: "6200 Utilities" was **unknown**, so the balanced, pre-closing check TB failed the balance-sheet
+equation by its $4,100. A sample of bare names (with and without a 6xxx code): **unknown** — Utilities, Insurance,
+Telephone, Office Supplies, Repairs and Maintenance, Postage, Travel, Rent, Freight, Commissions, Software, Internet,
+Electricity, Fuel, Contract Labor; **wrong** — "Bank Charges" → asset, "Bad Debt" → liability. A 6xxx code only adds
+a 0.30 expense signal, below the threshold. Decision for the CEO (accountant): which names map where, and whether an
+account-number range alone may classify.
 
 ### Sprint 888: What we publish about plans, billing and data handling matches the code
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).

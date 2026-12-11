@@ -8,6 +8,8 @@ assessment, exception details, limitations, and the classical footer.
 """
 
 from datetime import UTC, datetime
+from decimal import Decimal
+from typing import Any
 
 from reportlab.lib.units import inch
 from reportlab.platypus import KeepTogether, Spacer, Table, TableStyle
@@ -16,6 +18,11 @@ from pdf.components import DoubleRule, LedgerRule, create_leader_dots
 from pdf.styles import ClassicalColors
 from shared.materiality_resolver import materiality_basis_label
 from shared.safe_paragraph import Paragraph, template_markup, user_text
+
+# Sprint 927: printed for an intake value the analysis did not supply.
+NOT_REPORTED = "Not reported"
+# Printed for a check the trial balance analysis does not run.
+NOT_CHECKED = "Not checked"
 
 # ---------------------------------------------------------------------------
 # Table of Contents
@@ -57,6 +64,45 @@ def render_table_of_contents(story: list, styles: dict) -> None:
     story.append(Spacer(1, 12))
 
 
+def _money(value: Any) -> str:
+    return f"${Decimal(str(value or 0)):,.2f}"
+
+
+def _render_balance_sheet_check(story: list, styles: dict, audit_result: dict) -> None:
+    """Sprint 927: a failed balance-sheet equation check, as the analysis found it.
+
+    The pipeline counts a failed check under Items Flagged (risk_summary), but no
+    surface showed it, so the count had an item no reader could find. Shown only
+    when the check ran and failed; an unclassified balance is named because it is
+    left out of the category totals and can be the whole difference.
+    """
+    bsv = audit_result.get("balance_sheet_validation") or {}
+    if not bsv or bsv.get("is_balanced", True):
+        return
+    earnings = Decimal(str(bsv.get("current_period_earnings", 0) or 0))
+    rhs_label = "Liabilities + Equity + Current-Period Earnings" if earnings else "Liabilities + Equity"
+    story.append(Paragraph("Balance Sheet Equation Check", styles["SubsectionHeader"]))
+    for label, value in (
+        ("Total Assets", bsv.get("total_assets")),
+        (rhs_label, bsv.get("liabilities_plus_equity")),
+        ("Difference", bsv.get("abs_difference", bsv.get("difference"))),
+    ):
+        story.append(Paragraph(create_leader_dots(label, _money(value)), styles["LeaderLine"]))
+    note = "Assets do not equal Liabilities + Equity on the classified accounts."
+    excluded = ((audit_result.get("analytics") or {}).get("excluded_accounts")) or {}
+    count = excluded.get("count") or 0
+    if count:
+        noun = "account" if count == 1 else "accounts"
+        note += (
+            f" {count:,} unclassified {noun} totalling {_money(excluded.get('total_abs_balance'))} "
+            f"{'is' if count == 1 else 'are'} not in these totals; classifying {'it' if count == 1 else 'them'} "
+            "may account for some or all of the difference."
+        )
+    story.append(Spacer(1, 2))
+    story.append(Paragraph(note, styles["BodyText"]))
+    story.append(Spacer(1, 10))
+
+
 # ---------------------------------------------------------------------------
 # Data Intake Summary
 # ---------------------------------------------------------------------------
@@ -70,14 +116,27 @@ def render_data_intake_summary(story: list, styles: dict, audit_result: dict, fi
 
     row_count = audit_result.get("row_count", 0)
     col_detection = audit_result.get("column_detection") or {}
-    data_quality = audit_result.get("data_quality", {})
+    data_quality = audit_result.get("data_quality") or {}
 
-    rows_accepted = row_count
-    rows_rejected = data_quality.get("rows_rejected", 0)
-    null_accounts = data_quality.get("null_account_codes", 0)
-    duplicates_detected = data_quality.get("duplicate_accounts", False)
-    unrecognized_types = data_quality.get("unrecognized_types", 0)
-    completeness = data_quality.get("completeness_score", 100)
+    # Sprint 927: a value the analysis did not report prints as such, never as a
+    # default. The export used to drop ``data_quality`` entirely, so every PDF
+    # said 0 rejected, 0 blank codes, no duplicates, 0 unrecognized, 100% complete.
+    # ``row_count`` counts every data row read, an excluded totals row included.
+    if "rows_rejected" in data_quality:
+        rows_skipped = data_quality["rows_rejected"]
+        rows_submitted = row_count + rows_skipped
+    else:
+        rows_skipped = data_quality.get("totals_rows_excluded")
+        rows_submitted = row_count
+    null_accounts = data_quality.get("null_account_codes")
+    duplicates_detected = data_quality.get("duplicate_accounts")
+    unrecognized_types = data_quality.get("unrecognized_types")
+    completeness = data_quality.get("completeness_score")
+
+    def _count(value: Any) -> str:
+        return f"{value:,}" if isinstance(value, int) else NOT_REPORTED
+
+    rows_accepted = rows_submitted - rows_skipped if isinstance(rows_skipped, int) else None
 
     cell_style = styles["TableCell"]
     header_style = styles["TableHeader"]
@@ -85,19 +144,21 @@ def render_data_intake_summary(story: list, styles: dict, audit_result: dict, fi
     intake_data = [
         [Paragraph("Field", header_style), Paragraph("Value", header_style)],
         [Paragraph("File Received", cell_style), Paragraph(user_text(filename or "\u2014"), cell_style)],
-        [Paragraph("Rows Submitted", cell_style), Paragraph(f"{row_count + rows_rejected:,}", cell_style)],
-        [Paragraph("Rows Accepted", cell_style), Paragraph(f"{rows_accepted:,}", cell_style)],
-        [Paragraph("Rows Rejected / Skipped", cell_style), Paragraph(user_text(str(rows_rejected)), cell_style)],
-        [Paragraph("Null / Blank Account Codes", cell_style), Paragraph(user_text(str(null_accounts)), cell_style)],
+        [Paragraph("Rows Submitted", cell_style), Paragraph(f"{rows_submitted:,}", cell_style)],
+        [Paragraph("Rows Accepted", cell_style), Paragraph(_count(rows_accepted), cell_style)],
+        [Paragraph("Rows Rejected / Skipped", cell_style), Paragraph(_count(rows_skipped), cell_style)],
+        [Paragraph("Null / Blank Account Codes", cell_style), Paragraph(_count(null_accounts), cell_style)],
         [
             Paragraph("Duplicate Account Codes", cell_style),
-            Paragraph("Yes" if duplicates_detected else "No", cell_style),
+            Paragraph(
+                NOT_CHECKED if duplicates_detected is None else ("Yes" if duplicates_detected else "No"), cell_style
+            ),
         ],
+        [Paragraph("Unrecognized Account Types", cell_style), Paragraph(_count(unrecognized_types), cell_style)],
         [
-            Paragraph("Unrecognized Account Types", cell_style),
-            Paragraph(user_text(str(unrecognized_types)), cell_style),
+            Paragraph("Data Completeness", cell_style),
+            Paragraph(f"{completeness:.0f}%" if isinstance(completeness, (int, float)) else NOT_REPORTED, cell_style),
         ],
-        [Paragraph("Data Completeness", cell_style), Paragraph(f"{completeness:.0f}%", cell_style)],
     ]
 
     if col_detection:
@@ -129,11 +190,26 @@ def render_data_intake_summary(story: list, styles: dict, audit_result: dict, fi
     )
     story.append(intake_table)
 
-    if rows_rejected == 0 and null_accounts == 0 and not duplicates_detected:
+    # Sprint 927: "no issues" only when every count was reported and is clean.
+    # Duplicate codes are not checked by the TB analysis, so it is not a condition.
+    if rows_skipped == 0 and null_accounts == 0 and unrecognized_types == 0 and not duplicates_detected:
         story.append(Spacer(1, 4))
         story.append(
             Paragraph(
                 "<i>No data quality issues were identified during intake processing.</i>",
+                styles["BodyText"],
+            )
+        )
+    elif isinstance(unrecognized_types, int) and unrecognized_types > 0:
+        story.append(Spacer(1, 4))
+        accounts = (
+            "1 account could not be classified and is"
+            if unrecognized_types == 1
+            else (f"{unrecognized_types:,} accounts could not be classified and are")
+        )
+        story.append(
+            Paragraph(
+                f"<i>{accounts} left out of the category totals, ratios and balance-sheet check.</i>",
                 styles["BodyText"],
             )
         )
@@ -166,8 +242,10 @@ def render_executive_summary(story: list, styles: dict, audit_result: dict) -> N
         badge_border = ClassicalColors.CLAY
         status_style = "UnbalancedStatus"
 
+    check_mark = "\u2713  " if is_balanced else ""
     badge_data = [
-        [Paragraph(f"\u2713  {user_text(status_label)}", styles[status_style])],
+        # Sprint 927: the check mark only on a balanced TB ("✓ OUT OF BALANCE" before).
+        [Paragraph(f"{check_mark}{user_text(status_label)}", styles[status_style])],
         [Paragraph(status_detail, styles["BodyText"])],
     ]
     badge_table = Table(badge_data, colWidths=[5 * inch])
@@ -218,14 +296,18 @@ def render_executive_summary(story: list, styles: dict, audit_result: dict) -> N
 
     story.append(Spacer(1, 12))
 
+    _render_balance_sheet_check(story, styles, audit_result)
+
     # Change 2: Risk-Weighted Coverage metric
     if total_debits > 0:
-        abnormal_balances = audit_result.get("abnormal_balances", [])
-        material_items = [ab for ab in abnormal_balances if ab.get("materiality") == "material"]
-        flagged_value = sum(abs(ab.get("amount", 0)) for ab in material_items)
-        coverage_pct = flagged_value / total_debits * 100 if total_debits else 0
-        # Sprint 526 Fix 5: Cap coverage at 100%
-        coverage_pct = min(coverage_pct, 100.0)
+        # Sprint 927: the pipeline's definition — material structural exceptions
+        # only. Summing the coverage rows too printed a flagged value larger than
+        # the whole TB and "100.0%" for a TB with one $50,000 exception.
+        from audit.risk_summary import material_exception_coverage
+
+        flagged_value, coverage_pct = material_exception_coverage(
+            audit_result.get("abnormal_balances", []), total_debits
+        )
 
         coverage_lines = [
             create_leader_dots("Flagged Value (Material)", f"${flagged_value:,.2f}"),
@@ -630,10 +712,12 @@ def render_anomaly_details(story: list, styles: dict, audit_result: dict) -> Non
             )
         )
         story.append(Spacer(1, 4))
-        story.append(_create_ledger_table(styles, coverage_findings, is_material=False))
+        story.append(_create_ledger_table(styles, coverage_findings, is_material=False, ref_prefix="TB-C"))
 
 
-def _create_ledger_table(styles: dict, anomalies: list, is_material: bool) -> KeepTogether:
+def _create_ledger_table(
+    styles: dict, anomalies: list, is_material: bool, ref_prefix: str | None = None
+) -> KeepTogether:
     """Create a ledger-style table with horizontal rules only."""
     from shared.tb_diagnostic_constants import get_concentration_benchmark, get_tb_suggested_procedure
 
@@ -650,7 +734,9 @@ def _create_ledger_table(styles: dict, anomalies: list, is_material: bool) -> Ke
         ]
     ]
 
-    ref_prefix = "TB-M" if is_material else "TB-I"
+    # Sprint 927: coverage rows get their own prefix (TB-C) — they shared TB-I with
+    # the items below materiality, so one report could have two "TB-I001" rows.
+    ref_prefix = ref_prefix or ("TB-M" if is_material else "TB-I")
 
     total_amount = 0
     has_pattern_based = False

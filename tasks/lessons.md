@@ -427,3 +427,9 @@
   crash reached the browser as "Load failed" — the error handler must add CORS headers itself.
 - **2026-12-07 (process): never switch branches in a checkout while a background test run reads it.** A mid-run
   `git checkout` produced a spurious alembic-parity failure. Use a worktree for the second branch.
+- **2026-12-11 (Sprint 927): a field the export model does not declare is silently dropped — and the report prints
+  its default.** `AuditResultInput` ignored `data_quality`, so every TB PDF said "0 unrecognized, 100% complete, no
+  issues"; Sprint 873 hit the same trap with `coverage_analysis`. A renderer must never default a fact to its
+  "clean" value: missing prints "Not reported". Test PDFs through the real round trip (pipeline → response model →
+  JSON → export model), not with a hand-built dict. Also: a fix that splits a list (Sprint 668) must reach every
+  copy of the calculation — the PDF and the multi-sheet path each had their own.

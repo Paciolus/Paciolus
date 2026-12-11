@@ -22,7 +22,7 @@ from audit.classification import (
     resolve_csv_type,
     validate_balance_sheet_equation,
 )
-from audit.risk_summary import build_risk_summary
+from audit.risk_summary import build_risk_summary, material_exception_coverage, structural_findings
 from audit.rules.merger import _merge_anomalies
 from audit.streaming_auditor import StreamingAuditor
 from classification_validator import run_classification_validation
@@ -324,15 +324,8 @@ def audit_trial_balance_streaming(
         # are excluded too — Sprint 668 Issue 1 — because flagging the
         # single largest revenue/expense/asset account on a balanced TB
         # is not a coverage signal, it's an arithmetic certainty.
-        _material_items = [
-            ab
-            for ab in abnormal_balances
-            if ab.get("materiality") == "material"
-            and ab.get("anomaly_type") != "tb_out_of_balance"
-            and not ab.get("coverage_analysis")
-        ]
-        _flagged_value = sum(abs(Decimal(str(ab.get("amount", 0)))) for ab in _material_items)
-        _coverage_pct = min(_flagged_value / _total_debits * 100, Decimal("100")) if _total_debits > 0 else Decimal("0")
+        # Sprint 927: shared with the PDF so the two cannot disagree.
+        _flagged_value, _coverage_pct = material_exception_coverage(abnormal_balances, _total_debits)
 
         # Same exclusion criteria for the scoring count and the abnormal_balances
         # list passed to compute_tb_diagnostic_score — keeps the +60 OOB factor
@@ -414,6 +407,9 @@ def audit_trial_balance_streaming(
             # (the top-level counter is not part of the response model).
             result["data_quality"]["totals_rows_excluded"] = auditor.totals_rows_excluded
             result["data_quality"]["totals_row_labels"] = list(auditor.totals_row_labels)
+            # Sprint 927: rows whose account cell is blank (BUG-006 count), for the
+            # PDF Data Intake Summary, which printed a default 0 for every file.
+            result["data_quality"]["null_account_codes"] = auditor.missing_names_count
 
         # Sprint 916: the four name-keyword engines below (expense sub-category,
         # liability type, lease, cut-off) read the account label. With a code
@@ -712,9 +708,12 @@ def audit_trial_balance_multi_sheet(
         consolidated_difference = consolidated_debits - consolidated_credits
         is_consolidated_balanced = abs(consolidated_difference) < BALANCE_TOLERANCE
 
-        material_count = sum(1 for ab in all_abnormal_balances if ab.get("materiality") == "material")
-        ms_informational_count = sum(1 for ab in all_abnormal_balances if ab.get("severity") == "informational")
-        immaterial_count = len(all_abnormal_balances) - material_count - ms_informational_count
+        # Sprint 927: the single-sheet split (Sprint 668) — coverage rows are not
+        # anomalies and are left out of every count and the score.
+        ms_findings = structural_findings(all_abnormal_balances)
+        material_count = sum(1 for ab in ms_findings if ab.get("materiality") == "material")
+        ms_informational_count = sum(1 for ab in ms_findings if ab.get("severity") == "informational")
+        immaterial_count = len(ms_findings) - material_count - ms_informational_count
 
         risk_summary = build_risk_summary(all_abnormal_balances)
 
@@ -728,13 +727,7 @@ def audit_trial_balance_multi_sheet(
             and (ab.get("type", "").lower() == "asset")
             for ab in all_abnormal_balances
         )
-        ms_material_items = [ab for ab in all_abnormal_balances if ab.get("materiality") == "material"]
-        ms_flagged_value = sum(abs(Decimal(str(ab.get("amount", 0)))) for ab in ms_material_items)
-        ms_coverage_pct = (
-            min(ms_flagged_value / consolidated_debits * 100, Decimal("100"))
-            if consolidated_debits > 0
-            else Decimal("0")
-        )
+        _ms_flagged_value, ms_coverage_pct = material_exception_coverage(all_abnormal_balances, consolidated_debits)
 
         ms_risk_score, ms_risk_factors = compute_tb_diagnostic_score(
             material_count,
@@ -742,7 +735,7 @@ def audit_trial_balance_multi_sheet(
             ms_coverage_pct,
             ms_has_suspense,
             ms_has_credit_balance,
-            abnormal_balances=all_abnormal_balances,
+            abnormal_balances=ms_findings,
             informational_count=ms_informational_count,
         )
         risk_summary["risk_score"] = ms_risk_score
