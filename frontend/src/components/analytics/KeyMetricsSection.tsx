@@ -64,6 +64,10 @@ interface Analytics {
   dupont?: DupontData | null
   /** Sprint 829: accounts with no category, left out of every ratio. */
   excluded_accounts?: { count: number; total_abs_balance: number } | null
+  /** Sprint 933: loans / notes / leases with no term in the name, treated as non-current. */
+  unlabeled_debt?: { count: number; total_balance: number } | null
+  /** Sprint 933: the backend's sentence for `unlabeled_debt` (null when nothing to disclose). */
+  debt_basis_note?: string | null
   /**
    * Sprint 832: unclosed current-period earnings (revenue less expenses not yet
    * closed to retained earnings) that the backend added to equity for every
@@ -405,6 +409,11 @@ export const KeyMetricsSection = memo(function KeyMetricsSection({
               {analytics.excluded_accounts.count === 1 ? '' : 's'} (
               <span className="font-mono">{formatCurrency(analytics.excluded_accounts.total_abs_balance)}</span>
               {' '}absolute balance) {analytics.excluded_accounts.count === 1 ? 'is' : 'are'} excluded from these ratios.
+            </p>
+          )}
+          {analytics.debt_basis_note && (
+            <p className="mt-2 text-center font-sans text-xs text-content-secondary">
+              {analytics.debt_basis_note}
             </p>
           )}
         </motion.div>

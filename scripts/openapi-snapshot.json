@@ -4495,6 +4495,17 @@
             "title": "Category Totals",
             "type": "object"
           },
+          "debt_basis_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Debt Basis Note"
+          },
           "equity_basis_note": {
             "anyOf": [
               {

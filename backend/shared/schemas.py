@@ -115,6 +115,7 @@ class AnalyticsInput(_ExportItem):
     # Sprint 927: count and absolute balance of unclassified accounts (Sprint 829),
     # so the TB PDF can say what the balance-sheet totals leave out.
     excluded_accounts: Optional[dict[str, Any]] = None
+    debt_basis_note: Optional[str] = None  # Sprint 933
 
 
 class MaterialityBasisInput(BaseModel):
