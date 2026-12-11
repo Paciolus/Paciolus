@@ -171,6 +171,12 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("deposit in transit", AccountCategory.ASSET, 0.10, is_phrase=True),
     ClassificationRule("due from", AccountCategory.ASSET, 0.80, is_phrase=True),
     ClassificationRule("accumulated depreciation", AccountCategory.ASSET, 0.90, is_phrase=True),
+    # Sprint 928: contra and advance forms of the new expense names stay assets.
+    ClassificationRule("accumulated amortization", AccountCategory.ASSET, 0.90, is_phrase=True),
+    ClassificationRule("allowance for bad debt", AccountCategory.ASSET, 1.5, is_phrase=True),
+    ClassificationRule("allowance for doubtful", AccountCategory.ASSET, 0.95, is_phrase=True),
+    ClassificationRule("allowance for uncollectible", AccountCategory.ASSET, 0.95, is_phrase=True),
+    ClassificationRule("travel advance", AccountCategory.ASSET, 0.85, is_phrase=True),
     # -------------------------------------------------------------------------
     # LIABILITIES (20 keywords)
     # Source: GAAP standard terminology, Investopedia, Odoo schema
@@ -209,6 +215,12 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("due to", AccountCategory.LIABILITY, 0.80, is_phrase=True),
     # Sprint 829: a revolving facility is a liability; it was unclassified.
     ClassificationRule("line of credit", AccountCategory.LIABILITY, 0.90, is_phrase=True),
+    # Sprint 928: "bank" (asset, 0.85) outvoted "loan" (0.75) — a bank loan or
+    # overdraft read as an asset.
+    ClassificationRule("bank loan", AccountCategory.LIABILITY, 1.0, is_phrase=True),
+    ClassificationRule("bank overdraft", AccountCategory.LIABILITY, 1.0, is_phrase=True),
+    # Sprint 928: ASC 840 straight-line rent liability (not rent expense).
+    ClassificationRule("deferred rent", AccountCategory.LIABILITY, 0.85, is_phrase=True),
     # ...and the accrued/payable forms of the expense keywords added below, so
     # "Accrued Salaries" and "Payroll Taxes Payable" stay liabilities.
     ClassificationRule("accrued salaries", AccountCategory.LIABILITY, 0.95, is_phrase=True),
@@ -247,6 +259,16 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("interest income", AccountCategory.REVENUE, 0.85, is_phrase=True),
     ClassificationRule("dividend income", AccountCategory.REVENUE, 0.85, is_phrase=True),
     ClassificationRule("rental income", AccountCategory.REVENUE, 0.85, is_phrase=True),
+    # Sprint 928: income forms of the new expense names ("income" alone is 0.55).
+    ClassificationRule("rent income", AccountCategory.REVENUE, 0.85, is_phrase=True),
+    ClassificationRule("rent revenue", AccountCategory.REVENUE, 0.85, is_phrase=True),
+    ClassificationRule("commission income", AccountCategory.REVENUE, 0.90, is_phrase=True),
+    ClassificationRule("commission revenue", AccountCategory.REVENUE, 0.90, is_phrase=True),
+    ClassificationRule("commissions earned", AccountCategory.REVENUE, 0.90, is_phrase=True),
+    ClassificationRule("freight income", AccountCategory.REVENUE, 0.85, is_phrase=True),
+    ClassificationRule("insurance proceeds", AccountCategory.REVENUE, 0.85, is_phrase=True),
+    ClassificationRule("bad debt recovery", AccountCategory.REVENUE, 1.2, is_phrase=True),
+    ClassificationRule("recovery of bad debt", AccountCategory.REVENUE, 1.2, is_phrase=True),
     ClassificationRule("gain on sale", AccountCategory.REVENUE, 0.80, is_phrase=True),
     ClassificationRule("other income", AccountCategory.REVENUE, 0.75, is_phrase=True),
     ClassificationRule("income", AccountCategory.REVENUE, 0.55),
@@ -306,6 +328,36 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("cost variance", AccountCategory.EXPENSE, 0.85, is_phrase=True),
     ClassificationRule("shrinkage", AccountCategory.EXPENSE, 1.0),  # outweighs "inventory" (asset, 0.90)
     ClassificationRule("sponsorship", AccountCategory.EXPENSE, 0.85),
+    # Sprint 928 (CEO decision 2026-12-11): common expense names that were left
+    # unknown ("6200 Utilities" failed a balanced TB's balance-sheet check by its
+    # balance) or read wrongly ("Bank Charges" -> asset via "bank", "Bad Debt" ->
+    # liability via "debt"). Whole-word phrases, so "rent" never matches
+    # "Current" or "Parent". Bare words weigh 0.70: under "accrued" / "payable"
+    # (0.75), "receivable" (0.80) and "prepaid" (0.85), so "Accrued Utilities",
+    # "Rent Receivable" and "Prepaid Insurance" keep their balance-sheet category.
+    ClassificationRule("utilities", AccountCategory.EXPENSE, 0.70, is_phrase=True),
+    ClassificationRule("utility", AccountCategory.EXPENSE, 0.65, is_phrase=True),  # under "Utility Deposit" (0.80)
+    ClassificationRule("electricity", AccountCategory.EXPENSE, 0.70, is_phrase=True),
+    ClassificationRule("insurance", AccountCategory.EXPENSE, 0.70, is_phrase=True),
+    ClassificationRule("rent", AccountCategory.EXPENSE, 0.70, is_phrase=True),
+    ClassificationRule("telephone", AccountCategory.EXPENSE, 0.70, is_phrase=True),
+    ClassificationRule("internet", AccountCategory.EXPENSE, 0.70, is_phrase=True),
+    ClassificationRule("office supplies", AccountCategory.EXPENSE, 0.85, is_phrase=True),
+    ClassificationRule("supplies", AccountCategory.EXPENSE, 0.60, is_phrase=True),  # review: "Supplies" may be on hand
+    ClassificationRule("repairs", AccountCategory.EXPENSE, 0.70, is_phrase=True),
+    ClassificationRule("repair", AccountCategory.EXPENSE, 0.70, is_phrase=True),
+    ClassificationRule("maintenance", AccountCategory.EXPENSE, 0.70, is_phrase=True),
+    ClassificationRule("postage", AccountCategory.EXPENSE, 0.70, is_phrase=True),
+    ClassificationRule("travel", AccountCategory.EXPENSE, 0.70, is_phrase=True),
+    ClassificationRule("freight", AccountCategory.EXPENSE, 0.70, is_phrase=True),
+    ClassificationRule("commission", AccountCategory.EXPENSE, 0.70, is_phrase=True),
+    ClassificationRule("sales commission", AccountCategory.EXPENSE, 0.95, is_phrase=True),  # over "sales"
+    ClassificationRule("software", AccountCategory.EXPENSE, 0.70, is_phrase=True),
+    ClassificationRule("fuel", AccountCategory.EXPENSE, 0.70, is_phrase=True),
+    ClassificationRule("contract labor", AccountCategory.EXPENSE, 0.85, is_phrase=True),
+    ClassificationRule("bank charge", AccountCategory.EXPENSE, 1.0, is_phrase=True),  # over "bank" (asset, 0.85)
+    ClassificationRule("bank service charge", AccountCategory.EXPENSE, 1.0, is_phrase=True),
+    ClassificationRule("bad debt", AccountCategory.EXPENSE, 0.95, is_phrase=True),  # over "debt" (liability, 0.75)
     ClassificationRule("expense", AccountCategory.EXPENSE, 0.50),
     ClassificationRule("cost", AccountCategory.EXPENSE, 0.45),
 ]
@@ -323,6 +375,10 @@ DEFAULT_RULES: list[ClassificationRule] = [
 # and the lead sheet follows that category instead of the keyword's sheet.
 AMBIGUOUS_KEYWORDS: frozenset[str] = frozenset({"deposit", "deposits"})
 AMBIGUOUS_NUMBER_RANGE_CONFIDENCE = 0.5
+# Sprint 928 (CEO decision 2026-12-11): the number range never overrides the
+# name. It classifies only an account whose name gives no usable signal, at a
+# confidence that is classified but flagged for review.
+NUMBER_ONLY_CONFIDENCE = 0.45
 
 
 ACCOUNT_NUMBER_RANGES: list[tuple[str, str, AccountCategory, float]] = [
