@@ -75,9 +75,16 @@ class GoingConcernInput(_ExportItem):
     prior_period_available: bool = False
     narrative: str = ""
     disclaimer: str = ""
+    # Sprint 931 (P1-1): False when unclassified balances above materiality kept
+    # the indicators from being computed; the note says why (or, when evaluated,
+    # what the totals leave out). Profiles made before 931 have neither.
+    evaluated: bool = True
+    unclassified_note: str = ""
 
     @model_validator(mode="after")
     def _counts_match_indicators(self) -> "GoingConcernInput":
+        if not self.evaluated and self.indicators:
+            raise ValueError("a profile that was not evaluated cannot carry indicators")
         triggered = sum(1 for i in self.indicators if i.triggered)
         if self.indicators_triggered != triggered:
             raise ValueError(
@@ -106,15 +113,22 @@ class RatioInput(_ExportItem):
     unit: Optional[Literal["ratio", "percent", "times", "days"]] = None
 
 
+class ExcludedAccountsInput(_ExportItem):
+    """``analytics.excluded_accounts``: accounts left out of the category totals (Sprint 829)."""
+
+    count: int = 0
+    total_abs_balance: float = 0.0
+
+
 class AnalyticsInput(_ExportItem):
     """The analysis ``analytics`` block the Excel ratios tab is built from (Sprint 886, OUT-09)."""
 
     ratios: dict[str, RatioInput] = {}
     category_totals: dict[str, Decimal] = {}
     equity_basis_note: Optional[str] = None
-    # Sprint 927: count and absolute balance of unclassified accounts (Sprint 829),
-    # so the TB PDF can say what the balance-sheet totals leave out.
-    excluded_accounts: Optional[dict[str, Any]] = None
+    # Sprint 927 / 931 (P1-1): count and absolute balance of unclassified accounts (Sprint 829), left out
+    # of the balance-sheet totals and the ratios; the PDF, Excel and screen say so.
+    excluded_accounts: Optional[ExcludedAccountsInput] = None
     debt_basis_note: Optional[str] = None  # Sprint 933
 
 

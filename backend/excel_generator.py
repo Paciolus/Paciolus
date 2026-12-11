@@ -657,6 +657,24 @@ class PaciolusWorkpaperGenerator:
             ws.merge_cells(f"A{row}:D{row}")
             row += 1
 
+        # Sprint 931 (P1-1): the screen says what the ratios leave out; the tab did not.
+        excluded = analytics.get("excluded_accounts") or {}
+        excluded_count = int(excluded.get("count") or 0)
+        if excluded_count > 0:
+            plural = excluded_count != 1
+            put(
+                ws,
+                row,
+                1,
+                f"{excluded_count} unclassified account{'s' if plural else ''} "
+                f"(${float(excluded.get('total_abs_balance') or 0):,.2f} absolute balance) "
+                f"{'are' if plural else 'is'} excluded from these ratios and the category totals below.",
+            )
+            ws.cell(row=row, column=1).font = Font(color=ExcelColors.CLAY, size=9, italic=True)
+            ws.cell(row=row, column=1).alignment = Alignment(wrap_text=True)
+            ws.merge_cells(f"A{row}:D{row}")
+            row += 1
+
         # Category totals section
         row += 2
         put(ws, row, 1, "Category Totals (Used in Calculations)")

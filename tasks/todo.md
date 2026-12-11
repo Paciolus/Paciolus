@@ -492,7 +492,29 @@ Branch `sprint-929-blank-name-crash`. Backend only, no migration. Found 2026-12-
       user got a 500. `streaming_auditor._text()` reads the account, name, type, currency and subtype columns with a
       missing cell as "". The unnamed account is kept under its number.
 - [x] Tests: `test_sprint929_blank_name_cells.py` (4; both input files crashed on the old code).
-- [ ] CEO merges; post-merge: upload a CSV with a trailing empty row (`,,,`) → the analysis runs.
+- [x] CEO merges — #420 merged 2026-12-11 as `8a362543`; Render live at `8a362543` (verified 17:08 UTC).
+- [ ] Post-merge: upload a CSV with a trailing empty row (`,,,`) → the analysis runs.
+
+### Sprint 931: Going concern indicators are withheld when unclassified balances exceed materiality
+**Status:** IN PROGRESS. **Priority:** P1. **Agents:** Executor, Critic, Accounting Expert.
+Branch `sprint-931-gc-unclassified`. Backend only, no migration. From the 2026-12-11 evaluation
+(`reports/tb-evaluation-2026-12-11.md`, P1-1): accounts the classifier leaves "unknown" are outside every category
+total, so on a balanced nonprofit TB with a $40,000 surplus the going-concern section stated "Net loss of $180,000"
+and "Total equity is negative" as fact.
+- [x] `compute_going_concern_profile` takes the unclassified count and absolute balance. An unknown account could sit
+      on any side, so when their balance exceeds materiality (or any balance with no materiality set) no indicator is
+      computed: `evaluated: false` and `unclassified_note` says why and what to do. At or below materiality the
+      indicators run and the note names what the totals leave out. `audit/pipeline.py` passes materiality and the
+      `summarize_unclassified` result (now computed once, before the profile).
+- [x] Export schema `GoingConcernInput` carries `evaluated` / `unclassified_note` (a not-evaluated profile cannot
+      carry indicators; pre-931 profiles still validate). The PDF prints the reason instead of "No going concern
+      indicators identified", and prints the note on an evaluated profile with nothing triggered.
+- [x] Excel Key Ratios tab: says how many unclassified accounts (and what absolute balance) the ratios and category
+      totals exclude, as the screen has since Sprint 829; `AnalyticsInput.excluded_accounts` is typed. (The
+      diagnostic PDF prints no ratios.)
+- [x] Tests: `test_sprint931_gc_unclassified.py` (14; the 11 going-concern tests all fail on the old code).
+- [ ] CEO merges; post-merge: a TB with a large unclassified account → the PDF's going-concern section says it was
+      not evaluated.
 
 ### Sprint 927: TB report — counts, coverage and intake figures agree with what the report shows
 **Status:** IN REVIEW (PR pending CEO merge). **Priority:** P1 (production defect on every TB PDF). **Agents:** Executor, Critic, Accounting.
