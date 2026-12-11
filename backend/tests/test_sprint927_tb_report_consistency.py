@@ -280,8 +280,9 @@ def test_a_structural_finding_on_a_coverage_account_is_kept():
         "amount": 200000.0,
     }
     merged = _merge_anomalies([], [], [coverage], [rounding])
-    assert len(merged) == 1
-    row = merged[0]
+    assert len(merged) == 2  # the coverage row stays; the finding is its own row
+    assert merged[0]["anomaly_type"] == "revenue_concentration" and merged[0]["coverage_analysis"] is True
+    row = merged[1]
     assert row["anomaly_type"] == "rounding_anomaly" and not row.get("coverage_analysis")
     assert row["has_concentration_risk"] is True and row["concentration_percent"] == 100.0
     summary = build_risk_summary(merged)
@@ -305,7 +306,7 @@ class TestExcelAndCsvExports:
         cells = [str(c) for row in sheet.iter_rows(values_only=True) for c in row if c not in (None, "")]
         text = " | ".join(cells)
         assert "MATERIAL RISKS (2)" in text
-        assert "MATERIALITY COVERAGE ANALYSIS (5)" in text
+        assert "MATERIALITY COVERAGE ANALYSIS (6)" in text
         assert "TB-C001" in text and "COVERAGE" in text
         # The material subtotal is the one exception, not the coverage balances.
         subtotal_index = cells.index("Subtotal \u2014 material")
@@ -315,10 +316,10 @@ class TestExcelAndCsvExports:
         from export.serializers.csv import serialize_anomalies_csv
 
         lines = serialize_anomalies_csv(self._body(analysis)).decode("utf-8-sig").splitlines()
-        assert sum(1 for line in lines if line.startswith("TB-C")) == 5
+        assert sum(1 for line in lines if line.startswith("TB-C")) == 6
         assert sum(1 for line in lines if line.startswith("TB-M")) == 2
         assert "Flagged Accounts (rows above),2" in "\n".join(lines)
-        assert "Coverage Observations,5" in "\n".join(lines)
+        assert "Coverage Observations,6" in "\n".join(lines)
         assert any(line.startswith('Balance Sheet Equation,"Not balanced: difference 4,100.00"') for line in lines)
 
 

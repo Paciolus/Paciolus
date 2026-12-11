@@ -519,8 +519,8 @@ check PDF (19 accounts, one $50,000 round-dollar exception, six coverage rows).
       gave them TB-I, the same as items below materiality).
 - [x] **Codex P2 on #418:** a structural finding on an account already listed for coverage (a round $40,000 Notes
       Payable that is also the largest liability) was merged into the coverage row and dropped by the new count
-      filter. It now replaces the coverage row, keeping the concentration facts (`audit/rules/merger.py`). On the
-      check file this surfaces the hidden finding: 2 material exceptions ($90,000, 26.4%), 5 coverage rows.
+      filter. It is now its own row beside the coverage row (both statements stand; `audit/rules/merger.py`). On the
+      check file this surfaces the hidden finding: 2 material exceptions ($90,000, 26.4%), 6 coverage rows.
 - [x] OpenAPI snapshot regenerated (three additive optional fields).
 - [x] Tests: `test_sprint927_tb_report_consistency.py` (17); on the old code the file cannot import, and the old
       behaviour was shown directly (8 items, `data_quality` dropped, $508,900, "Unrecognized 0" + "no issues").

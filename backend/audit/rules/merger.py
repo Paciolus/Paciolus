@@ -35,17 +35,17 @@ def _merge_anomalies(
                     if entry["account"] == item["account"]:
                         if entry.get("coverage_analysis") and not item.get("coverage_analysis"):
                             # Sprint 927 (Codex #418): a structural finding on an account
-                            # already listed only for materiality coverage replaces that
-                            # row, keeping its concentration facts. Flagging the coverage
-                            # row instead left the finding marked coverage, so every count
-                            # and the score dropped it.
+                            # listed for materiality coverage is its own row. Flagging the
+                            # coverage row left the finding marked coverage, so every count
+                            # and the score dropped it. Both statements stand: the coverage
+                            # section keeps the concentration, the exceptions list the finding.
                             finding = dict(item)
                             finding[flag_key] = True
                             finding["has_concentration_risk"] = True
                             for key in ("concentration_percent", "category_total"):
                                 if key in entry:
                                     finding[key] = entry[key]
-                            abnormal_balances[index] = finding
+                            abnormal_balances.append(finding)
                             break
                         entry[flag_key] = True
                         if extra_fields:
