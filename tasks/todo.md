@@ -560,6 +560,42 @@ a disagreement is flagged to the user (the account may be misused or mislabelled
       names (Owner's Investment → asset, AOCI / Income Taxes → revenue, Vehicle Expense / Equipment Rental → asset,
       Credit Card Fees → liability, construction contract accounts, nonprofit net assets).
 
+### Sprint 932: Account names read as the wrong category or left unknown (evaluation P1-2)
+**Status:** IN PROGRESS. **Priority:** P1 (feeds every category total, ratio, abnormal-balance finding and the
+balance-sheet check). **Agents:** Executor, Critic, Accounting Expert. Branch `sprint-932-classifier-names-p1-2`
+(built on Sprint 928; rebase after #419 merges). Backend only, no migration.
+- [x] **Root cause of most wrong readings:** a word naming the object an account is about ("equipment", "vehicle",
+      "investment", "asset") outweighed the word saying what it is. New step in `AccountClassifier.classify`: when
+      the asset reading rests on `OBJECT_NOUNS` and another category's own words score at least 0.5 and more than
+      what is left, that category wins — "Vehicle Expense", "Equipment Rental/Depreciation", and (found by the
+      session) "Equipment Loan", "Vehicle Loan", "Investment Income", "Gain/Loss on Sale of Equipment". "Equipment",
+      "Accumulated Depreciation - Equipment" and "Equipment at Cost" stay assets.
+- [x] **Wrong category, by rule:** Owner's Investment / Contribution → equity; AOCI / OCI → equity; Income Taxes,
+      Provision for Income Taxes → expense; Credit Card Fees, Merchant Fees → expense; Loan(s) to → asset, Loan(s)
+      from → liability; construction contract asset ("in excess of billings") and liability ("billings in excess").
+- [x] **Unknown → classified** (~55 names): lease / deferred tax / payroll / pension / warranty liabilities,
+      withholdings, customer credits, asset retirement obligations; ROU assets, intangibles, leasehold improvements,
+      CIP, raw materials / WIP / finished goods, money market, deferred tax asset, allowance for credit losses,
+      accumulated depletion / impairment, obsolescence reserves; members' / opening balance equity, accumulated
+      deficit, owner / partner draws and withdrawals, noncontrolling interest, nonprofit net assets; program service
+      fees, gains; payroll, benefits, marketing, meals and entertainment, depreciation / amortization, interest,
+      purchases, labor, subcontractors, G&A, R&D, workers' compensation, training, dues, management and general,
+      fundraising.
+- [x] **Ambiguous names** ("Consulting Fees", "Contributions", "Donations") join `AMBIGUOUS_KEYWORDS`: the chart's
+      number range decides, flagged for review. Fees with no number → expense (review); contributions / donations
+      with no number stay unclassified (nonprofit revenue, a for-profit expense, or capital — not guessed).
+- [x] Contra accounts: draws / withdrawals (equity), purchase discounts / returns (new contra-expense list),
+      accumulated depletion; the validator's contra list (CV reversed-sign and CV-7 checks) matches.
+- [x] Old-vs-new diff over every account name in the test fixtures (168): 18 changed, all corrections.
+- [x] Tests: `test_sprint932_classifier_names.py` (149; 85 fail on the old code — the rest guard names that must
+      not change). The accumulated-* contra phrases now weigh 2.0: on the first draft "amortization" + "software"
+      outweighed "Accumulated Amortization - Software" (caught by the Sprint 928 tests). Classifier-dependent subset
+      (4,287) passes apart from failures that reproduce without this change (stale local `paciolus.db`).
+- [ ] Decision for the CEO: nonprofit "Contributions" / "Donations" with no account number stay unclassified (the
+      going-concern section then says it was not evaluated). Alternative: read them as revenue when the TB has
+      "Net Assets" accounts.
+- [ ] CEO merges; post-merge: the evaluation's c03_qb file → Owner's Investment is equity, no abnormal-balance finding.
+
 ### Sprint 888: What we publish about plans, billing and data handling matches the code
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 

@@ -170,13 +170,52 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("utility deposit", AccountCategory.ASSET, 0.10, is_phrase=True),
     ClassificationRule("deposit in transit", AccountCategory.ASSET, 0.10, is_phrase=True),
     ClassificationRule("due from", AccountCategory.ASSET, 0.80, is_phrase=True),
-    ClassificationRule("accumulated depreciation", AccountCategory.ASSET, 0.90, is_phrase=True),
+    ClassificationRule(
+        "accumulated depreciation", AccountCategory.ASSET, 2.0, is_phrase=True
+    ),  # Sprint 932: over any expense words
     # Sprint 928: contra and advance forms of the new expense names stay assets.
-    ClassificationRule("accumulated amortization", AccountCategory.ASSET, 0.90, is_phrase=True),
+    ClassificationRule(
+        "accumulated amortization", AccountCategory.ASSET, 2.0, is_phrase=True
+    ),  # Sprint 932: over any expense words
     ClassificationRule("allowance for bad debt", AccountCategory.ASSET, 1.5, is_phrase=True),
     ClassificationRule("allowance for doubtful", AccountCategory.ASSET, 0.95, is_phrase=True),
     ClassificationRule("allowance for uncollectible", AccountCategory.ASSET, 0.95, is_phrase=True),
     ClassificationRule("travel advance", AccountCategory.ASSET, 0.85, is_phrase=True),
+    # Sprint 932 (evaluation 2026-12-11 P1-2): balance-sheet names the classifier left
+    # unknown or read as another category. Phrases, so each needs its own words.
+    ClassificationRule("allowance for credit loss", AccountCategory.ASSET, 1.5, is_phrase=True),  # over "loss"
+    ClassificationRule(
+        "accumulated depletion", AccountCategory.ASSET, 2.0, is_phrase=True
+    ),  # Sprint 932: over any expense words
+    ClassificationRule(
+        "accumulated impairment", AccountCategory.ASSET, 2.0, is_phrase=True
+    ),  # Sprint 932: over any expense words
+    ClassificationRule("reserve for obsolescence", AccountCategory.ASSET, 0.90, is_phrase=True),
+    ClassificationRule("obsolescence reserve", AccountCategory.ASSET, 0.90, is_phrase=True),
+    ClassificationRule("inventory reserve", AccountCategory.ASSET, 0.90, is_phrase=True),
+    ClassificationRule("deferred tax asset", AccountCategory.ASSET, 1.2, is_phrase=True),
+    ClassificationRule("right-of-use", AccountCategory.ASSET, 0.95, is_phrase=True),
+    ClassificationRule("right of use", AccountCategory.ASSET, 0.95, is_phrase=True),
+    ClassificationRule("intangible", AccountCategory.ASSET, 0.85, is_phrase=True),
+    ClassificationRule("leasehold improvement", AccountCategory.ASSET, 0.95, is_phrase=True),
+    ClassificationRule("construction in progress", AccountCategory.ASSET, 0.95, is_phrase=True),
+    ClassificationRule("raw material", AccountCategory.ASSET, 0.90, is_phrase=True),
+    ClassificationRule("work in process", AccountCategory.ASSET, 0.90, is_phrase=True),
+    ClassificationRule("work in progress", AccountCategory.ASSET, 0.90, is_phrase=True),
+    ClassificationRule("finished goods", AccountCategory.ASSET, 0.90, is_phrase=True),
+    ClassificationRule("money market", AccountCategory.ASSET, 0.90, is_phrase=True),
+    ClassificationRule("employee advance", AccountCategory.ASSET, 0.90, is_phrase=True),
+    ClassificationRule("payroll advance", AccountCategory.ASSET, 0.90, is_phrase=True),
+    ClassificationRule("equity method investment", AccountCategory.ASSET, 1.0, is_phrase=True),  # over "equity"
+    ClassificationRule("equity securities", AccountCategory.ASSET, 1.0, is_phrase=True),  # over "equity"
+    # A loan *to* someone is a receivable; "loan" alone (0.75) reads as a liability.
+    ClassificationRule("loan to", AccountCategory.ASSET, 1.0, is_phrase=True),
+    ClassificationRule("loans to", AccountCategory.ASSET, 1.0, is_phrase=True),
+    # ASC 606 / construction: the contract asset ("costs ... in excess of billings").
+    ClassificationRule("in excess of billing", AccountCategory.ASSET, 1.5, is_phrase=True),  # over "cost"
+    # Bare "asset" is an object noun (see OBJECT_NOUNS): it classifies "Fixed Assets"
+    # and "Other Assets" but yields to a word saying what the account is.
+    ClassificationRule("asset", AccountCategory.ASSET, 0.60),
     # -------------------------------------------------------------------------
     # LIABILITIES (20 keywords)
     # Source: GAAP standard terminology, Investopedia, Odoo schema
@@ -221,6 +260,21 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("bank overdraft", AccountCategory.LIABILITY, 1.0, is_phrase=True),
     # Sprint 928: ASC 840 straight-line rent liability (not rent expense).
     ClassificationRule("deferred rent", AccountCategory.LIABILITY, 0.85, is_phrase=True),
+    # Sprint 932 (P1-2).
+    ClassificationRule("loan from", AccountCategory.LIABILITY, 1.0, is_phrase=True),
+    ClassificationRule("loans from", AccountCategory.LIABILITY, 1.0, is_phrase=True),
+    ClassificationRule("lease liabilit", AccountCategory.LIABILITY, 0.95),
+    ClassificationRule("deferred tax liabilit", AccountCategory.LIABILITY, 1.2),
+    ClassificationRule("payroll liabilit", AccountCategory.LIABILITY, 1.0),
+    ClassificationRule("tax liabilit", AccountCategory.LIABILITY, 0.95),
+    ClassificationRule("liabilit", AccountCategory.LIABILITY, 0.80),  # liability / liabilities
+    ClassificationRule("withholding", AccountCategory.LIABILITY, 0.85, is_phrase=True),
+    ClassificationRule("customer credit", AccountCategory.LIABILITY, 0.85, is_phrase=True),
+    ClassificationRule("warranty reserve", AccountCategory.LIABILITY, 0.95, is_phrase=True),
+    ClassificationRule("warranty liabilit", AccountCategory.LIABILITY, 0.95),
+    ClassificationRule("billings in excess", AccountCategory.LIABILITY, 1.5, is_phrase=True),  # contract liability
+    ClassificationRule("asset retirement obligation", AccountCategory.LIABILITY, 1.5, is_phrase=True),
+    ClassificationRule("obligation", AccountCategory.LIABILITY, 0.80, is_phrase=True),
     # ...and the accrued/payable forms of the expense keywords added below, so
     # "Accrued Salaries" and "Payroll Taxes Payable" stay liabilities.
     ClassificationRule("accrued salaries", AccountCategory.LIABILITY, 0.95, is_phrase=True),
@@ -246,6 +300,27 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("drawing", AccountCategory.EQUITY, 0.80),
     ClassificationRule("distribution", AccountCategory.EQUITY, 0.70),
     ClassificationRule("dividend", AccountCategory.EQUITY, 0.75),
+    # Sprint 932 (P1-2): "Owner's Investment" read as an asset via "investment";
+    # LLC, nonprofit and QuickBooks equity names were unknown.
+    ClassificationRule("owner's investment", AccountCategory.EQUITY, 1.2, is_phrase=True),
+    ClassificationRule("owners investment", AccountCategory.EQUITY, 1.2, is_phrase=True),
+    ClassificationRule("owner investment", AccountCategory.EQUITY, 1.2, is_phrase=True),
+    ClassificationRule("owner's contribution", AccountCategory.EQUITY, 1.2, is_phrase=True),
+    ClassificationRule("owner contribution", AccountCategory.EQUITY, 1.2, is_phrase=True),
+    ClassificationRule("owner's draw", AccountCategory.EQUITY, 0.95, is_phrase=True),
+    ClassificationRule("owners draw", AccountCategory.EQUITY, 0.95, is_phrase=True),
+    ClassificationRule("owner draw", AccountCategory.EQUITY, 0.95, is_phrase=True),
+    ClassificationRule("partner draw", AccountCategory.EQUITY, 0.95, is_phrase=True),
+    ClassificationRule("member draw", AccountCategory.EQUITY, 0.95, is_phrase=True),
+    ClassificationRule("withdrawal", AccountCategory.EQUITY, 0.80, is_phrase=True),
+    ClassificationRule("accumulated deficit", AccountCategory.EQUITY, 0.95, is_phrase=True),
+    ClassificationRule("accumulated other comprehensive", AccountCategory.EQUITY, 1.5, is_phrase=True),
+    ClassificationRule("other comprehensive", AccountCategory.EQUITY, 1.2, is_phrase=True),  # over "income"
+    ClassificationRule("noncontrolling interest", AccountCategory.EQUITY, 1.2, is_phrase=True),
+    ClassificationRule("non-controlling interest", AccountCategory.EQUITY, 1.2, is_phrase=True),
+    ClassificationRule("minority interest", AccountCategory.EQUITY, 1.2, is_phrase=True),
+    ClassificationRule("net assets", AccountCategory.EQUITY, 1.2, is_phrase=True),  # nonprofit (ASC 958)
+    ClassificationRule("equity", AccountCategory.EQUITY, 0.80),  # members', opening balance, partners'
     # -------------------------------------------------------------------------
     # REVENUE (12 keywords)
     # Source: GAAP standard terminology, Investopedia
@@ -269,6 +344,17 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("insurance proceeds", AccountCategory.REVENUE, 0.85, is_phrase=True),
     ClassificationRule("bad debt recovery", AccountCategory.REVENUE, 1.2, is_phrase=True),
     ClassificationRule("recovery of bad debt", AccountCategory.REVENUE, 1.2, is_phrase=True),
+    # Sprint 932 (P1-2).
+    ClassificationRule("investment income", AccountCategory.REVENUE, 0.90, is_phrase=True),
+    ClassificationRule("equity in earnings", AccountCategory.REVENUE, 1.2, is_phrase=True),  # over "equity"
+    ClassificationRule("program service fee", AccountCategory.REVENUE, 1.2, is_phrase=True),  # over "fee"
+    ClassificationRule("program service revenue", AccountCategory.REVENUE, 1.2, is_phrase=True),
+    ClassificationRule("gain", AccountCategory.REVENUE, 0.70, is_phrase=True),
+    # Ambiguous (AMBIGUOUS_KEYWORDS): nonprofit revenue, a for-profit expense, or capital.
+    # Below CONFIDENCE_MEDIUM, so the chart's number range decides; with no number the
+    # account stays unclassified rather than guessed.
+    ClassificationRule("contribution", AccountCategory.REVENUE, 0.30, is_phrase=True),
+    ClassificationRule("donation", AccountCategory.REVENUE, 0.30, is_phrase=True),
     ClassificationRule("gain on sale", AccountCategory.REVENUE, 0.80, is_phrase=True),
     ClassificationRule("other income", AccountCategory.REVENUE, 0.75, is_phrase=True),
     ClassificationRule("income", AccountCategory.REVENUE, 0.55),
@@ -357,6 +443,50 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("bank charge", AccountCategory.EXPENSE, 1.0, is_phrase=True),  # over "bank" (asset, 0.85)
     ClassificationRule("bank service charge", AccountCategory.EXPENSE, 1.0, is_phrase=True),
     ClassificationRule("bad debt", AccountCategory.EXPENSE, 0.95, is_phrase=True),  # over "debt" (liability, 0.75)
+    # Sprint 932 (evaluation 2026-12-11 P1-2): expense names left unknown or read as
+    # another category.
+    ClassificationRule("income tax", AccountCategory.EXPENSE, 0.95, is_phrase=True),  # over "income" (0.55)
+    ClassificationRule("credit card fee", AccountCategory.EXPENSE, 1.2, is_phrase=True),  # over "credit card"
+    ClassificationRule("merchant fee", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("processing fee", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("accounting fee", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("audit fee", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("liability insurance", AccountCategory.EXPENSE, 1.2, is_phrase=True),  # over "liabilit"
+    ClassificationRule("equipment rental", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("vehicle rental", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("charitable contribution", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("depreciation", AccountCategory.EXPENSE, 0.70, is_phrase=True),
+    ClassificationRule("amortization", AccountCategory.EXPENSE, 0.70, is_phrase=True),
+    ClassificationRule("depletion", AccountCategory.EXPENSE, 0.70, is_phrase=True),
+    ClassificationRule("impairment", AccountCategory.EXPENSE, 0.75, is_phrase=True),
+    ClassificationRule("loss on disposal", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("interest paid", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("interest", AccountCategory.EXPENSE, 0.60, is_phrase=True),
+    ClassificationRule("purchase", AccountCategory.EXPENSE, 0.75, is_phrase=True),  # purchases; not "purchased"
+    ClassificationRule("payroll", AccountCategory.EXPENSE, 0.75, is_phrase=True),
+    ClassificationRule("employee benefit", AccountCategory.EXPENSE, 0.85, is_phrase=True),
+    ClassificationRule("marketing", AccountCategory.EXPENSE, 0.85, is_phrase=True),
+    ClassificationRule("meal", AccountCategory.EXPENSE, 0.85, is_phrase=True),
+    ClassificationRule("entertainment", AccountCategory.EXPENSE, 0.85, is_phrase=True),
+    ClassificationRule("subcontractor", AccountCategory.EXPENSE, 0.85, is_phrase=True),
+    ClassificationRule("subcontract", AccountCategory.EXPENSE, 0.85, is_phrase=True),
+    ClassificationRule("direct labor", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("labor", AccountCategory.EXPENSE, 0.75, is_phrase=True),
+    ClassificationRule("general and administrative", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("administrative", AccountCategory.EXPENSE, 0.75, is_phrase=True),
+    ClassificationRule("research and development", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("workers comp", AccountCategory.EXPENSE, 0.85, is_phrase=True),
+    ClassificationRule("workers compensation", AccountCategory.EXPENSE, 0.85, is_phrase=True),
+    ClassificationRule("workers' compensation", AccountCategory.EXPENSE, 0.85, is_phrase=True),
+    ClassificationRule("worker's compensation", AccountCategory.EXPENSE, 0.85, is_phrase=True),
+    ClassificationRule("training", AccountCategory.EXPENSE, 0.75, is_phrase=True),
+    ClassificationRule("dues", AccountCategory.EXPENSE, 0.75, is_phrase=True),
+    ClassificationRule("management and general", AccountCategory.EXPENSE, 0.95, is_phrase=True),  # nonprofit
+    ClassificationRule("fundraising", AccountCategory.EXPENSE, 0.85, is_phrase=True),
+    # Ambiguous (AMBIGUOUS_KEYWORDS): "Consulting Fees" is revenue to a consulting firm
+    # and an expense to its client. Classified an expense at review confidence; a
+    # number range (4xxx) decides instead.
+    ClassificationRule("fee", AccountCategory.EXPENSE, 0.55, is_phrase=True),
     ClassificationRule("expense", AccountCategory.EXPENSE, 0.50),
     ClassificationRule("cost", AccountCategory.EXPENSE, 0.45),
 ]
@@ -372,7 +502,18 @@ DEFAULT_RULES: list[ClassificationRule] = [
 # liability. When such a keyword is the only one an account name matches, the
 # chart-of-accounts number range decides the category (at review confidence),
 # and the lead sheet follows that category instead of the keyword's sheet.
-AMBIGUOUS_KEYWORDS: frozenset[str] = frozenset({"deposit", "deposits"})
+AMBIGUOUS_KEYWORDS: frozenset[str] = frozenset({"deposit", "deposits", "fee", "contribution", "donation"})
+# Sprint 932 (evaluation 2026-12-11 P1-2): words that name the object an account is
+# about, not what the account is. "Vehicle Expense", "Equipment Loan", "Investment
+# Income" and "Gain on Sale of Equipment" read as assets because the object word
+# (0.75-0.90) outweighed the word saying what the account is. When another category
+# scores at least OBJECT_NOUN_YIELD_SCORE and more than the asset score left after
+# removing these words, that category wins. "Equipment" alone, "Accumulated
+# Depreciation - Equipment" and "Equipment at Cost" ("cost" 0.45) stay assets.
+OBJECT_NOUNS: frozenset[str] = frozenset(
+    {"equipment", "vehicle", "furniture", "building", "machinery", "property", "land", "investment", "asset"}
+)
+OBJECT_NOUN_YIELD_SCORE = 0.5
 AMBIGUOUS_NUMBER_RANGE_CONFIDENCE = 0.5
 # Sprint 928 (CEO decision 2026-12-11): the number range never overrides the
 # name. It classifies only an account whose name gives no usable signal, at a
@@ -941,6 +1082,7 @@ CONTRA_ASSET_KEYWORDS: list[str] = [
     "inventory reserve",
     "provision for",  # IFRS wording: "Provision for doubtful debts"
     "accumulated impairment",
+    "accumulated depletion",  # Sprint 932
     "valuation allowance",
     "contra asset",
     "contra-asset",
@@ -959,6 +1101,13 @@ CONTRA_REVENUE_KEYWORDS: list[str] = [
 ]
 
 CONTRA_EQUITY_KEYWORDS: list[str] = [
+    # Sprint 932: owner draws and withdrawals carry a debit balance.
+    "owner's draw",
+    "owners draw",
+    "owner draw",
+    "partner draw",
+    "member draw",
+    "withdrawal",
     "treasury stock",
     "dividends declared",
     "contra equity",
@@ -973,6 +1122,16 @@ CONTRA_EQUITY_KEYWORDS: list[str] = [
     "oci loss",
     # Sprint 536 cleanup: accumulated deficit is a debit-balance equity account
     "accumulated deficit",
+]
+
+# Sprint 932: purchase discounts and returns reduce cost of goods sold (credit balance).
+CONTRA_EXPENSE_KEYWORDS: list[str] = [
+    "purchase discount",
+    "purchases discount",
+    "purchase return",
+    "purchases return",
+    "purchase allowance",
+    "purchases allowance",
 ]
 
 CONTRA_LIABILITY_KEYWORDS: list[str] = [
@@ -1008,4 +1167,6 @@ def is_contra_account(account_name: str, account_type: AccountCategory) -> bool:
         return any(kw in lower for kw in CONTRA_REVENUE_KEYWORDS)
     if account_type == AccountCategory.EQUITY:
         return any(kw in lower for kw in CONTRA_EQUITY_KEYWORDS)
+    if account_type == AccountCategory.EXPENSE:
+        return any(kw in lower for kw in CONTRA_EXPENSE_KEYWORDS)
     return False

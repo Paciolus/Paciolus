@@ -21,6 +21,8 @@ from classification_rules import (
     DEFAULT_RULES,
     NORMAL_BALANCE_MAP,
     NUMBER_ONLY_CONFIDENCE,
+    OBJECT_NOUN_YIELD_SCORE,
+    OBJECT_NOUNS,
     AccountCategory,
     ClassificationResult,
     ClassificationRule,
@@ -215,6 +217,33 @@ class AccountClassifier:
             if category != AccountCategory.UNKNOWN and score > best_score:
                 best_score = score
                 best_category = category
+
+        # 5-obj. Sprint 932 (evaluation 2026-12-11 P1-2): an object noun ("equipment",
+        # "vehicle", "investment") says what the account is about, not what it is.
+        # When the asset reading rests on such words and another category's own
+        # words score more, that category wins: "Vehicle Expense", "Equipment Loan",
+        # "Investment Income", "Gain on Sale of Equipment".
+        if best_category == AccountCategory.ASSET:
+            object_score = sum(
+                rule.weight
+                for rule in self._keyword_rules
+                if rule.category == AccountCategory.ASSET
+                and rule.keyword in OBJECT_NOUNS
+                and rule.keyword in account_name.lower()
+            )
+            if object_score > 0:
+                residual = keyword_scores[AccountCategory.ASSET] - object_score
+                rival, rival_score = max(
+                    (
+                        (category, score)
+                        for category, score in keyword_scores.items()
+                        if category not in (AccountCategory.ASSET, AccountCategory.UNKNOWN)
+                    ),
+                    key=lambda item: item[1],
+                )
+                if rival_score >= OBJECT_NOUN_YIELD_SCORE and rival_score > residual:
+                    best_category = rival
+                    best_score = rival_score
 
         # 5a. Sprint 928 (Codex #419): a balance-sheet qualifier outranks an expense reading.
         if best_category == AccountCategory.EXPENSE:
