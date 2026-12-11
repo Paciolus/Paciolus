@@ -67,17 +67,18 @@
 > (CEO 2026-11-25); everything completed is archived.
 >
 > **▶ Handoff 2026-12-06 (CEO + overnight session 2026-12-05/06) — START HERE.**
-> **Production:** backend live at `7e63130d` (#408 Sprint 921, verified 2026-12-08 00:22 UTC; Sprints 923 and 924 were frontend-only, so Render rightly did not redeploy); frontend at `62427cbb` (#414 Sprint 924, Vercel, verified 2026-12-09 from the live bundle) — verify the Render live SHA equals `main` at the start of the next session. Frontend talks to **`https://api.paciolus.com`** (Phase 4.3 step 4 done; `onrender` stays as rollback).
+> **Production:** backend and frontend live at `d60cdd64` (#416 Sprint 926; Render deploy live 2026-12-11 00:47 UTC; Vercel deployed each merge) — verify the Render live SHA equals `main` at the start of the next session. Frontend talks to **`https://api.paciolus.com`** (Phase 4.3 step 4 done; `onrender` stays as rollback).
 > **Merged and verified tonight:** #393 handoff · #389 Sprint 915 Resend (email back up; signup + contact form tested on
 > production) · #385 Sprint 914 auth (migration `f914b2c6d1a3` ran) · #394 Sprint 917 multi-period fixes · #336 Sprint 860
 > tax tables (2025 + 2026 signed off by Collin McGee; sources shown to users; #379 fallback closed — the 12-16 hazard
 > is gone) · #392 Sprint 916 account-number key (+ Codex P1 fix: name-keyword engines read the name) · #390 Sprint 823
 > report + these records.
-> **Open PRs 2026-12-09 (overnight), merge in this order:** #413 Sprint 922 → #415 Sprint 925 → #416 Sprint 926 → #412
-> records (this file). Then the held Dependabot majors (#343, #350, #351) stay held.
+> **2026-12-10:** #413 Sprint 922 (`9481b983`), #415 Sprint 925 (`db32bab5`, live on Render; `Idempotency-Key` allowed
+> in the live CORS preflight) and #416 Sprint 926 (`d60cdd64`, + Codex P2 fix: next charge qualified while a promo applies)
+> merged. Open: **#417** Dependabot batch (CI green) → then close #396–#403.
 >
 > **CEO — in this order** (detail in `ceo-actions.md`; updated 2026-12-07 late):
-> 1. Merge #413 → #415 → #416 → #412 (2026-12-09). Done 2026-12-09: #414 Sprint 924 merged `62427cbb`, live.
+> 1. Merge #417 (Dependabot batch), then close #396–#403. Done 2026-12-09/10: #414, #413, #415, #416, #412 merged.
 > 2. Done 2026-12-08: `/mcp` sign-ins (Neon read-only verified; Stripe MCP sandbox, writes allowed after re-auth) and `stripe login`
 >    (sandbox). Sandbox rehearsal passed (see Phase 4.1).
 > 3. **Business bank account:** applied 2026-12-07 (details in the private books). On approval, tell a session the date
@@ -342,7 +343,7 @@ the old code: 2 of 3). Checks: tsc clean, eslint clean, jest 2,309/2,309, `npm r
       `/forgot-password` shows `method="post"` on the form (`/reset-password` renders no form without a token).
 
 ### Sprint 922: Dashboard stat boxes open the page behind the number; two portfolio/TB small fixes
-**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P3 (usability, not a launch blocker). **When:** before
+**Status:** MERGED 2026-12-10 (`9481b983`). **Priority:** P3 (usability, not a launch blocker). **When:** before
 2026-12-11 only if a session has spare time after launch blockers; otherwise after the freeze (2026-12-22).
 **Agents:** Executor, Designer. Frontend only, no backend or API change.
 - [x] **1. Dashboard stat boxes are not links** (CEO, iPhone; same on desktop). `frontend/src/app/dashboard/page.tsx`
@@ -423,7 +424,7 @@ days" of termination, which the 12-month backup retention contradicted. **CEO 20
 **Commit SHA:** TBD (redline merges only after sign-off).
 
 ### Sprint 925: Small backend fixes — UTF-16 text uploads, Idempotency-Key in CORS
-**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P3 (launch review quick wins QE-6, QP-12). **Agents:** Executor, Critic.
+**Status:** MERGED 2026-12-10 (`db32bab5`). **Priority:** P3 (launch review quick wins QE-6, QP-12). **Agents:** Executor, Critic.
 Branch `sprint-925-backend-small-fixes`. Backend only, no migration, no frontend change.
 - [x] **QE-6 — UTF-16 text files.** Excel "Unicode Text" (UTF-16 with a byte-order mark) was refused by the upload
       sniff (NUL bytes) or, past it, read as Latin-1 with a NUL after every header character. New
@@ -465,7 +466,7 @@ Branch `sprint-925-backend-small-fixes`. Backend only, no migration, no frontend
       regenerates in one command; refresh `je-memo-proof-summary.png` in the same session.
 
 ### Sprint 926: Post-checkout confirmation email (launch review QP-9)
-**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P2 (auto-renewal acknowledgment; reassures the buyer).
+**Status:** MERGED 2026-12-10 (`d60cdd64`). **Priority:** P2 (auto-renewal acknowledgment; reassures the buyer).
 **Agents:** Executor, Compliance, Critic. Branch `sprint-926-checkout-email`. Backend only, no migration.
 - [x] `checkout.session.completed` queues one email per subscription (`billing/webhook_handler.py`): plan, price,
       trial end and first charge (or, without a trial, the next charge), "renews automatically every month/year until
