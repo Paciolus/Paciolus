@@ -13,7 +13,7 @@ Current facts live in the code, not here:
   `ENTITLEMENT_ENFORCEMENT=soft` or `SEAT_ENFORCEMENT_MODE=soft`. Soft mode is not a rollback tool.
 - **Stripe environment names:** `STRIPE_PRICE_{SOLO,PROFESSIONAL,ENTERPRISE}_{MONTHLY,ANNUAL}`,
   `STRIPE_SEAT_PRICE_{PRO,ENT}_{MONTHLY,ANNUAL}`, `STRIPE_COUPON_MONTHLY_20`, `STRIPE_COUPON_ANNUAL_10`.
-- **Live cutover:** Sprint 447 in `tasks/todo.md` and `tasks/ceo-actions.md`.
+- **Live cutover:** follow [`stripe-live-cutover.md`](stripe-live-cutover.md) (Phase 4.1 / Sprint 447).
 
 ---
 

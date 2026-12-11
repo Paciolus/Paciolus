@@ -67,16 +67,19 @@
 > (CEO 2026-11-25); everything completed is archived.
 >
 > **▶ Handoff 2026-12-06 (CEO + overnight session 2026-12-05/06) — START HERE.**
-> **Production:** backend live at `7e63130d` (#408 Sprint 921, verified 2026-12-08 00:22 UTC) — verify the Render live SHA equals `main` at the start of the next session. Frontend talks to **`https://api.paciolus.com`** (Phase 4.3 step 4 done; `onrender` stays as rollback).
+> **Production:** backend and frontend live at `d60cdd64` (#416 Sprint 926; Render deploy live 2026-12-11 00:47 UTC; Vercel deployed each merge) — verify the Render live SHA equals `main` at the start of the next session. Frontend talks to **`https://api.paciolus.com`** (Phase 4.3 step 4 done; `onrender` stays as rollback).
 > **Merged and verified tonight:** #393 handoff · #389 Sprint 915 Resend (email back up; signup + contact form tested on
 > production) · #385 Sprint 914 auth (migration `f914b2c6d1a3` ran) · #394 Sprint 917 multi-period fixes · #336 Sprint 860
 > tax tables (2025 + 2026 signed off by Collin McGee; sources shown to users; #379 fallback closed — the 12-16 hazard
 > is gone) · #392 Sprint 916 account-number key (+ Codex P1 fix: name-keyword engines read the name) · #390 Sprint 823
-> report + these records. **No open PRs except the held Dependabot majors (#343, #350, #351).**
+> report + these records.
+> **2026-12-10:** #413 Sprint 922 (`9481b983`), #415 Sprint 925 (`db32bab5`, live on Render; `Idempotency-Key` allowed
+> in the live CORS preflight) and #416 Sprint 926 (`d60cdd64`, + Codex P2 fix: next charge qualified while a promo applies)
+> merged. Open: **#417** Dependabot batch (CI green) → then close #396–#403.
 >
 > **CEO — in this order** (detail in `ceo-actions.md`; updated 2026-12-07 late):
-> 1. **Merge the Sprint 923 PR** (sign-in forms post; must land before the 12-11 freeze).
-> 2. Done 2026-12-08: `/mcp` sign-ins (Neon read-only verified; Stripe MCP reads only, writes refused) and `stripe login`
+> 1. Merge #417 (Dependabot batch), then close #396–#403. Done 2026-12-09/10: #414, #413, #415, #416, #412 merged.
+> 2. Done 2026-12-08: `/mcp` sign-ins (Neon read-only verified; Stripe MCP sandbox, writes allowed after re-auth) and `stripe login`
 >    (sandbox). Sandbox rehearsal passed (see Phase 4.1).
 > 3. **Business bank account:** applied 2026-12-07 (details in the private books). On approval, tell a session the date
 >    and last four digits; then Phase 4.1 (Stripe live).
@@ -87,9 +90,11 @@
 >
 > **Engineering next (a session):** 2026-12-07 — Sprints 918–921 merged and live (919 `e21dd983`, 920 `6c34908f`, 921
 > `7e63130d`); A1 and the 914 cookie check passed; QA client deleted. 2026-12-08: #405 + #409 merged; Stripe sandbox
-> checkout rehearsal **PASSED** locally (Phase 4.1 note); Sprint 923 (sign-in forms POST) in review; Sprint 922 (dashboard links + two P3s) is queued, pre-freeze only if time allows.
+> checkout rehearsal **PASSED** locally (Phase 4.1 note); Sprint 923 (sign-in forms POST) merged `ca326036` and verified live; Sprint 922 (dashboard links + two P3s) is PR #413.
+> 2026-12-09: #414 (Sprint 924) merged and live; #413 fixed (one `text-sage-500` failed the contrast lint);
+> Sprints 925 (#415) and 926 (#416) committed from last night's worktrees, full backend suite passed locally for each.
 >
-> **Held by the freeze or until after launch — no action now:** QP-12 (`Idempotency-Key` in CORS headers, latent);
+> **Held by the freeze or until after launch — no action now:** (QP-12 is in Sprint 925, #415);
 > the quick-wins backlog (QA-*, QE-*, QP-*, SC-5); C-04 async DB work; Sprint 876 guard; O-5 revocations to Postgres;
 > #350 stripe 17 (after Stripe live), #351 gunicorn 27 and #343 eslint 10 (after launch / upstream).
 >
@@ -130,10 +135,12 @@
 >       Vercel CLI note: `vercel env rm NAME production` removes the variable from *every* environment; re-add each.
 >       `api.paciolus.com` is also the Stripe webhook target. History archived.
 > - [ ] **Phase 4.1 / Sprint 447** — Stripe live at Pricing v3, Solo only; one real-money checkout verified, then refunded.
->       4.3 done (2026-12-06); now waits on the business bank account. **Sandbox rehearsal PASSED 2026-12-08**
+>       4.3 done (2026-12-06); now waits on the business bank account. **Step-by-step guide:
+       `docs/runbooks/stripe-live-cutover.md`** (2026-12-08). **Sandbox rehearsal PASSED 2026-12-08**
 >       (local app + `stripe listen`): Solo $100/mo checkout with 7-day trial → 5 webhooks 200 → tier SOLO trialing →
 >       trial ended → $100 test charge → in-app cancel (ends at period end) → refund + immediate cancel → tier FREE.
->       Sandbox now has Solo v3 prices (`solo_monthly_v3` $100, `solo_annual_v3` $1,000; old $50/$500 prices unused).
+>       Sandbox now has Solo v3 prices (`solo_monthly_v3` $100, `solo_annual_v3` $1,000; old $50/$500 prices archived 12-08)
+       and the corrected Solo description.
 >       At cutover: write the live Solo product description from today's plan (the sandbox one still says "20 uploads/mo,
 >       10 clients, 9 diagnostic tools" and Stripe Checkout shows it); live prices $100/$1,000; register the live webhook on `api.paciolus.com`. Cutover checklist additions:
 >       Sprint 903 A5 merged first; live `MONTHLY20` coupon created; Terms URL in Stripe public details; confirm the live
@@ -267,6 +274,13 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
 - [ ] (from Sprint 902) `docker-image-boot` could boot against PostgreSQL; production holds a few server defaults and
       nullabilities the models do not declare (documented in `test_alembic_models_parity.py`).
 - [ ] SC-5 (M) Weekly server-side funnel: registered → verified → first upload → gate shown → checkout started → paid.
+- [ ] P3 (found 2026-12-08; note only, not fixed): a firm or engagement **materiality default can start the TB audit
+      ~300 ms after a file is picked**, alongside pre-flight. `useTrialBalanceUpload.ts` ~line 311: the debounced
+      recalculation effect returns early while no file is selected, so `prevThresholdRef` keeps the initial threshold
+      when the default (`practiceSettings.default_materiality`, ~line 152) is applied. Picking a file then reads as a
+      threshold change and schedules `runAudit` 300 ms later, racing pre-flight. Likely fix: record the threshold in
+      the early-return path (or skip recalculation until a first run exists); test: set a default, pick a file → only
+      pre-flight runs.
 
 ### Sprint 924: Trial balance and upload error messages (launch review quick wins)
 **Status:** IN REVIEW (PR pending CEO merge). **Priority:** P3 (QE-2, QE-3, QE-4, QE-11, QA-8 from the 2026-11-30 review).
@@ -319,16 +333,17 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
 - [ ] C-04 (P2, performance — needs the freeze lifted): TB and six routes do blocking DB work in `async def`.
 
 ### Sprint 923: Sign-in and password forms submit with POST
-**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P1 — must merge before the 12-11 freeze.
+**Status:** COMPLETE — merged 2026-12-08 as `ca326036` (#411). **Priority:** P1.
 Found in the 2026-12-08 sandbox rehearsal: clicking sign-in before the page finished loading sent
 `/login?email=…&password=…` — a `<form>` without `method` submits as GET before React hydrates, putting the password
 in browser history, server/proxy logs and Referer headers. Fix: `method="post"` on login, register, reset-password,
 forgot-password and the shared-export passcode form. Guard: `src/__tests__/SensitiveFormsPostMethod.test.ts` (fails on
 the old code: 2 of 3). Checks: tsc clean, eslint clean, jest 2,309/2,309, `npm run build` passes.
-Post-merge: on paciolus.com, view-source of `/login` shows `method="post"` on the form.
+- [x] Post-merge (2026-12-08): Vercel deploy of `ca326036` succeeded; live HTML of `/login`, `/register` and
+      `/forgot-password` shows `method="post"` on the form (`/reset-password` renders no form without a token).
 
 ### Sprint 922: Dashboard stat boxes open the page behind the number; two portfolio/TB small fixes
-**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P3 (usability, not a launch blocker). **When:** before
+**Status:** MERGED 2026-12-10 (`9481b983`). **Priority:** P3 (usability, not a launch blocker). **When:** before
 2026-12-11 only if a session has spare time after launch blockers; otherwise after the freeze (2026-12-22).
 **Agents:** Executor, Designer. Frontend only, no backend or API change.
 - [x] **1. Dashboard stat boxes are not links** (CEO, iPhone; same on desktop). `frontend/src/app/dashboard/page.tsx`
@@ -360,7 +375,9 @@ Post-merge: on paciolus.com, view-source of `/login` shows `method="post"` on th
 ### Sprint 871: Stripe dispute webhooks never find the customer (#273)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
-- [ ] **CEO / needs Stripe test-mode access:** verify end to end in Stripe **test mode** (`stripe trigger charge.dispute.created`): account suspended + `DISPUTE_CREATED` recorded. Close #273.
+- [x] Verified 2026-12-08 in the Stripe sandbox (local API + `stripe listen`): a disputed test payment on a Solo
+      customer → `charge.dispute.created` 200 → subscription PAUSED, tier FREE, `DISPUTE_CREATED` recorded; dispute won →
+      `charge.dispute.closed` 200 → ACTIVE, SOLO, `DISPUTE_RESOLVED_WON`. #273 closed.
 
 ### Sprint 895: Re-running a trial balance with new settings answered "duplicate"
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
@@ -377,16 +394,7 @@ Post-merge: on paciolus.com, view-source of `/login` shows `method="post"` on th
 ### Sprint 874: Every reload signs production users out — the CSRF rule on /auth/refresh cannot be satisfied
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
-- [ ] After deploy (CEO approved and merged 2026-11-24): sign in, reload twice, wait 20 minutes, act — still signed in.
-      Then re-scope Sprint 868 to what remains (browsers that block the third-party refresh cookie, e.g. Safari).
-
-### Sprint 875: Concurrent wrong passwords bypassed the 5-attempt lockout
-**Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
-
-- [ ] Not in this PR (same review, Low): re-entering the current password on email change / password change / account
-      delete has no attempt limit (`auth.py:667,727`, `auth_routes.py:570`); a revoked impersonation token can stay
-      valid if a worker's first Redis probe fails (`shared/impersonation_revocation.py`); refresh-token chains have no
-      absolute maximum and remember-me is lost after the first rotation (`auth.py:886`).
+- [x] Done: the computer check passed 2026-12-06 and the iPhone Safari A1 check passed 2026-12-07 (after Sprint 919).
 
 ### Sprint 876: Industry-ratio evaluation could write to another client's engagement
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
@@ -416,7 +424,7 @@ days" of termination, which the 12-month backup retention contradicted. **CEO 20
 **Commit SHA:** TBD (redline merges only after sign-off).
 
 ### Sprint 925: Small backend fixes — UTF-16 text uploads, Idempotency-Key in CORS
-**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P3 (launch review quick wins QE-6, QP-12). **Agents:** Executor, Critic.
+**Status:** MERGED 2026-12-10 (`db32bab5`). **Priority:** P3 (launch review quick wins QE-6, QP-12). **Agents:** Executor, Critic.
 Branch `sprint-925-backend-small-fixes`. Backend only, no migration, no frontend change.
 - [x] **QE-6 — UTF-16 text files.** Excel "Unicode Text" (UTF-16 with a byte-order mark) was refused by the upload
       sniff (NUL bytes) or, past it, read as Latin-1 with a NUL after every header character. New
@@ -458,7 +466,7 @@ Branch `sprint-925-backend-small-fixes`. Backend only, no migration, no frontend
       regenerates in one command; refresh `je-memo-proof-summary.png` in the same session.
 
 ### Sprint 926: Post-checkout confirmation email (launch review QP-9)
-**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P2 (auto-renewal acknowledgment; reassures the buyer).
+**Status:** MERGED 2026-12-10 (`d60cdd64`). **Priority:** P2 (auto-renewal acknowledgment; reassures the buyer).
 **Agents:** Executor, Compliance, Critic. Branch `sprint-926-checkout-email`. Backend only, no migration.
 - [x] `checkout.session.completed` queues one email per subscription (`billing/webhook_handler.py`): plan, price,
       trial end and first charge (or, without a trial, the next charge), "renews automatically every month/year until
@@ -492,7 +500,29 @@ Branch `sprint-929-blank-name-crash`. Backend only, no migration. Found 2026-12-
       user got a 500. `streaming_auditor._text()` reads the account, name, type, currency and subtype columns with a
       missing cell as "". The unnamed account is kept under its number.
 - [x] Tests: `test_sprint929_blank_name_cells.py` (4; both input files crashed on the old code).
-- [ ] CEO merges; post-merge: upload a CSV with a trailing empty row (`,,,`) → the analysis runs.
+- [x] CEO merges — #420 merged 2026-12-11 as `8a362543`; Render live at `8a362543` (verified 17:08 UTC).
+- [ ] Post-merge: upload a CSV with a trailing empty row (`,,,`) → the analysis runs.
+
+### Sprint 931: Going concern indicators are withheld when unclassified balances exceed materiality
+**Status:** IN PROGRESS. **Priority:** P1. **Agents:** Executor, Critic, Accounting Expert.
+Branch `sprint-931-gc-unclassified`. Backend only, no migration. From the 2026-12-11 evaluation
+(`reports/tb-evaluation-2026-12-11.md`, P1-1): accounts the classifier leaves "unknown" are outside every category
+total, so on a balanced nonprofit TB with a $40,000 surplus the going-concern section stated "Net loss of $180,000"
+and "Total equity is negative" as fact.
+- [x] `compute_going_concern_profile` takes the unclassified count and absolute balance. An unknown account could sit
+      on any side, so when their balance exceeds materiality (or any balance with no materiality set) no indicator is
+      computed: `evaluated: false` and `unclassified_note` says why and what to do. At or below materiality the
+      indicators run and the note names what the totals leave out. `audit/pipeline.py` passes materiality and the
+      `summarize_unclassified` result (now computed once, before the profile).
+- [x] Export schema `GoingConcernInput` carries `evaluated` / `unclassified_note` (a not-evaluated profile cannot
+      carry indicators; pre-931 profiles still validate). The PDF prints the reason instead of "No going concern
+      indicators identified", and prints the note on an evaluated profile with nothing triggered.
+- [x] Excel Key Ratios tab: says how many unclassified accounts (and what absolute balance) the ratios and category
+      totals exclude, as the screen has since Sprint 829; `AnalyticsInput.excluded_accounts` is typed. (The
+      diagnostic PDF prints no ratios.)
+- [x] Tests: `test_sprint931_gc_unclassified.py` (14; the 11 going-concern tests all fail on the old code).
+- [ ] CEO merges; post-merge: a TB with a large unclassified account → the PDF's going-concern section says it was
+      not evaluated.
 
 ### Sprint 927: TB report — counts, coverage and intake figures agree with what the report shows
 **Status:** IN REVIEW (PR pending CEO merge). **Priority:** P1 (production defect on every TB PDF). **Agents:** Executor, Critic, Accounting.
@@ -596,6 +626,44 @@ balance-sheet check). **Agents:** Executor, Critic, Accounting Expert. Branch `s
       evaluated). With a number, the range decides. No whole-TB inference from "Net Assets" accounts.
 - [ ] CEO merges; post-merge: the evaluation's c03_qb file → Owner's Investment is equity, no abnormal-balance finding.
 
+### Sprint 930: Current-asset / current-liability buckets; multi-sheet AR and AP
+**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P1 (wrong current ratio, quick ratio, DSO, DPO).
+**Agents:** Executor, Accounting. Branch `sprint-930-current-buckets-multisheet-ar-ap`. Backend only, no migration.
+Found 2026-12-11 by the overnight evaluation (`reports/tb-evaluation-2026-12-11.md`, P1-3 and P1-4), verified by the
+session against the evaluator's hand-computed answers.
+- [x] Current assets: Checking, Savings, Undeposited Funds, Money Market and "A/R" names count as current (QuickBooks
+      cash names carry no "cash"/"bank"; on the evaluator's QuickBooks TB current assets were $34,800 against $71,800
+      and the current ratio 1.05 against 1.95).
+- [x] Current liabilities: a credit card balance and "A/P" are current; bonds payable are non-current (a "current
+      portion of bonds payable" is still current — that marker is checked first).
+- [x] Multi-sheet: the consolidated totals sum every `CategoryTotals` field (`dataclasses.fields`) — the hand-written
+      list omitted accounts receivable and payable, so a two-sheet workbook reported AR and AP as $0 and DSO/DPO as "no
+      receivables" (now AR $38,000.50, as hand-computed).
+- [x] Tests: `test_sprint930_current_buckets_multisheet.py` (3; all fail on the old code).
+- [ ] CEO merges; post-merge: a QuickBooks-style TB with a Checking account shows it in current assets.
+- [ ] Not here: "Money Market" is not classified as an asset at all (classifier gap; Sprint 928 follow-up list).
+
+### Sprint 933: Inventory stages and name-only current items land in the current buckets (evaluation P1-3 remainder)
+**Status:** IN PROGRESS. **Priority:** P1 (current ratio, quick ratio, working-capital going-concern indicator).
+**Agents:** Executor, Accounting. Branch `sprint-933-current-buckets-names`, stacked on Sprint 930 (#421); rebase after
+it merges. Backend only, no migration. Pairs with Sprint 932 (#423), which classifies these names in the first place.
+- [x] Current assets / inventory: Raw Materials, Work in Process / Progress, Finished Goods, Merchandise and the
+      obsolescence reserve (contra) count as current assets **and** inventory (the quick ratio takes them out);
+      employee / travel advances and the construction contract asset ("in excess of billings") are current.
+- [x] Current liabilities with no "payable" / "accrued": Payroll Liabilities, Withholdings, Customer Credits, Sales
+      Tax, Bank Overdraft, Billings in Excess (contract liability), Gift Card liabilities, Customer Advances.
+- [x] Non-current by nature: pension liabilities, asset retirement obligations (a "current portion" stays current).
+- [x] **Unlabeled debt — CEO decision 2026-12-11: non-current, disclosed.** "Notes Payable" / "Loan Payable" were
+      current (they contain "payable") while "Equipment Loan" / "SBA Loan" were non-current. Now any loan, note or
+      lease liability whose name says neither current nor long-term is non-current; "Current Portion of ...",
+      "- Current", "Short-term", "due within one year", lines of credit and accrued interest stay current, and a
+      supplied subtype still decides. `analytics.unlabeled_debt` + `debt_basis_note` ("N loan, note or lease accounts
+      ($X) carry no current or long-term label and are treated as non-current ...") — on the screen under the ratios
+      and on the Excel Key Ratios tab; `AnalyticsInput.debt_basis_note` typed (OpenAPI snapshot regenerated).
+- [x] Tests: `test_sprint933_current_bucket_names.py` (37); `KeyMetricsSection.test.tsx` (+2).
+- [ ] CEO merges; post-merge: a manufacturer TB with Raw Materials / WIP / Finished Goods → inventory and quick ratio
+      match a hand computation.
+
 ### Sprint 888: What we publish about plans, billing and data handling matches the code
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
@@ -627,34 +695,6 @@ balance-sheet check). **Agents:** Executor, Critic, Accounting Expert. Branch `s
       payroll analysis (9), JE analysis (8), revenue analysis (7), audit/pipeline (6), ratio_engine (6).
       Done: `sampling_memo_generator` — Section I (Scope) and the method label out of `_generate_sampling_memo`
       (memo equivalence and output snapshots unchanged). Remaining: its sections II–Next Steps, then the next units.
-
-### Sprint 868: Sessions die every 15 minutes when the refresh cookie is not sent
-**Status:** PENDING. **Priority:** P0 (before launch). **Owner:** C + CEO (DNS).
-Seen 2026-11-15: in a browser that does not send the `paciolus-api.onrender.com` refresh cookie from
-`paciolus.com` (third-party cookie), every reload signs the user out, and the session ends when the 15-minute access
-token expires — mid-analysis ("Please sign in to run diagnostics"). The API on a separate site is the cause; Phase 4.3
-(`api.paciolus.com`, first-party) is the fix. Re-test reload and 20-minute idle after the move. The spinner half of
-this was fixed in PR #313.
-**Re-scoped 2026-12-01 (launch review CR-1):** both auth cookies are set by `paciolus-api.onrender.com` with
-`SameSite=None` (`routes/auth_routes.py:130-138`), the login body omits the token (`:247`) and the frontend sends no
-bearer (`utils/authMiddleware.ts:64-69`). A browser that *blocks* third-party cookies (Safari, every iPhone browser)
-may therefore lose the session on the first data call, not after 15 minutes. The A1 iPhone check settles it.
-- [x] **Prepared 2026-12-03 (merged #378, `e9645ff4`):** runbook [`docs/runbooks/api-domain-cutover.md`](../docs/runbooks/api-domain-cutover.md)
-      (CEO steps 1–2, gate, switch, browser checks, monitors, rollback) and the read-only gate
-      `scripts/check_api_domain.py` (TLS, `/health/live` + `/health/ready`, Render origin, CORS preflight and simple
-      request with credentials for both frontend origins, HSTS; `tests/test_check_api_domain.py`, 12). Baseline
-      2026-12-03: `paciolus-api.onrender.com` PASS on all 9 checks; `api.paciolus.com` resolves to Vercel and FAILs
-      `render_origin` (404 `DEPLOYMENT_NOT_FOUND`). Review: no backend change is needed — the browser origin stays
-      `https://paciolus.com`, so `CORS_ORIGINS` and the CSRF Origin check are unchanged; cookies are host-only and
-      become first-party; CSP `connect-src` follows `NEXT_PUBLIC_API_URL`. Every signed-in user is signed out once.
-- [ ] CEO (runbook steps 1–2, ~15 min): Render → paciolus-api → Custom Domains → add `api.paciolus.com`; Vercel → remove
-      `api.paciolus.com` from any Vercel project, then DNS `api` CNAME → `paciolus-api.onrender.com`; Render → Verify
-      until the certificate is issued. **By 2026-12-08.**
-- [ ] Engineering (runbook steps 3–7): gate PASS → Vercel `NEXT_PUBLIC_API_URL` → `https://api.paciolus.com` + redeploy →
-      browser checks → repoint uptime-check.yml, the Sentry uptime monitor and the Stripe webhook (at 4.1). Rejected: a Vercel `/api` rewrite (100 MB uploads through the proxy; per-IP limits see Vercel).
-      Stopgap only if the domain slips: a bearer token held in memory.
-- [ ] Acceptance on iPhone (and a Mac if one is available): sign in, reload twice, idle 20 minutes, run a tool, complete
-      a test-mode checkout. Note: Safari caps this cookie at 7 days.
 
 ### Sprint 834: Storage wording says what is stored; bulk upload no longer sold
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).

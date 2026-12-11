@@ -942,6 +942,19 @@ def render_going_concern_indicators(story: list, styles: dict, audit_result: dic
         return
 
     indicators = gc_data.get("indicators", [])
+    unclassified_note = gc_data.get("unclassified_note", "")
+
+    # ── Not evaluated: unclassified balances above materiality (Sprint 931, P1-1) ──
+    if gc_data.get("evaluated") is False:
+        story.append(
+            Paragraph(
+                user_text(unclassified_note or "Going concern indicators were not evaluated for this report."),
+                styles["BodyText"],
+            )
+        )
+        _render_gc_disclaimer(story, styles, gc_data)
+        story.append(Spacer(1, 12))
+        return
 
     # ── Evaluated, none triggered ─────────────────────────────────
     triggered_indicators = [ind for ind in indicators if ind.get("triggered", False)]
@@ -953,6 +966,8 @@ def render_going_concern_indicators(story: list, styles: dict, audit_result: dic
                 styles["BodyText"],
             )
         )
+        if unclassified_note:
+            story.append(Paragraph(f"<i>{user_text(unclassified_note)}</i>", styles["BodyText"]))
         story.append(Spacer(1, 6))
         # Still show the disclaimer even when nothing is triggered
         _render_gc_disclaimer(story, styles, gc_data)
