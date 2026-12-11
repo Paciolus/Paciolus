@@ -10,6 +10,7 @@ complete audit result dict consumed by the API layer.
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Callable
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
@@ -679,18 +680,16 @@ def audit_trial_balance_multi_sheet(
             sheet_excluded = summarize_unclassified(auditor.account_balances, sheet_classifications)
             consolidated_excluded["count"] += sheet_excluded["count"]
             consolidated_excluded["total_abs_balance"] += sheet_excluded["total_abs_balance"]
-            consolidated_category_totals.total_assets += sheet_category_totals.total_assets
-            consolidated_category_totals.current_assets += sheet_category_totals.current_assets
-            consolidated_category_totals.inventory += sheet_category_totals.inventory
-            consolidated_category_totals.total_liabilities += sheet_category_totals.total_liabilities
-            consolidated_category_totals.current_liabilities += sheet_category_totals.current_liabilities
-            consolidated_category_totals.total_equity += sheet_category_totals.total_equity
-            consolidated_category_totals.total_revenue += sheet_category_totals.total_revenue
-            consolidated_category_totals.cost_of_goods_sold += sheet_category_totals.cost_of_goods_sold
-            consolidated_category_totals.total_expenses += sheet_category_totals.total_expenses
-            consolidated_category_totals.operating_expenses += sheet_category_totals.operating_expenses
-            consolidated_category_totals.interest_expense += sheet_category_totals.interest_expense
-            consolidated_category_totals.other_income += sheet_category_totals.other_income
+            # Sprint 930: every total, by field — the hand-written list omitted
+            # accounts_receivable and accounts_payable, so a multi-sheet workbook
+            # reported AR and AP as $0 and DSO / DPO as "no receivables".
+            for total_field in dataclasses.fields(consolidated_category_totals):
+                setattr(
+                    consolidated_category_totals,
+                    total_field.name,
+                    getattr(consolidated_category_totals, total_field.name)
+                    + getattr(sheet_category_totals, total_field.name),
+                )
 
             for acct, bals in auditor.account_balances.items():
                 if acct not in consolidated_account_balances:

@@ -596,6 +596,23 @@ balance-sheet check). **Agents:** Executor, Critic, Accounting Expert. Branch `s
       evaluated). With a number, the range decides. No whole-TB inference from "Net Assets" accounts.
 - [ ] CEO merges; post-merge: the evaluation's c03_qb file → Owner's Investment is equity, no abnormal-balance finding.
 
+### Sprint 930: Current-asset / current-liability buckets; multi-sheet AR and AP
+**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P1 (wrong current ratio, quick ratio, DSO, DPO).
+**Agents:** Executor, Accounting. Branch `sprint-930-current-buckets-multisheet-ar-ap`. Backend only, no migration.
+Found 2026-12-11 by the overnight evaluation (`reports/tb-evaluation-2026-12-11.md`, P1-3 and P1-4), verified by the
+session against the evaluator's hand-computed answers.
+- [x] Current assets: Checking, Savings, Undeposited Funds, Money Market and "A/R" names count as current (QuickBooks
+      cash names carry no "cash"/"bank"; on the evaluator's QuickBooks TB current assets were $34,800 against $71,800
+      and the current ratio 1.05 against 1.95).
+- [x] Current liabilities: a credit card balance and "A/P" are current; bonds payable are non-current (a "current
+      portion of bonds payable" is still current — that marker is checked first).
+- [x] Multi-sheet: the consolidated totals sum every `CategoryTotals` field (`dataclasses.fields`) — the hand-written
+      list omitted accounts receivable and payable, so a two-sheet workbook reported AR and AP as $0 and DSO/DPO as "no
+      receivables" (now AR $38,000.50, as hand-computed).
+- [x] Tests: `test_sprint930_current_buckets_multisheet.py` (3; all fail on the old code).
+- [ ] CEO merges; post-merge: a QuickBooks-style TB with a Checking account shows it in current assets.
+- [ ] Not here: "Money Market" is not classified as an asset at all (classifier gap; Sprint 928 follow-up list).
+
 ### Sprint 888: What we publish about plans, billing and data handling matches the code
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 

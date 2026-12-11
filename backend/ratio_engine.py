@@ -2584,6 +2584,13 @@ def create_period_snapshot(
 CURRENT_ASSET_KEYWORDS = [
     "cash",
     "bank",
+    # Sprint 930: QuickBooks-style cash names carry no "cash" / "bank" — they were
+    # left out of current assets (current ratio 1.05 where 2.16 was right).
+    "checking",
+    "savings",
+    "undeposited",
+    "money market",
+    "a/r",
     "receivable",
     "inventory",
     "prepaid",
@@ -2607,10 +2614,21 @@ _NON_CURRENT_MARKERS = (
     "long term",
     "deferred tax",
     "mortgage",
+    # Sprint 930: bonds are long-term debt (a current portion is caught first).
+    "bonds payable",
+    "bond payable",
 )
 # Current liabilities whose names carry no "payable"/"accrued": they were left
 # out of current liabilities entirely. A revolving line of credit is current.
-_CURRENT_LIABILITY_EXTRA = ("deferred revenue", "unearned", "customer deposit", "line of credit")
+_CURRENT_LIABILITY_EXTRA = (
+    "deferred revenue",
+    "unearned",
+    "customer deposit",
+    "line of credit",
+    # Sprint 930: a credit card balance is due within the year; "a/p" carries no "payable".
+    "credit card",
+    "a/p",
+)
 # The allowance is contra-AR: DSO and the current ratio use net receivables.
 _AR_ALLOWANCE_MARKERS = ("doubtful", "bad debt", "credit loss", "receivable")
 # ...unless the name is the current slice of a long-term balance.
