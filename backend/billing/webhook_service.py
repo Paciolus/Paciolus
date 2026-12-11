@@ -55,7 +55,7 @@ def handle_stripe_webhook(payload: bytes, sig_header: Optional[str], session_sco
     event_data = event.get("data", {}).get("object", {})
     event_created = event.get("created")  # Stripe's Unix timestamp, for the ordering guard
 
-    from billing.webhook_handler import process_webhook_event
+    from billing.webhook_handler import POST_COMMIT_ACTIONS_KEY, process_webhook_event
     from subscription_model import ProcessedWebhookEvent
 
     with session_scope() as db:
@@ -78,13 +78,18 @@ def handle_stripe_webhook(payload: bytes, sig_header: Optional[str], session_sco
             process_webhook_event(db, event_type, event_data, event_created=event_created)
             db.commit()
         except (ValueError, KeyError) as exc:
+            db.info.pop(POST_COMMIT_ACTIONS_KEY, None)
             db.rollback()
             logger.warning(
                 "Webhook data error for event %s (%s): %s: %s", event_id, event_type, type(exc).__name__, str(exc)
             )
             return WebhookOutcome(400)
         except Exception:
+            db.info.pop(POST_COMMIT_ACTIONS_KEY, None)
             db.rollback()
             logger.error("Webhook processing failed for event %s (%s)", event_id, event_type, exc_info=True)
             return WebhookOutcome(500)
+        # Sprint 926: side effects (the confirmation email) only after the commit succeeded.
+        for action in db.info.pop(POST_COMMIT_ACTIONS_KEY, []):
+            action()
     return WebhookOutcome(200)
