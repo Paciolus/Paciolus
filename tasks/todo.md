@@ -591,9 +591,9 @@ balance-sheet check). **Agents:** Executor, Critic, Accounting Expert. Branch `s
       not change). The accumulated-* contra phrases now weigh 2.0: on the first draft "amortization" + "software"
       outweighed "Accumulated Amortization - Software" (caught by the Sprint 928 tests). Classifier-dependent subset
       (4,287) passes apart from failures that reproduce without this change (stale local `paciolus.db`).
-- [ ] Decision for the CEO: nonprofit "Contributions" / "Donations" with no account number stay unclassified (the
-      going-concern section then says it was not evaluated). Alternative: read them as revenue when the TB has
-      "Net Assets" accounts.
+- [x] **CEO decision 2026-12-11:** "Contributions" / "Donations" with no account number stay unclassified (nonprofit
+      revenue, a for-profit expense or capital — not guessed; the going-concern section then says it was not
+      evaluated). With a number, the range decides. No whole-TB inference from "Net Assets" accounts.
 - [ ] CEO merges; post-merge: the evaluation's c03_qb file → Owner's Investment is equity, no abnormal-balance finding.
 
 ### Sprint 888: What we publish about plans, billing and data handling matches the code
