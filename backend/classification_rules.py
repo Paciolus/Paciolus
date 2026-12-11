@@ -208,6 +208,8 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("payroll advance", AccountCategory.ASSET, 0.90, is_phrase=True),
     ClassificationRule("equity method investment", AccountCategory.ASSET, 1.0, is_phrase=True),  # over "equity"
     ClassificationRule("equity securities", AccountCategory.ASSET, 1.0, is_phrase=True),  # over "equity"
+    ClassificationRule("equity investment", AccountCategory.ASSET, 1.0, is_phrase=True),  # Codex #423
+    ClassificationRule("capital improvement", AccountCategory.ASSET, 0.90, is_phrase=True),  # Codex #423
     # A loan *to* someone is a receivable; "loan" alone (0.75) reads as a liability.
     ClassificationRule("loan to", AccountCategory.ASSET, 1.0, is_phrase=True),
     ClassificationRule("loans to", AccountCategory.ASSET, 1.0, is_phrase=True),
@@ -460,6 +462,8 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("depletion", AccountCategory.EXPENSE, 0.70, is_phrase=True),
     ClassificationRule("impairment", AccountCategory.EXPENSE, 0.75, is_phrase=True),
     ClassificationRule("loss on disposal", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("unrealized loss", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("realized loss", AccountCategory.EXPENSE, 0.90, is_phrase=True),
     ClassificationRule("interest paid", AccountCategory.EXPENSE, 0.90, is_phrase=True),
     ClassificationRule("interest", AccountCategory.EXPENSE, 0.60, is_phrase=True),
     ClassificationRule("purchase", AccountCategory.EXPENSE, 0.75, is_phrase=True),  # purchases; not "purchased"
@@ -514,6 +518,10 @@ OBJECT_NOUNS: frozenset[str] = frozenset(
     {"equipment", "vehicle", "furniture", "building", "machinery", "property", "land", "investment", "asset"}
 )
 OBJECT_NOUN_YIELD_SCORE = 0.5
+# Sprint 932 (Codex #423): words too general to overturn an object noun on their own.
+# "Capital Improvements - Building", "Purchase of Equipment" and "Equity Investments"
+# are assets; "capital" (equity), "purchase" (expense) and "equity" do not say otherwise.
+OBJECT_NOUN_WEAK_RIVALS: frozenset[str] = frozenset({"capital", "purchase", "equity"})
 AMBIGUOUS_NUMBER_RANGE_CONFIDENCE = 0.5
 # Sprint 928 (CEO decision 2026-12-11): the number range never overrides the
 # name. It classifies only an account whose name gives no usable signal, at a

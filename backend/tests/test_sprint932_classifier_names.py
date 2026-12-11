@@ -46,6 +46,12 @@ WRONG_TYPE = [
     ("Investment Income", R),
     ("Gain on Sale of Equipment", R),
     ("Loss on Sale of Equipment", X),
+    ("Unrealized Loss on Investments", X),
+    ("Realized Gain on Investments", R),
+    ("Property Tax", X),
+    ("Accrued Property Taxes", L),
+    ("Investment Advisory Fees", X),
+    ("Loan Payable - Equipment", L),
 ]
 
 # Unknown before Sprint 932.
@@ -117,6 +123,14 @@ UNCHANGED = [
     ("Investments", A),
     ("Investment in Equity Securities", A),
     ("Equity Method Investment", A),
+    # Codex #423: capitalized assets and investments held, not owners' capital or an expense.
+    ("Capital Improvements - Building", A),
+    ("Capital Improvements - Equipment", A),
+    ("Capital Improvements", A),
+    ("Purchase of Equipment", A),
+    ("Equity Investments", A),
+    ("Equity Investment in Affiliate", A),
+    ("Investments - Equity", A),
     ("Rental Property", A),
     ("Interest Receivable", A),
     ("Contributions Receivable", A),
