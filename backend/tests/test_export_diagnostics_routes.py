@@ -317,7 +317,7 @@ class TestExportCsvAnomalies:
         content = response.content.decode("utf-8-sig")
         assert "SUMMARY" in content
         assert "Material Count" in content
-        assert "Total Anomalies" in content
+        assert "Flagged Accounts (rows above)" in content
 
     @pytest.mark.asyncio
     async def test_material_gets_m_prefix_immaterial_gets_i_prefix(self, override_auth_verified):

@@ -55,7 +55,9 @@ class TestTrialBalanceSeverity:
         screen["risk_summary"].update(high_severity=3, medium_severity=2, low_severity=1)
         text = _pdf_text((await _post("/export/pdf", json=screen)).content)
 
-        assert "Above Materiality" not in text.split("Items Flagged", 1)[1][:200]
+        # Sprint 927: the score table only — the next section's "Items Above Materiality"
+        # heading is a different, correct label.
+        assert "Above Materiality" not in text.split("Items Flagged", 1)[1].split("Exception Details", 1)[0][:200]
         assert re.search(r"High Severity\s+Medium Severity\s+Low Severity", text)
         assert re.search(r"\b3\s+2\s+1\b", text)
 

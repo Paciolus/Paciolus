@@ -4506,6 +4506,18 @@
             ],
             "title": "Equity Basis Note"
           },
+          "excluded_accounts": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excluded Accounts"
+          },
           "ratios": {
             "additionalProperties": {
               "$ref": "#/components/schemas/RatioInput"
@@ -4705,6 +4717,18 @@
               }
             ]
           },
+          "balance_sheet_validation": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Sheet Validation"
+          },
           "balanced": {
             "title": "Balanced",
             "type": "boolean"
@@ -4732,6 +4756,18 @@
               }
             ],
             "title": "Column Detection"
+          },
+          "data_quality": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Quality"
           },
           "difference": {
             "title": "Difference",
@@ -5025,6 +5061,17 @@
           "abs_difference": {
             "title": "Abs Difference",
             "type": "number"
+          },
+          "current_period_earnings": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Period Earnings"
           },
           "difference": {
             "title": "Difference",

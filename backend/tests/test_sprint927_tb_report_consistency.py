@@ -51,7 +51,7 @@ _ROWS = [
     ("5000", "Cost of Goods Sold", "104300.00", ""),
     ("6000", "Salaries and Wages", "38700.00", ""),
     ("6100", "Rent Expense", "14400.00", ""),
-    ("6200", "Utilities", "4100.00", ""),
+    ("9200", "Zorbex Holding", "4100.00", ""),  # unclassifiable by name and number
     ("6300", "Cafe & Meals Expense", "1250.00", ""),
     ("6400", "Depreciation Expense", "6400.00", ""),
     ("6500", "Interest Expense", "2350.00", ""),
@@ -99,7 +99,9 @@ def export_payload(analysis: dict) -> dict:
 def _story_text(story: list) -> str:
     parts: list[str] = []
     for flow in story:
-        if isinstance(flow, Table):
+        if hasattr(flow, "_content"):  # KeepTogether wraps the exception tables
+            parts.append(_story_text(list(flow._content)))
+        elif isinstance(flow, Table):
             for row in flow._cellvalues:
                 parts.append(" | ".join(c.getPlainText() if hasattr(c, "getPlainText") else str(c) for c in row))
         elif hasattr(flow, "getPlainText"):
@@ -142,9 +144,10 @@ class TestMaterialExceptionCoverage:
 class TestTheCheckFile:
     def test_screen_counts(self, analysis):
         rs = analysis["risk_summary"]
-        # Owner's Capital round amount + the failed balance-sheet check; no coverage rows.
-        assert (rs["total_anomalies"], rs["high_severity"], rs["medium_severity"]) == (2, 0, 2)
-        assert analysis["material_count"] == 1
+        # Two round-dollar balances (Owner's Capital $50,000 medium; Notes Payable $40,000 low — kept
+        # although it is also a coverage account, Codex #418) + the failed balance-sheet check.
+        assert (rs["total_anomalies"], rs["high_severity"], rs["medium_severity"]) == (3, 0, 2)
+        assert analysis["material_count"] == 2
 
     def test_the_export_keeps_data_quality_and_the_balance_sheet_check(self, export_payload):
         assert export_payload["data_quality"]["unrecognized_types"] == 1
@@ -155,7 +158,7 @@ class TestTheCheckFile:
 
     def test_pdf_coverage_matches_the_exceptions(self, export_payload):
         text = _render(render_executive_summary, export_payload)
-        assert "$50,000.00" in text and "14.7%" in text
+        assert "$90,000.00" in text and "26.4%" in text  # $90,000 / $340,900
         assert "$508,900.00" not in text and "100.0%" not in text
 
     def test_pdf_shows_the_balance_sheet_check_it_counts(self, export_payload):
@@ -232,8 +235,9 @@ def test_multi_sheet_counts_exclude_coverage_rows():
                 "Sales Revenue",
                 "Cost of Goods Sold",
             ],
-            "Debit": [60000, 20000, 0, 0, 0, 70000],
-            "Credit": [0, 0, 30000, 50000, 70000, 0],
+            # Not round amounts: a round balance is a structural finding and replaces its coverage row.
+            "Debit": [61234.17, 19876.43, 0, 0, 0, 70123.29],
+            "Credit": [0, 0, 30987.11, 50123.49, 70123.29, 0],
         }
     )
     with pd.ExcelWriter(output, engine="openpyxl") as writer:
@@ -251,3 +255,75 @@ def test_multi_sheet_counts_exclude_coverage_rows():
     structural = [ab for ab in result["abnormal_balances"] if not ab.get("coverage_analysis")]
     assert result["risk_summary"]["total_anomalies"] == len(structural)
     assert result["material_count"] == sum(1 for ab in structural if ab.get("materiality") == "material")
+
+
+def test_a_structural_finding_on_a_coverage_account_is_kept():
+    """Codex #418 (P2): a round-dollar balance on the largest revenue account was merged into the coverage row and
+    kept its coverage flag, so the new count filter dropped the real finding."""
+    from audit.rules.merger import _merge_anomalies
+
+    coverage = {
+        "account": "4000 Sales",
+        "anomaly_type": "revenue_concentration",
+        "severity": "high",
+        "materiality": "material",
+        "coverage_analysis": True,
+        "amount": 200000.0,
+        "concentration_percent": 100.0,
+        "category_total": 200000.0,
+    }
+    rounding = {
+        "account": "4000 Sales",
+        "anomaly_type": "rounding_anomaly",
+        "severity": "medium",
+        "materiality": "material",
+        "amount": 200000.0,
+    }
+    merged = _merge_anomalies([], [], [coverage], [rounding])
+    assert len(merged) == 1
+    row = merged[0]
+    assert row["anomaly_type"] == "rounding_anomaly" and not row.get("coverage_analysis")
+    assert row["has_concentration_risk"] is True and row["concentration_percent"] == 100.0
+    summary = build_risk_summary(merged)
+    assert (summary["total_anomalies"], summary["medium_severity"]) == (1, 1)
+
+
+class TestExcelAndCsvExports:
+    """The overnight evaluation found the same defect in the Excel and CSV exports: coverage rows listed as
+    "MATERIAL RISKS (8)" with subtotals larger than the TB, and "Total Anomalies 8" in the CSV."""
+
+    def _body(self, analysis):
+        return AuditResultInput.model_validate({**analysis, "filename": "check.txt"})
+
+    def test_excel_lists_coverage_rows_outside_the_totals(self, analysis):
+        import openpyxl
+
+        from export.serializers.excel import serialize_audit_excel
+
+        wb = openpyxl.load_workbook(io.BytesIO(serialize_audit_excel(self._body(analysis))))
+        sheet = next(wb[n] for n in wb.sheetnames if "Flag" in n)
+        cells = [str(c) for row in sheet.iter_rows(values_only=True) for c in row if c not in (None, "")]
+        text = " | ".join(cells)
+        assert "MATERIAL RISKS (2)" in text
+        assert "MATERIALITY COVERAGE ANALYSIS (5)" in text
+        assert "TB-C001" in text and "COVERAGE" in text
+        # The material subtotal is the one exception, not the coverage balances.
+        subtotal_index = cells.index("Subtotal \u2014 material")
+        assert float(cells[subtotal_index + 1]) == 90000.0
+
+    def test_csv_counts_and_refs(self, analysis):
+        from export.serializers.csv import serialize_anomalies_csv
+
+        lines = serialize_anomalies_csv(self._body(analysis)).decode("utf-8-sig").splitlines()
+        assert sum(1 for line in lines if line.startswith("TB-C")) == 5
+        assert sum(1 for line in lines if line.startswith("TB-M")) == 2
+        assert "Flagged Accounts (rows above),2" in "\n".join(lines)
+        assert "Coverage Observations,5" in "\n".join(lines)
+        assert any(line.startswith('Balance Sheet Equation,"Not balanced: difference 4,100.00"') for line in lines)
+
+
+def test_pdf_coverage_rows_have_their_own_reference_prefix(export_payload):
+    from pdf.sections.diagnostic import render_anomaly_details
+
+    text = _render(render_anomaly_details, export_payload)
+    assert "TB-C001" in text and "TB-I001" not in text

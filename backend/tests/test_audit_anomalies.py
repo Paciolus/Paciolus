@@ -605,7 +605,13 @@ Sales Revenue,,400
         )
 
         abnormals = result["abnormal_balances"]
-        concentration_entries = [ab for ab in abnormals if ab.get("anomaly_type", "").endswith("_concentration")]
+        # Sprint 927 (Codex #418): a round-dollar finding on a concentrated account
+        # replaces its coverage row and carries the concentration as a flag.
+        concentration_entries = [
+            ab
+            for ab in abnormals
+            if ab.get("anomaly_type", "").endswith("_concentration") or ab.get("has_concentration_risk")
+        ]
         assert len(concentration_entries) > 0
 
     def test_risk_summary_includes_concentration_count(self, high_concentration_csv):

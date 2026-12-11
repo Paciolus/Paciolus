@@ -712,10 +712,12 @@ def render_anomaly_details(story: list, styles: dict, audit_result: dict) -> Non
             )
         )
         story.append(Spacer(1, 4))
-        story.append(_create_ledger_table(styles, coverage_findings, is_material=False))
+        story.append(_create_ledger_table(styles, coverage_findings, is_material=False, ref_prefix="TB-C"))
 
 
-def _create_ledger_table(styles: dict, anomalies: list, is_material: bool) -> KeepTogether:
+def _create_ledger_table(
+    styles: dict, anomalies: list, is_material: bool, ref_prefix: str | None = None
+) -> KeepTogether:
     """Create a ledger-style table with horizontal rules only."""
     from shared.tb_diagnostic_constants import get_concentration_benchmark, get_tb_suggested_procedure
 
@@ -732,7 +734,9 @@ def _create_ledger_table(styles: dict, anomalies: list, is_material: bool) -> Ke
         ]
     ]
 
-    ref_prefix = "TB-M" if is_material else "TB-I"
+    # Sprint 927: coverage rows get their own prefix (TB-C) — they shared TB-I with
+    # the items below materiality, so one report could have two "TB-I001" rows.
+    ref_prefix = ref_prefix or ("TB-M" if is_material else "TB-I")
 
     total_amount = 0
     has_pattern_based = False
