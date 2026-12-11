@@ -481,6 +481,18 @@ Branch `sprint-925-backend-small-fixes`. Backend only, no migration, no frontend
       Both sandbox subscriptions canceled afterwards.
 - [ ] CEO merges; at the Phase 4.1 live checkout: the confirmation email arrives once, with the right date and price.
 
+### Sprint 929: A blank Account Name cell no longer crashes the TB analysis
+**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P0 (production defect — HTTP 500). **Agents:** Executor, Critic.
+Branch `sprint-929-blank-name-crash`. Backend only, no migration. Found 2026-12-11 by the overnight evaluation
+(`reports/tb-evaluation-2026-12-11.md`, P1-5) and reproduced by the session.
+- [x] With an Account Number + Account Name file, a row with an empty name — or a trailing empty row, which Excel
+      exports often carry — raised AttributeError (`'float' object has no attribute 'lower'`): under pandas 3
+      `astype(str)` keeps a missing cell as NaN, and the route catches only ValueError / KeyError / TypeError, so the
+      user got a 500. `streaming_auditor._text()` reads the account, name, type, currency and subtype columns with a
+      missing cell as "". The unnamed account is kept under its number.
+- [x] Tests: `test_sprint929_blank_name_cells.py` (4; both input files crashed on the old code).
+- [ ] CEO merges; post-merge: upload a CSV with a trailing empty row (`,,,`) → the analysis runs.
+
 ### Sprint 888: What we publish about plans, billing and data handling matches the code
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
