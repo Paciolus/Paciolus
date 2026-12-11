@@ -112,6 +112,7 @@ class AnalyticsInput(_ExportItem):
     ratios: dict[str, RatioInput] = {}
     category_totals: dict[str, Decimal] = {}
     equity_basis_note: Optional[str] = None
+    debt_basis_note: Optional[str] = None  # Sprint 933
 
 
 class MaterialityBasisInput(BaseModel):

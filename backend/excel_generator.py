@@ -612,9 +612,11 @@ class PaciolusWorkpaperGenerator:
             row += 2  # Spacer
 
         # Sprint 832: equity-basis disclosure beside the ratios that use equity.
-        equity_note = analytics.get("equity_basis_note")
-        if equity_note:
-            put(ws, row, 1, equity_note)
+        # Sprint 933: the debt-basis disclosure beside the current ratio.
+        for basis_note in (analytics.get("equity_basis_note"), analytics.get("debt_basis_note")):
+            if not basis_note:
+                continue
+            put(ws, row, 1, basis_note)
             ws.cell(row=row, column=1).font = Font(color=ExcelColors.OBSIDIAN_500, size=9, italic=True)
             ws.cell(row=row, column=1).alignment = Alignment(wrap_text=True)
             ws.merge_cells(f"A{row}:D{row}")

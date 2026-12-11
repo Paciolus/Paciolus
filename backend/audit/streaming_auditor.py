@@ -57,7 +57,7 @@ from classification_rules import (
     AccountCategory,
 )
 from column_detector import ColumnDetectionResult, ColumnMapping, detect_columns
-from ratio_engine import CategoryTotals, extract_category_totals
+from ratio_engine import CategoryTotals, extract_category_totals, summarize_unlabeled_debt
 from security_utils import DEFAULT_CHUNK_SIZE, log_secure_operation
 from shared.intake_utils import (
     TOTALS_ROW_WINDOW,
@@ -675,6 +675,17 @@ class StreamingAuditor:
         if classified_accounts is None:
             classified_accounts = self.get_classified_accounts()
 
+        display_balances, display_classifications, display_subtypes = self._display_inputs(classified_accounts)
+        return extract_category_totals(
+            display_balances,
+            display_classifications,
+            account_subtypes=display_subtypes,
+        )
+
+    def _display_inputs(
+        self, classified_accounts: dict[str, str]
+    ) -> tuple[dict[str, dict[str, Any]], dict[str, str], dict[str, str]]:
+        """Balances, categories and subtypes keyed by display name — what the name-reading totals see."""
         display_balances: dict[str, dict[str, Any]] = {}
         display_classifications: dict[str, str] = {}
         display_subtypes: dict[str, str] = {}
@@ -686,12 +697,11 @@ class StreamingAuditor:
             display_balances[display] = self.account_balances[acct_key]
             display_classifications[display] = classified_accounts.get(acct_key, "unknown")
             display_subtypes[display] = subtype_source.get(acct_key, "")
+        return display_balances, display_classifications, display_subtypes
 
-        return extract_category_totals(
-            display_balances,
-            display_classifications,
-            account_subtypes=display_subtypes,
-        )
+    def get_unlabeled_debt(self, classified_accounts: dict[str, str]) -> dict[str, Any]:
+        """Sprint 933: loans / notes / leases with no term in the name, treated as non-current."""
+        return summarize_unlabeled_debt(*self._display_inputs(classified_accounts))
 
     def validate_balance_sheet(self, category_totals: Optional[CategoryTotals] = None) -> dict[str, Any]:
         """Validate the fundamental accounting equation: Assets = Liabilities + Equity."""

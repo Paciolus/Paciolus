@@ -498,6 +498,27 @@ session against the evaluator's hand-computed answers.
 - [ ] CEO merges; post-merge: a QuickBooks-style TB with a Checking account shows it in current assets.
 - [ ] Not here: "Money Market" is not classified as an asset at all (classifier gap; Sprint 928 follow-up list).
 
+### Sprint 933: Inventory stages and name-only current items land in the current buckets (evaluation P1-3 remainder)
+**Status:** IN PROGRESS. **Priority:** P1 (current ratio, quick ratio, working-capital going-concern indicator).
+**Agents:** Executor, Accounting. Branch `sprint-933-current-buckets-names`, stacked on Sprint 930 (#421); rebase after
+it merges. Backend only, no migration. Pairs with Sprint 932 (#423), which classifies these names in the first place.
+- [x] Current assets / inventory: Raw Materials, Work in Process / Progress, Finished Goods, Merchandise and the
+      obsolescence reserve (contra) count as current assets **and** inventory (the quick ratio takes them out);
+      employee / travel advances and the construction contract asset ("in excess of billings") are current.
+- [x] Current liabilities with no "payable" / "accrued": Payroll Liabilities, Withholdings, Customer Credits, Sales
+      Tax, Bank Overdraft, Billings in Excess (contract liability), Gift Card liabilities, Customer Advances.
+- [x] Non-current by nature: pension liabilities, asset retirement obligations (a "current portion" stays current).
+- [x] **Unlabeled debt — CEO decision 2026-12-11: non-current, disclosed.** "Notes Payable" / "Loan Payable" were
+      current (they contain "payable") while "Equipment Loan" / "SBA Loan" were non-current. Now any loan, note or
+      lease liability whose name says neither current nor long-term is non-current; "Current Portion of ...",
+      "- Current", "Short-term", "due within one year", lines of credit and accrued interest stay current, and a
+      supplied subtype still decides. `analytics.unlabeled_debt` + `debt_basis_note` ("N loan, note or lease accounts
+      ($X) carry no current or long-term label and are treated as non-current ...") — on the screen under the ratios
+      and on the Excel Key Ratios tab; `AnalyticsInput.debt_basis_note` typed (OpenAPI snapshot regenerated).
+- [x] Tests: `test_sprint933_current_bucket_names.py` (37); `KeyMetricsSection.test.tsx` (+2).
+- [ ] CEO merges; post-merge: a manufacturer TB with Raw Materials / WIP / Finished Goods → inventory and quick ratio
+      match a hand computation.
+
 ### Sprint 888: What we publish about plans, billing and data handling matches the code
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
