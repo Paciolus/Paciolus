@@ -607,20 +607,6 @@ def compute_going_concern_profile(
     Returns:
         GoingConcernReport with indicator observations and narrative.
     """
-    # Check if we have any meaningful data
-    all_zero = (
-        abs(total_assets) < NEAR_ZERO
-        and abs(total_liabilities) < NEAR_ZERO
-        and abs(total_equity) < NEAR_ZERO
-        and abs(total_revenue) < NEAR_ZERO
-        and abs(total_expenses) < NEAR_ZERO
-    )
-
-    if all_zero:
-        return GoingConcernReport(
-            narrative="No financial data available for going concern analysis.",
-        )
-
     prior_available = prior_revenue is not None and prior_expenses is not None
 
     # Sprint 931 (P1-1): an unknown account could belong to any side — asset,
@@ -653,6 +639,25 @@ def compute_going_concern_profile(
                 ),
             )
         unclassified_note = f"{excluded}. Their balance is within materiality (${materiality_threshold:,.2f})."
+
+    # Check if we have any meaningful data. After the unclassified check (Codex #422):
+    # when every account is unclassified the totals are all zero, and that must read
+    # "not evaluated", not "no indicators".
+    all_zero = (
+        abs(total_assets) < NEAR_ZERO
+        and abs(total_liabilities) < NEAR_ZERO
+        and abs(total_equity) < NEAR_ZERO
+        and abs(total_revenue) < NEAR_ZERO
+        and abs(total_expenses) < NEAR_ZERO
+    )
+
+    if all_zero:
+        return GoingConcernReport(
+            prior_period_available=prior_available,
+            narrative="No financial data available for going concern analysis."
+            + (f" {unclassified_note}" if unclassified_note else ""),
+            unclassified_note=unclassified_note,
+        )
 
     indicators: list[GoingConcernIndicator] = []
 

@@ -2622,7 +2622,12 @@ _NON_CURRENT_MARKERS = (
     "non current",
     "long-term",
     "long term",
-    "deferred tax",
+)
+# Non-current by nature unless the name says otherwise ("Pension Liability - Current",
+# "Short-term Mortgage"): an explicit current label wins (Codex #424). Deferred taxes
+# stay non-current whatever the name (ASC 740 / IAS 1.56 allow no current part).
+_DEFERRED_TAX_MARKERS = ("deferred tax",)
+_NON_CURRENT_BY_NATURE = (
     "mortgage",
     # Sprint 930: bonds are long-term debt (a current portion is caught first).
     "bonds payable",
@@ -2669,10 +2674,19 @@ _AR_ALLOWANCE_MARKERS = ("doubtful", "bad debt", "credit loss", "receivable")
 _CURRENT_PORTION_MARKERS = ("current portion", "current maturit", "due within one year")
 
 
+_CURRENT_LABELS = ("current", "short-term", "short term")
+
+
 def _is_non_current_name(account_lower: str) -> bool:
     if any(m in account_lower for m in _CURRENT_PORTION_MARKERS):
         return False
-    return any(m in account_lower for m in _NON_CURRENT_MARKERS)
+    if any(m in account_lower for m in _NON_CURRENT_MARKERS):
+        return True  # labeled non-current / long-term ("non-current" also contains "current")
+    if any(m in account_lower for m in _DEFERRED_TAX_MARKERS):
+        return True
+    if any(m in account_lower for m in _NON_CURRENT_BY_NATURE):
+        return not any(m in account_lower for m in _CURRENT_LABELS)
+    return False
 
 
 # Sprint 933 (CEO decision 2026-12-11, evaluation P1-3): a loan, note or lease
@@ -2965,7 +2979,8 @@ def extract_category_totals(
             elif _is_unlabeled_debt(account_lower):
                 pass  # Sprint 933: a loan / note with no term is non-current (disclosed)
             elif any(
-                kw in account_lower for kw in ("payable", "current", "short-term", "accrued", *_CURRENT_LIABILITY_EXTRA)
+                kw in account_lower
+                for kw in ("payable", "current", "short-term", "short term", "accrued", *_CURRENT_LIABILITY_EXTRA)
             ):
                 totals.current_liabilities += amount
                 if any(kw in account_lower for kw in ACCOUNTS_PAYABLE_KEYWORDS):

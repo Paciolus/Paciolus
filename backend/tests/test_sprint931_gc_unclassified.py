@@ -65,6 +65,36 @@ class TestEngine:
         assert "within materiality ($10,000.00)" in report.unclassified_note
         assert report.unclassified_note in report.narrative
 
+    def test_every_account_unclassified_is_not_evaluated(self):
+        # Codex #422: all totals zero must not read as "no indicators".
+        report = compute_going_concern_profile(
+            total_assets=0,
+            total_liabilities=0,
+            total_equity=0,
+            current_assets=0,
+            current_liabilities=0,
+            total_revenue=0,
+            total_expenses=0,
+            materiality_threshold=10_000,
+            unclassified_count=2,
+            unclassified_abs_balance=200_000,
+        )
+        assert report.evaluated is False
+        assert report.unclassified_note.startswith("Going concern indicators were not evaluated: 2 accounts")
+
+    def test_all_zero_and_nothing_unclassified_is_unchanged(self):
+        report = compute_going_concern_profile(
+            total_assets=0,
+            total_liabilities=0,
+            total_equity=0,
+            current_assets=0,
+            current_liabilities=0,
+            total_revenue=0,
+            total_expenses=0,
+        )
+        assert report.evaluated is True
+        assert report.narrative == "No financial data available for going concern analysis."
+
     def test_no_unclassified_accounts_is_unchanged(self):
         report = compute_going_concern_profile(**_DISTRESSED, materiality_threshold=10_000)
         assert report.evaluated is True

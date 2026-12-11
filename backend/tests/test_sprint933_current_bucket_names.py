@@ -180,3 +180,18 @@ def test_pipeline_reports_the_debt_basis_and_excel_prints_it():
     ws = load_workbook(io.BytesIO(generate_workpaper(result, "debt")))["Key Ratios"]
     text = " ".join(str(c.value) for r in ws.iter_rows() for c in r if c.value is not None)
     assert "1 loan, note or lease account ($40,000.00) carries no current or long-term label" in text
+
+
+@pytest.mark.parametrize(
+    "name", ["Pension Liability - Current", "Short-term Pension Liability", "Mortgage - Current", "Short Term ARO"]
+)
+def test_an_explicit_current_label_beats_the_long_term_by_nature_default(name):
+    # Codex #424: "pension" made these non-current; the name says they are current.
+    totals = _totals({name.replace("ARO", "Asset Retirement Obligation"): ("liability", -1_000)})
+    assert totals.current_liabilities == Decimal("1000")
+
+
+@pytest.mark.parametrize("name", ["Deferred Tax Liability - Current", "Non-current Pension Liability"])
+def test_deferred_tax_and_non_current_labels_stay_non_current(name):
+    totals = _totals({name: ("liability", -1_000)})
+    assert totals.current_liabilities == Decimal("0")
