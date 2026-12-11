@@ -9,18 +9,55 @@ returned to the API layer.
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
+
+
+def structural_findings(abnormal_balances: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Findings that are anomalies, without the materiality-coverage rows.
+
+    Sprint 927: coverage rows (``coverage_analysis``, Sprint 668) document the
+    largest balance in each category. They are kept in ``abnormal_balances`` for
+    the "Materiality Coverage Analysis" section, but they are not anomalies and
+    are excluded from every count, score and coverage figure.
+    """
+    return [ab for ab in abnormal_balances if not ab.get("coverage_analysis")]
+
+
+def material_exception_coverage(abnormal_balances: list[dict[str, Any]], total_debits: Any) -> tuple[Decimal, Decimal]:
+    """(flagged value, percent of total debits) of the material structural exceptions.
+
+    Sprint 927: one definition for the pipeline's score input and the PDF's
+    "Risk-Weighted Coverage" line, which had drifted apart: the PDF summed the
+    coverage rows too and reported a flagged value larger than the whole TB.
+    The injected ``tb_out_of_balance`` entry (Sprint 667) is excluded as well.
+    """
+    flagged = sum(
+        (
+            abs(Decimal(str(ab.get("amount", 0) or 0)))
+            for ab in structural_findings(abnormal_balances)
+            if ab.get("materiality") == "material" and ab.get("anomaly_type") != "tb_out_of_balance"
+        ),
+        Decimal("0"),
+    )
+    debits = Decimal(str(total_debits or 0))
+    pct = min(flagged / debits * 100, Decimal("100")) if debits > 0 else Decimal("0")
+    return flagged, pct
 
 
 def build_risk_summary(abnormal_balances: list[dict[str, Any]]) -> dict[str, Any]:
     """Build risk summary dict from merged abnormal balances.
 
-    Counts by severity (high/medium/low) and by anomaly type.
+    Counts by severity (high/medium/low) and by anomaly type. Sprint 927: the
+    totals and severity counts exclude materiality-coverage rows, which are not
+    anomalies (the screen and the PDF said "8 items flagged, 3 high" for a TB
+    with one exception). The per-type counts still include them.
     """
-    high_severity = sum(1 for ab in abnormal_balances if ab.get("severity") == "high")
-    medium_severity = sum(1 for ab in abnormal_balances if ab.get("severity") == "medium")
-    informational_count = sum(1 for ab in abnormal_balances if ab.get("severity") == "informational")
-    low_severity = len(abnormal_balances) - high_severity - medium_severity - informational_count
+    findings = structural_findings(abnormal_balances)
+    high_severity = sum(1 for ab in findings if ab.get("severity") == "high")
+    medium_severity = sum(1 for ab in findings if ab.get("severity") == "medium")
+    informational_count = sum(1 for ab in findings if ab.get("severity") == "informational")
+    low_severity = len(findings) - high_severity - medium_severity - informational_count
     suspense_count = sum(
         1 for ab in abnormal_balances if ab.get("anomaly_type") == "suspense_account" or ab.get("is_suspense_account")
     )
@@ -51,7 +88,7 @@ def build_risk_summary(abnormal_balances: list[dict[str, Any]]) -> dict[str, Any
     )
 
     return {
-        "total_anomalies": len(abnormal_balances),
+        "total_anomalies": len(findings),
         "high_severity": high_severity,
         "medium_severity": medium_severity,
         "low_severity": low_severity,

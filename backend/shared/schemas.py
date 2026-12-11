@@ -112,6 +112,9 @@ class AnalyticsInput(_ExportItem):
     ratios: dict[str, RatioInput] = {}
     category_totals: dict[str, Decimal] = {}
     equity_basis_note: Optional[str] = None
+    # Sprint 927: count and absolute balance of unclassified accounts (Sprint 829),
+    # so the TB PDF can say what the balance-sheet totals leave out.
+    excluded_accounts: Optional[dict[str, Any]] = None
 
 
 class MaterialityBasisInput(BaseModel):
@@ -174,6 +177,12 @@ class AuditResultInput(BaseModel):
     # or zero.
     going_concern: Optional[GoingConcernInput] = None
     analytics: Optional[AnalyticsInput] = None
+    # Sprint 927: both were dropped on the way to the PDF (undeclared fields are
+    # ignored), so the Data Intake Summary printed its defaults — "0 unrecognized",
+    # "100% complete", "no issues" — for every file, and a failed balance-sheet
+    # check was counted under Items Flagged but never shown.
+    data_quality: Optional[dict[str, Any]] = None
+    balance_sheet_validation: Optional[dict[str, Any]] = None
     materiality_source: Optional[str] = None
     materiality_basis: Optional[MaterialityBasisInput] = None
     # Workpaper signoff fields (deprecated Sprint 7 — ignored unless include_signoff=True)
