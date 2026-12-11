@@ -11,6 +11,7 @@ Phase LX: Each handler records a BillingEvent for decision metrics.
 
 import logging
 from collections.abc import Callable
+from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -341,6 +342,149 @@ def handle_checkout_completed(db: Session, event_data: dict) -> None:
             tier=tier,
             interval=interval_mapped,
         )
+
+    # Sprint 926 (QP-9): the post-checkout confirmation email.
+    _queue_subscription_confirmation(db, user_id, stripe_sub, stripe_sub.get("id") or subscription_id, tier)
+
+
+# ---------------------------------------------------------------------------
+# Sprint 926 (QP-9): post-checkout confirmation email
+# ---------------------------------------------------------------------------
+
+POST_COMMIT_ACTIONS_KEY = "post_commit_actions"
+CONFIRMATION_MARKER_PREFIX = "confirmation-email:"
+
+
+def add_post_commit_action(db: Session, action: Callable[[], None]) -> None:
+    """Run ``action`` only once the webhook's transaction has committed.
+
+    ``billing.webhook_service`` runs these after ``db.commit()`` and drops them on rollback, so
+    an email is never sent for changes that did not persist (a failed event is retried by Stripe
+    and would otherwise send twice).
+    """
+    db.info.setdefault(POST_COMMIT_ACTIONS_KEY, []).append(action)
+
+
+def _email_tz() -> Any:
+    """Dates in the confirmation email are US Pacific dates (launch is US-only, CO-6).
+
+    Stripe Checkout shows the trial end in the buyer's local time. For a buyer anywhere in the
+    mainland US the Pacific date of an instant is never later than their local date, so "you
+    won't be charged before <date>" and "cancel before <date>" stay true; UTC would read a day
+    late for an evening checkout. Falls back to UTC if the time-zone database is missing.
+    """
+    from datetime import UTC
+
+    try:
+        from zoneinfo import ZoneInfo
+
+        return ZoneInfo("America/Los_Angeles")
+    except Exception:  # pragma: no cover — tzdata ships with pandas
+        return UTC
+
+
+def _format_date(epoch_seconds: Any) -> str | None:
+    from datetime import datetime
+
+    if not epoch_seconds:
+        return None
+    try:
+        when = datetime.fromtimestamp(int(epoch_seconds), tz=_email_tz())
+    except (OSError, OverflowError, TypeError, ValueError):
+        return None
+    return f"{when.strftime('%B')} {when.day}, {when.year}"
+
+
+def _confirmation_details(stripe_sub: dict, tier: str) -> dict | None:
+    """Plan, price and dates for the confirmation email, all read from the Stripe subscription."""
+    items = stripe_sub.get("items", {}).get("data", [])
+    if not items:
+        return None
+    base_item = _find_base_plan_item(items) or items[0]
+    price = base_item.get("price", {}) or {}
+    interval = (price.get("recurring") or {}).get("interval") or (base_item.get("plan") or {}).get("interval")
+    if interval not in ("month", "year"):
+        return None
+    # The charge covers every item (seat add-ons included), as the checkout page's subtotal does.
+    total_cents = 0
+    for item in items:
+        unit = (item.get("price") or {}).get("unit_amount")
+        if unit is None:
+            return None
+        total_cents += int(unit) * int(item.get("quantity") or 1)
+    currency = (price.get("currency") or "usd").lower()
+    if currency != "usd":
+        return None
+
+    from billing.subscription_manager import _extract_period_bounds
+
+    _start, period_end = _extract_period_bounds(stripe_sub, items)
+    trialing = stripe_sub.get("status") == "trialing"
+    trial_end = _format_date(stripe_sub.get("trial_end")) if trialing else None
+    if trialing and trial_end is None:
+        return None
+    renewal = _format_date(period_end.timestamp()) if period_end else None
+    return {
+        "plan_name": f"Paciolus {tier.title()}",
+        "price": f"${total_cents / 100:,.2f}",
+        "interval_word": interval,
+        "discounted": bool(stripe_sub.get("discounts") or stripe_sub.get("discount")),
+        "trial_end": trial_end,
+        "renewal_date": None if trialing else renewal,
+    }
+
+
+def _queue_subscription_confirmation(
+    db: Session, user_id: int, stripe_sub: dict, subscription_id: str, tier: str
+) -> None:
+    """Queue the confirmation email: at most one per subscription.
+
+    A marker row ``confirmation-email:<subscription id>`` in ``processed_webhook_events`` (the
+    webhook de-duplication table; its key is unique) is written in the webhook's transaction, and
+    the email goes out only after that transaction commits. A Stripe retry, a second delivery or
+    a replayed event finds the marker and sends nothing. If the send itself fails after the
+    commit, it is logged (Sentry) and not retried: one email at most, never two.
+    """
+    if stripe_sub.get("status") not in ("trialing", "active") or not subscription_id:
+        return
+    from subscription_model import ProcessedWebhookEvent
+
+    marker = f"{CONFIRMATION_MARKER_PREFIX}{subscription_id}"
+    if db.get(ProcessedWebhookEvent, marker) is not None:
+        logger.info("checkout.session.completed: confirmation email already sent for this subscription")
+        return
+
+    user = db.query(User).filter(User.id == user_id).first()
+    details = _confirmation_details(stripe_sub, tier)
+    if user is None or not user.email or details is None:
+        logger.warning("checkout.session.completed: no confirmation email for user %d (missing details)", user_id)
+        return
+
+    db.add(ProcessedWebhookEvent(stripe_event_id=marker))
+    db.flush()
+
+    from config import FRONTEND_URL
+
+    to_email = user.email
+
+    def _send() -> None:
+        try:
+            from email_service import send_subscription_confirmation_email
+
+            result = send_subscription_confirmation_email(
+                to_email=to_email,
+                billing_url=f"{FRONTEND_URL}/settings/billing",
+                terms_url=f"{FRONTEND_URL}/terms#section-8",
+                **details,
+            )
+            if result.success:
+                logger.info("subscription confirmation email dispatched for user %d (%s)", user_id, result.message)
+            else:
+                logger.error("subscription confirmation email failed for user %d: %s", user_id, result.message)
+        except Exception as exc:  # pragma: no cover — defensive; never fail the webhook
+            logger.exception("subscription confirmation email raised: %s", type(exc).__name__)
+
+    add_post_commit_action(db, _send)
 
 
 def handle_subscription_updated(db: Session, event_data: dict) -> None:

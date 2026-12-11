@@ -327,10 +327,10 @@ the old code: 2 of 3). Checks: tsc clean, eslint clean, jest 2,309/2,309, `npm r
 Post-merge: on paciolus.com, view-source of `/login` shows `method="post"` on the form.
 
 ### Sprint 922: Dashboard stat boxes open the page behind the number; two portfolio/TB small fixes
-**Status:** QUEUED (CEO 2026-12-07; not started). **Priority:** P3 (usability, not a launch blocker). **When:** before
+**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P3 (usability, not a launch blocker). **When:** before
 2026-12-11 only if a session has spare time after launch blockers; otherwise after the freeze (2026-12-22).
 **Agents:** Executor, Designer. Frontend only, no backend or API change.
-- [ ] **1. Dashboard stat boxes are not links** (CEO, iPhone; same on desktop). `frontend/src/app/dashboard/page.tsx`
+- [x] **1. Dashboard stat boxes are not links** (CEO, iPhone; same on desktop). `frontend/src/app/dashboard/page.tsx`
       ~lines 120–210: four `motion.div.theme-card` boxes show counts but nothing is tappable, so reaching the clients
       or workspaces takes extra navigation. Make each box a `next/link` (wrap the card; keep `motion` variants):
       | Box | Opens | Why |
@@ -346,11 +346,14 @@ Post-merge: on paciolus.com, view-source of `/login` shows `method="post"` on th
       a box with 0 still links. Tests: extend `frontend/src/__tests__/DashboardPage.test.tsx` — each box is a link
       with the right `href` and an accessible name. Verify: `npm run lint`, `npm test`, `npm run build`; on production
       after merge, tap each box on the iPhone (portrait) and on desktop.
-- [ ] **2. "New Workspace" on a client card opens the dialog with no client selected** (seen 2026-12-07, Sprint 918
+      **Done:** each box is a `StatLinkCard` (whole `theme-card` is a `next/link`, `min-h-[44px]`, sage hover/focus-visible ring + chevron, skeleton kept). Tests: `DashboardPage` "makes each stat box a link to the page behind its number", "still links a stat box whose count is 0".
+- [x] **2. "New Workspace" on a client card opens the dialog with no client selected** (seen 2026-12-07, Sprint 918
       checks). Preselect that card's client. Test: open from a card → the client field holds that client.
-- [ ] **3. After a manual column mapping, the pre-mapping pre-flight panel stays above the results** (seen 2026-12-07:
+      **Done:** root cause — the modal stays mounted, so `useState(defaultClientId)` only saw the first value (undefined); it now re-seeds the client each time it opens. Tests: `CreateEngagementModal` "preselects the client of the card it was opened from", "opens with no client selected when no defaultClientId is given".
+- [x] **3. After a manual column mapping, the pre-mapping pre-flight panel stays above the results** (seen 2026-12-07:
       3 HIGH issues, "Debit: Not found", a second "Proceed to Full Analysis"). Clear or rerun pre-flight once the
       mapping is applied. Test: map columns by hand → only the post-mapping results show.
+      **Done:** `handleColumnMappingConfirm` (`useTrialBalancePreflight`) now hides and resets the pre-flight report before rerunning with the mapping. Test: `useTrialBalancePreflight` "clears the stale pre-flight panel once a manual mapping is applied".
 - [ ] CEO merges; post-merge on production: the checks named in each item.
 
 ### Sprint 871: Stripe dispute webhooks never find the customer (#273)
@@ -411,6 +414,24 @@ days" of termination, which the 12-month backup retention contradicted. **CEO 20
 
 **Commit SHA:** TBD (redline merges only after sign-off).
 
+### Sprint 925: Small backend fixes — UTF-16 text uploads, Idempotency-Key in CORS
+**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P3 (launch review quick wins QE-6, QP-12). **Agents:** Executor, Critic.
+Branch `sprint-925-backend-small-fixes`. Backend only, no migration, no frontend change.
+- [x] **QE-6 — UTF-16 text files.** Excel "Unicode Text" (UTF-16 with a byte-order mark) was refused by the upload
+      sniff (NUL bytes) or, past it, read as Latin-1 with a NUL after every header character. New
+      `shared/text_encoding.py`: a UTF-16/32 byte-order mark decides the encoding; files without one keep UTF-8 →
+      Latin-1. Used by the CSV/TSV/TXT parsers, delimiter detection, the text sniff (`upload_pipeline.py`) and the raw
+      row count (`intake_utils.py`). Test: `test_sprint925_utf16_text_uploads.py` (13 of 20 fail on the old code).
+- [x] **QP-12 — `Idempotency-Key` in CORS `allow_headers`** (`main.py`); the frontend sends it on retried mutations.
+      Test: `test_sprint925_cors_idempotency_key.py` (the preflight test fails on the old code; an unlisted header is
+      still refused).
+- [x] **Sprint 875 leftover (re-entering the current password has no attempt limit): already done by Sprint 914**
+      (#385, live): `auth.verify_reauth_password` puts email change, password change and account delete under the
+      sign-in lockout (5 wrong → locked), tested in `test_sprint_914_auth_leftovers.py`. No code here; the Sprint 875
+      note is stale (tidied in the records PR).
+- [ ] CEO merges; post-merge on production: upload a TB saved from Excel as "Unicode Text (*.txt)" → pre-flight shows
+      the real column names.
+
 ### Sprint 884: Rounding, precision loss and totals that disagree with their detail
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
@@ -434,6 +455,31 @@ days" of termination, which the 12-month backup retention contradicted. **CEO 20
       commit that JE file under
       `backend/tests/qa/` and a script that runs it through the two endpoints and stamps it, so the next wording change
       regenerates in one command; refresh `je-memo-proof-summary.png` in the same session.
+
+### Sprint 926: Post-checkout confirmation email (launch review QP-9)
+**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P2 (auto-renewal acknowledgment; reassures the buyer).
+**Agents:** Executor, Compliance, Critic. Branch `sprint-926-checkout-email`. Backend only, no migration.
+- [x] `checkout.session.completed` queues one email per subscription (`billing/webhook_handler.py`): plan, price,
+      trial end and first charge (or, without a trial, the next charge), "renews automatically every month/year until
+      you cancel", "You can cancel at any time in Settings → Billing" (+ "Cancel before <trial end> and you won't be
+      charged"), and the guarantee in the checkout page's words from Terms §8.3. Amounts and dates come from the
+      Stripe subscription; "less your promo discount" when a coupon applies (as the checkout page says). Template:
+      `send_subscription_confirmation_email` (existing Resend dunning layout, Oat & Obsidian).
+- [x] **Idempotent:** a `confirmation-email:<subscription id>` row in `processed_webhook_events` (unique key) is
+      written in the webhook's transaction, and the email is sent only after that commit (`webhook_service.py`
+      post-commit actions). Retries, duplicate deliveries, replays and failed-then-retried events send nothing more;
+      a failed send is logged (Sentry) and not retried — at most one email.
+- [x] Dates are US Pacific dates: Stripe Checkout shows the buyer's local date, and UTC read a day late for an
+      evening checkout (seen in the sandbox: Stripe said December 15, UTC said December 16).
+- [x] Tests: `test_sprint926_checkout_confirmation_email.py` (14; 7 fail on the old handler) — one email,
+      redelivery, second event, failed event + retry, failed commit, paid + promo, annual, incomplete, provider failure,
+      evening date; wording pinned to the checkout page and Terms §8.2/8.3.
+- [x] **Sandbox, 2026-12-08 (local API, `stripe listen`, `RESEND_API_KEY` empty so nothing was sent):** two Solo
+      monthly checkouts with the 4242 test card → 5 webhooks 200 each → marker row written, log "confirmation email
+      dispatched … (Email sending skipped (not configured).)"; `stripe events resend` of the checkout event → 200, no
+      second dispatch; rendered email for the real subscription says "ends December 15, 2026" as Stripe Checkout did.
+      Both sandbox subscriptions canceled afterwards.
+- [ ] CEO merges; at the Phase 4.1 live checkout: the confirmation email arrives once, with the right date and price.
 
 ### Sprint 888: What we publish about plans, billing and data handling matches the code
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
