@@ -4520,14 +4520,12 @@
           "excluded_accounts": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/ExcludedAccountsInput"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Excluded Accounts"
+            ]
           },
           "ratios": {
             "additionalProperties": {
@@ -12871,6 +12869,24 @@
         "title": "EnumOptionResponse",
         "type": "object"
       },
+      "ExcludedAccountsInput": {
+        "additionalProperties": true,
+        "description": "``analytics.excluded_accounts``: accounts left out of the category totals (Sprint 829).",
+        "properties": {
+          "count": {
+            "default": 0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "total_abs_balance": {
+            "default": 0.0,
+            "title": "Total Abs Balance",
+            "type": "number"
+          }
+        },
+        "title": "ExcludedAccountsInput",
+        "type": "object"
+      },
       "ExpectationEntry": {
         "description": "Single auditor-authored expectation for one flux item.",
         "properties": {
@@ -16098,6 +16114,11 @@
             "title": "Disclaimer",
             "type": "string"
           },
+          "evaluated": {
+            "default": true,
+            "title": "Evaluated",
+            "type": "boolean"
+          },
           "indicators": {
             "items": {
               "$ref": "#/components/schemas/GoingConcernIndicatorInput"
@@ -16122,6 +16143,11 @@
             "default": false,
             "title": "Prior Period Available",
             "type": "boolean"
+          },
+          "unclassified_note": {
+            "default": "",
+            "title": "Unclassified Note",
+            "type": "string"
           }
         },
         "required": [
