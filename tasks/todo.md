@@ -530,14 +530,35 @@ check PDF (19 accounts, one $50,000 round-dollar exception, six coverage rows).
       "Balance Sheet Equation Check" naming the $4,100 unclassified account.
 - [ ] Follow-up (screen): the app does not show the failed balance-sheet check either; its anomaly count includes it.
 
-### Sprint 928 (proposed — needs CEO): common expense names the classifier leaves unknown or gets wrong
-**Status:** PROPOSED. **Priority:** P1 (feeds every category total, ratio and the balance-sheet check).
-Found 2026-12-11: "6200 Utilities" was **unknown**, so the balanced, pre-closing check TB failed the balance-sheet
-equation by its $4,100. A sample of bare names (with and without a 6xxx code): **unknown** — Utilities, Insurance,
-Telephone, Office Supplies, Repairs and Maintenance, Postage, Travel, Rent, Freight, Commissions, Software, Internet,
-Electricity, Fuel, Contract Labor; **wrong** — "Bank Charges" → asset, "Bad Debt" → liability. A 6xxx code only adds
-a 0.30 expense signal, below the threshold. Decision for the CEO (accountant): which names map where, and whether an
-account-number range alone may classify.
+### Sprint 928: Common expense names classified; the account number never overrides the name
+**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P1 (feeds every category total, ratio and the balance-sheet
+check). **Agents:** Executor, Accounting, Critic. Branch `sprint-928-classifier-expense-names`. No migration.
+Found 2026-12-11: "6200 Utilities" was **unknown**, so a balanced pre-closing TB failed the balance-sheet check by its
+$4,100. **CEO decisions 2026-12-11:** (1) these names are expenses; (2) the number range never overrides the name, and
+a disagreement is flagged to the user (the account may be misused or mislabelled).
+- [x] Expense phrases (whole words, so "rent" never matches "Current"): Utilities, Utility, Electricity, Insurance,
+      Rent, Telephone, Internet, Office Supplies, Supplies (0.60, review), Repairs, Maintenance, Postage, Travel,
+      Freight, Commission(s), Sales Commissions, Software, Fuel, Contract Labor, **Bank Charges** (was asset), **Bad
+      Debt** (was liability). Bare words weigh 0.70 — under accrued/payable (0.75), receivable (0.80) and prepaid
+      (0.85) — so Accrued Utilities, Insurance Payable, Rent Receivable and Prepaid Insurance keep their category.
+      Counter-forms added: Rent/Commission/Freight Income, Bad Debt Recovery (revenue); Deferred Rent, **Bank Loan**,
+      **Bank Overdraft** (liability — "bank" made them assets); Allowance for Bad Debts / Doubtful / Uncollectible,
+      Accumulated Amortization, Travel Advances (asset).
+- [x] **Number never overrides the name** (`account_classifier.py`): the range adds weight only to a category the
+      name already points to (settles "6100 Sales Commissions"); a name with no usable signal takes the range at 0.45
+      (classified, flagged for review). Sprint 918's ambiguous "Deposits" rule unchanged.
+- [x] **CV-7 Number/Name Mismatch** (`classification_validator.py`, low severity; app label "Number/Name Mismatch"):
+      "Account number 1450 is in the 1000–1999 range a standard chart uses for assets, but the name reads as expense".
+      Suppressed when more than a quarter of a chart's numbered accounts disagree (another numbering scheme).
+- [x] Tests: `test_sprint928_classifier_expense_names.py` (53; on the old classifier 20 of the 21 expense names were
+      wrong). `test_sprint_916_…`: "1599 ????-UNIDENTIFIED" is now an asset by its number (credit balance flagged);
+      the suspense flag that test guards still holds. Classification-related tests (2,363) pass locally apart from the
+      known local-only failures (stale `paciolus.db`, leftover `_pytest_tmp`).
+- [ ] CEO merges (after #418); post-merge: the Sprint 925 check file shows Balanced on the balance-sheet check and no
+      unclassified account.
+- [ ] Not in this sprint (found by the 2026-12-11 evaluation, `reports/tb-evaluation-2026-12-11.md`): other wrong-type
+      names (Owner's Investment → asset, AOCI / Income Taxes → revenue, Vehicle Expense / Equipment Rental → asset,
+      Credit Card Fees → liability, construction contract accounts, nonprofit net assets).
 
 ### Sprint 888: What we publish about plans, billing and data handling matches the code
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
