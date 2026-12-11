@@ -427,3 +427,23 @@
   crash reached the browser as "Load failed" — the error handler must add CORS headers itself.
 - **2026-12-07 (process): never switch branches in a checkout while a background test run reads it.** A mid-run
   `git checkout` produced a spurious alembic-parity failure. Use a worktree for the second branch.
+- **2026-12-11 (Sprint 927): a field the export model does not declare is silently dropped — and the report prints
+  its default.** `AuditResultInput` ignored `data_quality`, so every TB PDF said "0 unrecognized, 100% complete, no
+  issues"; Sprint 873 hit the same trap with `coverage_analysis`. A renderer must never default a fact to its
+  "clean" value: missing prints "Not reported". Test PDFs through the real round trip (pipeline → response model →
+  JSON → export model), not with a hand-built dict. Also: a fix that splits a list (Sprint 668) must reach every
+  copy of the calculation — the PDF and the multi-sheet path each had their own.
+- **Dates in emails: use the date the buyer saw, not UTC (Sprint 926, 2026-12-08).** In the sandbox, Stripe Checkout
+  said the trial ends December 15 (browser local time) while the first draft of the confirmation email, formatting
+  `trial_end` in UTC, said December 16 for an evening checkout. Format customer-facing dates in a stated US zone
+  (Pacific is never later than a mainland buyer's local date), and check one real sandbox event before trusting a
+  fixture timestamp chosen at midday.
+- **Send side effects after the commit, not inside the webhook handler (Sprint 926).** A handler that emails and then
+  fails rolls back the event marker, Stripe retries, and the buyer gets two emails. Queue the action on the session
+  (`webhook_handler.add_post_commit_action`), run it after `db.commit()`, drop it on rollback, and claim a unique
+  per-object marker in the same transaction.
+- **Check the test's "wrong" input is really wrong (Sprint 924).** The first wrong-type test dropped a `.docx` — an
+  accepted format since Sprint 890's capabilities list — and failed for the wrong reason. Pick the rejected example
+  from the live accepted list (`upload-capabilities.default.json`), not from memory.
+- **A todo item can be done by a later sprint without anyone ticking it (Sprint 925).** The Sprint 875 "re-auth has no
+  attempt limit" item had shipped in Sprint 914 (#385). Grep the code and `git log -S` before implementing a leftover.

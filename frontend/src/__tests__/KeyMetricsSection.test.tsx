@@ -70,6 +70,20 @@ describe('KeyMetricsSection', () => {
     })
   })
 
+  describe('debt basis disclosure (Sprint 933)', () => {
+    it('shows the backend sentence for loans with no term in the name', () => {
+      const note =
+        '2 loan, note or lease accounts ($150,000.00) carry no current or long-term label and are treated as non-current.'
+      render(<KeyMetricsSection analytics={{ ...sampleAnalytics, debt_basis_note: note }} />)
+      expect(screen.getByText(note)).toBeInTheDocument()
+    })
+
+    it('says nothing when there is no note', () => {
+      render(<KeyMetricsSection analytics={{ ...sampleAnalytics, debt_basis_note: null }} />)
+      expect(screen.queryByText(/treated as non-current/)).not.toBeInTheDocument()
+    })
+  })
+
   describe('equity basis disclosure (Sprint 832)', () => {
     it('discloses unclosed current-period earnings included in equity', () => {
       render(

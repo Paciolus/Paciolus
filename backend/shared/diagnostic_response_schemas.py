@@ -812,6 +812,10 @@ class BalanceSheetValidationResponse(BaseModel):
     total_assets: MonetaryDecimal
     total_liabilities: MonetaryDecimal
     total_equity: MonetaryDecimal
+    # Sprint 927: the unclosed current-period earnings Sprint 829 adds to the
+    # right-hand side; undeclared, it was stripped and the PDF could not say
+    # what liabilities_plus_equity includes.
+    current_period_earnings: Optional[MonetaryDecimal] = None
     liabilities_plus_equity: MonetaryDecimal
     difference: MonetaryDecimal
     abs_difference: MonetaryDecimal

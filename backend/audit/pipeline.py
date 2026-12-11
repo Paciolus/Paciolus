@@ -10,6 +10,7 @@ complete audit result dict consumed by the API layer.
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Callable
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
@@ -22,12 +23,18 @@ from audit.classification import (
     resolve_csv_type,
     validate_balance_sheet_equation,
 )
-from audit.risk_summary import build_risk_summary
+from audit.risk_summary import build_risk_summary, material_exception_coverage, structural_findings
 from audit.rules.merger import _merge_anomalies
 from audit.streaming_auditor import StreamingAuditor
 from classification_validator import run_classification_validation
 from column_detector import ColumnMapping
-from ratio_engine import CategoryTotals, calculate_analytics, effective_equity, summarize_unclassified
+from ratio_engine import (
+    CategoryTotals,
+    calculate_analytics,
+    debt_basis_disclosure,
+    effective_equity,
+    summarize_unclassified,
+)
 from security_utils import (
     DEFAULT_CHUNK_SIZE,
     clear_memory,
@@ -324,15 +331,8 @@ def audit_trial_balance_streaming(
         # are excluded too — Sprint 668 Issue 1 — because flagging the
         # single largest revenue/expense/asset account on a balanced TB
         # is not a coverage signal, it's an arithmetic certainty.
-        _material_items = [
-            ab
-            for ab in abnormal_balances
-            if ab.get("materiality") == "material"
-            and ab.get("anomaly_type") != "tb_out_of_balance"
-            and not ab.get("coverage_analysis")
-        ]
-        _flagged_value = sum(abs(Decimal(str(ab.get("amount", 0)))) for ab in _material_items)
-        _coverage_pct = min(_flagged_value / _total_debits * 100, Decimal("100")) if _total_debits > 0 else Decimal("0")
+        # Sprint 927: shared with the PDF so the two cannot disagree.
+        _flagged_value, _coverage_pct = material_exception_coverage(abnormal_balances, _total_debits)
 
         # Same exclusion criteria for the scoring count and the abnormal_balances
         # list passed to compute_tb_diagnostic_score — keeps the +60 OOB factor
@@ -414,6 +414,9 @@ def audit_trial_balance_streaming(
             # (the top-level counter is not part of the response model).
             result["data_quality"]["totals_rows_excluded"] = auditor.totals_rows_excluded
             result["data_quality"]["totals_row_labels"] = list(auditor.totals_row_labels)
+            # Sprint 927: rows whose account cell is blank (BUG-006 count), for the
+            # PDF Data Intake Summary, which printed a default 0 for every file.
+            result["data_quality"]["null_account_codes"] = auditor.missing_names_count
 
         # Sprint 916: the four name-keyword engines below (expense sub-category,
         # liability type, lease, cut-off) read the account label. With a code
@@ -466,6 +469,9 @@ def audit_trial_balance_streaming(
         from going_concern_engine import compute_going_concern_profile
 
         gc_totals = category_totals_pre
+        # Sprint 931 (P1-1): the totals leave out unclassified accounts; the
+        # engine withholds the indicators when those exceed materiality.
+        excluded_accounts = summarize_unclassified(auditor.account_balances, account_classifications)
         gc_report = compute_going_concern_profile(
             total_assets=gc_totals.total_assets,
             total_liabilities=gc_totals.total_liabilities,
@@ -477,6 +483,9 @@ def audit_trial_balance_streaming(
             current_liabilities=gc_totals.current_liabilities,
             total_revenue=gc_totals.total_revenue,
             total_expenses=gc_totals.total_expenses,
+            materiality_threshold=materiality_threshold,
+            unclassified_count=excluded_accounts["count"],
+            unclassified_abs_balance=excluded_accounts["total_abs_balance"],
         )
         result["going_concern"] = gc_report.to_dict()
 
@@ -490,7 +499,10 @@ def audit_trial_balance_streaming(
         # Category totals and analytics (reuse cached totals from earlier)
         category_totals = category_totals_pre
         analytics = calculate_analytics(category_totals, previous_totals=None)
-        analytics["excluded_accounts"] = summarize_unclassified(auditor.account_balances, account_classifications)
+        analytics["excluded_accounts"] = excluded_accounts
+        # Sprint 933 (CEO decision 2026-12-11): debt with no term in its name is non-current; say so.
+        analytics["unlabeled_debt"] = auditor.get_unlabeled_debt(account_classifications)
+        analytics["debt_basis_note"] = debt_basis_disclosure(analytics["unlabeled_debt"])
         result["analytics"] = analytics
         result["category_totals"] = category_totals.to_dict()
 
@@ -587,6 +599,7 @@ def audit_trial_balance_multi_sheet(
     first_sheet_columns: Optional[tuple[str, str, str]] = None
     consolidated_category_totals = CategoryTotals()
     consolidated_excluded: dict[str, Any] = {"count": 0, "total_abs_balance": 0.0}
+    consolidated_unlabeled_debt: dict[str, Any] = {"count": 0, "total_balance": 0.0}
     consolidated_account_balances: dict[str, dict[str, Any]] = {}
     # Sprint 921: account names from each sheet's name column (code-keyed), so the
     # consolidated list, lead sheets and population profile read '{code} — {name}'.
@@ -683,18 +696,19 @@ def audit_trial_balance_multi_sheet(
             sheet_excluded = summarize_unclassified(auditor.account_balances, sheet_classifications)
             consolidated_excluded["count"] += sheet_excluded["count"]
             consolidated_excluded["total_abs_balance"] += sheet_excluded["total_abs_balance"]
-            consolidated_category_totals.total_assets += sheet_category_totals.total_assets
-            consolidated_category_totals.current_assets += sheet_category_totals.current_assets
-            consolidated_category_totals.inventory += sheet_category_totals.inventory
-            consolidated_category_totals.total_liabilities += sheet_category_totals.total_liabilities
-            consolidated_category_totals.current_liabilities += sheet_category_totals.current_liabilities
-            consolidated_category_totals.total_equity += sheet_category_totals.total_equity
-            consolidated_category_totals.total_revenue += sheet_category_totals.total_revenue
-            consolidated_category_totals.cost_of_goods_sold += sheet_category_totals.cost_of_goods_sold
-            consolidated_category_totals.total_expenses += sheet_category_totals.total_expenses
-            consolidated_category_totals.operating_expenses += sheet_category_totals.operating_expenses
-            consolidated_category_totals.interest_expense += sheet_category_totals.interest_expense
-            consolidated_category_totals.other_income += sheet_category_totals.other_income
+            sheet_debt = auditor.get_unlabeled_debt(sheet_classifications)
+            consolidated_unlabeled_debt["count"] += sheet_debt["count"]
+            consolidated_unlabeled_debt["total_balance"] += sheet_debt["total_balance"]
+            # Sprint 930: every total, by field — the hand-written list omitted
+            # accounts_receivable and accounts_payable, so a multi-sheet workbook
+            # reported AR and AP as $0 and DSO / DPO as "no receivables".
+            for total_field in dataclasses.fields(consolidated_category_totals):
+                setattr(
+                    consolidated_category_totals,
+                    total_field.name,
+                    getattr(consolidated_category_totals, total_field.name)
+                    + getattr(sheet_category_totals, total_field.name),
+                )
 
             for acct, bals in auditor.account_balances.items():
                 if acct not in consolidated_account_balances:
@@ -712,9 +726,12 @@ def audit_trial_balance_multi_sheet(
         consolidated_difference = consolidated_debits - consolidated_credits
         is_consolidated_balanced = abs(consolidated_difference) < BALANCE_TOLERANCE
 
-        material_count = sum(1 for ab in all_abnormal_balances if ab.get("materiality") == "material")
-        ms_informational_count = sum(1 for ab in all_abnormal_balances if ab.get("severity") == "informational")
-        immaterial_count = len(all_abnormal_balances) - material_count - ms_informational_count
+        # Sprint 927: the single-sheet split (Sprint 668) — coverage rows are not
+        # anomalies and are left out of every count and the score.
+        ms_findings = structural_findings(all_abnormal_balances)
+        material_count = sum(1 for ab in ms_findings if ab.get("materiality") == "material")
+        ms_informational_count = sum(1 for ab in ms_findings if ab.get("severity") == "informational")
+        immaterial_count = len(ms_findings) - material_count - ms_informational_count
 
         risk_summary = build_risk_summary(all_abnormal_balances)
 
@@ -728,13 +745,7 @@ def audit_trial_balance_multi_sheet(
             and (ab.get("type", "").lower() == "asset")
             for ab in all_abnormal_balances
         )
-        ms_material_items = [ab for ab in all_abnormal_balances if ab.get("materiality") == "material"]
-        ms_flagged_value = sum(abs(Decimal(str(ab.get("amount", 0)))) for ab in ms_material_items)
-        ms_coverage_pct = (
-            min(ms_flagged_value / consolidated_debits * 100, Decimal("100"))
-            if consolidated_debits > 0
-            else Decimal("0")
-        )
+        _ms_flagged_value, ms_coverage_pct = material_exception_coverage(all_abnormal_balances, consolidated_debits)
 
         ms_risk_score, ms_risk_factors = compute_tb_diagnostic_score(
             material_count,
@@ -742,7 +753,7 @@ def audit_trial_balance_multi_sheet(
             ms_coverage_pct,
             ms_has_suspense,
             ms_has_credit_balance,
-            abnormal_balances=all_abnormal_balances,
+            abnormal_balances=ms_findings,
             informational_count=ms_informational_count,
         )
         risk_summary["risk_score"] = ms_risk_score
@@ -786,6 +797,9 @@ def audit_trial_balance_multi_sheet(
         analytics = calculate_analytics(consolidated_category_totals, previous_totals=None)
         consolidated_excluded["total_abs_balance"] = round(consolidated_excluded["total_abs_balance"], 2)
         analytics["excluded_accounts"] = consolidated_excluded
+        consolidated_unlabeled_debt["total_balance"] = round(consolidated_unlabeled_debt["total_balance"], 2)
+        analytics["unlabeled_debt"] = consolidated_unlabeled_debt
+        analytics["debt_basis_note"] = debt_basis_disclosure(consolidated_unlabeled_debt)
         result["analytics"] = analytics
         result["category_totals"] = consolidated_category_totals.to_dict()
 

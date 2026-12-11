@@ -429,9 +429,15 @@ class PaciolusWorkpaperGenerator:
 
         abnormal_balances = self.audit_result.get("abnormal_balances", [])
 
-        # Separate material and immaterial
-        material = [ab for ab in abnormal_balances if ab.get("materiality") == "material"]
-        immaterial = [ab for ab in abnormal_balances if ab.get("materiality") == "immaterial"]
+        # Separate material and immaterial. Sprint 927: materiality-coverage rows are
+        # not anomalies (Sprint 668) — the sheet listed them as "MATERIAL RISKS" and
+        # added them to the subtotals; they now have their own section, outside the totals.
+        from audit.risk_summary import structural_findings
+
+        findings = structural_findings(abnormal_balances)
+        coverage = [ab for ab in abnormal_balances if ab.get("coverage_analysis")]
+        material = [ab for ab in findings if ab.get("materiality") == "material"]
+        immaterial = [ab for ab in findings if ab.get("materiality") == "immaterial"]
 
         row = 5
         material_subtotal = immaterial_subtotal = quantize_monetary(0)
@@ -507,6 +513,35 @@ class PaciolusWorkpaperGenerator:
             put(ws, row, 1, "No anomalies detected. Trial balance appears healthy.")
             ws.cell(row=row, column=1).font = Font(color=ExcelColors.SAGE, size=11, italic=True)
             ws.merge_cells(f"A{row}:F{row}")
+        row += 2
+
+        if coverage:
+            put(ws, row, 1, f"MATERIALITY COVERAGE ANALYSIS ({len(coverage)})")
+            ws.cell(row=row, column=1).font = Font(bold=True, color=ExcelColors.OBSIDIAN_500, size=11)
+            ws.merge_cells(f"A{row}:G{row}")
+            row += 1
+            put(
+                ws,
+                row,
+                1,
+                "The largest balances in each category, documented for materiality coverage. "
+                "Not anomalies: excluded from risk scoring and from the totals above.",
+            )
+            ws.cell(row=row, column=1).font = Font(color=ExcelColors.OBSIDIAN_500, size=9, italic=True)
+            ws.merge_cells(f"A{row}:G{row}")
+            row += 1
+            for idx, ab in enumerate(coverage, start=1):
+                put(ws, row, 1, f"TB-C{idx:03d}")
+                ws.cell(row=row, column=1).font = _ANOMALY_REF_FONT
+                put(ws, row, 2, ab.get("account", "Unknown"))
+                put(ws, row, 3, ab.get("type", "Unknown"))
+                put(ws, row, 4, ab.get("issue", ""))
+                ws.cell(row=row, column=4).alignment = Alignment(wrap_text=True)
+                put(ws, row, 5, float(quantize_monetary(ab.get("amount"))))
+                ws.cell(row=row, column=5).style = "currency_style"
+                put(ws, row, 6, "")
+                put(ws, row, 7, "COVERAGE")
+                row += 1
 
         # Column widths
         ws.column_dimensions["A"].width = 35
@@ -612,10 +647,30 @@ class PaciolusWorkpaperGenerator:
             row += 2  # Spacer
 
         # Sprint 832: equity-basis disclosure beside the ratios that use equity.
-        equity_note = analytics.get("equity_basis_note")
-        if equity_note:
-            put(ws, row, 1, equity_note)
+        # Sprint 933: the debt-basis disclosure beside the current ratio.
+        for basis_note in (analytics.get("equity_basis_note"), analytics.get("debt_basis_note")):
+            if not basis_note:
+                continue
+            put(ws, row, 1, basis_note)
             ws.cell(row=row, column=1).font = Font(color=ExcelColors.OBSIDIAN_500, size=9, italic=True)
+            ws.cell(row=row, column=1).alignment = Alignment(wrap_text=True)
+            ws.merge_cells(f"A{row}:D{row}")
+            row += 1
+
+        # Sprint 931 (P1-1): the screen says what the ratios leave out; the tab did not.
+        excluded = analytics.get("excluded_accounts") or {}
+        excluded_count = int(excluded.get("count") or 0)
+        if excluded_count > 0:
+            plural = excluded_count != 1
+            put(
+                ws,
+                row,
+                1,
+                f"{excluded_count} unclassified account{'s' if plural else ''} "
+                f"(${float(excluded.get('total_abs_balance') or 0):,.2f} absolute balance) "
+                f"{'are' if plural else 'is'} excluded from these ratios and the category totals below.",
+            )
+            ws.cell(row=row, column=1).font = Font(color=ExcelColors.CLAY, size=9, italic=True)
             ws.cell(row=row, column=1).alignment = Alignment(wrap_text=True)
             ws.merge_cells(f"A{row}:D{row}")
             row += 1

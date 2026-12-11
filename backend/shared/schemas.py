@@ -75,9 +75,16 @@ class GoingConcernInput(_ExportItem):
     prior_period_available: bool = False
     narrative: str = ""
     disclaimer: str = ""
+    # Sprint 931 (P1-1): False when unclassified balances above materiality kept
+    # the indicators from being computed; the note says why (or, when evaluated,
+    # what the totals leave out). Profiles made before 931 have neither.
+    evaluated: bool = True
+    unclassified_note: str = ""
 
     @model_validator(mode="after")
     def _counts_match_indicators(self) -> "GoingConcernInput":
+        if not self.evaluated and self.indicators:
+            raise ValueError("a profile that was not evaluated cannot carry indicators")
         triggered = sum(1 for i in self.indicators if i.triggered)
         if self.indicators_triggered != triggered:
             raise ValueError(
@@ -106,12 +113,23 @@ class RatioInput(_ExportItem):
     unit: Optional[Literal["ratio", "percent", "times", "days"]] = None
 
 
+class ExcludedAccountsInput(_ExportItem):
+    """``analytics.excluded_accounts``: accounts left out of the category totals (Sprint 829)."""
+
+    count: int = 0
+    total_abs_balance: float = 0.0
+
+
 class AnalyticsInput(_ExportItem):
     """The analysis ``analytics`` block the Excel ratios tab is built from (Sprint 886, OUT-09)."""
 
     ratios: dict[str, RatioInput] = {}
     category_totals: dict[str, Decimal] = {}
     equity_basis_note: Optional[str] = None
+    # Sprint 927 / 931 (P1-1): count and absolute balance of unclassified accounts (Sprint 829), left out
+    # of the balance-sheet totals and the ratios; the PDF, Excel and screen say so.
+    excluded_accounts: Optional[ExcludedAccountsInput] = None
+    debt_basis_note: Optional[str] = None  # Sprint 933
 
 
 class MaterialityBasisInput(BaseModel):
@@ -174,6 +192,12 @@ class AuditResultInput(BaseModel):
     # or zero.
     going_concern: Optional[GoingConcernInput] = None
     analytics: Optional[AnalyticsInput] = None
+    # Sprint 927: both were dropped on the way to the PDF (undeclared fields are
+    # ignored), so the Data Intake Summary printed its defaults — "0 unrecognized",
+    # "100% complete", "no issues" — for every file, and a failed balance-sheet
+    # check was counted under Items Flagged but never shown.
+    data_quality: Optional[dict[str, Any]] = None
+    balance_sheet_validation: Optional[dict[str, Any]] = None
     materiality_source: Optional[str] = None
     materiality_basis: Optional[MaterialityBasisInput] = None
     # Workpaper signoff fields (deprecated Sprint 7 — ignored unless include_signoff=True)

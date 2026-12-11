@@ -119,9 +119,14 @@ def test_name_rules_give_the_same_answer_with_or_without_a_code_column():
     assert name_keyed["column_detection"]["account_column"] == "Account Name"
 
     coded, named = _flags(code_keyed), _flags(name_keyed)
+    # Sprint 928 (CEO decision 2026-12-11): a name with no classifying signal takes
+    # its number's range, so "1599 — ????-UNIDENTIFIED" is an asset with a credit
+    # balance (a natural-balance flag) where the bare name stays unclassified. The
+    # name rule this test guards — the symbolic/suspense flag — must hold either way.
+    for flags in (coded, named):
+        assert flags.pop("????-UNIDENTIFIED", set()) & {"suspense_account", "is_suspense_account"}
     assert coded == named
     assert "EUR-AR (Euro Receivables)" in coded
-    assert "????-UNIDENTIFIED" in coded
     assert not any("intercompany" in t for t in coded.get("Payable - Affiliate", set()))
 
 

@@ -2584,8 +2584,25 @@ def create_period_snapshot(
 CURRENT_ASSET_KEYWORDS = [
     "cash",
     "bank",
+    # Sprint 930: QuickBooks-style cash names carry no "cash" / "bank" — they were
+    # left out of current assets (current ratio 1.05 where 2.16 was right).
+    "checking",
+    "savings",
+    "undeposited",
+    "money market",
+    "a/r",
     "receivable",
     "inventory",
+    # Sprint 933 (evaluation P1-3): inventory stages, advances to employees and the
+    # construction contract asset are current; none carried a current keyword.
+    "raw material",
+    "work in process",
+    "work in progress",
+    "finished goods",
+    "merchandise",
+    "obsolescence",
+    "advance",
+    "in excess of billing",
     "prepaid",
     "supplies",
     "short-term",
@@ -2607,10 +2624,45 @@ _NON_CURRENT_MARKERS = (
     "long term",
     "deferred tax",
     "mortgage",
+    # Sprint 930: bonds are long-term debt (a current portion is caught first).
+    "bonds payable",
+    "bond payable",
+    # Sprint 933: settled beyond the year by nature.
+    "pension",
+    "asset retirement",
 )
 # Current liabilities whose names carry no "payable"/"accrued": they were left
 # out of current liabilities entirely. A revolving line of credit is current.
-_CURRENT_LIABILITY_EXTRA = ("deferred revenue", "unearned", "customer deposit", "line of credit")
+_CURRENT_LIABILITY_EXTRA = (
+    "deferred revenue",
+    "unearned",
+    "customer deposit",
+    "line of credit",
+    # Sprint 930: a credit card balance is due within the year; "a/p" carries no "payable".
+    "credit card",
+    "a/p",
+    # Sprint 933 (evaluation P1-3): due within the year, no "payable" / "accrued" in the name.
+    "payroll liabilit",
+    "withholding",
+    "customer credit",
+    "sales tax",
+    "overdraft",
+    "billings in excess",
+    "gift card",
+    "customer advance",
+    "advances from customer",
+)
+# Sprint 933: inventory stages and the obsolescence reserve (contra-inventory) feed
+# ``inventory`` as well as current assets — the quick ratio takes them out.
+_INVENTORY_MARKERS = (
+    "inventory",
+    "raw material",
+    "work in process",
+    "work in progress",
+    "finished goods",
+    "merchandise",
+    "obsolescence",
+)
 # The allowance is contra-AR: DSO and the current ratio use net receivables.
 _AR_ALLOWANCE_MARKERS = ("doubtful", "bad debt", "credit loss", "receivable")
 # ...unless the name is the current slice of a long-term balance.
@@ -2621,6 +2673,78 @@ def _is_non_current_name(account_lower: str) -> bool:
     if any(m in account_lower for m in _CURRENT_PORTION_MARKERS):
         return False
     return any(m in account_lower for m in _NON_CURRENT_MARKERS)
+
+
+# Sprint 933 (CEO decision 2026-12-11, evaluation P1-3): a loan, note or lease
+# liability whose name says neither current nor long-term is non-current, and the
+# ratios say so. Before, "Notes Payable" / "Loan Payable" were current (they contain
+# "payable") while "Equipment Loan" / "SBA Loan" were non-current — one kind of
+# account in two buckets. Most small-business borrowing is multi-year; counting it
+# all as current could report a working-capital deficit the entity does not have.
+_DEBT_MARKERS = ("loan", "note payable", "notes payable", "lease liabilit", "lease obligation", "debt")
+_DEBT_TERM_MARKERS = ("current", "short-term", "short term", "line of credit", "credit card", "overdraft", "due within")
+
+
+def _is_unlabeled_debt(account_lower: str) -> bool:
+    """A borrowing whose name gives no term — not interest on it, not a revolving line."""
+    if not any(m in account_lower for m in _DEBT_MARKERS) or "interest" in account_lower:
+        return False
+    if _is_non_current_name(account_lower):
+        return False  # labeled long-term, or long-term by nature (mortgage, bonds)
+    return not any(m in account_lower for m in _DEBT_TERM_MARKERS)
+
+
+# Sprint 530 Fix 5 (module level since Sprint 933): a supplied subtype decides the bucket.
+_CURRENT_LIABILITY_SUBTYPES = ("current liability", "current liabilities")
+_NON_CURRENT_LIABILITY_SUBTYPES = (
+    "non-current liability",
+    "non-current liabilities",
+    "noncurrent liability",
+    "noncurrent liabilities",
+    "long-term liability",
+    "long-term liabilities",
+)
+
+
+def summarize_unlabeled_debt(
+    account_balances: dict[str, dict[str, Any]],
+    classified_accounts: dict[str, str],
+    account_subtypes: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """Liability accounts ``extract_category_totals`` treated as non-current because their name gives no term."""
+    subtypes = account_subtypes or {}
+    count = 0
+    total = Decimal("0")
+    for name, balances in account_balances.items():
+        if classified_accounts.get(name, "unknown") != "liability":
+            continue
+        subtype = (subtypes.get(name) or "").strip().lower()
+        if subtype in _CURRENT_LIABILITY_SUBTYPES or subtype in _NON_CURRENT_LIABILITY_SUBTYPES:
+            continue
+        if not _is_unlabeled_debt(name.lower()):
+            continue
+        net = Decimal(str(balances.get("credit", 0))) - Decimal(str(balances.get("debit", 0)))
+        if net == 0:
+            continue
+        count += 1
+        total += net
+    return {"count": count, "total_balance": float(quantize_monetary(total))}
+
+
+def debt_basis_disclosure(unlabeled_debt: dict[str, Any] | None) -> Optional[str]:
+    """Sprint 933: the sentence shown wherever the current ratio is shown. ``None`` when nothing to disclose."""
+    count = int((unlabeled_debt or {}).get("count") or 0)
+    if count == 0:
+        return None
+    total = float((unlabeled_debt or {}).get("total_balance") or 0)
+    plural = count != 1
+    return (
+        f"{count} loan, note or lease account{'s' if plural else ''} (${total:,.2f}) "
+        f"{'carry' if plural else 'carries'} no current or long-term label and "
+        f"{'are' if plural else 'is'} treated as non-current: the current ratio and working capital exclude "
+        f'{"them" if plural else "it"}. Name the part due within a year (e.g. "Current Portion of ...") or '
+        "supply an account subtype to include it."
+    )
 
 
 # Sprint 293: Keywords for identifying accounts payable (trade payables)
@@ -2777,15 +2901,6 @@ def extract_category_totals(
         "fixed asset",
         "fixed assets",
     )
-    _CURRENT_LIABILITY_SUBTYPES = ("current liability", "current liabilities")
-    _NON_CURRENT_LIABILITY_SUBTYPES = (
-        "non-current liability",
-        "non-current liabilities",
-        "noncurrent liability",
-        "noncurrent liabilities",
-        "long-term liability",
-        "long-term liabilities",
-    )
     _COGS_SUBTYPES = (
         "cost of revenue",
         "cost of goods sold",
@@ -2816,7 +2931,7 @@ def extract_category_totals(
                 pass  # Explicitly non-current — skip current_assets
             elif subtype_lower in _CURRENT_ASSET_SUBTYPES:
                 totals.current_assets += amount
-                if "inventory" in account_lower:
+                if any(m in account_lower for m in _INVENTORY_MARKERS):
                     totals.inventory += amount
                 if "receivable" in account_lower:
                     totals.accounts_receivable += amount
@@ -2828,7 +2943,7 @@ def extract_category_totals(
             elif any(kw in account_lower for kw in CURRENT_ASSET_KEYWORDS):
                 # Fallback: keyword matching
                 totals.current_assets += amount
-                if "inventory" in account_lower:
+                if any(m in account_lower for m in _INVENTORY_MARKERS):
                     totals.inventory += amount
                 if "receivable" in account_lower:
                     totals.accounts_receivable += amount
@@ -2847,6 +2962,8 @@ def extract_category_totals(
                     totals.accounts_payable += amount
             elif _is_non_current_name(account_lower):
                 pass  # Sprint 829: named non-current
+            elif _is_unlabeled_debt(account_lower):
+                pass  # Sprint 933: a loan / note with no term is non-current (disclosed)
             elif any(
                 kw in account_lower for kw in ("payable", "current", "short-term", "accrued", *_CURRENT_LIABILITY_EXTRA)
             ):

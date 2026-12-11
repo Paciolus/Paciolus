@@ -31,6 +31,7 @@ const ISSUE_TYPE_LABELS: Record<string, string> = {
   number_gap: 'Number Gaps',
   inconsistent_naming: 'Naming Issues',
   sign_anomaly: 'Sign Anomalies',
+  number_name_mismatch: 'Number/Name Mismatch',
 }
 
 const ISSUE_TYPE_ICONS: Record<string, string> = {
@@ -40,6 +41,7 @@ const ISSUE_TYPE_ICONS: Record<string, string> = {
   number_gap: '...',
   inconsistent_naming: 'Aa',
   sign_anomaly: '+/-',
+  number_name_mismatch: '#?',
 }
 
 const SEVERITY_COLORS: Record<string, string> = {

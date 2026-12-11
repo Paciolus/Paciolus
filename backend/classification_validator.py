@@ -11,6 +11,7 @@ SCOPE BOUNDARY: Structural checks ONLY — no accounting judgment, no "should be
   CV-4: Account Number Gaps (significant sequential gaps)
   CV-5: Inconsistent Naming (pattern violations within lead sheet group)
   CV-6: Sign Anomalies (credit assets, debit liabilities)
+  CV-7: Number/Name Mismatch (Sprint 928 — the account number's standard range and the name disagree)
 """
 
 import re
@@ -35,6 +36,7 @@ class ClassificationIssueType(str, Enum):
     NUMBER_GAP = "number_gap"
     INCONSISTENT_NAMING = "inconsistent_naming"
     SIGN_ANOMALY = "sign_anomaly"
+    NUMBER_NAME_MISMATCH = "number_name_mismatch"
 
 
 ISSUE_TYPE_LABELS = {
@@ -44,6 +46,7 @@ ISSUE_TYPE_LABELS = {
     ClassificationIssueType.NUMBER_GAP: "Account Number Gaps",
     ClassificationIssueType.INCONSISTENT_NAMING: "Inconsistent Naming",
     ClassificationIssueType.SIGN_ANOMALY: "Sign Anomalies",
+    ClassificationIssueType.NUMBER_NAME_MISMATCH: "Number/Name Mismatch",
 }
 
 
@@ -135,6 +138,21 @@ CONTRA_ACCOUNT_PATTERNS: tuple[str, ...] = (
     "returns and allowances",
     "purchase returns",
     "purchase discounts",
+    # Sprint 932: contra accounts the classifier now recognises (evaluation P1-2).
+    "purchase allowance",
+    "allowance for credit loss",
+    "accumulated depletion",
+    "accumulated impairment",
+    "reserve for obsolescence",
+    "obsolescence reserve",
+    "accumulated deficit",
+    "owner's draw",
+    "owners draw",
+    "owner draw",
+    "partner draw",
+    "member draw",
+    "withdrawal",
+    "drawing",
     "bond discount",
     "bond premium",
     "discount on bonds",
@@ -396,6 +414,70 @@ def check_sign_anomalies(
 # =============================================================================
 
 
+# Sprint 928: when more than this share of numbered, classified accounts disagree
+# with the standard ranges, the chart follows another numbering scheme and per-account
+# flags would be noise.
+NUMBER_RANGE_MISMATCH_SUPPRESS_RATIO = 0.25
+
+_RANGE_NOUNS = {
+    "asset": "assets",
+    "liability": "liabilities",
+    "equity": "equity",
+    "revenue": "revenue",
+    "expense": "expenses",
+}
+
+
+def check_number_name_mismatch(
+    accounts: dict[str, dict[str, float]],
+    classifications: dict[str, str],
+) -> list[ClassificationIssue]:
+    """CV-7 (Sprint 928): the account number's standard range and the name disagree.
+
+    CEO decision 2026-12-11: the classifier follows the name, never the number,
+    and a disagreement is surfaced because the account may be misused or
+    mislabelled. Structural only: it reports the disagreement, not which is right.
+    Ranges are the classifier's (1xxx assets ... 5xxx-8xxx expenses); a chart where
+    more than a quarter of numbered accounts disagree uses another scheme and is
+    not flagged account by account.
+    """
+    from classification_rules import ACCOUNT_NUMBER_RANGES
+
+    checked = 0
+    issues: list[ClassificationIssue] = []
+    for name in accounts:
+        category = (classifications.get(name) or "unknown").lower()
+        number = extract_account_number(name)
+        if category == "unknown" or not number:
+            continue
+        match = next(((s, e, c) for s, e, c, _w in ACCOUNT_NUMBER_RANGES if s <= number <= e), None)
+        if match is None:
+            continue
+        checked += 1
+        start, end, range_category = match
+        if range_category.value == category or _is_contra_account(name):
+            continue
+        issues.append(
+            ClassificationIssue(
+                account_number=number,
+                account_name=name,
+                issue_type=ClassificationIssueType.NUMBER_NAME_MISMATCH,
+                description=(
+                    f"Account number {number} is in the {start}\u2013{end} range a standard chart uses for "
+                    f"{_RANGE_NOUNS[range_category.value]}, but the name reads as {category}; "
+                    f"it is classified by its name ({category})"
+                ),
+                severity="low",
+                confidence=0.6,
+                category=category,
+                suggested_action="Check the account is used and labelled as intended",
+            )
+        )
+    if checked and len(issues) / checked > NUMBER_RANGE_MISMATCH_SUPPRESS_RATIO:
+        return []
+    return issues
+
+
 def check_suspicious_sequence_gaps(
     accounts: dict[str, dict[str, float]],
 ) -> list[ClassificationIssue]:
@@ -480,6 +562,9 @@ def run_classification_validation(
 
     # CV-6: Sign Anomalies
     all_issues.extend(check_sign_anomalies(accounts, classifications))
+
+    # CV-7 (Sprint 928): Number/Name Mismatch
+    all_issues.extend(check_number_name_mismatch(accounts, classifications))
 
     # Calculate quality score (100 = perfect, reduced by issues)
     # High = -5, Medium = -3, Low = -1

@@ -14,11 +14,16 @@ from classification_rules import (
     ACCOUNT_NUMBER_RANGES,
     AMBIGUOUS_KEYWORDS,
     AMBIGUOUS_NUMBER_RANGE_CONFIDENCE,
+    BALANCE_SHEET_QUALIFIERS,
     CATEGORY_DISPLAY_NAMES,
     CONFIDENCE_HIGH,
     CONFIDENCE_MEDIUM,
     DEFAULT_RULES,
     NORMAL_BALANCE_MAP,
+    NUMBER_ONLY_CONFIDENCE,
+    OBJECT_NOUN_WEAK_RIVALS,
+    OBJECT_NOUN_YIELD_SCORE,
+    OBJECT_NOUNS,
     AccountCategory,
     ClassificationResult,
     ClassificationRule,
@@ -192,11 +197,17 @@ class AccountClassifier:
         # 3. Calculate keyword scores
         keyword_scores, matched_keywords = self._calculate_keyword_scores(account_name)
 
-        # 4. Add account number signal
+        # 4. Add account number signal. Sprint 928 (CEO decision 2026-12-11): the
+        # number never overrides the name — it adds weight only to a category the
+        # name already points to (settling "Sales Commissions 6100" between the
+        # name's revenue and expense words). A name with no usable signal is
+        # classified by the number alone at review confidence (step 6b); a number
+        # that disagrees with the name is flagged by the validator (CV-7).
         number_signals = self._get_number_signal(account_number)
+        name_has_signal = max(keyword_scores.values()) >= CONFIDENCE_MEDIUM
         for category, weight in number_signals.items():
-            keyword_scores[category] += weight
-            if weight > 0:
+            if weight > 0 and keyword_scores[category] > 0:
+                keyword_scores[category] += weight
                 matched_keywords.append(f"ACCT#{account_number}")
 
         # 5. Find highest scoring category
@@ -207,6 +218,51 @@ class AccountClassifier:
             if category != AccountCategory.UNKNOWN and score > best_score:
                 best_score = score
                 best_category = category
+
+        # 5-obj. Sprint 932 (evaluation 2026-12-11 P1-2): an object noun ("equipment",
+        # "vehicle", "investment") says what the account is about, not what it is.
+        # When one matched, the asset reading stands unless another category's own
+        # words score at least OBJECT_NOUN_YIELD_SCORE and more than the asset score
+        # left after removing the object nouns: "Vehicle Expense", "Equipment Loan",
+        # "Investment Income", "Gain on Sale of Equipment" leave the asset reading.
+        # General words ("capital", "purchase", "equity") do not count for the rival
+        # (Codex #423): "Capital Improvements - Building", "Purchase of Equipment"
+        # and "Investments - Equity" stay assets.
+        object_score = sum(
+            rule.weight
+            for rule in self._keyword_rules
+            if rule.category == AccountCategory.ASSET
+            and rule.keyword in OBJECT_NOUNS
+            and rule.keyword in account_name.lower()
+        )
+        if object_score > 0:
+            residual = keyword_scores[AccountCategory.ASSET] - object_score
+            weak = {category: 0.0 for category in keyword_scores}
+            for rule in self.rules:
+                if rule.keyword in OBJECT_NOUN_WEAK_RIVALS and rule.keyword in matched_keywords:
+                    weak[rule.category] += rule.weight
+            rival, rival_score = max(
+                (
+                    (category, score - weak[category])
+                    for category, score in keyword_scores.items()
+                    if category not in (AccountCategory.ASSET, AccountCategory.UNKNOWN)
+                ),
+                key=lambda item: item[1],
+            )
+            if rival_score >= OBJECT_NOUN_YIELD_SCORE and rival_score > residual:
+                best_category = rival
+                best_score = keyword_scores[rival]
+            else:
+                best_category = AccountCategory.ASSET
+                best_score = keyword_scores[AccountCategory.ASSET]
+
+        # 5a. Sprint 928 (Codex #419): a balance-sheet qualifier outranks an expense reading.
+        if best_category == AccountCategory.EXPENSE:
+            for marker, qualifier_category in BALANCE_SHEET_QUALIFIERS:
+                if marker in account_name.lower() and keyword_scores[qualifier_category] > 0:
+                    best_category = qualifier_category
+                    best_score = keyword_scores[qualifier_category]
+                    break
 
         # 5b. Sprint 918: an ambiguous keyword alone ("Deposits") does not outvote
         # the chart's number range — 2450 Deposits is a customer-deposit liability,
@@ -219,7 +275,12 @@ class AccountClassifier:
                 best_score = AMBIGUOUS_NUMBER_RANGE_CONFIDENCE
 
         # 6. Apply confidence threshold
-        if best_score < CONFIDENCE_MEDIUM:
+        if best_score < CONFIDENCE_MEDIUM and number_signals and not name_has_signal:
+            # 6b. Sprint 928: no usable name signal — the chart's number range decides.
+            best_category = next(iter(number_signals))
+            best_score = confidence = NUMBER_ONLY_CONFIDENCE
+            matched_keywords.append(f"ACCT#{account_number}")
+        elif best_score < CONFIDENCE_MEDIUM:
             best_category = AccountCategory.UNKNOWN
             confidence = best_score
         else:

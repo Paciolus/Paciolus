@@ -8,6 +8,7 @@ expense_category, and accrual_completeness — all the "diagnostic" CSV flavors.
 """
 
 from collections import Counter
+from decimal import Decimal
 from io import StringIO
 
 from expense_category_engine import CHANGE_BAND_LABELS
@@ -146,12 +147,18 @@ def serialize_anomalies_csv(audit_result: AuditResultInput) -> bytes:
 
     material_idx = 1
     immaterial_idx = 1
+    coverage_idx = 1
 
     for anomaly in _as_dicts(audit_result.abnormal_balances):
         if isinstance(anomaly, dict):
             materiality = anomaly.get("materiality", "immaterial")
 
-            if materiality == "material":
+            if anomaly.get("coverage_analysis"):
+                # Sprint 927: a materiality-coverage row, not an anomaly (Sprint 668).
+                ref_num = f"TB-C{coverage_idx:03d}"
+                coverage_idx += 1
+                materiality = "coverage"
+            elif materiality == "material":
                 ref_num = f"TB-M{material_idx:03d}"
                 material_idx += 1
             else:
@@ -176,7 +183,29 @@ def serialize_anomalies_csv(audit_result: AuditResultInput) -> bytes:
     writer.writerow(["SUMMARY", "", "", "", "", "", "", "", ""])
     writer.writerow(["Material Count", audit_result.material_count, "", "", "", "", "", "", ""])
     writer.writerow(["Immaterial Count", audit_result.immaterial_count, "", "", "", "", "", "", ""])
-    writer.writerow(["Total Anomalies", len(audit_result.abnormal_balances), "", "", "", "", "", "", ""])
+    # Sprint 927: coverage rows are counted on their own line, not as anomalies.
+    coverage_count = sum(1 for a in _as_dicts(audit_result.abnormal_balances) if a.get("coverage_analysis"))
+    writer.writerow(
+        [
+            "Flagged Accounts (rows above)",
+            len(audit_result.abnormal_balances) - coverage_count,
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+        ]
+    )
+    writer.writerow(["Coverage Observations", coverage_count, "", "", "", "", "", "", ""])
+    # A failed balance-sheet check is counted in the risk breakdown's total but has no row.
+    bsv = audit_result.balance_sheet_validation or {}
+    if bsv and not bsv.get("is_balanced", True):
+        difference = abs(Decimal(str(bsv.get("abs_difference", bsv.get("difference", 0)) or 0)))
+        writer.writerow(
+            ["Balance Sheet Equation", f"Not balanced: difference {difference:,.2f}", "", "", "", "", "", "", ""]
+        )
 
     if audit_result.risk_summary:
         writer.writerow([])

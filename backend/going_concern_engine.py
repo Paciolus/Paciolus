@@ -126,6 +126,14 @@ class GoingConcernReport:
     prior_period_available: bool = False
     narrative: str = ""
     disclaimer: str = DISCLAIMER
+    # Sprint 931 (evaluation 2026-12-11 P1-1): accounts the classifier left
+    # "unknown" are outside every total these indicators read. ``evaluated`` is
+    # False when their balance exceeds materiality — the indicators are then not
+    # computed, because they could state a loss, a deficit or negative equity
+    # the trial balance does not show. ``unclassified_note`` says why, or (when
+    # evaluated) what the figures leave out.
+    evaluated: bool = True
+    unclassified_note: str = ""
 
     def to_dict(self) -> dict:
         return {
@@ -135,6 +143,8 @@ class GoingConcernReport:
             "prior_period_available": self.prior_period_available,
             "narrative": self.narrative,
             "disclaimer": self.disclaimer,
+            "evaluated": self.evaluated,
+            "unclassified_note": self.unclassified_note,
         }
 
 
@@ -559,6 +569,8 @@ def compute_going_concern_profile(
     covenant_thresholds: Optional[CovenantThresholds] = None,
     operating_income: Optional[float] = None,
     interest_expense: Optional[float] = None,
+    unclassified_count: int = 0,
+    unclassified_abs_balance: float = 0.0,
 ) -> GoingConcernReport:
     """Compute ISA 570 going concern indicator profile from pre-aggregated totals.
 
@@ -576,8 +588,9 @@ def compute_going_concern_profile(
         operating_cash_flow: Sprint 685 — optional. When supplied and the
             entity has negative OCF exceeding materiality, the negative-OCF
             indicator fires.
-        materiality_threshold: Used only for the cash-flow test's sub-
-            materiality filter. Pass 0 to flag any negative OCF.
+        materiality_threshold: The cash-flow test's sub-materiality filter
+            (pass 0 to flag any negative OCF) and, since Sprint 931, the limit
+            on unclassified balances above which no indicator is evaluated.
         covenant_thresholds: Sprint 685 — optional. Auditor-configurable
             loan-covenant floors/ceilings. When supplied, the covenant
             breach indicator evaluates.
@@ -585,6 +598,11 @@ def compute_going_concern_profile(
             ``covenant_thresholds.min_interest_coverage`` is set.
         interest_expense: Needed only if
             ``covenant_thresholds.min_interest_coverage`` is set.
+        unclassified_count: Sprint 931 — accounts with a non-zero balance left
+            out of every total above because their category is unknown.
+        unclassified_abs_balance: Sprint 931 — the sum of those accounts'
+            absolute balances. Above ``materiality_threshold`` the indicators
+            are not evaluated; at or below it they are, with a note.
 
     Returns:
         GoingConcernReport with indicator observations and narrative.
@@ -604,6 +622,37 @@ def compute_going_concern_profile(
         )
 
     prior_available = prior_revenue is not None and prior_expenses is not None
+
+    # Sprint 931 (P1-1): an unknown account could belong to any side — asset,
+    # liability, equity, revenue or expense — so no indicator is safe from it.
+    # On the 2026-12-11 nonprofit TB six unclassified accounts turned a $40,000
+    # surplus into a stated "$180,000 net loss" and "negative equity".
+    unclassified_note = ""
+    if unclassified_count > 0:
+        noun = "account" if unclassified_count == 1 else "accounts"
+        verb = "was" if unclassified_count == 1 else "were"
+        excluded = (
+            f"{unclassified_count} {noun} (${unclassified_abs_balance:,.2f} in absolute balance) "
+            f"could not be classified and {verb} left out of the totals these indicators use"
+        )
+        if unclassified_abs_balance > materiality_threshold:
+            basis = (
+                f"more than materiality (${materiality_threshold:,.2f})"
+                if materiality_threshold > 0
+                else "and no materiality threshold was set"
+            )
+            return GoingConcernReport(
+                prior_period_available=prior_available,
+                narrative="Going concern indicators were not evaluated.",
+                evaluated=False,
+                unclassified_note=(
+                    f"Going concern indicators were not evaluated: {excluded}, {basis}. "
+                    "Indicators computed without them could report a loss, a working capital "
+                    "deficit or negative equity that the trial balance does not show. Assign an "
+                    "account type to these accounts and re-run the analysis."
+                ),
+            )
+        unclassified_note = f"{excluded}. Their balance is within materiality (${materiality_threshold:,.2f})."
 
     indicators: list[GoingConcernIndicator] = []
 
@@ -677,7 +726,8 @@ def compute_going_concern_profile(
         indicators_triggered=triggered_count,
         indicators_checked=checked_count,
         prior_period_available=prior_available,
-        narrative=narrative,
+        narrative=narrative + (f" {unclassified_note}" if unclassified_note else ""),
+        unclassified_note=unclassified_note,
     )
 
 

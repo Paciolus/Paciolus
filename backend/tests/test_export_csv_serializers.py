@@ -166,9 +166,11 @@ class TestSerializeAnomaliesCsv:
             immaterial_count=0,
         )
         rows = _parse(serialize_anomalies_csv(result))
-        summary_rows = [r for r in rows if r and r[0] in ("Material Count", "Immaterial Count", "Total Anomalies")]
+        summary_rows = [
+            r for r in rows if r and r[0] in ("Material Count", "Immaterial Count", "Flagged Accounts (rows above)")
+        ]
         assert ["Material Count", "1", "", "", "", "", "", "", ""] in summary_rows
-        assert ["Total Anomalies", "1", "", "", "", "", "", "", ""] in summary_rows
+        assert ["Flagged Accounts (rows above)", "1", "", "", "", "", "", "", ""] in summary_rows
 
     def test_risk_breakdown_appended_when_provided(self):
         result = _make_audit_result(

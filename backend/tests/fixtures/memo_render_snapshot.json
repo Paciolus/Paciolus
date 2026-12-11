@@ -4465,15 +4465,15 @@
      612.0,
      792.0
     ],
-    "text": "Particularis de Computis ACME Audit Partners LLP — 2 — Confidential - Prepared for ACME Client Corp. Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Table of Contents 1. Data Intake Summary 2. Executive Summary 3. Population Composition 4. Diagnostic Score 5. Exception Details 6. Going Concern Indicators 7. Limitations Page numbers are sequential from the cover page. Section ordering reflects the standard diagnostic report structure. Data Intake Summary Field Value File Received meridian_tb_fy2025.csv Rows Submitted 247 Rows Accepted 247 Rows Rejected / Skipped 0 Null / Blank Account Codes 0 Duplicate Account Codes No Unrecognized Account Types 0 Data Completeness 100% No data quality issues were identified during intake processing. Executive Summary ✓ BALANCED Debits equal Credits ($0.00 variance)",
+    "text": "Particularis de Computis ACME Audit Partners LLP — 2 — Confidential - Prepared for ACME Client Corp. Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Table of Contents 1. Data Intake Summary 2. Executive Summary 3. Population Composition 4. Diagnostic Score 5. Exception Details 6. Going Concern Indicators 7. Limitations Page numbers are sequential from the cover page. Section ordering reflects the standard diagnostic report structure. Data Intake Summary Field Value File Received meridian_tb_fy2025.csv Rows Submitted 247 Rows Accepted Not reported Rows Rejected / Skipped Not reported Null / Blank Account Codes Not reported Duplicate Account Codes Not checked Unrecognized Account Types Not reported Data Completeness Not reported Executive Summary ✓ BALANCED Debits equal Credits ($0.00 variance) Total Debits ........................... $12,847,392.50",
     "text_bbox": [
      60.0,
      12.0,
      294.0,
      766.8
     ],
-    "runs": "75122810fded9bc3",
-    "content": "15f5252204cedd20"
+    "runs": "eaa0bde8cb4181d3",
+    "content": "d6b689c2d5e16c42"
    },
    {
     "size": [
@@ -4482,15 +4482,15 @@
      612.0,
      792.0
     ],
-    "text": "Particularis de Computis ACME Audit Partners LLP — 3 — Confidential - Prepared for ACME Client Corp. Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Total Debits ........................... $12,847,392.50 Total Credits .......................... $12,847,392.50 Variance ........................................ $0.00 Rows Analyzed ..................................... 247 Materiality Threshold ...................... $50,000.00 Materiality Source ... Test threshold — Entered for this run Flagged Value (Material) ................ $7,207,850.00 Total TB Population .................... $12,847,392.50 Risk-Weighted Coverage .......................... 56.1% Material exceptions affect 56.1% of total trial balance value by amount. Accounts above materiality threshold warrant corroborating procedures before conclusions can be drawn. Population Composition Account Type Count Gross Balance % of Gross Total Asset 60 $4,892,000.00 21.4% Liability 47 $3,180,392.50 13.9% Equity 8 $2,524,000.00 11.0% Revenue 22 $6,850,000.00 30.0% Expense 110 $5,401,000.00 23.6% Total 247 $22,847,392.50 100.0% Gross Balance represents the sum of absolute account-level balances within each type. This column is not additive to a net trial balance total, as it includes both debit and credit balances without netting. Diagnostic Score Composite Diagnostic Score ................. 52.0 / 100",
+    "text": "Particularis de Computis ACME Audit Partners LLP — 3 — Confidential - Prepared for ACME Client Corp. Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Total Credits .......................... $12,847,392.50 Variance ........................................ $0.00 Rows Analyzed ..................................... 247 Materiality Threshold ...................... $50,000.00 Materiality Source ... Test threshold — Entered for this run Flagged Value (Material) ................ $7,207,850.00 Total TB Population .................... $12,847,392.50 Risk-Weighted Coverage .......................... 56.1% Material exceptions affect 56.1% of total trial balance value by amount. Accounts above materiality threshold warrant corroborating procedures before conclusions can be drawn. Population Composition Account Type Count Gross Balance % of Gross Total Asset 60 $4,892,000.00 21.4% Liability 47 $3,180,392.50 13.9% Equity 8 $2,524,000.00 11.0% Revenue 22 $6,850,000.00 30.0% Expense 110 $5,401,000.00 23.6% Total 247 $22,847,392.50 100.0% Gross Balance represents the sum of absolute account-level balances within each type. This column is not additive to a net trial balance total, as it includes both debit and credit balances without netting. Diagnostic Score Composite Diagnostic Score ................. 52.0 / 100 Diagnostic Tier ....................... HIGH (52.0/100)",
     "text_bbox": [
      60.0,
      12.0,
      441.6,
      766.8
     ],
-    "runs": "57059c9d13498b78",
-    "content": "a127d501edb55bd4"
+    "runs": "2e50b5023425ae25",
+    "content": "01014d1347f3e334"
    },
    {
     "size": [
@@ -4499,15 +4499,15 @@
      612.0,
      792.0
     ],
-    "text": "Particularis de Computis ACME Audit Partners LLP — 4 — Confidential - Prepared for ACME Client Corp. Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Diagnostic Tier ....................... HIGH (52.0/100) Diagnostic Score Scale: 0–10 = Low | 11–25 = Moderate | 26–50 = Elevated | 51–100 = High Basis: automated flag density, raised where HIGH-severity flags warrant it — auditor judgment required per ISA 315. The score, its tiers and those floors are Paciolus conventions, not measures prescribed by any standard. The diagnostic tier is an indicator, not a risk assessment or a conclusion on internal control. Score Decomposition Revenue — Consulting Services: revenue concentration ... +8 Cost of Goods Sold: expense concentration ........ +8 Suspense — Clearing Account: uncleared suspense ... +8 Minor observations (5 flagged) .................. +10 Anomaly-weighted coverage exceeds 50% ........... +10 Suspense balance at period end ................... +5 Credit balance in asset account .................. +3 Total (capped at 100) ............................ 52 Items Flagged High Severity Medium Severity Low Severity Informational Notes 8 3 1 4 0 Exception Details Items Above Materiality (3)",
+    "text": "Particularis de Computis ACME Audit Partners LLP — 4 — Confidential - Prepared for ACME Client Corp. Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Diagnostic Score Scale: 0–10 = Low | 11–25 = Moderate | 26–50 = Elevated | 51–100 = High Basis: automated flag density, raised where HIGH-severity flags warrant it — auditor judgment required per ISA 315. The score, its tiers and those floors are Paciolus conventions, not measures prescribed by any standard. The diagnostic tier is an indicator, not a risk assessment or a conclusion on internal control. Score Decomposition Revenue — Consulting Services: revenue concentration ... +8 Cost of Goods Sold: expense concentration ........ +8 Suspense — Clearing Account: uncleared suspense ... +8 Minor observations (5 flagged) .................. +10 Anomaly-weighted coverage exceeds 50% ........... +10 Suspense balance at period end ................... +5 Credit balance in asset account .................. +3 Total (capped at 100) ............................ 52 Items Flagged High Severity Medium Severity Low Severity Informational Notes 8 3 1 4 0 Exception Details Items Above Materiality (3)",
     "text_bbox": [
      60.0,
      12.0,
      473.3,
      766.8
     ],
-    "runs": "0f4d834cf941373a",
-    "content": "f1993f3680927109"
+    "runs": "2fefbf2c8a16140d",
+    "content": "6cf968670927bc97"
    },
    {
     "size": [
@@ -4589,15 +4589,15 @@
      612.0,
      792.0
     ],
-    "text": "Particularis de Computis — 2 — Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Table of Contents 1. Data Intake Summary 2. Executive Summary 3. Population Composition 4. Diagnostic Score 5. Exception Details 6. Going Concern Indicators 7. Limitations Page numbers are sequential from the cover page. Section ordering reflects the standard diagnostic report structure. Data Intake Summary Field Value File Received meridian_tb_fy2025.csv Rows Submitted 247 Rows Accepted 247 Rows Rejected / Skipped 0 Null / Blank Account Codes 0 Duplicate Account Codes No Unrecognized Account Types 0 Data Completeness 100% No data quality issues were identified during intake processing. Executive Summary ✓ BALANCED Debits equal Credits ($0.00 variance)",
+    "text": "Particularis de Computis — 2 — Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Table of Contents 1. Data Intake Summary 2. Executive Summary 3. Population Composition 4. Diagnostic Score 5. Exception Details 6. Going Concern Indicators 7. Limitations Page numbers are sequential from the cover page. Section ordering reflects the standard diagnostic report structure. Data Intake Summary Field Value File Received meridian_tb_fy2025.csv Rows Submitted 247 Rows Accepted Not reported Rows Rejected / Skipped Not reported Null / Blank Account Codes Not reported Duplicate Account Codes Not checked Unrecognized Account Types Not reported Data Completeness Not reported Executive Summary ✓ BALANCED Debits equal Credits ($0.00 variance) Total Debits ........................... $12,847,392.50",
     "text_bbox": [
      60.0,
      24.0,
      294.0,
      701.0
     ],
-    "runs": "2b4163dbbb282f22",
-    "content": "86c29ff21e9447b3"
+    "runs": "c734bb40d29a9038",
+    "content": "7d74a72b4559d251"
    },
    {
     "size": [
@@ -4606,15 +4606,15 @@
      612.0,
      792.0
     ],
-    "text": "Particularis de Computis — 3 — Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Total Debits ........................... $12,847,392.50 Total Credits .......................... $12,847,392.50 Variance ........................................ $0.00 Rows Analyzed ..................................... 247 Materiality Threshold ...................... $50,000.00 Materiality Source ... Test threshold — Entered for this run Flagged Value (Material) ................ $7,207,850.00 Total TB Population .................... $12,847,392.50 Risk-Weighted Coverage .......................... 56.1% Material exceptions affect 56.1% of total trial balance value by amount. Accounts above materiality threshold warrant corroborating procedures before conclusions can be drawn. Population Composition Account Type Count Gross Balance % of Gross Total Asset 60 $4,892,000.00 21.4% Liability 47 $3,180,392.50 13.9% Equity 8 $2,524,000.00 11.0% Revenue 22 $6,850,000.00 30.0% Expense 110 $5,401,000.00 23.6% Total 247 $22,847,392.50 100.0% Gross Balance represents the sum of absolute account-level balances within each type. This column is not additive to a net trial balance total, as it includes both debit and credit balances without netting. Diagnostic Score Composite Diagnostic Score ................. 52.0 / 100",
+    "text": "Particularis de Computis — 3 — Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Total Credits .......................... $12,847,392.50 Variance ........................................ $0.00 Rows Analyzed ..................................... 247 Materiality Threshold ...................... $50,000.00 Materiality Source ... Test threshold — Entered for this run Flagged Value (Material) ................ $7,207,850.00 Total TB Population .................... $12,847,392.50 Risk-Weighted Coverage .......................... 56.1% Material exceptions affect 56.1% of total trial balance value by amount. Accounts above materiality threshold warrant corroborating procedures before conclusions can be drawn. Population Composition Account Type Count Gross Balance % of Gross Total Asset 60 $4,892,000.00 21.4% Liability 47 $3,180,392.50 13.9% Equity 8 $2,524,000.00 11.0% Revenue 22 $6,850,000.00 30.0% Expense 110 $5,401,000.00 23.6% Total 247 $22,847,392.50 100.0% Gross Balance represents the sum of absolute account-level balances within each type. This column is not additive to a net trial balance total, as it includes both debit and credit balances without netting. Diagnostic Score Composite Diagnostic Score ................. 52.0 / 100 Diagnostic Tier ....................... HIGH (52.0/100)",
     "text_bbox": [
      60.0,
      24.0,
      441.6,
-     694.0
+     704.0
     ],
-    "runs": "d7c9935296a0b4c1",
-    "content": "d75d31f2ce03d606"
+    "runs": "14ca44eb4a91300f",
+    "content": "59a795c167e112ee"
    },
    {
     "size": [
@@ -4623,15 +4623,15 @@
      612.0,
      792.0
     ],
-    "text": "Particularis de Computis — 4 — Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Diagnostic Tier ....................... HIGH (52.0/100) Diagnostic Score Scale: 0–10 = Low | 11–25 = Moderate | 26–50 = Elevated | 51–100 = High Basis: automated flag density, raised where HIGH-severity flags warrant it — auditor judgment required per ISA 315. The score, its tiers and those floors are Paciolus conventions, not measures prescribed by any standard. The diagnostic tier is an indicator, not a risk assessment or a conclusion on internal control. Score Decomposition Revenue — Consulting Services: revenue concentration ... +8 Cost of Goods Sold: expense concentration ........ +8 Suspense — Clearing Account: uncleared suspense ... +8 Minor observations (5 flagged) .................. +10 Anomaly-weighted coverage exceeds 50% ........... +10 Suspense balance at period end ................... +5 Credit balance in asset account .................. +3 Total (capped at 100) ............................ 52 Items Flagged High Severity Medium Severity Low Severity Informational Notes 8 3 1 4 0 Exception Details Items Above Materiality (3)",
+    "text": "Particularis de Computis — 4 — Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Diagnostic Score Scale: 0–10 = Low | 11–25 = Moderate | 26–50 = Elevated | 51–100 = High Basis: automated flag density, raised where HIGH-severity flags warrant it — auditor judgment required per ISA 315. The score, its tiers and those floors are Paciolus conventions, not measures prescribed by any standard. The diagnostic tier is an indicator, not a risk assessment or a conclusion on internal control. Score Decomposition Revenue — Consulting Services: revenue concentration ... +8 Cost of Goods Sold: expense concentration ........ +8 Suspense — Clearing Account: uncleared suspense ... +8 Minor observations (5 flagged) .................. +10 Anomaly-weighted coverage exceeds 50% ........... +10 Suspense balance at period end ................... +5 Credit balance in asset account .................. +3 Total (capped at 100) ............................ 52 Items Flagged High Severity Medium Severity Low Severity Informational Notes 8 3 1 4 0 Exception Details Items Above Materiality (3)",
     "text_bbox": [
      60.0,
      24.0,
      473.3,
      704.0
     ],
-    "runs": "bd1a87da99648e29",
-    "content": "ed3fd47b5bdeb6bb"
+    "runs": "48f7fe16d4efd03d",
+    "content": "be3a377b41ea4480"
    },
    {
     "size": [
