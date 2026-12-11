@@ -14,6 +14,7 @@ from classification_rules import (
     ACCOUNT_NUMBER_RANGES,
     AMBIGUOUS_KEYWORDS,
     AMBIGUOUS_NUMBER_RANGE_CONFIDENCE,
+    BALANCE_SHEET_QUALIFIERS,
     CATEGORY_DISPLAY_NAMES,
     CONFIDENCE_HIGH,
     CONFIDENCE_MEDIUM,
@@ -214,6 +215,14 @@ class AccountClassifier:
             if category != AccountCategory.UNKNOWN and score > best_score:
                 best_score = score
                 best_category = category
+
+        # 5a. Sprint 928 (Codex #419): a balance-sheet qualifier outranks an expense reading.
+        if best_category == AccountCategory.EXPENSE:
+            for marker, qualifier_category in BALANCE_SHEET_QUALIFIERS:
+                if marker in account_name.lower() and keyword_scores[qualifier_category] > 0:
+                    best_category = qualifier_category
+                    best_score = keyword_scores[qualifier_category]
+                    break
 
         # 5b. Sprint 918: an ambiguous keyword alone ("Deposits") does not outvote
         # the chart's number range — 2450 Deposits is a customer-deposit liability,

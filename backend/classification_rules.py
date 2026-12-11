@@ -344,7 +344,6 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("internet", AccountCategory.EXPENSE, 0.70, is_phrase=True),
     ClassificationRule("office supplies", AccountCategory.EXPENSE, 0.85, is_phrase=True),
     ClassificationRule("supplies", AccountCategory.EXPENSE, 0.60, is_phrase=True),  # review: "Supplies" may be on hand
-    ClassificationRule("repairs", AccountCategory.EXPENSE, 0.70, is_phrase=True),
     ClassificationRule("repair", AccountCategory.EXPENSE, 0.70, is_phrase=True),
     ClassificationRule("maintenance", AccountCategory.EXPENSE, 0.70, is_phrase=True),
     ClassificationRule("postage", AccountCategory.EXPENSE, 0.70, is_phrase=True),
@@ -379,6 +378,16 @@ AMBIGUOUS_NUMBER_RANGE_CONFIDENCE = 0.5
 # name. It classifies only an account whose name gives no usable signal, at a
 # confidence that is classified but flagged for review.
 NUMBER_ONLY_CONFIDENCE = 0.45
+# Sprint 928 (Codex #419): a balance-sheet qualifier outranks an expense reading of
+# the same name — "Office Supplies Payable", "Prepaid Office Supplies" and "Accrued
+# Repairs and Maintenance" are a liability, an asset and a liability, however many
+# expense words they also contain. Applied only when the qualifier's own rule matched.
+BALANCE_SHEET_QUALIFIERS: tuple[tuple[str, AccountCategory], ...] = (
+    ("payable", AccountCategory.LIABILITY),
+    ("accrued", AccountCategory.LIABILITY),
+    ("prepaid", AccountCategory.ASSET),
+    ("receivable", AccountCategory.ASSET),
+)
 
 
 ACCOUNT_NUMBER_RANGES: list[tuple[str, str, AccountCategory, float]] = [

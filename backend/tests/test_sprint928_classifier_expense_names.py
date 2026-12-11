@@ -74,6 +74,13 @@ NOT_EXPENSES = [
     ("Bank Loan", "liability"),
     ("Bank Overdraft", "liability"),
     ("Cash in Bank", "asset"),
+    # Codex #419: compound expense phrases must not outweigh a balance-sheet qualifier.
+    ("2100 Office Supplies Payable", "liability"),
+    ("1300 Prepaid Office Supplies", "asset"),
+    ("Accrued Repairs and Maintenance", "liability"),
+    ("Sales Commissions Payable", "liability"),
+    ("Accrued Expenses", "liability"),
+    ("Prepaid Expenses", "asset"),
 ]
 
 
