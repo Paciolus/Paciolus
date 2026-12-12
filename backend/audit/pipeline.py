@@ -620,6 +620,8 @@ def audit_trial_balance_multi_sheet(
     # consolidated list, lead sheets and population profile read '{code} — {name}'.
     consolidated_account_names: dict[str, str] = {}
     consolidated_account_types: dict[str, str] = {}
+    # Codex #430: supplied subtypes (else types), as each sheet's totals used them.
+    consolidated_account_subtypes: dict[str, str] = {}
     consolidated_missing_names = 0
     consolidated_missing_balances = 0
 
@@ -732,6 +734,7 @@ def audit_trial_balance_multi_sheet(
                 consolidated_account_balances[acct]["credit"] += bals["credit"]
             consolidated_account_names.update(auditor.provided_account_names)
             consolidated_account_types.update(auditor.provided_account_types)
+            consolidated_account_subtypes.update(auditor.provided_account_subtypes or auditor.provided_account_types)
 
             consolidated_missing_names += auditor.missing_names_count
             consolidated_missing_balances += auditor.missing_balances_count
@@ -894,7 +897,14 @@ def audit_trial_balance_multi_sheet(
         from lead_sheet_mapping import group_by_lead_sheet, lead_sheet_grouping_to_dict
 
         result["lead_sheet_grouping"] = lead_sheet_grouping_to_dict(
-            group_by_lead_sheet(all_accounts_list, follow_classifier=True)  # Sprint 938
+            group_by_lead_sheet(  # Sprint 938; Codex #430: the supplied subtypes too
+                all_accounts_list,
+                follow_classifier=True,
+                subtypes={
+                    build_display_name(acct, consolidated_account_names): sub
+                    for acct, sub in consolidated_account_subtypes.items()
+                },
+            )
         )
 
         log_secure_operation(

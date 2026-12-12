@@ -197,3 +197,35 @@ class TestIsCurrent:
 
     def test_category_enum_values_are_accepted(self):
         assert is_current(AccountCategory.ASSET.value, "cash", "") is True
+
+
+def test_multi_sheet_statements_keep_a_supplied_subtype():
+    """Codex #430: a Loan Payable typed "Current Liability" stays current in the statements."""
+    import io
+
+    import pandas as pd
+
+    from audit.pipeline import audit_trial_balance_multi_sheet
+
+    sheet = pd.DataFrame(
+        {
+            "Account Name": ["Cash", "Loan Payable", "Common Stock"],
+            "Account Type": ["Current Asset", "Current Liability", "Equity"],
+            "Debit": [30000.0, 0, 0],
+            "Credit": [0, 10000.0, 20000.0],
+        }
+    )
+    output = io.BytesIO()
+    with pd.ExcelWriter(output, engine="openpyxl") as writer:
+        sheet.to_excel(writer, sheet_name="A", index=False)
+        sheet.to_excel(writer, sheet_name="B", index=False)
+    logging.disable(logging.CRITICAL)
+    try:
+        result = audit_trial_balance_multi_sheet(
+            file_bytes=output.getvalue(), filename="m.xlsx", selected_sheets=["A", "B"], materiality_threshold=0
+        )
+    finally:
+        logging.disable(logging.NOTSET)
+    assert float(result["category_totals"]["current_liabilities"]) == 20000.0
+    fs = FinancialStatementBuilder(result["lead_sheet_grouping"]).build().to_dict()
+    assert _line(fs, "Total Current Liabilities") == 20000.0
