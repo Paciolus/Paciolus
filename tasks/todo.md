@@ -201,8 +201,8 @@
 > - [ ] **A2 — email (P0), finish:** DNS done 2026-12-04 (ImprovMX catch-all → your Gmail). Done 2026-12-05/06: ImprovMX
 >       account email confirmed (CEO); the contact-form test mail arrived in the inbox. Left: reply through ImprovMX's SMTP
 >       (Gmail "send as" fails DMARC `p=quarantine`); confirm `CONTACT_EMAIL` on Render (default `contact@paciolus.com`);
->       ~~add `rua=` reporting~~ done 2026-12-12 (`rua=mailto:dmarc@paciolus.com`, Vercel DNS; apex SPF exists) and an auto-reply on support@ restating "1–2 business days" (QE-13): CEO approved 2026-12-12 —
->       a Gmail filter on `to:support@paciolus.com` that sends a saved template reply (CEO sets it up; no API for filters). `CONTACT_EMAIL` is unset on Render, so it uses the default `contact@` (fine).
+>       ~~add `rua=` reporting~~ done 2026-12-12 (`rua=mailto:dmarc@paciolus.com`, Vercel DNS; apex SPF exists) and an auto-reply on support@ restating "1–2 business days" (QE-13): set up 2026-12-12 —
+>       Gmail sends as support@ via Resend SMTP; filter `to:support@paciolus.com` → template "Support auto-reply"; one outside test left. `CONTACT_EMAIL` is unset on Render, so it uses the default `contact@` (fine).
 > - [x] **A7 — email sending → Resend (Sprint 915), done 2026-12-06.** History archived.
 > - **CO-7 — business address: FUTURE STATE (CEO 2026-12-12)** — only once Paciolus generates revenue. Until then the
 >       counsel review should say what the Terms/Privacy/Stripe public details can show instead; still ask whether the

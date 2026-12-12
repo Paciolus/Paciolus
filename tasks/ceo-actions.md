@@ -27,8 +27,9 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
 5. [ ] Optional: Sentry → monitor 11126252 → Edit → assertion `$.status` equals `healthy` (catches "degraded"). Still no assertion (checked 2026-12-12).
 6. [ ] **Every Monday:** `docs/runbooks/account-deletion.md`. One-time: `python scripts/set_superadmin.py --email <you>`
       in the Render Shell (not done: 0 superadmins in production, checked 2026-12-12).
-- [ ] **A2 — finish:** ~~DMARC `rua=`~~ done 2026-12-12 (`rua=mailto:dmarc@paciolus.com`). Left: support@ auto-reply —
-      Gmail → Settings → Advanced → Templates on; write a "1–2 business days" template; create a filter `to:support@paciolus.com` → Send template.
+- [~] **A2 — finish:** DMARC `rua=` done 2026-12-12. support@ auto-reply set up 2026-12-12: Gmail sends as
+      `support@paciolus.com` through Resend SMTP (alias, "reply from the same address" on); template "Support auto-reply" +
+      filter `to:support@paciolus.com` → send template. Left: one test from a non-Gmail account → the reply comes from support@.
 - [x] **914 cookie check — PASS 2026-12-07 (CEO, Chrome):** `paciolus_refresh` is a session cookie without "Remember
       me" and expires in 7 days with it (each renewal sets a fresh 7 days; the sign-in ends 30 days after it began).
       How to see it: DevTools → Network → reload → filter `refresh` → the POST row → Cookies → Response Cookies (the
