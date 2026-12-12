@@ -850,8 +850,14 @@ def generate_financial_statements_excel(
         put(bs_ws, end_row, 1, "✓ BALANCED")
         bs_ws.cell(row=end_row, column=1).style = "balanced_style"
     else:
-        put(bs_ws, end_row, 1, f"⚠ OUT OF BALANCE (${statements.balance_difference:,.2f})")
+        diff = statements.balance_difference
+        put(bs_ws, end_row, 1, f"⚠ OUT OF BALANCE ({'-' if diff < 0 else ''}${abs(diff):,.2f})")
         bs_ws.cell(row=end_row, column=1).style = "unbalanced_style"
+        from pdf.sections.balance_sheet import unclassified_note  # Sprint 938
+
+        if note := unclassified_note(statements):
+            end_row += 1
+            put(bs_ws, end_row, 1, note)
     bs_ws.merge_cells(f"A{end_row}:C{end_row}")
 
     # Workpaper signoff (deprecated Sprint 7 — gated by include_signoff)

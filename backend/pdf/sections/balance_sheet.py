@@ -143,7 +143,9 @@ def _render_balance_badge(story: list, styles: dict, statements: Any) -> None:
         badge_style = "BalancedStatus"
         badge_border = ClassicalColors.SAGE
     else:
-        badge_text = f"\u26a0   OUT OF BALANCE (${statements.balance_difference:,.2f})"
+        diff = statements.balance_difference
+        sign = "-" if diff < 0 else ""
+        badge_text = f"\u26a0   OUT OF BALANCE ({sign}${abs(diff):,.2f})"
         badge_style = "UnbalancedStatus"
         badge_border = ClassicalColors.CLAY
 
@@ -162,6 +164,25 @@ def _render_balance_badge(story: list, styles: dict, statements: Any) -> None:
     )
     badge_table.hAlign = "CENTER"
     story.append(badge_table)
+    note = unclassified_note(statements)
+    if note:
+        story.append(Spacer(1, 6))
+        story.append(Paragraph(f"<i>{user_text(note)}</i>", styles["BodyText"]))
+
+
+def unclassified_note(statements: Any) -> str:
+    """Sprint 938: why an out-of-balance statement is out — accounts no section holds."""
+    count = int(getattr(statements, "unclassified_count", 0) or 0)
+    if statements.is_balanced or count == 0:
+        return ""
+    net = statements.unclassified_net
+    noun = "account" if count == 1 else "accounts"
+    verb = "is" if count == 1 else "are"
+    sign = "-" if net < 0 else ""
+    return (
+        f"{count} unclassified {noun} (net {sign}${abs(net):,.2f}, lead sheet Z) {verb} in no statement "
+        "line, as in the diagnostic totals. Assign an account type to them and re-run the analysis."
+    )
 
 
 def _render_cross_reference(story: list, styles: dict, statements: Any) -> None:

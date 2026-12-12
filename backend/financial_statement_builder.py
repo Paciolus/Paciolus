@@ -286,6 +286,10 @@ class FinancialStatements:
     total_equity: Decimal = ZERO
     is_balanced: bool = False
     balance_difference: Decimal = ZERO
+    # Sprint 938: accounts on lead sheet Z (unclassified) are in no statement line; their count
+    # and net balance explain an out-of-balance statement.
+    unclassified_count: int = 0
+    unclassified_net: Decimal = ZERO
     # Income Statement totals
     total_revenue: Decimal = ZERO
     gross_profit: Decimal = ZERO
@@ -340,6 +344,8 @@ class FinancialStatements:
             "total_equity": self.total_equity,
             "is_balanced": self.is_balanced,
             "balance_difference": self.balance_difference,
+            "unclassified_count": self.unclassified_count,
+            "unclassified_net": self.unclassified_net,
             "total_revenue": self.total_revenue,
             "gross_profit": self.gross_profit,
             "operating_income": self.operating_income,
@@ -396,6 +402,16 @@ class FinancialStatementBuilder:
 
     # Credit-normal letters: statement displays negated net_balance
     SIGN_CORRECTED_LETTERS: set[str] = {"G", "H", "I", "J", "K", "L", "O"}
+
+    def _unclassified_count(self) -> int:
+        """Accounts on lead sheet Z (Sprint 938): the grouping's count, else the Z summary's accounts."""
+        count = self.grouping.get("unclassified_count")
+        if count:
+            return int(count)
+        for summary in self.grouping.get("summaries", []):
+            if summary.get("lead_sheet") == "Z":
+                return int(summary.get("account_count") or len(summary.get("accounts") or []))
+        return 0
 
     def __init__(
         self,
@@ -564,6 +580,8 @@ class FinancialStatementBuilder:
             total_equity=total_equity,
             is_balanced=is_balanced,
             balance_difference=balance_difference,
+            unclassified_count=self._unclassified_count(),
+            unclassified_net=self._balance_map.get("Z", ZERO),
             total_revenue=total_revenue,
             gross_profit=gross_profit,
             operating_income=operating_income,

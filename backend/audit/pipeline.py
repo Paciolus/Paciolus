@@ -555,7 +555,12 @@ def audit_trial_balance_streaming(
         # Lead sheet grouping
         from lead_sheet_mapping import group_by_lead_sheet, lead_sheet_grouping_to_dict
 
-        lead_sheet_result = group_by_lead_sheet(all_accounts_list)
+        lead_sheet_result = group_by_lead_sheet(
+            # Sprint 938 (evaluation P2-9): the statements follow this analysis's classification.
+            all_accounts_list,
+            follow_classifier=True,
+            subtypes=display_subtypes,
+        )
         result["lead_sheet_grouping"] = lead_sheet_grouping_to_dict(lead_sheet_result)
 
         log_secure_operation(
@@ -888,7 +893,9 @@ def audit_trial_balance_multi_sheet(
         # route's post-processor no longer groups them a second time.
         from lead_sheet_mapping import group_by_lead_sheet, lead_sheet_grouping_to_dict
 
-        result["lead_sheet_grouping"] = lead_sheet_grouping_to_dict(group_by_lead_sheet(all_accounts_list))
+        result["lead_sheet_grouping"] = lead_sheet_grouping_to_dict(
+            group_by_lead_sheet(all_accounts_list, follow_classifier=True)  # Sprint 938
+        )
 
         log_secure_operation(
             "multi_sheet_audit_complete",
