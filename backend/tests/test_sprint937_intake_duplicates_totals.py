@@ -128,3 +128,35 @@ class TestTotalsLabels:
         assert api["total_debits"] == 342000.0  # was 684,000
         assert api["data_quality"]["totals_rows_excluded"] == 1
         assert api["data_quality"]["totals_row_labels"] == ["Total Debits/Credits"]
+
+
+class TestGeneratedKeysNeverCollide:
+    def test_a_source_code_that_looks_like_a_generated_key_stays_separate(self):
+        # Codex #429: "1000 (2)" in the file must not absorb the second name under 1000.
+        csv = (
+            "Account Number,Account Name,Debit,Credit\n1000,Cash,10000,\n1000,Accounts Receivable,20000,\n"
+            "1000 (2),Rent Expense,3000,\n3000,Common Stock,,33000\n"
+        )
+        accounts = {a["account"]: a["debit"] for a in _api(csv)["all_accounts"]}
+        assert accounts["1000 — Cash"] == 10000.0
+        assert accounts["1000 (2) — Accounts Receivable"] == 20000.0
+        rent = [v for k, v in accounts.items() if "Rent Expense" in k]
+        assert rent == [3000.0]
+
+    def test_the_source_code_first_then_the_duplicate(self):
+        csv = (
+            "Account Number,Account Name,Debit,Credit\n1000 (2),Rent Expense,3000,\n1000,Cash,10000,\n"
+            "1000,Accounts Receivable,20000,\n3000,Common Stock,,33000\n"
+        )
+        accounts = {a["account"]: a["debit"] for a in _api(csv)["all_accounts"]}
+        assert accounts["1000 (2) — Rent Expense"] == 3000.0
+        receivable = [v for k, v in accounts.items() if "Accounts Receivable" in k]
+        assert receivable == [20000.0]
+
+    def test_a_row_without_a_name_joins_the_numbers_first_account(self):
+        csv = (
+            "Account Number,Account Name,Debit,Credit\n1000,Cash,10000,\n1000,,500,\n1000,Petty Cash,200,\n"
+            "3000,Common Stock,,10700\n"
+        )
+        accounts = {a["account"]: a["debit"] for a in _api(csv)["all_accounts"]}
+        assert accounts["1000 — Cash"] == 10500.0

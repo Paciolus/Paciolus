@@ -118,8 +118,11 @@ class StreamingAuditor:
         # BUG-006: Track missing field counts for data quality scoring
         self.missing_names_count = 0
         self.missing_balances_count = 0
-        # Sprint 937 (evaluation P2-12): the names seen under each account number, in order.
+        # Sprint 937 (evaluation P2-12): the names seen under each account number, in order,
+        # the key each (number, name) pair is analysed under, and every key handed out.
         self._code_names: dict[str, list[str]] = {}
+        self._pair_keys: dict[tuple[str, str], str] = {}
+        self._used_keys: set[str] = set()
 
         # Sprint 666: Totals-row exclusion counter (see process_chunk)
         self.totals_rows_excluded = 0
@@ -423,14 +426,27 @@ class StreamingAuditor:
         suffixes = []
         for code, name in zip(_text(chunk[self.account_col]), _text(chunk[self.account_name_col])):
             norm = " ".join(name.lower().split())
-            if not code or not norm or norm in ("nan", "none"):
+            if not code:
                 suffixes.append("")
                 continue
             names = self._code_names.setdefault(code, [])
-            if norm not in names:
+            if not norm or norm in ("nan", "none"):
+                # A row with no name belongs to the number's first account.
+                first = self._pair_keys.get((code, names[0])) if names else None
+                suffixes.append(first[len(code) :] if first else "")
+                continue
+            key = self._pair_keys.get((code, norm))
+            if key is None:
                 names.append(norm)
-            index = names.index(norm)
-            suffixes.append("" if index == 0 else f" ({index + 1})")
+                # Codex #429: a generated key must never equal another account's key — a file
+                # can itself use "1000 (2)" as a number. Every key handed out is unique.
+                key, n = (code, 1) if len(names) == 1 else (f"{code} ({len(names)})", len(names))
+                while key in self._used_keys:
+                    n += 1
+                    key = f"{code} ({n})"
+                self._pair_keys[(code, norm)] = key
+                self._used_keys.add(key)
+            suffixes.append(key[len(code) :])
         return pd.Series(suffixes, index=chunk.index)
 
     @property
@@ -773,5 +789,7 @@ class StreamingAuditor:
         self.missing_names_count = 0
         self.missing_balances_count = 0
         self._code_names.clear()
+        self._pair_keys.clear()
+        self._used_keys.clear()
         gc.collect()
         log_secure_operation("streaming_clear", "Auditor state cleared")
