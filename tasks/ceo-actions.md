@@ -3,7 +3,7 @@
 > **Single source of truth for every action required to launch Paciolus.**
 > Top-to-bottom execution order. Each phase's exit criteria must be met before the next phase starts.
 
-## ▶ Your list — checked 2026-12-12 (launch goal was 2026-12-15; likely moves — no new date yet)
+## ▶ Your list — checked 2026-12-12 (launch moved to the new year 2027; Stripe live waits on the site design items)
 
 This list mirrors the "CEO asks" and P0 lines of the START HERE block in [`todo.md`](todo.md), which stays the
 source of truth; everything below the line is older context. Item IDs (A1, CO-7 …) refer to
@@ -27,7 +27,8 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
 5. [ ] Optional: Sentry → monitor 11126252 → Edit → assertion `$.status` equals `healthy` (catches "degraded"). Still no assertion (checked 2026-12-12).
 6. [ ] **Every Monday:** `docs/runbooks/account-deletion.md`. One-time: `python scripts/set_superadmin.py --email <you>`
       in the Render Shell (not done: 0 superadmins in production, checked 2026-12-12).
-- [ ] **A2 — finish:** DMARC `rua=` reporting (`_dmarc` is `v=DMARC1; p=quarantine;` with no `rua=`, checked 2026-12-12; apex SPF exists) and a support@ auto-reply ("1–2 business days").
+- [ ] **A2 — finish:** ~~DMARC `rua=`~~ done 2026-12-12 (`rua=mailto:dmarc@paciolus.com`). Left: support@ auto-reply —
+      Gmail → Settings → Advanced → Templates on; write a "1–2 business days" template; create a filter `to:support@paciolus.com` → Send template.
 - [x] **914 cookie check — PASS 2026-12-07 (CEO, Chrome):** `paciolus_refresh` is a session cookie without "Remember
       me" and expires in 7 days with it (each renewal sets a fresh 7 days; the sign-in ends 30 days after it began).
       How to see it: DevTools → Network → reload → filter `refresh` → the POST row → Cookies → Response Cookies (the
@@ -40,24 +41,25 @@ confirmed; W-2/1099 2025 + 2026 signed off by you with sources shown to users (#
 multi-period decisions (MP-1 rebuilt, MP-13/MP-15 floor) shipped in #394; account-number fix (#392) merged.
 
 **Before launch**
-- [ ] **CO-7** business address (registered agent / virtual mailbox); **CO-6** Stripe Radar rule for non-US cards;
-      **CO-4** accountant on home-state SaaS sales tax + Stripe Tax monitoring.
+- [ ] **CO-6** Stripe Radar rule for non-US cards (at Stripe live). **CO-4 decided 2026-12-12:** Florida does not tax SaaS;
+      turn on Stripe Tax monitoring at Stripe live. **CO-7** business address: future state, only once there is revenue.
 - [ ] **SC-4** launch-channel one-pager; **SC-6** founder paragraph for `/about`.
 - [x] **Business bank account:** Mercury opened 2026-12-07. Remaining steps are under item 4 above.
-- [ ] **QE-13** Stripe receipts + renewal reminders; **QP-1** decide on a grace period for a first failed renewal.
+- [ ] **QE-13** Stripe receipts + renewal reminders (at Stripe live). **QP-1 decided 2026-12-12:** keep the paid plan while
+      Stripe retries, with an in-app card banner — an engineering sprint before Stripe live.
 - [x] **Sprint 860:** 2025 and 2026 W-2 and 1099 figures signed off 2026-12-05 by Collin McGee (PR #336).
 - [x] **Render:** health-check path `/health/live` — done 2026-12-05.
 - [x] **Uptime monitor:** already live in Sentry (found 2026-12-05) — no Better Stack needed. Optional: add a
       `$.status` = `healthy` assertion in the Sentry UI. Original ask: a free keyword monitor on `https://paciolus-api.onrender.com/health/ready`, alerting unless
       the body contains `"status":"healthy"`.
-- [ ] **Counsel package:** Terms + Privacy + `reports/counsel-note-2026-11-14.md`. Ask counsel to (a) word the DPA as
+- [ ] **Counsel package** — cheapest route (CEO asked 2026-12-12): one flat-fee, scope-limited review of the Terms + Privacy only, against the question list in `reports/counsel-note-2026-11-14.md` (DPA waits until a customer asks). Get 2–3 bids from Florida-licensed lawyers on a flat-fee marketplace (ContractsCounsel reports ~$760–$860 average for this review; hourly tech counsel runs $250–$400). Cheaper first step: a Florida Bar Lawyer Referral Service 30-minute consult (≤$25) to get a flat-fee quote. Free law-school clinics exist (UF Innovation & Entrepreneurship, FIU $25 intake) but run on semesters and may not take this. Terms + Privacy + `reports/counsel-note-2026-11-14.md`. Ask counsel to (a) word the DPA as
       "removed from backups within 90 days" (backups are now 30 daily + 3 monthly), and (b) word the 2026-11-30 refund
       policy for a later Terms version — launch keeps the live 30-day money-back guarantee (you, 2026-12-01). Also
       (launch review): Delaware clause vs formation state, eligibility clause + SCC sentence, "prices exclude
       applicable taxes", California auto-renewal consent.
 - [ ] ~~Custom domain (4.3)~~ (done 2026-12-06: `api.paciolus.com`), then **Stripe live (4.1)**: one real-money Solo checkout, then refund it. In the same
       sitting, Stripe Dashboard → Settings → Billing → Customer portal: turn off plan switching.
-- [ ] Registered address / agent (CO-7). EU representative + DPO: deferred (CEO 2026-12-01) — US-only launch.
+- Registered address / agent (CO-7): future state (CEO 2026-12-12, once there is revenue). EU representative + DPO: deferred (CEO 2026-12-01) — US-only launch.
 - [x] The four `R2_EXPORTS_*` env vars are on Render (checked 2026-12-05).
 - [x] Production checks 874, 867, 900, 901 passed 2026-12-06/07; Sprint 871 dispute webhook verified in the Stripe sandbox 2026-12-08.
 - [ ] Production checks still open (signed in): Sprint 924 (drop a `.png` on TB and on AP testing → message, no upload;

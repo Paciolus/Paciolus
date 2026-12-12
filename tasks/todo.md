@@ -60,7 +60,7 @@
 ---
 
 ## Active Phase
-> **▶ START HERE — LAUNCH GOAL 2026-12-15.** Rewritten 2026-11-15; updated 2026-12-01 (launch-readiness review
+> **▶ START HERE — LAUNCH: NEW YEAR 2027 (CEO 2026-12-12; was 2026-12-15).** Rewritten 2026-11-15; updated 2026-12-01 (launch-readiness review
 > [`reports/launch-readiness-2026-11-30.md`](../reports/launch-readiness-2026-11-30.md) lined up as Sprints 903–906, CEO
 > asks and a post-launch quick-win list — IDs such as A1, CO-7 and QE-3 refer to that report). See "CEO asks" for
 > everything only the CEO can do. The older plan blocks (2026-10-20 worklist, 2026-10-24
@@ -117,6 +117,9 @@
 >   **2026-12-08** — no two production cutovers in the final week.
 > - **Refund policy at launch (CEO, 2026-12-01):** the live Terms' 30-day money-back guarantee for first-time paid
 >   subscribers stands. The 2026-11-30 narrower policy goes to counsel for a later Terms version (30 days' notice, §13).
+> - **Launch moved to the new year (CEO, 2026-12-12)** — no exact date. Before Stripe live (Phase 4.1) the CEO will present
+>   a few must-do items: the homepage is not marketable enough, and text is cut off in places across the site. The CEO
+>   wants the design team consulted on outside tools to make the site more engaging. Stripe live waits on those items.
 > - **Launch-window merge freeze: CANCELLED (CEO, 2026-12-11)** — the CEO found things across Paciolus that need
 >   adjusting; work keeps merging and launch is likely postponed for a short period (no new date yet). Was: 2026-12-11 → 2026-12-22, only launch blockers and production defects merge
 >   (holds for #350 stripe 17 and #351 gunicorn 27 already decided).
@@ -198,20 +201,26 @@
 > - [ ] **A2 — email (P0), finish:** DNS done 2026-12-04 (ImprovMX catch-all → your Gmail). Done 2026-12-05/06: ImprovMX
 >       account email confirmed (CEO); the contact-form test mail arrived in the inbox. Left: reply through ImprovMX's SMTP
 >       (Gmail "send as" fails DMARC `p=quarantine`); confirm `CONTACT_EMAIL` on Render (default `contact@paciolus.com`);
->       add `rua=` reporting to `_dmarc` (QP-3; apex SPF exists — `include:spf.improvmx.com`, checked 2026-12-12) and an auto-reply on support@ restating "1–2 business days" (QE-13).
+>       ~~add `rua=` reporting~~ done 2026-12-12 (`rua=mailto:dmarc@paciolus.com`, Vercel DNS; apex SPF exists) and an auto-reply on support@ restating "1–2 business days" (QE-13): CEO approved 2026-12-12 —
+>       a Gmail filter on `to:support@paciolus.com` that sends a saved template reply (CEO sets it up; no API for filters). `CONTACT_EMAIL` is unset on Render, so it uses the default `contact@` (fine).
 > - [x] **A7 — email sending → Resend (Sprint 915), done 2026-12-06.** History archived.
-> - [ ] **CO-7 — business address:** a registered-agent or virtual-mailbox address for Terms, Privacy, Contact and Stripe
->       public details; ask counsel whether the Terms' Delaware governing law matches the LLC's formation state.
+> - **CO-7 — business address: FUTURE STATE (CEO 2026-12-12)** — only once Paciolus generates revenue. Until then the
+>       counsel review should say what the Terms/Privacy/Stripe public details can show instead; still ask whether the
+>       Terms' Delaware governing law matches the LLC's formation state (Florida).
 > - [ ] **CO-6 — US-only at launch:** Stripe Radar rule blocking non-US cards; counsel adds an eligibility clause and
 >       strikes the Privacy SCC sentence until provider agreements are confirmed.
-> - [ ] **CO-4 — sales tax:** an accountant confirms whether the home state taxes SaaS; turn on Stripe Tax registration
->       monitoring (free); counsel adds "prices exclude applicable taxes".
+> - [ ] **CO-4 — sales tax: DECIDED (CEO 2026-12-12):** Florida does not tax SaaS, so nothing is collected at launch.
+>       At Stripe live: turn on Stripe Tax registration monitoring (free). Counsel adds "prices exclude applicable taxes".
 > - [ ] **SC-4 — launch channel one-pager:** email the waitlist on launch day; 10 personal asks to practitioners outside
 >       your network, booked as Sprint 781 sessions; 2–3 "looking for feedback" posts (r/Accounting, r/Audit, a state
 >       CPA society forum).
 > - [ ] **SC-6 — founder paragraph for `/about`:** name, photo, background stated exactly, why you built it (you write it,
 >       engineering places it). The largest trust gap for a CPA uploading a client ledger.
 > - [ ] **QE-13 — Stripe Dashboard:** turn on successful-payment receipts and upcoming-renewal reminders.
+> - [ ] **QP-1 — grace period: DECIDED (CEO 2026-12-12), engineering sprint before Stripe live:** a failed renewal keeps
+>       the paid plan while Stripe retries (today `invoice.payment_failed` drops to Free at once,
+>       `billing/webhook_handler.py`); the plan ends only when Stripe gives up (subscription unpaid/canceled). Show an
+>       in-app "update your card" banner meanwhile.
 > - [~] **Business bank account (before Stripe live, Phase 4.1):** approved and opened 2026-12-07 (Mercury; details in the
 >       private books, not this repo). Left: point Stripe payouts at it, move the recurring vendor charges (Render, Neon, Vercel,
 >       Anthropic, OpenAI) to the business card, and tell a session so the private books record the account.
@@ -219,14 +228,14 @@
 >       script, regenerate the memo and `je-memo-proof-summary.png` (Sprint 887 engineering item).
 > - [ ] **A-F1 (Sprint 898):** in a Sprint 781 session, a practitioner confirms taking credits out of the MUS
 >       population value; engineering then implements it.
-> - [ ] **Counsel package:** Terms + Privacy + Sprint 863 note (`reports/counsel-note-2026-11-14.md`). Decided (CEO
+> - [ ] **Counsel package:** cheapest route (CEO asked 2026-12-12): one flat-fee, scope-limited review of the Terms + Privacy only, against the question list in `reports/counsel-note-2026-11-14.md` (DPA waits until a customer asks). Get 2–3 bids from Florida-licensed lawyers on a flat-fee marketplace (ContractsCounsel reports ~$760–$860 average for this review; hourly tech counsel runs $250–$400). Cheaper first step: a Florida Bar Lawyer Referral Service 30-minute consult (≤$25) to get a flat-fee quote. Free law-school clinics exist (UF Innovation & Entrepreneurship, FIU $25 intake) but run on semesters and may not take this. Terms + Privacy + Sprint 863 note (`reports/counsel-note-2026-11-14.md`). Decided (CEO
 >       2026-11-30): backups shortened to 30 daily + 3 monthly (Sprint 902); counsel words the DPA as "removed from
 >       backups within 90 days". Refund policy (CEO 2026-12-01): launch under the live 30-day money-back guarantee;
 >       counsel words the 2026-11-30 policy (monthly — cancel anytime, access to period end, no partial refunds; annual —
 >       full refund within 14 days) for a later Terms version. Also from the launch review: Terms acceptance is not
 >       recorded (CO-3 — Stripe consent capture ships in Sprint 903; ask about California auto-renewal consent), "prices
 >       exclude applicable taxes" (CO-4), Delaware clause (CO-7), the SCC sentence and an eligibility clause (CO-6).
-> - [ ] Registered address / agent (CO-7). EU representative + DPO: **deferred (CEO 2026-12-01)** — US-only launch (CO-6).
+> - Registered address / agent (CO-7): future state (CEO 2026-12-12). EU representative + DPO: **deferred (CEO 2026-12-01)** — US-only launch (CO-6).
 > - [ ] At Stripe live cutover (Phase 4.1), Stripe Dashboard → Settings → Billing → Customer portal: turn off plan
 >       switching (CEO 2026-11-30; only Solo is sold). The portal uses the account's default configuration
 >       (`billing/subscription_manager.py:create_portal_session` passes none), so this is a dashboard setting.
