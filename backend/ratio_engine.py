@@ -518,6 +518,41 @@ class RatioEngine:
             return ending, False
         return (beginning + ending) / 2, True
 
+    # Evaluation P2-4: a component with the wrong sign (credit-balance receivables, a debit-balance
+    # payable, credit cost of sales) produced "DSO -6 days - Excellent collection efficiency",
+    # "DPO 943 days" (two negatives) and "gross margin 101.3%", all marked calculable. Such a ratio
+    # describes a misposting, not the business: it is withheld and the component named.
+    _SIGN_LABELS: dict[str, tuple[str, str]] = {
+        "accounts_receivable": ("accounts receivable", "a net credit balance"),
+        "accounts_payable": ("accounts payable", "a net debit balance"),
+        "cost_of_goods_sold": ("cost of goods sold", "a net credit balance"),
+        "inventory": ("inventory", "a net credit balance"),
+        "total_revenue": ("revenue", "a net debit balance"),
+        "net_sales": ("net sales", "a net debit balance"),
+        "current_assets": ("current assets", "a negative total"),
+        "quick_assets": ("quick assets (current assets less inventory)", "a negative total"),
+    }
+
+    def _wrong_sign(self, name: str, **components: Any) -> "RatioResult | None":
+        bad = []
+        for key, value in components.items():
+            if value is not None and value < 0:
+                label, condition = self._SIGN_LABELS[key]
+                amount = abs(float(value))
+                bad.append(f"{label} is {condition} (-${amount:,.2f})")
+        if not bad:
+            return None
+        return RatioResult(
+            name=name,
+            value=None,
+            display_value="N/M",
+            is_calculable=False,
+            interpretation=(
+                "Not meaningful: " + "; ".join(bad) + ". Review the account(s) flagged in the anomaly list."
+            ),
+            threshold_status="neutral",
+        )
+
     def calculate_current_ratio(self) -> RatioResult:
         """
         Current Ratio = Current Assets / Current Liabilities.
@@ -530,6 +565,9 @@ class RatioEngine:
         - Operating cycle definition is consistent across standards
         - Threshold: Generally, ratio >= 1.0 indicates adequate liquidity
         """
+        wrong = self._wrong_sign("Current Ratio", current_assets=self.totals.current_assets)
+        if wrong:
+            return wrong
         if self.totals.current_liabilities == 0:
             return RatioResult(
                 name="Current Ratio",
@@ -578,6 +616,9 @@ class RatioEngine:
         - When comparing LIFO companies to IFRS, consider LIFO reserve adjustment
         - Threshold: Generally, ratio >= 1.0 indicates strong liquidity
         """
+        wrong = self._wrong_sign("Quick Ratio", quick_assets=self.totals.current_assets - self.totals.inventory)
+        if wrong:
+            return wrong
         if self.totals.current_liabilities == 0:
             return RatioResult(
                 name="Quick Ratio",
@@ -709,6 +750,25 @@ class RatioEngine:
         - LIFO vs FIFO inventory affects COGS differently
         - Threshold: Industry-dependent; generally >= 30% is healthy
         """
+        wrong = self._wrong_sign(
+            "Gross Margin", net_sales=self.totals.net_sales, cost_of_goods_sold=self.totals.cost_of_goods_sold
+        )
+        if wrong:
+            return wrong
+        if self.totals.cost_of_goods_sold == 0 and self.totals.net_sales > 0:
+            # Evaluation P3: "100.0% - Strong gross margin" when no cost of sales was recognised
+            # (construction "Job Costs", a nonprofit) — 100% by construction, not a finding.
+            return RatioResult(
+                name="Gross Margin",
+                value=None,
+                display_value="N/A",
+                is_calculable=False,
+                interpretation=(
+                    "Cannot calculate: no cost of goods sold identified (a service business, or cost "
+                    "accounts the analysis did not recognise)"
+                ),
+                threshold_status="neutral",
+            )
         # Sprint 917 (MP-1): on net sales — interest income and gains are not sales.
         net_sales = self.totals.net_sales
         if net_sales == 0:
@@ -1163,6 +1223,13 @@ class RatioEngine:
         - Consider seasonality when interpreting results
         - Industry benchmarks vary significantly (30-90 days typical)
         """
+        wrong = self._wrong_sign(
+            "Days Sales Outstanding",
+            total_revenue=self.totals.total_revenue,
+            accounts_receivable=self.totals.accounts_receivable,
+        )
+        if wrong:
+            return wrong
         if self.totals.total_revenue == 0:
             return RatioResult(
                 name="Days Sales Outstanding",
@@ -1224,6 +1291,13 @@ class RatioEngine:
 
         Sprint 293 - Phase XL: Cash Conversion Cycle
         """
+        wrong = self._wrong_sign(
+            "Days Payable Outstanding",
+            cost_of_goods_sold=self.totals.cost_of_goods_sold,
+            accounts_payable=self.totals.accounts_payable,
+        )
+        if wrong:
+            return wrong
         if self.totals.cost_of_goods_sold == 0:
             return RatioResult(
                 name="Days Payable Outstanding",
@@ -1277,6 +1351,13 @@ class RatioEngine:
 
         Sprint 293 - Phase XL: Cash Conversion Cycle
         """
+        wrong = self._wrong_sign(
+            "Days Inventory Outstanding",
+            cost_of_goods_sold=self.totals.cost_of_goods_sold,
+            inventory=self.totals.inventory,
+        )
+        if wrong:
+            return wrong
         if self.totals.cost_of_goods_sold == 0:
             return RatioResult(
                 name="Days Inventory Outstanding",
@@ -1345,6 +1426,19 @@ class RatioEngine:
         dso_result = precomputed_dso or self.calculate_dso()
         dpo_result = precomputed_dpo or self.calculate_dpo()
         dio_result = precomputed_dio or self.calculate_dio()
+
+        # Sprint 936 (evaluation P2-4): a component withheld for a wrong-signed balance withholds the
+        # cycle too — "CCC -11,595 days" was built from two of them.
+        withheld = [r for r in (dso_result, dpo_result, dio_result) if r.display_value == "N/M"]
+        if withheld:
+            return RatioResult(
+                name="Cash Conversion Cycle",
+                value=None,
+                display_value="N/M",
+                is_calculable=False,
+                interpretation="Not meaningful: " + "; ".join(r.name for r in withheld) + " withheld (see each).",
+                threshold_status="neutral",
+            )
 
         # Need at least DSO and one of DPO/DIO to be calculable
         if not dso_result.is_calculable:
@@ -1542,6 +1636,11 @@ class RatioEngine:
 
         Thresholds: Strong >=8, Adequate >=4, Low <4
         """
+        wrong = self._wrong_sign(
+            "Inventory Turnover", cost_of_goods_sold=self.totals.cost_of_goods_sold, inventory=self.totals.inventory
+        )
+        if wrong:
+            return wrong
         if self.totals.inventory == 0:
             return RatioResult(
                 name="Inventory Turnover",
@@ -1592,6 +1691,13 @@ class RatioEngine:
 
         Thresholds: Strong >=12, Adequate >=6, Low <6
         """
+        wrong = self._wrong_sign(
+            "Receivables Turnover",
+            total_revenue=self.totals.total_revenue,
+            accounts_receivable=self.totals.accounts_receivable,
+        )
+        if wrong:
+            return wrong
         if self.totals.accounts_receivable == 0:
             return RatioResult(
                 name="Receivables Turnover",

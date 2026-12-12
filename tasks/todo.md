@@ -232,6 +232,23 @@
 > Completed sprints: `tasks/archive/sprints-918-921-details.md` (2026-12-07), `tasks/archive/todo-cleanup-2026-12-07.md` (done items shortened 2026-12-07), `tasks/archive/sprints-860-914-916-917-details.md` (2026-12-06), `tasks/archive/todo-cleanup-2026-12-05.md` (902, 909–911, 913 and the parked stubs), `tasks/archive/sprints-903-908-details.md`, `tasks/archive/sprints-870-896-details.md` and `tasks/archive/todo-cleanup-2026-11-25.md`.
 > Sprints 923–933 archived to `tasks/archive/sprints-923-933-details.md`.
 
+### Sprint 936: Ratios on wrong-signed balances, data completeness, going-concern debt basis (evaluation P2)
+**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P2. **Agents:** Executor, Accounting.
+Branch `sprint-936-ratios-data-quality`, stacked on Sprint 935. Backend only, no migration.
+- [x] **P2-4** A ratio whose component has the wrong sign (credit receivables / inventory / cost of sales, debit
+      payables, negative current or quick assets, debit revenue) is withheld ("N/M", not calculable) and names the
+      component — DSO, DPO, DIO, receivables and inventory turnover, gross margin, quick and current ratio; the cash
+      conversion cycle is withheld with its components. On the evaluator's c08 these read "DSO -6 days - Excellent
+      collection efficiency", "DPO 943 days", "CCC -11,595 days", "gross margin 101.3%".
+- [x] **P2-11** Data completeness counts an account with no type as a missing field (name, balance, type per
+      account) when the profile has classifications: no more "Data Completeness 100%" beside unrecognised types.
+- [x] **P3** Gross margin with no cost of sales identified is "Cannot calculate", not "100.0% - Strong gross margin".
+- [x] **Sprint 933 follow-up** The going-concern working-capital indicator carries the debt-basis note (loans with no
+      term in the name are counted non-current), as the ratios do.
+- [x] Tests: `test_sprint936_ratios_data_quality.py` (18); `test_ratio_core` no-COGS case updated (it pinned 100%).
+      Ratio, going-concern, population, export, snapshot and Sprint 9xx tests (1,541) pass locally.
+- [ ] CEO merges; post-merge: a TB with a credit-balance Accounts Receivable shows DSO "N/M" with the reason.
+
 ### Sprint 935: TB anomaly rules — severity, contra equity, suspense, concentration, related party (evaluation P2)
 **Status:** IN REVIEW (PR pending CEO merge). **Priority:** P2. **Agents:** Executor, Accounting, Critic.
 Branch `sprint-935-anomaly-rules`, stacked on Sprint 934. Backend only, no migration. From

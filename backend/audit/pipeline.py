@@ -472,6 +472,10 @@ def audit_trial_balance_streaming(
         # Sprint 931 (P1-1): the totals leave out unclassified accounts; the
         # engine withholds the indicators when those exceed materiality.
         excluded_accounts = summarize_unclassified(auditor.account_balances, account_classifications)
+        # Sprint 933 (CEO decision 2026-12-11): debt with no term in its name is non-current; say so —
+        # in the ratios (below) and in the going-concern working-capital indicator (Sprint 936).
+        unlabeled_debt = auditor.get_unlabeled_debt(account_classifications)
+        debt_basis_note = debt_basis_disclosure(unlabeled_debt)
         gc_report = compute_going_concern_profile(
             total_assets=gc_totals.total_assets,
             total_liabilities=gc_totals.total_liabilities,
@@ -486,6 +490,7 @@ def audit_trial_balance_streaming(
             materiality_threshold=materiality_threshold,
             unclassified_count=excluded_accounts["count"],
             unclassified_abs_balance=excluded_accounts["total_abs_balance"],
+            current_basis_note=debt_basis_note or "",
         )
         result["going_concern"] = gc_report.to_dict()
 
@@ -500,9 +505,8 @@ def audit_trial_balance_streaming(
         category_totals = category_totals_pre
         analytics = calculate_analytics(category_totals, previous_totals=None)
         analytics["excluded_accounts"] = excluded_accounts
-        # Sprint 933 (CEO decision 2026-12-11): debt with no term in its name is non-current; say so.
-        analytics["unlabeled_debt"] = auditor.get_unlabeled_debt(account_classifications)
-        analytics["debt_basis_note"] = debt_basis_disclosure(analytics["unlabeled_debt"])
+        analytics["unlabeled_debt"] = unlabeled_debt
+        analytics["debt_basis_note"] = debt_basis_note
         result["analytics"] = analytics
         result["category_totals"] = category_totals.to_dict()
 

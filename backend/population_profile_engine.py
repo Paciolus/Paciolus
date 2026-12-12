@@ -691,6 +691,7 @@ def _compute_data_quality(
     exception_flags: ExceptionFlags,
     missing_names: int = 0,
     missing_balances: int = 0,
+    types_known: bool = False,
 ) -> DataQualityScore:
     """Compute data quality score from population metrics.
 
@@ -711,6 +712,12 @@ def _compute_data_quality(
     # Completeness (40% weight): ratio of complete records
     total_fields = n * 2  # name + balance per account
     missing = missing_names + missing_balances
+    if types_known:
+        # Evaluation P2-11: "Data Completeness 100%" beside "Unrecognized Account Types 4" — an
+        # account with no type is missing a field the analysis needs (it is left out of every
+        # total and ratio). Counted when classifications were supplied to the profile.
+        total_fields += n
+        missing += sum(1 for _, _, _, cat, _ in entries if not any(t in cat.lower() for t in NORMAL_BALANCE_SIGN))
     completeness = max(0.0, (total_fields - missing) / total_fields * 100) if total_fields > 0 else 100.0
 
     # Violation rate (35% weight): normal balance violations as % of classified accounts
@@ -882,7 +889,9 @@ def compute_population_profile(
     procedures = _generate_suggested_procedures(gini, gini_interp, top_accounts, exception_flags, benford_result)
 
     # Data quality score (BUG-006: pass missing field counts for accurate completeness)
-    data_quality = _compute_data_quality(entries, exception_flags, missing_names, missing_balances)
+    data_quality = _compute_data_quality(
+        entries, exception_flags, missing_names, missing_balances, types_known=classified_accounts is not None
+    )
 
     return PopulationProfileReport(
         account_count=n,

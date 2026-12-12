@@ -577,6 +577,7 @@ def compute_going_concern_profile(
     interest_expense: Optional[float] = None,
     unclassified_count: int = 0,
     unclassified_abs_balance: float = 0.0,
+    current_basis_note: str = "",
 ) -> GoingConcernReport:
     """Compute ISA 570 going concern indicator profile from pre-aggregated totals.
 
@@ -609,6 +610,9 @@ def compute_going_concern_profile(
         unclassified_abs_balance: Sprint 931 — the sum of those accounts'
             absolute balances. Above ``materiality_threshold`` the indicators
             are not evaluated; at or below it they are, with a note.
+        current_basis_note: Sprint 936 — the ratio engine's debt-basis disclosure
+            (loans with no term in the name are non-current), appended to the
+            working-capital indicator's description.
 
     Returns:
         GoingConcernReport with indicator observations and narrative.
@@ -678,7 +682,12 @@ def compute_going_concern_profile(
     # Test 2 (Sprint 685 — consolidated): Working Capital Deficit.
     # Prior implementation ran Current Ratio AND Negative Working Capital
     # as two tests; they were mathematically equivalent and double-counted.
-    indicators.append(_test_working_capital_deficit(current_assets, current_liabilities))
+    working_capital = _test_working_capital_deficit(current_assets, current_liabilities)
+    if current_basis_note:
+        # Sprint 936 (Sprint 933 follow-up): the current / non-current split rests on account names;
+        # loans with no term in the name are counted non-current. The indicator says so.
+        working_capital.description = f"{working_capital.description} {current_basis_note}"
+    indicators.append(working_capital)
 
     # Test 3: Net loss / recurring losses (always runs; uses prior if available)
     indicators.append(
