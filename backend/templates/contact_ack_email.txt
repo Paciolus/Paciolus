@@ -1,0 +1,18 @@
+Thank you for contacting us
+
+Hello,
+
+This confirms that we received your message through the Paciolus website. A member of our team will review it and reply to this email address within two business days.
+
+Inquiry type: {inquiry_type}
+
+If you have anything to add, simply reply to this email and it will reach the same team.
+
+Kind regards,
+The Paciolus Team
+
+---
+You are receiving this message because this address was entered on the contact form at paciolus.com. If you did not contact us, you can ignore this email; you will not hear from us again.
+
+{frontend_url}
+(c) {year} Paciolus LLC. All rights reserved.

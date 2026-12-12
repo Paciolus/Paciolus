@@ -250,6 +250,21 @@
 > checks under the sprint); Sprint 895 (materiality slider re-run; identical re-upload → the new message and button).
 > Sprints 934–938 archived to `tasks/archive/sprints-934-938-details.md`.
 
+### Sprint 939: Contact-form acknowledgment email (CEO 2026-12-12)
+**Status:** IN REVIEW (PR open). **Priority:** P2 (visitor reassurance; replaces the Gmail auto-reply that cannot work on a forwarded domain — see lessons 2026-12-12).
+**Agents:** Executor, Guardian, Designer. Branch `sprint-939-contact-ack`. Backend only, no migration.
+- [x] After the team copy is sent, the visitor gets "We received your message" from noreply@ with Reply-To contact@
+      (`send_contact_form_and_acknowledgment` in `email_service.py`; route `routes/contact.py`). No acknowledgment when
+      the team copy failed, so nobody is told we received a message we did not; an acknowledgment failure is logged.
+- [x] Fixed wording only (CEO-approved draft 2026-12-12, with the logo in the header): nothing the visitor typed is echoed,
+      so the public form cannot send chosen text from our domain to an arbitrary address. Only the inquiry type
+      (allowlisted) is shown. "Within two business days" matches the form's own "1–2 business days".
+- [x] Templates `templates/contact_ack_email.html` / `.txt` (verification-email layout, Oat & Obsidian; logo from
+      `{FRONTEND_URL}/PaciolusLogo_DarkBG.png`, live at paciolus.com).
+- [x] Tests: `test_contact_acknowledgment.py` (8) — content, reply-to, allowlist, no visitor text, send order, team
+      failure, ack failure, route wiring, honeypot. Contact + Resend suites: 28 passed.
+- [ ] CEO merges; after the Render deploy, one contact-form test: acknowledgment arrives in the visitor inbox with the logo.
+
 ### Sprint 924: Trial balance and upload error messages (launch review quick wins)
 **Status:** MERGED 2026-12-09 (`62427cbb`, #414; frontend only, live on Vercel) — the post-merge production check below is open. **Priority:** P3 (QE-2, QE-3, QE-4, QE-11, QA-8 from the 2026-11-30 review).
 **Agents:** Executor, Designer. Branch `sprint-924-tb-upload-errors`. Frontend only, no backend or API change.

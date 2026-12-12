@@ -1,6 +1,7 @@
 """
 Paciolus API — Contact Form
 Sprint 132: Public contact form endpoint
+Sprint 939: the visitor gets a fixed-wording acknowledgment once the team copy is sent
 
 POST /contact/submit — rate limited, honeypot-protected
 """
@@ -48,11 +49,11 @@ def submit_contact_form(
             success=True, message="Message received. We\u2019ll respond within 1\u20132 business days."
         )
 
-    from email_service import send_contact_form_email
+    from email_service import send_contact_form_and_acknowledgment
 
     background_tasks.add_task(
         safe_background_email,
-        send_contact_form_email,
+        send_contact_form_and_acknowledgment,
         label="contact_form",
         name=form.name,
         email=form.email,
