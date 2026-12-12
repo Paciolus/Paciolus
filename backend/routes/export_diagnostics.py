@@ -8,7 +8,7 @@ Sprint 748b: PDF/Excel/Leadsheets/FinancialStatements routes migrated.
 
 import logging
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 logger = logging.getLogger(__name__)
 from fastapi.responses import Response
@@ -64,6 +64,20 @@ from shared.schemas import AuditResultInput
 router = APIRouter(tags=["export"])
 
 
+def _reject_failed_analysis(audit_result: AuditResultInput) -> None:
+    """Evaluation P2-15: an analysis that did not complete has no results to report.
+
+    Its PDF printed "OUT OF BALANCE - Variance of $0.00", "LOW (0.0/100)" and "No items
+    exceeded the configured thresholds" from defaults; the exports now refuse it with the
+    analysis's own message.
+    """
+    if audit_result.status == "failed":
+        raise HTTPException(
+            status_code=422,
+            detail=audit_result.message or "This analysis did not complete, so there is nothing to export.",
+        )
+
+
 # --- PDF Export ---
 
 
@@ -80,6 +94,7 @@ def export_pdf_report(
     Sprint 679: Enterprise branding via ContextVar.
     Sprint 748b: delegates to ``export.pipeline`` with branding plumbed through.
     """
+    _reject_failed_analysis(audit_result)
     branding = load_pdf_branding_context(current_user, db)
     return pipeline_export_diagnostic_pdf(audit_result, branding=branding)
 
@@ -97,6 +112,7 @@ def export_excel_workpaper(
     Sprint 748b: delegates to ``export.pipeline``. No branding —
     Excel exports don't apply Enterprise PDF branding.
     """
+    _reject_failed_analysis(audit_result)
     return pipeline_export_diagnostic_excel(audit_result)
 
 
@@ -109,6 +125,7 @@ def export_csv_trial_balance(
     request: Request, audit_result: AuditResultInput, current_user: User = Depends(require_verified_user)
 ) -> Response:
     """Export trial balance data as CSV."""
+    _reject_failed_analysis(audit_result)
     return pipeline_export_csv_trial_balance(audit_result)
 
 
@@ -121,6 +138,7 @@ def export_csv_anomalies(
     request: Request, audit_result: AuditResultInput, current_user: User = Depends(require_verified_user)
 ) -> Response:
     """Export anomaly list as CSV."""
+    _reject_failed_analysis(audit_result)
     return pipeline_export_csv_anomalies(audit_result)
 
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from decimal import Decimal
 from typing import Any
 
@@ -12,8 +13,29 @@ from classification_rules import (
     INTERCOMPANY_KEYWORDS,
     RELATED_PARTY_EXCLUSION_KEYWORDS,
     RELATED_PARTY_KEYWORDS,
+    AccountCategory,
 )
 from shared.monetary import BALANCE_TOLERANCE
+
+# Evaluation P2-10: "Loan from Officer", "Loans from Directors", "Note Payable - Owner" were
+# not flagged — the keyword list had only fixed phrases ("officer loan", "note payable — officer"
+# with an em-dash). A borrowing or advance word together with a party word, in any order and
+# with any separator, is a related-party balance. A party word alone ("Officer Salaries",
+# "Owner's Investment") is not.
+_RP_INSTRUMENT_RE = re.compile(r"\b(loans?|notes?|advances?|due to|due from|receivables?|payables?)\b")
+_RP_PARTY_RE = re.compile(
+    r"\b(officers?|directors?|shareholders?|stockholders?|owners?|members?|partners?|principals?)\b"
+)
+_RP_PATTERN_WEIGHT = 0.90
+
+
+def _related_party_by_pattern(search_text: str) -> str | None:
+    """The matched "instrument + party" words, or None."""
+    instrument = _RP_INSTRUMENT_RE.search(search_text)
+    party = _RP_PARTY_RE.search(search_text)
+    if instrument and party:
+        return f"{instrument.group(1)} + {party.group(1)}"
+    return None
 
 
 def detect_related_party_accounts(
@@ -42,6 +64,10 @@ def detect_related_party_accounts(
             if keyword in search_text:
                 matched.append(keyword)
                 weight = max(weight, kw_weight)
+        by_pattern = _related_party_by_pattern(provided_account_names.get(account_key, "").lower() or search_text)
+        if by_pattern and by_pattern not in matched:
+            matched.append(by_pattern)
+            weight = max(weight, _RP_PATTERN_WEIGHT)
 
         if not matched:
             continue
@@ -140,6 +166,15 @@ def detect_intercompany_imbalances(
         # Metadata-flagged accounts always count as IC even if they don't
         # contain a keyword (auditor judgment overrides the heuristic).
         metadata_cp = _metadata_lookup(account_key, display)
+        if not metadata_cp and any(kw in search_text for kw, _w, _p in INTERCOMPANY_KEYWORDS):
+            # Evaluation P2-10: "Management Fee Income - Affiliate" (revenue) was described as an
+            # "intercompany payable ... no offsetting receivable". The receivable/payable pairing
+            # is for balance-sheet accounts; income and expense are not paired here.
+            ic_category = resolve_category(
+                account_key, net_balance, provided_account_types, provided_account_names, classifier
+            )
+            if ic_category in (AccountCategory.REVENUE, AccountCategory.EXPENSE):
+                continue
         if metadata_cp or any(kw in search_text for kw, _w, _p in INTERCOMPANY_KEYWORDS):
             ic_accounts.append((account_key, display, net_balance, balances, metadata_cp))
 

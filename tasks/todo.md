@@ -136,11 +136,9 @@
 >       `api.paciolus.com` is also the Stripe webhook target. History archived.
 > - [ ] **Phase 4.1 / Sprint 447** — Stripe live at Pricing v3, Solo only; one real-money checkout verified, then refunded.
 >       4.3 done (2026-12-06); now waits on the business bank account. **Step-by-step guide:
-       `docs/runbooks/stripe-live-cutover.md`** (2026-12-08). **Sandbox rehearsal PASSED 2026-12-08**
 >       (local app + `stripe listen`): Solo $100/mo checkout with 7-day trial → 5 webhooks 200 → tier SOLO trialing →
 >       trial ended → $100 test charge → in-app cancel (ends at period end) → refund + immediate cancel → tier FREE.
 >       Sandbox now has Solo v3 prices (`solo_monthly_v3` $100, `solo_annual_v3` $1,000; old $50/$500 prices archived 12-08)
-       and the corrected Solo description.
 >       At cutover: write the live Solo product description from today's plan (the sandbox one still says "20 uploads/mo,
 >       10 clients, 9 diagnostic tools" and Stripe Checkout shows it); live prices $100/$1,000; register the live webhook on `api.paciolus.com`. Cutover checklist additions:
 >       Sprint 903 A5 merged first; live `MONTHLY20` coupon created; Terms URL in Stripe public details; confirm the live
@@ -232,55 +230,115 @@
 > - [ ] Sprint 887 (after launch — CEO 2026-12-01): review the PR-T12/PR-T13 drafts and `reports/sprint-887-wording.md`; decide where `57c79d91` lives
 >       and whether the anomaly summary gets a download button. Engineering follow-ups are listed under the sprint.
 > Completed sprints: `tasks/archive/sprints-918-921-details.md` (2026-12-07), `tasks/archive/todo-cleanup-2026-12-07.md` (done items shortened 2026-12-07), `tasks/archive/sprints-860-914-916-917-details.md` (2026-12-06), `tasks/archive/todo-cleanup-2026-12-05.md` (902, 909–911, 913 and the parked stubs), `tasks/archive/sprints-903-908-details.md`, `tasks/archive/sprints-870-896-details.md` and `tasks/archive/todo-cleanup-2026-11-25.md`.
+> Sprints 923–933 archived to `tasks/archive/sprints-923-933-details.md`.
 
-### Launch review 2026-11-30: quick wins (not launch blockers; most wait for the freeze to lift)
-**Status:** BACKLOG — the CEO triages these (report §9). Detail and evidence: `reports/launch-readiness-2026-11-30.md` §5.
-Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeated. S = under half a day, M = up to 2 days.
+### Sprint 938: Financial statements follow the TB analysis's classification (evaluation P2-9)
+**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P2 (screen and statements disagreed). **Agents:** Executor, Accounting.
+Branch `sprint-938-statements-follow-classifier`, stacked on Sprint 937. Backend only, no migration.
+**CEO decision 2026-12-11:** the statements follow the diagnostic classifier (recommended option).
+- [x] One current / non-current rule, `ratio_engine.is_current` (subtype, non-current names, receivable allowance,
+      unlabeled debt, current keywords), used by the ratio totals (refactor, no behaviour change) and the lead sheets.
+- [x] `group_by_lead_sheet(..., follow_classifier=True, subtypes=...)` from both TB pipelines: the account type is
+      the analysis's (it decides the statement section); the side (current / non-current) follows `is_current`;
+      keywords still pick the line within the side, else "Other current" (D / H), "Other assets" (F), Long-term
+      Debt (I, borrowings) or Other long-term (J). An unclassified account goes to Z, not a keyword guess ("Taxes
+      and Licenses" was an asset). Other callers (multi-period) are unchanged.
+- [x] On the evaluator's seven files the statements now equal the diagnostics (total and current assets and
+      liabilities, net income); before, c03 had Credit Card / Payroll Liabilities long-term, Loan Payable current,
+      Owner's Investment an asset, and c12 total assets $585,000 against $655,000.
+- [x] Out-of-balance statements say why when lead sheet Z holds accounts (PDF and Excel balance sheet), and print
+      "-$32,350.70" rather than "$-32,350.70". `unclassified_count` / `unclassified_net` on the statements.
+- [x] Tests: `test_sprint938_statements_follow_classifier.py` (24; the evaluator's synthetic c03/c12 files are
+      fixtures). Lead sheet, statements, ratio, export, snapshot and Sprint 8xx/9xx tests (2,259) pass locally.
+- [ ] Follow-up: multi-period comparison still groups by keywords (it has no classification per period).
+- [ ] CEO merges; post-merge: the c03-style QuickBooks TB → statements' current liabilities equal the diagnostics'.
 
-*Appeal*
-- [ ] QA-1 (M) Publish TB diagnostic, AP, payroll and anomaly-summary sample PDFs after the claims/banned-phrase pass (after Sprint 904).
-- [ ] QA-2 (S) Pricing line: "Published prices — no sales call for Solo" (never "cheaper than X").
-- [ ] QA-3 (S) Homepage: "Upload TB → see flags → export memo" with the readiness-check screenshot.
-- [ ] QA-4 (S) Social preview image = `tb-flagged-accounts.png`, not the logo (`app/layout.tsx:60-73`).
-- [ ] QA-8 (S) "Welcome", not "Welcome back", for a new user; activity rows say "Summary only — re-upload to see detail" (`dashboard/page.tsx:111, 352-384`).
-- [ ] QA-9 (S) Optional "WP ref" and reviewer-date fields in the memo sign-off block (`shared/memo_base.py:693`).
-- [ ] QA-10 (S) Accessibility statement page; "Last updated" on `/trust`.
-- [ ] QA-11 (M) Public indexable page per tool from `tool-catalog.generated.ts`; drop `/login` and `/register` from the sitemap.
+### Sprint 937: TB intake — duplicate account numbers, labelled totals rows (evaluation P2-12, P2-13)
+**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P2 (wrong totals with no warning). **Agents:** Executor, Critic.
+Branch `sprint-937-intake-duplicates-totals`, stacked on Sprint 936. Backend only, no migration.
+- [x] **P2-12** One account number used for different names: each name is its own account ("1000 (2) — Petty Cash
+      Fund"; the first name keeps the number, the same name in any case/spacing still aggregates). The evaluator's
+      file had Cash, Petty Cash and Rent under 1000 summed into one $62,000 "Rent Expense" (assets $98,000, expenses
+      $229,000); now $148,000 / $179,000. `data_quality.duplicate_accounts` / `duplicate_account_codes` report it,
+      and the PDF intake reads "Duplicate Account Codes Yes: 1000 (3 names). Each name is analysed as a separate
+      account" (was "Not checked"). Only with an Account Name column; multi-sheet files are not reported yet.
+- [x] **P2-13** Totals-row labels: "Total Debits/Credits", "Total Debits & Credits", "Total Debits", "Total Credits",
+      "Net Total", "Report Total", "Total for the Period" (the row is still dropped only when its amounts equal the
+      sums of every other row). On the evaluator's file debits were $684,000 on a $342,000 TB.
+- [x] Tests: `test_sprint937_intake_duplicates_totals.py` (23); a Sprint 927 assertion now expects "No" for the
+      duplicate check (it is performed). Intake, pipeline, export, classification and Sprint 9xx tests (1,727) pass.
+- [ ] Not here: subtotal rows ("Subtotal - Assets") still add to the totals (evaluation c21) — they never equal the
+      full sums, so they need a different rule.
+- [ ] CEO merges; post-merge: upload a TB with two names under one number → both accounts listed, PDF names the number.
 
-*Ease of use*
-- [ ] QE-1 (S) `/verification-pending`: from-address, spam hint, sample memo + demo links, re-check on window focus (`:32-45`).
-      Also (CEO 2026-12-05): the "Resend available in 4:59" countdown read as "5 minutes to verify" — label it as the resend wait.
-- [ ] QE-2 (S) TB "Download PDF" at the top of results (`AuditResultsPanel.tsx:297-304`).
-- [ ] QE-3 (S) Wrong file type → a message on 8 tools (`SingleFileTestingPage.tsx:104` etc.); call `isTooLarge` before upload (`useUploadCapabilities.ts:70`).
-- [ ] QE-4 (S) TB error copy for 413/415/429/5xx via `getActionableError` (`utils/trialBalanceUpload.ts:110-121`).
-- [ ] QE-6 (S) Read UTF-16 text files: sniff the BOM before the Latin-1 fallback (`shared/upload_pipeline.py:434, 461, 535`).
-- [ ] QE-7 (S) Plan badges: Free Quick Launch defaults to TB + Flux, other tools badged "Solo"; explain the "Solo" badges on `/demo`.
-- [ ] QE-8 (S) Free as a pricing card ("TB + Flux, 10 uploads/month, no card").
-- [ ] QE-9 (S) Professional/Enterprise "Contact us" pre-selects "Organization"; rename the "Schedule a call" mailto to "Email sales".
-- [ ] QE-10 (M) Mapping modal: 2–3 sample values per column, neutral "Confirm your columns", "Map columns" from pre-flight when *inferred* (`ColumnMappingModal.tsx:123-131, 174-180`).
-- [ ] QE-11 (S) Visible keyboard focus on the TB drop zone (`trial-balance/page.tsx:131-137`; WCAG 2.4.7).
-- [ ] QE-12 (S) Engagement phase per tool on the tool picker (planning / risk / substantive) from `tools_registry.py`.
-- [ ] QE-14 (M) Materiality (overall, performance 75%, trivial 5% — "Paciolus default, not prescribed") on every memo.
+### Sprint 936: Ratios on wrong-signed balances, data completeness, going-concern debt basis (evaluation P2)
+**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P2. **Agents:** Executor, Accounting.
+Branch `sprint-936-ratios-data-quality`, stacked on Sprint 935. Backend only, no migration.
+- [x] **P2-4** A ratio whose component has the wrong sign (credit receivables / inventory / cost of sales, debit
+      payables, negative current or quick assets, debit revenue) is withheld ("N/M", not calculable) and names the
+      component — DSO, DPO, DIO, receivables and inventory turnover, gross margin, quick and current ratio; the cash
+      conversion cycle is withheld with its components. On the evaluator's c08 these read "DSO -6 days - Excellent
+      collection efficiency", "DPO 943 days", "CCC -11,595 days", "gross margin 101.3%".
+- [x] **P2-11** Data completeness counts an account with no type as a missing field (name, balance, type per
+      account) when the profile has classifications: no more "Data Completeness 100%" beside unrecognised types.
+- [x] **P3** Gross margin with no cost of sales identified is "Cannot calculate", not "100.0% - Strong gross margin".
+- [x] **Sprint 933 follow-up** The going-concern working-capital indicator carries the debt-basis note (loans with no
+      term in the name are counted non-current), as the ratios do.
+- [x] Tests: `test_sprint936_ratios_data_quality.py` (18); `test_ratio_core` no-COGS case updated (it pinned 100%).
+      Ratio, going-concern, population, export, snapshot and Sprint 9xx tests (1,541) pass locally.
+- [ ] CEO merges; post-merge: a TB with a credit-balance Accounts Receivable shows DSO "N/M" with the reason.
 
-*Product improvement*
-- [ ] QP-6 (S) Revenue memo: cut-off window "3 days" vs "5 business days"; preparer-ID denominator "34 of 34" vs 86 flagged.
-- [ ] QP-7 (S) Wrap text in memo entry-detail tables instead of truncating.
-- [ ] QP-8 (S) Tool-page test counts from the ledger (AP 14 vs 13 cards, Payroll 11/13, Fixed Assets 9/11, Inventory 9/10); `font-mono`.
-- [ ] QP-9 (M) Post-checkout confirmation email: plan, renewal date, how to cancel.
-- [ ] QP-10 (S) Year-end checklist page (cut-off, accruals, 1099/W-2, bank rec, intercompany → each tool).
-- [ ] QP-11 (S) Sampling population label: "ending balance listing" / "transaction activity".
-- [ ] QP-12 (S) `Idempotency-Key` in CORS `allow_headers` (`backend/main.py:244`; latent).
-- [ ] QP-13 (S) Plan GitHub Actions minutes before the repo goes private (uptime, backups and CI share 2,000 minutes).
-- [ ] (from Sprint 902) `docker-image-boot` could boot against PostgreSQL; production holds a few server defaults and
-      nullabilities the models do not declare (documented in `test_alembic_models_parity.py`).
-- [ ] SC-5 (M) Weekly server-side funnel: registered → verified → first upload → gate shown → checkout started → paid.
-- [ ] P3 (found 2026-12-08; note only, not fixed): a firm or engagement **materiality default can start the TB audit
-      ~300 ms after a file is picked**, alongside pre-flight. `useTrialBalanceUpload.ts` ~line 311: the debounced
-      recalculation effect returns early while no file is selected, so `prevThresholdRef` keeps the initial threshold
-      when the default (`practiceSettings.default_materiality`, ~line 152) is applied. Picking a file then reads as a
-      threshold change and schedules `runAudit` 300 ms later, racing pre-flight. Likely fix: record the threshold in
-      the early-return path (or skip recalculation until a first run exists); test: set a default, pick a file → only
-      pre-flight runs.
+### Sprint 935: TB anomaly rules — severity, contra equity, suspense, concentration, related party (evaluation P2)
+**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P2. **Agents:** Executor, Accounting, Critic.
+Branch `sprint-935-anomaly-rules`, stacked on Sprint 934. Backend only, no migration. From
+`reports/tb-evaluation-2026-12-11.md`, each reproduced with the evaluator's harness and re-checked after the fix.
+- [x] **P2-5** A round amount below materiality is "low" (was "medium" — higher than the same amount above it).
+- [x] **P2-6** Dividends / Distributions (member, shareholder, owner) are debit-balance equity: no more "should be
+      Credit", high, +8. Only an equity account is checked, so Dividends Payable / Dividend Income are unaffected.
+- [x] **P2-7** "obsolete", "disputed", "write-off" do not make a valuation reserve (allowance / reserve / provision) a
+      suspense account. QuickBooks's "Ask My Accountant" and "Uncategorized …" accounts are suspense.
+- [x] **P2-8** Concentration shares are of the net category total the report states (contra accounts reduce it and
+      are never a concentration): Equipment 40.5% of $148,000 (was 34.9%); the issue text says "net of contra accounts".
+- [x] **P2-10** Related party: a borrowing / advance / due-to word with a party word (officer, director, shareholder,
+      owner, member, partner, principal) in any order and with any separator — "Loan from Officer", "Loans from
+      Directors", "Note Payable - Owner", "Loan to Shareholder". Income and expense accounts are no longer paired as
+      intercompany payables/receivables ("Management Fee Income - Affiliate" stays a related-party item).
+- [x] **P2-14** A material credit-balance asset already named in the score decomposition (+8) no longer adds the
+      unnamed "+3 Credit balance in asset account".
+- [x] **CV-4** A number gap counts only beyond three times the chart's median step (a 100-step chart had a "gap" at
+      every account).
+- [x] **P3** Cutoff: a round thousand is at most "medium" (was "high" above twice materiality).
+- [x] Test fixture: the anomaly framework's clean TB moved $20,000 from P&E and its accumulated depreciation (net
+      unchanged) — P&E was 26.9% of net assets, over the 25% coverage threshold. Two cutoff tests updated.
+- [x] Tests: `test_sprint935_anomaly_rules.py` (32). Pipeline, export, snapshot, anomaly and Sprint 8xx/9xx tests
+      (1,752 + 1,054) pass locally (apart from the known local-only `variance_basis` failure).
+- [ ] Not here (P3): a round above-materiality Rent balance is "informational / immaterial" — the informational tier
+      sets the materiality bucket; changing it moves risk scores. Needs a decision on how informational items score.
+- [ ] CEO merges; post-merge: a TB with "Member Distributions" (debit) shows no abnormal-balance finding.
+
+### Sprint 934: TB diagnostic PDF — markup, missing section, unsigned amounts, failed-analysis exports (evaluation P2)
+**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P2 (every TB PDF). **Agents:** Executor, Critic, Accounting.
+Branch `sprint-934-tb-pdf-fixes`. Backend only, no migration. From `reports/tb-evaluation-2026-12-11.md`, each reproduced
+first with the evaluator's harness. Plan for the rest of the evaluation: 935 anomaly rules (P2-5/6/7/8/10/14, CV-4 gaps),
+936 ratios + data quality (P2-4, P2-11, gross margin with no COGS, going-concern debt note), 937 intake (P2-12, P2-13);
+P2-9 (two classifiers) goes to the CEO with a recommendation.
+- [x] **P2-1** Going Concern bullets printed raw markup (the assembled `<b>…<br/>` string was escaped a second time).
+      The metric line names the figure and formats it: "Total equity: -$127,000.00", "Debt-to-equity: 15.46x
+      (threshold: 3.00x)", "Revenue change: -25.0%" (was "Net Liability Position: -127,000.00").
+- [x] **P2-2** Population Composition renders: the totals are read from `analytics.category_totals` (the export model
+      has no top-level copy) and the counts from `all_accounts`; unclassified accounts show their absolute balance.
+      Columns renamed "Balance" / "% of Total" with a footnote that says they are net category totals.
+- [x] **P2-3** Exception tables: amounts are marked Dr / Cr (they are unsigned; the footnote claimed "signed balances,
+      negative = credit"). The total row is "SUM", explained as dollars flagged, not a TB figure.
+- [x] **P2-15** `/export/pdf`, `/export/excel`, `/export/csv/trial-balance`, `/export/csv/anomalies` refuse a failed
+      analysis (422 with the analysis's own message) instead of printing defaults.
+- [x] **P3** Money prints "-$155,000.00" (PDF and going-concern text); "Rows Analyzed" excludes a dropped totals row
+      (agrees with "Rows Accepted"); headings no longer end a page (conditional page breaks; each exception table is kept
+      with its heading); the Ref column no longer wraps "TB-M0 / 01".
+- [x] Snapshots regenerated for the TB diagnostic only (memo render + route export pipeline).
+- [x] Tests: `test_sprint934_tb_pdf_fixes.py` (28, real pipeline → response → export model → PDF round trip). PDF,
+      export, going-concern and Sprint 9xx tests (2,274) pass locally.
+- [ ] CEO merges; post-merge: export a TB PDF with a going-concern indicator → no markup, "Population Composition" present.
 
 ### Sprint 924: Trial balance and upload error messages (launch review quick wins)
 **Status:** IN REVIEW (PR pending CEO merge). **Priority:** P3 (QE-2, QE-3, QE-4, QE-11, QA-8 from the 2026-11-30 review).
@@ -331,16 +389,6 @@ Items already placed above (QA-5, QA-6, QP-1, QP-2, QP-3, QE-13) are not repeate
 - [ ] Counsel package: L-3 (rate-table rows kept 2 h), L-4 (security events kept unlinked), L-8 (GDPR Art. 12(3)).
 - [ ] P3 later: G-04 (IP counter reset on own login), C-05, C-06, D-7…D-10.
 - [ ] C-04 (P2, performance — needs the freeze lifted): TB and six routes do blocking DB work in `async def`.
-
-### Sprint 923: Sign-in and password forms submit with POST
-**Status:** COMPLETE — merged 2026-12-08 as `ca326036` (#411). **Priority:** P1.
-Found in the 2026-12-08 sandbox rehearsal: clicking sign-in before the page finished loading sent
-`/login?email=…&password=…` — a `<form>` without `method` submits as GET before React hydrates, putting the password
-in browser history, server/proxy logs and Referer headers. Fix: `method="post"` on login, register, reset-password,
-forgot-password and the shared-export passcode form. Guard: `src/__tests__/SensitiveFormsPostMethod.test.ts` (fails on
-the old code: 2 of 3). Checks: tsc clean, eslint clean, jest 2,309/2,309, `npm run build` passes.
-- [x] Post-merge (2026-12-08): Vercel deploy of `ca326036` succeeded; live HTML of `/login`, `/register` and
-      `/forgot-password` shows `method="post"` on the form (`/reset-password` renders no form without a token).
 
 ### Sprint 922: Dashboard stat boxes open the page behind the number; two portfolio/TB small fixes
 **Status:** MERGED 2026-12-10 (`9481b983`). **Priority:** P3 (usability, not a launch blocker). **When:** before
@@ -489,180 +537,6 @@ Branch `sprint-925-backend-small-fixes`. Backend only, no migration, no frontend
       second dispatch; rendered email for the real subscription says "ends December 15, 2026" as Stripe Checkout did.
       Both sandbox subscriptions canceled afterwards.
 - [ ] CEO merges; at the Phase 4.1 live checkout: the confirmation email arrives once, with the right date and price.
-
-### Sprint 929: A blank Account Name cell no longer crashes the TB analysis
-**Status:** COMPLETE — merged `8a362543` (#420), live 2026-12-11. **Priority:** P0 (production defect — HTTP 500). **Agents:** Executor, Critic.
-Branch `sprint-929-blank-name-crash`. Backend only, no migration. Found 2026-12-11 by the overnight evaluation
-(`reports/tb-evaluation-2026-12-11.md`, P1-5) and reproduced by the session.
-- [x] With an Account Number + Account Name file, a row with an empty name — or a trailing empty row, which Excel
-      exports often carry — raised AttributeError (`'float' object has no attribute 'lower'`): under pandas 3
-      `astype(str)` keeps a missing cell as NaN, and the route catches only ValueError / KeyError / TypeError, so the
-      user got a 500. `streaming_auditor._text()` reads the account, name, type, currency and subtype columns with a
-      missing cell as "". The unnamed account is kept under its number.
-- [x] Tests: `test_sprint929_blank_name_cells.py` (4; both input files crashed on the old code).
-- [x] CEO merges — #420 merged 2026-12-11 as `8a362543`; Render live at `8a362543` (verified 17:08 UTC).
-- [ ] Post-merge: upload a CSV with a trailing empty row (`,,,`) → the analysis runs.
-
-### Sprint 931: Going concern indicators are withheld when unclassified balances exceed materiality
-**Status:** COMPLETE — merged `9a63f852` (#422, chain merge), live 2026-12-11. **Priority:** P1. **Agents:** Executor, Critic, Accounting Expert.
-Branch `sprint-931-gc-unclassified`. Backend only, no migration. From the 2026-12-11 evaluation
-(`reports/tb-evaluation-2026-12-11.md`, P1-1): accounts the classifier leaves "unknown" are outside every category
-total, so on a balanced nonprofit TB with a $40,000 surplus the going-concern section stated "Net loss of $180,000"
-and "Total equity is negative" as fact.
-- [x] `compute_going_concern_profile` takes the unclassified count and absolute balance. An unknown account could sit
-      on any side, so when their balance exceeds materiality (or any balance with no materiality set) no indicator is
-      computed: `evaluated: false` and `unclassified_note` says why and what to do. At or below materiality the
-      indicators run and the note names what the totals leave out. `audit/pipeline.py` passes materiality and the
-      `summarize_unclassified` result (now computed once, before the profile).
-- [x] Export schema `GoingConcernInput` carries `evaluated` / `unclassified_note` (a not-evaluated profile cannot
-      carry indicators; pre-931 profiles still validate). The PDF prints the reason instead of "No going concern
-      indicators identified", and prints the note on an evaluated profile with nothing triggered.
-- [x] Excel Key Ratios tab: says how many unclassified accounts (and what absolute balance) the ratios and category
-      totals exclude, as the screen has since Sprint 829; `AnalyticsInput.excluded_accounts` is typed. (The
-      diagnostic PDF prints no ratios.)
-- [x] Tests: `test_sprint931_gc_unclassified.py` (14; the 11 going-concern tests all fail on the old code).
-- [ ] CEO merges; post-merge: a TB with a large unclassified account → the PDF's going-concern section says it was
-      not evaluated.
-
-### Sprint 927: TB report — counts, coverage and intake figures agree with what the report shows
-**Status:** COMPLETE — merged `58e0d382` (#418), live 2026-12-11. **Priority:** P1 (production defect on every TB PDF). **Agents:** Executor, Critic, Accounting.
-Branch `sprint-927-tb-report-coverage-metric`. Backend only, no migration. Found 2026-12-11 on the CEO's Sprint 925
-check PDF (19 accounts, one $50,000 round-dollar exception, six coverage rows).
-- [x] **Coverage metric:** the PDF summed the coverage rows (which its own section says are excluded from scoring):
-      "Flagged Value $508,900" on a $340,900 TB, "Risk-Weighted Coverage 100.0%". Now $50,000 / 14.7%. One helper,
-      `audit/risk_summary.material_exception_coverage`, serves the pipeline score and the PDF.
-- [x] **Items Flagged:** `build_risk_summary` counted coverage rows — screen and PDF said "8 items, 3 high" for one
-      exception. Totals and severity counts now exclude them (type counts still include them). The multi-sheet path
-      never had the Sprint 668 split at all (counts, score, coverage); it now uses the same helpers.
-- [x] **Balance-sheet check:** a failed check was counted under Items Flagged but shown nowhere. The PDF Executive
-      Summary now shows it (assets, L + E + current-period earnings, difference) and names unclassified balances that
-      are left out of the totals. `current_period_earnings` (Sprint 829) declared on the response — it was stripped.
-- [x] **Data Intake Summary:** `AuditResultInput` dropped `data_quality`, so every PDF printed defaults ("0
-      unrecognized", "100%", "No data quality issues"). Declared; a value not reported prints "Not reported", duplicate
-      codes (never checked by the TB analysis) "Not checked"; rows skipped = excluded totals rows; blank account cells
-      now reported (`null_account_codes`). "No issues" only when every count was reported and clean.
-- [x] "✓ OUT OF BALANCE" — the check mark only on a balanced TB.
-- [x] **Excel + CSV exports** (evaluation P1-6): the Flagged Accounts sheet listed coverage rows as "MATERIAL RISKS"
-      with subtotals larger than the TB, and the CSV said "Total Anomalies 8". Coverage rows now have their own
-      section / "Coverage" label outside the totals; the CSV count reads "Flagged Accounts (rows above)" and a failed
-      balance-sheet check gets its own line. Coverage rows use the reference prefix TB-C in all three exports (the PDF
-      gave them TB-I, the same as items below materiality).
-- [x] **Codex P2 on #418:** a structural finding on an account already listed for coverage (a round $40,000 Notes
-      Payable that is also the largest liability) was merged into the coverage row and dropped by the new count
-      filter. It is now its own row beside the coverage row (both statements stand; `audit/rules/merger.py`). On the
-      check file this surfaces the hidden finding: 2 material exceptions ($90,000, 26.4%), 6 coverage rows.
-- [x] OpenAPI snapshot regenerated (three additive optional fields).
-- [x] Tests: `test_sprint927_tb_report_consistency.py` (17); on the old code the file cannot import, and the old
-      behaviour was shown directly (8 items, `data_quality` dropped, $508,900, "Unrecognized 0" + "no issues").
-      Snapshots regenerated for the TB diagnostic only (route export pipeline + memo render). Related tests (91
-      files, 3,332) pass locally; the full suite runs in CI.
-- [ ] CEO merges; post-merge: re-export the Sprint 925 check file's PDF → coverage 14.7%, Items Flagged 2, a
-      "Balance Sheet Equation Check" naming the $4,100 unclassified account.
-- [ ] Follow-up (screen): the app does not show the failed balance-sheet check either; its anomaly count includes it.
-
-### Sprint 928: Common expense names classified; the account number never overrides the name
-**Status:** COMPLETE — merged `5c7c428d` (#419), live 2026-12-11. **Priority:** P1 (feeds every category total, ratio and the balance-sheet
-check). **Agents:** Executor, Accounting, Critic. Branch `sprint-928-classifier-expense-names`. No migration.
-Found 2026-12-11: "6200 Utilities" was **unknown**, so a balanced pre-closing TB failed the balance-sheet check by its
-$4,100. **CEO decisions 2026-12-11:** (1) these names are expenses; (2) the number range never overrides the name, and
-a disagreement is flagged to the user (the account may be misused or mislabelled).
-- [x] Expense phrases (whole words, so "rent" never matches "Current"): Utilities, Utility, Electricity, Insurance,
-      Rent, Telephone, Internet, Office Supplies, Supplies (0.60, review), Repairs, Maintenance, Postage, Travel,
-      Freight, Commission(s), Sales Commissions, Software, Fuel, Contract Labor, **Bank Charges** (was asset), **Bad
-      Debt** (was liability). Bare words weigh 0.70 — under accrued/payable (0.75), receivable (0.80) and prepaid
-      (0.85) — so Accrued Utilities, Insurance Payable, Rent Receivable and Prepaid Insurance keep their category.
-      Counter-forms added: Rent/Commission/Freight Income, Bad Debt Recovery (revenue); Deferred Rent, **Bank Loan**,
-      **Bank Overdraft** (liability — "bank" made them assets); Allowance for Bad Debts / Doubtful / Uncollectible,
-      Accumulated Amortization, Travel Advances (asset).
-- [x] **Number never overrides the name** (`account_classifier.py`): the range adds weight only to a category the
-      name already points to (settles "6100 Sales Commissions"); a name with no usable signal takes the range at 0.45
-      (classified, flagged for review). Sprint 918's ambiguous "Deposits" rule unchanged.
-- [x] **CV-7 Number/Name Mismatch** (`classification_validator.py`, low severity; app label "Number/Name Mismatch"):
-      "Account number 1450 is in the 1000–1999 range a standard chart uses for assets, but the name reads as expense".
-      Suppressed when more than a quarter of a chart's numbered accounts disagree (another numbering scheme).
-- [x] Tests: `test_sprint928_classifier_expense_names.py` (53; on the old classifier 20 of the 21 expense names were
-      wrong). `test_sprint_916_…`: "1599 ????-UNIDENTIFIED" is now an asset by its number (credit balance flagged);
-      the suspense flag that test guards still holds. Classification-related tests (2,363) pass locally apart from the
-      known local-only failures (stale `paciolus.db`, leftover `_pytest_tmp`).
-- [ ] CEO merges (after #418); post-merge: the Sprint 925 check file shows Balanced on the balance-sheet check and no
-      unclassified account.
-- [ ] Not in this sprint (found by the 2026-12-11 evaluation, `reports/tb-evaluation-2026-12-11.md`): other wrong-type
-      names (Owner's Investment → asset, AOCI / Income Taxes → revenue, Vehicle Expense / Equipment Rental → asset,
-      Credit Card Fees → liability, construction contract accounts, nonprofit net assets).
-
-### Sprint 932: Account names read as the wrong category or left unknown (evaluation P1-2)
-**Status:** COMPLETE — merged `fba26614` (#423), live 2026-12-11. **Priority:** P1 (feeds every category total, ratio, abnormal-balance finding and the
-balance-sheet check). **Agents:** Executor, Critic, Accounting Expert. Branch `sprint-932-classifier-names-p1-2`
-(built on Sprint 928; rebase after #419 merges). Backend only, no migration.
-- [x] **Root cause of most wrong readings:** a word naming the object an account is about ("equipment", "vehicle",
-      "investment", "asset") outweighed the word saying what it is. New step in `AccountClassifier.classify`: when
-      the asset reading rests on `OBJECT_NOUNS` and another category's own words score at least 0.5 and more than
-      what is left, that category wins — "Vehicle Expense", "Equipment Rental/Depreciation", and (found by the
-      session) "Equipment Loan", "Vehicle Loan", "Investment Income", "Gain/Loss on Sale of Equipment". "Equipment",
-      "Accumulated Depreciation - Equipment" and "Equipment at Cost" stay assets.
-- [x] **Wrong category, by rule:** Owner's Investment / Contribution → equity; AOCI / OCI → equity; Income Taxes,
-      Provision for Income Taxes → expense; Credit Card Fees, Merchant Fees → expense; Loan(s) to → asset, Loan(s)
-      from → liability; construction contract asset ("in excess of billings") and liability ("billings in excess").
-- [x] **Unknown → classified** (~55 names): lease / deferred tax / payroll / pension / warranty liabilities,
-      withholdings, customer credits, asset retirement obligations; ROU assets, intangibles, leasehold improvements,
-      CIP, raw materials / WIP / finished goods, money market, deferred tax asset, allowance for credit losses,
-      accumulated depletion / impairment, obsolescence reserves; members' / opening balance equity, accumulated
-      deficit, owner / partner draws and withdrawals, noncontrolling interest, nonprofit net assets; program service
-      fees, gains; payroll, benefits, marketing, meals and entertainment, depreciation / amortization, interest,
-      purchases, labor, subcontractors, G&A, R&D, workers' compensation, training, dues, management and general,
-      fundraising.
-- [x] **Ambiguous names** ("Consulting Fees", "Contributions", "Donations") join `AMBIGUOUS_KEYWORDS`: the chart's
-      number range decides, flagged for review. Fees with no number → expense (review); contributions / donations
-      with no number stay unclassified (nonprofit revenue, a for-profit expense, or capital — not guessed).
-- [x] Contra accounts: draws / withdrawals (equity), purchase discounts / returns (new contra-expense list),
-      accumulated depletion; the validator's contra list (CV reversed-sign and CV-7 checks) matches.
-- [x] Old-vs-new diff over every account name in the test fixtures (168): 18 changed, all corrections.
-- [x] Tests: `test_sprint932_classifier_names.py` (149; 85 fail on the old code — the rest guard names that must
-      not change). The accumulated-* contra phrases now weigh 2.0: on the first draft "amortization" + "software"
-      outweighed "Accumulated Amortization - Software" (caught by the Sprint 928 tests). Classifier-dependent subset
-      (4,287) passes apart from failures that reproduce without this change (stale local `paciolus.db`).
-- [x] **CEO decision 2026-12-11:** "Contributions" / "Donations" with no account number stay unclassified (nonprofit
-      revenue, a for-profit expense or capital — not guessed; the going-concern section then says it was not
-      evaluated). With a number, the range decides. No whole-TB inference from "Net Assets" accounts.
-- [ ] CEO merges; post-merge: the evaluation's c03_qb file → Owner's Investment is equity, no abnormal-balance finding.
-
-### Sprint 930: Current-asset / current-liability buckets; multi-sheet AR and AP
-**Status:** COMPLETE — merged `9a63f852` (#421, chain merge), live 2026-12-11. **Priority:** P1 (wrong current ratio, quick ratio, DSO, DPO).
-**Agents:** Executor, Accounting. Branch `sprint-930-current-buckets-multisheet-ar-ap`. Backend only, no migration.
-Found 2026-12-11 by the overnight evaluation (`reports/tb-evaluation-2026-12-11.md`, P1-3 and P1-4), verified by the
-session against the evaluator's hand-computed answers.
-- [x] Current assets: Checking, Savings, Undeposited Funds, Money Market and "A/R" names count as current (QuickBooks
-      cash names carry no "cash"/"bank"; on the evaluator's QuickBooks TB current assets were $34,800 against $71,800
-      and the current ratio 1.05 against 1.95).
-- [x] Current liabilities: a credit card balance and "A/P" are current; bonds payable are non-current (a "current
-      portion of bonds payable" is still current — that marker is checked first).
-- [x] Multi-sheet: the consolidated totals sum every `CategoryTotals` field (`dataclasses.fields`) — the hand-written
-      list omitted accounts receivable and payable, so a two-sheet workbook reported AR and AP as $0 and DSO/DPO as "no
-      receivables" (now AR $38,000.50, as hand-computed).
-- [x] Tests: `test_sprint930_current_buckets_multisheet.py` (3; all fail on the old code).
-- [ ] CEO merges; post-merge: a QuickBooks-style TB with a Checking account shows it in current assets.
-- [ ] Not here: "Money Market" is not classified as an asset at all (classifier gap; Sprint 928 follow-up list).
-
-### Sprint 933: Inventory stages and name-only current items land in the current buckets (evaluation P1-3 remainder)
-**Status:** COMPLETE — merged `9a63f852` (#424, chain merge), live 2026-12-11. **Priority:** P1 (current ratio, quick ratio, working-capital going-concern indicator).
-**Agents:** Executor, Accounting. Branch `sprint-933-current-buckets-names`, stacked on Sprint 930 (#421); rebase after
-it merges. Backend only, no migration. Pairs with Sprint 932 (#423), which classifies these names in the first place.
-- [x] Current assets / inventory: Raw Materials, Work in Process / Progress, Finished Goods, Merchandise and the
-      obsolescence reserve (contra) count as current assets **and** inventory (the quick ratio takes them out);
-      employee / travel advances and the construction contract asset ("in excess of billings") are current.
-- [x] Current liabilities with no "payable" / "accrued": Payroll Liabilities, Withholdings, Customer Credits, Sales
-      Tax, Bank Overdraft, Billings in Excess (contract liability), Gift Card liabilities, Customer Advances.
-- [x] Non-current by nature: pension liabilities, asset retirement obligations (a "current portion" stays current).
-- [x] **Unlabeled debt — CEO decision 2026-12-11: non-current, disclosed.** "Notes Payable" / "Loan Payable" were
-      current (they contain "payable") while "Equipment Loan" / "SBA Loan" were non-current. Now any loan, note or
-      lease liability whose name says neither current nor long-term is non-current; "Current Portion of ...",
-      "- Current", "Short-term", "due within one year", lines of credit and accrued interest stay current, and a
-      supplied subtype still decides. `analytics.unlabeled_debt` + `debt_basis_note` ("N loan, note or lease accounts
-      ($X) carry no current or long-term label and are treated as non-current ...") — on the screen under the ratios
-      and on the Excel Key Ratios tab; `AnalyticsInput.debt_basis_note` typed (OpenAPI snapshot regenerated).
-- [x] Tests: `test_sprint933_current_bucket_names.py` (37); `KeyMetricsSection.test.tsx` (+2).
-- [ ] CEO merges; post-merge: a manufacturer TB with Raw Materials / WIP / Finished Goods → inventory and quick ratio
-      match a hand computation.
 
 ### Sprint 888: What we publish about plans, billing and data handling matches the code
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
@@ -816,3 +690,4 @@ No artifact in 770+ sprints records an unaffiliated practising CPA being asked w
 **What it decides:** B-6 through B-9 (service-invoice two-way match, impairment screen, judgmental sampling, assertion-coverage worksheet) are currently ranked by internal priority scores, which are guesses about user behaviour. Five CPAs replace four guesses with observations. **Do not build any of the four until this sprint reports.**
 
 ---
+

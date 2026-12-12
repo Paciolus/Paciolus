@@ -417,6 +417,12 @@ def audit_trial_balance_streaming(
             # Sprint 927: rows whose account cell is blank (BUG-006 count), for the
             # PDF Data Intake Summary, which printed a default 0 for every file.
             result["data_quality"]["null_account_codes"] = auditor.missing_names_count
+            # Sprint 937 (evaluation P2-12): one number used for accounts of different names.
+            # They are analysed as separate accounts ("1000 (2)"); counted only when names exist.
+            if auditor.account_name_col:
+                duplicates = auditor.duplicate_account_codes
+                result["data_quality"]["duplicate_accounts"] = len(duplicates)
+                result["data_quality"]["duplicate_account_codes"] = duplicates
 
         # Sprint 916: the four name-keyword engines below (expense sub-category,
         # liability type, lease, cut-off) read the account label. With a code
@@ -472,6 +478,10 @@ def audit_trial_balance_streaming(
         # Sprint 931 (P1-1): the totals leave out unclassified accounts; the
         # engine withholds the indicators when those exceed materiality.
         excluded_accounts = summarize_unclassified(auditor.account_balances, account_classifications)
+        # Sprint 933 (CEO decision 2026-12-11): debt with no term in its name is non-current; say so —
+        # in the ratios (below) and in the going-concern working-capital indicator (Sprint 936).
+        unlabeled_debt = auditor.get_unlabeled_debt(account_classifications)
+        debt_basis_note = debt_basis_disclosure(unlabeled_debt)
         gc_report = compute_going_concern_profile(
             total_assets=gc_totals.total_assets,
             total_liabilities=gc_totals.total_liabilities,
@@ -486,6 +496,7 @@ def audit_trial_balance_streaming(
             materiality_threshold=materiality_threshold,
             unclassified_count=excluded_accounts["count"],
             unclassified_abs_balance=excluded_accounts["total_abs_balance"],
+            current_basis_note=debt_basis_note or "",
         )
         result["going_concern"] = gc_report.to_dict()
 
@@ -500,9 +511,8 @@ def audit_trial_balance_streaming(
         category_totals = category_totals_pre
         analytics = calculate_analytics(category_totals, previous_totals=None)
         analytics["excluded_accounts"] = excluded_accounts
-        # Sprint 933 (CEO decision 2026-12-11): debt with no term in its name is non-current; say so.
-        analytics["unlabeled_debt"] = auditor.get_unlabeled_debt(account_classifications)
-        analytics["debt_basis_note"] = debt_basis_disclosure(analytics["unlabeled_debt"])
+        analytics["unlabeled_debt"] = unlabeled_debt
+        analytics["debt_basis_note"] = debt_basis_note
         result["analytics"] = analytics
         result["category_totals"] = category_totals.to_dict()
 
@@ -545,7 +555,12 @@ def audit_trial_balance_streaming(
         # Lead sheet grouping
         from lead_sheet_mapping import group_by_lead_sheet, lead_sheet_grouping_to_dict
 
-        lead_sheet_result = group_by_lead_sheet(all_accounts_list)
+        lead_sheet_result = group_by_lead_sheet(
+            # Sprint 938 (evaluation P2-9): the statements follow this analysis's classification.
+            all_accounts_list,
+            follow_classifier=True,
+            subtypes=display_subtypes,
+        )
         result["lead_sheet_grouping"] = lead_sheet_grouping_to_dict(lead_sheet_result)
 
         log_secure_operation(
@@ -605,6 +620,8 @@ def audit_trial_balance_multi_sheet(
     # consolidated list, lead sheets and population profile read '{code} — {name}'.
     consolidated_account_names: dict[str, str] = {}
     consolidated_account_types: dict[str, str] = {}
+    # Codex #430: supplied subtypes (else types), as each sheet's totals used them.
+    consolidated_account_subtypes: dict[str, str] = {}
     consolidated_missing_names = 0
     consolidated_missing_balances = 0
 
@@ -717,6 +734,7 @@ def audit_trial_balance_multi_sheet(
                 consolidated_account_balances[acct]["credit"] += bals["credit"]
             consolidated_account_names.update(auditor.provided_account_names)
             consolidated_account_types.update(auditor.provided_account_types)
+            consolidated_account_subtypes.update(auditor.provided_account_subtypes or auditor.provided_account_types)
 
             consolidated_missing_names += auditor.missing_names_count
             consolidated_missing_balances += auditor.missing_balances_count
@@ -878,7 +896,16 @@ def audit_trial_balance_multi_sheet(
         # route's post-processor no longer groups them a second time.
         from lead_sheet_mapping import group_by_lead_sheet, lead_sheet_grouping_to_dict
 
-        result["lead_sheet_grouping"] = lead_sheet_grouping_to_dict(group_by_lead_sheet(all_accounts_list))
+        result["lead_sheet_grouping"] = lead_sheet_grouping_to_dict(
+            group_by_lead_sheet(  # Sprint 938; Codex #430: the supplied subtypes too
+                all_accounts_list,
+                follow_classifier=True,
+                subtypes={
+                    build_display_name(acct, consolidated_account_names): sub
+                    for acct, sub in consolidated_account_subtypes.items()
+                },
+            )
+        )
 
         log_secure_operation(
             "multi_sheet_audit_complete",

@@ -820,13 +820,76 @@ def _assign_by_keywords(
     )
 
 
-def group_by_lead_sheet(accounts: list[dict], overrides: Optional[dict[str, LeadSheet]] = None) -> LeadSheetGrouping:
+_CURRENT_SHEETS: dict[AccountCategory, tuple[LeadSheet, ...]] = {
+    AccountCategory.ASSET: (LeadSheet.A, LeadSheet.B, LeadSheet.C, LeadSheet.D),
+    AccountCategory.LIABILITY: (LeadSheet.G, LeadSheet.H),
+}
+_NON_CURRENT_SHEETS: dict[AccountCategory, tuple[LeadSheet, ...]] = {
+    AccountCategory.ASSET: (LeadSheet.E, LeadSheet.F),
+    AccountCategory.LIABILITY: (LeadSheet.I, LeadSheet.J),
+}
+# Borrowings go to Long-term Debt (I) when no keyword picks a non-current sheet.
+_LONG_TERM_DEBT_MARKERS = ("loan", "note", "mortgage", "bond", "debt", "lease liabilit", "lease obligation")
+# The sheet an account goes to when no keyword names a sheet on the right side.
+_SIDE_FALLBACK: dict[tuple[AccountCategory, bool], LeadSheet] = {
+    (AccountCategory.ASSET, True): LeadSheet.D,  # Prepaid Expenses and Other Current Assets
+    (AccountCategory.ASSET, False): LeadSheet.F,  # Other Assets / Intangibles
+    (AccountCategory.LIABILITY, True): LeadSheet.H,  # Other Current Liabilities
+    (AccountCategory.LIABILITY, False): LeadSheet.J,  # Other Long-term Liabilities
+}
+
+
+def _place_on_side(
+    assignment: LeadSheetAssignment, category: AccountCategory, account_lower: str, current: bool
+) -> LeadSheetAssignment:
+    """Sprint 938 (evaluation P2-9): keep the keyword sheet if it is on the side the classifier
+    chose (current / non-current); otherwise the best keyword sheet on that side, or its fallback."""
+    side = (_CURRENT_SHEETS if current else _NON_CURRENT_SHEETS)[category]
+    if assignment.lead_sheet in side:
+        return assignment
+    rules = [r for r in LEAD_SHEET_RULES if r.lead_sheet in side]
+    phrase = [r for r in rules if r.is_phrase and r.keyword in account_lower]
+    word = [r for r in rules if not r.is_phrase and r.keyword in account_lower]
+    best = max(phrase or word, key=lambda r: r.weight, default=None)
+    if best is not None:
+        sheet, confidence, keywords = best.lead_sheet, best.weight, [best.keyword]
+    else:
+        is_debt = (
+            category == AccountCategory.LIABILITY
+            and not current
+            and any(m in account_lower for m in _LONG_TERM_DEBT_MARKERS)
+        )
+        sheet = LeadSheet.I if is_debt else _SIDE_FALLBACK[(category, current)]
+        confidence, keywords = 0.5, []
+    return LeadSheetAssignment(
+        account_name=assignment.account_name,
+        lead_sheet=sheet,
+        lead_sheet_name=LEAD_SHEET_NAMES[sheet],
+        confidence=confidence,
+        matched_keywords=keywords,
+        is_override=False,
+    )
+
+
+def group_by_lead_sheet(
+    accounts: list[dict],
+    overrides: Optional[dict[str, LeadSheet]] = None,
+    *,
+    follow_classifier: bool = False,
+    subtypes: Optional[dict[str, str]] = None,
+) -> LeadSheetGrouping:
     """
     Group a list of accounts by their lead sheet assignment.
 
     Args:
         accounts: List of account dicts with 'account', 'debit', 'credit', 'type' keys
         overrides: Optional dict mapping account names to lead sheet overrides
+        follow_classifier: Sprint 938 (evaluation P2-9) — the accounts' ``type`` is the TB
+            analysis's own classification: it decides the statement section, and the current /
+            non-current side follows ``ratio_engine.is_current`` (the rule behind the current ratio
+            and working capital). Keywords still pick the line within a side (cash, receivables,
+            payables ...). Without it (other callers) the keyword rules decide as before.
+        subtypes: account -> supplied subtype ("Current Asset" ...), used with ``follow_classifier``.
 
     Returns:
         LeadSheetGrouping with summaries for each lead sheet
@@ -869,8 +932,29 @@ def group_by_lead_sheet(accounts: list[dict], overrides: Optional[dict[str, Lead
 
         # Assign lead sheet (Sprint 829: a file-supplied type is authoritative)
         assignment = assign_lead_sheet(
-            account_name, category, override, trust_category=bool(account.get("type_supplied"))
+            account_name,
+            category,
+            override,
+            trust_category=follow_classifier or bool(account.get("type_supplied")),
         )
+        if follow_classifier and not assignment.is_override and category == AccountCategory.UNKNOWN:
+            # An account the analysis could not classify is left out of its totals; the statements
+            # do not guess a section for it by keyword ("Taxes and Licenses" became an asset).
+            assignment = LeadSheetAssignment(
+                account_name=account_name,
+                lead_sheet=LeadSheet.Z,
+                lead_sheet_name=LEAD_SHEET_NAMES[LeadSheet.Z],
+                confidence=0.0,
+                matched_keywords=[],
+                is_override=False,
+            )
+        if follow_classifier and not assignment.is_override and category in _CURRENT_SHEETS:
+            from ratio_engine import is_current
+
+            account_lower = account_name.lower()
+            subtype_lower = ((subtypes or {}).get(account_name) or "").strip().lower()
+            current = is_current(category.value, account_lower, subtype_lower)
+            assignment = _place_on_side(assignment, category, account_lower, current)
 
         # Update summary
         summary = summaries_dict[assignment.lead_sheet]

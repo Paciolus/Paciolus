@@ -31,8 +31,8 @@ _ACCOUNTS: list[dict] = [
     {"Account": "1250", "Account Name": "Security Deposits",              "Account Type": "Asset",     "Debit":  31173.50, "Credit": 0.00},
     {"Account": "1300", "Account Name": "Inventory - Raw Materials",      "Account Type": "Asset",     "Debit":  44891.00, "Credit": 0.00},
     {"Account": "1400", "Account Name": "Intangible Assets - Software",   "Account Type": "Asset",     "Debit":  48411.00, "Credit": 0.00},
-    {"Account": "1500", "Account Name": "Property & Equipment",           "Account Type": "Asset",     "Debit": 187500.00, "Credit": 0.00},
-    {"Account": "1510", "Account Name": "Accumulated Depreciation",       "Account Type": "Asset",     "Debit":      0.00, "Credit": 62312.50},
+    {"Account": "1500", "Account Name": "Property & Equipment",           "Account Type": "Asset",     "Debit": 167500.00, "Credit": 0.00},  # Sprint 935: 24.1% of net assets (concentration is of net totals)
+    {"Account": "1510", "Account Name": "Accumulated Depreciation",       "Account Type": "Asset",     "Debit":      0.00, "Credit": 42312.50},
     {"Account": "1550", "Account Name": "Right-of-Use Asset",             "Account Type": "Asset",     "Debit":  28175.00, "Credit": 0.00},
     # ── Liabilities (Credit normal) ────────────────────────────────────
     {"Account": "2000", "Account Name": "Accounts Payable - Trade",       "Account Type": "Liability", "Debit": 0.00, "Credit":  41678.00},

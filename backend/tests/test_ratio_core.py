@@ -320,7 +320,7 @@ class TestGrossMargin:
         assert "No revenue" in result.interpretation
 
     def test_gross_margin_no_cogs(self):
-        """Test gross margin when COGS is zero (100% margin)."""
+        """No COGS identified: not a "100.0% - Strong gross margin" (Sprint 936, evaluation P3)."""
         totals = CategoryTotals(
             total_revenue=100000.0,
             cost_of_goods_sold=0.0,
@@ -328,8 +328,9 @@ class TestGrossMargin:
         engine = RatioEngine(totals)
         result = engine.calculate_gross_margin()
 
-        assert result.is_calculable is True
-        assert result.value == pytest.approx(100.0, rel=0.1)
+        assert result.is_calculable is False
+        assert result.value is None
+        assert "no cost of goods sold identified" in result.interpretation
 
     def test_gross_margin_negative(self):
         """Test gross margin when COGS exceeds revenue (negative margin)."""

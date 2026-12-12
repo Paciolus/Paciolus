@@ -578,7 +578,16 @@ def compute_tb_diagnostic_score(
         factors.append(("Suspense balance at period end", 5))
         score += 5
 
-    if has_credit_balance_asset:
+    # Evaluation P2-14: a material credit-balance asset is already a named +8 line above
+    # ("Owner's Investment: credit balance in asset account"); the unnamed +3 counted the
+    # same condition twice. The +3 stays when no such line exists (an immaterial one).
+    credit_asset_already_named = any(
+        ab.get("materiality") == "material"
+        and ab.get("anomaly_type") in ("abnormal_balance", "natural_balance_violation")
+        and str(ab.get("type", "")).lower() == "asset"
+        for ab in (abnormal_balances or [])
+    )
+    if has_credit_balance_asset and not credit_asset_already_named:
         factors.append(("Credit balance in asset account", 3))
         score += 3
 

@@ -518,6 +518,41 @@ class RatioEngine:
             return ending, False
         return (beginning + ending) / 2, True
 
+    # Evaluation P2-4: a component with the wrong sign (credit-balance receivables, a debit-balance
+    # payable, credit cost of sales) produced "DSO -6 days - Excellent collection efficiency",
+    # "DPO 943 days" (two negatives) and "gross margin 101.3%", all marked calculable. Such a ratio
+    # describes a misposting, not the business: it is withheld and the component named.
+    _SIGN_LABELS: dict[str, tuple[str, str]] = {
+        "accounts_receivable": ("accounts receivable", "a net credit balance"),
+        "accounts_payable": ("accounts payable", "a net debit balance"),
+        "cost_of_goods_sold": ("cost of goods sold", "a net credit balance"),
+        "inventory": ("inventory", "a net credit balance"),
+        "total_revenue": ("revenue", "a net debit balance"),
+        "net_sales": ("net sales", "a net debit balance"),
+        "current_assets": ("current assets", "a negative total"),
+        "quick_assets": ("quick assets (current assets less inventory)", "a negative total"),
+    }
+
+    def _wrong_sign(self, name: str, **components: Any) -> "RatioResult | None":
+        bad = []
+        for key, value in components.items():
+            if value is not None and value < 0:
+                label, condition = self._SIGN_LABELS[key]
+                amount = abs(float(value))
+                bad.append(f"{label} is {condition} (-${amount:,.2f})")
+        if not bad:
+            return None
+        return RatioResult(
+            name=name,
+            value=None,
+            display_value="N/M",
+            is_calculable=False,
+            interpretation=(
+                "Not meaningful: " + "; ".join(bad) + ". Review the account(s) flagged in the anomaly list."
+            ),
+            threshold_status="neutral",
+        )
+
     def calculate_current_ratio(self) -> RatioResult:
         """
         Current Ratio = Current Assets / Current Liabilities.
@@ -530,6 +565,9 @@ class RatioEngine:
         - Operating cycle definition is consistent across standards
         - Threshold: Generally, ratio >= 1.0 indicates adequate liquidity
         """
+        wrong = self._wrong_sign("Current Ratio", current_assets=self.totals.current_assets)
+        if wrong:
+            return wrong
         if self.totals.current_liabilities == 0:
             return RatioResult(
                 name="Current Ratio",
@@ -578,6 +616,9 @@ class RatioEngine:
         - When comparing LIFO companies to IFRS, consider LIFO reserve adjustment
         - Threshold: Generally, ratio >= 1.0 indicates strong liquidity
         """
+        wrong = self._wrong_sign("Quick Ratio", quick_assets=self.totals.current_assets - self.totals.inventory)
+        if wrong:
+            return wrong
         if self.totals.current_liabilities == 0:
             return RatioResult(
                 name="Quick Ratio",
@@ -709,6 +750,25 @@ class RatioEngine:
         - LIFO vs FIFO inventory affects COGS differently
         - Threshold: Industry-dependent; generally >= 30% is healthy
         """
+        wrong = self._wrong_sign(
+            "Gross Margin", net_sales=self.totals.net_sales, cost_of_goods_sold=self.totals.cost_of_goods_sold
+        )
+        if wrong:
+            return wrong
+        if self.totals.cost_of_goods_sold == 0 and self.totals.net_sales > 0:
+            # Evaluation P3: "100.0% - Strong gross margin" when no cost of sales was recognised
+            # (construction "Job Costs", a nonprofit) — 100% by construction, not a finding.
+            return RatioResult(
+                name="Gross Margin",
+                value=None,
+                display_value="N/A",
+                is_calculable=False,
+                interpretation=(
+                    "Cannot calculate: no cost of goods sold identified (a service business, or cost "
+                    "accounts the analysis did not recognise)"
+                ),
+                threshold_status="neutral",
+            )
         # Sprint 917 (MP-1): on net sales — interest income and gains are not sales.
         net_sales = self.totals.net_sales
         if net_sales == 0:
@@ -1163,6 +1223,13 @@ class RatioEngine:
         - Consider seasonality when interpreting results
         - Industry benchmarks vary significantly (30-90 days typical)
         """
+        wrong = self._wrong_sign(
+            "Days Sales Outstanding",
+            total_revenue=self.totals.total_revenue,
+            accounts_receivable=self.totals.accounts_receivable,
+        )
+        if wrong:
+            return wrong
         if self.totals.total_revenue == 0:
             return RatioResult(
                 name="Days Sales Outstanding",
@@ -1224,6 +1291,13 @@ class RatioEngine:
 
         Sprint 293 - Phase XL: Cash Conversion Cycle
         """
+        wrong = self._wrong_sign(
+            "Days Payable Outstanding",
+            cost_of_goods_sold=self.totals.cost_of_goods_sold,
+            accounts_payable=self.totals.accounts_payable,
+        )
+        if wrong:
+            return wrong
         if self.totals.cost_of_goods_sold == 0:
             return RatioResult(
                 name="Days Payable Outstanding",
@@ -1277,6 +1351,13 @@ class RatioEngine:
 
         Sprint 293 - Phase XL: Cash Conversion Cycle
         """
+        wrong = self._wrong_sign(
+            "Days Inventory Outstanding",
+            cost_of_goods_sold=self.totals.cost_of_goods_sold,
+            inventory=self.totals.inventory,
+        )
+        if wrong:
+            return wrong
         if self.totals.cost_of_goods_sold == 0:
             return RatioResult(
                 name="Days Inventory Outstanding",
@@ -1345,6 +1426,19 @@ class RatioEngine:
         dso_result = precomputed_dso or self.calculate_dso()
         dpo_result = precomputed_dpo or self.calculate_dpo()
         dio_result = precomputed_dio or self.calculate_dio()
+
+        # Sprint 936 (evaluation P2-4): a component withheld for a wrong-signed balance withholds the
+        # cycle too — "CCC -11,595 days" was built from two of them.
+        withheld = [r for r in (dso_result, dpo_result, dio_result) if r.display_value == "N/M"]
+        if withheld:
+            return RatioResult(
+                name="Cash Conversion Cycle",
+                value=None,
+                display_value="N/M",
+                is_calculable=False,
+                interpretation="Not meaningful: " + "; ".join(r.name for r in withheld) + " withheld (see each).",
+                threshold_status="neutral",
+            )
 
         # Need at least DSO and one of DPO/DIO to be calculable
         if not dso_result.is_calculable:
@@ -1542,6 +1636,11 @@ class RatioEngine:
 
         Thresholds: Strong >=8, Adequate >=4, Low <4
         """
+        wrong = self._wrong_sign(
+            "Inventory Turnover", cost_of_goods_sold=self.totals.cost_of_goods_sold, inventory=self.totals.inventory
+        )
+        if wrong:
+            return wrong
         if self.totals.inventory == 0:
             return RatioResult(
                 name="Inventory Turnover",
@@ -1592,6 +1691,13 @@ class RatioEngine:
 
         Thresholds: Strong >=12, Adequate >=6, Low <6
         """
+        wrong = self._wrong_sign(
+            "Receivables Turnover",
+            total_revenue=self.totals.total_revenue,
+            accounts_receivable=self.totals.accounts_receivable,
+        )
+        if wrong:
+            return wrong
         if self.totals.accounts_receivable == 0:
             return RatioResult(
                 name="Receivables Turnover",
@@ -2888,6 +2994,70 @@ INTEREST_EXPENSE_KEYWORDS = [
 ]
 
 
+# Sprint 530: a supplied subtype decides the asset bucket (module level since Sprint 938).
+_CURRENT_ASSET_SUBTYPES = ("current asset", "current assets")
+_NON_CURRENT_ASSET_SUBTYPES = (
+    "non-current asset",
+    "non-current assets",
+    "noncurrent asset",
+    "noncurrent assets",
+    "long-term asset",
+    "long-term assets",
+    "fixed asset",
+    "fixed assets",
+)
+_CURRENT_LIABILITY_NAME_MARKERS = (
+    "payable",
+    "current",
+    "short-term",
+    "short term",
+    "accrued",
+    *_CURRENT_LIABILITY_EXTRA,
+)
+
+
+def _is_ar_allowance_by_name(account_lower: str, subtype_lower: str = "") -> bool:
+    """An allowance against receivables placed current by its name (Sprint 829), not by a subtype."""
+    if subtype_lower in _CURRENT_ASSET_SUBTYPES or subtype_lower in _NON_CURRENT_ASSET_SUBTYPES:
+        return False
+    if _is_non_current_name(account_lower):
+        return False
+    return "allowance" in account_lower and any(m in account_lower for m in _AR_ALLOWANCE_MARKERS)
+
+
+def is_current(category: str, account_lower: str, subtype_lower: str = "") -> bool:
+    """Whether an asset or liability belongs in the current bucket.
+
+    Sprint 938 (evaluation P2-9): the single rule for the current ratio, working capital and the
+    financial statements. The statements' lead sheets had their own name rules and put Credit Card,
+    Payroll Liabilities and Billings in Excess under long-term liabilities, and an unlabeled
+    Loan Payable under current — against the CEO's 2026-12-11 decision (Sprint 933).
+
+    A supplied subtype decides; then a non-current name; then (assets) an allowance against
+    receivables; then the current keywords. Liabilities: a loan, note or lease with no term in
+    its name is non-current. Anything that is not an asset or liability returns False.
+    """
+    if category == "asset":
+        if subtype_lower in _NON_CURRENT_ASSET_SUBTYPES:
+            return False
+        if subtype_lower in _CURRENT_ASSET_SUBTYPES:
+            return True
+        if _is_non_current_name(account_lower):
+            return False
+        if _is_ar_allowance_by_name(account_lower, subtype_lower):
+            return True
+        return any(kw in account_lower for kw in CURRENT_ASSET_KEYWORDS)
+    if category == "liability":
+        if subtype_lower in _NON_CURRENT_LIABILITY_SUBTYPES:
+            return False
+        if subtype_lower in _CURRENT_LIABILITY_SUBTYPES:
+            return True
+        if _is_non_current_name(account_lower) or _is_unlabeled_debt(account_lower):
+            return False
+        return any(kw in account_lower for kw in _CURRENT_LIABILITY_NAME_MARKERS)
+    return False
+
+
 def extract_category_totals(
     account_balances: dict[str, dict[str, Any]],
     classified_accounts: dict[str, str],
@@ -2903,18 +3073,6 @@ def extract_category_totals(
     totals = CategoryTotals()
     subtypes = account_subtypes or {}
 
-    # Sprint 530: Subtype classification helpers
-    _CURRENT_ASSET_SUBTYPES = ("current asset", "current assets")
-    _NON_CURRENT_ASSET_SUBTYPES = (
-        "non-current asset",
-        "non-current assets",
-        "noncurrent asset",
-        "noncurrent assets",
-        "long-term asset",
-        "long-term assets",
-        "fixed asset",
-        "fixed assets",
-    )
     _COGS_SUBTYPES = (
         "cost of revenue",
         "cost of goods sold",
@@ -2940,48 +3098,23 @@ def extract_category_totals(
             amount = abs(net_balance) if net_balance > 0 else -abs(net_balance)
             totals.total_assets += amount
 
-            # Sprint 530 Fix 5: Use subtype for current/non-current when available
-            if subtype_lower in _NON_CURRENT_ASSET_SUBTYPES:
-                pass  # Explicitly non-current — skip current_assets
-            elif subtype_lower in _CURRENT_ASSET_SUBTYPES:
+            # Sprint 938: one rule for the ratios and the financial statements (``is_current``).
+            if is_current("asset", account_lower, subtype_lower):
                 totals.current_assets += amount
-                if any(m in account_lower for m in _INVENTORY_MARKERS):
-                    totals.inventory += amount
-                if "receivable" in account_lower:
-                    totals.accounts_receivable += amount
-            elif _is_non_current_name(account_lower):
-                pass  # Sprint 829: named non-current — the keywords below would misfire
-            elif "allowance" in account_lower and any(m in account_lower for m in _AR_ALLOWANCE_MARKERS):
-                totals.current_assets += amount  # Sprint 829: net AR (amount is negative)
-                totals.accounts_receivable += amount
-            elif any(kw in account_lower for kw in CURRENT_ASSET_KEYWORDS):
-                # Fallback: keyword matching
-                totals.current_assets += amount
-                if any(m in account_lower for m in _INVENTORY_MARKERS):
-                    totals.inventory += amount
-                if "receivable" in account_lower:
-                    totals.accounts_receivable += amount
+                if _is_ar_allowance_by_name(account_lower, subtype_lower):
+                    totals.accounts_receivable += amount  # Sprint 829: net AR (amount is negative)
+                else:
+                    if any(m in account_lower for m in _INVENTORY_MARKERS):
+                        totals.inventory += amount
+                    if "receivable" in account_lower:
+                        totals.accounts_receivable += amount
 
         elif category == "liability":
             # Liabilities have natural credit balance
             amount = abs(net_balance) if net_balance < 0 else -abs(net_balance)
             totals.total_liabilities += amount
 
-            # Sprint 530 Fix 5: Use subtype for current/non-current
-            if subtype_lower in _NON_CURRENT_LIABILITY_SUBTYPES:
-                pass  # Explicitly non-current
-            elif subtype_lower in _CURRENT_LIABILITY_SUBTYPES:
-                totals.current_liabilities += amount
-                if any(kw in account_lower for kw in ACCOUNTS_PAYABLE_KEYWORDS):
-                    totals.accounts_payable += amount
-            elif _is_non_current_name(account_lower):
-                pass  # Sprint 829: named non-current
-            elif _is_unlabeled_debt(account_lower):
-                pass  # Sprint 933: a loan / note with no term is non-current (disclosed)
-            elif any(
-                kw in account_lower
-                for kw in ("payable", "current", "short-term", "short term", "accrued", *_CURRENT_LIABILITY_EXTRA)
-            ):
+            if is_current("liability", account_lower, subtype_lower):
                 totals.current_liabilities += amount
                 if any(kw in account_lower for kw in ACCOUNTS_PAYABLE_KEYWORDS):
                     totals.accounts_payable += amount

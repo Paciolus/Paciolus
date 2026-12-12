@@ -12,7 +12,7 @@ from decimal import Decimal
 from typing import Any
 
 from reportlab.lib.units import inch
-from reportlab.platypus import KeepTogether, Spacer, Table, TableStyle
+from reportlab.platypus import CondPageBreak, KeepTogether, Spacer, Table, TableStyle
 
 from pdf.components import DoubleRule, LedgerRule, create_leader_dots
 from pdf.styles import ClassicalColors
@@ -27,6 +27,10 @@ NOT_CHECKED = "Not checked"
 # ---------------------------------------------------------------------------
 # Table of Contents
 # ---------------------------------------------------------------------------
+
+
+# A heading starts a new page unless this much room is left for what follows it.
+_HEADING_MIN_SPACE = 1.6 * inch
 
 
 def render_table_of_contents(story: list, styles: dict) -> None:
@@ -65,7 +69,46 @@ def render_table_of_contents(story: list, styles: dict) -> None:
 
 
 def _money(value: Any) -> str:
-    return f"${Decimal(str(value or 0)):,.2f}"
+    """-$1,000.00, not $-1,000.00 (evaluation P3)."""
+    amount = Decimal(str(value or 0))
+    return f"-${-amount:,.2f}" if amount < 0 else f"${amount:,.2f}"
+
+
+# Evaluation P2-1: the metric each going-concern indicator carries, named and formatted.
+# "Net Liability Position: -109,000.00" named the indicator, not the figure, and had no "$".
+_GC_METRIC_DISPLAY: dict[str, tuple[str, str]] = {
+    "Net Liability Position": ("Total equity", "money"),
+    "Working Capital Deficit": ("Working capital", "money"),
+    "Negative Operating Cash Flow": ("Operating cash flow", "money"),
+    "Net Loss": ("Net income", "money"),
+    "Recurring Losses": ("Net income", "money"),
+    "Revenue Decline": ("Revenue change", "percent"),
+    "High Leverage": ("Debt-to-equity", "ratio"),
+    "Debt Covenant Breach": ("Covenants breached", "count"),
+}
+
+
+def _gc_value(kind: str, value: float) -> str:
+    if kind == "money":
+        return _money(value)
+    if kind == "percent":
+        return f"{value:+.1f}%"
+    if kind == "ratio":
+        return f"{value:.2f}x"
+    if kind == "count":
+        return f"{int(value)}"
+    return f"{value:,.2f}"
+
+
+def _gc_metric_line(indicator_name: str, metric: Any, threshold: Any) -> str:
+    """'Total equity: -$109,000.00' — plain text; the caller escapes it."""
+    if metric is None:
+        return ""
+    label, kind = _GC_METRIC_DISPLAY.get(indicator_name, (indicator_name, "number"))
+    line = f"{label}: {_gc_value(kind, float(metric))}"
+    if threshold is not None:
+        line += f" (threshold: {_gc_value(kind, float(threshold))})"
+    return line
 
 
 def _render_balance_sheet_check(story: list, styles: dict, audit_result: dict) -> None:
@@ -81,6 +124,7 @@ def _render_balance_sheet_check(story: list, styles: dict, audit_result: dict) -
         return
     earnings = Decimal(str(bsv.get("current_period_earnings", 0) or 0))
     rhs_label = "Liabilities + Equity + Current-Period Earnings" if earnings else "Liabilities + Equity"
+    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # evaluation P3: no heading alone at a page foot
     story.append(Paragraph("Balance Sheet Equation Check", styles["SubsectionHeader"]))
     for label, value in (
         ("Total Assets", bsv.get("total_assets")),
@@ -108,8 +152,35 @@ def _render_balance_sheet_check(story: list, styles: dict, audit_result: dict) -
 # ---------------------------------------------------------------------------
 
 
+def _rows_analyzed(audit_result: dict, row_count: int) -> int:
+    """Evaluation P3: ``row_count`` includes an excluded totals row, so the Executive Summary
+    said "Rows Analyzed 19" beside the intake table's "Rows Accepted 18"."""
+    data_quality = audit_result.get("data_quality") or {}
+    if "rows_rejected" in data_quality:
+        return row_count
+    excluded = data_quality.get("totals_rows_excluded")
+    return row_count - excluded if isinstance(excluded, int) else row_count
+
+
+def _duplicate_codes_text(duplicates_detected: Any, data_quality: dict) -> str:
+    """Sprint 937 (evaluation P2-12): name the reused numbers and say what was done with them."""
+    if duplicates_detected is None:
+        return NOT_CHECKED
+    if not duplicates_detected:
+        return "No"
+    codes = data_quality.get("duplicate_account_codes") or {}
+    if not isinstance(codes, dict) or not codes:
+        return "Yes"
+    listed = ", ".join(f"{code} ({count} names)" for code, count in list(codes.items())[:5])
+    more = f" and {len(codes) - 5} more" if len(codes) > 5 else ""
+    return user_text(
+        f'Yes: {listed}{more}. Each name is analysed as a separate account (e.g. "{next(iter(codes))} (2)").'
+    )
+
+
 def render_data_intake_summary(story: list, styles: dict, audit_result: dict, filename: str) -> None:
     """Fix 12: Data Intake Summary section."""
+    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # evaluation P3: no heading alone at a page foot
     story.append(Paragraph("Data Intake Summary", styles["SectionHeader"]))
     story.append(LedgerRule(color=ClassicalColors.OBSIDIAN_DEEP, thickness=1))
     story.append(Spacer(1, 4))
@@ -150,9 +221,7 @@ def render_data_intake_summary(story: list, styles: dict, audit_result: dict, fi
         [Paragraph("Null / Blank Account Codes", cell_style), Paragraph(_count(null_accounts), cell_style)],
         [
             Paragraph("Duplicate Account Codes", cell_style),
-            Paragraph(
-                NOT_CHECKED if duplicates_detected is None else ("Yes" if duplicates_detected else "No"), cell_style
-            ),
+            Paragraph(_duplicate_codes_text(duplicates_detected, data_quality), cell_style),
         ],
         [Paragraph("Unrecognized Account Types", cell_style), Paragraph(_count(unrecognized_types), cell_style)],
         [
@@ -224,6 +293,7 @@ def render_data_intake_summary(story: list, styles: dict, audit_result: dict, fi
 
 def render_executive_summary(story: list, styles: dict, audit_result: dict) -> None:
     """Build the executive summary with leader dots and status badge."""
+    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # evaluation P3: no heading alone at a page foot
     story.append(Paragraph("Executive Summary", styles["SectionHeader"]))
     story.append(LedgerRule(color=ClassicalColors.OBSIDIAN_DEEP, thickness=1))
 
@@ -277,8 +347,8 @@ def render_executive_summary(story: list, styles: dict, audit_result: dict) -> N
     leader_lines = [
         create_leader_dots("Total Debits", f"${total_debits:,.2f}"),
         create_leader_dots("Total Credits", f"${total_credits:,.2f}"),
-        create_leader_dots("Variance", f"${difference:,.2f}"),
-        create_leader_dots("Rows Analyzed", f"{row_count:,}"),
+        create_leader_dots("Variance", _money(difference)),
+        create_leader_dots("Rows Analyzed", f"{_rows_analyzed(audit_result, row_count):,}"),
         create_leader_dots("Materiality Threshold", f"${threshold:,.2f}"),
         # Sprint 886 (OUT-09): where the threshold came from, as the screen had it.
         create_leader_dots(
@@ -337,9 +407,14 @@ def render_executive_summary(story: list, styles: dict, audit_result: dict) -> N
 
 def render_population_composition(story: list, styles: dict, audit_result: dict) -> None:
     """Build the Population Composition section (Change 5)."""
-    category_totals = audit_result.get("category_totals", {})
+    # Evaluation P2-2: the export model keeps the totals under ``analytics`` only, so the
+    # top-level key was always missing and the section (listed in the contents) never rendered.
+    analytics = audit_result.get("analytics") or {}
+    category_totals = audit_result.get("category_totals") or analytics.get("category_totals") or {}
     if not category_totals:
         return
+    category_totals = {k: float(v or 0) for k, v in category_totals.items()}
+    excluded = analytics.get("excluded_accounts") or {}
 
     row_count = audit_result.get("row_count", 0)
 
@@ -373,6 +448,24 @@ def render_population_composition(story: list, styles: dict, audit_result: dict)
         elif "Cost" in label or "Expense" in label or "Other" in label:
             density_counts["Expense"] = density_counts.get("Expense", 0) + count
 
+    # The export payload has no population profile, so the counts above were always empty;
+    # every account's type is in ``all_accounts`` (Sprint 884).
+    all_accounts = audit_result.get("all_accounts") or []
+    if not density_counts and all_accounts:
+        type_names = {
+            "asset": "Asset",
+            "liability": "Liability",
+            "equity": "Equity",
+            "revenue": "Revenue",
+            "expense": "Expense",
+        }
+        for acct in all_accounts:
+            name = type_names.get(str(acct.get("type") or "").lower())
+            if name:
+                density_counts[name] = density_counts.get(name, 0) + 1
+        if not excluded:
+            row_count = len(all_accounts)
+
     type_rows: list[tuple[str, int, float, float]] = []
     classified_count = sum(density_counts.values())
     unclassified_count = max(0, row_count - classified_count) if density_counts else 0
@@ -383,12 +476,27 @@ def render_population_composition(story: list, styles: dict, audit_result: dict)
         pct = abs_balance / grand_balance * 100
         type_rows.append((type_name, count, abs_balance, pct))
 
-    if unclassified_count > 0:
+    if excluded.get("count"):
+        # The balance of unclassified accounts is known (Sprint 829); show it rather than $0.
+        unclassified_count = int(excluded["count"])
+        unclassified_balance = abs(float(excluded.get("total_abs_balance") or 0))
+        grand_balance += unclassified_balance
+        type_rows = [(t, c, b, b / grand_balance * 100) for t, c, b, _p in type_rows]
+        type_rows.append(
+            (
+                "Other / Unclassified",
+                unclassified_count,
+                unclassified_balance,
+                unclassified_balance / grand_balance * 100,
+            )
+        )
+    elif unclassified_count > 0:
         type_rows.append(("Other / Unclassified", unclassified_count, 0.0, 0.0))
 
     if not any(r[2] > 0 for r in type_rows):
         return
 
+    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # evaluation P3: no heading alone at a page foot
     story.append(Paragraph("Population Composition", styles["SectionHeader"]))
     story.append(LedgerRule(color=ClassicalColors.OBSIDIAN_DEEP, thickness=1))
     story.append(Spacer(1, 4))
@@ -400,8 +508,8 @@ def render_population_composition(story: list, styles: dict, audit_result: dict)
         [
             Paragraph("Account Type", header_style),
             Paragraph("Count", header_style),
-            Paragraph("Gross Balance", header_style),
-            Paragraph("% of Gross Total", header_style),
+            Paragraph("Balance", header_style),
+            Paragraph("% of Total", header_style),
         ]
     ]
 
@@ -453,9 +561,10 @@ def render_population_composition(story: list, styles: dict, audit_result: dict)
     story.append(comp_table)
 
     gross_footnote = (
-        "Gross Balance represents the sum of absolute account-level balances within each type. "
-        "This column is not additive to a net trial balance total, as it includes both "
-        "debit and credit balances without netting."
+        "Each type's balance is its net total as used by the analysis (contra accounts such as "
+        "accumulated depreciation or sales returns reduce it); unclassified accounts are shown as "
+        "the sum of their absolute balances. Percentages are of the sum of the rows, which mixes "
+        "debit- and credit-natured types and is not a trial balance total."
     )
     story.append(Spacer(1, 2))
     story.append(Paragraph(f"<i>{user_text(gross_footnote)}</i>", styles["BodyText"]))
@@ -484,6 +593,7 @@ def render_risk_summary(story: list, styles: dict, audit_result: dict) -> None:
     from shared.memo_base import RISK_SCALE_LEGEND, RISK_TIER_DISPLAY
     from shared.tb_diagnostic_constants import compute_tb_diagnostic_score, get_diagnostic_tier
 
+    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # evaluation P3: no heading alone at a page foot
     story.append(Paragraph("Diagnostic Score", styles["SectionHeader"]))  # Sprint 843: not a risk assessment
     story.append(LedgerRule(color=ClassicalColors.OBSIDIAN_DEEP, thickness=1))
     story.append(Spacer(1, 6))
@@ -540,6 +650,7 @@ def render_risk_summary(story: list, styles: dict, audit_result: dict) -> None:
 
     if risk_factors:
         story.append(Spacer(1, 4))
+        story.append(CondPageBreak(_HEADING_MIN_SPACE))
         story.append(Paragraph("<b>Score Decomposition</b>", styles["BodyText"]))
         for factor_name, contribution in risk_factors:
             story.append(
@@ -623,9 +734,22 @@ def render_anomaly_details(story: list, styles: dict, audit_result: dict) -> Non
         story.append(Paragraph("No items exceeded the configured thresholds.", styles["BodyText"]))
         return
 
-    story.append(Paragraph("Exception Details", styles["SectionHeader"]))
-    story.append(LedgerRule(color=ClassicalColors.OBSIDIAN_DEEP, thickness=1))
-    story.append(Spacer(1, 4))
+    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # evaluation P3: no heading alone at a page foot
+    # The section heading travels with the first table below it (each table is kept
+    # together, so a heading appended alone was left at the foot of the page).
+    pending: list = [
+        Paragraph("Exception Details", styles["SectionHeader"]),
+        LedgerRule(color=ClassicalColors.OBSIDIAN_DEEP, thickness=1),
+        Spacer(1, 4),
+    ]
+
+    def _block(*flowables: Any) -> None:
+        # One level of KeepTogether: a nested one let the table jump a page without its heading.
+        items = [*pending]
+        for f in flowables:
+            items.extend(f if isinstance(f, list) else [f])
+        story.append(KeepTogether(items))
+        pending.clear()
 
     # Sprint 668: split coverage-analysis entries out of the structural
     # anomaly buckets. Structural buckets follow the historic three-tier
@@ -654,27 +778,31 @@ def render_anomaly_details(story: list, styles: dict, audit_result: dict) -> Non
     coverage_findings.sort(key=lambda ab: abs(ab.get("amount", 0)), reverse=True)
 
     if material:
-        story.append(Paragraph(f"Items Above Materiality ({len(material)})", styles["SubsectionHeader"]))
-        story.append(_create_ledger_table(styles, material, is_material=True))
+        _block(
+            Paragraph(f"Items Above Materiality ({len(material)})", styles["SubsectionHeader"]),
+            _create_ledger_table(styles, material, is_material=True),
+        )
         story.append(Spacer(1, 10))
 
     if immaterial:
-        story.append(Paragraph(f"Items Below Materiality ({len(immaterial)})", styles["SubsectionHeader"]))
-        story.append(_create_ledger_table(styles, immaterial, is_material=False))
+        _block(
+            Paragraph(f"Items Below Materiality ({len(immaterial)})", styles["SubsectionHeader"]),
+            _create_ledger_table(styles, immaterial, is_material=False),
+        )
         story.append(Spacer(1, 10))
 
     if informational:
-        story.append(Paragraph(f"Informational Notes ({len(informational)})", styles["SubsectionHeader"]))
-        story.append(
+        _block(
+            Paragraph(f"Informational Notes ({len(informational)})", styles["SubsectionHeader"]),
             Paragraph(
                 "<i>Informational Notes are surfaced for practitioner awareness and require no "
                 "immediate procedure. They may be relevant in the context of expanded procedures "
                 "or other flagged items.</i>",
                 styles["BodyText"],
-            )
+            ),
+            Spacer(1, 4),
+            _create_informational_table(styles, informational),
         )
-        story.append(Spacer(1, 4))
-        story.append(_create_informational_table(styles, informational))
         story.append(Spacer(1, 10))
 
     # Sprint 668 Issue 1: When no structural exceptions remain, state that
@@ -682,7 +810,7 @@ def render_anomaly_details(story: list, styles: dict, audit_result: dict) -> Non
     # was suppressed or empty by accident. Coverage findings on the same
     # file render below, in their own clearly-labelled section.
     if not material and not immaterial and not informational:
-        story.append(
+        _block(
             Paragraph(
                 "<b>No structural anomalies identified.</b> The trial balance "
                 "reconciles, account types are recognised, no duplicate codes "
@@ -695,13 +823,11 @@ def render_anomaly_details(story: list, styles: dict, audit_result: dict) -> Non
         story.append(Spacer(1, 10))
 
     if coverage_findings:
-        story.append(
+        _block(
             Paragraph(
                 f"Materiality Coverage Analysis ({len(coverage_findings)})",
                 styles["SubsectionHeader"],
-            )
-        )
-        story.append(
+            ),
             Paragraph(
                 "<i>Coverage analysis identifies the largest balances within "
                 "each account category. These accounts are documented for "
@@ -709,15 +835,29 @@ def render_anomaly_details(story: list, styles: dict, audit_result: dict) -> Non
                 "structural anomaly. They are excluded from risk scoring and "
                 "do not appear in Items Above Materiality.</i>",
                 styles["BodyText"],
-            )
+            ),
+            Spacer(1, 4),
+            _create_ledger_table(styles, coverage_findings, is_material=False, ref_prefix="TB-C"),
         )
-        story.append(Spacer(1, 4))
-        story.append(_create_ledger_table(styles, coverage_findings, is_material=False, ref_prefix="TB-C"))
 
 
-def _create_ledger_table(
-    styles: dict, anomalies: list, is_material: bool, ref_prefix: str | None = None
-) -> KeepTogether:
+def _balance_side(ab: dict) -> str:
+    """' Dr' / ' Cr' for the account's net balance, '' when the row does not say."""
+    debit, credit = ab.get("debit"), ab.get("credit")
+    if debit is not None or credit is not None:
+        net = float(debit or 0) - float(credit or 0)
+    else:
+        net = float(ab.get("amount") or 0)
+        if net > 0:
+            return ""  # an unsigned figure: the side is unknown
+    if net > 0:
+        return " Dr"
+    if net < 0:
+        return " Cr"
+    return ""
+
+
+def _create_ledger_table(styles: dict, anomalies: list, is_material: bool, ref_prefix: str | None = None) -> list:
     """Create a ledger-style table with horizontal rules only."""
     from shared.tb_diagnostic_constants import get_concentration_benchmark, get_tb_suggested_procedure
 
@@ -767,10 +907,12 @@ def _create_ledger_table(
         issue_cell = Paragraph("".join(issue_parts), cell_style)
 
         amount = ab.get("amount", 0)
-        total_amount += amount
+        total_amount += abs(amount)
 
         anomaly_type = ab.get("anomaly_type", "")
-        amount_display = f"${amount:,.2f}"
+        # Evaluation P2-3: the analysis reports amounts unsigned; mark the side instead
+        # of claiming a sign the figure does not carry.
+        amount_display = f"${abs(amount):,.2f}{_balance_side(ab)}"
         if anomaly_type == "rounding_anomaly":
             txn_count = ab.get("transaction_count")
             if txn_count and txn_count > 1:
@@ -802,12 +944,12 @@ def _create_ledger_table(
             Paragraph("", cell_style),
             Paragraph("", cell_style),
             Paragraph("", cell_style),
-            Paragraph("TOTAL", styles["TableHeader"]),
+            Paragraph("SUM", styles["TableHeader"]),
             Paragraph(f"${total_amount:,.2f}", styles["TableHeader"]),
         ]
     )
 
-    table = Table(data, colWidths=[0.5 * inch, 0.6 * inch, 1.3 * inch, 2.6 * inch, 1.0 * inch], repeatRows=1)
+    table = Table(data, colWidths=[0.5 * inch, 0.75 * inch, 1.2 * inch, 2.55 * inch, 1.0 * inch], repeatRows=1)
 
     table_elements = []
 
@@ -836,9 +978,9 @@ def _create_ledger_table(
     table_elements.append(Spacer(1, 2))
     table_elements.append(
         Paragraph(
-            '<i><font size="7">Amounts shown reflect signed balances. '
-            "Negative values indicate credit balances. "
-            "Amount represents account balance unless otherwise noted.</font></i>",
+            '<i><font size="7">Amounts are account balances unless otherwise noted, marked Dr (debit) '
+            "or Cr (credit). The sum adds the amounts shown without netting debits against credits: "
+            "it measures the dollars flagged and is not a trial balance figure.</font></i>",
             styles["BodyText"],
         )
     )
@@ -853,10 +995,10 @@ def _create_ledger_table(
             )
         )
 
-    return KeepTogether(table_elements)
+    return table_elements  # the caller keeps it with its heading
 
 
-def _create_informational_table(styles: dict, anomalies: list) -> KeepTogether:
+def _create_informational_table(styles: dict, anomalies: list) -> list:
     """Sprint 537: Compact table for informational notes."""
     cell_style = styles["TableCell"]
     header_style = styles["TableHeader"]
@@ -885,7 +1027,7 @@ def _create_informational_table(styles: dict, anomalies: list) -> KeepTogether:
                 Paragraph(ref_num, cell_style),
                 Paragraph(user_text(account), cell_style),
                 issue_cell,
-                Paragraph(f"${amount:,.2f}", cell_style),
+                Paragraph(f"${abs(amount):,.2f}{_balance_side(ab)}", cell_style),
             ]
         )
 
@@ -904,7 +1046,7 @@ def _create_informational_table(styles: dict, anomalies: list) -> KeepTogether:
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [ClassicalColors.WHITE, ClassicalColors.OATMEAL_PAPER]),
     ]
     table.setStyle(TableStyle(style_commands))
-    return KeepTogether([table])
+    return [table]  # the caller keeps it with its heading
 
 
 # ---------------------------------------------------------------------------
@@ -924,6 +1066,7 @@ def render_going_concern_indicators(story: list, styles: dict, audit_result: dic
     """
     gc_data = audit_result.get("going_concern")
 
+    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # evaluation P3: no heading alone at a page foot
     story.append(Paragraph("Going Concern Indicators", styles["SectionHeader"]))
     story.append(LedgerRule(color=ClassicalColors.OBSIDIAN_DEEP, thickness=1))
     story.append(Spacer(1, 4))
@@ -995,13 +1138,8 @@ def render_going_concern_indicators(story: list, styles: dict, audit_result: dic
         metric = ind.get("metric_value")
         threshold = ind.get("threshold")
 
-        # Build the value line (e.g. "Working Capital: -$150,000")
-        value_text = ""
-        if metric is not None:
-            if threshold is not None:
-                value_text = f"{indicator_name}: {metric:,.2f} (threshold: {threshold:,.2f})"
-            else:
-                value_text = f"{indicator_name}: {metric:,.2f}"
+        # The value line (e.g. "Working capital: -$150,000.00 (threshold: $0.00)")
+        value_text = _gc_metric_line(indicator_name, metric, threshold)
 
         # Compose bullet: name (bold), value, assessment
         bullet_parts = [f"<b>{user_text(indicator_name)}</b>"]
@@ -1012,7 +1150,8 @@ def render_going_concern_indicators(story: list, styles: dict, audit_result: dic
 
         story.append(
             Paragraph(
-                f"\u2022 &nbsp;{user_text(''.join(bullet_parts))}",
+                # Each part is escaped above; escaping the assembled markup printed the tags (P2-1).
+                f"\u2022 &nbsp;{''.join(bullet_parts)}",
                 styles["BodyText"],
             )
         )
@@ -1059,6 +1198,7 @@ def _render_gc_disclaimer(story: list, styles: dict, gc_data: dict) -> None:
 def render_limitations(story: list, styles: dict) -> None:
     """Fix 10: Build the formal Limitations section on the final page."""
     story.append(Spacer(1, 16))
+    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # evaluation P3: no heading alone at a page foot
     story.append(Paragraph("Limitations", styles["SectionHeader"]))
     story.append(LedgerRule(color=ClassicalColors.OBSIDIAN_DEEP, thickness=1))
     story.append(Spacer(1, 4))

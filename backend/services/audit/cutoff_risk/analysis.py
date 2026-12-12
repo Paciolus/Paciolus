@@ -151,7 +151,9 @@ def _test_round_number(
 
     # Check divisible by 1000 with zero remainder
     if abs(balance) >= 1000 and abs(balance % 1000) < NEAR_ZERO:
-        severity = "high" if abs(balance) >= materiality_threshold * 2 else "medium"
+        # Evaluation P3: a round thousand is weak evidence of an estimate — "high" for every
+        # round payable above twice materiality overstated it. At most "medium".
+        severity = "medium" if abs(balance) >= materiality_threshold * 2 else "low"
         return CutoffFlag(
             account_name=account_name,
             test_name="Round Number",

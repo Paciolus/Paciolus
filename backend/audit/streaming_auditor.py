@@ -118,6 +118,11 @@ class StreamingAuditor:
         # BUG-006: Track missing field counts for data quality scoring
         self.missing_names_count = 0
         self.missing_balances_count = 0
+        # Sprint 937 (evaluation P2-12): the names seen under each account number, in order,
+        # the key each (number, name) pair is analysed under, and every key handed out.
+        self._code_names: dict[str, list[str]] = {}
+        self._pair_keys: dict[tuple[str, str], str] = {}
+        self._used_keys: set[str] = set()
 
         # Sprint 666: Totals-row exclusion counter (see process_chunk)
         self.totals_rows_excluded = 0
@@ -407,6 +412,48 @@ class StreamingAuditor:
             pd.concat([h[3] for h in held]),
         )
 
+    def _name_suffixes(self, chunk: pd.DataFrame) -> "pd.Series | None":
+        """Sprint 937 (evaluation P2-12): one account number, different names -> separate accounts.
+
+        Three accounts numbered 1000 (Cash - Operating, Petty Cash Fund, Rent Expense) were summed
+        into one "1000 Rent Expense" (the last name won), classified an expense, and total assets
+        fell by $50,000 with no warning. The first name keeps the number; each further name gets
+        " (2)", " (3)" ... in the order seen. The same name (case and spacing ignored) aggregates,
+        as before. ``duplicate_account_codes`` reports every number used for more than one name.
+        """
+        if not self.account_name_col or self.account_name_col not in chunk.columns:
+            return None
+        suffixes = []
+        for code, name in zip(_text(chunk[self.account_col]), _text(chunk[self.account_name_col])):
+            norm = " ".join(name.lower().split())
+            if not code:
+                suffixes.append("")
+                continue
+            names = self._code_names.setdefault(code, [])
+            if not norm or norm in ("nan", "none"):
+                # A row with no name belongs to the number's first account.
+                first = self._pair_keys.get((code, names[0])) if names else None
+                suffixes.append(first[len(code) :] if first else "")
+                continue
+            key = self._pair_keys.get((code, norm))
+            if key is None:
+                names.append(norm)
+                # Codex #429: a generated key must never equal another account's key — a file
+                # can itself use "1000 (2)" as a number. Every key handed out is unique.
+                key, n = (code, 1) if len(names) == 1 else (f"{code} ({len(names)})", len(names))
+                while key in self._used_keys:
+                    n += 1
+                    key = f"{code} ({n})"
+                self._pair_keys[(code, norm)] = key
+                self._used_keys.add(key)
+            suffixes.append(key[len(code) :])
+        return pd.Series(suffixes, index=chunk.index)
+
+    @property
+    def duplicate_account_codes(self) -> dict[str, int]:
+        """Account numbers used for more than one account name, with the number of names."""
+        return {code: len(names) for code, names in self._code_names.items() if len(names) > 1}
+
     def _aggregate(self, chunk: pd.DataFrame, debits: pd.Series, credits: pd.Series) -> None:
         """Add rows that are part of the analysis to every running total."""
         if len(chunk) == 0:
@@ -419,11 +466,15 @@ class StreamingAuditor:
         # The excluded totals row never reaches here, so it inflates neither.
         # Sprint 883: under pandas 3 ``astype(str)`` keeps a missing cell as
         # NA rather than "nan", so test for missing values explicitly.
+        suffixes = None
         if self.account_col:
             raw_accounts = chunk[self.account_col]
             acct_series = raw_accounts.astype(str).str.strip()
             blank_mask = raw_accounts.isna() | acct_series.isin(["", "nan", "none", "None", "NaN"])
             self.missing_names_count += int(blank_mask.sum())
+            suffixes = self._name_suffixes(chunk)
+            if suffixes is not None:
+                acct_series = acct_series + suffixes
 
         zero_balance_mask = (debits == 0) & (credits == 0)
         self.missing_balances_count += int(zero_balance_mask.sum())
@@ -446,10 +497,15 @@ class StreamingAuditor:
                 balances[account_name]["debit"] += Decimal(str(debit_sum))
                 balances[account_name]["credit"] += Decimal(str(credit_sum))
 
+            # Sprint 937: the same keys as the balances (a duplicate number carries its suffix).
+            account_keys = _text(chunk[self.account_col])
+            if suffixes is not None:
+                account_keys = account_keys.where(account_keys == "", account_keys + suffixes)
+
             # Sprint 890 (15D): each account's currency codes (three letters), for conversion.
             if self.currency_col and self.currency_col in chunk.columns:
                 for acct_key, code in zip(
-                    _text(chunk[self.account_col]),
+                    account_keys,
                     _text(chunk[self.currency_col]).str.upper(),
                 ):
                     if acct_key and len(code) == 3 and code.isalpha():
@@ -458,7 +514,7 @@ class StreamingAuditor:
             # Sprint 526: Extract account_type values
             if self.account_type_col and self.account_type_col in chunk.columns:
                 for acct_key, acct_type in zip(
-                    _text(chunk[self.account_col]),
+                    account_keys,
                     _text(chunk[self.account_type_col]),
                 ):
                     if acct_key and acct_type and acct_type.lower() not in ("", "nan", "none"):
@@ -467,7 +523,7 @@ class StreamingAuditor:
             # Sprint 526: Extract account_name values
             if self.account_name_col and self.account_name_col in chunk.columns:
                 for acct_key, acct_name in zip(
-                    _text(chunk[self.account_col]),
+                    account_keys,
                     _text(chunk[self.account_name_col]),
                 ):
                     if acct_key and acct_name and acct_name.lower() not in ("", "nan", "none"):
@@ -484,7 +540,7 @@ class StreamingAuditor:
                         break
             if self._subtype_col and self._subtype_col in chunk.columns:
                 for acct_key, acct_sub in zip(
-                    _text(chunk[self.account_col]),
+                    account_keys,
                     _text(chunk[self._subtype_col]),
                 ):
                     if acct_key and acct_sub and acct_sub.lower() not in ("", "nan", "none"):
@@ -732,5 +788,8 @@ class StreamingAuditor:
         self.total_rows = 0
         self.missing_names_count = 0
         self.missing_balances_count = 0
+        self._code_names.clear()
+        self._pair_keys.clear()
+        self._used_keys.clear()
         gc.collect()
         log_secure_operation("streaming_clear", "Auditor state cleared")
