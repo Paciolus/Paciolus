@@ -232,6 +232,27 @@
 > Completed sprints: `tasks/archive/sprints-918-921-details.md` (2026-12-07), `tasks/archive/todo-cleanup-2026-12-07.md` (done items shortened 2026-12-07), `tasks/archive/sprints-860-914-916-917-details.md` (2026-12-06), `tasks/archive/todo-cleanup-2026-12-05.md` (902, 909–911, 913 and the parked stubs), `tasks/archive/sprints-903-908-details.md`, `tasks/archive/sprints-870-896-details.md` and `tasks/archive/todo-cleanup-2026-11-25.md`.
 > Sprints 923–933 archived to `tasks/archive/sprints-923-933-details.md`.
 
+### Sprint 938: Financial statements follow the TB analysis's classification (evaluation P2-9)
+**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P2 (screen and statements disagreed). **Agents:** Executor, Accounting.
+Branch `sprint-938-statements-follow-classifier`, stacked on Sprint 937. Backend only, no migration.
+**CEO decision 2026-12-11:** the statements follow the diagnostic classifier (recommended option).
+- [x] One current / non-current rule, `ratio_engine.is_current` (subtype, non-current names, receivable allowance,
+      unlabeled debt, current keywords), used by the ratio totals (refactor, no behaviour change) and the lead sheets.
+- [x] `group_by_lead_sheet(..., follow_classifier=True, subtypes=...)` from both TB pipelines: the account type is
+      the analysis's (it decides the statement section); the side (current / non-current) follows `is_current`;
+      keywords still pick the line within the side, else "Other current" (D / H), "Other assets" (F), Long-term
+      Debt (I, borrowings) or Other long-term (J). An unclassified account goes to Z, not a keyword guess ("Taxes
+      and Licenses" was an asset). Other callers (multi-period) are unchanged.
+- [x] On the evaluator's seven files the statements now equal the diagnostics (total and current assets and
+      liabilities, net income); before, c03 had Credit Card / Payroll Liabilities long-term, Loan Payable current,
+      Owner's Investment an asset, and c12 total assets $585,000 against $655,000.
+- [x] Out-of-balance statements say why when lead sheet Z holds accounts (PDF and Excel balance sheet), and print
+      "-$32,350.70" rather than "$-32,350.70". `unclassified_count` / `unclassified_net` on the statements.
+- [x] Tests: `test_sprint938_statements_follow_classifier.py` (24; the evaluator's synthetic c03/c12 files are
+      fixtures). Lead sheet, statements, ratio, export, snapshot and Sprint 8xx/9xx tests (2,259) pass locally.
+- [ ] Follow-up: multi-period comparison still groups by keywords (it has no classification per period).
+- [ ] CEO merges; post-merge: the c03-style QuickBooks TB → statements' current liabilities equal the diagnostics'.
+
 ### Sprint 937: TB intake — duplicate account numbers, labelled totals rows (evaluation P2-12, P2-13)
 **Status:** IN REVIEW (PR pending CEO merge). **Priority:** P2 (wrong totals with no warning). **Agents:** Executor, Critic.
 Branch `sprint-937-intake-duplicates-totals`, stacked on Sprint 936. Backend only, no migration.
