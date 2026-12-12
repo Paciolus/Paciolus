@@ -89,8 +89,8 @@
 >    Stripe payouts at it during Phase 4.1 (Stripe live) and move the vendor charges to its card.
 > 4. A2 email finish (test mail from a non-Gmail sender, support@ auto-reply, DMARC `rua=`); delete the SendGrid API key.
 > 5. Optional: a `$.status == healthy` assertion on Sentry uptime monitor 11126252 (UI only).
-> 6. Every Monday: `docs/runbooks/account-deletion.md` (CO-5). One-time: `python scripts/set_superadmin.py --email <you>`
->    in the Render Shell.
+> 6. Every Monday: `docs/runbooks/account-deletion.md` (CO-5). One-time superadmin: done 2026-12-12
+>    (Render Shell; verified in production).
 >
 > **Engineering next (a session):** 2026-12-07 — Sprints 918–921 merged and live (919 `e21dd983`, 920 `6c34908f`, 921
 > `7e63130d`); A1 and the 914 cookie check passed; QA client deleted. 2026-12-08: #405 + #409 merged; Stripe sandbox
