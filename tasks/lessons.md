@@ -447,3 +447,10 @@
   from the live accepted list (`upload-capabilities.default.json`), not from memory.
 - **A todo item can be done by a later sprint without anyone ticking it (Sprint 925).** The Sprint 875 "re-auth has no
   attempt limit" item had shipped in Sprint 914 (#385). Grep the code and `git log -S` before implementing a leftover.
+- **2026-12-12 (email): Gmail filter "Send template" cannot be the support@ auto-reply on a forwarded domain.** Tested
+  end to end: the reply came from `<you>+canned.response@gmail.com`, so the personal address leaked, whatever the
+  "reply from the same address" setting said. It also went to ImprovMX's bounce address (the envelope sender after
+  forwarding), not to the person who wrote. Gmail also quietly drops template replies to your own mail and to mail in
+  Spam, so a self-test proves nothing. Test with the real path (contact form → Resend → ImprovMX → Gmail) and read the
+  Sent copy's From/To before trusting any auto-reply. Only send acknowledgments from the app (Resend) to the
+  submitter's address.
