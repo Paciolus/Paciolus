@@ -606,6 +606,9 @@ SUSPENSE_KEYWORDS: list[tuple[str, float, bool]] = [
     ("rounding adj", 0.80, False),
     ("rounding adjustment", 0.85, False),
     ("misc unclassified", 0.90, True),
+    # Evaluation P2-7: QuickBooks's own holding accounts for unsorted transactions.
+    ("ask my accountant", 0.95, True),
+    ("uncategorized", 0.90, False),
     # Owner draws / contributions are legitimate but warrant review
     # since they often hide personal expenses or related-party items.
     ("owner draw", 0.75, False),
@@ -630,6 +633,14 @@ SUSPENSE_KEYWORDS: list[tuple[str, float, bool]] = [
 
 # Minimum confidence to flag as suspense account
 SUSPENSE_CONFIDENCE_THRESHOLD = 0.60
+
+# Evaluation P2-7: "Allowance for Obsolete Inventory" was flagged as a suspense account
+# ("obsolete"). In a valuation reserve these words describe what is reserved, not an
+# uncleared balance, so they do not count when the name says allowance / reserve / provision.
+SUSPENSE_DISPOSITION_KEYWORDS: frozenset[str] = frozenset(
+    {"disputed", "obsolete", "write-off", "writeoff", "write off"}
+)
+VALUATION_RESERVE_MARKERS: tuple[str, ...] = ("allowance", "reserve", "provision")
 
 
 # =============================================================================
@@ -1118,6 +1129,11 @@ CONTRA_EQUITY_KEYWORDS: list[str] = [
     "withdrawal",
     "treasury stock",
     "dividends declared",
+    # Evaluation P2-6: dividends and distributions (member / shareholder / owner) are debit-balance
+    # equity; flagged "should be Credit" at high severity. Only an equity-classified account is
+    # checked, so Dividends Payable (liability) and Dividend Income (revenue) are unaffected.
+    "dividend",
+    "distribution",
     "contra equity",
     "contra-equity",
     "stock subscription receivable",

@@ -153,6 +153,13 @@ CONTRA_ACCOUNT_PATTERNS: tuple[str, ...] = (
     "member draw",
     "withdrawal",
     "drawing",
+    # Evaluation P2-6 (no category here, so the specific forms only — not "Dividend Income")
+    "dividends paid",
+    "dividends declared",
+    "member distribution",
+    "shareholder distribution",
+    "owner distribution",
+    "partner distribution",
     "bond discount",
     "bond premium",
     "discount on bonds",
@@ -274,6 +281,20 @@ def check_number_gaps(
             cat = classifications.get(name, "unknown")
             category_numbers.setdefault(cat, []).append((num, name))
 
+    # Session finding 2026-12-11: an ordinary chart numbered in 100-steps (1000, 1100, 1200 ...)
+    # got a "gap" for every account. A gap now counts only when it is well beyond the chart's own
+    # step: at least three times the median step between neighbouring accounts in a category.
+    steps = sorted(
+        b[0] - a[0]
+        for cat, entries in category_numbers.items()
+        if cat != "unknown" and len(entries) >= 3
+        for a, b in zip(sorted(entries), sorted(entries)[1:])
+        if b[0] > a[0]
+    )
+    effective_threshold = gap_threshold
+    if len(steps) >= 3:
+        effective_threshold = max(gap_threshold, 3 * steps[len(steps) // 2])
+
     issues = []
     for cat, entries in category_numbers.items():
         if cat == "unknown" or len(entries) < 3:
@@ -283,7 +304,7 @@ def check_number_gaps(
             prev_num, prev_name = sorted_entries[i - 1]
             curr_num, curr_name = sorted_entries[i]
             gap = curr_num - prev_num
-            if gap >= gap_threshold:
+            if gap >= effective_threshold:
                 issues.append(
                     ClassificationIssue(
                         account_number=str(curr_num),

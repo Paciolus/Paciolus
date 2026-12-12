@@ -232,6 +232,34 @@
 > Completed sprints: `tasks/archive/sprints-918-921-details.md` (2026-12-07), `tasks/archive/todo-cleanup-2026-12-07.md` (done items shortened 2026-12-07), `tasks/archive/sprints-860-914-916-917-details.md` (2026-12-06), `tasks/archive/todo-cleanup-2026-12-05.md` (902, 909–911, 913 and the parked stubs), `tasks/archive/sprints-903-908-details.md`, `tasks/archive/sprints-870-896-details.md` and `tasks/archive/todo-cleanup-2026-11-25.md`.
 > Sprints 923–933 archived to `tasks/archive/sprints-923-933-details.md`.
 
+### Sprint 935: TB anomaly rules — severity, contra equity, suspense, concentration, related party (evaluation P2)
+**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P2. **Agents:** Executor, Accounting, Critic.
+Branch `sprint-935-anomaly-rules`, stacked on Sprint 934. Backend only, no migration. From
+`reports/tb-evaluation-2026-12-11.md`, each reproduced with the evaluator's harness and re-checked after the fix.
+- [x] **P2-5** A round amount below materiality is "low" (was "medium" — higher than the same amount above it).
+- [x] **P2-6** Dividends / Distributions (member, shareholder, owner) are debit-balance equity: no more "should be
+      Credit", high, +8. Only an equity account is checked, so Dividends Payable / Dividend Income are unaffected.
+- [x] **P2-7** "obsolete", "disputed", "write-off" do not make a valuation reserve (allowance / reserve / provision) a
+      suspense account. QuickBooks's "Ask My Accountant" and "Uncategorized …" accounts are suspense.
+- [x] **P2-8** Concentration shares are of the net category total the report states (contra accounts reduce it and
+      are never a concentration): Equipment 40.5% of $148,000 (was 34.9%); the issue text says "net of contra accounts".
+- [x] **P2-10** Related party: a borrowing / advance / due-to word with a party word (officer, director, shareholder,
+      owner, member, partner, principal) in any order and with any separator — "Loan from Officer", "Loans from
+      Directors", "Note Payable - Owner", "Loan to Shareholder". Income and expense accounts are no longer paired as
+      intercompany payables/receivables ("Management Fee Income - Affiliate" stays a related-party item).
+- [x] **P2-14** A material credit-balance asset already named in the score decomposition (+8) no longer adds the
+      unnamed "+3 Credit balance in asset account".
+- [x] **CV-4** A number gap counts only beyond three times the chart's median step (a 100-step chart had a "gap" at
+      every account).
+- [x] **P3** Cutoff: a round thousand is at most "medium" (was "high" above twice materiality).
+- [x] Test fixture: the anomaly framework's clean TB moved $20,000 from P&E and its accumulated depreciation (net
+      unchanged) — P&E was 26.9% of net assets, over the 25% coverage threshold. Two cutoff tests updated.
+- [x] Tests: `test_sprint935_anomaly_rules.py` (32). Pipeline, export, snapshot, anomaly and Sprint 8xx/9xx tests
+      (1,752 + 1,054) pass locally (apart from the known local-only `variance_basis` failure).
+- [ ] Not here (P3): a round above-materiality Rent balance is "informational / immaterial" — the informational tier
+      sets the materiality bucket; changing it moves risk scores. Needs a decision on how informational items score.
+- [ ] CEO merges; post-merge: a TB with "Member Distributions" (debit) shows no abnormal-balance finding.
+
 ### Sprint 934: TB diagnostic PDF — markup, missing section, unsigned amounts, failed-analysis exports (evaluation P2)
 **Status:** IN REVIEW (PR pending CEO merge). **Priority:** P2 (every TB PDF). **Agents:** Executor, Critic, Accounting.
 Branch `sprint-934-tb-pdf-fixes`. Backend only, no migration. From `reports/tb-evaluation-2026-12-11.md`, each reproduced

@@ -11,7 +11,9 @@ from audit.classification import build_display_name, resolve_category
 from classification_rules import (
     CATEGORY_DISPLAY_NAMES,
     SUSPENSE_CONFIDENCE_THRESHOLD,
+    SUSPENSE_DISPOSITION_KEYWORDS,
     SUSPENSE_KEYWORDS,
+    VALUATION_RESERVE_MARKERS,
 )
 from security_utils import log_secure_operation
 from shared.monetary import BALANCE_TOLERANCE
@@ -108,7 +110,10 @@ def detect_suspense_accounts(
         matched_keywords: list[str] = []
         total_weight = 0.0
 
+        is_valuation_reserve = any(m in account_lower for m in VALUATION_RESERVE_MARKERS)
         for keyword, weight, is_phrase in SUSPENSE_KEYWORDS:
+            if is_valuation_reserve and keyword in SUSPENSE_DISPOSITION_KEYWORDS:
+                continue
             if keyword in account_lower:
                 matched_keywords.append(keyword)
                 total_weight += weight

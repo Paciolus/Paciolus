@@ -115,7 +115,9 @@ def detect_rounding_anomalies(
                 "the engagement."
             )
         else:
-            effective_severity = pattern_severity if abs_balance >= materiality_threshold else "medium"
+            # Evaluation P2-5: below materiality was "medium" while a $10,000 multiple above it
+            # was "low" — the same exception rated higher for being smaller. Below is "low".
+            effective_severity = pattern_severity if abs_balance >= materiality_threshold else "low"
             materiality_status = "material" if abs_balance >= materiality_threshold else "immaterial"
             confidence = 0.6 if pattern_severity == "high" else 0.4
             issue_text = f"Exactly round amount: {round_desc}"

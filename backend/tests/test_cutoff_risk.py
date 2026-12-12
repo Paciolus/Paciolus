@@ -86,15 +86,16 @@ class TestRoundNumber:
         flag = _test_round_number("Accrued Expenses", 5000.0, 10000.0)
         assert flag is None
 
-    def test_high_severity_for_double_materiality(self):
+    # Sprint 935 (evaluation P3): a round thousand is at most "medium".
+    def test_medium_severity_for_double_materiality(self):
         flag = _test_round_number("Accrued Expenses", 100000.0, 25000.0)
         assert flag is not None
-        assert flag.severity == "high"
+        assert flag.severity == "medium"
 
-    def test_medium_severity_for_single_materiality(self):
+    def test_low_severity_for_single_materiality(self):
         flag = _test_round_number("Accrued Expenses", 50000.0, 40000.0)
         assert flag is not None
-        assert flag.severity == "medium"
+        assert flag.severity == "low"
 
     def test_small_round_under_threshold(self):
         flag = _test_round_number("Prepaid Rent", 1000.0, 5000.0)
@@ -196,9 +197,7 @@ class TestComputeCutoffRisk:
         balances = {
             "Accrued Expenses": {"debit": 0, "credit": 50000},
         }
-        report = compute_cutoff_risk(
-            balances, {"Accrued Expenses": "liability"}, materiality_threshold=10000
-        )
+        report = compute_cutoff_risk(balances, {"Accrued Expenses": "liability"}, materiality_threshold=10000)
         assert report.cutoff_sensitive_count == 1
         assert report.round_number_flags == 1
 
@@ -210,8 +209,7 @@ class TestComputeCutoffRisk:
             "Prepaid Insurance": {"debit": 50000, "credit": 0},
         }
         report = compute_cutoff_risk(
-            balances, {"Prepaid Insurance": "asset"},
-            materiality_threshold=10000, prior_account_balances=prior
+            balances, {"Prepaid Insurance": "asset"}, materiality_threshold=10000, prior_account_balances=prior
         )
         assert report.zero_balance_flags == 1
         assert report.prior_period_available is True
@@ -224,8 +222,7 @@ class TestComputeCutoffRisk:
             "Deferred Revenue": {"debit": 0, "credit": 40000},
         }
         report = compute_cutoff_risk(
-            balances, {"Deferred Revenue": "liability"},
-            materiality_threshold=10000, prior_account_balances=prior
+            balances, {"Deferred Revenue": "liability"}, materiality_threshold=10000, prior_account_balances=prior
         )
         assert report.spike_flags == 1
 
@@ -233,9 +230,7 @@ class TestComputeCutoffRisk:
         balances = {
             "Accrued Wages": {"debit": 0, "credit": 50000},
         }
-        report = compute_cutoff_risk(
-            balances, {"Accrued Wages": "liability"}, materiality_threshold=10000
-        )
+        report = compute_cutoff_risk(balances, {"Accrued Wages": "liability"}, materiality_threshold=10000)
         assert report.prior_period_available is False
         assert report.zero_balance_flags == 0
         assert report.spike_flags == 0
@@ -261,8 +256,7 @@ class TestComputeCutoffRisk:
             "Deferred Revenue": "liability",
         }
         report = compute_cutoff_risk(
-            balances, classifications,
-            materiality_threshold=10000, prior_account_balances=prior
+            balances, classifications, materiality_threshold=10000, prior_account_balances=prior
         )
         assert report.cutoff_sensitive_count == 3
         assert report.flag_count >= 2  # At least round-number + spike or zero
@@ -282,16 +276,12 @@ class TestComputeCutoffRisk:
         balances = {
             "Accrued Expenses": {"debit": 0, "credit": 50000},
         }
-        report = compute_cutoff_risk(
-            balances, {"Accrued Expenses": "liability"}, materiality_threshold=10000
-        )
+        report = compute_cutoff_risk(balances, {"Accrued Expenses": "liability"}, materiality_threshold=10000)
         assert "flag(s) raised" in report.narrative
 
     def test_narrative_no_flags(self):
         balances = {
             "Accrued Expenses": {"debit": 0, "credit": 7532.49},
         }
-        report = compute_cutoff_risk(
-            balances, {"Accrued Expenses": "liability"}, materiality_threshold=10000
-        )
+        report = compute_cutoff_risk(balances, {"Accrued Expenses": "liability"}, materiality_threshold=10000)
         assert "No cutoff risk flags" in report.narrative

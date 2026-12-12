@@ -20,6 +20,19 @@ from classification_rules import (
 from security_utils import log_secure_operation
 from shared.monetary import BALANCE_TOLERANCE
 
+_CREDIT_NATURAL = (AccountCategory.LIABILITY, AccountCategory.EQUITY, AccountCategory.REVENUE)
+
+
+def _natural(category: AccountCategory, net_balance: float) -> float:
+    """The balance in the category's own direction: a contra account is negative.
+
+    Evaluation P2-8: the denominators summed absolute balances, so accumulated depreciation
+    and sales returns counted as more assets / revenue — "34.9% of total assets" beside total
+    assets the report gave as $148,000 (the true share is 40.5%). Shares are now of the net
+    category total the report states, and a contra account is never a concentration.
+    """
+    return -net_balance if category in _CREDIT_NATURAL else net_balance
+
 
 def detect_concentration_risk(
     account_balances: dict[str, dict[str, float]],
@@ -58,9 +71,10 @@ def detect_concentration_risk(
         display = build_display_name(account_key, provided_account_names)
 
         if category in CONCENTRATION_CATEGORIES:
-            abs_balance = abs(net_balance)
-            category_accounts[category].append((display, abs_balance, debit_amount, credit_amount))
-            category_totals_dec[category] += Decimal(str(abs_balance))
+            natural = _natural(category, net_balance)
+            category_totals_dec[category] += Decimal(str(natural))
+            if natural > 0:
+                category_accounts[category].append((display, natural, debit_amount, credit_amount))
 
     for category in CONCENTRATION_CATEGORIES:
         total_dec = category_totals_dec[category]
@@ -95,7 +109,8 @@ def detect_concentration_risk(
                         "account": display,
                         "type": CATEGORY_DISPLAY_NAMES.get(category, "Unknown"),
                         "issue": (
-                            f"Represents {concentration_pct:.1%} of total {cat_plural} — "
+                            f"Represents {concentration_pct:.1%} of total {cat_plural} "
+                            f"(${float(total_dec):,.0f}, net of contra accounts) — "
                             "coverage observation, not an anomaly"
                         ),
                         "amount": round(abs_balance, 2),
@@ -155,10 +170,11 @@ def detect_revenue_concentration(
             classifier,
         )
         if category == AccountCategory.REVENUE:
-            abs_bal = abs(net_balance)
-            display = build_display_name(account_key, provided_account_names)
-            revenue_accounts.append((account_key, display, abs_bal, balances))
-            total_revenue += Decimal(str(abs_bal))
+            natural = _natural(category, net_balance)
+            total_revenue += Decimal(str(natural))
+            if natural > 0:
+                display = build_display_name(account_key, provided_account_names)
+                revenue_accounts.append((account_key, display, natural, balances))
 
     if float(total_revenue) < CONCENTRATION_MIN_CATEGORY_TOTAL:
         return findings
@@ -173,7 +189,7 @@ def detect_revenue_concentration(
                     "type": "Revenue",
                     "issue": (
                         f"Revenue concentration: {pct:.1%} of total revenue "
-                        f"(${float(total_revenue):,.0f}) — coverage observation, not an anomaly"
+                        f"(${float(total_revenue):,.0f}, net of contra accounts) — coverage observation, not an anomaly"
                     ),
                     "amount": round(abs_bal, 2),
                     "debit": round(bals["debit"], 2),
@@ -218,10 +234,11 @@ def detect_expense_concentration(
             classifier,
         )
         if category == AccountCategory.EXPENSE:
-            abs_bal = abs(net_balance)
-            display = build_display_name(account_key, provided_account_names)
-            expense_accounts.append((account_key, display, abs_bal, balances))
-            total_expense += Decimal(str(abs_bal))
+            natural = _natural(category, net_balance)
+            total_expense += Decimal(str(natural))
+            if natural > 0:
+                display = build_display_name(account_key, provided_account_names)
+                expense_accounts.append((account_key, display, natural, balances))
 
     if float(total_expense) < CONCENTRATION_MIN_CATEGORY_TOTAL:
         return findings
@@ -236,7 +253,7 @@ def detect_expense_concentration(
                     "type": "Expense",
                     "issue": (
                         f"Expense concentration: {pct:.1%} of total expenses "
-                        f"(${float(total_expense):,.0f}) — coverage observation, not an anomaly"
+                        f"(${float(total_expense):,.0f}, net of contra accounts) — coverage observation, not an anomaly"
                     ),
                     "amount": round(abs_bal, 2),
                     "debit": round(bals["debit"], 2),
