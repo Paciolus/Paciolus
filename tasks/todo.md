@@ -491,7 +491,7 @@ Branch `sprint-925-backend-small-fixes`. Backend only, no migration, no frontend
 - [ ] CEO merges; at the Phase 4.1 live checkout: the confirmation email arrives once, with the right date and price.
 
 ### Sprint 929: A blank Account Name cell no longer crashes the TB analysis
-**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P0 (production defect — HTTP 500). **Agents:** Executor, Critic.
+**Status:** COMPLETE — merged `8a362543` (#420), live 2026-12-11. **Priority:** P0 (production defect — HTTP 500). **Agents:** Executor, Critic.
 Branch `sprint-929-blank-name-crash`. Backend only, no migration. Found 2026-12-11 by the overnight evaluation
 (`reports/tb-evaluation-2026-12-11.md`, P1-5) and reproduced by the session.
 - [x] With an Account Number + Account Name file, a row with an empty name — or a trailing empty row, which Excel
@@ -504,7 +504,7 @@ Branch `sprint-929-blank-name-crash`. Backend only, no migration. Found 2026-12-
 - [ ] Post-merge: upload a CSV with a trailing empty row (`,,,`) → the analysis runs.
 
 ### Sprint 931: Going concern indicators are withheld when unclassified balances exceed materiality
-**Status:** IN PROGRESS. **Priority:** P1. **Agents:** Executor, Critic, Accounting Expert.
+**Status:** COMPLETE — merged `9a63f852` (#422, chain merge), live 2026-12-11. **Priority:** P1. **Agents:** Executor, Critic, Accounting Expert.
 Branch `sprint-931-gc-unclassified`. Backend only, no migration. From the 2026-12-11 evaluation
 (`reports/tb-evaluation-2026-12-11.md`, P1-1): accounts the classifier leaves "unknown" are outside every category
 total, so on a balanced nonprofit TB with a $40,000 surplus the going-concern section stated "Net loss of $180,000"
@@ -525,7 +525,7 @@ and "Total equity is negative" as fact.
       not evaluated.
 
 ### Sprint 927: TB report — counts, coverage and intake figures agree with what the report shows
-**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P1 (production defect on every TB PDF). **Agents:** Executor, Critic, Accounting.
+**Status:** COMPLETE — merged `58e0d382` (#418), live 2026-12-11. **Priority:** P1 (production defect on every TB PDF). **Agents:** Executor, Critic, Accounting.
 Branch `sprint-927-tb-report-coverage-metric`. Backend only, no migration. Found 2026-12-11 on the CEO's Sprint 925
 check PDF (19 accounts, one $50,000 round-dollar exception, six coverage rows).
 - [x] **Coverage metric:** the PDF summed the coverage rows (which its own section says are excluded from scoring):
@@ -561,7 +561,7 @@ check PDF (19 accounts, one $50,000 round-dollar exception, six coverage rows).
 - [ ] Follow-up (screen): the app does not show the failed balance-sheet check either; its anomaly count includes it.
 
 ### Sprint 928: Common expense names classified; the account number never overrides the name
-**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P1 (feeds every category total, ratio and the balance-sheet
+**Status:** COMPLETE — merged `5c7c428d` (#419), live 2026-12-11. **Priority:** P1 (feeds every category total, ratio and the balance-sheet
 check). **Agents:** Executor, Accounting, Critic. Branch `sprint-928-classifier-expense-names`. No migration.
 Found 2026-12-11: "6200 Utilities" was **unknown**, so a balanced pre-closing TB failed the balance-sheet check by its
 $4,100. **CEO decisions 2026-12-11:** (1) these names are expenses; (2) the number range never overrides the name, and
@@ -591,7 +591,7 @@ a disagreement is flagged to the user (the account may be misused or mislabelled
       Credit Card Fees → liability, construction contract accounts, nonprofit net assets).
 
 ### Sprint 932: Account names read as the wrong category or left unknown (evaluation P1-2)
-**Status:** IN PROGRESS. **Priority:** P1 (feeds every category total, ratio, abnormal-balance finding and the
+**Status:** COMPLETE — merged `fba26614` (#423), live 2026-12-11. **Priority:** P1 (feeds every category total, ratio, abnormal-balance finding and the
 balance-sheet check). **Agents:** Executor, Critic, Accounting Expert. Branch `sprint-932-classifier-names-p1-2`
 (built on Sprint 928; rebase after #419 merges). Backend only, no migration.
 - [x] **Root cause of most wrong readings:** a word naming the object an account is about ("equipment", "vehicle",
@@ -627,7 +627,7 @@ balance-sheet check). **Agents:** Executor, Critic, Accounting Expert. Branch `s
 - [ ] CEO merges; post-merge: the evaluation's c03_qb file → Owner's Investment is equity, no abnormal-balance finding.
 
 ### Sprint 930: Current-asset / current-liability buckets; multi-sheet AR and AP
-**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P1 (wrong current ratio, quick ratio, DSO, DPO).
+**Status:** COMPLETE — merged `9a63f852` (#421, chain merge), live 2026-12-11. **Priority:** P1 (wrong current ratio, quick ratio, DSO, DPO).
 **Agents:** Executor, Accounting. Branch `sprint-930-current-buckets-multisheet-ar-ap`. Backend only, no migration.
 Found 2026-12-11 by the overnight evaluation (`reports/tb-evaluation-2026-12-11.md`, P1-3 and P1-4), verified by the
 session against the evaluator's hand-computed answers.
@@ -644,7 +644,7 @@ session against the evaluator's hand-computed answers.
 - [ ] Not here: "Money Market" is not classified as an asset at all (classifier gap; Sprint 928 follow-up list).
 
 ### Sprint 933: Inventory stages and name-only current items land in the current buckets (evaluation P1-3 remainder)
-**Status:** IN PROGRESS. **Priority:** P1 (current ratio, quick ratio, working-capital going-concern indicator).
+**Status:** COMPLETE — merged `9a63f852` (#424, chain merge), live 2026-12-11. **Priority:** P1 (current ratio, quick ratio, working-capital going-concern indicator).
 **Agents:** Executor, Accounting. Branch `sprint-933-current-buckets-names`, stacked on Sprint 930 (#421); rebase after
 it merges. Backend only, no migration. Pairs with Sprint 932 (#423), which classifies these names in the first place.
 - [x] Current assets / inventory: Raw Materials, Work in Process / Progress, Finished Goods, Merchandise and the
