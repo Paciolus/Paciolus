@@ -162,6 +162,22 @@ def _rows_analyzed(audit_result: dict, row_count: int) -> int:
     return row_count - excluded if isinstance(excluded, int) else row_count
 
 
+def _duplicate_codes_text(duplicates_detected: Any, data_quality: dict) -> str:
+    """Sprint 937 (evaluation P2-12): name the reused numbers and say what was done with them."""
+    if duplicates_detected is None:
+        return NOT_CHECKED
+    if not duplicates_detected:
+        return "No"
+    codes = data_quality.get("duplicate_account_codes") or {}
+    if not isinstance(codes, dict) or not codes:
+        return "Yes"
+    listed = ", ".join(f"{code} ({count} names)" for code, count in list(codes.items())[:5])
+    more = f" and {len(codes) - 5} more" if len(codes) > 5 else ""
+    return user_text(
+        f'Yes: {listed}{more}. Each name is analysed as a separate account (e.g. "{next(iter(codes))} (2)").'
+    )
+
+
 def render_data_intake_summary(story: list, styles: dict, audit_result: dict, filename: str) -> None:
     """Fix 12: Data Intake Summary section."""
     story.append(CondPageBreak(_HEADING_MIN_SPACE))  # evaluation P3: no heading alone at a page foot
@@ -205,9 +221,7 @@ def render_data_intake_summary(story: list, styles: dict, audit_result: dict, fi
         [Paragraph("Null / Blank Account Codes", cell_style), Paragraph(_count(null_accounts), cell_style)],
         [
             Paragraph("Duplicate Account Codes", cell_style),
-            Paragraph(
-                NOT_CHECKED if duplicates_detected is None else ("Yes" if duplicates_detected else "No"), cell_style
-            ),
+            Paragraph(_duplicate_codes_text(duplicates_detected, data_quality), cell_style),
         ],
         [Paragraph("Unrecognized Account Types", cell_style), Paragraph(_count(unrecognized_types), cell_style)],
         [

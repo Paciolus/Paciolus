@@ -25,7 +25,6 @@ from reportlab.platypus import Table
 from audit.pipeline import audit_trial_balance_multi_sheet, audit_trial_balance_streaming
 from audit.risk_summary import build_risk_summary, material_exception_coverage, structural_findings
 from pdf.sections.diagnostic import (
-    NOT_CHECKED,
     NOT_REPORTED,
     render_data_intake_summary,
     render_executive_summary,
@@ -170,7 +169,8 @@ class TestTheCheckFile:
     def test_pdf_intake_reports_the_unclassified_account(self, export_payload):
         text = _render(render_data_intake_summary, export_payload, "check.txt")
         assert "Unrecognized Account Types | 1" in text
-        assert f"Duplicate Account Codes | {NOT_CHECKED}" in text
+        # Sprint 937: the analysis now checks numbers reused under different names.
+        assert "Duplicate Account Codes | No" in text
         assert "No data quality issues" not in text
         assert "1 account could not be classified" in text
 

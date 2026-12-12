@@ -417,6 +417,12 @@ def audit_trial_balance_streaming(
             # Sprint 927: rows whose account cell is blank (BUG-006 count), for the
             # PDF Data Intake Summary, which printed a default 0 for every file.
             result["data_quality"]["null_account_codes"] = auditor.missing_names_count
+            # Sprint 937 (evaluation P2-12): one number used for accounts of different names.
+            # They are analysed as separate accounts ("1000 (2)"); counted only when names exist.
+            if auditor.account_name_col:
+                duplicates = auditor.duplicate_account_codes
+                result["data_quality"]["duplicate_accounts"] = len(duplicates)
+                result["data_quality"]["duplicate_account_codes"] = duplicates
 
         # Sprint 916: the four name-keyword engines below (expense sub-category,
         # liability type, lease, cut-off) read the account label. With a code

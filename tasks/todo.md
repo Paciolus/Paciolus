@@ -232,6 +232,24 @@
 > Completed sprints: `tasks/archive/sprints-918-921-details.md` (2026-12-07), `tasks/archive/todo-cleanup-2026-12-07.md` (done items shortened 2026-12-07), `tasks/archive/sprints-860-914-916-917-details.md` (2026-12-06), `tasks/archive/todo-cleanup-2026-12-05.md` (902, 909–911, 913 and the parked stubs), `tasks/archive/sprints-903-908-details.md`, `tasks/archive/sprints-870-896-details.md` and `tasks/archive/todo-cleanup-2026-11-25.md`.
 > Sprints 923–933 archived to `tasks/archive/sprints-923-933-details.md`.
 
+### Sprint 937: TB intake — duplicate account numbers, labelled totals rows (evaluation P2-12, P2-13)
+**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P2 (wrong totals with no warning). **Agents:** Executor, Critic.
+Branch `sprint-937-intake-duplicates-totals`, stacked on Sprint 936. Backend only, no migration.
+- [x] **P2-12** One account number used for different names: each name is its own account ("1000 (2) — Petty Cash
+      Fund"; the first name keeps the number, the same name in any case/spacing still aggregates). The evaluator's
+      file had Cash, Petty Cash and Rent under 1000 summed into one $62,000 "Rent Expense" (assets $98,000, expenses
+      $229,000); now $148,000 / $179,000. `data_quality.duplicate_accounts` / `duplicate_account_codes` report it,
+      and the PDF intake reads "Duplicate Account Codes Yes: 1000 (3 names). Each name is analysed as a separate
+      account" (was "Not checked"). Only with an Account Name column; multi-sheet files are not reported yet.
+- [x] **P2-13** Totals-row labels: "Total Debits/Credits", "Total Debits & Credits", "Total Debits", "Total Credits",
+      "Net Total", "Report Total", "Total for the Period" (the row is still dropped only when its amounts equal the
+      sums of every other row). On the evaluator's file debits were $684,000 on a $342,000 TB.
+- [x] Tests: `test_sprint937_intake_duplicates_totals.py` (23); a Sprint 927 assertion now expects "No" for the
+      duplicate check (it is performed). Intake, pipeline, export, classification and Sprint 9xx tests (1,727) pass.
+- [ ] Not here: subtotal rows ("Subtotal - Assets") still add to the totals (evaluation c21) — they never equal the
+      full sums, so they need a different rule.
+- [ ] CEO merges; post-merge: upload a TB with two names under one number → both accounts listed, PDF names the number.
+
 ### Sprint 936: Ratios on wrong-signed balances, data completeness, going-concern debt basis (evaluation P2)
 **Status:** IN REVIEW (PR pending CEO merge). **Priority:** P2. **Agents:** Executor, Accounting.
 Branch `sprint-936-ratios-data-quality`, stacked on Sprint 935. Backend only, no migration.

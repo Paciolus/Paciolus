@@ -19,6 +19,7 @@ import from here; do not duplicate the heuristics elsewhere.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
@@ -202,11 +203,23 @@ _TOTAL_LABELS = frozenset(
 )
 
 
+# Sprint 937 (evaluation P2-13): "Total Debits/Credits", "Total Debits", "Net Total" and "Report
+# Total" were not recognised, so the totals row was read as an account and every total doubled
+# ($684,000 on a $342,000 TB, still "BALANCED"). A row is dropped only when its amounts equal the
+# sums of every other row, so a subtotal or a real account with such a name keeps its balance.
+_TOTAL_LABEL_RE = re.compile(
+    r"^(?:grand |report |net |overall )?totals?"
+    r"(?: (?:debits?(?: ?(?:/|&|and|,) ?credits?)?|credits?|amounts?|balances?|for (?:the )?(?:period|report|year))"
+    r")?$"
+)
+
+
 def is_total_label(value: Any) -> bool:
-    """True if a cell reads TOTAL / Totals / Grand Total (case and a trailing colon ignored)."""
+    """True if a cell reads TOTAL / Totals / Grand Total / Total Debits/Credits (case, a trailing colon ignored)."""
     if _is_blank(value):
         return False
-    return str(value).strip().lower().rstrip(":").strip() in _TOTAL_LABELS
+    label = " ".join(str(value).strip().lower().rstrip(":").split())
+    return label in _TOTAL_LABELS or bool(_TOTAL_LABEL_RE.match(label))
 
 
 def is_labelled_totals_row_candidate(
