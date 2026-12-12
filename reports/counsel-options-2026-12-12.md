@@ -28,7 +28,8 @@ Expected cost: **about $500–$900**, depending on the bids. Hourly work would c
 ## What goes to the lawyer
 
 - Terms of Service and Privacy Policy as live on paciolus.com, plus the redline on branch `counsel-redline-863`
-  (pull request marked do-not-merge).
+  (checked 2026-12-12: it exists only on the local machine; it was never pushed and has no pull request. A session
+  exports it as a document for the lawyer).
 - The note `reports/counsel-note-2026-11-14.md`.
 - The questions:
   1. **Governing law:** the Terms name Delaware; Paciolus LLC is a Florida LLC. Should they say Florida?
