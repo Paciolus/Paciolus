@@ -232,6 +232,30 @@
 > Completed sprints: `tasks/archive/sprints-918-921-details.md` (2026-12-07), `tasks/archive/todo-cleanup-2026-12-07.md` (done items shortened 2026-12-07), `tasks/archive/sprints-860-914-916-917-details.md` (2026-12-06), `tasks/archive/todo-cleanup-2026-12-05.md` (902, 909–911, 913 and the parked stubs), `tasks/archive/sprints-903-908-details.md`, `tasks/archive/sprints-870-896-details.md` and `tasks/archive/todo-cleanup-2026-11-25.md`.
 > Sprints 923–933 archived to `tasks/archive/sprints-923-933-details.md`.
 
+### Sprint 934: TB diagnostic PDF — markup, missing section, unsigned amounts, failed-analysis exports (evaluation P2)
+**Status:** IN REVIEW (PR pending CEO merge). **Priority:** P2 (every TB PDF). **Agents:** Executor, Critic, Accounting.
+Branch `sprint-934-tb-pdf-fixes`. Backend only, no migration. From `reports/tb-evaluation-2026-12-11.md`, each reproduced
+first with the evaluator's harness. Plan for the rest of the evaluation: 935 anomaly rules (P2-5/6/7/8/10/14, CV-4 gaps),
+936 ratios + data quality (P2-4, P2-11, gross margin with no COGS, going-concern debt note), 937 intake (P2-12, P2-13);
+P2-9 (two classifiers) goes to the CEO with a recommendation.
+- [x] **P2-1** Going Concern bullets printed raw markup (the assembled `<b>…<br/>` string was escaped a second time).
+      The metric line names the figure and formats it: "Total equity: -$127,000.00", "Debt-to-equity: 15.46x
+      (threshold: 3.00x)", "Revenue change: -25.0%" (was "Net Liability Position: -127,000.00").
+- [x] **P2-2** Population Composition renders: the totals are read from `analytics.category_totals` (the export model
+      has no top-level copy) and the counts from `all_accounts`; unclassified accounts show their absolute balance.
+      Columns renamed "Balance" / "% of Total" with a footnote that says they are net category totals.
+- [x] **P2-3** Exception tables: amounts are marked Dr / Cr (they are unsigned; the footnote claimed "signed balances,
+      negative = credit"). The total row is "SUM", explained as dollars flagged, not a TB figure.
+- [x] **P2-15** `/export/pdf`, `/export/excel`, `/export/csv/trial-balance`, `/export/csv/anomalies` refuse a failed
+      analysis (422 with the analysis's own message) instead of printing defaults.
+- [x] **P3** Money prints "-$155,000.00" (PDF and going-concern text); "Rows Analyzed" excludes a dropped totals row
+      (agrees with "Rows Accepted"); headings no longer end a page (conditional page breaks; each exception table is kept
+      with its heading); the Ref column no longer wraps "TB-M0 / 01".
+- [x] Snapshots regenerated for the TB diagnostic only (memo render + route export pipeline).
+- [x] Tests: `test_sprint934_tb_pdf_fixes.py` (28, real pipeline → response → export model → PDF round trip). PDF,
+      export, going-concern and Sprint 9xx tests (2,274) pass locally.
+- [ ] CEO merges; post-merge: export a TB PDF with a going-concern indicator → no markup, "Population Composition" present.
+
 ### Sprint 924: Trial balance and upload error messages (launch review quick wins)
 **Status:** IN REVIEW (PR pending CEO merge). **Priority:** P3 (QE-2, QE-3, QE-4, QE-11, QA-8 from the 2026-11-30 review).
 **Agents:** Executor, Designer. Branch `sprint-924-tb-upload-errors`. Frontend only, no backend or API change.

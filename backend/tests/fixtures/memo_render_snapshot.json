@@ -4473,7 +4473,7 @@
      766.8
     ],
     "runs": "eaa0bde8cb4181d3",
-    "content": "d6b689c2d5e16c42"
+    "content": "785a6d152645b86b"
    },
    {
     "size": [
@@ -4482,15 +4482,15 @@
      612.0,
      792.0
     ],
-    "text": "Particularis de Computis ACME Audit Partners LLP — 3 — Confidential - Prepared for ACME Client Corp. Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Total Credits .......................... $12,847,392.50 Variance ........................................ $0.00 Rows Analyzed ..................................... 247 Materiality Threshold ...................... $50,000.00 Materiality Source ... Test threshold — Entered for this run Flagged Value (Material) ................ $7,207,850.00 Total TB Population .................... $12,847,392.50 Risk-Weighted Coverage .......................... 56.1% Material exceptions affect 56.1% of total trial balance value by amount. Accounts above materiality threshold warrant corroborating procedures before conclusions can be drawn. Population Composition Account Type Count Gross Balance % of Gross Total Asset 60 $4,892,000.00 21.4% Liability 47 $3,180,392.50 13.9% Equity 8 $2,524,000.00 11.0% Revenue 22 $6,850,000.00 30.0% Expense 110 $5,401,000.00 23.6% Total 247 $22,847,392.50 100.0% Gross Balance represents the sum of absolute account-level balances within each type. This column is not additive to a net trial balance total, as it includes both debit and credit balances without netting. Diagnostic Score Composite Diagnostic Score ................. 52.0 / 100 Diagnostic Tier ....................... HIGH (52.0/100)",
+    "text": "Particularis de Computis ACME Audit Partners LLP — 3 — Confidential - Prepared for ACME Client Corp. Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Total Credits .......................... $12,847,392.50 Variance ........................................ $0.00 Rows Analyzed ..................................... 247 Materiality Threshold ...................... $50,000.00 Materiality Source ... Test threshold — Entered for this run Flagged Value (Material) ................ $7,207,850.00 Total TB Population .................... $12,847,392.50 Risk-Weighted Coverage .......................... 56.1% Material exceptions affect 56.1% of total trial balance value by amount. Accounts above materiality threshold warrant corroborating procedures before conclusions can be drawn. Population Composition Account Type Count Balance % of Total Asset 60 $4,892,000.00 21.4% Liability 47 $3,180,392.50 13.9% Equity 8 $2,524,000.00 11.0% Revenue 22 $6,850,000.00 30.0% Expense 110 $5,401,000.00 23.6% Total 247 $22,847,392.50 100.0% Each type's balance is its net total as used by the analysis (contra accounts such as accumulated depreciation or sales returns reduce it); unclassified accounts are shown as the sum of their absolute balances. Percentages are of the sum of the rows, which mixes debit- and credit-natured types and is not a trial balance total. Diagnostic Score Composite Diagnostic Score ................. 52.0 / 100 Diagnostic Tier ....................... HIGH (52.0/100)",
     "text_bbox": [
      60.0,
      12.0,
      441.6,
      766.8
     ],
-    "runs": "2e50b5023425ae25",
-    "content": "01014d1347f3e334"
+    "runs": "af6b4ad91d7c376a",
+    "content": "429abe6153abc801"
    },
    {
     "size": [
@@ -4499,15 +4499,15 @@
      612.0,
      792.0
     ],
-    "text": "Particularis de Computis ACME Audit Partners LLP — 4 — Confidential - Prepared for ACME Client Corp. Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Diagnostic Score Scale: 0–10 = Low | 11–25 = Moderate | 26–50 = Elevated | 51–100 = High Basis: automated flag density, raised where HIGH-severity flags warrant it — auditor judgment required per ISA 315. The score, its tiers and those floors are Paciolus conventions, not measures prescribed by any standard. The diagnostic tier is an indicator, not a risk assessment or a conclusion on internal control. Score Decomposition Revenue — Consulting Services: revenue concentration ... +8 Cost of Goods Sold: expense concentration ........ +8 Suspense — Clearing Account: uncleared suspense ... +8 Minor observations (5 flagged) .................. +10 Anomaly-weighted coverage exceeds 50% ........... +10 Suspense balance at period end ................... +5 Credit balance in asset account .................. +3 Total (capped at 100) ............................ 52 Items Flagged High Severity Medium Severity Low Severity Informational Notes 8 3 1 4 0 Exception Details Items Above Materiality (3)",
+    "text": "Particularis de Computis ACME Audit Partners LLP — 4 — Confidential - Prepared for ACME Client Corp. Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Diagnostic Score Scale: 0–10 = Low | 11–25 = Moderate | 26–50 = Elevated | 51–100 = High Basis: automated flag density, raised where HIGH-severity flags warrant it — auditor judgment required per ISA 315. The score, its tiers and those floors are Paciolus conventions, not measures prescribed by any standard. The diagnostic tier is an indicator, not a risk assessment or a conclusion on internal control. Score Decomposition Revenue — Consulting Services: revenue concentration ... +8 Cost of Goods Sold: expense concentration ........ +8 Suspense — Clearing Account: uncleared suspense ... +8 Minor observations (5 flagged) .................. +10 Anomaly-weighted coverage exceeds 50% ........... +10 Suspense balance at period end ................... +5 Credit balance in asset account .................. +3 Total (capped at 100) ............................ 52 Items Flagged High Severity Medium Severity Low Severity Informational Notes 8 3 1 4 0",
     "text_bbox": [
      60.0,
      12.0,
      473.3,
      766.8
     ],
-    "runs": "2fefbf2c8a16140d",
-    "content": "6cf968670927bc97"
+    "runs": "00ab045a10e3cd24",
+    "content": "a0b77bd016522f75"
    },
    {
     "size": [
@@ -4516,15 +4516,15 @@
      612.0,
      792.0
     ],
-    "text": "Particularis de Computis ACME Audit Partners LLP — 5 — Confidential - Prepared for ACME Client Corp. Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Rank Ref Account Nature of Exception Amount P1 TB-M0 01 Revenue — Consulting Services Single account represents 62% of total revenue — concentration risk Revenue Single-account revenue concentration exceeding 30% is generally considered elevated under analytical procedures guidance and may require disclosure assessment. Suggested Procedure: The auditor may consider performing a disaggregated revenue analysis for this account, including customer-level detail and contract terms, and assessing whether the concentration represents a going concern or business continuity risk requiring disclosure under ASC 275-10. Given the material amount, it may also consider expanding substantive testing to include confirmation procedures and cutoff testing for this revenue stream. $4,250,000.00 P2 TB-M0 02 Cost of Goods Sold Account represents 45% of total expenses — concentration risk Expense Single-account expense concentration exceeding 40% of total expenses warrants inquiry into the nature and terms of the underlying transactions. Suggested Procedure: The auditor may consider obtaining a complete transaction listing for this account and identifying the underlying vendors or contracts driving the concentration. Given the material amount, it may also consider targeted vouching of the largest transactions and assessing whether the concentration indicates related-party activity or inadequate competitive bidding controls. $2,890,000.00 P3 TB-M0 03 Suspense — Clearing Account Suspense account with uncleared balance at period end Other Suggested Procedure: The auditor may consider obtaining transaction-level detail for the outstanding suspense balance and checking whether each item was cleared or reclassified prior to the report date. Given the material amount, it may also consider escalating to the engagement partner for further investigation and documenting the resolution with supporting evidence in the engagement file. $67,850.00 TOTAL $7,207,850.00 Amounts shown reflect signed balances. Negative values indicate credit balances. Amount represents account balance unless otherwise noted. Items Below Materiality (5)",
+    "text": "Particularis de Computis ACME Audit Partners LLP — 5 — Confidential - Prepared for ACME Client Corp. Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Exception Details Items Above Materiality (3) Rank Ref Account Nature of Exception Amount P1 TB-M001 Revenue — Consulting Services Single account represents 62% of total revenue — concentration risk Revenue Single-account revenue concentration exceeding 30% is generally considered elevated under analytical procedures guidance and may require disclosure assessment. Suggested Procedure: The auditor may consider performing a disaggregated revenue analysis for this account, including customer-level detail and contract terms, and assessing whether the concentration represents a going concern or business continuity risk requiring disclosure under ASC 275-10. Given the material amount, it may also consider expanding substantive testing to include confirmation procedures and cutoff testing for this revenue stream. $4,250,000.00 Cr P2 TB-M002 Cost of Goods Sold Account represents 45% of total expenses — concentration risk Expense Single-account expense concentration exceeding 40% of total expenses warrants inquiry into the nature and terms of the underlying transactions. Suggested Procedure: The auditor may consider obtaining a complete transaction listing for this account and identifying the underlying vendors or contracts driving the concentration. Given the material amount, it may also consider targeted vouching of the largest transactions and assessing whether the concentration indicates related-party activity or inadequate competitive bidding controls. $2,890,000.00 Dr P3 TB-M003 Suspense — Clearing Account Suspense account with uncleared balance at period end Other Suggested Procedure: The auditor may consider obtaining transaction-level detail for the outstanding suspense balance and checking whether each item was cleared or reclassified prior to the report date. Given the material amount, it may also consider escalating to the engagement partner for further investigation and documenting the resolution with supporting evidence in the engagement file. $67,850.00 Dr SUM $7,207,850.00 Amounts are account balances unless otherwise noted, marked Dr (debit) or Cr (credit). The sum adds the amounts shown without netting debits against credits: it measures the dollars flagged and is not a trial balance figure.",
     "text_bbox": [
      60.0,
      12.0,
      456.0,
      766.8
     ],
-    "runs": "ef21a8c6fbe28ff4",
-    "content": "1f4568d4ecb338c9"
+    "runs": "a0d14e360325ffa0",
+    "content": "3ffa314a62c22fe4"
    },
    {
     "size": [
@@ -4533,15 +4533,15 @@
      612.0,
      792.0
     ],
-    "text": "Particularis de Computis ACME Audit Partners LLP — 6 — Confidential - Prepared for ACME Client Corp. Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Rank Ref Account Nature of Exception Amount P1 TB-I001 Intercompany Receivable Single counterparty concentration — 100% of intercompany balance Asset 100% concentration in a single intercompany counterparty should be confirmed against intercompany agreements and assessed for elimination in consolidation. Note: Unconverted intercompany balances were also identified in the Multi-Currency Conversion memo (Ref: MCY-2026-0215-042). These items may relate to the same counterparty. Cross-reference recommended. Suggested Procedure: The auditor may consider obtaining the intercompany reconciliation and checking whether corresponding entries exist in the counterparty's records and whether elimination entries are prepared for consolidation. $325,000.00 P2 TB-I002 Advertising Expense Round-dollar amount ($100,000.00) — estimate or manipulation indicator Expense Suggested Procedure: The auditor may consider inspecting supporting documentation for this round-dollar balance and checking whether the amount reflects an actual invoiced or contracted value and was not estimated or manually entered as a placeholder. $100,000.00 P3 TB-I003 Office Supplies Multiple round-number transactions ($5,000.00 exactly) — 8 occurrences Expense Suggested Procedure: The auditor may consider selecting a sample of the recurring round-dollar entries, tracing them to underlying contracts or invoices, and assessing whether the pattern indicates an automated accrual that may mask estimation bias. $40,000.00 (8 transactions × $5,000.00) P4 TB-I004 Accounts Receivable — Trade Credit balance of $23,400 — expected debit for trade receivable Asset Suggested Procedure: The auditor may consider investigating the credit balance in the receivable account, establishing whether it represents unapplied customer payments, credit memos awaiting offset, or a posting error, and obtaining the customer subledger detail to establish the resolution timing. $-23,400.00 P5 TB-I005 Prepaid Insurance Credit balance of $1,200 — expected debit for prepaid Asset Suggested Procedure: The auditor may consider obtaining the amortization schedule for this prepaid account, comparing it to the contract term, and establishing whether the credit indicates full consumption or an improper reversal. $-1,200.00 TOTAL $440,400.00 Amounts shown reflect signed balances. Negative values indicate credit balances. Amount represents account balance unless otherwise noted.",
+    "text": "Particularis de Computis ACME Audit Partners LLP — 6 — Confidential - Prepared for ACME Client Corp. Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Items Below Materiality (5) Rank Ref Account Nature of Exception Amount P1 TB-I001 Intercompany Receivable Single counterparty concentration — 100% of intercompany balance Asset 100% concentration in a single intercompany counterparty should be confirmed against intercompany agreements and assessed for elimination in consolidation. Note: Unconverted intercompany balances were also identified in the Multi-Currency Conversion memo (Ref: MCY-2026-0215-042). These items may relate to the same counterparty. Cross-reference recommended. Suggested Procedure: The auditor may consider obtaining the intercompany reconciliation and checking whether corresponding entries exist in the counterparty's records and whether elimination entries are prepared for consolidation. $325,000.00 Dr P2 TB-I002 Advertising Expense Round-dollar amount ($100,000.00) — estimate or manipulation indicator Expense Suggested Procedure: The auditor may consider inspecting supporting documentation for this round-dollar balance and checking whether the amount reflects an actual invoiced or contracted value and was not estimated or manually entered as a placeholder. $100,000.00 Dr P3 TB-I003 Office Supplies Multiple round-number transactions ($5,000.00 exactly) — 8 occurrences Expense Suggested Procedure: The auditor may consider selecting a sample of the recurring round-dollar entries, tracing them to underlying contracts or invoices, and assessing whether the pattern indicates an automated accrual that may mask estimation bias. $40,000.00 Dr (8 transactions × $5,000.00) P4 TB-I004 Accounts Receivable — Trade Credit balance of $23,400 — expected debit for trade receivable Asset Suggested Procedure: The auditor may consider investigating the credit balance in the receivable account, establishing whether it represents unapplied customer payments, credit memos awaiting offset, or a posting error, and obtaining the customer subledger detail to establish the resolution timing. $23,400.00 Cr P5 TB-I005 Prepaid Insurance Credit balance of $1,200 — expected debit for prepaid Asset Suggested Procedure: The auditor may consider obtaining the amortization schedule for this prepaid account, comparing it to the contract term, and establishing whether the credit indicates full consumption or an improper reversal. $1,200.00 Cr",
     "text_bbox": [
      60.0,
      12.0,
      456.0,
      766.8
     ],
-    "runs": "95b46675e931b438",
-    "content": "cb8e8e26f664466c"
+    "runs": "443d305b35e03b53",
+    "content": "8c2f24c3d3f8eff0"
    },
    {
     "size": [
@@ -4550,15 +4550,15 @@
      612.0,
      792.0
     ],
-    "text": "Particularis de Computis ACME Audit Partners LLP — 7 — Confidential - Prepared for ACME Client Corp. Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. For pattern-based flags (e.g., round-number anomalies), the amount shown may represent the sum of flagged transactions rather than the account balance. Going Concern Indicators Going concern indicators were not evaluated for this report: the analysis results it was produced from did not include them. These indicators are analytical observations only. The assessment of an entity’s ability to continue as a going concern is the responsibility of the auditor under ISA 570 / AU-C 570. Limitations This report was prepared using Paciolus and is intended to support the professional judgment of the engagement practitioner. The procedures reflected herein are analytical and diagnostic in nature and do not constitute an audit, review, compilation, or attestation engagement as defined under AICPA professional standards or PCAOB auditing standards. Items flagged in this report require independent corroboration before conclusions may be drawn. Practitioner information appearing on the cover of this report is provided by the user and reflects the engagement team responsible for applying professional judgment to this output. Paciolus does not review, endorse, certify, or assume responsibility for conclusions drawn by the engagement practitioner. The presence of practitioner credentials in this report does not constitute a representation by Paciolus regarding the quality or completeness of any professional engagement. Data handling: Your uploaded files are processed in memory and not kept after analysis. We save your account, client list, analysis summaries and anything you enter in an engagement. See paciolus.com/data-handling. \"Particularis de Computis et Scripturis\" Generated by Paciolus · 2026-03-02 09:30 UTC Uploaded files are processed in memory and not kept after analysis. See paciolus.com/data-handling.",
+    "text": "Particularis de Computis ACME Audit Partners LLP — 7 — Confidential - Prepared for ACME Client Corp. Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Rank Ref Account Nature of Exception Amount SUM $489,600.00 Amounts are account balances unless otherwise noted, marked Dr (debit) or Cr (credit). The sum adds the amounts shown without netting debits against credits: it measures the dollars flagged and is not a trial balance figure. For pattern-based flags (e.g., round-number anomalies), the amount shown may represent the sum of flagged transactions rather than the account balance. Going Concern Indicators Going concern indicators were not evaluated for this report: the analysis results it was produced from did not include them. These indicators are analytical observations only. The assessment of an entity’s ability to continue as a going concern is the responsibility of the auditor under ISA 570 / AU-C 570. Limitations This report was prepared using Paciolus and is intended to support the professional judgment of the engagement practitioner. The procedures reflected herein are analytical and diagnostic in nature and do not constitute an audit, review, compilation, or attestation engagement as defined under AICPA professional standards or PCAOB auditing standards. Items flagged in this report require independent corroboration before conclusions may be drawn. Practitioner information appearing on the cover of this report is provided by the user and reflects the engagement team responsible for applying professional judgment to this output. Paciolus does not review, endorse, certify, or assume responsibility for conclusions drawn by the engagement practitioner. The presence of practitioner credentials in this report does not constitute a representation by Paciolus regarding the quality or completeness of any professional engagement. Data handling: Your uploaded files are processed in memory and not kept after analysis. We save your account, client list, analysis summaries and anything you enter in an engagement. See paciolus.com/data-handling. \"Particularis de Computis et Scripturis\" Generated by Paciolus · 2026-03-02 09:30 UTC Uploaded files are processed in memory and not kept after analysis. See paciolus.com/data-handling.",
     "text_bbox": [
      60.0,
      12.0,
-     292.5,
+     456.0,
      766.8
     ],
-    "runs": "9f0aeee3be7271b4",
-    "content": "97252477f0386bf6"
+    "runs": "000edb0751edfc97",
+    "content": "8f7b299e77f49608"
    }
   ]
  },
@@ -4597,7 +4597,7 @@
      701.0
     ],
     "runs": "c734bb40d29a9038",
-    "content": "7d74a72b4559d251"
+    "content": "bdb6b230695b93f2"
    },
    {
     "size": [
@@ -4606,15 +4606,15 @@
      612.0,
      792.0
     ],
-    "text": "Particularis de Computis — 3 — Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Total Credits .......................... $12,847,392.50 Variance ........................................ $0.00 Rows Analyzed ..................................... 247 Materiality Threshold ...................... $50,000.00 Materiality Source ... Test threshold — Entered for this run Flagged Value (Material) ................ $7,207,850.00 Total TB Population .................... $12,847,392.50 Risk-Weighted Coverage .......................... 56.1% Material exceptions affect 56.1% of total trial balance value by amount. Accounts above materiality threshold warrant corroborating procedures before conclusions can be drawn. Population Composition Account Type Count Gross Balance % of Gross Total Asset 60 $4,892,000.00 21.4% Liability 47 $3,180,392.50 13.9% Equity 8 $2,524,000.00 11.0% Revenue 22 $6,850,000.00 30.0% Expense 110 $5,401,000.00 23.6% Total 247 $22,847,392.50 100.0% Gross Balance represents the sum of absolute account-level balances within each type. This column is not additive to a net trial balance total, as it includes both debit and credit balances without netting. Diagnostic Score Composite Diagnostic Score ................. 52.0 / 100 Diagnostic Tier ....................... HIGH (52.0/100)",
+    "text": "Particularis de Computis — 3 — Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Total Credits .......................... $12,847,392.50 Variance ........................................ $0.00 Rows Analyzed ..................................... 247 Materiality Threshold ...................... $50,000.00 Materiality Source ... Test threshold — Entered for this run Flagged Value (Material) ................ $7,207,850.00 Total TB Population .................... $12,847,392.50 Risk-Weighted Coverage .......................... 56.1% Material exceptions affect 56.1% of total trial balance value by amount. Accounts above materiality threshold warrant corroborating procedures before conclusions can be drawn. Population Composition Account Type Count Balance % of Total Asset 60 $4,892,000.00 21.4% Liability 47 $3,180,392.50 13.9% Equity 8 $2,524,000.00 11.0% Revenue 22 $6,850,000.00 30.0% Expense 110 $5,401,000.00 23.6% Total 247 $22,847,392.50 100.0% Each type's balance is its net total as used by the analysis (contra accounts such as accumulated depreciation or sales returns reduce it); unclassified accounts are shown as the sum of their absolute balances. Percentages are of the sum of the rows, which mixes debit- and credit-natured types and is not a trial balance total. Diagnostic Score Composite Diagnostic Score ................. 52.0 / 100 Diagnostic Tier ....................... HIGH (52.0/100)",
     "text_bbox": [
      60.0,
      24.0,
      441.6,
      704.0
     ],
-    "runs": "14ca44eb4a91300f",
-    "content": "59a795c167e112ee"
+    "runs": "352171b15af76d78",
+    "content": "6b55ca0a1de4678d"
    },
    {
     "size": [
@@ -4623,15 +4623,15 @@
      612.0,
      792.0
     ],
-    "text": "Particularis de Computis — 4 — Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Diagnostic Score Scale: 0–10 = Low | 11–25 = Moderate | 26–50 = Elevated | 51–100 = High Basis: automated flag density, raised where HIGH-severity flags warrant it — auditor judgment required per ISA 315. The score, its tiers and those floors are Paciolus conventions, not measures prescribed by any standard. The diagnostic tier is an indicator, not a risk assessment or a conclusion on internal control. Score Decomposition Revenue — Consulting Services: revenue concentration ... +8 Cost of Goods Sold: expense concentration ........ +8 Suspense — Clearing Account: uncleared suspense ... +8 Minor observations (5 flagged) .................. +10 Anomaly-weighted coverage exceeds 50% ........... +10 Suspense balance at period end ................... +5 Credit balance in asset account .................. +3 Total (capped at 100) ............................ 52 Items Flagged High Severity Medium Severity Low Severity Informational Notes 8 3 1 4 0 Exception Details Items Above Materiality (3)",
+    "text": "Particularis de Computis — 4 — Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Diagnostic Score Scale: 0–10 = Low | 11–25 = Moderate | 26–50 = Elevated | 51–100 = High Basis: automated flag density, raised where HIGH-severity flags warrant it — auditor judgment required per ISA 315. The score, its tiers and those floors are Paciolus conventions, not measures prescribed by any standard. The diagnostic tier is an indicator, not a risk assessment or a conclusion on internal control. Score Decomposition Revenue — Consulting Services: revenue concentration ... +8 Cost of Goods Sold: expense concentration ........ +8 Suspense — Clearing Account: uncleared suspense ... +8 Minor observations (5 flagged) .................. +10 Anomaly-weighted coverage exceeds 50% ........... +10 Suspense balance at period end ................... +5 Credit balance in asset account .................. +3 Total (capped at 100) ............................ 52 Items Flagged High Severity Medium Severity Low Severity Informational Notes 8 3 1 4 0",
     "text_bbox": [
      60.0,
      24.0,
      473.3,
      704.0
     ],
-    "runs": "48f7fe16d4efd03d",
-    "content": "be3a377b41ea4480"
+    "runs": "c53385636e6efd1b",
+    "content": "33bd3fb6d79c2400"
    },
    {
     "size": [
@@ -4640,49 +4640,49 @@
      612.0,
      792.0
     ],
-    "text": "Particularis de Computis — 5 — Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Rank Ref Account Nature of Exception Amount P1 TB-M0 01 Revenue — Consulting Services Single account represents 62% of total revenue — concentration risk Revenue Single-account revenue concentration exceeding 30% is generally considered elevated under analytical procedures guidance and may require disclosure assessment. Suggested Procedure: The auditor may consider performing a disaggregated revenue analysis for this account, including customer-level detail and contract terms, and assessing whether the concentration represents a going concern or business continuity risk requiring disclosure under ASC 275-10. Given the material amount, it may also consider expanding substantive testing to include confirmation procedures and cutoff testing for this revenue stream. $4,250,000.00 P2 TB-M0 02 Cost of Goods Sold Account represents 45% of total expenses — concentration risk Expense Single-account expense concentration exceeding 40% of total expenses warrants inquiry into the nature and terms of the underlying transactions. Suggested Procedure: The auditor may consider obtaining a complete transaction listing for this account and identifying the underlying vendors or contracts driving the concentration. Given the material amount, it may also consider targeted vouching of the largest transactions and assessing whether the concentration indicates related-party activity or inadequate competitive bidding controls. $2,890,000.00 P3 TB-M0 03 Suspense — Clearing Account Suspense account with uncleared balance at period end Other Suggested Procedure: The auditor may consider obtaining transaction-level detail for the outstanding suspense balance and checking whether each item was cleared or reclassified prior to the report date. Given the material amount, it may also consider escalating to the engagement partner for further investigation and documenting the resolution with supporting evidence in the engagement file. $67,850.00 TOTAL $7,207,850.00 Amounts shown reflect signed balances. Negative values indicate credit balances. Amount represents account balance unless otherwise noted. Items Below Materiality (5)",
+    "text": "Particularis de Computis — 5 — Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Exception Details Items Above Materiality (3) Rank Ref Account Nature of Exception Amount P1 TB-M001 Revenue — Consulting Services Single account represents 62% of total revenue — concentration risk Revenue Single-account revenue concentration exceeding 30% is generally considered elevated under analytical procedures guidance and may require disclosure assessment. Suggested Procedure: The auditor may consider performing a disaggregated revenue analysis for this account, including customer-level detail and contract terms, and assessing whether the concentration represents a going concern or business continuity risk requiring disclosure under ASC 275-10. Given the material amount, it may also consider expanding substantive testing to include confirmation procedures and cutoff testing for this revenue stream. $4,250,000.00 Cr P2 TB-M002 Cost of Goods Sold Account represents 45% of total expenses — concentration risk Expense Single-account expense concentration exceeding 40% of total expenses warrants inquiry into the nature and terms of the underlying transactions. Suggested Procedure: The auditor may consider obtaining a complete transaction listing for this account and identifying the underlying vendors or contracts driving the concentration. Given the material amount, it may also consider targeted vouching of the largest transactions and assessing whether the concentration indicates related-party activity or inadequate competitive bidding controls. $2,890,000.00 Dr P3 TB-M003 Suspense — Clearing Account Suspense account with uncleared balance at period end Other Suggested Procedure: The auditor may consider obtaining transaction-level detail for the outstanding suspense balance and checking whether each item was cleared or reclassified prior to the report date. Given the material amount, it may also consider escalating to the engagement partner for further investigation and documenting the resolution with supporting evidence in the engagement file. $67,850.00 Dr SUM $7,207,850.00 Amounts are account balances unless otherwise noted, marked Dr (debit) or Cr (credit). The sum adds the amounts shown without netting debits against credits: it measures the dollars flagged and is not a trial balance figure.",
+    "text_bbox": [
+     60.0,
+     24.0,
+     456.0,
+     701.0
+    ],
+    "runs": "d07193fb990d935e",
+    "content": "0d26b5bff82764c2"
+   },
+   {
+    "size": [
+     0.0,
+     0.0,
+     612.0,
+     792.0
+    ],
+    "text": "Particularis de Computis — 6 — Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Items Below Materiality (5) Rank Ref Account Nature of Exception Amount P1 TB-I001 Intercompany Receivable Single counterparty concentration — 100% of intercompany balance Asset 100% concentration in a single intercompany counterparty should be confirmed against intercompany agreements and assessed for elimination in consolidation. Note: Unconverted intercompany balances were also identified in the Multi-Currency Conversion memo (Ref: MCY-2026-0215-042). These items may relate to the same counterparty. Cross-reference recommended. Suggested Procedure: The auditor may consider obtaining the intercompany reconciliation and checking whether corresponding entries exist in the counterparty's records and whether elimination entries are prepared for consolidation. $325,000.00 Dr P2 TB-I002 Advertising Expense Round-dollar amount ($100,000.00) — estimate or manipulation indicator Expense Suggested Procedure: The auditor may consider inspecting supporting documentation for this round-dollar balance and checking whether the amount reflects an actual invoiced or contracted value and was not estimated or manually entered as a placeholder. $100,000.00 Dr P3 TB-I003 Office Supplies Multiple round-number transactions ($5,000.00 exactly) — 8 occurrences Expense Suggested Procedure: The auditor may consider selecting a sample of the recurring round-dollar entries, tracing them to underlying contracts or invoices, and assessing whether the pattern indicates an automated accrual that may mask estimation bias. $40,000.00 Dr (8 transactions × $5,000.00) P4 TB-I004 Accounts Receivable — Trade Credit balance of $23,400 — expected debit for trade receivable Asset Suggested Procedure: The auditor may consider investigating the credit balance in the receivable account, establishing whether it represents unapplied customer payments, credit memos awaiting offset, or a posting error, and obtaining the customer subledger detail to establish the resolution timing. $23,400.00 Cr P5 TB-I005 Prepaid Insurance Credit balance of $1,200 — expected debit for prepaid Asset Suggested Procedure: The auditor may consider obtaining the amortization schedule for this prepaid account, comparing it to the contract term, and establishing whether the credit indicates full consumption or an improper reversal. $1,200.00 Cr",
+    "text_bbox": [
+     60.0,
+     24.0,
+     456.0,
+     704.0
+    ],
+    "runs": "c327caf7a99b30d6",
+    "content": "276f792314b14536"
+   },
+   {
+    "size": [
+     0.0,
+     0.0,
+     612.0,
+     792.0
+    ],
+    "text": "Particularis de Computis — 7 — Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Rank Ref Account Nature of Exception Amount SUM $489,600.00 Amounts are account balances unless otherwise noted, marked Dr (debit) or Cr (credit). The sum adds the amounts shown without netting debits against credits: it measures the dollars flagged and is not a trial balance figure. For pattern-based flags (e.g., round-number anomalies), the amount shown may represent the sum of flagged transactions rather than the account balance. Going Concern Indicators Going concern indicators were not evaluated for this report: the analysis results it was produced from did not include them. These indicators are analytical observations only. The assessment of an entity’s ability to continue as a going concern is the responsibility of the auditor under ISA 570 / AU-C 570. Limitations This report was prepared using Paciolus and is intended to support the professional judgment of the engagement practitioner. The procedures reflected herein are analytical and diagnostic in nature and do not constitute an audit, review, compilation, or attestation engagement as defined under AICPA professional standards or PCAOB auditing standards. Items flagged in this report require independent corroboration before conclusions may be drawn. Practitioner information appearing on the cover of this report is provided by the user and reflects the engagement team responsible for applying professional judgment to this output. Paciolus does not review, endorse, certify, or assume responsibility for conclusions drawn by the engagement practitioner. The presence of practitioner credentials in this report does not constitute a representation by Paciolus regarding the quality or completeness of any professional engagement. Data handling: Your uploaded files are processed in memory and not kept after analysis. We save your account, client list, analysis summaries and anything you enter in an engagement. See paciolus.com/data-handling. \"Particularis de Computis et Scripturis\" Generated by Paciolus · 2026-03-02 09:30 UTC Uploaded files are processed in memory and not kept after analysis. See paciolus.com/data-handling.",
     "text_bbox": [
      60.0,
      24.0,
      456.0,
      699.0
     ],
-    "runs": "427c9211c5ab9b67",
-    "content": "cacf3afcd666c728"
-   },
-   {
-    "size": [
-     0.0,
-     0.0,
-     612.0,
-     792.0
-    ],
-    "text": "Particularis de Computis — 6 — Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Rank Ref Account Nature of Exception Amount P1 TB-I001 Intercompany Receivable Single counterparty concentration — 100% of intercompany balance Asset 100% concentration in a single intercompany counterparty should be confirmed against intercompany agreements and assessed for elimination in consolidation. Note: Unconverted intercompany balances were also identified in the Multi-Currency Conversion memo (Ref: MCY-2026-0215-042). These items may relate to the same counterparty. Cross-reference recommended. Suggested Procedure: The auditor may consider obtaining the intercompany reconciliation and checking whether corresponding entries exist in the counterparty's records and whether elimination entries are prepared for consolidation. $325,000.00 P2 TB-I002 Advertising Expense Round-dollar amount ($100,000.00) — estimate or manipulation indicator Expense Suggested Procedure: The auditor may consider inspecting supporting documentation for this round-dollar balance and checking whether the amount reflects an actual invoiced or contracted value and was not estimated or manually entered as a placeholder. $100,000.00 P3 TB-I003 Office Supplies Multiple round-number transactions ($5,000.00 exactly) — 8 occurrences Expense Suggested Procedure: The auditor may consider selecting a sample of the recurring round-dollar entries, tracing them to underlying contracts or invoices, and assessing whether the pattern indicates an automated accrual that may mask estimation bias. $40,000.00 (8 transactions × $5,000.00) P4 TB-I004 Accounts Receivable — Trade Credit balance of $23,400 — expected debit for trade receivable Asset Suggested Procedure: The auditor may consider investigating the credit balance in the receivable account, establishing whether it represents unapplied customer payments, credit memos awaiting offset, or a posting error, and obtaining the customer subledger detail to establish the resolution timing. $-23,400.00 P5 TB-I005 Prepaid Insurance Credit balance of $1,200 — expected debit for prepaid Asset Suggested Procedure: The auditor may consider obtaining the amortization schedule for this prepaid account, comparing it to the contract term, and establishing whether the credit indicates full consumption or an improper reversal. $-1,200.00 TOTAL $440,400.00 Amounts shown reflect signed balances. Negative values indicate credit balances. Amount represents account balance unless otherwise noted.",
-    "text_bbox": [
-     60.0,
-     24.0,
-     456.0,
-     699.0
-    ],
-    "runs": "97e8f7e44aad440c",
-    "content": "90d9f97ade9257bc"
-   },
-   {
-    "size": [
-     0.0,
-     0.0,
-     612.0,
-     792.0
-    ],
-    "text": "Particularis de Computis — 7 — Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. For pattern-based flags (e.g., round-number anomalies), the amount shown may represent the sum of flagged transactions rather than the account balance. Going Concern Indicators Going concern indicators were not evaluated for this report: the analysis results it was produced from did not include them. These indicators are analytical observations only. The assessment of an entity’s ability to continue as a going concern is the responsibility of the auditor under ISA 570 / AU-C 570. Limitations This report was prepared using Paciolus and is intended to support the professional judgment of the engagement practitioner. The procedures reflected herein are analytical and diagnostic in nature and do not constitute an audit, review, compilation, or attestation engagement as defined under AICPA professional standards or PCAOB auditing standards. Items flagged in this report require independent corroboration before conclusions may be drawn. Practitioner information appearing on the cover of this report is provided by the user and reflects the engagement team responsible for applying professional judgment to this output. Paciolus does not review, endorse, certify, or assume responsibility for conclusions drawn by the engagement practitioner. The presence of practitioner credentials in this report does not constitute a representation by Paciolus regarding the quality or completeness of any professional engagement. Data handling: Your uploaded files are processed in memory and not kept after analysis. We save your account, client list, analysis summaries and anything you enter in an engagement. See paciolus.com/data-handling. \"Particularis de Computis et Scripturis\" Generated by Paciolus · 2026-03-02 09:30 UTC Uploaded files are processed in memory and not kept after analysis. See paciolus.com/data-handling.",
-    "text_bbox": [
-     60.0,
-     24.0,
-     292.5,
-     707.0
-    ],
-    "runs": "508b02620534cd74",
-    "content": "a77ef82e3c404a68"
+    "runs": "946c3da5cc8eca15",
+    "content": "8f3df8ed291d13b5"
    }
   ]
  },

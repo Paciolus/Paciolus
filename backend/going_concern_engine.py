@@ -46,6 +46,12 @@ The 3.0 leverage and 10% revenue-decline thresholds are Paciolus conventions.
 from dataclasses import dataclass, field
 from typing import Optional
 
+
+def _usd(value: float) -> str:
+    """Money with the sign before the symbol: -$1,000.00, not $-1,000.00 (evaluation P3)."""
+    return f"-${abs(value):,.2f}" if value < 0 else f"${value:,.2f}"
+
+
 NEAR_ZERO = 1e-10
 
 # Thresholds
@@ -165,15 +171,15 @@ def _test_net_liability_position(
     if triggered:
         severity = "high"
         description = (
-            f"Total liabilities (${total_liabilities:,.2f}) exceed total assets "
-            f"(${total_assets:,.2f}) by ${excess:,.2f}. "
-            f"Total equity is ${total_equity:,.2f}."
+            f"Total liabilities ({_usd(total_liabilities)}) exceed total assets "
+            f"({_usd(total_assets)}) by {_usd(excess)}. "
+            f"Total equity is {_usd(total_equity)}."
         )
     else:
         severity = "low"
         description = (
-            f"Total assets (${total_assets:,.2f}) exceed total liabilities "
-            f"(${total_liabilities:,.2f}). Total equity is ${total_equity:,.2f}."
+            f"Total assets ({_usd(total_assets)}) exceed total liabilities "
+            f"({_usd(total_liabilities)}). Total equity is {_usd(total_equity)}."
         )
 
     return GoingConcernIndicator(
@@ -212,7 +218,7 @@ def _test_working_capital_deficit(
             threshold_proximity="low",
             description=(
                 f"Current liabilities are zero; working capital equals "
-                f"current assets (${current_assets:,.2f}). Current ratio "
+                f"current assets ({_usd(current_assets)}). Current ratio "
                 "is not meaningful."
             ),
             metric_value=working_capital,
@@ -229,14 +235,14 @@ def _test_working_capital_deficit(
         # assets) — indicates severe liquidity stress.
         severity = "high" if deficit > max(current_assets / 2, NEAR_ZERO) else "medium"
         description = (
-            f"Working capital deficit of ${deficit:,.2f} "
-            f"(current assets ${current_assets:,.2f} vs. current "
-            f"liabilities ${current_liabilities:,.2f}; current ratio "
+            f"Working capital deficit of {_usd(deficit)} "
+            f"(current assets {_usd(current_assets)} vs. current "
+            f"liabilities {_usd(current_liabilities)}; current ratio "
             f"{ratio:.2f})."
         )
     else:
         severity = "low"
-        description = f"Working capital is ${working_capital:,.2f} (current ratio {ratio:.2f})."
+        description = f"Working capital is {_usd(working_capital)} (current ratio {ratio:.2f})."
 
     return GoingConcernIndicator(
         indicator_name="Working Capital Deficit",
@@ -270,7 +276,7 @@ def _test_negative_operating_cash_flow(
             indicator_name="Negative Operating Cash Flow",
             triggered=False,
             threshold_proximity="low",
-            description=(f"Operating cash flow is positive (${operating_cash_flow:,.2f})."),
+            description=(f"Operating cash flow is positive ({_usd(operating_cash_flow)})."),
             metric_value=operating_cash_flow,
         )
 
@@ -283,8 +289,8 @@ def _test_negative_operating_cash_flow(
             threshold_proximity="low",
             description=(
                 f"Operating cash flow is slightly negative "
-                f"(${operating_cash_flow:,.2f}); below the materiality "
-                f"threshold of ${materiality_threshold:,.2f}."
+                f"({_usd(operating_cash_flow)}); below the materiality "
+                f"threshold of {_usd(materiality_threshold)}."
             ),
             metric_value=operating_cash_flow,
             threshold=-materiality_threshold,
@@ -298,8 +304,8 @@ def _test_negative_operating_cash_flow(
         triggered=True,
         threshold_proximity=severity,
         description=(
-            f"Operating cash flow is negative at ${operating_cash_flow:,.2f} "
-            f"(exceeds materiality threshold of ${materiality_threshold:,.2f}). "
+            f"Operating cash flow is negative at {_usd(operating_cash_flow)} "
+            f"(exceeds materiality threshold of {_usd(materiality_threshold)}). "
             "ISA 570 lists negative operating cash flows among its examples of "
             "events or conditions that may cast doubt on going concern."
         ),
@@ -411,21 +417,21 @@ def _test_recurring_losses(
         assert prior_revenue is not None and prior_expenses is not None
         severity = "high"
         description = (
-            f"Net loss of ${abs(net_income):,.2f} in the current period "
-            f"(revenue ${total_revenue:,.2f} minus expenses ${total_expenses:,.2f}). "
-            f"Prior period also recorded a net loss of ${abs(prior_revenue - prior_expenses):,.2f}."
+            f"Net loss of {_usd(abs(net_income))} in the current period "
+            f"(revenue {_usd(total_revenue)} minus expenses {_usd(total_expenses)}). "
+            f"Prior period also recorded a net loss of {_usd(abs(prior_revenue - prior_expenses))}."
         )
     elif current_loss:
         severity = "medium"
         description = (
-            f"Net loss of ${abs(net_income):,.2f} in the current period "
-            f"(revenue ${total_revenue:,.2f} minus expenses ${total_expenses:,.2f})."
+            f"Net loss of {_usd(abs(net_income))} in the current period "
+            f"(revenue {_usd(total_revenue)} minus expenses {_usd(total_expenses)})."
         )
     else:
         severity = "low"
         description = (
-            f"Net income of ${net_income:,.2f} in the current period "
-            f"(revenue ${total_revenue:,.2f} minus expenses ${total_expenses:,.2f})."
+            f"Net income of {_usd(net_income)} in the current period "
+            f"(revenue {_usd(total_revenue)} minus expenses {_usd(total_expenses)})."
         )
 
     if current_loss and not prior_loss:
@@ -462,13 +468,13 @@ def _test_revenue_decline(
     if triggered:
         severity = "high" if change_pct < -0.25 else "medium"
         description = (
-            f"Revenue declined {abs(change_pct) * 100:.1f}% from ${prior_revenue:,.2f} to ${total_revenue:,.2f}."
+            f"Revenue declined {abs(change_pct) * 100:.1f}% from {_usd(prior_revenue)} to {_usd(total_revenue)}."
         )
     else:
         severity = "low"
         direction = "increased" if change_pct > NEAR_ZERO else "remained stable"
         description = (
-            f"Revenue {direction} ({change_pct * 100:+.1f}%) from ${prior_revenue:,.2f} to ${total_revenue:,.2f}."
+            f"Revenue {direction} ({change_pct * 100:+.1f}%) from {_usd(prior_revenue)} to {_usd(total_revenue)}."
         )
 
     return GoingConcernIndicator(
@@ -499,17 +505,17 @@ def _test_high_leverage(
             triggered=triggered,
             threshold_proximity="far_above" if triggered else "near",
             description=(
-                f"Total equity is approximately zero (${total_equity:,.2f}). "
+                f"Total equity is approximately zero ({_usd(total_equity)}). "
                 f"Debt-to-equity ratio is not calculable."
-                + (f" Total liabilities are ${total_liabilities:,.2f}." if triggered else "")
+                + (f" Total liabilities are {_usd(total_liabilities)}." if triggered else "")
             ),
         )
 
     if total_equity < -NEAR_ZERO:
         description = (
-            f"Total equity is negative (${total_equity:,.2f}). "
+            f"Total equity is negative ({_usd(total_equity)}). "
             f"Debt-to-equity ratio is not meaningful when equity is negative. "
-            f"Total liabilities are ${total_liabilities:,.2f}."
+            f"Total liabilities are {_usd(total_liabilities)}."
         )
         if net_liability_flagged:
             description += " Counted once, under Net Liability Position."
@@ -527,16 +533,16 @@ def _test_high_leverage(
         severity = "high" if dte > 5.0 else "medium"
         description = (
             f"Debt-to-equity ratio is {dte:.2f} "
-            f"(total liabilities ${total_liabilities:,.2f} / "
-            f"total equity ${total_equity:,.2f}). "
+            f"(total liabilities {_usd(total_liabilities)} / "
+            f"total equity {_usd(total_equity)}). "
             f"Ratio exceeds {LEVERAGE_THRESHOLD:.1f}."
         )
     else:
         severity = "low"
         description = (
             f"Debt-to-equity ratio is {dte:.2f} "
-            f"(total liabilities ${total_liabilities:,.2f} / "
-            f"total equity ${total_equity:,.2f})."
+            f"(total liabilities {_usd(total_liabilities)} / "
+            f"total equity {_usd(total_equity)})."
         )
 
     return GoingConcernIndicator(
@@ -618,12 +624,12 @@ def compute_going_concern_profile(
         noun = "account" if unclassified_count == 1 else "accounts"
         verb = "was" if unclassified_count == 1 else "were"
         excluded = (
-            f"{unclassified_count} {noun} (${unclassified_abs_balance:,.2f} in absolute balance) "
+            f"{unclassified_count} {noun} ({_usd(unclassified_abs_balance)} in absolute balance) "
             f"could not be classified and {verb} left out of the totals these indicators use"
         )
         if unclassified_abs_balance > materiality_threshold:
             basis = (
-                f"more than materiality (${materiality_threshold:,.2f})"
+                f"more than materiality ({_usd(materiality_threshold)})"
                 if materiality_threshold > 0
                 else "and no materiality threshold was set"
             )
@@ -638,7 +644,7 @@ def compute_going_concern_profile(
                     "account type to these accounts and re-run the analysis."
                 ),
             )
-        unclassified_note = f"{excluded}. Their balance is within materiality (${materiality_threshold:,.2f})."
+        unclassified_note = f"{excluded}. Their balance is within materiality ({_usd(materiality_threshold)})."
 
     # Check if we have any meaningful data. After the unclassified check (Codex #422):
     # when every account is unclassified the totals are all zero, and that must read
