@@ -2994,6 +2994,70 @@ INTEREST_EXPENSE_KEYWORDS = [
 ]
 
 
+# Sprint 530: a supplied subtype decides the asset bucket (module level since Sprint 938).
+_CURRENT_ASSET_SUBTYPES = ("current asset", "current assets")
+_NON_CURRENT_ASSET_SUBTYPES = (
+    "non-current asset",
+    "non-current assets",
+    "noncurrent asset",
+    "noncurrent assets",
+    "long-term asset",
+    "long-term assets",
+    "fixed asset",
+    "fixed assets",
+)
+_CURRENT_LIABILITY_NAME_MARKERS = (
+    "payable",
+    "current",
+    "short-term",
+    "short term",
+    "accrued",
+    *_CURRENT_LIABILITY_EXTRA,
+)
+
+
+def _is_ar_allowance_by_name(account_lower: str, subtype_lower: str = "") -> bool:
+    """An allowance against receivables placed current by its name (Sprint 829), not by a subtype."""
+    if subtype_lower in _CURRENT_ASSET_SUBTYPES or subtype_lower in _NON_CURRENT_ASSET_SUBTYPES:
+        return False
+    if _is_non_current_name(account_lower):
+        return False
+    return "allowance" in account_lower and any(m in account_lower for m in _AR_ALLOWANCE_MARKERS)
+
+
+def is_current(category: str, account_lower: str, subtype_lower: str = "") -> bool:
+    """Whether an asset or liability belongs in the current bucket.
+
+    Sprint 938 (evaluation P2-9): the single rule for the current ratio, working capital and the
+    financial statements. The statements' lead sheets had their own name rules and put Credit Card,
+    Payroll Liabilities and Billings in Excess under long-term liabilities, and an unlabeled
+    Loan Payable under current — against the CEO's 2026-12-11 decision (Sprint 933).
+
+    A supplied subtype decides; then a non-current name; then (assets) an allowance against
+    receivables; then the current keywords. Liabilities: a loan, note or lease with no term in
+    its name is non-current. Anything that is not an asset or liability returns False.
+    """
+    if category == "asset":
+        if subtype_lower in _NON_CURRENT_ASSET_SUBTYPES:
+            return False
+        if subtype_lower in _CURRENT_ASSET_SUBTYPES:
+            return True
+        if _is_non_current_name(account_lower):
+            return False
+        if _is_ar_allowance_by_name(account_lower, subtype_lower):
+            return True
+        return any(kw in account_lower for kw in CURRENT_ASSET_KEYWORDS)
+    if category == "liability":
+        if subtype_lower in _NON_CURRENT_LIABILITY_SUBTYPES:
+            return False
+        if subtype_lower in _CURRENT_LIABILITY_SUBTYPES:
+            return True
+        if _is_non_current_name(account_lower) or _is_unlabeled_debt(account_lower):
+            return False
+        return any(kw in account_lower for kw in _CURRENT_LIABILITY_NAME_MARKERS)
+    return False
+
+
 def extract_category_totals(
     account_balances: dict[str, dict[str, Any]],
     classified_accounts: dict[str, str],
@@ -3009,18 +3073,6 @@ def extract_category_totals(
     totals = CategoryTotals()
     subtypes = account_subtypes or {}
 
-    # Sprint 530: Subtype classification helpers
-    _CURRENT_ASSET_SUBTYPES = ("current asset", "current assets")
-    _NON_CURRENT_ASSET_SUBTYPES = (
-        "non-current asset",
-        "non-current assets",
-        "noncurrent asset",
-        "noncurrent assets",
-        "long-term asset",
-        "long-term assets",
-        "fixed asset",
-        "fixed assets",
-    )
     _COGS_SUBTYPES = (
         "cost of revenue",
         "cost of goods sold",
@@ -3046,48 +3098,23 @@ def extract_category_totals(
             amount = abs(net_balance) if net_balance > 0 else -abs(net_balance)
             totals.total_assets += amount
 
-            # Sprint 530 Fix 5: Use subtype for current/non-current when available
-            if subtype_lower in _NON_CURRENT_ASSET_SUBTYPES:
-                pass  # Explicitly non-current — skip current_assets
-            elif subtype_lower in _CURRENT_ASSET_SUBTYPES:
+            # Sprint 938: one rule for the ratios and the financial statements (``is_current``).
+            if is_current("asset", account_lower, subtype_lower):
                 totals.current_assets += amount
-                if any(m in account_lower for m in _INVENTORY_MARKERS):
-                    totals.inventory += amount
-                if "receivable" in account_lower:
-                    totals.accounts_receivable += amount
-            elif _is_non_current_name(account_lower):
-                pass  # Sprint 829: named non-current — the keywords below would misfire
-            elif "allowance" in account_lower and any(m in account_lower for m in _AR_ALLOWANCE_MARKERS):
-                totals.current_assets += amount  # Sprint 829: net AR (amount is negative)
-                totals.accounts_receivable += amount
-            elif any(kw in account_lower for kw in CURRENT_ASSET_KEYWORDS):
-                # Fallback: keyword matching
-                totals.current_assets += amount
-                if any(m in account_lower for m in _INVENTORY_MARKERS):
-                    totals.inventory += amount
-                if "receivable" in account_lower:
-                    totals.accounts_receivable += amount
+                if _is_ar_allowance_by_name(account_lower, subtype_lower):
+                    totals.accounts_receivable += amount  # Sprint 829: net AR (amount is negative)
+                else:
+                    if any(m in account_lower for m in _INVENTORY_MARKERS):
+                        totals.inventory += amount
+                    if "receivable" in account_lower:
+                        totals.accounts_receivable += amount
 
         elif category == "liability":
             # Liabilities have natural credit balance
             amount = abs(net_balance) if net_balance < 0 else -abs(net_balance)
             totals.total_liabilities += amount
 
-            # Sprint 530 Fix 5: Use subtype for current/non-current
-            if subtype_lower in _NON_CURRENT_LIABILITY_SUBTYPES:
-                pass  # Explicitly non-current
-            elif subtype_lower in _CURRENT_LIABILITY_SUBTYPES:
-                totals.current_liabilities += amount
-                if any(kw in account_lower for kw in ACCOUNTS_PAYABLE_KEYWORDS):
-                    totals.accounts_payable += amount
-            elif _is_non_current_name(account_lower):
-                pass  # Sprint 829: named non-current
-            elif _is_unlabeled_debt(account_lower):
-                pass  # Sprint 933: a loan / note with no term is non-current (disclosed)
-            elif any(
-                kw in account_lower
-                for kw in ("payable", "current", "short-term", "short term", "accrued", *_CURRENT_LIABILITY_EXTRA)
-            ):
+            if is_current("liability", account_lower, subtype_lower):
                 totals.current_liabilities += amount
                 if any(kw in account_lower for kw in ACCOUNTS_PAYABLE_KEYWORDS):
                     totals.accounts_payable += amount
