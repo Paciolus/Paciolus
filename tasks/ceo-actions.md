@@ -3,31 +3,31 @@
 > **Single source of truth for every action required to launch Paciolus.**
 > Top-to-bottom execution order. Each phase's exit criteria must be met before the next phase starts.
 
-## ▶ Your list — as of 2026-12-06 (launch goal 2026-12-15)
+## ▶ Your list — checked 2026-12-12 (launch goal was 2026-12-15; likely moves — no new date yet)
 
 This list mirrors the "CEO asks" and P0 lines of the START HERE block in [`todo.md`](todo.md), which stays the
 source of truth; everything below the line is older context. Item IDs (A1, CO-7 …) refer to
 [`reports/launch-readiness-2026-11-30.md`](../reports/launch-readiness-2026-11-30.md).
 
 **Do first, in this order**
-0. [ ] **Merge #417 (Dependabot batch), then close #396–#403.** Done 2026-12-10: #413, #415, #416 merged; #414 2026-12-09.
-0b. [ ] **Sprint 925 check (5 min):** in Excel, Save As "Unicode Text (*.txt)" on any TB → upload to Trial Balance on paciolus.com → pre-flight shows the real column names.
+0. [x] **Merge #417 (Dependabot batch), then close #396–#403** — #417 merged 2026-12-11 (`9a63f852`); #396–#403 show merged.
+0b. [x] **Sprint 925 check — PASS 2026-12-11** (19-account UTF-16 TB, 100% column confidence, Balanced): in Excel, Save As "Unicode Text (*.txt)" on any TB → upload to Trial Balance on paciolus.com → pre-flight shows the real column names.
 1. [x] **Merge #407 (Sprint 920), then #408 (Sprint 921), then #405 (records)** — #407 and #408 merged 2026-12-07; QA client deleted. After #407 a session
       checks the migration; then delete "QA — Sprint 901" in Portfolio (it should vanish, no error).
 2. [x] **A1 rerun on the iPhone — PASSED 2026-12-07 (23:15–23:33 UTC); menu works in portrait. Public launch path.** Sprint 919 is live (2026-12-07). Sign in, run
       the A1 test file (Gmail draft "Paciolus A1 iPhone test"), reload, wait 20 minutes, **upload again (no reload)** →
       "Balanced". Also: ☰ menu opens in portrait. 2026-12-07 first run: Safari holds sessions; the upload failed on a
       bug now fixed.
-2b. [~] **Stripe + Neon MCP** — registered 2026-12-07 (`claude mcp list`). Left: restart Claude Code, `/mcp`, finish
+2b. [x] **Stripe + Neon MCP — working, checked 2026-12-12** (Stripe: sandbox account only; Neon: read-only). Was: registered 2026-12-07; finish
       each sign-in — **Stripe: sandbox only** (OAuth; Stripe ends non-agent restricted keys 2027-01-11); **Neon:
       URL has `?readonly=true`, and uncheck "Allow writes"**.
 3. [ ] **Delete the SendGrid API key** — SendGrid → Settings → API Keys (needs your sign-in). Already dead (401); no urgency.
-4. [~] **Business bank account** — applied 2026-12-07 (details in the private books, not this repo). When approved:
-      tell a session, which updates the private books; then Stripe payouts → that account.
-5. [ ] Optional: Sentry → monitor 11126252 → Edit → assertion `$.status` equals `healthy` (catches "degraded").
+4. [~] **Business bank account** — Mercury approved and opened 2026-12-07 (details in the private books, not this repo).
+      Left: Stripe payouts → that account (Phase 4.1); vendor charges → its card.
+5. [ ] Optional: Sentry → monitor 11126252 → Edit → assertion `$.status` equals `healthy` (catches "degraded"). Still no assertion (checked 2026-12-12).
 6. [ ] **Every Monday:** `docs/runbooks/account-deletion.md`. One-time: `python scripts/set_superadmin.py --email <you>`
-      in the Render Shell.
-- [ ] **A2 — finish:** DMARC `rua=` reporting and a support@ auto-reply ("1–2 business days").
+      in the Render Shell (not done: 0 superadmins in production, checked 2026-12-12).
+- [ ] **A2 — finish:** DMARC `rua=` reporting (`_dmarc` is `v=DMARC1; p=quarantine;` with no `rua=`, checked 2026-12-12; apex SPF exists) and a support@ auto-reply ("1–2 business days").
 - [x] **914 cookie check — PASS 2026-12-07 (CEO, Chrome):** `paciolus_refresh` is a session cookie without "Remember
       me" and expires in 7 days with it (each renewal sets a fresh 7 days; the sign-in ends 30 days after it began).
       How to see it: DevTools → Network → reload → filter `refresh` → the POST row → Cookies → Response Cookies (the
@@ -43,9 +43,7 @@ multi-period decisions (MP-1 rebuilt, MP-13/MP-15 floor) shipped in #394; accoun
 - [ ] **CO-7** business address (registered agent / virtual mailbox); **CO-6** Stripe Radar rule for non-US cards;
       **CO-4** accountant on home-state SaaS sales tax + Stripe Tax monitoring.
 - [ ] **SC-4** launch-channel one-pager; **SC-6** founder paragraph for `/about`.
-- [ ] **Business bank account (before Stripe live):** open one at Mercury, Relay or Bluevine (CEO 2026-12-03: online
-      bank). Needs the EIN, Florida Articles, a one-page operating agreement and ID. Then Stripe payouts → that account,
-      vendor charges → its card, and tell Claude to update the books.
+- [x] **Business bank account:** Mercury opened 2026-12-07. Remaining steps are under item 4 above.
 - [ ] **QE-13** Stripe receipts + renewal reminders; **QP-1** decide on a grace period for a first failed renewal.
 - [x] **Sprint 860:** 2025 and 2026 W-2 and 1099 figures signed off 2026-12-05 by Collin McGee (PR #336).
 - [x] **Render:** health-check path `/health/live` — done 2026-12-05.
@@ -57,20 +55,21 @@ multi-period decisions (MP-1 rebuilt, MP-13/MP-15 floor) shipped in #394; accoun
       policy for a later Terms version — launch keeps the live 30-day money-back guarantee (you, 2026-12-01). Also
       (launch review): Delaware clause vs formation state, eligibility clause + SCC sentence, "prices exclude
       applicable taxes", California auto-renewal consent.
-- [ ] **Custom domain (4.3)**, then **Stripe live (4.1)**: one real-money Solo checkout, then refund it. In the same
+- [ ] ~~Custom domain (4.3)~~ (done 2026-12-06: `api.paciolus.com`), then **Stripe live (4.1)**: one real-money Solo checkout, then refund it. In the same
       sitting, Stripe Dashboard → Settings → Billing → Customer portal: turn off plan switching.
-- [ ] Registered address / agent / EU representative + DPO decisions.
+- [ ] Registered address / agent (CO-7). EU representative + DPO: deferred (CEO 2026-12-01) — US-only launch.
 - [x] The four `R2_EXPORTS_*` env vars are on Render (checked 2026-12-05).
-- [ ] Production checks (signed in): Sprint 874 (reload twice, idle 20 min, still signed in); Sprint 867 (balanced
-      pre-closing TB); Sprint 900 (two checks under the sprint); Sprint 901 (an analytical expectation and an
-      uncorrected misstatement both save); Sprint 871 dispute webhook in Stripe test mode.
+- [x] Production checks 874, 867, 900, 901 passed 2026-12-06/07; Sprint 871 dispute webhook verified in the Stripe sandbox 2026-12-08.
+- [ ] Production checks still open (signed in): Sprint 924 (drop a `.png` on TB and on AP testing → message, no upload;
+      Tab to the TB drop zone → ring; "Download PDF" under the TB totals); Sprint 922 (checks under the sprint); Sprint 895
+      (move the materiality slider → results update; re-upload the identical file → the new message and button).
 
 **With me, in a session**
 - [ ] Recreate the public JE sample memo; commit its input file so it regenerates in one command.
-- [ ] Sprint 887: review the PR-T12/PR-T13 drafts and `reports/sprint-887-wording.md`.
+- [ ] Sprint 887 (after launch — CEO 2026-12-01): review the PR-T12/PR-T13 drafts and `reports/sprint-887-wording.md`.
 
 **Sprint 781 (demand validation)**
-- [ ] `waitlist_signups` count; unguided CPA sessions on their own TB; the price question. In one of them, have the
+- [ ] `waitlist_signups` count (0 rows, checked 2026-12-12); unguided CPA sessions on their own TB; the price question. In one of them, have the
       practitioner confirm taking credits out of the sampling population value (A-F1).
 
 **Decided 2026-11-30 — no action:** Stripe 17 held until live checkout is verified; gunicorn 27 and the
