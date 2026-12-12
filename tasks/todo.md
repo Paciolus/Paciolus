@@ -121,7 +121,7 @@
 >   a few must-do items: the homepage is not marketable enough, and text is cut off in places across the site. The CEO
 >   wants the design team consulted on outside tools to make the site more engaging. Stripe live waits on those items.
 > - **Pre-Stripe polish queue (CEO 2026-12-12, planned, not started):** Sprint 940 (each tool's main button stands
->   out — sage green, also when not yet ready), then Sprints 941–942 (downloadable Excel input templates per tool). Order:
+>   out — sage green, also when not yet ready; homepage section eyebrows removed), then Sprints 941–942 (downloadable Excel input templates per tool). Order:
 >   940 first (small, every tool page), 941 next (independent of the homepage design work, can run alongside it), 942 after.
 >   All three before Stripe live.
 > - **Launch-window merge freeze: CANCELLED (CEO, 2026-12-11)** — the CEO found things across Paciolus that need
@@ -277,7 +277,7 @@
       production: drop a `.png` on the TB and on AP testing → the message, no upload; Tab to the TB drop zone → ring;
       TB results show "Download PDF" under the totals.
 
-### Sprint 940: The main button on every tool page stands out (CEO 2026-12-12)
+### Sprint 940: The main button on every tool page stands out; homepage eyebrows removed (CEO 2026-12-12)
 **Status:** PLANNED. **Priority:** P2 (pre-Stripe polish). **Agents:** Designer, Executor, Critic. Frontend only.
 **Why:** on Multi-Period, "Compare Periods" is sage green only once both files are in; before that it is a grey,
 outlined pill that looks like the optional "+ Add Budget/Forecast" and "Reset" controls beside it, so the step that
@@ -291,6 +291,10 @@ shared `.btn-primary` (`globals.css`).
       composite risk, heatmap); inventory first, list in the PR.
 - [ ] Contrast checked (WCAG AA) in light and dark themes; existing button tests updated (e.g. `MultiPeriodPage.test.tsx`).
 - [ ] Fold in any cut-off text found on the same pages (the CEO's site-wide truncation item).
+- [ ] **Homepage eyebrows removed (CEO 2026-12-12):** the five small green labels above the section headlines repeat
+      the headline beneath them — "Catalog" (`ToolLedger.tsx`), "Why Paciolus" (`FeaturePillars.tsx`), "How It Works"
+      (`ProcessTimeline.tsx`), "Platform Credentials" (`EvidenceBand.tsx`, plus the two short sage rules framing it)
+      and "Sources" (`BottomProof.tsx`). Keep the headline spacing even after removal; update the five component tests.
 
 ### Sprint 941: Excel input templates — trial balance + five most-used testing tools (CEO 2026-12-12)
 **Status:** PLANNED. **Priority:** P2 (pre-Stripe; minor service to users, fewer unreadable uploads).
