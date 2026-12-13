@@ -310,7 +310,12 @@ Amortization the green download buttons outranked the dark "Generate Schedule".
 - [x] Contrast: white on sage-600 (#3D6649) ≈ 6.3:1; sage-700 text on sage-50 ≈ 8.8:1 (AA).
 - [x] Tests: `PrimaryActionButton.test.tsx` (4 new); 4 eyebrow tests now assert the label is gone; BankRec and
       ThreeWayMatch page mocks use the real button. Frontend: 2,353 passed; `tsc`, eslint and `npm run build` clean.
-- [ ] Cut-off text sweep: not found on these pages in code review; the CEO's site-wide list still to come.
+- [x] Cut-off text sweep (2026-12-13): automated clipping scan of production — 25 tool/workspace pages signed in at
+      1272px (clean, empty state) and 15 public pages at 1280/768/390px (Playwright). Fixed: /demo tool descriptions
+      were clamped to two lines at every width (cut mid-sentence); /data-handling scrolled sideways on phones (long
+      inline file path; policy `<code>` now wraps); /demo tab row gets an edge fade on phones so the hidden "Sample
+      Reports" tab reads as scrollable. Policy/pricing tables scroll sideways on phones by design (left as is).
+      Not covered: results views after an upload, and signed-in pages at phone width — the CEO's own examples welcome.
 - [ ] CEO merges; spot-check Multi-Period before and after uploading both files.
 
 ### Sprint 941: Excel input templates — trial balance + five most-used testing tools (CEO 2026-12-12)

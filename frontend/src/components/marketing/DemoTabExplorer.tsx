@@ -287,7 +287,7 @@ export function DemoTabExplorer() {
       {/* Container (Sprint 864: opaque, no glass) */}
       <div className="rounded-lg border border-obsidian-500/30 bg-obsidian-800 overflow-hidden">
         {/* Tab bar — horizontal scroll on mobile */}
-        <div className="flex border-b border-obsidian-500/30 overflow-x-auto scrollbar-none">
+        <div className="flex border-b border-obsidian-500/30 overflow-x-auto scrollbar-none [mask-image:linear-gradient(to_right,black_calc(100%-32px),transparent)] md:[mask-image:none]">
           {TABS.map((tab) => (
             <button
               key={tab.id}

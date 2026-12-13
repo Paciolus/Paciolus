@@ -139,7 +139,7 @@ export default function DemoPage() {
                       {tool.beta && (
                         <p className="font-sans text-[10px] uppercase tracking-wider text-oatmeal-500 mb-1">{BETA_TOOL_LABEL}</p>
                       )}
-                      <p className="font-sans text-xs text-oatmeal-600 leading-relaxed line-clamp-2">
+                      <p className="font-sans text-xs text-oatmeal-600 leading-relaxed">
                         {tool.description}
                       </p>
 
