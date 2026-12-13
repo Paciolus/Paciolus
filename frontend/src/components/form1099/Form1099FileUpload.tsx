@@ -11,7 +11,7 @@ import {
   parseVendorsCsv,
   readFileAsText,
 } from '@/components/form1099/parseCsv'
-import { FileDropZone } from '@/components/shared'
+import { FileDropZone, PrimaryActionButton } from '@/components/shared'
 import type {
   Form1099Request,
   PaymentRequest,
@@ -127,7 +127,7 @@ export function Form1099FileUpload({ onAnalyze, onExport, loading }: Form1099Fil
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         <label className="flex items-center gap-2 text-xs font-sans text-content-secondary">
           <span>Tax year</span>
           <input
@@ -139,14 +139,14 @@ export function Form1099FileUpload({ onAnalyze, onExport, loading }: Form1099Fil
             aria-label="Tax year"
           />
         </label>
-        <button
-          type="button"
+        <PrimaryActionButton
           onClick={() => payload && onAnalyze(payload)}
-          disabled={!canRun}
-          className="px-5 py-2.5 rounded-lg bg-sage-600 text-oatmeal-50 font-sans font-medium hover:bg-sage-700 disabled:bg-obsidian-300 disabled:cursor-not-allowed transition-colors"
+          disabled={payload === null}
+          busy={loading}
+          hint="Upload the required file above to prepare candidates"
         >
           {loading ? 'Preparing…' : 'Prepare 1099 Candidates'}
-        </button>
+        </PrimaryActionButton>
         <button
           type="button"
           onClick={() => payload && onExport(payload)}

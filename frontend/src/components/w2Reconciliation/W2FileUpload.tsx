@@ -9,7 +9,7 @@
  */
 
 import { useCallback, useMemo, useState } from 'react'
-import { FileDropZone } from '@/components/shared'
+import { FileDropZone, PrimaryActionButton } from '@/components/shared'
 import {
   W2CsvParseError,
   parseForm941Csv,
@@ -198,7 +198,7 @@ export function W2FileUpload({ onAnalyze, onExport, loading, supportedYears = nu
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         <label className="flex items-center gap-2 text-xs font-sans text-content-secondary">
           <span>Tax year</span>
           <input
@@ -221,14 +221,14 @@ export function W2FileUpload({ onAnalyze, onExport, loading, supportedYears = nu
             aria-label="Reconciliation tolerance"
           />
         </label>
-        <button
-          type="button"
+        <PrimaryActionButton
           onClick={() => payload && onAnalyze(payload)}
-          disabled={!canRun}
-          className="px-5 py-2.5 rounded-lg bg-sage-600 text-oatmeal-50 font-sans font-medium hover:bg-sage-700 disabled:bg-obsidian-300 disabled:cursor-not-allowed transition-colors"
+          disabled={payload === null || yearUnsupported}
+          busy={loading}
+          hint={yearUnsupported ? 'Choose a supported tax year to run' : 'Upload the required files above to run'}
         >
           {loading ? 'Reconciling…' : 'Run Reconciliation'}
-        </button>
+        </PrimaryActionButton>
         <button
           type="button"
           onClick={() => payload && onExport(payload)}

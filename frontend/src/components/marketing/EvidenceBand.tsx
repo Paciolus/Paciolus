@@ -68,17 +68,12 @@ export function EvidenceBand() {
 
         {/* Section Header */}
         <Reveal className="text-center mb-8">
-          <div className="w-12 h-[2px] bg-sage-500 rounded-full mx-auto mb-4" />
-          <span className="inline-block font-sans text-xs uppercase tracking-[0.2em] text-sage-400 mb-3">
-            Platform Credentials
-          </span>
           <h2 className="font-serif text-3xl md:text-4xl text-oatmeal-100 mb-3">
             Standards-Driven by Design
           </h2>
           <p className="font-sans text-oatmeal-400 text-sm max-w-xl mx-auto mb-4">
             Every test names the rule it applies, or says when a threshold is our own convention.
           </p>
-          <div className="w-12 h-[2px] bg-sage-500 rounded-full mx-auto" />
         </Reveal>
 
         {/* 4-cell grid */}

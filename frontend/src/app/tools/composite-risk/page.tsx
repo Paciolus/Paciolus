@@ -13,7 +13,7 @@
 
 import { memo, useCallback, useMemo, useState } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
-import { DisclaimerBox, GuestCTA, UnverifiedCTA, CitationFooter } from '@/components/shared'
+import { DisclaimerBox, GuestCTA, UnverifiedCTA, CitationFooter, PrimaryActionButton } from '@/components/shared'
 import { UpgradeGate } from '@/components/shared/UpgradeGate'
 import { Reveal } from '@/components/ui/Reveal'
 import { useCompositeRisk } from '@/hooks/useCompositeRisk'
@@ -301,27 +301,22 @@ export default function CompositeRiskPage() {
             </Reveal>
 
             <Reveal delay={0.2}>
-              <div className="flex flex-wrap items-center gap-3 mb-6">
-                <button
-                  type="button"
+              <div className="flex flex-wrap items-start gap-3 mb-6">
+                <PrimaryActionButton
                   onClick={handleSubmit}
-                  disabled={!canSubmit || status === 'loading'}
-                  className="px-5 py-2.5 bg-sage-600 text-oatmeal-50 rounded-lg font-sans text-sm hover:bg-sage-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={!canSubmit}
+                  busy={status === 'loading'}
+                  hint="Every row needs an account name."
                 >
                   {status === 'loading' ? 'Building Profile…' : 'Build Composite Profile'}
-                </button>
+                </PrimaryActionButton>
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-lg text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
+                  className="px-4 py-3 bg-surface-card border border-oatmeal-300 rounded-lg text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
                 >
                   Reset
                 </button>
-                {!canSubmit && (
-                  <span className="text-xs font-sans text-content-tertiary">
-                    Every row needs an account name.
-                  </span>
-                )}
               </div>
             </Reveal>
 

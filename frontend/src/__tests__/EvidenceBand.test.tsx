@@ -43,9 +43,9 @@ describe('EvidenceBand', () => {
     expect(screen.getByText('Standards-Driven by Design')).toBeInTheDocument()
   })
 
-  it('renders Platform Credentials label', () => {
+  it('has no eyebrow label above the headline (Sprint 940)', () => {
     render(<EvidenceBand />)
-    expect(screen.getByText('Platform Credentials')).toBeInTheDocument()
+    expect(screen.queryByText('Platform Credentials')).not.toBeInTheDocument()
   })
 
   it('renders stat values', () => {

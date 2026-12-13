@@ -255,7 +255,7 @@
 > Sprints 934–938 archived to `tasks/archive/sprints-934-938-details.md`.
 
 ### Sprint 939: Contact-form acknowledgment email (CEO 2026-12-12)
-**Status:** IN REVIEW (PR open). **Priority:** P2 (visitor reassurance; replaces the Gmail auto-reply that cannot work on a forwarded domain — see lessons 2026-12-12).
+**Status:** COMPLETE — merged 2026-12-13 (`5f4d7399`, #433), verified on production 2026-12-13. **Priority:** P2 (visitor reassurance; replaces the Gmail auto-reply that cannot work on a forwarded domain — see lessons 2026-12-12).
 **Agents:** Executor, Guardian, Designer. Branch `sprint-939-contact-ack`. Backend only, no migration.
 - [x] After the team copy is sent, the visitor gets "We received your message" from noreply@ with Reply-To contact@
       (`send_contact_form_and_acknowledgment` in `email_service.py`; route `routes/contact.py`). No acknowledgment when
@@ -267,7 +267,8 @@
       `{FRONTEND_URL}/PaciolusLogo_DarkBG.png`, live at paciolus.com).
 - [x] Tests: `test_contact_acknowledgment.py` (8) — content, reply-to, allowlist, no visitor text, send order, team
       failure, ack failure, route wiring, honeypot. Contact + Resend suites: 28 passed.
-- [ ] CEO merges; after the Render deploy, one contact-form test: acknowledgment arrives in the visitor inbox with the logo.
+- [x] Merged 2026-12-13 (`5f4d7399`, #433); Render live on it. Production test 2026-12-13 00:15 UTC: team copy and
+      acknowledgment both in the Gmail inbox (not spam), logo header, inquiry type shown, wording as approved.
 
 ### Sprint 924: Trial balance and upload error messages (launch review quick wins)
 **Status:** MERGED 2026-12-09 (`62427cbb`, #414; frontend only, live on Vercel) — the post-merge production check below is open. **Priority:** P3 (QE-2, QE-3, QE-4, QE-11, QA-8 from the 2026-11-30 review).
@@ -293,23 +294,30 @@
       TB results show "Download PDF" under the totals.
 
 ### Sprint 940: The main button on every tool page stands out; homepage eyebrows removed (CEO 2026-12-12)
-**Status:** PLANNED. **Priority:** P2 (pre-Stripe polish). **Agents:** Designer, Executor, Critic. Frontend only.
-**Why:** on Multi-Period, "Compare Periods" is sage green only once both files are in; before that it is a grey,
-outlined pill that looks like the optional "+ Add Budget/Forecast" and "Reset" controls beside it, so the step that
-produces results does not read as the main action. 45 tool/component files style their own buttons; only 4 use the
-shared `.btn-primary` (`globals.css`).
-- [ ] One shared primary-action style (or `<PrimaryActionButton>`) on `.btn-primary`: sage-600, white bold text, larger
-      than optional controls, one per screen. Optional actions use `.btn-secondary` or text links.
-- [ ] Not-ready state stays recognisably primary (sage outline/tint, not grey) with a one-line hint of what is missing
-      ("Upload both periods to compare") — `aria-disabled` + `aria-describedby`, still announced by screen readers.
-- [ ] Apply to every tool's run/submit button (all 18 tools + loan amortization, depreciation, multi-currency,
-      composite risk, heatmap); inventory first, list in the PR.
-- [ ] Contrast checked (WCAG AA) in light and dark themes; existing button tests updated (e.g. `MultiPeriodPage.test.tsx`).
-- [ ] Fold in any cut-off text found on the same pages (the CEO's site-wide truncation item).
-- [ ] **Homepage eyebrows removed (CEO 2026-12-12):** the five small green labels above the section headlines repeat
-      the headline beneath them — "Catalog" (`ToolLedger.tsx`), "Why Paciolus" (`FeaturePillars.tsx`), "How It Works"
-      (`ProcessTimeline.tsx`), "Platform Credentials" (`EvidenceBand.tsx`, plus the two short sage rules framing it)
-      and "Sources" (`BottomProof.tsx`). Keep the headline spacing even after removal; update the five component tests.
+**Status:** IN REVIEW (branch `sprint-940-primary-buttons`). **Priority:** P2 (pre-Stripe polish). **Agents:** Designer, Executor, Critic. Frontend only.
+**Why:** on Multi-Period, "Compare Periods" was sage green only once both files were in; before that it was a grey,
+outlined pill that looked like the optional "+ Add Budget/Forecast" and "Reset" controls beside it. On Loan
+Amortization the green download buttons outranked the dark "Generate Schedule".
+- [x] Shared `components/shared/PrimaryActionButton.tsx`: solid sage-600, bold white text, larger than optional
+      controls; not-ready state stays sage (tinted, dashed sage outline — never grey) with a one-line hint of what is
+      missing, linked by `aria-describedby`; busy state keeps the solid style with `aria-busy`.
+- [x] Applied to every tool with a run button (15): Multi-Period, Three-Way Match, Bank Rec, Account Risk Heatmap,
+      Composite Risk, Book-to-Tax, Cash Flow Projector, 1099, Intercompany, SoD, W-2/W-3, Sampling (design +
+      evaluation), Loan Amortization (downloads now secondary), Depreciation (was obsidian). Tools that run on file
+      drop (TB, JE, AP, Payroll, Revenue, AR, FA, Inventory) have no run button; Multi-Currency's "Add Rate" is a
+      small side-panel action and stays as is.
+- [x] Homepage eyebrows removed: "Catalog", "Why Paciolus", "How It Works", "Platform Credentials" (+ its two sage
+      rules) and "Sources" (+ its two sage rules). Checked on a local production build: five headlines, no eyebrows.
+- [x] Contrast: white on sage-600 (#3D6649) ≈ 6.3:1; sage-700 text on sage-50 ≈ 8.8:1 (AA).
+- [x] Tests: `PrimaryActionButton.test.tsx` (4 new); 4 eyebrow tests now assert the label is gone; BankRec and
+      ThreeWayMatch page mocks use the real button. Frontend: 2,353 passed; `tsc`, eslint and `npm run build` clean.
+- [x] Cut-off text sweep (2026-12-13): automated clipping scan of production — 25 tool/workspace pages signed in at
+      1272px (clean, empty state) and 15 public pages at 1280/768/390px (Playwright). Fixed: /demo tool descriptions
+      were clamped to two lines at every width (cut mid-sentence); /data-handling scrolled sideways on phones (long
+      inline file path; policy `<code>` now wraps); /demo tab row gets an edge fade on phones so the hidden "Sample
+      Reports" tab reads as scrollable. Policy/pricing tables scroll sideways on phones by design (left as is).
+      Not covered: results views after an upload, and signed-in pages at phone width — the CEO's own examples welcome.
+- [ ] CEO merges; spot-check Multi-Period before and after uploading both files.
 
 ### Sprint 941: Excel input templates — trial balance + five most-used testing tools (CEO 2026-12-12)
 **Status:** PLANNED. **Priority:** P2 (pre-Stripe; minor service to users, fewer unreadable uploads).

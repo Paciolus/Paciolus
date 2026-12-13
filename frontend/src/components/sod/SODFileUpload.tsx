@@ -9,7 +9,7 @@
  */
 
 import { useCallback, useMemo, useState } from 'react'
-import { FileDropZone } from '@/components/shared'
+import { FileDropZone, PrimaryActionButton } from '@/components/shared'
 import {
   CsvParseError,
   parseRolesCsv,
@@ -122,15 +122,15 @@ export function SODFileUpload({ onAnalyze, onExport, loading }: SODFileUploadPro
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
+      <div className="flex flex-wrap items-start gap-3">
+        <PrimaryActionButton
           onClick={() => payload && onAnalyze(payload)}
-          disabled={!canAnalyze}
-          className="px-5 py-2.5 rounded-lg bg-sage-600 text-oatmeal-50 font-sans font-medium hover:bg-sage-700 disabled:bg-obsidian-300 disabled:cursor-not-allowed transition-colors"
+          disabled={payload === null}
+          busy={loading}
+          hint="Upload the required files above to run the analysis"
         >
           {loading ? 'Analyzing…' : 'Run SoD Analysis'}
-        </button>
+        </PrimaryActionButton>
         <button
           type="button"
           onClick={() => payload && onExport(payload)}

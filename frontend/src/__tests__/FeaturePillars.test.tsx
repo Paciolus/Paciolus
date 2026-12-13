@@ -42,9 +42,9 @@ describe('FeaturePillars', () => {
     expect(screen.getByText('What You Get')).toBeInTheDocument()
   })
 
-  it('renders Why Paciolus label', () => {
+  it('has no eyebrow label above the headline (Sprint 940)', () => {
     render(<FeaturePillars />)
-    expect(screen.getByText('Why Paciolus')).toBeInTheDocument()
+    expect(screen.queryByText('Why Paciolus')).not.toBeInTheDocument()
   })
 
   it('renders the uploads-not-kept pillar', () => {

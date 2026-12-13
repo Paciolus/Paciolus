@@ -109,7 +109,7 @@ export function renderInline(text: string, keyPrefix = 'i'): ReactNode[] {
     const token = match[0]
     const key = `${keyPrefix}-${n++}`
     if (match[1]) {
-      out.push(<code key={key} className="font-mono text-[0.9em] text-oatmeal-200 bg-obsidian-700/60 px-1 rounded-sm">{token.slice(1, -1)}</code>)
+      out.push(<code key={key} className="font-mono text-[0.9em] text-oatmeal-200 bg-obsidian-700/60 px-1 rounded-sm [overflow-wrap:anywhere]">{token.slice(1, -1)}</code>)
     } else if (match[2]) {
       out.push(<strong key={key} className="font-semibold text-oatmeal-100">{renderInline(token.slice(2, -2), key)}</strong>)
     } else if (match[3]) {

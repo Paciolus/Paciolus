@@ -5,6 +5,7 @@
  */
 
 import { useCallback, useMemo, useState } from 'react'
+import { PrimaryActionButton } from '@/components/shared'
 import type {
   AgingBucketsRequest,
   CashFlowProjectionRequest,
@@ -196,15 +197,15 @@ export function CashFlowForm({ onProject, onExport, loading }: Props) {
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
+      <div className="flex flex-wrap items-start gap-3">
+        <PrimaryActionButton
           onClick={() => payload && onProject(payload)}
-          disabled={!canRun}
-          className="px-5 py-2.5 rounded-lg bg-sage-600 text-oatmeal-50 font-sans font-medium hover:bg-sage-700 disabled:bg-obsidian-300 disabled:cursor-not-allowed transition-colors"
+          disabled={payload === null}
+          busy={loading}
+          hint="Enter an opening balance and a start date to run the projection"
         >
           {loading ? 'Projecting…' : 'Run Projection'}
-        </button>
+        </PrimaryActionButton>
         <button
           type="button"
           onClick={() => payload && onExport(payload)}

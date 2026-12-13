@@ -28,6 +28,7 @@ export {
 
 
 export { FileDropZone } from './FileDropZone'
+export { PrimaryActionButton } from './PrimaryActionButton'
 
 export { GuestCTA } from './GuestCTA'
 export { UnverifiedCTA } from './UnverifiedCTA'

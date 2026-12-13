@@ -14,7 +14,7 @@ import {
   parseIntercompanyCsv,
   readFileAsText,
 } from '@/components/intercompany/parseCsv'
-import { FileDropZone } from '@/components/shared'
+import { FileDropZone, PrimaryActionButton } from '@/components/shared'
 import type {
   IntercompanyEliminationRequest,
   IntercompanyEntityTBRequest,
@@ -106,7 +106,7 @@ export function IntercompanyFileUpload({ onAnalyze, onExport, loading }: Interco
         </div>
       )}
 
-      <div className="mt-5 flex flex-wrap items-center gap-3">
+      <div className="mt-5 flex flex-wrap items-start gap-3">
         <label className="flex items-center gap-2 text-xs font-sans text-content-secondary">
           <span>Tolerance</span>
           <input
@@ -118,14 +118,14 @@ export function IntercompanyFileUpload({ onAnalyze, onExport, loading }: Interco
             aria-label="Reconciliation tolerance"
           />
         </label>
-        <button
-          type="button"
+        <PrimaryActionButton
           onClick={() => payload && onAnalyze(payload)}
-          disabled={!canRun}
-          className="px-5 py-2.5 rounded-lg bg-sage-600 text-oatmeal-50 font-sans font-medium hover:bg-sage-700 disabled:bg-obsidian-300 disabled:cursor-not-allowed transition-colors"
+          disabled={payload === null}
+          busy={loading}
+          hint="Upload the required files above to run the consolidation"
         >
           {loading ? 'Consolidating…' : 'Run Consolidation'}
-        </button>
+        </PrimaryActionButton>
         <button
           type="button"
           onClick={() => payload && onExport(payload)}

@@ -41,9 +41,6 @@ export function FeaturePillars() {
   return (
     <section className="py-24 px-6">
       <div className="max-w-5xl mx-auto">
-        <span className="block font-sans text-xs uppercase tracking-[0.2em] text-sage-400 mb-3">
-          Why Paciolus
-        </span>
         <h2 className="font-serif text-3xl sm:text-4xl font-bold text-oatmeal-100 mb-4">
           What You Get
         </h2>
