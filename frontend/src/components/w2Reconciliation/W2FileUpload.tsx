@@ -9,7 +9,7 @@
  */
 
 import { useCallback, useMemo, useState } from 'react'
-import { FileDropZone, PrimaryActionButton } from '@/components/shared'
+import { FileDropZone, PrimaryActionButton, TemplateDownloadLink } from '@/components/shared'
 import {
   W2CsvParseError,
   parseForm941Csv,
@@ -192,6 +192,7 @@ export function W2FileUpload({ onAnalyze, onExport, loading, supportedYears = nu
         </div>
       )}
 
+      <TemplateDownloadLink templates={[{ tool: 'w2_payroll', label: 'Payroll YTD CSV template', format: 'csv' }, { tool: 'w2_drafts', label: 'W-2 drafts CSV template', format: 'csv' }, { tool: 'w2_form_941', label: 'Form 941 CSV template', format: 'csv' }]} className="mb-4" />
       {parseError && (
         <div className="mb-4 p-3 rounded-lg border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
           {parseError}

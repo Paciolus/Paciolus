@@ -36,6 +36,7 @@ jest.mock('@/components/bankRec', () => ({
 }))
 
 jest.mock('@/components/shared', () => ({
+  TemplateDownloadLink: jest.requireActual('@/components/shared/TemplateDownloadLink').TemplateDownloadLink,
   PrimaryActionButton: jest.requireActual('@/components/shared/PrimaryActionButton').PrimaryActionButton,
   FileDropZone: ({ label }: any) => <div data-testid={`file-drop-${label}`}>{label}</div>,
   GuestCTA: ({ description }: any) => <div data-testid="guest-cta">{description}</div>,

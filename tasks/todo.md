@@ -355,7 +355,11 @@ kept by hand (fixed assets, inventory counts, intercompany, W-2/1099 lists).
   marker disabled; ruff clean; no new mypy errors in new files.
 
 ### Sprint 942: Excel input templates — remaining tools (CEO 2026-12-12)
-**Status:** IN REVIEW (branch `sprint-942-input-templates`, on top of 941) — backend + guards; page links pending.
+**Status:** IN REVIEW (branch `sprint-942-input-templates`, on top of 941) — backend, guards and page links done.
+- [x] Page links (2026-12-13): `TemplateDownloadLink` gains `format: 'csv'` (header-row CSV + "instructions" link to the
+      .xlsx guide). Payroll, Inventory, Bank Rec (bank + ledger), Three-Way Match (PO/invoice/receipt), Sampling
+      (design + evaluation), the currency-rate panel, and the CSV tools SoD (2), Intercompany, W-2 (3), 1099 (2).
+      Frontend 2,428 passed; tsc, eslint, build clean.
 **Agents:** Executor, Accounting Expert, Guardian. Backend + frontend test only (no page/component edits).
 - [x] Investigated every remaining tool. **Form-only (no file, skipped):** Book-to-Tax, Cash Flow Projector.
       **Backend-parsed (.xlsx/.csv upload):** Payroll, Inventory, Bank Rec (2 files), Three-Way Match (3), Statistical

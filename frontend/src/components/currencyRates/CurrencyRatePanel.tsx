@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useState, useRef, useCallback } from 'react'
+import { TemplateDownloadLink } from '@/components/shared/TemplateDownloadLink'
 import { useCurrencyRates } from '@/hooks/useCurrencyRates'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
 
@@ -186,6 +187,10 @@ export function CurrencyRatePanel({ defaultOpen = false }: CurrencyRatePanelProp
                 </>
               )}
             </div>
+          )}
+
+          {mode !== 'manual' && (
+            <TemplateDownloadLink templates={[{ tool: 'currency_rates' }]} className="mt-2" />
           )}
 
           {/* Manual Entry Mode */}
