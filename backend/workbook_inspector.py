@@ -124,7 +124,14 @@ def _inspect_xlsx(buffer: io.BytesIO, filename: str) -> list[SheetInfo]:
     wb = load_workbook(buffer, read_only=True, data_only=True)
 
     try:
+        # Sprint 941: a Paciolus input template's Instructions and Example tabs are not
+        # data — they are not offered for selection (a filled template is one sheet).
+        from shared.template_marker import guide_sheet_names
+
+        guides = guide_sheet_names(wb)
         for sheet_name in wb.sheetnames:
+            if sheet_name in guides:
+                continue
             ws = wb[sheet_name]
 
             # Get dimensions

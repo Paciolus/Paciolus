@@ -50,6 +50,7 @@ jest.mock('@/hooks/useCanvasAccentSync', () => ({
 }))
 
 jest.mock('@/components/shared', () => ({
+  TemplateDownloadLink: jest.requireActual('@/components/shared/TemplateDownloadLink').TemplateDownloadLink,
   GuestCTA: ({ description }: any) => <div data-testid="guest-cta">{description}</div>,
   DisclaimerBox: ({ children }: any) => <div data-testid="disclaimer-box">{children}</div>,
   Citation: ({ code }: any) => <span data-testid="citation">{code}</span>,

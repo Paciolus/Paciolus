@@ -631,6 +631,17 @@ def _parse_excel(file_bytes: bytes, filename: str, max_rows: int | None = None) 
         )
         try:
             ws = wb.active
+            # Sprint 941: a Paciolus input template saved with its Instructions or Example
+            # tab open makes that tab the active sheet; read the data sheet instead.
+            from shared.template_marker import GUIDE_SHEETS_ONLY_MESSAGE, guide_sheet_names
+
+            guides = guide_sheet_names(wb)
+            if guides and (ws is None or ws.title in guides):
+                data_sheets = [sheet for sheet in wb.worksheets if sheet.title not in guides]
+                if not data_sheets:
+                    # Codex #436: never read the Example tab's fictional rows as the upload.
+                    raise HTTPException(status_code=400, detail=GUIDE_SHEETS_ONLY_MESSAGE)
+                ws = data_sheets[0]
             # Sprint 892 (17A): the row-limit check on the sheet's recorded dimensions, made on
             # this open of the workbook — it used to open it a second time just for this.
             # Unsized sheets report None, as before; the post-parse check covers them.

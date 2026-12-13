@@ -22,6 +22,7 @@ export default function FixedAssetTestingPage() {
   return (
     <SingleFileTestingPage
       toolName="fixed_asset_testing"
+      templates={[{ tool: 'fixed_asset_testing' }]}
       tool={tool}
       hero={{
         badge: <>IAS 16 / ISA 540 PP&amp;E Analysis</>,

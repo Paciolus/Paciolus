@@ -3,7 +3,7 @@
 import { useState, useCallback } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { RevenueScoreCard, RevenueTestResultGrid, RevenueDataQualityBadge, FlaggedRevenueTable } from '@/components/revenueTesting'
-import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
+import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, TemplateDownloadLink, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractRevenueProof } from '@/components/shared/proof'
 import { Button } from '@/components/ui/Button'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
@@ -171,6 +171,7 @@ export default function RevenueTestingPage() {
                   </p>
                 </div>
 
+                <TemplateDownloadLink templates={[{ tool: 'revenue_testing' }]} className="mt-4" />
                 <FileProblemNotice message={fileProblem} className="mt-4" />
                 <UploadHandlingNotice className="mt-4" />
               </div>

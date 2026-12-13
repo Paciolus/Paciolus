@@ -31,6 +31,7 @@ from routes.fixed_asset_testing import router as fixed_asset_testing_router
 from routes.follow_up_items import router as follow_up_items_router
 from routes.form_1099 import router as form_1099_router
 from routes.health import router as health_router
+from routes.input_templates import router as input_templates_router
 from routes.intercompany_elimination import router as intercompany_elimination_router
 from routes.internal_admin import router as internal_admin_router
 from routes.internal_metrics import router as internal_metrics_router
@@ -89,6 +90,7 @@ all_routers = [
     analytical_expectations_router,
     uncorrected_misstatements_router,
     contact_router,
+    input_templates_router,
     currency_router,
     sampling_router,
     billing_router,

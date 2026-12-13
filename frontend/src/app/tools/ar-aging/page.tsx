@@ -3,7 +3,7 @@
 import { useState, useCallback, useRef } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { ARScoreCard, ARTestResultGrid, ARDataQualityBadge, FlaggedARTable } from '@/components/arAging'
-import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
+import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, TemplateDownloadLink, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractARProof } from '@/components/shared/proof'
 import { useARAging } from '@/hooks/useARAging'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
@@ -236,6 +236,7 @@ export default function ARAgingPage() {
                 )}
 
                 {/* Data-handling notice */}
+                <TemplateDownloadLink templates={[{ tool: 'trial_balance', label: 'Trial balance template' }, { tool: 'ar_aging', label: 'AR sub-ledger template' }]} className="mt-4" />
                 <FileProblemNotice message={fileProblem} className="mt-4" />
                 <UploadHandlingNotice className="mt-4" />
               </div>

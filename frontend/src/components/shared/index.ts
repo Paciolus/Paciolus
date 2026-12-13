@@ -62,3 +62,5 @@ export { CitationFooter } from './CitationFooter'
 export { ToastContainer } from './ToastContainer'
 export { WelcomeModal } from './WelcomeModal'
 export { SavedSettingsNotice } from './SavedSettingsNotice'
+// Sprint 941
+export { TemplateDownloadLink, templateUrl, type TemplateLinkSpec } from './TemplateDownloadLink'

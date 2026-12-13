@@ -21,6 +21,7 @@ export default function APTestingPage() {
   return (
     <SingleFileTestingPage
       toolName="ap_testing"
+      templates={[{ tool: 'ap_testing' }]}
       tool={tool}
       settingsToolKey="ap"
       hero={{

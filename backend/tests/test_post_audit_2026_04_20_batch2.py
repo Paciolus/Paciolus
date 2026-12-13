@@ -440,6 +440,10 @@ class TestEveryExportRouteIsGated:
         # (Professional+, owner/admin) in _get_admin_org — stricter than the
         # export gate, which every paid tier passes.
         ("GET", "/admin/export-activity-csv"),
+        # Sprint 941: blank Excel input templates (headers, instructions and
+        # fictional example rows only, no user data). Free on every plan and
+        # without sign-in by CEO decision (2026-12-12), rate limited.
+        ("GET", "/templates/{tool}.xlsx"),
     }
 
     @classmethod

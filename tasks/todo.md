@@ -320,22 +320,39 @@ Amortization the green download buttons outranked the dark "Generate Schedule".
 - [ ] CEO merges; spot-check Multi-Period before and after uploading both files.
 
 ### Sprint 941: Excel input templates — trial balance + five most-used testing tools (CEO 2026-12-12)
-**Status:** PLANNED. **Priority:** P2 (pre-Stripe; minor service to users, fewer unreadable uploads).
+**Status:** IN REVIEW (branch `sprint-941-input-templates`) — backend + frontend links done (incl. Multi-Period). CI fix: the public route joins the download-gate exemptions.
+**Priority:** P2 (pre-Stripe; minor service to users, fewer unreadable uploads).
 **Agents:** Executor, Accounting Expert, Designer, Guardian. Backend + frontend.
 **Decided shape (recommendation accepted for planning 2026-12-12):** a formatting guide first, not the main way in — most
 inputs are exports from accounting software, so the template shows the columns we expect; it is most useful for data
 kept by hand (fixed assets, inventory counts, intercompany, W-2/1099 lists).
-- [ ] Templates generated from the same column definitions the tools read with (`backend/column_detector.py` and each
-      engine's `detect_columns`), not hand-made, so they cannot drift.
-- [ ] Guard test: every template, filled with its example rows, uploads into its own tool and is read without a column
-      warning. A tool change that breaks its template fails CI.
-- [ ] File: plain .xlsx, no macros. Data sheet (styled, frozen header, Oat & Obsidian, dropdowns for fixed-choice
+- [x] Templates generated from the same column definitions the tools read with (`backend/column_detector.py` and each
+      engine's `detect_columns`), not hand-made, so they cannot drift. `backend/shared/input_templates.py`: each
+      column names its detector field; built in memory per request (`xlsx_in_memory`), nothing stored.
+- [x] Guard test: every template, filled with its example rows, uploads into its own tool and is read without a column
+      warning. A tool change that breaks its template fails CI. `backend/tests/test_input_templates.py` (64 tests):
+      tool detectors + the real routes (`/audit/trial-balance`, `/audit/inspect-workbook`, JE, AP, Revenue, FA,
+      AR Aging with TB + sub-ledger), incl. the file saved with the Example tab open and the data sheet moved last.
+- [x] File: plain .xlsx, no macros. Data sheet (styled, frozen header, Oat & Obsidian, dropdowns for fixed-choice
       columns) left empty; separate Instructions and Example tabs so example figures never reach a real analysis.
-      Check the parser reads only the data sheet of a template file.
-- [ ] "Download template" link beside each tool's upload box, and in the "columns not recognised" error message.
-      Free on every plan, no sign-in.
-- [ ] Scope: trial balance (TB diagnostics, multi-period) + the five most-used testing tools (choose from usage
-      data at sprint start; default JE, AP, Revenue, AR Aging, Fixed Assets).
+      Check the parser reads only the data sheet of a template file. **How:** the template is marked (hidden defined
+      name + custom property `PaciolusTemplate`, sheet-scoped `PaciolusGuideSheet` on each guide tab —
+      `backend/shared/template_marker.py`); the readers skip guide tabs only in a marked workbook: `_parse_excel`
+      (testing tools; active guide tab → data sheet), `process_tb_chunked` (TB), `workbook_inspector` (no sheet
+      picker), multi-sheet TB (guide tabs dropped; only guide tabs selected → 400). Unmarked workbooks unchanged.
+- [x] Endpoint: `GET /templates/{tool}.xlsx` (public, 30/minute, 404 unknown) — `trial_balance` (alias
+      `multi_period`), `journal_entry_testing`, `ap_testing`, `revenue_testing`, `ar_aging` (the sub-ledger; AR's
+      TB file uses the TB template), `fixed_asset_testing`. `backend/routes/input_templates.py`; OpenAPI snapshot
+      regenerated.
+- [x] "Download the Excel template" link beside the upload box (`components/shared/TemplateDownloadLink.tsx`,
+      `${API_URL}/templates/<tool>.xlsx`, plain GET, no sign-in): Trial Balance, JE, AP, Revenue, Fixed Assets, and
+      AR Aging (two links: trial balance + sub-ledger). Sits directly above the file-problem notice, so it shows next
+      to any "columns not recognised" message. Multi-Period: one trial balance template link under the drop zones.
+      Frontend tests 2,352 passed (+3 `TemplateDownloadLink.test.tsx`); tsc, eslint, build clean.
+- [x] Scope: trial balance (TB diagnostics, multi-period) + the five most-used testing tools (default JE, AP,
+      Revenue, AR Aging, Fixed Assets — usage data not pulled).
+- Checks: 602 passed (template guard + nearby upload/multi-sheet/CSRF/contact tests); guard fails (21) with the
+  marker disabled; ruff clean; no new mypy errors in new files.
 
 ### Sprint 942: Excel input templates — remaining tools (CEO 2026-12-12)
 **Status:** PLANNED, after 941. Same pattern and guard test for the remaining tools (payroll, inventory, bank rec,
