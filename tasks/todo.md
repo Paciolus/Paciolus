@@ -120,6 +120,10 @@
 > - **Launch moved to the new year (CEO, 2026-12-12)** — no exact date. Before Stripe live (Phase 4.1) the CEO will present
 >   a few must-do items: the homepage is not marketable enough, and text is cut off in places across the site. The CEO
 >   wants the design team consulted on outside tools to make the site more engaging. Stripe live waits on those items.
+> - **Pre-Stripe polish queue (CEO 2026-12-12, planned, not started):** Sprint 940 (each tool's main button stands
+>   out — sage green, also when not yet ready; homepage section eyebrows removed), then Sprints 941–942 (downloadable Excel input templates per tool). Order:
+>   940 first (small, every tool page), 941 next (independent of the homepage design work, can run alongside it), 942 after.
+>   All three before Stripe live.
 > - **Launch-window merge freeze: CANCELLED (CEO, 2026-12-11)** — the CEO found things across Paciolus that need
 >   adjusting; work keeps merging and launch is likely postponed for a short period (no new date yet). Was: 2026-12-11 → 2026-12-22, only launch blockers and production defects merge
 >   (holds for #350 stripe 17 and #351 gunicorn 27 already decided).
@@ -287,6 +291,48 @@
 - [ ] CEO merges (after #413 — both touch `dashboard/page.tsx` in different places; merge checked clean); post-merge on
       production: drop a `.png` on the TB and on AP testing → the message, no upload; Tab to the TB drop zone → ring;
       TB results show "Download PDF" under the totals.
+
+### Sprint 940: The main button on every tool page stands out; homepage eyebrows removed (CEO 2026-12-12)
+**Status:** PLANNED. **Priority:** P2 (pre-Stripe polish). **Agents:** Designer, Executor, Critic. Frontend only.
+**Why:** on Multi-Period, "Compare Periods" is sage green only once both files are in; before that it is a grey,
+outlined pill that looks like the optional "+ Add Budget/Forecast" and "Reset" controls beside it, so the step that
+produces results does not read as the main action. 45 tool/component files style their own buttons; only 4 use the
+shared `.btn-primary` (`globals.css`).
+- [ ] One shared primary-action style (or `<PrimaryActionButton>`) on `.btn-primary`: sage-600, white bold text, larger
+      than optional controls, one per screen. Optional actions use `.btn-secondary` or text links.
+- [ ] Not-ready state stays recognisably primary (sage outline/tint, not grey) with a one-line hint of what is missing
+      ("Upload both periods to compare") — `aria-disabled` + `aria-describedby`, still announced by screen readers.
+- [ ] Apply to every tool's run/submit button (all 18 tools + loan amortization, depreciation, multi-currency,
+      composite risk, heatmap); inventory first, list in the PR.
+- [ ] Contrast checked (WCAG AA) in light and dark themes; existing button tests updated (e.g. `MultiPeriodPage.test.tsx`).
+- [ ] Fold in any cut-off text found on the same pages (the CEO's site-wide truncation item).
+- [ ] **Homepage eyebrows removed (CEO 2026-12-12):** the five small green labels above the section headlines repeat
+      the headline beneath them — "Catalog" (`ToolLedger.tsx`), "Why Paciolus" (`FeaturePillars.tsx`), "How It Works"
+      (`ProcessTimeline.tsx`), "Platform Credentials" (`EvidenceBand.tsx`, plus the two short sage rules framing it)
+      and "Sources" (`BottomProof.tsx`). Keep the headline spacing even after removal; update the five component tests.
+
+### Sprint 941: Excel input templates — trial balance + five most-used testing tools (CEO 2026-12-12)
+**Status:** PLANNED. **Priority:** P2 (pre-Stripe; minor service to users, fewer unreadable uploads).
+**Agents:** Executor, Accounting Expert, Designer, Guardian. Backend + frontend.
+**Decided shape (recommendation accepted for planning 2026-12-12):** a formatting guide first, not the main way in — most
+inputs are exports from accounting software, so the template shows the columns we expect; it is most useful for data
+kept by hand (fixed assets, inventory counts, intercompany, W-2/1099 lists).
+- [ ] Templates generated from the same column definitions the tools read with (`backend/column_detector.py` and each
+      engine's `detect_columns`), not hand-made, so they cannot drift.
+- [ ] Guard test: every template, filled with its example rows, uploads into its own tool and is read without a column
+      warning. A tool change that breaks its template fails CI.
+- [ ] File: plain .xlsx, no macros. Data sheet (styled, frozen header, Oat & Obsidian, dropdowns for fixed-choice
+      columns) left empty; separate Instructions and Example tabs so example figures never reach a real analysis.
+      Check the parser reads only the data sheet of a template file.
+- [ ] "Download template" link beside each tool's upload box, and in the "columns not recognised" error message.
+      Free on every plan, no sign-in.
+- [ ] Scope: trial balance (TB diagnostics, multi-period) + the five most-used testing tools (choose from usage
+      data at sprint start; default JE, AP, Revenue, AR Aging, Fixed Assets).
+
+### Sprint 942: Excel input templates — remaining tools (CEO 2026-12-12)
+**Status:** PLANNED, after 941. Same pattern and guard test for the remaining tools (payroll, inventory, bank rec,
+three-way match, intercompany, SoD, W-2/W-3, 1099, book-to-tax, cash flow projector, statistical sampling, multi-currency
+rates). Optional: list the templates on a public page for marketing.
 
 ### Sprint 897: Launch operations (council 2026-11-25, Scout)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
