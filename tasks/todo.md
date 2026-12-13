@@ -255,7 +255,7 @@
 > Sprints 934–938 archived to `tasks/archive/sprints-934-938-details.md`.
 
 ### Sprint 939: Contact-form acknowledgment email (CEO 2026-12-12)
-**Status:** IN REVIEW (PR open). **Priority:** P2 (visitor reassurance; replaces the Gmail auto-reply that cannot work on a forwarded domain — see lessons 2026-12-12).
+**Status:** COMPLETE — merged 2026-12-13 (`5f4d7399`, #433), verified on production 2026-12-13. **Priority:** P2 (visitor reassurance; replaces the Gmail auto-reply that cannot work on a forwarded domain — see lessons 2026-12-12).
 **Agents:** Executor, Guardian, Designer. Branch `sprint-939-contact-ack`. Backend only, no migration.
 - [x] After the team copy is sent, the visitor gets "We received your message" from noreply@ with Reply-To contact@
       (`send_contact_form_and_acknowledgment` in `email_service.py`; route `routes/contact.py`). No acknowledgment when
@@ -267,7 +267,8 @@
       `{FRONTEND_URL}/PaciolusLogo_DarkBG.png`, live at paciolus.com).
 - [x] Tests: `test_contact_acknowledgment.py` (8) — content, reply-to, allowlist, no visitor text, send order, team
       failure, ack failure, route wiring, honeypot. Contact + Resend suites: 28 passed.
-- [ ] CEO merges; after the Render deploy, one contact-form test: acknowledgment arrives in the visitor inbox with the logo.
+- [x] Merged 2026-12-13 (`5f4d7399`, #433); Render live on it. Production test 2026-12-13 00:15 UTC: team copy and
+      acknowledgment both in the Gmail inbox (not spam), logo header, inquiry type shown, wording as approved.
 
 ### Sprint 924: Trial balance and upload error messages (launch review quick wins)
 **Status:** MERGED 2026-12-09 (`62427cbb`, #414; frontend only, live on Vercel) — the post-merge production check below is open. **Priority:** P3 (QE-2, QE-3, QE-4, QE-11, QA-8 from the 2026-11-30 review).
