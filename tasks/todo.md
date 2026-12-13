@@ -320,7 +320,7 @@ Amortization the green download buttons outranked the dark "Generate Schedule".
 - [ ] CEO merges; spot-check Multi-Period before and after uploading both files.
 
 ### Sprint 941: Excel input templates — trial balance + five most-used testing tools (CEO 2026-12-12)
-**Status:** IN REVIEW (branch `sprint-941-input-templates`) — backend + frontend links done; Multi-Period link after #435.
+**Status:** IN REVIEW (branch `sprint-941-input-templates`) — backend + frontend links done (incl. Multi-Period). CI fix: the public route joins the download-gate exemptions.
 **Priority:** P2 (pre-Stripe; minor service to users, fewer unreadable uploads).
 **Agents:** Executor, Accounting Expert, Designer, Guardian. Backend + frontend.
 **Decided shape (recommendation accepted for planning 2026-12-12):** a formatting guide first, not the main way in — most
@@ -347,7 +347,7 @@ kept by hand (fixed assets, inventory counts, intercompany, W-2/1099 lists).
 - [x] "Download the Excel template" link beside the upload box (`components/shared/TemplateDownloadLink.tsx`,
       `${API_URL}/templates/<tool>.xlsx`, plain GET, no sign-in): Trial Balance, JE, AP, Revenue, Fixed Assets, and
       AR Aging (two links: trial balance + sub-ledger). Sits directly above the file-problem notice, so it shows next
-      to any "columns not recognised" message. Multi-Period's link is left for after #435 merges (same page).
+      to any "columns not recognised" message. Multi-Period: one trial balance template link under the drop zones.
       Frontend tests 2,352 passed (+3 `TemplateDownloadLink.test.tsx`); tsc, eslint, build clean.
 - [x] Scope: trial balance (TB diagnostics, multi-period) + the five most-used testing tools (default JE, AP,
       Revenue, AR Aging, Fixed Assets — usage data not pulled).
