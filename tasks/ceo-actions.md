@@ -25,8 +25,8 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
 4. [~] **Business bank account** — Mercury approved and opened 2026-12-07 (details in the private books, not this repo).
       Left: Stripe payouts → that account (Phase 4.1); vendor charges → its card.
 5. [ ] Optional: Sentry → monitor 11126252 → Edit → assertion `$.status` equals `healthy` (catches "degraded"). Still no assertion (checked 2026-12-12).
-6. [ ] **Every Monday:** `docs/runbooks/account-deletion.md`. One-time: `python scripts/set_superadmin.py --email <you>`
-      in the Render Shell (not done: 0 superadmins in production, checked 2026-12-12).
+6. [ ] **Every Monday:** `docs/runbooks/account-deletion.md`. One-time superadmin: **done 2026-12-12** (CEO ran
+      `set_superadmin.py` in the Render Shell; production shows the CEO account as superadmin).
 - [x] **A2 — finish:** DMARC `rua=` done 2026-12-12. Gmail sends as `support@paciolus.com` through Resend SMTP (use it
       to answer customers: choose support@ in From). **Auto-reply: tried and switched off 2026-12-12.** A Gmail template
       reply came from `+canned.response@gmail.com` (your personal address) and went to ImprovMX's bounce address, not the
