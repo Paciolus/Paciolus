@@ -409,6 +409,22 @@ def subtotal_row_label(row: dict[str, Any], id_cols: list[str]) -> str | None:
     return str(label).strip()
 
 
+def subtotal_id_columns(column_names: list[str], *detected: str | None) -> list[str]:
+    """The identifier columns checked for a subtotal row: the header-name ones plus the detected ones.
+
+    Codex #439: ``account_identifier_columns`` knows headers by name, so an account number
+    under a header it does not list (``GL_Code``, or a user-mapped ``ID``) was not checked,
+    and a numbered account named "Total Return Swap Receivable" could be dropped as a
+    subtotal. The columns the detector (or the user's mapping) chose are always included,
+    so a row with an account number is never a subtotal.
+    """
+    cols = account_identifier_columns(column_names)
+    for col in detected:
+        if col and col in column_names and col not in cols:
+            cols.append(col)
+    return cols
+
+
 def _cents(value: Decimal) -> Decimal:
     return value.quantize(TOTALS_MATCH_TOLERANCE, rounding=ROUND_HALF_UP)
 
@@ -478,17 +494,19 @@ def detect_subtotal_rows(
     debit_col: str | None,
     credit_col: str | None,
     number_col: str | None = None,
+    account_cols: tuple[str | None, ...] = (),
 ) -> list[int]:
     """Indices of the subtotal rows of a TB given as a complete row list (preflight).
 
     ``number_col`` is the account-number column when the file also has a
     separate name column; a header or spacer row is one with no amounts and
     a blank number (any row with no amounts when there is no number column).
-    The streaming auditor applies the same rule chunk by chunk.
+    The streaming auditor applies the same rule chunk by chunk. ``account_cols`` are the
+    detected account-number and account-name columns (see :func:`subtotal_id_columns`).
     """
     if not rows or not debit_col or not credit_col:
         return []
-    id_cols = account_identifier_columns(column_names)
+    id_cols = subtotal_id_columns(column_names, number_col, *account_cols)
     if not id_cols:
         return []
     detector = SubtotalDetector()

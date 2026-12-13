@@ -23,9 +23,9 @@ from column_detector import (
 )
 from shared.intake_utils import (
     IntakeSummary,
-    account_identifier_columns,
     detect_subtotal_rows,
     detect_totals_row,
+    subtotal_id_columns,
     subtotal_row_label,
 )
 from shared.parsing_helpers import parse_amount, safe_decimal
@@ -367,9 +367,12 @@ def run_preflight(
         if account_col and detection.account_name_column and detection.account_name_column != account_col
         else None
     )
-    subtotal_idxs = detect_subtotal_rows(rows, column_names, debit_col, credit_col, number_col)
+    detected_id_cols = (account_col, detection.account_name_column)
+    subtotal_idxs = detect_subtotal_rows(
+        rows, column_names, debit_col, credit_col, number_col, account_cols=detected_id_cols
+    )
     if subtotal_idxs:
-        id_cols = account_identifier_columns(column_names)
+        id_cols = subtotal_id_columns(column_names, *detected_id_cols)
         for idx in subtotal_idxs:
             label = subtotal_row_label(rows[idx], id_cols) or "Subtotal"
             intake_notes.append(

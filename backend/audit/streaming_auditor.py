@@ -70,6 +70,7 @@ from shared.intake_utils import (
     is_total_label,
     is_totals_row_candidate,
     select_totals_row,
+    subtotal_id_columns,
     subtotal_row_entry,
     subtotal_row_label,
     totals_row_matches_sums,
@@ -471,7 +472,8 @@ class StreamingAuditor:
         with no subtotal label and no header/spacer row costs one column sum.
         """
         drop = np.zeros(len(chunk), dtype=bool)
-        id_cols = [col for col in account_identifier_columns(list(chunk.columns)) if col in chunk.columns]
+        # Codex #439: the detected number and name columns are always checked too.
+        id_cols = subtotal_id_columns(list(chunk.columns), self.account_col, self.account_name_col)
         if not id_cols:
             return drop
         labelled = np.zeros(len(chunk), dtype=bool)

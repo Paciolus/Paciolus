@@ -296,6 +296,24 @@ class TestRealAccountsKeepTheirBalance:
         assert api["data_quality"]["subtotal_rows_excluded"] == 0
         assert api["total_debits"] == 40000.0 and api["balanced"] is True
 
+    # Codex #439: an account-number header the identifier list does not know by name.
+    _GL_CODE = (
+        "GL_Code,Account Name,Debit,Credit\n1000,Cash,100,\n1050,Total Return Swap Receivable,100,\n3000,Equity,,200\n"
+    )
+
+    def test_a_numbered_account_under_a_gl_code_header_keeps_its_balance(self):
+        api = _api(self._GL_CODE)
+        assert api["column_detection"]["account_column"] == "GL_Code"
+        assert api["data_quality"]["subtotal_rows_excluded"] == 0
+        assert api["total_debits"] == 200.0 and api["balanced"] is True
+
+    def test_preflight_keeps_it_too(self):
+        df = pd.read_csv(io.StringIO(self._GL_CODE), dtype=str)
+        rows, cols = df.to_dict("records"), list(df.columns)
+        assert detect_subtotal_rows(rows, cols, "Debit", "Credit", "GL_Code", account_cols=("GL_Code",)) == []
+        report = run_preflight(cols, rows, "tb.csv", rows_submitted=3).to_dict()
+        assert report["intake"]["rows_excluded"] == 0
+
 
 class TestEvaluationC21:
     def test_c21_as_written_is_left_alone(self):
