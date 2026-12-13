@@ -31,7 +31,6 @@ dropped; nothing is written to disk or stored. The example rows are fictional.
 
 from __future__ import annotations
 
-import csv
 import io
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -1623,8 +1622,12 @@ def _csv_cell(column: TemplateColumn, value: Any) -> str:
 
 
 def _to_csv(rows: Sequence[Sequence[str]]) -> str:
+    from shared.filenames import safe_csv_writer
+
     buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\r\n")
+    # The repo-wide formula guard: every CSV goes through the escaping writer. The cells are
+    # already text, so untyped=True leaves a plain number (an example amount) bare.
+    writer = safe_csv_writer(buffer, untyped=True, lineterminator="\r\n")
     writer.writerows(rows)
     return buffer.getvalue()
 
