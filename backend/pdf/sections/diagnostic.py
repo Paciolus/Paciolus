@@ -158,7 +158,7 @@ def _rows_analyzed(audit_result: dict, row_count: int) -> int:
     data_quality = audit_result.get("data_quality") or {}
     if "rows_rejected" in data_quality:
         return row_count
-    excluded = data_quality.get("totals_rows_excluded")
+    excluded = _rows_left_out(data_quality)
     return row_count - excluded if isinstance(excluded, int) else row_count
 
 
@@ -189,6 +189,48 @@ def _code_with_sheets(code: str, count: Any, entries: Any) -> str:
             name = name[: _MAX_NAME_CHARS - 3] + "..."
         parts.append(f'"{name}"{where}')
     return f"{code} ({count} names: " + _capped(parts, _MAX_NAMES_PER_CODE) + ")"
+
+
+def _rows_left_out(data_quality: dict) -> int | None:
+    """Totals row plus subtotal rows (Sprint 943) left out of the analysis; None if not reported."""
+    excluded = data_quality.get("totals_rows_excluded")
+    if not isinstance(excluded, int):
+        return None
+    subtotals = data_quality.get("subtotal_rows_excluded")
+    return excluded + (subtotals if isinstance(subtotals, int) else 0)
+
+
+def _subtotal_amount(entry: dict) -> str:
+    """A subtotal row's figure: the column it was shown in, or both columns."""
+    debit = Decimal(str(entry.get("debit") or 0))
+    credit = Decimal(str(entry.get("credit") or 0))
+    if credit == 0:
+        return f"{_money(debit)} debit"
+    if debit == 0:
+        return f"{_money(credit)} credit"
+    return f"{_money(debit)} debit, {_money(credit)} credit"
+
+
+def _subtotal_rows_text(data_quality: dict) -> str | None:
+    """Sprint 943 (evaluation c21): name the subtotal rows left out of the totals."""
+    count = data_quality.get("subtotal_rows_excluded")
+    if not isinstance(count, int) or count <= 0:
+        return None
+    entries = [e for e in (data_quality.get("subtotal_rows") or []) if isinstance(e, dict)]
+    shown = entries[:10]
+    listed = "; ".join(
+        f'"{e.get("label", "")}"' + (f' (sheet "{e["sheet"]}")' if e.get("sheet") else "") + f" {_subtotal_amount(e)}"
+        for e in shown
+    )
+    more = count - len(shown)
+    rows = "1 subtotal row was" if count == 1 else f"{count:,} subtotal rows were"
+    each = "it restates" if count == 1 else "each restates"
+    text = f"{rows} left out of the totals because {each} the sum of the detail rows above it"
+    if listed:
+        text += f": {listed}"
+        if more > 0:
+            text += f"; and {more:,} more"
+    return user_text(text + ".")
 
 
 def _duplicate_codes_text(duplicates_detected: Any, data_quality: dict) -> str:
@@ -231,7 +273,7 @@ def render_data_intake_summary(story: list, styles: dict, audit_result: dict, fi
         rows_skipped = data_quality["rows_rejected"]
         rows_submitted = row_count + rows_skipped
     else:
-        rows_skipped = data_quality.get("totals_rows_excluded")
+        rows_skipped = _rows_left_out(data_quality)
         rows_submitted = row_count
     null_accounts = data_quality.get("null_account_codes")
     duplicates_detected = data_quality.get("duplicate_accounts")
@@ -292,6 +334,11 @@ def render_data_intake_summary(story: list, styles: dict, audit_result: dict, fi
         )
     )
     story.append(intake_table)
+
+    subtotal_text = _subtotal_rows_text(data_quality)
+    if subtotal_text:
+        story.append(Spacer(1, 4))
+        story.append(Paragraph(f"<i>{subtotal_text}</i>", styles["BodyText"]))
 
     # Sprint 927: "no issues" only when every count was reported and is clean.
     # Duplicate codes are not checked by the TB analysis, so it is not a condition.

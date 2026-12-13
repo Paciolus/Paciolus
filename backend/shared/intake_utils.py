@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from shared.parsing_helpers import parse_amount
@@ -323,3 +323,185 @@ def exclude_totals_row(
     if idx is None:
         return rows, None
     return rows[:idx] + rows[idx + 1 :], idx
+
+
+# ═══════════════════════════════════════════════════════════════
+# Subtotal rows (Sprint 943, TB evaluation c21)
+# ═══════════════════════════════════════════════════════════════
+#
+# Trial balances prepared in Excel (and Xero-style exports) carry section
+# subtotals — "Total Current Assets", "Subtotal - Liabilities". Read as
+# accounts they were summed with the detail and inflated every total. The
+# Sprint 937 rule drops only a grand-totals row equal to the sums of every
+# other row, so it never matches a subtotal.
+#
+# A row is dropped as a subtotal only when all of these hold:
+#   1. its label reads like a subtotal (``is_subtotal_label``) and every other
+#      account-identifier cell is blank — so it has no account number;
+#   2. it has a non-zero amount;
+#   3. its amounts equal the sum of the detail rows from a section start up to
+#      the row just above it (``SubtotalDetector``). A section starts at the top
+#      of the file (sheet), after a header or spacer row (no account number,
+#      no amounts) and after a subtotal already dropped. Starts stay open, so a
+#      "Total Assets" after "Total Current Assets" and "Total Fixed Assets"
+#      matches the run from the top of the assets section (nested subtotals).
+#
+# Matching: first gross (debit total and credit total both equal, within the
+# 0.01 tolerance); if the subtotal shows one figure in one column, also net
+# (debit minus credit equal) — a section such as fixed assets is often
+# subtotalled as one net figure ("Total Fixed Assets 48,000" for equipment
+# 60,000 Dr and accumulated depreciation 12,000 Cr).
+#
+# Guard against a coincidence: the run must begin at a section start, not at
+# any earlier row. A real account labelled "Total ..." with no number keeps its
+# balance unless its amount happens to equal the whole section above it —
+# never on the label alone. Each row costs O(1): prefix sums of the detail
+# rows and a hash set of the prefix values at every section start.
+
+_SUBTOTAL_LABEL_RE = re.compile(
+    r"^(?:"
+    r"sub[- ]?totals?(?:$|[\s:\-\u2013\u2014(].*)"  # Subtotal / Sub-total / Sub total [- Assets]
+    r"|totals?(?: ?[:\-\u2013\u2014] ?| )[a-z0-9(].*"  # Total Current Assets / Total - Liabilities / Total: Revenue
+    r")$"
+)
+
+
+def _normalise_label(value: Any) -> str:
+    return " ".join(str(value).strip().lower().rstrip(":").split())
+
+
+def is_subtotal_label(value: Any) -> bool:
+    """True if a cell reads like a section subtotal.
+
+    Recognised (case, spacing and a trailing colon ignored):
+      - "Subtotal", "Sub-total", "Sub total", optionally followed by text
+        ("Subtotal - Assets", "Sub-total: Payroll");
+      - "Total" / "Totals" followed by words ("Total Current Assets",
+        "Total Operating Expenses", "Total - Liabilities", "Total: Revenue",
+        QuickBooks' "Total 1000 Checking").
+    A grand-totals label ("Total", "Grand Total", "Total Debits/Credits",
+    "Total for the Period" — :func:`is_total_label`) is not a subtotal; the
+    Sprint 937 rule handles it.
+    """
+    if _is_blank(value):
+        return False
+    label = _normalise_label(value)
+    if not label or is_total_label(label):
+        return False
+    return bool(_SUBTOTAL_LABEL_RE.match(label))
+
+
+def subtotal_row_label(row: dict[str, Any], id_cols: list[str]) -> str | None:
+    """The subtotal label of ``row`` when its identifier cells read as a subtotal row.
+
+    At least one account-identifier cell is a subtotal label and every other
+    one is blank (or the same kind of label) — a row carrying an account
+    number is never a subtotal. Returns the label as written, else None.
+    """
+    if not id_cols:
+        return None
+    values = [row.get(col) for col in id_cols]
+    label = next((v for v in values if is_subtotal_label(v)), None)
+    if label is None:
+        return None
+    if not all(_is_blank(v) or is_subtotal_label(v) for v in values):
+        return None
+    return str(label).strip()
+
+
+def _cents(value: Decimal) -> Decimal:
+    return value.quantize(TOTALS_MATCH_TOLERANCE, rounding=ROUND_HALF_UP)
+
+
+class SubtotalDetector:
+    """Decides, row by row in file order, whether a subtotal-labelled row restates the detail above it.
+
+    Feed every row in order: :meth:`section_start` for a header or spacer row,
+    :meth:`is_subtotal` for a row with a subtotal label (it adds the row as
+    detail itself when it does not match), :meth:`add_detail` for every other
+    row. State is a pair of running sums and two hash sets, so a file of any
+    length streams through in O(1) per row and chunk boundaries do not matter.
+    """
+
+    def __init__(self) -> None:
+        self._debits = Decimal("0")
+        self._credits = Decimal("0")
+        self._gross_starts: set[tuple[Decimal, Decimal]] = set()
+        self._net_starts: set[Decimal] = set()
+        self.section_start()
+
+    def section_start(self) -> None:
+        """A section may begin here (top of file, header or spacer row, after a subtotal)."""
+        self._gross_starts.add((_cents(self._debits), _cents(self._credits)))
+        self._net_starts.add(_cents(self._debits - self._credits))
+
+    def add_detail(self, debit: Decimal, credit: Decimal) -> None:
+        self._debits += debit
+        self._credits += credit
+
+    def add_details(self, debit_total: Decimal, credit_total: Decimal) -> None:
+        """Several detail rows at once (their column sums)."""
+        self.add_detail(debit_total, credit_total)
+
+    def is_subtotal(self, debit: Decimal, credit: Decimal) -> bool:
+        """True (and a new section starts) if the amounts equal the run since a section start.
+
+        Gross match first; a one-column figure is also tried as a net figure.
+        When it does not match the row is an ordinary account and is added as
+        detail.
+        """
+        if debit == 0 and credit == 0:
+            self.add_detail(debit, credit)
+            return False
+        matched = (_cents(self._debits - debit), _cents(self._credits - credit)) in self._gross_starts
+        if not matched and (debit == 0 or credit == 0):
+            matched = _cents((self._debits - self._credits) - (debit - credit)) in self._net_starts
+        if matched:
+            self.section_start()
+            return True
+        self.add_detail(debit, credit)
+        return False
+
+
+SUBTOTAL_ROWS_REPORTED = 200
+"""At most this many dropped subtotal rows are named in the response (all are counted)."""
+
+
+def subtotal_row_entry(label: str, debit: Decimal, credit: Decimal) -> dict[str, str]:
+    """How a dropped subtotal row is reported: its label and amounts."""
+    return {"label": label, "debit": f"{_cents(debit):.2f}", "credit": f"{_cents(credit):.2f}"}
+
+
+def detect_subtotal_rows(
+    rows: list[dict[str, Any]],
+    column_names: list[str],
+    debit_col: str | None,
+    credit_col: str | None,
+    number_col: str | None = None,
+) -> list[int]:
+    """Indices of the subtotal rows of a TB given as a complete row list (preflight).
+
+    ``number_col`` is the account-number column when the file also has a
+    separate name column; a header or spacer row is one with no amounts and
+    a blank number (any row with no amounts when there is no number column).
+    The streaming auditor applies the same rule chunk by chunk.
+    """
+    if not rows or not debit_col or not credit_col:
+        return []
+    id_cols = account_identifier_columns(column_names)
+    if not id_cols:
+        return []
+    detector = SubtotalDetector()
+    found: list[int] = []
+    for idx, row in enumerate(rows):
+        debit = parse_amount(row.get(debit_col))
+        credit = parse_amount(row.get(credit_col))
+        if subtotal_row_label(row, id_cols) is not None:
+            if detector.is_subtotal(debit, credit):
+                found.append(idx)
+            continue
+        if debit == 0 and credit == 0 and (number_col is None or _is_blank(row.get(number_col))):
+            detector.section_start()
+            continue
+        detector.add_detail(debit, credit)
+    return found

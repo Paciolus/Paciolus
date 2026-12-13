@@ -21,7 +21,13 @@ from column_detector import (
     account_display_name,
     detect_columns,
 )
-from shared.intake_utils import IntakeSummary, detect_totals_row
+from shared.intake_utils import (
+    IntakeSummary,
+    account_identifier_columns,
+    detect_subtotal_rows,
+    detect_totals_row,
+    subtotal_row_label,
+)
 from shared.parsing_helpers import parse_amount, safe_decimal
 
 # ═══════════════════════════════════════════════════════════════
@@ -353,17 +359,39 @@ def run_preflight(
     # works against the real account rows only.
     intake_notes: list[str] = []
     excluded_count = 0
+    original_positions: list[int] | None = None
+    # Sprint 943 (evaluation c21): subtotal rows equal to the detail rows above them are
+    # left out first (the streaming analysis applies the same rule), then the totals row.
+    number_col = (
+        account_col
+        if account_col and detection.account_name_column and detection.account_name_column != account_col
+        else None
+    )
+    subtotal_idxs = detect_subtotal_rows(rows, column_names, debit_col, credit_col, number_col)
+    if subtotal_idxs:
+        id_cols = account_identifier_columns(column_names)
+        for idx in subtotal_idxs:
+            label = subtotal_row_label(rows[idx], id_cols) or "Subtotal"
+            intake_notes.append(
+                f'Row {idx + 2} ("{label}") restates the sum of the detail rows above it (a subtotal) '
+                f"and has been excluded from analysis."
+            )
+        dropped = set(subtotal_idxs)
+        original_positions = [i for i in range(len(rows)) if i not in dropped]
+        rows = [rows[i] for i in original_positions]
+        excluded_count += len(subtotal_idxs)
     totals_idx = detect_totals_row(rows, column_names, debit_col, credit_col)
     if totals_idx is not None:
         # 1-based position for user-facing notes; parsed_row_count does not
         # count the CSV header line, so idx 40 → "row 41" in the file.
+        file_idx = original_positions[totals_idx] if original_positions else totals_idx
         intake_notes.append(
-            f"Row {totals_idx + 2} appears to be a summary totals row "
+            f"Row {file_idx + 2} appears to be a summary totals row "
             f"(blank account name with non-zero debit and credit) and has been "
             f"excluded from analysis."
         )
         rows = rows[:totals_idx] + rows[totals_idx + 1 :]
-        excluded_count = 1
+        excluded_count += 1
 
     row_count = len(rows)  # post-exclusion; drives all downstream denominators
 
