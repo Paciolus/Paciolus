@@ -389,6 +389,70 @@ def send_contact_form_email(
         return EmailResult(success=False, message="Email delivery failed. Please try again later.")
 
 
+# Sprint 939: the only inquiry types the acknowledgment will name. The route's
+# Literal already restricts them; this keeps the email from ever echoing
+# visitor-typed text if a caller passes something else.
+_ACK_INQUIRY_TYPES = frozenset({"General", "Walkthrough Request", "Support", "Enterprise"})
+CONTACT_ACK_SUBJECT = "We received your message"
+
+
+def send_contact_acknowledgment_email(to_email: str, inquiry_type: str) -> EmailResult:
+    """Tell a contact-form visitor their message arrived (Sprint 939).
+
+    Fixed wording only: anyone can type any address into the public form, so
+    nothing the visitor typed (name, company, message) is echoed back. That
+    keeps the form from being used to send chosen text from our domain to a
+    stranger. Replies go to the team inbox.
+    """
+    shown_type = inquiry_type if inquiry_type in _ACK_INQUIRY_TYPES else "General"
+    values = {
+        "inquiry_type": shown_type,
+        "frontend_url": FRONTEND_URL.rstrip("/"),
+        "year": datetime.now(UTC).year,
+    }
+    html = _load_template("contact_ack_email.html").format(**values)
+    text = _load_template("contact_ack_email.txt").format(**values)
+
+    if not RESEND_API_KEY:
+        log_secure_operation("contact_ack_skipped", "Resend API key not configured")
+        return EmailResult(success=True, message="Contact acknowledgment skipped (no API key).")
+
+    try:
+        message_id = _send_email(to_email, CONTACT_ACK_SUBJECT, text, html=html, reply_to=CONTACT_EMAIL)
+        log_secure_operation("contact_ack_sent", f"Contact acknowledgment to {mask_email(to_email)}")
+        return EmailResult(success=True, message="Contact acknowledgment sent", message_id=message_id)
+    except EmailProviderError as e:
+        log_secure_operation("contact_ack_error", f"Resend HTTP error (contact ack) status={e.status_code}")
+        return EmailResult(success=False, message=f"Email delivery failed (Resend {e.status_code}).")
+    except (OSError, ValueError, RuntimeError) as e:
+        logger.exception("Contact acknowledgment send failed")
+        log_secure_operation("contact_ack_error", sanitize_exception(e, context="contact acknowledgment delivery"))
+        return EmailResult(success=False, message="Email delivery failed. Please try again later.")
+
+
+def send_contact_form_and_acknowledgment(
+    name: str,
+    email: str,
+    company: str,
+    inquiry_type: str,
+    message: str,
+) -> EmailResult:
+    """Send the submission to the team, then acknowledge it to the visitor.
+
+    The acknowledgment goes only once the team copy was sent, so a visitor is
+    never told "we received your message" when we did not. Returns the team
+    send's result; an acknowledgment failure is logged on its own.
+    """
+    result = send_contact_form_email(
+        name=name, email=email, company=company, inquiry_type=inquiry_type, message=message
+    )
+    if result.success:
+        ack = send_contact_acknowledgment_email(email, inquiry_type)
+        if not ack.success:
+            logger.error("Contact acknowledgment send failed (%s)", ack.message)
+    return result
+
+
 # =============================================================================
 # EMAIL CHANGE NOTIFICATION (Sprint 203)
 # =============================================================================
