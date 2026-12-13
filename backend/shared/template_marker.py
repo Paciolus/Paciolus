@@ -35,6 +35,10 @@ TEMPLATE_MARKER_NAME = "PaciolusTemplate"
 GUIDE_SHEET_MARKER_NAME = "PaciolusGuideSheet"
 INSTRUCTIONS_SHEET_TITLE = "Instructions"
 EXAMPLE_SHEET_TITLE = "Example"
+GUIDE_SHEETS_ONLY_MESSAGE = (
+    "This template has only its Instructions and Example tabs. Enter your data on the "
+    "template's data sheet, then upload it again."
+)
 _GUIDE_SHEET_TITLES = frozenset({INSTRUCTIONS_SHEET_TITLE.lower(), EXAMPLE_SHEET_TITLE.lower()})
 
 
@@ -94,8 +98,9 @@ def template_guide_sheets(file_bytes: bytes) -> set[str]:
 def template_data_sheet(file_bytes: bytes) -> str | None:
     """The sheet to read in a marked template: the first sheet that is not a guide sheet.
 
-    None for an unmarked workbook (callers keep their usual sheet choice) and for a
-    marked one whose only sheets are guide sheets.
+    None for an unmarked workbook (callers keep their usual sheet choice). Codex #436: a
+    marked workbook whose only sheets are guide sheets raises ValueError — its example
+    rows must never become audit input.
     """
     try:
         wb = _open_xlsx(file_bytes)
@@ -108,7 +113,7 @@ def template_data_sheet(file_bytes: bytes) -> str | None:
         for ws in wb.worksheets:
             if ws.title not in guides:
                 return str(ws.title)
-        return None
+        raise ValueError(GUIDE_SHEETS_ONLY_MESSAGE)
     finally:
         wb.close()
 

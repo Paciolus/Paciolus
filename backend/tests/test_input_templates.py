@@ -198,6 +198,47 @@ class TestTemplateDefinitions:
         _, rows = parse_uploaded_file(content, "own.xlsx")
         assert len(rows) == 2  # the active sheet, as always
 
+    @pytest.mark.parametrize("slug", ["ap_testing", "trial_balance"])
+    def test_template_with_only_guide_tabs_is_refused(self, slug: str) -> None:
+        """Codex #436: data tab deleted, saved on Example — the example rows are never read."""
+        from fastapi import HTTPException
+
+        from security_utils import process_tb_chunked
+        from shared.upload_pipeline import parse_uploaded_file
+
+        template = get_template(slug)
+        assert template is not None
+        wb = openpyxl.load_workbook(io.BytesIO(template_bytes(slug) or b""))
+        del wb[template.data_sheet]
+        wb.active = wb.sheetnames.index(EXAMPLE_SHEET_TITLE)
+        content = workbook_to_bytes(wb)
+
+        with pytest.raises(ValueError):
+            template_data_sheet(content)
+        with pytest.raises(HTTPException) as excinfo:
+            parse_uploaded_file(content, template.filename)
+        assert excinfo.value.status_code == 400
+        assert "Instructions and Example" in str(excinfo.value.detail)
+        with pytest.raises(ValueError):
+            list(process_tb_chunked(content, template.filename, 1000))
+
+    def test_trial_balance_rows_with_a_name_and_no_number_are_analysed(self) -> None:
+        """Codex #436: the template asks for a number or a name; name-only rows must count."""
+        from audit.pipeline import audit_trial_balance_streaming
+
+        wb = openpyxl.load_workbook(io.BytesIO(template_bytes("trial_balance") or b""))
+        ws = wb["Trial Balance"]
+        ws.append([None, "Cash - Operating Account", None, 100, None])
+        ws.append(["3000", "Owner's Equity", None, None, 60])
+        ws.append([None, "Retained Earnings", None, None, 40])
+        result = audit_trial_balance_streaming(
+            file_bytes=workbook_to_bytes(wb), filename="tb.xlsx", materiality_threshold=0
+        )
+        assert result["status"] != "failed", result.get("message")
+        assert str(result["total_debits"]) == "100.00"
+        assert str(result["total_credits"]) == "100.00"
+        assert sum(result["classification_summary"].values()) == 3
+
 
 # ─────────────────────────────────────────────────────────────────────
 # The download endpoint
