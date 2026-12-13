@@ -355,9 +355,49 @@ kept by hand (fixed assets, inventory counts, intercompany, W-2/1099 lists).
   marker disabled; ruff clean; no new mypy errors in new files.
 
 ### Sprint 942: Excel input templates — remaining tools (CEO 2026-12-12)
-**Status:** PLANNED, after 941. Same pattern and guard test for the remaining tools (payroll, inventory, bank rec,
-three-way match, intercompany, SoD, W-2/W-3, 1099, book-to-tax, cash flow projector, statistical sampling, multi-currency
-rates). Optional: list the templates on a public page for marketing.
+**Status:** IN REVIEW (branch `sprint-942-input-templates`, on top of 941) — backend + guards; page links pending.
+**Agents:** Executor, Accounting Expert, Guardian. Backend + frontend test only (no page/component edits).
+- [x] Investigated every remaining tool. **Form-only (no file, skipped):** Book-to-Tax, Cash Flow Projector.
+      **Backend-parsed (.xlsx/.csv upload):** Payroll, Inventory, Bank Rec (2 files), Three-Way Match (3), Statistical
+      Sampling (Design population; Evaluate results), Multi-Currency rate table. **Browser-parsed, CSV only**
+      (`components/*/parseCsv.ts`, `accept=".csv,.tsv,.txt"`): SoD (2), Intercompany (1), W-2/W-3 (3), 1099 (2).
+- [x] 18 new templates in `backend/shared/input_templates.py` (one slug per file; `tool` = catalog slug), backend ones
+      from each tool's detector configs. Currency has no detector — headers are `currency_engine.RATE_TABLE_REQUIRED_COLUMNS`
+      (now a named constant, same set), date column text-formatted (the reader needs `YYYY-MM-DD` text).
+- [x] Currency upload reads a marked template's data sheet (`routes/currency.py`, `template_marker`); unmarked
+      workbooks unchanged (first sheet).
+- [x] CSV-input tools: `GET /templates/{slug}.csv` (header row only — the file to fill in and upload; 404 for Excel
+      tools) plus the same `.xlsx` guide (Instructions say save the data tab as CSV UTF-8). Headers are the parsers'
+      canonical names. Chosen because the parsers read CSV text only; an .xlsx would be refused by the upload box.
+      `/templates/{tool}.csv` added to `APP_EXEMPT` (public, no user data). OpenAPI snapshot regenerated.
+- [x] Single source of truth for CSV headers: `scripts/generate_csv_template_fixture.py` writes headers + example rows
+      (fixed year 2025) to `frontend/src/__tests__/fixtures/csv-input-templates.json`; backend test runs `--check`.
+      Jest guard `frontend/src/__tests__/csvInputTemplates.test.ts` (71 tests) feeds each through the real parser:
+      every row read, every example value in the named field, a required column's absence refused, an optional
+      column really read (renaming its header changes the result). Fails when a header is renamed (checked).
+- [x] Backend guard `backend/tests/test_input_templates.py` (212 tests): detectors recognise every header; filled
+      templates through `/audit/payroll-testing`, `/audit/inventory-testing`, `/audit/bank-reconciliation`,
+      `/audit/three-way-match`, `/audit/sampling/design` + `/evaluate`, `/audit/currency-rates` (also with the
+      Example tab active); CSV examples validate against the request models and run through `/audit/sod/analyze`,
+      `/audit/intercompany-elimination`, `/audit/w2-reconciliation`, `/audit/form-1099`.
+      Not in the response schema (detector test covers them): payroll `hire_date_column`, inventory `selling_price_column`.
+- [ ] **Page links (someone else, after the page PR):** `${API_URL}/templates/<slug>.<ext>` beside each upload box —
+      `TemplateDownloadLink` builds `.xlsx` only, so the CSV links need a `.csv` variant:
+      | Page / upload box | Link |
+      |---|---|
+      | Payroll Testing — payroll register | `payroll_testing.xlsx` |
+      | Inventory Testing — inventory register | `inventory_testing.xlsx` |
+      | Bank Rec — bank statement / general ledger | `bank_rec_bank.xlsx` / `bank_rec_ledger.xlsx` |
+      | Three-Way Match — POs / invoices / receipts | `three_way_match_po.xlsx` / `three_way_match_invoice.xlsx` / `three_way_match_receipt.xlsx` |
+      | Statistical Sampling — Design population / Evaluate results | `sampling_population.xlsx` / `sampling_results.xlsx` |
+      | Multi-Currency (rate panel, also on TB page) — rate table | `currency_rates.xlsx` |
+      | SoD — users / roles | `sod_users.csv` / `sod_roles.csv` (guide: same slug `.xlsx`) |
+      | Intercompany — entity balances | `intercompany_elimination.csv` (guide `.xlsx`) |
+      | W-2/W-3 — payroll YTD / W-2 drafts / Form 941 | `w2_payroll.csv` / `w2_drafts.csv` / `w2_form_941.csv` (guides `.xlsx`) |
+      | 1099 — vendors / payments | `form_1099_vendors.csv` / `form_1099_payments.csv` (guides `.xlsx`) |
+- Checks: 858 passed (template guard + batch2 export gate + route wiring/rendering/inventory, rate-limit coverage,
+  CSRF, currency, sampling, bank rec, TWM, inventory, payroll, multi-sheet, catalog, state-doc tests); jest 71 passed;
+  ruff clean; eslint + tsc clean; no new mypy errors; OpenAPI drift, route wiring and state-doc checks pass.
 
 ### Sprint 897: Launch operations (council 2026-11-25, Scout)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).

@@ -185,6 +185,9 @@ ISO_4217_CODES: set[str] = {
 
 # Maximum rows in a rate table upload
 MAX_RATE_TABLE_ROWS = 10_000
+# The rate-table headers, matched exactly (case-insensitive, trimmed). Sprint 942:
+# shared with the input template (``shared/input_templates.py``).
+RATE_TABLE_REQUIRED_COLUMNS: tuple[str, ...] = ("effective_date", "from_currency", "to_currency", "rate")
 
 # Stale rate threshold (days)
 STALE_RATE_DAYS = 90
@@ -547,7 +550,7 @@ def parse_rate_table(rows: list[dict]) -> list[ExchangeRate]:
     if len(rows) > MAX_RATE_TABLE_ROWS:
         raise RateValidationError(f"Rate table exceeds maximum of {MAX_RATE_TABLE_ROWS:,} rows (got {len(rows):,})")
 
-    required_columns = {"effective_date", "from_currency", "to_currency", "rate"}
+    required_columns = set(RATE_TABLE_REQUIRED_COLUMNS)
     if rows:
         available = {k.lower().strip() for k in rows[0].keys()}
         missing = required_columns - available

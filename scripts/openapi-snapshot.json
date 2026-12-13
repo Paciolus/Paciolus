@@ -44859,6 +44859,48 @@
         ]
       }
     },
+    "/templates/{tool}.csv": {
+      "get": {
+        "description": "Download the CSV input template for a CSV-input tool. Public endpoint — no auth required.",
+        "operationId": "download_input_template_csv_templates__tool__csv_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tool",
+            "required": true,
+            "schema": {
+              "title": "Tool",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {}
+            },
+            "description": "The CSV input template (header row only)."
+          },
+          "404": {
+            "description": "No CSV template for this tool (its upload box takes Excel - use the .xlsx)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Input Template Csv",
+        "tags": [
+          "templates"
+        ]
+      }
+    },
     "/templates/{tool}.xlsx": {
       "get": {
         "description": "Download the Excel input template for a tool. Public endpoint — no auth required.",

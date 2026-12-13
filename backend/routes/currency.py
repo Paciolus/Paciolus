@@ -123,7 +123,12 @@ async def upload_rate_table(
             # Parse CSV
             def _parse() -> list:
                 if filename.endswith(".xlsx") or filename.endswith(".xls"):
-                    df = pd.read_excel(io.BytesIO(file_bytes))
+                    # Sprint 942: a Paciolus input template is read from its data sheet,
+                    # never its Instructions or Example tab. Unmarked workbooks: first sheet, as before.
+                    from shared.template_marker import template_data_sheet
+
+                    sheet = template_data_sheet(file_bytes) if filename.endswith(".xlsx") else None
+                    df = pd.read_excel(io.BytesIO(file_bytes), sheet_name=sheet if sheet is not None else 0)
                 else:
                     df = pd.read_csv(io.BytesIO(file_bytes))
 
