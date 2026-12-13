@@ -162,6 +162,18 @@ def _rows_analyzed(audit_result: dict, row_count: int) -> int:
     return row_count - excluded if isinstance(excluded, int) else row_count
 
 
+# Codex #437: the disclosure sits in one table cell that cannot split across pages, so
+# every list in it is capped — an uncapped one raised LayoutError and the PDF failed.
+_MAX_NAMES_PER_CODE = 3
+_MAX_SHEETS_PER_NAME = 3
+_MAX_NAME_CHARS = 60
+
+
+def _capped(items: list[str], limit: int) -> str:
+    shown = ", ".join(items[:limit])
+    return f"{shown} and {len(items) - limit} more" if len(items) > limit else shown
+
+
 def _code_with_sheets(code: str, count: Any, entries: Any) -> str:
     """Sprint 944: '1000 (2 names: "Cash" [sheets A, B], "Rent Expense" [sheet B])'."""
     if not isinstance(entries, list) or not entries:
@@ -171,9 +183,12 @@ def _code_with_sheets(code: str, count: Any, entries: Any) -> str:
         if not isinstance(entry, dict):
             continue
         on = [str(s) for s in entry.get("sheets") or []]
-        where = f" [{'sheet' if len(on) == 1 else 'sheets'} {', '.join(on)}]" if on else ""
-        parts.append(f'"{entry.get("name", "")}"{where}')
-    return f"{code} ({count} names: " + ", ".join(parts) + ")"
+        where = f" [{'sheet' if len(on) == 1 else 'sheets'} {_capped(on, _MAX_SHEETS_PER_NAME)}]" if on else ""
+        name = str(entry.get("name", ""))
+        if len(name) > _MAX_NAME_CHARS:
+            name = name[: _MAX_NAME_CHARS - 3] + "..."
+        parts.append(f'"{name}"{where}')
+    return f"{code} ({count} names: " + _capped(parts, _MAX_NAMES_PER_CODE) + ")"
 
 
 def _duplicate_codes_text(duplicates_detected: Any, data_quality: dict) -> str:

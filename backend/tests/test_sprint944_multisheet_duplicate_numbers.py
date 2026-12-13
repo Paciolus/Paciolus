@@ -232,3 +232,23 @@ async def test_through_the_multi_sheet_route(override_auth_verified):
     assert body["data_quality"]["duplicate_account_codes"] == {"1000": 2}
     sheets = body["data_quality"]["duplicate_account_sheets"]["1000"]
     assert [(e["name"], e["sheets"]) for e in sheets] == [("Cash", ["Entity A"]), ("Rent Expense", ["Entity B"])]
+
+
+class TestLargeDuplicateGroupStillExports:
+    def test_pdf_caps_names_and_sheets(self):
+        """Codex #437: 40 names under one number across 16 sheets once overflowed the intake cell."""
+        first = "Account name number 00 " + "x" * 80
+        sheets = {
+            f"Entity {s:02d}": [_HEADER]
+            + [[1000, f"Account name number {n:02d} " + "x" * 80, 10, None] for n in range(s * 4, s * 4 + 4)]
+            + [[3000, "Common Stock", None, 40]]
+            for s in range(10)
+        }
+        for s in range(10, 16):  # the first name is on 7 sheets: 3 shown
+            sheets[f"Entity {s:02d}"] = [_HEADER, [1000, first, 10, None], [3000, "Common Stock", None, 10]]
+        api = _api(sheets)
+        assert api["data_quality"]["duplicate_account_codes"]["1000"] == 40
+        text = _pdf_text(api)  # raised LayoutError before the cap
+        assert "1000 (40 names:" in text
+        assert "and 37 more" in text
+        assert "and 4 more]" in text
