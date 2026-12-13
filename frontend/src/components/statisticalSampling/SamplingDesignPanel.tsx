@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef } from 'react'
 import { motion } from 'framer-motion'
-import { FileProblemNotice, UploadHandlingNotice } from '@/components/shared'
+import { FileProblemNotice, PrimaryActionButton, UploadHandlingNotice } from '@/components/shared'
 import { useFileUpload } from '@/hooks/useFileUpload'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
 import { useUploadFileCheck } from '@/hooks/useUploadFileCheck'
@@ -220,10 +220,12 @@ export function SamplingDesignPanel({ status, error, onRun, isVerified }: Sampli
       )}
 
       {/* Run Button */}
-      <button
+      <PrimaryActionButton
         onClick={handleSubmit}
-        disabled={isLoading || !isVerified || !selectedFile}
-        className="w-full btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+        disabled={!isVerified || !selectedFile}
+        busy={isLoading}
+        hint={!isVerified ? 'Verify your email address to run this tool' : 'Upload a population file to design the sample'}
+        fullWidth
       >
         <span aria-live="polite">
           {isLoading ? (
@@ -238,7 +240,7 @@ export function SamplingDesignPanel({ status, error, onRun, isVerified }: Sampli
             'Design Sample'
           )}
         </span>
-      </button>
+      </PrimaryActionButton>
     </div>
   )
 }

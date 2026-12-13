@@ -10,6 +10,7 @@
 import { useState, useCallback, useMemo } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { DisclaimerBox } from '@/components/shared/DisclaimerBox'
+import { PrimaryActionButton } from '@/components/shared/PrimaryActionButton'
 import { Reveal } from '@/components/ui/Reveal'
 import { apiDownload, apiPost, downloadBlob } from '@/utils/apiClient'
 
@@ -388,19 +389,15 @@ export default function DepreciationPage() {
             )}
           </div>
 
-          <div className="flex items-center gap-3 mt-6">
-            <button
-              type="submit"
-              disabled={submitting}
-              className="px-5 py-2 bg-obsidian-900 text-oatmeal-50 rounded font-sans hover:bg-obsidian-800 disabled:opacity-50"
-            >
+          <div className="flex flex-wrap items-center gap-3 mt-6">
+            <PrimaryActionButton type="submit" busy={submitting}>
               {submitting ? 'Computing…' : 'Calculate Schedule'}
-            </button>
+            </PrimaryActionButton>
             {result && (
               <button
                 type="button"
                 onClick={onDownloadCsv}
-                className="px-5 py-2 border border-obsidian-300 text-obsidian-900 rounded font-sans hover:bg-oatmeal-100"
+                className="px-5 py-2.5 rounded-xl bg-surface-card border border-oatmeal-300 text-content-primary font-sans text-sm font-medium hover:bg-surface-card-secondary transition-colors"
               >
                 Download CSV
               </button>

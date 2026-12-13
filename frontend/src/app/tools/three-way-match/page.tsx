@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useMemo } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
-import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, DisclaimerBox, ToolStatePresence, FileDropZone, UpgradeGate, ToolSettingsDrawer, CitationFooter, SavedSettingsNotice } from '@/components/shared'
+import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, DisclaimerBox, ToolStatePresence, FileDropZone, PrimaryActionButton, UpgradeGate, ToolSettingsDrawer, CitationFooter, SavedSettingsNotice } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractTWMProof } from '@/components/shared/proof'
 import { MatchSummaryCard, MatchResultsTable, UnmatchedDocumentsPanel, VarianceDetailCard } from '@/components/threeWayMatch'
 import { TWMRunSettings, computeTWMRunOverrides, twmBaseline, type TWMRunEdits } from '@/components/threeWayMatch/TWMRunSettings'
@@ -185,13 +185,13 @@ export default function ThreeWayMatchPage() {
 
                 {/* Run Match Button */}
                 <div className="flex items-center justify-center gap-4 mt-6">
-                  <button
+                  <PrimaryActionButton
                     onClick={handleRunMatch}
                     disabled={!canRun}
-                    className="px-8 py-3 bg-sage-600 rounded-xl text-oatmeal-50 font-sans text-sm font-medium hover:bg-sage-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    hint="Upload all three files to run the match"
                   >
                     Run Match
-                  </button>
+                  </PrimaryActionButton>
                 </div>
 
                 <UploadHandlingNotice className="mt-4" />

@@ -50,9 +50,9 @@ describe('BottomProof', () => {
     expect(screen.getByText('Every Test Names Its Rule')).toBeInTheDocument()
   })
 
-  it('renders Sources label', () => {
+  it('has no eyebrow label above the headline (Sprint 940)', () => {
     render(<BottomProof />)
-    expect(screen.getByText('Sources')).toBeInTheDocument()
+    expect(screen.queryByText('Sources')).not.toBeInTheDocument()
   })
 
   it('names no standard on the homepage (Sprint 861)', () => {

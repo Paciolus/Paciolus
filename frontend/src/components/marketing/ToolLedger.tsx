@@ -67,9 +67,6 @@ export function ToolLedger() {
       className="max-w-6xl mx-auto px-6 py-16"
     >
       <Reveal className="text-center mb-8">
-        <span className="inline-block font-sans text-xs uppercase tracking-[0.2em] text-sage-400 mb-3">
-          Catalog
-        </span>
         <h2 className="font-serif text-3xl md:text-4xl text-oatmeal-100 mb-2">
           Eighteen Tools · One Platform
         </h2>

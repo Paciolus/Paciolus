@@ -10,6 +10,7 @@
 import { useState, useCallback, useMemo } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { DisclaimerBox } from '@/components/shared/DisclaimerBox'
+import { PrimaryActionButton } from '@/components/shared/PrimaryActionButton'
 import { Reveal } from '@/components/ui/Reveal'
 import { apiDownload, apiPost, downloadBlob } from '@/utils/apiClient'
 
@@ -279,35 +280,35 @@ export default function LoanAmortizationPage() {
               </label>
             </div>
 
-            <div className="mt-6 flex flex-wrap gap-3">
-              <button
-                type="button"
+            <div className="mt-6 flex flex-wrap items-start gap-3">
+              <PrimaryActionButton
                 onClick={submit}
-                disabled={submitting || !token}
-                className="px-5 py-2.5 rounded-xl bg-obsidian-900 text-oatmeal-50 font-sans font-bold hover:bg-obsidian-800 disabled:opacity-50 transition-colors"
+                disabled={!token}
+                busy={submitting}
+                hint="Sign in to generate a schedule"
               >
                 {submitting ? 'Calculating…' : 'Generate Schedule'}
-              </button>
+              </PrimaryActionButton>
               {result && (
                 <>
                   <button
                     type="button"
                     onClick={() => downloadExport('csv')}
-                    className="px-5 py-2.5 rounded-xl bg-sage-600 text-oatmeal-50 font-sans font-bold hover:bg-sage-700 transition-colors"
+                    className="px-5 py-2.5 rounded-xl bg-surface-card border border-oatmeal-300 text-content-primary font-sans text-sm font-medium hover:bg-surface-card-secondary transition-colors"
                   >
                     Download CSV
                   </button>
                   <button
                     type="button"
                     onClick={() => downloadExport('xlsx')}
-                    className="px-5 py-2.5 rounded-xl bg-sage-600 text-oatmeal-50 font-sans font-bold hover:bg-sage-700 transition-colors"
+                    className="px-5 py-2.5 rounded-xl bg-surface-card border border-oatmeal-300 text-content-primary font-sans text-sm font-medium hover:bg-surface-card-secondary transition-colors"
                   >
                     Download XLSX
                   </button>
                   <button
                     type="button"
                     onClick={() => downloadExport('pdf')}
-                    className="px-5 py-2.5 rounded-xl bg-obsidian-700 text-oatmeal-50 font-sans font-bold hover:bg-obsidian-600 transition-colors"
+                    className="px-5 py-2.5 rounded-xl bg-surface-card border border-oatmeal-300 text-content-primary font-sans text-sm font-medium hover:bg-surface-card-secondary transition-colors"
                   >
                     Download PDF
                   </button>

@@ -52,9 +52,9 @@ describe('ProcessTimeline', () => {
     expect(screen.getByText('From Your File to Flagged Items and Exports')).toBeInTheDocument()
   })
 
-  it('renders How It Works label', () => {
+  it('has no eyebrow label above the headline (Sprint 940)', () => {
     render(<ProcessTimeline />)
-    expect(screen.getByText('How It Works')).toBeInTheDocument()
+    expect(screen.queryByText('How It Works')).not.toBeInTheDocument()
   })
 
   it('renders Upload step', () => {

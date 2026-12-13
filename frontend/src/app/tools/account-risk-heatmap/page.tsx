@@ -13,7 +13,7 @@
 
 import { memo, useCallback, useMemo, useState } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
-import { DisclaimerBox, GuestCTA, UnverifiedCTA, CitationFooter } from '@/components/shared'
+import { DisclaimerBox, GuestCTA, UnverifiedCTA, CitationFooter, PrimaryActionButton } from '@/components/shared'
 import { UpgradeGate } from '@/components/shared/UpgradeGate'
 import { Reveal } from '@/components/ui/Reveal'
 import { useAccountRiskHeatmap } from '@/hooks/useAccountRiskHeatmap'
@@ -341,15 +341,15 @@ export default function AccountRiskHeatmapPage() {
             </Reveal>
 
             <Reveal delay={0.2}>
-              <div className="flex flex-wrap items-center gap-3 mb-6">
-                <button
-                  type="button"
+              <div className="flex flex-wrap items-start gap-3 mb-6">
+                <PrimaryActionButton
                   onClick={handleSubmit}
-                  disabled={!hasSomeInput || status === 'loading'}
-                  className="px-5 py-2.5 bg-sage-600 text-oatmeal-50 rounded-lg font-sans text-sm hover:bg-sage-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={!hasSomeInput}
+                  busy={status === 'loading'}
+                  hint="Complete at least one signal row, or paste tool output, to generate"
                 >
                   {status === 'loading' ? 'Aggregating…' : 'Generate Heatmap'}
-                </button>
+                </PrimaryActionButton>
                 <button
                   type="button"
                   onClick={handleExport}

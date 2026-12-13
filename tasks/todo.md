@@ -293,23 +293,25 @@
       TB results show "Download PDF" under the totals.
 
 ### Sprint 940: The main button on every tool page stands out; homepage eyebrows removed (CEO 2026-12-12)
-**Status:** PLANNED. **Priority:** P2 (pre-Stripe polish). **Agents:** Designer, Executor, Critic. Frontend only.
-**Why:** on Multi-Period, "Compare Periods" is sage green only once both files are in; before that it is a grey,
-outlined pill that looks like the optional "+ Add Budget/Forecast" and "Reset" controls beside it, so the step that
-produces results does not read as the main action. 45 tool/component files style their own buttons; only 4 use the
-shared `.btn-primary` (`globals.css`).
-- [ ] One shared primary-action style (or `<PrimaryActionButton>`) on `.btn-primary`: sage-600, white bold text, larger
-      than optional controls, one per screen. Optional actions use `.btn-secondary` or text links.
-- [ ] Not-ready state stays recognisably primary (sage outline/tint, not grey) with a one-line hint of what is missing
-      ("Upload both periods to compare") — `aria-disabled` + `aria-describedby`, still announced by screen readers.
-- [ ] Apply to every tool's run/submit button (all 18 tools + loan amortization, depreciation, multi-currency,
-      composite risk, heatmap); inventory first, list in the PR.
-- [ ] Contrast checked (WCAG AA) in light and dark themes; existing button tests updated (e.g. `MultiPeriodPage.test.tsx`).
-- [ ] Fold in any cut-off text found on the same pages (the CEO's site-wide truncation item).
-- [ ] **Homepage eyebrows removed (CEO 2026-12-12):** the five small green labels above the section headlines repeat
-      the headline beneath them — "Catalog" (`ToolLedger.tsx`), "Why Paciolus" (`FeaturePillars.tsx`), "How It Works"
-      (`ProcessTimeline.tsx`), "Platform Credentials" (`EvidenceBand.tsx`, plus the two short sage rules framing it)
-      and "Sources" (`BottomProof.tsx`). Keep the headline spacing even after removal; update the five component tests.
+**Status:** IN REVIEW (branch `sprint-940-primary-buttons`). **Priority:** P2 (pre-Stripe polish). **Agents:** Designer, Executor, Critic. Frontend only.
+**Why:** on Multi-Period, "Compare Periods" was sage green only once both files were in; before that it was a grey,
+outlined pill that looked like the optional "+ Add Budget/Forecast" and "Reset" controls beside it. On Loan
+Amortization the green download buttons outranked the dark "Generate Schedule".
+- [x] Shared `components/shared/PrimaryActionButton.tsx`: solid sage-600, bold white text, larger than optional
+      controls; not-ready state stays sage (tinted, dashed sage outline — never grey) with a one-line hint of what is
+      missing, linked by `aria-describedby`; busy state keeps the solid style with `aria-busy`.
+- [x] Applied to every tool with a run button (15): Multi-Period, Three-Way Match, Bank Rec, Account Risk Heatmap,
+      Composite Risk, Book-to-Tax, Cash Flow Projector, 1099, Intercompany, SoD, W-2/W-3, Sampling (design +
+      evaluation), Loan Amortization (downloads now secondary), Depreciation (was obsidian). Tools that run on file
+      drop (TB, JE, AP, Payroll, Revenue, AR, FA, Inventory) have no run button; Multi-Currency's "Add Rate" is a
+      small side-panel action and stays as is.
+- [x] Homepage eyebrows removed: "Catalog", "Why Paciolus", "How It Works", "Platform Credentials" (+ its two sage
+      rules) and "Sources" (+ its two sage rules). Checked on a local production build: five headlines, no eyebrows.
+- [x] Contrast: white on sage-600 (#3D6649) ≈ 6.3:1; sage-700 text on sage-50 ≈ 8.8:1 (AA).
+- [x] Tests: `PrimaryActionButton.test.tsx` (4 new); 4 eyebrow tests now assert the label is gone; BankRec and
+      ThreeWayMatch page mocks use the real button. Frontend: 2,353 passed; `tsc`, eslint and `npm run build` clean.
+- [ ] Cut-off text sweep: not found on these pages in code review; the CEO's site-wide list still to come.
+- [ ] CEO merges; spot-check Multi-Period before and after uploading both files.
 
 ### Sprint 941: Excel input templates — trial balance + five most-used testing tools (CEO 2026-12-12)
 **Status:** PLANNED. **Priority:** P2 (pre-Stripe; minor service to users, fewer unreadable uploads).

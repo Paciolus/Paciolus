@@ -6,7 +6,7 @@ import { useOptionalEngagementContext } from '@/contexts/EngagementContext'
 import { useToast } from '@/contexts/ToastContext'
 import { MatchSummaryCards, BankRecMatchTable, ReconciliationBridge, SplitSearchNotice, BankRecTestsPanel } from '@/components/bankRec'
 import { BankRecRunSettings, BankRecThresholdsApplied, validateBankRecThresholds, type BankRecThresholdInputs } from '@/components/bankRec/BankRecRunSettings'
-import { FileDropZone, GuestCTA, UnverifiedCTA, UploadHandlingNotice, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
+import { FileDropZone, PrimaryActionButton, GuestCTA, UnverifiedCTA, UploadHandlingNotice, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractBankRecProof } from '@/components/shared/proof'
 import { useBankReconciliation } from '@/hooks/useBankReconciliation'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
@@ -194,19 +194,15 @@ export default function BankRecPage() {
                     errors={validated.errors}
                   />
 
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-start justify-between gap-4 flex-wrap">
                     <UploadHandlingNotice />
-                    <button
+                    <PrimaryActionButton
                       onClick={handleReconcile}
                       disabled={!bankFile || !ledgerFile || !validated.valid}
-                      className={`px-6 py-2.5 rounded-xl text-sm font-sans font-medium transition-colors ${
-                        bankFile && ledgerFile && validated.valid
-                          ? 'bg-sage-600 text-oatmeal-50 hover:bg-sage-700'
-                          : 'bg-surface-card-secondary border border-theme text-content-tertiary cursor-not-allowed'
-                      }`}
+                      hint={!bankFile || !ledgerFile ? 'Upload the bank statement and the ledger to reconcile' : 'Correct the settings above to reconcile'}
                     >
                       Reconcile
-                    </button>
+                    </PrimaryActionButton>
                   </div>
                 </div>
               </div>

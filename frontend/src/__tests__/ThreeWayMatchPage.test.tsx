@@ -40,6 +40,7 @@ jest.mock('@/components/threeWayMatch', () => ({
 }))
 
 jest.mock('@/components/shared', () => ({
+  PrimaryActionButton: jest.requireActual('@/components/shared/PrimaryActionButton').PrimaryActionButton,
   FileDropZone: ({ label }: any) => <div data-testid={`file-drop-${label}`}>{label}</div>,
   GuestCTA: ({ description }: any) => <div data-testid="guest-cta">{description}</div>,
   UploadHandlingNotice: () => <div data-testid="zero-storage-notice">Zero-Storage</div>,

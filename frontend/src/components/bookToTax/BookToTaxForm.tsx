@@ -9,6 +9,7 @@
  */
 
 import { useCallback, useMemo, useState } from 'react'
+import { PrimaryActionButton } from '@/components/shared'
 import type {
   AdjustmentDirection,
   AdjustmentRequest,
@@ -228,15 +229,15 @@ export function BookToTaxForm({ onAnalyze, onExport, loading, standardAdjustment
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
+      <div className="flex flex-wrap items-start gap-3">
+        <PrimaryActionButton
           onClick={() => payload && onAnalyze(payload)}
-          disabled={!canRun}
-          className="px-5 py-2.5 rounded-lg bg-sage-600 text-oatmeal-50 font-sans font-medium hover:bg-sage-700 disabled:bg-obsidian-300 disabled:cursor-not-allowed transition-colors"
+          disabled={payload === null}
+          busy={loading}
+          hint="Complete the required fields above to compute"
         >
           {loading ? 'Computing…' : 'Compute M-1 / M-3'}
-        </button>
+        </PrimaryActionButton>
         <button
           type="button"
           onClick={() => payload && onExport(payload)}

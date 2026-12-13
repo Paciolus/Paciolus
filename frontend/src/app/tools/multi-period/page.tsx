@@ -17,7 +17,7 @@ import {
   PeriodFileDropZone,
   stagger,
 } from '@/components/multiPeriod'
-import { DisclaimerBox, GuestCTA, UpgradeGate, UploadHandlingNotice } from '@/components/shared'
+import { DisclaimerBox, GuestCTA, PrimaryActionButton, UpgradeGate, UploadHandlingNotice } from '@/components/shared'
 import { Reveal } from '@/components/ui/Reveal'
 import {
   type MovementSummaryResponse,
@@ -259,8 +259,8 @@ export default function MultiPeriodPage() {
               </div>
 
               {/* Actions */}
-              <div className="flex items-center justify-between flex-wrap gap-3">
-                <div className="flex items-center gap-4">
+              <div className="flex items-start justify-between flex-wrap gap-3">
+                <div className="flex items-center gap-4 pt-2">
                   <div className="flex items-center gap-2">
                     <label htmlFor="materiality-threshold" className="text-xs font-sans text-content-tertiary">Materiality $</label>
                     <input
@@ -283,26 +283,23 @@ export default function MultiPeriodPage() {
                     {showBudget ? 'Remove Budget' : '+ Add Budget/Forecast'}
                   </button>
                 </div>
-                <div className="flex gap-3">
+                <div className="flex items-start gap-3">
                   <button
                     onClick={handleReset}
-                    className="px-4 py-2 text-sm font-sans text-content-secondary hover:text-content-primary transition-colors"
+                    className="px-4 py-3 text-sm font-sans text-content-secondary hover:text-content-primary transition-colors"
                   >
                     Reset
                   </button>
-                  <button
+                  <PrimaryActionButton
                     onClick={handleCompare}
                     disabled={!canCompare || isProcessing}
-                    className={`px-6 py-2 rounded-xl text-sm font-sans font-medium transition-colors ${
-                      canCompare && !isProcessing
-                        ? 'bg-sage-600 text-oatmeal-50 hover:bg-sage-700'
-                        : 'bg-surface-card-secondary border border-theme text-content-tertiary cursor-not-allowed'
-                    }`}
+                    busy={isComparing}
+                    hint={showBudget ? 'Upload all three files to compare' : 'Upload both periods to compare'}
                   >
                     <span aria-live="polite">
                       {isComparing ? 'Comparing...' : showBudget ? 'Compare 3 Periods' : 'Compare Periods'}
                     </span>
-                  </button>
+                  </PrimaryActionButton>
                 </div>
               </div>
 

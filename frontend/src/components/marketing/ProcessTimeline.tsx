@@ -42,9 +42,6 @@ export function ProcessTimeline() {
   return (
     <section className="py-24 px-6">
       <div className="max-w-5xl mx-auto">
-        <span className="block font-sans text-xs uppercase tracking-[0.2em] text-sage-400 mb-3">
-          How It Works
-        </span>
         <h2 className="font-serif text-3xl sm:text-4xl font-bold text-oatmeal-100 mb-4">
           From Your File to Flagged Items and Exports
         </h2>
