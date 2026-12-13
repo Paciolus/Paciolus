@@ -44859,6 +44859,48 @@
         ]
       }
     },
+    "/templates/{tool}.xlsx": {
+      "get": {
+        "description": "Download the Excel input template for a tool. Public endpoint — no auth required.",
+        "operationId": "download_input_template_templates__tool__xlsx_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tool",
+            "required": true,
+            "schema": {
+              "title": "Tool",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}
+            },
+            "description": "The blank .xlsx input template."
+          },
+          "404": {
+            "description": "No template for this tool."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Input Template",
+        "tags": [
+          "templates"
+        ]
+      }
+    },
     "/uncorrected-misstatements/{misstatement_id}": {
       "delete": {
         "operationId": "archive_misstatement_uncorrected_misstatements__misstatement_id__delete",
