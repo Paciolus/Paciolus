@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import gc
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any, Optional
@@ -89,6 +90,20 @@ def _text(column: "pd.Series") -> "pd.Series":
     return column.astype(object).where(column.notna(), "").astype(str).str.strip()
 
 
+@dataclass
+class AccountKeyState:
+    """Sprint 944: the account keys of one-number-several-names accounts (Sprint 937), shareable.
+
+    A multi-sheet audit hands one instance to every sheet's auditor, so the same number and name
+    get the same key on every sheet (they consolidate) and a different name under a number already
+    used on an earlier sheet gets the next suffix (it stays a separate account).
+    """
+
+    code_names: dict[str, list[str]] = field(default_factory=dict)
+    pair_keys: dict[tuple[str, str], str] = field(default_factory=dict)
+    used_keys: set[str] = field(default_factory=set)
+
+
 class StreamingAuditor:
     """Memory-efficient streaming auditor that processes trial balances in chunks."""
 
@@ -99,6 +114,7 @@ class StreamingAuditor:
         progress_callback: Optional[Callable[[int, str], None]] = None,
         classifier: Optional[AccountClassifier] = None,
         column_mapping: Optional[ColumnMapping] = None,
+        account_keys: Optional[AccountKeyState] = None,
     ):
         self.materiality_threshold = materiality_threshold
         self.chunk_size = chunk_size
@@ -120,9 +136,11 @@ class StreamingAuditor:
         self.missing_balances_count = 0
         # Sprint 937 (evaluation P2-12): the names seen under each account number, in order,
         # the key each (number, name) pair is analysed under, and every key handed out.
-        self._code_names: dict[str, list[str]] = {}
-        self._pair_keys: dict[tuple[str, str], str] = {}
-        self._used_keys: set[str] = set()
+        # Sprint 944: a multi-sheet audit passes one shared state to every sheet.
+        keys = account_keys or AccountKeyState()
+        self._code_names: dict[str, list[str]] = keys.code_names
+        self._pair_keys: dict[tuple[str, str], str] = keys.pair_keys
+        self._used_keys: set[str] = keys.used_keys
 
         # Sprint 666: Totals-row exclusion counter (see process_chunk)
         self.totals_rows_excluded = 0
@@ -788,8 +806,10 @@ class StreamingAuditor:
         self.total_rows = 0
         self.missing_names_count = 0
         self.missing_balances_count = 0
-        self._code_names.clear()
-        self._pair_keys.clear()
-        self._used_keys.clear()
+        # Sprint 944: let go of the key state rather than empty it — it may be shared with the
+        # next sheet of a multi-sheet audit.
+        self._code_names = {}
+        self._pair_keys = {}
+        self._used_keys = set()
         gc.collect()
         log_secure_operation("streaming_clear", "Auditor state cleared")

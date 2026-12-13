@@ -354,6 +354,24 @@ rates). Optional: list the templates on a public page for marketing.
       `"status":"healthy"` (CEO: account); Sentry 5xx alert.
 - [ ] O-5 (CEO 2026-11-30: no paid Key Value): move impersonation revocations into Postgres — after the freeze.
 
+### Sprint 944: Multi-sheet files report duplicate account numbers (Sprint 937 follow-up)
+**Status:** IN REVIEW (branch sprint-944-multisheet-duplicate-numbers). **Priority:** P2. **Agents:** Executor, Critic.
+Backend only, no migration, no response-schema change (`data_quality` is a free dict; OpenAPI drift check clean).
+- [x] One account-key state (`AccountKeyState`, `audit/streaming_auditor.py`) shared by every sheet's auditor in
+      `audit_trial_balance_multi_sheet`: the same number + same name (case/spacing ignored) on several sheets is the
+      same account, consolidated, not reported; a different name under a number, on one sheet or across sheets,
+      is its own account ("1000 (2) — Rent Expense"), as Sprint 937 does for one sheet. Before, "1000 Cash" on one
+      sheet and "1000 Rent Expense" on another were summed into one account named after the last sheet.
+      `clear()` now lets go of the state instead of emptying it (it may be shared).
+- [x] Disclosure: `data_quality.duplicate_accounts` / `duplicate_account_codes` as single-sheet, plus
+      `duplicate_account_sheets` ({number: [{account, name, sheets}]}); reported when any sheet has an Account Name
+      column (none: keys absent, PDF "Not checked"; a numbers-only sheet joins the number's first named account).
+      PDF intake: `Yes: 1000 (2 names: "Cash" [sheet Entity A], "Rent Expense" [sheet Entity B]). Each name is
+      analysed as a separate account`. Single-sheet output unchanged.
+- [x] Tests: `test_sprint944_multisheet_duplicate_numbers.py` (13, incl. the real multi-sheet route). Sprint 937,
+      multi-sheet, streaming auditor, diagnostic PDF/export, parse-concurrency and Sprint 9xx tests (964) pass locally.
+- [ ] CEO merges; post-merge: a two-sheet workbook with 1000 Cash / 1000 Rent Expense → two accounts, PDF names the sheets.
+
 ### Sprint 898: Sampling and ratio methodology (council 2026-11-25, Accounting Expert)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 

@@ -25,7 +25,7 @@ from audit.classification import (
 )
 from audit.risk_summary import build_risk_summary, material_exception_coverage, structural_findings
 from audit.rules.merger import _merge_anomalies
-from audit.streaming_auditor import StreamingAuditor
+from audit.streaming_auditor import AccountKeyState, StreamingAuditor
 from classification_validator import run_classification_validation
 from column_detector import ColumnMapping
 from ratio_engine import (
@@ -581,6 +581,30 @@ def audit_trial_balance_streaming(
         log_secure_operation("streaming_audit_cleanup", "Memory cleared")
 
 
+def _multi_sheet_duplicate_codes(
+    keys: AccountKeyState, key_sheets: dict[str, list[str]], names: dict[str, str]
+) -> dict[str, Any]:
+    """Sprint 944: Sprint 937's duplicate-number report for a multi-sheet audit, with sheet names.
+
+    One number with one name on several sheets is the same account consolidated — not reported.
+    One number with different names, on one sheet or across sheets, is reported; each name is
+    analysed as its own account ("1000 (2)"), as on a single sheet, and lists the sheets it is on.
+    """
+    codes = {code: len(code_names) for code, code_names in keys.code_names.items() if len(code_names) > 1}
+    sheets: dict[str, list[dict[str, Any]]] = {}
+    for code in codes:
+        entries = []
+        for norm in keys.code_names[code]:
+            key = keys.pair_keys[(code, norm)]
+            entries.append({"account": key, "name": names.get(key, norm), "sheets": key_sheets.get(key, [])})
+        sheets[code] = entries
+    return {
+        "duplicate_accounts": len(codes),
+        "duplicate_account_codes": codes,
+        "duplicate_account_sheets": sheets,
+    }
+
+
 @limit_parse_concurrency  # Sprint 897 (O-2)
 def audit_trial_balance_multi_sheet(
     file_bytes: bytes,
@@ -624,6 +648,12 @@ def audit_trial_balance_multi_sheet(
     consolidated_account_subtypes: dict[str, str] = {}
     consolidated_missing_names = 0
     consolidated_missing_balances = 0
+    # Sprint 944: one key state for every sheet (same number + same name consolidates; another
+    # name under a number gets its own suffixed account), the sheets each key is on, and whether
+    # any sheet had an Account Name column (without one, duplicates cannot be told apart).
+    account_keys = AccountKeyState()
+    key_sheets: dict[str, list[str]] = {}
+    names_checked = False
 
     try:
         for sheet_name in selected_sheets:
@@ -635,6 +665,7 @@ def audit_trial_balance_multi_sheet(
                 progress_callback=progress_callback,
                 classifier=classifier,
                 column_mapping=parsed_column_mapping,
+                account_keys=account_keys,
             )
 
             for chunk, rows_processed, current_sheet in read_excel_multi_sheet_chunked(
@@ -727,7 +758,9 @@ def audit_trial_balance_multi_sheet(
                     + getattr(sheet_category_totals, total_field.name),
                 )
 
+            names_checked = names_checked or bool(auditor.account_name_col)
             for acct, bals in auditor.account_balances.items():
+                key_sheets.setdefault(acct, []).append(sheet_name)
                 if acct not in consolidated_account_balances:
                     consolidated_account_balances[acct] = {"debit": Decimal("0"), "credit": Decimal("0")}
                 consolidated_account_balances[acct]["debit"] += bals["debit"]
@@ -870,6 +903,10 @@ def audit_trial_balance_multi_sheet(
         # Surface population profile data quality to top-level (BUG-006)
         if "data_quality" in result["population_profile"]:
             result["data_quality"] = result["population_profile"]["data_quality"]
+        # Sprint 944: duplicate account numbers, as single-sheet (Sprint 937), with sheet names.
+        ms_data_quality = result.get("data_quality")
+        if names_checked and isinstance(ms_data_quality, dict):
+            ms_data_quality.update(_multi_sheet_duplicate_codes(account_keys, key_sheets, consolidated_account_names))
 
         if "classification_quality" not in result:
             result["classification_quality"] = {

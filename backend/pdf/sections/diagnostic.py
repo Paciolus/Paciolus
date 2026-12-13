@@ -162,6 +162,20 @@ def _rows_analyzed(audit_result: dict, row_count: int) -> int:
     return row_count - excluded if isinstance(excluded, int) else row_count
 
 
+def _code_with_sheets(code: str, count: Any, entries: Any) -> str:
+    """Sprint 944: '1000 (2 names: "Cash" [sheets A, B], "Rent Expense" [sheet B])'."""
+    if not isinstance(entries, list) or not entries:
+        return f"{code} ({count} names)"
+    parts = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        on = [str(s) for s in entry.get("sheets") or []]
+        where = f" [{'sheet' if len(on) == 1 else 'sheets'} {', '.join(on)}]" if on else ""
+        parts.append(f'"{entry.get("name", "")}"{where}')
+    return f"{code} ({count} names: " + ", ".join(parts) + ")"
+
+
 def _duplicate_codes_text(duplicates_detected: Any, data_quality: dict) -> str:
     """Sprint 937 (evaluation P2-12): name the reused numbers and say what was done with them."""
     if duplicates_detected is None:
@@ -171,7 +185,12 @@ def _duplicate_codes_text(duplicates_detected: Any, data_quality: dict) -> str:
     codes = data_quality.get("duplicate_account_codes") or {}
     if not isinstance(codes, dict) or not codes:
         return "Yes"
-    listed = ", ".join(f"{code} ({count} names)" for code, count in list(codes.items())[:5])
+    sheets = data_quality.get("duplicate_account_sheets")
+    if isinstance(sheets, dict) and sheets:
+        # Sprint 944: a multi-sheet file says which sheet each name came from.
+        listed = "; ".join(_code_with_sheets(code, count, sheets.get(code)) for code, count in list(codes.items())[:5])
+    else:
+        listed = ", ".join(f"{code} ({count} names)" for code, count in list(codes.items())[:5])
     more = f" and {len(codes) - 5} more" if len(codes) > 5 else ""
     return user_text(
         f'Yes: {listed}{more}. Each name is analysed as a separate account (e.g. "{next(iter(codes))} (2)").'
