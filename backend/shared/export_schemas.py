@@ -482,6 +482,9 @@ class MultiPeriodMemoInput(WorkpaperMetadata):
     lead_sheet_summaries: list = []
     dormant_account_count: int = 0
     dormant_accounts: list[str] = []
+    # Sprint 945: accounts typed differently in the two periods (placed by the current type).
+    reclassified_accounts: list[str] = Field(default_factory=list, max_length=500)
+    reclassified_account_count: int = Field(default=0, ge=0)
     # Sprint 887: the summary states the thresholds applied ("Not available" when absent).
     active_thresholds: Optional[MultiPeriodThresholdsInput] = None
     # Sprint 917: MP-1 ratio trends over every account (absent → the section is omitted);

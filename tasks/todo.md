@@ -35,7 +35,6 @@
 | PDF fonts for Chinese, Japanese and Korean (lowest priority) | Sprint 885 (10G) embeds openly licensed fonts for Latin with accents, Greek and Cyrillic; other scripts print a visible replacement character with a note in the document. CJK fonts are large (10–20 MB each) and deferred by CEO decision 2026-11-18. | Sprint 885 / review OUT-25 |
 | TB subtotal rows add to the totals | Rows such as "Subtotal - Assets" are summed with the detail; they never equal the full sums, so the Sprint 937 totals-row rule does not catch them and they need a different rule. | TB evaluation 2026-12-11 c21 (Sprint 937 follow-up) |
 | Round Rent balance above materiality labelled "informational" | The informational tier sets the materiality bucket, so a round above-materiality Rent balance reads "informational / immaterial"; changing it moves risk scores. Needs a CEO decision on how informational items score. | TB evaluation 2026-12-11 (Sprint 935 follow-up, P3) |
-| Multi-period comparison groups accounts by name keywords only | It has no per-period classification, so it does not follow the TB classifier that the statements now use (Sprint 938). | Sprint 938 follow-up |
 | Multi-sheet files do not report duplicate account numbers | Sprint 937 reports duplicate codes only for single-sheet files with an Account Name column. | Sprint 937 follow-up |
 
 ---
@@ -358,6 +357,36 @@ kept by hand (fixed assets, inventory counts, intercompany, W-2/1099 lists).
 **Status:** PLANNED, after 941. Same pattern and guard test for the remaining tools (payroll, inventory, bank rec,
 three-way match, intercompany, SoD, W-2/W-3, 1099, book-to-tax, cash flow projector, statistical sampling, multi-currency
 rates). Optional: list the templates on a public page for marketing.
+
+### Sprint 945: Multi-Period follows the TB classifier (CEO 2026-12-13)
+**Status:** IN REVIEW (branch `sprint-945-multi-period-classifier`). **Priority:** P2. **Agents:** Accounting Expert,
+Executor, Critic, Guardian. Backend + frontend. Plan: [`reports/multi-period-classifier-plan-2026-12-13.md`](../reports/multi-period-classifier-plan-2026-12-13.md)
+(was the Deferred Item "Multi-period comparison groups accounts by name keywords only", a Sprint 938 follow-up).
+**CEO decisions 2026-12-13 (all three recommendations approved):**
+1. An account typed differently in two periods is placed by the current period's type (the budget's when it is only in
+   the budget), its prior balance in the same lead sheet, flagged "reclassified between periods" — comparatives on the
+   current basis (IAS 1.41 / ASC 205). Never split across sheets.
+2. Accounts the classifier leaves unknown go to lead sheet Z (Unclassified), as the statements do.
+3. The TB tool's Account Type mappings apply to every period upload.
+- [x] One code path: `assign_lead_sheet_following_classifier(name, category, subtype, override)` in
+      `lead_sheet_mapping.py`; `group_by_lead_sheet(follow_classifier=True)` and multi-period's `_get_lead_sheet_info`
+      both call it (Sprint 938 and lead-sheet tests unchanged).
+- [x] `AccountMovement`: `prior_type`, `current_type`, `classification_changed`; summaries (two- and three-way):
+      `reclassified_accounts` (first 200 names) + `reclassified_account_count`. Response schemas, memo input, OpenAPI
+      snapshot; CSV: Prior Type / Current Type / Reclassified columns + a summary count; memo: scope line + one short
+      paragraph listing the accounts. Budget-only lines placed by the budget's type and subtype.
+- [x] Memo: procedure category from the movement's type / lead sheet (A → cash, M → COGS, unknown → general
+      procedure); cash note only on lead sheet A. `_ACCOUNT_TYPE_KEYWORDS` / `_CASH_KEYWORDS` deleted.
+- [x] Frontend: `extractAccounts` sends each account's `subtype` (from `account_subtypes`; backend `AccountEntry`
+      gains `subtype`); `MappingProvider` moved up to the tools layout (a nested provider shares the outer one), and
+      `usePeriodUploads` sends `accountTypeOverrides` with every period upload; the table tags "(reclassified between
+      periods)" and the summary line counts them.
+- [x] Tests: `backend/tests/test_sprint945_multi_period_follows_classifier.py` (unknown → Z, typed Deferred Revenue
+      never L, non-current subtype → F, reclassified placed by current type + flagged + listed, closed → prior type,
+      budget-only → budget type, parity with `group_by_lead_sheet(follow_classifier=True)`, memo cases); frontend
+      subtype + overrides pass-through.
+- [ ] CEO merges; post-merge on production: compare two TBs where one account changes type → one row, tagged, prior
+      balance in the current sheet; an unmapped account shows under Z.
 
 ### Sprint 897: Launch operations (council 2026-11-25, Scout)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).

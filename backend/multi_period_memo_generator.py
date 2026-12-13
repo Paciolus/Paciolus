@@ -343,23 +343,45 @@ _MOVEMENT_PROCEDURES: dict[tuple[str, str], str] = {
     ("expense", "closed"): "apc_expense_decrease",
 }
 
-_ACCOUNT_TYPE_KEYWORDS: dict[str, list[str]] = {
-    "revenue": ["revenue", "sales", "service income", "fee income", "consulting"],
-    "cogs": ["cost of goods", "cogs", "cost of sales", "cost of revenue"],
-    "cash": ["cash"],
-    "expense": ["marketing", "advertising", "salary", "salaries", "wages", "rent", "insurance", "utilities"],
-    "liability": ["debt", "loan", "payable", "liability", "accrued"],
-    "asset": ["receivable", "inventory", "fixed asset", "equipment", "property", "prepaid"],
+# Sprint 945: the classifier's type (as the comparison placed the account) picks the
+# procedure; the account name no longer does ("Accrued Rent" read as an expense,
+# "Deferred Revenue" as revenue, anything unmatched as an asset).
+_PROCEDURE_CATEGORY_BY_TYPE: dict[str, str] = {
+    "asset": "asset",
+    "liability": "liability",
+    "equity": "equity",
+    "revenue": "revenue",
+    "expense": "expense",
+}
+_PROCEDURE_CATEGORY_BY_LEAD_SHEET_CATEGORY: dict[str, str] = {
+    "Current Assets": "asset",
+    "Non-Current Assets": "asset",
+    "Current Liabilities": "liability",
+    "Non-Current Liabilities": "liability",
+    "Equity": "equity",
+    "Revenue": "revenue",
+    "Cost of Sales": "expense",
+    "Operating Expenses": "expense",
 }
 
 
-def _classify_account_for_procedure(account_name: str) -> str:
-    """Classify an account name into a category for procedure lookup."""
-    lower = account_name.lower()
-    for category, keywords in _ACCOUNT_TYPE_KEYWORDS.items():
-        if any(kw in lower for kw in keywords):
-            return category
-    return "asset"
+def _classify_account_for_procedure(movement: dict[str, Any]) -> str:
+    """The procedure category for a movement, from its account type and lead sheet.
+
+    Lead sheet A (cash and cash equivalents) takes the cash procedures and M (cost of
+    sales) the COGS procedures; otherwise the account's type decides. An account the
+    classifier left unknown (lead sheet Z) — or equity, which has no movement-specific
+    procedure — gets the general significant-movement procedure.
+    """
+    lead_sheet = str(movement.get("lead_sheet") or "").upper()
+    if lead_sheet == "A":
+        return "cash"
+    if lead_sheet == "M":
+        return "cogs"
+    account_type = str(movement.get("account_type") or "").strip().lower()
+    if account_type in _PROCEDURE_CATEGORY_BY_TYPE:
+        return _PROCEDURE_CATEGORY_BY_TYPE[account_type]
+    return _PROCEDURE_CATEGORY_BY_LEAD_SHEET_CATEGORY.get(str(movement.get("lead_sheet_category") or ""), "unknown")
 
 
 def _build_suggested_procedures(
@@ -378,7 +400,7 @@ def _build_suggested_procedures(
     seen_procedures: set[str] = set()
     for m in sorted(material, key=lambda x: abs(x.get("change_amount", 0)), reverse=True):
         name = m.get("account_name", "")
-        category = _classify_account_for_procedure(name)
+        category = _classify_account_for_procedure(m)
         movement_type = m.get("movement_type", "")
 
         # Determine economic direction based on movement type and account category
@@ -424,21 +446,6 @@ def _build_suggested_procedures(
 # =============================================================================
 # CONTENT: Ratio Trends (Sprint 917, MP-1)
 # =============================================================================
-
-# Cash-context notes only (``_build_cash_context``). The ratio trends no longer
-# match account names: they come from the comparison engine's ``ratio_trends``.
-_CASH_KEYWORDS = [
-    "cash",
-    "bank",
-    "money market",
-    "petty cash",
-]
-
-
-def _match_keyword(account_name: str, keywords: list[str]) -> bool:
-    """Check if an account name matches any keyword (case-insensitive)."""
-    lower = account_name.lower()
-    return any(kw in lower for kw in keywords)
 
 
 def _growth(prior: Optional[float], current: Optional[float]) -> Optional[float]:
@@ -837,6 +844,32 @@ def _build_new_closed_account_detail(
 
 
 # =============================================================================
+# CONTENT: Reclassified Accounts (Sprint 945)
+# =============================================================================
+
+_RECLASSIFIED_NAMES_SHOWN = 20
+
+
+def _build_reclassified_accounts(story: list, styles: dict, names: list, count: int) -> None:
+    """One short paragraph naming the accounts the classifier typed differently in the two periods."""
+    total = max(count, len(names))
+    if total <= 0:
+        return
+    shown = [user_text(str(n)) for n in names[:_RECLASSIFIED_NAMES_SHOWN]]
+    more = total - len(shown)
+    listing = ", ".join(shown) + (f", and {more} more" if more > 0 else "")
+    story.append(
+        Paragraph(
+            f"<b>Reclassified Between Periods ({total})</b> — accounts typed differently in the two "
+            "periods are presented on the current period's classification, with the prior balance in "
+            f"the same lead sheet (comparatives on the current basis): {listing}.",
+            styles["MemoBodySmall"],
+        )
+    )
+    story.append(Spacer(1, 8))
+
+
+# =============================================================================
 # CONTENT: Lead Sheet Summary Table (with % Change)
 # =============================================================================
 
@@ -911,11 +944,15 @@ def _build_cash_context(
     styles: dict,
     movements: list[dict],
 ) -> None:
-    """Add cross-reference note for large cash increases."""
+    """Add cross-reference note for large cash increases.
+
+    Sprint 945: an account is cash when the comparison placed it on lead sheet A (cash
+    and cash equivalents) — not when its name contains "cash" or "bank".
+    """
     cash_movements = [
         m
         for m in movements
-        if _match_keyword(m.get("account_name", ""), _CASH_KEYWORDS)
+        if str(m.get("lead_sheet") or "").upper() == "A"
         and m.get("change_percent") is not None
         and abs(m.get("change_percent", 0)) > 50
     ]
@@ -988,6 +1025,10 @@ def generate_multi_period_memo(
         dormant_accounts = comparison_result.get("dormant_accounts", [])
         new_accounts = comparison_result.get("new_accounts", [])
         closed_accounts = comparison_result.get("closed_accounts", [])
+        reclassified_accounts = comparison_result.get("reclassified_accounts") or []
+        reclassified_count = max(
+            int(comparison_result.get("reclassified_account_count") or 0), len(reclassified_accounts)
+        )
         composite_data = comparison_result.get("composite", {})
 
         material_count = movements_by_significance.get("material", 0)
@@ -1030,6 +1071,8 @@ def generate_multi_period_memo(
             )
         if dormant_count > 0:
             scope_lines.append(create_leader_dots("Dormant Accounts", str(dormant_count)))
+        if reclassified_count > 0:
+            scope_lines.append(create_leader_dots("Reclassified Between Periods", str(reclassified_count)))
         # Sprint 917 (MP-8): say whether each period's trial balance balanced.
         period_balances = comparison_result.get("period_balances") or []
         out_of_balance = [pb for pb in period_balances if not pb.get("balanced", True)]
@@ -1156,6 +1199,9 @@ def generate_multi_period_memo(
 
         # New and Closed Account Detail
         _build_new_closed_account_detail(story, styles, new_accounts, closed_accounts)
+
+        # Sprint 945: accounts typed differently in the two periods
+        _build_reclassified_accounts(story, styles, reclassified_accounts, reclassified_count)
 
         # Ratio Trends (computed from full TB population)
         _build_ratio_trends_table(story, styles, comparison_result.get("ratio_trends"), prior_label, current_label)

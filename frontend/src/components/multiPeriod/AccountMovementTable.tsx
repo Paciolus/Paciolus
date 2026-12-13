@@ -110,6 +110,14 @@ export function AccountMovementTable({ movements, filter, hasBudget }: {
               <td className="px-3 py-2 font-sans text-content-primary max-w-[200px] truncate" title={m.account_name}>
                 {m.account_name}
                 {m.is_dormant && <span className="ml-1 text-xs text-content-tertiary">(dormant)</span>}
+                {m.classification_changed && (
+                  <span
+                    className="ml-1 text-xs text-content-tertiary"
+                    title={`Typed ${m.prior_type ?? 'unknown'} in the prior period and ${m.current_type ?? 'unknown'} in the current period; shown on the current classification`}
+                  >
+                    (reclassified between periods)
+                  </span>
+                )}
               </td>
               <td className="px-3 py-2 text-right font-mono text-content-secondary">{formatBalance(m.prior_balance)}</td>
               <td className="px-3 py-2 text-right font-mono text-content-secondary">{formatBalance(m.current_balance)}</td>
