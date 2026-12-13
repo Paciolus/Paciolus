@@ -17,7 +17,7 @@ import {
   PeriodFileDropZone,
   stagger,
 } from '@/components/multiPeriod'
-import { DisclaimerBox, GuestCTA, PrimaryActionButton, UpgradeGate, UploadHandlingNotice } from '@/components/shared'
+import { DisclaimerBox, GuestCTA, PrimaryActionButton, TemplateDownloadLink, UpgradeGate, UploadHandlingNotice } from '@/components/shared'
 import { Reveal } from '@/components/ui/Reveal'
 import {
   type MovementSummaryResponse,
@@ -257,6 +257,8 @@ export default function MultiPeriodPage() {
                   <PeriodFileDropZone label="Budget / Forecast" period={budget} onFileSelect={uploads.handleBudgetFile} disabled={isComparing || budget.status === 'loading'} />
                 )}
               </div>
+
+              <TemplateDownloadLink templates={[{ tool: 'trial_balance', label: 'Download the trial balance template' }]} className="mb-4" />
 
               {/* Actions */}
               <div className="flex items-start justify-between flex-wrap gap-3">

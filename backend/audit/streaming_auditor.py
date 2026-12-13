@@ -305,6 +305,7 @@ class StreamingAuditor:
             return
 
         self.total_rows = rows_so_far
+        self._key_unnumbered_rows_by_name(chunk)
 
         # Sprint 883: the shared amount policy — the same reading preflight
         # and the testing tools use (invalid and non-finite read as zero).
@@ -392,6 +393,24 @@ class StreamingAuditor:
     @account_balances.setter
     def account_balances(self, value: dict[str, dict[str, Decimal]]) -> None:
         self._account_balances = value
+
+    def _key_unnumbered_rows_by_name(self, chunk: pd.DataFrame) -> None:
+        """Codex #436: a row with an account name but no account number is keyed by its name.
+
+        The input template asks for at least one of the two on every row. When the file has
+        an Account Number column, a row that leaves it blank had no key, so pandas' groupby
+        dropped it and its balance vanished from the analysis. A row with neither stays
+        blank and is counted as a missing name, as before.
+        """
+        name_col = self.account_name_col
+        if not self.account_col or not name_col or name_col == self.account_col or name_col not in chunk.columns:
+            return
+        blanks = ("", "nan", "none")
+        codes = _text(chunk[self.account_col])
+        names = _text(chunk[name_col])
+        unnumbered = codes.str.lower().isin(blanks) & ~names.str.lower().isin(blanks)
+        if unnumbered.any():
+            chunk[self.account_col] = chunk[self.account_col].astype(object).where(~unnumbered, names)
 
     def _totals_row_candidates(
         self, chunk: pd.DataFrame, debits: pd.Series, credits: pd.Series, first_position: int = 0

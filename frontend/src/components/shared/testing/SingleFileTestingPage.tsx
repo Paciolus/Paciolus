@@ -13,7 +13,7 @@
  */
 import { useCallback, useState, type ReactNode } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
-import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, ToolStatePresence, UpgradeGate, ToolSettingsDrawer, type ToolSettingsKey } from '@/components/shared'
+import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, ToolStatePresence, UpgradeGate, ToolSettingsDrawer, TemplateDownloadLink, type TemplateLinkSpec, type ToolSettingsKey } from '@/components/shared'
 import { Button } from '@/components/ui/Button'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useFileUpload } from '@/hooks/useFileUpload'
@@ -74,6 +74,8 @@ export interface SingleFileTestingPageProps<R extends TestingResultCore> {
   extraExportFields?: (result: R) => Record<string, unknown>
   /** Tools with saved thresholds: a settings button in the hero and the settings drawer. */
   settingsToolKey?: ToolSettingsKey
+  /** Sprint 941: Excel input templates offered beside the upload box. */
+  templates?: TemplateLinkSpec[]
 }
 
 const UPLOAD_ICON_PATH = 'M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12'
@@ -201,6 +203,7 @@ export function SingleFileTestingPage<R extends TestingResultCore>(props: Single
                     </p>
                   </div>
 
+                  {props.templates && <TemplateDownloadLink templates={props.templates} className="mt-4" />}
                   <FileProblemNotice message={fileProblem} className="mt-4" />
                   <UploadHandlingNotice className="mt-4" />
                 </div>

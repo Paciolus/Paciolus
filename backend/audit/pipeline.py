@@ -617,6 +617,17 @@ def audit_trial_balance_multi_sheet(
     column_mapping: Optional[dict[str, str]] = None,
 ) -> dict[str, Any]:
     """Perform a multi-sheet consolidated audit, aggregating totals across selected sheets."""
+    # Sprint 941: a Paciolus input template's Instructions and Example tabs are never
+    # analysed, even if a client sends them as selected sheets.
+    from shared.template_marker import drop_guide_sheets
+
+    requested_sheets = list(selected_sheets)
+    selected_sheets = drop_guide_sheets(file_bytes, requested_sheets)
+    if requested_sheets and not selected_sheets:
+        raise ValueError(
+            "The selected sheets are the template's Instructions and Example tabs, which are not "
+            "analysed. Select the sheet that holds your data."
+        )
     log_secure_operation(
         "multi_sheet_audit_start", f"Starting multi-sheet audit: {filename} ({len(selected_sheets)} sheets)"
     )

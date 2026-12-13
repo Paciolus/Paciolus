@@ -239,7 +239,16 @@ def process_tb_chunked(
     filename_lower = filename.lower()
 
     if filename_lower.endswith((".xlsx", ".xls")):
-        yield from read_excel_chunked(file_bytes, chunk_size, dtype=str)
+        # Sprint 941: a Paciolus input template is read from its data sheet, never
+        # from its Instructions or Example tab (None for every other workbook).
+        template_sheet: str | None = None
+        if filename_lower.endswith(".xlsx"):
+            from shared.template_marker import template_data_sheet
+
+            template_sheet = template_data_sheet(file_bytes)
+        yield from read_excel_chunked(
+            file_bytes, chunk_size, sheet_name=template_sheet if template_sheet is not None else 0, dtype=str
+        )
         return
     if filename_lower.endswith(".csv"):
         yield from read_csv_chunked(file_bytes, chunk_size, dtype=str)
