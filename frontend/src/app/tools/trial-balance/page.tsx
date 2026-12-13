@@ -8,7 +8,7 @@ import { EngagementDetailsPanel, MaterialityControl, DEFAULT_ENGAGEMENT_METADATA
 import type { EngagementMetadata } from '@/components/diagnostic'
 import { ColumnMappingModal } from '@/components/mapping'
 import { PreFlightSummary } from '@/components/preflight/PreFlightSummary'
-import { GuestCTA, UnverifiedCTA, DisclaimerBox, Citation, CitationFooter, UploadHandlingNotice, FileProblemNotice } from '@/components/shared'
+import { GuestCTA, UnverifiedCTA, DisclaimerBox, Citation, CitationFooter, UploadHandlingNotice, FileProblemNotice, TemplateDownloadLink } from '@/components/shared'
 import { PdfExtractionPreview } from '@/components/shared/PdfExtractionPreview'
 import { AuditResultsPanel } from '@/components/trialBalance/AuditResultsPanel'
 import { WorkbookInspector } from '@/components/workbook'
@@ -263,6 +263,7 @@ function HomeContent() {
                 )}
               </div>
 
+              <TemplateDownloadLink templates={[{ tool: 'trial_balance' }]} className="mt-4" />
               <FileProblemNotice message={fileProblem} className="mt-4" />
               <UploadHandlingNotice className="mt-4" />
             </section>

@@ -4,7 +4,7 @@ import { useState, useCallback } from 'react'
 import dynamic from 'next/dynamic'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { JEScoreCard, TestResultGrid, GLDataQualityBadge, FlaggedEntryTable, SamplingPanel, HolidayCalendarPanel } from '@/components/jeTesting'
-import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, DisclaimerBox, ToolStatePresence, ToolSettingsDrawer, Citation, CitationFooter, UpgradeGate, SavedSettingsNotice } from '@/components/shared'
+import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, TemplateDownloadLink, DisclaimerBox, ToolStatePresence, ToolSettingsDrawer, Citation, CitationFooter, UpgradeGate, SavedSettingsNotice } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractJEProof } from '@/components/shared/proof'
 import { ChartSkeleton } from '@/components/shared/skeletons'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
@@ -161,6 +161,7 @@ export default function JournalEntryTestingPage() {
                 </div>
 
                 <HolidayCalendarPanel calendar={holidayCalendar} onChange={setHolidayCalendar} />
+                <TemplateDownloadLink templates={[{ tool: 'journal_entry_testing' }]} className="mt-4" />
                 <FileProblemNotice message={fileProblem} className="mt-4" />
                 <UploadHandlingNotice className="mt-4" />
               </div>
