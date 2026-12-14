@@ -100,7 +100,8 @@
 >
 > **Held by the freeze or until after launch — no action now:** (QP-12 is in Sprint 925, #415);
 > the quick-wins backlog (QA-*, QE-*, QP-*, SC-5); C-04 async DB work; Sprint 876 guard; O-5 revocations to Postgres;
-> #350 stripe 17 (after Stripe live), #351 gunicorn 27 and #343 eslint 10 (after launch / upstream).
+> #343 eslint 10 (upstream). (#351 gunicorn 27 is superseded by Sprint 946; #350 stripe 17 moved ahead of Stripe live
+> as planned Sprint 947 — CEO 2026-12-13.)
 >
 > **Standing decisions**
 > - **Claims (CEO, 2026-11-14):** a claim we cannot prove from the code or a published document is removed, not
@@ -126,7 +127,7 @@
 >   All three before Stripe live.
 > - **Launch-window merge freeze: CANCELLED (CEO, 2026-12-11)** — the CEO found things across Paciolus that need
 >   adjusting; work keeps merging and launch is likely postponed for a short period (no new date yet). Was: 2026-12-11 → 2026-12-22, only launch blockers and production defects merge
->   (holds for #350 stripe 17 and #351 gunicorn 27 already decided).
+>   (holds for #350 stripe 17 and #351 gunicorn 27 already decided; both revised 2026-12-13 — see Sprints 946/947).
 >
 > **P0 before launch — in order**
 > - [x] **A1 (CEO, 10 min):** on the iPhone — sign in, run a TB, reload, idle 20 minutes, run again. **PASS 2026-12-07 (CEO, iPhone Safari, after 919):** sign-in 23:15, TB run, reload → `/auth/refresh` 200,
@@ -188,9 +189,11 @@
 >
 > **Then (C)**
 > - [ ] **Dependabot majors — decided (CEO 2026-11-30):**
->       - #350 **stripe 16 → 17:** HOLD until Stripe live (Phase 4.1) is verified; then pin `stripe.api_version`
->         explicitly and upgrade as its own change with a test-mode checkout (17.1 moves billing to `2026-11-18.endive`).
->       - #351 **gunicorn 23 → 27:** after launch (stricter HTTP parsing; eventlet worker gone — unused).
+>       - #350 **stripe 16 → 17:** ~~HOLD until Stripe live~~ — **revised (CEO 2026-12-13): moved ahead of Stripe live
+>         as Sprint 947** (below). Pin `stripe.api_version` explicitly and upgrade as its own change with a test-mode
+>         checkout (17.1 moves billing to `2026-11-18.endive`).
+>       - #351 **gunicorn 23 → 27:** ~~after launch~~ — **superseded by Sprint 946** (gunicorn 27.0.1 with the other
+>         dependency updates; eventlet worker gone — unused). Close #351 once Sprint 946 merges.
 >       - #343 **eslint 10:** wait for `eslint-plugin-import` to accept eslint 10 (`ERESOLVE` today).
 > - Partial sprints parked by the freeze are listed below with their open items.
 >
@@ -388,6 +391,43 @@ Backend only, no migration, no response-schema change (`data_quality` is a free 
 - [x] Tests: `test_sprint944_multisheet_duplicate_numbers.py` (13, incl. the real multi-sheet route). Sprint 937,
       multi-sheet, streaming auditor, diagnostic PDF/export, parse-concurrency and Sprint 9xx tests (964) pass locally.
 - [ ] CEO merges; post-merge: a two-sheet workbook with 1000 Cash / 1000 Rent Expense → two accounts, PDF names the sheets.
+
+### Sprint 946: Dependency updates (CEO 2026-12-13)
+**Status:** IN REVIEW (branch sprint-946-dependency-updates). **Priority:** P2. **Agents:** Executor, Guardian, Critic.
+Supersedes Dependabot #351 (gunicorn 27) — close it once this merges. Not in scope: stripe (Sprint 947), sentry-sdk 3,
+pandas, pydantic, reportlab, eslint 10, typescript 7, framer-motion 15, jest-dom 8.
+- [x] Backend pins: fastapi 0.162.0 → 0.168.0 (resolves starlette 1.10.0; fastapi needs `starlette>=1.6.0`),
+      uvicorn[standard] 0.55.0 → 0.56.0, sqlalchemy 2.1.9 → 2.1.10, gunicorn 23.0.0 → 27.0.1. Floors: pypdf >=7.3.1,
+      redis >=8.2.0. `opentelemetry-api>=1.45.3,<1.46.0` kept (fastapi 0.168 only needs >=1.44.0). requirements-dev.txt
+      unchanged (all `>=` floors).
+- [x] gunicorn 24–27 changelog read. Unaffected: eventlet removed (26.0) — we run `uvicorn.workers.UvicornWorker`; the
+      HTTP-parsing strictness (25.3–27.0) is in gunicorn's own WSGI/ASGI workers — our requests are parsed by uvicorn
+      (httptools/h11), gunicorn is only the process manager; every Dockerfile flag (`--bind --workers --worker-class
+      --timeout --graceful-timeout --keep-alive --max-requests --max-requests-jitter --error-logfile --capture-output`)
+      parses under 27.0.1's config parser; strict `forwarded_allow_ips` CIDR validation (24.1.1) — `FORWARDED_ALLOW_IPS`
+      is not set on Render (default `127.0.0.1,::1`). New in 25.1: a control socket (`$HOME/.gunicorn/gunicorn.ctl`,
+      mode 0600; failure only logs a warning) — left at default.
+- [x] OpenAPI snapshot regenerated: fastapi 0.168 adds `"format": "binary"` to the 28 `UploadFile` request-body fields
+      (alongside the existing `contentMediaType`). Request bodies only; `responseRequiredKeys.ts` regenerates unchanged.
+- [x] Frontend: next 16.5.0 → 16.5.1, @sentry/nextjs 11.23.0 → 11.27.0, @typescript-eslint/eslint-plugin + parser
+      8.74.0 → 8.75.0, @playwright/test 1.65.2 → 1.66.0, postcss 8.5.32 → 8.5.35 (dependency + override), @types/node
+      22.20.7 → 22.20.8, @testing-library/user-event 14.6.14 → 14.6.15, lint-staged 17.6.3 → 17.7.0,
+      eslint-import-resolver-typescript 4.4.5 → 4.4.6. recharts 3.11.3 and @types/react 19.3.3 were already current;
+      eslint-config-next is not a dependency.
+- [x] Verification (local, Windows, Python 3.12 / Node 22): backend `pytest tests/ -m "not slow"` 12,888 passed,
+      8 skipped, 7 deselected; OpenAPI drift check clean after regeneration; `import main` OK; doc-consistency guard
+      passed; `pip-audit -r requirements.txt` and gunicorn 27.0.1 alone: no known vulnerabilities. Frontend:
+      `tsc --noEmit` clean, `npm run lint` 0 warnings, jest 258 suites / 2,356 tests passed, `npm run build` OK,
+      `npm audit --omit=dev` 0 vulnerabilities. `check_state_docs.py` passed. gunicorn cannot run on Windows
+      (fcntl); the Dockerfile CLI was parsed with 27.0.1's own config parser instead, and CI's Docker job runs
+      `gunicorn --version` in the image.
+- [ ] CEO merges; post-merge: Render deploy SHA == `main`, `/health/ready` healthy, the boot log shows gunicorn 27.0.1
+      with 2 UvicornWorker workers; then close #351.
+
+### Sprint 947: stripe 16 → 17 before Stripe live (planned)
+- [ ] stripe 16 → 17 before Stripe live, tested in Stripe test mode (CEO 2026-12-13 — moved ahead of Stripe live,
+      replaces the 'after Stripe live' hold on #350).
+- Later: sentry-sdk 3 review (PII defaults), framer-motion 15, jest-dom 8; TypeScript 7 and eslint 10 wait on upstream.
 
 ### Sprint 898: Sampling and ratio methodology (council 2026-11-25, Accounting Expert)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
