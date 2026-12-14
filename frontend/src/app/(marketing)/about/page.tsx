@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { Blockquote } from '@/components/marketing/Blockquote'
 import * as motion from '@/components/ui/motionClient'
@@ -21,6 +22,15 @@ const cardReveal = {
 }
 
 /* ---------- Data ---------- */
+// Sprint 948: chosen by the CEO 2026-12-13 (option 1 of 5). Facts only — "CPA" stays beside the
+// name, never on the company or its services (Florida Board of Accountancy; counsel review).
+const FOUNDER_PARAGRAPH =
+  'Paciolus is built by Collin McGee, CPA. Before Paciolus, I spent eight years at Deloitte on federal ' +
+  'financial work, including audit evaluations of defaulted pension plans, after starting my career closing ' +
+  'the books as a staff accountant. The same pattern showed up everywhere: hours of manual spreadsheet checks ' +
+  'before the real analysis could begin. Paciolus does that first pass in minutes, and every test names the ' +
+  'rule it applies, so the judgment stays with you.'
+
 const whatItIs = [
   'An analytical tool designed to support auditors’ analytical work',
   'A tool that surfaces analytical exceptions requiring professional evaluation',
@@ -101,6 +111,32 @@ export default function AboutPage() {
         <Blockquote attribution="Paciolus — founding motivation">
           &ldquo;The moment when you need a well-documented answer shouldn&rsquo;t depend on the size of your firm. We built Paciolus so it doesn&rsquo;t.&rdquo;
         </Blockquote>
+      </motion.section>
+
+      {/* ===== Founder — Sprint 948 (launch review SC-6: a named person behind the product) ===== */}
+      <motion.section
+        className="px-6 pb-20"
+        aria-labelledby="founder-heading"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2, ease: 'easeOut' as const }}
+      >
+        <div className="max-w-3xl mx-auto flex flex-col sm:flex-row items-center sm:items-start gap-8">
+          <Image
+            src="/founder-collin-mcgee.jpg"
+            alt="Collin McGee, CPA, founder of Paciolus"
+            width={160}
+            height={160}
+            className="w-32 h-32 sm:w-40 sm:h-40 rounded-full object-cover border-2 border-sage-500/40 flex-shrink-0"
+          />
+          <div className="text-center sm:text-left">
+            <h2 id="founder-heading" className="font-serif text-2xl text-oatmeal-100 mb-1">
+              Collin McGee, CPA
+            </h2>
+            <p className="font-sans text-sm text-sage-400 mb-4">Founder</p>
+            <p className="type-body text-oatmeal-300 leading-relaxed">{FOUNDER_PARAGRAPH}</p>
+          </div>
+        </div>
       </motion.section>
 
       {/* ===== What Paciolus Is vs Is NOT ===== */}

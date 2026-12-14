@@ -354,6 +354,14 @@ kept by hand (fixed assets, inventory counts, intercompany, W-2/1099 lists).
 - Checks: 602 passed (template guard + nearby upload/multi-sheet/CSRF/contact tests); guard fails (21) with the
   marker disabled; ruff clean; no new mypy errors in new files.
 
+### Sprint 948: Founder paragraph and photo on /about (CEO 2026-12-13)
+**Status:** IN REVIEW (branch `sprint-948-founder-paragraph`). **Priority:** P2 (launch review SC-6 — "nobody is named behind the product"). **Agents:** Designer, Critic. Frontend only.
+- [x] CEO chose option 1 of five drafts; facts from the CEO's résumé (Florida CPA, eight years at Deloitte on federal financial work, staff accountant before that). Pension-plan work worded as "audit evaluations" (advisory), never attest audit; no client names.
+- [x] Photo supplied by the CEO, metadata stripped, served from `/founder-collin-mcgee.jpg` via `next/image`.
+- [x] "CPA" stays beside the name only, never on the company or its services (Florida Board of Accountancy) — counsel review item.
+- [x] Test `AboutFounder.test.tsx`; tsc, lint, build; screenshots at 1280 and 390 px.
+- Sprint 947 is reserved for stripe 16 → 17 (CEO 2026-12-13, before Stripe live).
+
 ### Sprint 942: Excel input templates — remaining tools (CEO 2026-12-12)
 **Status:** PLANNED, after 941. Same pattern and guard test for the remaining tools (payroll, inventory, bank rec,
 three-way match, intercompany, SoD, W-2/W-3, 1099, book-to-tax, cash flow projector, statistical sampling, multi-currency

@@ -47,7 +47,7 @@ multi-period decisions (MP-1 rebuilt, MP-13/MP-15 floor) shipped in #394; accoun
 **Before launch**
 - [ ] **CO-6** Stripe Radar rule for non-US cards (at Stripe live). **CO-4 decided 2026-12-12:** Florida does not tax SaaS;
       turn on Stripe Tax monitoring at Stripe live. **CO-7** business address: future state, only once there is revenue.
-- [ ] **SC-4** launch-channel one-pager; **SC-6** founder paragraph for `/about`.
+- [ ] **SC-4** launch-channel one-pager. ~~**SC-6** founder paragraph for `/about`~~ (done 2026-12-13: CEO chose option 1 of 5 + photo, Sprint 948).
 - [x] **Business bank account:** Mercury opened 2026-12-07. Remaining steps are under item 4 above.
 - [ ] **QE-13** Stripe receipts + renewal reminders (at Stripe live). **QP-1 decided 2026-12-12:** keep the paid plan while
       Stripe retries, with an in-app card banner — an engineering sprint before Stripe live.
@@ -66,7 +66,7 @@ multi-period decisions (MP-1 rebuilt, MP-13/MP-15 floor) shipped in #394; accoun
 - Registered address / agent (CO-7): future state (CEO 2026-12-12, once there is revenue). EU representative + DPO: deferred (CEO 2026-12-01) — US-only launch.
 - [x] The four `R2_EXPORTS_*` env vars are on Render (checked 2026-12-05).
 - [x] Production checks 874, 867, 900, 901 passed 2026-12-06/07; Sprint 871 dispute webhook verified in the Stripe sandbox 2026-12-08.
-- [ ] Production checks still open (signed in): Sprint 924 (drop a `.png` on TB and on AP testing → message, no upload;
+- [ ] Production checks still open (signed in): Sprint 924 (~~drop a `.png` on TB and on AP testing → message, no upload~~ — passed 2026-12-13, CEO;
       Tab to the TB drop zone → ring; "Download PDF" under the TB totals); Sprint 922 (checks under the sprint); Sprint 895
       (move the materiality slider → results update; re-upload the identical file → the new message and button).
 
