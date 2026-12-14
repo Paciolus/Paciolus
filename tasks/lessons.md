@@ -454,3 +454,11 @@
   Spam, so a self-test proves nothing. Test with the real path (contact form → Resend → ImprovMX → Gmail) and read the
   Sent copy's From/To before trusting any auto-reply. Only send acknowledgments from the app (Resend) to the
   submitter's address.
+- **2026-12-13 (CI): run the repo-wide guard tests before pushing a new route or file writer.** #436 failed CI on
+  the export-route gate (a new public route not in `APP_EXEMPT`) and #438 on the CSV formula guard (a raw
+  `csv.writer`). Both guards scan the whole repo, so a feature branch's targeted tests never reach them. Before
+  pushing, run every test that walks the tree: `grep -lE "rglob\(|os\.walk\(" backend/tests/test_*.py`.
+- **2026-12-13 (rebase): two fixes can each pass and still break each other after a rebase.** #436's fallback
+  (a row with a name and no number is keyed by its name) ran before #439's subtotal rule, so header and subtotal rows
+  gained a key and 11 subtotal tests failed only on the rebased branch. Run the other PR's tests after every rebase
+  of stacked or neighbouring PRs, and put a data-filling step after the rules that look for missing data.
