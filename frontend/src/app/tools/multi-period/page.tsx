@@ -333,6 +333,8 @@ export default function MultiPeriodPage() {
                       <p className="text-sm font-sans text-content-tertiary">
                         {comparison.total_accounts} accounts analyzed
                         {comparison.dormant_accounts.length > 0 && ` \u00B7 ${comparison.dormant_accounts.length} dormant`}
+                        {(comparison.reclassified_account_count ?? 0) > 0 &&
+                          ` \u00B7 ${comparison.reclassified_account_count} reclassified between periods`}
                       </p>
                     </div>
                     <div className="flex items-center gap-3">

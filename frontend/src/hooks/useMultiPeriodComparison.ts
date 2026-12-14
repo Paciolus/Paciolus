@@ -52,6 +52,11 @@ export interface AccountMovement {
   display_change_amount?: number | null
   display_change_percent?: number | null
   is_credit_normal?: boolean
+  // Sprint 945: the classifier's type in each period (null where the account is absent);
+  // a reclassified account is placed by the current period's type and flagged.
+  prior_type?: string | null
+  current_type?: string | null
+  classification_changed?: boolean
   budget_variance?: BudgetVariance | null
 }
 
@@ -115,6 +120,9 @@ export interface MovementSummaryResponse {
   new_accounts: string[]
   closed_accounts: string[]
   dormant_accounts: string[]
+  // Sprint 945: accounts typed differently in the two periods (names capped; count is the full number).
+  reclassified_accounts?: string[]
+  reclassified_account_count?: number
   prior_total_debits: number
   prior_total_credits: number
   current_total_debits: number
@@ -150,6 +158,16 @@ export interface MovementSummaryResponse {
 
 // Sprint 573: AuditResultForComparison replaced by canonical AuditResult
 export type AuditResultForComparison = AuditResult
+
+/** One account as the comparison endpoints take it (backend ``AccountEntry``). */
+export interface PeriodAccountEntry {
+  account: string
+  debit: number
+  credit: number
+  type: string
+  /** Sprint 945: the file's subtype, when it supplied one. */
+  subtype?: string
+}
 
 export interface UseMultiPeriodComparisonReturn {
   comparison: MovementSummaryResponse | null
@@ -191,29 +209,36 @@ export function useMultiPeriodComparison(engagementId?: number | null): UseMulti
   const [error, setError] = useState<string | null>(null)
 
   const extractAccounts = useCallback((result: AuditResultForComparison) => {
-    const accounts: Array<{ account: string; debit: number; credit: number; type: string }> = []
+    const accounts: PeriodAccountEntry[] = []
+    // Sprint 945: the file's subtype ("Current Asset" ...) decides current / non-current,
+    // as on the financial statements. Sent only when the file supplied one.
+    const subtypes = result.account_subtypes ?? {}
+    const withSubtype = (entry: PeriodAccountEntry): PeriodAccountEntry => {
+      const subtype = subtypes[entry.account]?.trim()
+      return subtype ? { ...entry, subtype } : entry
+    }
 
     // Prefer all_accounts (full parsed TB) over lead_sheet_grouping (abnormal only)
     if (result.all_accounts && result.all_accounts.length > 0) {
       for (const acct of result.all_accounts) {
-        accounts.push({
+        accounts.push(withSubtype({
           account: acct.account,
           debit: acct.debit || 0,
           credit: acct.credit || 0,
           type: acct.type || 'unknown',
-        })
+        }))
       }
     } else if (result.lead_sheet_grouping?.summaries) {
       // Fallback for older audit results without all_accounts
       for (const summary of result.lead_sheet_grouping.summaries) {
         if (summary.accounts) {
           for (const acct of summary.accounts) {
-            accounts.push({
+            accounts.push(withSubtype({
               account: acct.account,
               debit: acct.debit || 0,
               credit: acct.credit || 0,
               type: (acct as unknown as { type?: string }).type || acct.category || 'unknown',
-            })
+            }))
           }
         }
       }

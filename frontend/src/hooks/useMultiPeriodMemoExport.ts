@@ -67,6 +67,9 @@ export function useMultiPeriodMemoExport(token: string | null): UseMultiPeriodMe
             dormant_account_count: comparison.dormant_accounts.length,
             // Sprint 886: the names the screen lists, not only their count.
             dormant_accounts: comparison.dormant_accounts,
+            // Sprint 945: accounts typed differently in the two periods (a short memo section).
+            reclassified_accounts: comparison.reclassified_accounts ?? [],
+            reclassified_account_count: comparison.reclassified_account_count ?? 0,
             // Sprint 887: the summary states the thresholds applied.
             active_thresholds: comparison.active_thresholds ?? null,
             // Sprint 917: MP-1 ratio trends over every account (the engine computes them);

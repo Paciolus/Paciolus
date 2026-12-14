@@ -5,7 +5,9 @@
  * state machine is now testable in isolation without rendering the
  * multi-period page or its children.
  */
+import { createElement, Fragment, type ReactNode } from 'react'
 import { act, renderHook } from '@testing-library/react'
+import { MappingProvider, useMappings } from '@/contexts/MappingContext'
 import { usePeriodUploads } from '@/hooks/usePeriodUploads'
 import { uploadTrialBalance } from '@/utils/trialBalanceUpload'
 
@@ -186,5 +188,73 @@ describe('usePeriodUploads', () => {
     })
 
     expect(onBeforeUpload).toHaveBeenCalledTimes(2)
+  })
+
+  // Sprint 945 (CEO 2026-12-13): the TB tool's Account Type mappings apply to every period.
+  it('passes the Account Type mappings to every period upload', async () => {
+    mockUpload.mockResolvedValue({ kind: 'success', result: { filename: 'tb.csv' } as any })
+
+    let mappings: ReturnType<typeof useMappings> | null = null
+    const wrapper = ({ children }: { children: ReactNode }) => createElement(MappingProvider, null, children)
+    const { result } = renderHook(
+      () => {
+        mappings = useMappings()
+        return usePeriodUploads(baseOptions)
+      },
+      { wrapper },
+    )
+    act(() => {
+      mappings!.setAccountType('Customer Deposits', 'liability')
+    })
+
+    const file = new File(['x'], 'tb.csv', { type: 'text/csv' })
+    await act(async () => {
+      result.current.handlePriorFile(file)
+    })
+    await act(async () => {
+      result.current.handleCurrentFile(file)
+    })
+    await act(async () => {
+      result.current.toggleBudget()
+    })
+    await act(async () => {
+      result.current.handleBudgetFile(file)
+    })
+
+    expect(mockUpload).toHaveBeenCalledTimes(3)
+    for (const call of mockUpload.mock.calls) {
+      expect(call[0].accountTypeOverrides).toEqual({ 'Customer Deposits': 'liability' })
+    }
+  })
+
+  it('a nested MappingProvider shares the outer mappings (the TB page inside the tools layout)', async () => {
+    mockUpload.mockResolvedValue({ kind: 'success', result: { filename: 'tb.csv' } as any })
+
+    let outer: ReturnType<typeof useMappings> | null = null
+    const OuterProbe = ({ children }: { children: ReactNode }) => {
+      outer = useMappings()
+      return createElement(Fragment, null, children)
+    }
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(MappingProvider, null, createElement(OuterProbe, null, createElement(MappingProvider, null, children)))
+    const { result } = renderHook(() => ({ inner: useMappings(), uploads: usePeriodUploads(baseOptions) }), { wrapper })
+    act(() => {
+      result.current.inner.setAccountType('Accrued Rent', 'liability')
+    })
+    expect(outer!.getOverridesForApi()).toEqual({ 'Accrued Rent': 'liability' })
+
+    await act(async () => {
+      result.current.uploads.handlePriorFile(new File(['x'], 'tb.csv', { type: 'text/csv' }))
+    })
+    expect(mockUpload.mock.calls[0][0].accountTypeOverrides).toEqual({ 'Accrued Rent': 'liability' })
+  })
+
+  it('sends no overrides when no MappingProvider is mounted', async () => {
+    mockUpload.mockResolvedValue({ kind: 'success', result: { filename: 'tb.csv' } as any })
+    const { result } = renderHook(() => usePeriodUploads(baseOptions))
+    await act(async () => {
+      result.current.handlePriorFile(new File(['x'], 'tb.csv', { type: 'text/csv' }))
+    })
+    expect(mockUpload.mock.calls[0][0].accountTypeOverrides).toEqual({})
   })
 })

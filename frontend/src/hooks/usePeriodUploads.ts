@@ -15,6 +15,7 @@
 'use client'
 
 import { useCallback, useState } from 'react'
+import { useOptionalMappings } from '@/contexts/MappingContext'
 import { type PeriodState } from '@/components/multiPeriod'
 import { uploadTrialBalance } from '@/utils/trialBalanceUpload'
 
@@ -57,13 +58,15 @@ export function usePeriodUploads(options: UsePeriodUploadsOptions): UsePeriodUpl
   const [current, setCurrent] = useState<PeriodState>(INITIAL_PERIOD)
   const [budget, setBudget] = useState<PeriodState>(INITIAL_PERIOD)
   const [showBudget, setShowBudget] = useState(false)
+  // Sprint 945 (CEO 2026-12-13): the TB tool's Account Type mappings apply to every period.
+  const getOverrides = useOptionalMappings()?.getOverridesForApi
 
   const auditFile = useCallback(
     async (file: File, setPeriod: React.Dispatch<React.SetStateAction<PeriodState>>) => {
       setPeriod(prev => ({ ...prev, file, status: 'loading', result: null, error: null }))
 
       const outcome = await uploadTrialBalance(
-        { file, materialityThreshold, engagementId },
+        { file, materialityThreshold, engagementId, accountTypeOverrides: getOverrides?.() ?? {} },
         token,
       )
 
@@ -73,7 +76,7 @@ export function usePeriodUploads(options: UsePeriodUploadsOptions): UsePeriodUpl
       }
       setPeriod(prev => ({ ...prev, status: 'error', error: outcome.message }))
     },
-    [token, materialityThreshold, engagementId],
+    [token, materialityThreshold, engagementId, getOverrides],
   )
 
   const handlePriorFile = useCallback(

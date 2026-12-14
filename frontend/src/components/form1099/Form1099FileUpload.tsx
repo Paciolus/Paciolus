@@ -11,7 +11,7 @@ import {
   parseVendorsCsv,
   readFileAsText,
 } from '@/components/form1099/parseCsv'
-import { FileDropZone, PrimaryActionButton } from '@/components/shared'
+import { FileDropZone, PrimaryActionButton, TemplateDownloadLink } from '@/components/shared'
 import type {
   Form1099Request,
   PaymentRequest,
@@ -121,6 +121,7 @@ export function Form1099FileUpload({ onAnalyze, onExport, loading }: Form1099Fil
         </div>
       </div>
 
+      <TemplateDownloadLink templates={[{ tool: 'form_1099_vendors', label: 'Vendors CSV template', format: 'csv' }, { tool: 'form_1099_payments', label: 'Payments CSV template', format: 'csv' }]} className="mb-4" />
       {parseError && (
         <div className="mb-4 p-3 rounded-lg border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
           {parseError}

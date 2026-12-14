@@ -211,4 +211,29 @@ describe('useMultiPeriodMemoExport', () => {
     })
     expect(mockApiDownload.mock.calls[0][2].body.active_thresholds).toEqual(thresholds)
   })
+
+  it('Sprint 945: forwards the accounts reclassified between periods', async () => {
+    mockApiDownload.mockResolvedValue({ ok: true, blob: new Blob(), filename: 'memo.pdf' })
+    const { result } = renderHook(() => useMultiPeriodMemoExport('test-token'))
+    await act(async () => {
+      await result.current.exportMemo(
+        { ...sampleComparison, reclassified_accounts: ['Customer Deposits'], reclassified_account_count: 1 },
+        baseMetadata,
+      )
+    })
+    const body = mockApiDownload.mock.calls[0][2].body
+    expect(body.reclassified_accounts).toEqual(['Customer Deposits'])
+    expect(body.reclassified_account_count).toBe(1)
+  })
+
+  it('Sprint 945: sends an empty reclassified list when the comparison has none', async () => {
+    mockApiDownload.mockResolvedValue({ ok: true, blob: new Blob(), filename: 'memo.pdf' })
+    const { result } = renderHook(() => useMultiPeriodMemoExport('test-token'))
+    await act(async () => {
+      await result.current.exportMemo(sampleComparison, baseMetadata)
+    })
+    const body = mockApiDownload.mock.calls[0][2].body
+    expect(body.reclassified_accounts).toEqual([])
+    expect(body.reclassified_account_count).toBe(0)
+  })
 })

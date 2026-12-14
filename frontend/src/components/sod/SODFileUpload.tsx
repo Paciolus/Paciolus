@@ -9,7 +9,7 @@
  */
 
 import { useCallback, useMemo, useState } from 'react'
-import { FileDropZone, PrimaryActionButton } from '@/components/shared'
+import { FileDropZone, PrimaryActionButton, TemplateDownloadLink } from '@/components/shared'
 import {
   CsvParseError,
   parseRolesCsv,
@@ -116,6 +116,7 @@ export function SODFileUpload({ onAnalyze, onExport, loading }: SODFileUploadPro
         </div>
       </div>
 
+      <TemplateDownloadLink templates={[{ tool: 'sod_users', label: 'Users → Roles CSV template', format: 'csv' }, { tool: 'sod_roles', label: 'Roles → Permissions CSV template', format: 'csv' }]} className="mb-4" />
       {parseError && (
         <div className="mb-4 p-3 rounded-lg border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
           {parseError}
