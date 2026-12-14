@@ -209,6 +209,11 @@ class AccountMovementResponse(BaseModel):
     display_change_amount: Optional[MonetaryDecimal] = None
     display_change_percent: Optional[float] = None
     is_credit_normal: bool = False
+    # Sprint 945: the classifier's type in each period (null where the account is
+    # absent); a reclassified account is placed by the current period's type.
+    prior_type: Optional[str] = None
+    current_type: Optional[str] = None
+    classification_changed: bool = False
 
 
 class LeadSheetMovementSummaryResponse(BaseModel):
@@ -274,6 +279,10 @@ class MovementSummaryResponse(BaseModel):
     new_accounts: list[str]
     closed_accounts: list[str]
     dormant_accounts: list[str]
+    # Sprint 945: accounts the classifier typed differently in the two periods
+    # (names capped; the count is the full number).
+    reclassified_accounts: list[str] = []
+    reclassified_account_count: int = 0
     prior_total_debits: MonetaryDecimal
     prior_total_credits: MonetaryDecimal
     current_total_debits: MonetaryDecimal
@@ -346,6 +355,10 @@ class ThreeWayMovementSummaryResponse(BaseModel):
     new_accounts: list[str]
     closed_accounts: list[str]
     dormant_accounts: list[str]
+    # Sprint 945: accounts the classifier typed differently in the two periods
+    # (names capped; the count is the full number).
+    reclassified_accounts: list[str] = []
+    reclassified_account_count: int = 0
     prior_total_debits: MonetaryDecimal
     prior_total_credits: MonetaryDecimal
     current_total_debits: MonetaryDecimal

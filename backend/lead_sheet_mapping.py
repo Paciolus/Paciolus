@@ -871,6 +871,45 @@ def _place_on_side(
     )
 
 
+def assign_lead_sheet_following_classifier(
+    account_name: str,
+    account_category: Optional[AccountCategory],
+    subtype: Optional[str] = None,
+    override: Optional[LeadSheet] = None,
+) -> LeadSheetAssignment:
+    """Place one account the way the financial statements do (Sprint 938, evaluation P2-9).
+
+    The account's category is the TB analysis's own classification: it decides the statement
+    section, an account it could not classify goes to Z (Unclassified) rather than to a
+    keyword guess, and the current / non-current side follows ``ratio_engine.is_current``
+    (with the file's ``subtype`` when it supplied one). Keywords still pick the line within a
+    side. Sprint 945: multi-period comparison uses this too, so the two cannot drift.
+    """
+    category = account_category if account_category is not None else AccountCategory.UNKNOWN
+    assignment = assign_lead_sheet(account_name, category, override, trust_category=True)
+    if assignment.is_override:
+        return assignment
+    if category == AccountCategory.UNKNOWN:
+        # An account the analysis could not classify is left out of its totals; the statements
+        # do not guess a section for it by keyword ("Taxes and Licenses" became an asset).
+        return LeadSheetAssignment(
+            account_name=account_name,
+            lead_sheet=LeadSheet.Z,
+            lead_sheet_name=LEAD_SHEET_NAMES[LeadSheet.Z],
+            confidence=0.0,
+            matched_keywords=[],
+            is_override=False,
+        )
+    if category in _CURRENT_SHEETS:
+        from ratio_engine import is_current
+
+        account_lower = account_name.lower()
+        subtype_lower = (subtype or "").strip().lower()
+        current = is_current(category.value, account_lower, subtype_lower)
+        assignment = _place_on_side(assignment, category, account_lower, current)
+    return assignment
+
+
 def group_by_lead_sheet(
     accounts: list[dict],
     overrides: Optional[dict[str, LeadSheet]] = None,
@@ -930,31 +969,15 @@ def group_by_lead_sheet(
         # Check for override
         override = overrides.get(account_name)
 
-        # Assign lead sheet (Sprint 829: a file-supplied type is authoritative)
-        assignment = assign_lead_sheet(
-            account_name,
-            category,
-            override,
-            trust_category=follow_classifier or bool(account.get("type_supplied")),
-        )
-        if follow_classifier and not assignment.is_override and category == AccountCategory.UNKNOWN:
-            # An account the analysis could not classify is left out of its totals; the statements
-            # do not guess a section for it by keyword ("Taxes and Licenses" became an asset).
-            assignment = LeadSheetAssignment(
-                account_name=account_name,
-                lead_sheet=LeadSheet.Z,
-                lead_sheet_name=LEAD_SHEET_NAMES[LeadSheet.Z],
-                confidence=0.0,
-                matched_keywords=[],
-                is_override=False,
+        if follow_classifier:
+            assignment = assign_lead_sheet_following_classifier(
+                account_name, category, (subtypes or {}).get(account_name), override
             )
-        if follow_classifier and not assignment.is_override and category in _CURRENT_SHEETS:
-            from ratio_engine import is_current
-
-            account_lower = account_name.lower()
-            subtype_lower = ((subtypes or {}).get(account_name) or "").strip().lower()
-            current = is_current(category.value, account_lower, subtype_lower)
-            assignment = _place_on_side(assignment, category, account_lower, current)
+        else:
+            # Sprint 829: a file-supplied type is authoritative
+            assignment = assign_lead_sheet(
+                account_name, category, override, trust_category=bool(account.get("type_supplied"))
+            )
 
         # Update summary
         summary = summaries_dict[assignment.lead_sheet]

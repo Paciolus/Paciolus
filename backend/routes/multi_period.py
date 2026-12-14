@@ -52,6 +52,8 @@ class AccountEntry(BaseModel):
     debit: float = Field(0.0, ge=0)
     credit: float = Field(0.0, ge=0)
     type: str = "unknown"
+    # Sprint 945: the file's subtype ("Current Asset" ...); decides current / non-current.
+    subtype: Optional[str] = Field(None, max_length=200)
 
 
 # Significance-threshold bounds for the multi-period RPT-02 override.

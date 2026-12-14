@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useMemo } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
-import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, DisclaimerBox, ToolStatePresence, FileDropZone, PrimaryActionButton, UpgradeGate, ToolSettingsDrawer, CitationFooter, SavedSettingsNotice } from '@/components/shared'
+import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, DisclaimerBox, ToolStatePresence, FileDropZone, PrimaryActionButton, TemplateDownloadLink, UpgradeGate, ToolSettingsDrawer, CitationFooter, SavedSettingsNotice } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractTWMProof } from '@/components/shared/proof'
 import { MatchSummaryCard, MatchResultsTable, UnmatchedDocumentsPanel, VarianceDetailCard } from '@/components/threeWayMatch'
 import { TWMRunSettings, computeTWMRunOverrides, twmBaseline, type TWMRunEdits } from '@/components/threeWayMatch/TWMRunSettings'
@@ -164,6 +164,8 @@ export default function ThreeWayMatchPage() {
                     disabled={false}
                   />
                 </div>
+
+                <TemplateDownloadLink templates={[{ tool: 'three_way_match_po', label: 'PO template' }, { tool: 'three_way_match_invoice', label: 'Invoice template' }, { tool: 'three_way_match_receipt', label: 'Receipt template' }]} className="mb-6" />
 
                 <TWMRunSettings
                   baseline={baseline}

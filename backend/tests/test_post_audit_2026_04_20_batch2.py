@@ -444,6 +444,9 @@ class TestEveryExportRouteIsGated:
         # fictional example rows only, no user data). Free on every plan and
         # without sign-in by CEO decision (2026-12-12), rate limited.
         ("GET", "/templates/{tool}.xlsx"),
+        # Sprint 942: the same, as a header-only CSV for the CSV-input tools
+        # (SoD, Intercompany, W-2/W-3, 1099). No user data; free, no sign-in.
+        ("GET", "/templates/{tool}.csv"),
     }
 
     @classmethod

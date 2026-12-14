@@ -2137,9 +2137,25 @@
             ],
             "title": "Change Percent"
           },
+          "classification_changed": {
+            "default": false,
+            "title": "Classification Changed",
+            "type": "boolean"
+          },
           "current_balance": {
             "title": "Current Balance",
             "type": "number"
+          },
+          "current_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Type"
           },
           "display_change_amount": {
             "anyOf": [
@@ -2199,6 +2215,17 @@
           "prior_balance": {
             "title": "Prior Balance",
             "type": "number"
+          },
+          "prior_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prior Type"
           },
           "significance": {
             "enum": [
@@ -19817,6 +19844,19 @@
               }
             ]
           },
+          "reclassified_account_count": {
+            "default": 0,
+            "title": "Reclassified Account Count",
+            "type": "integer"
+          },
+          "reclassified_accounts": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reclassified Accounts",
+            "type": "array"
+          },
           "significant_movements": {
             "items": {
               "$ref": "#/components/schemas/AccountMovementResponse"
@@ -20072,6 +20112,20 @@
                 "type": "null"
               }
             ]
+          },
+          "reclassified_account_count": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Reclassified Account Count",
+            "type": "integer"
+          },
+          "reclassified_accounts": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Reclassified Accounts",
+            "type": "array"
           },
           "reviewed_by": {
             "anyOf": [
@@ -30183,6 +30237,19 @@
                 "type": "null"
               }
             ]
+          },
+          "reclassified_account_count": {
+            "default": 0,
+            "title": "Reclassified Account Count",
+            "type": "integer"
+          },
+          "reclassified_accounts": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reclassified Accounts",
+            "type": "array"
           },
           "significant_movements": {
             "items": {
@@ -44884,6 +44951,48 @@
         "summary": "Update User Preferences",
         "tags": [
           "activity"
+        ]
+      }
+    },
+    "/templates/{tool}.csv": {
+      "get": {
+        "description": "Download the CSV input template for a CSV-input tool. Public endpoint — no auth required.",
+        "operationId": "download_input_template_csv_templates__tool__csv_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tool",
+            "required": true,
+            "schema": {
+              "title": "Tool",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {}
+            },
+            "description": "The CSV input template (header row only)."
+          },
+          "404": {
+            "description": "No CSV template for this tool (its upload box takes Excel - use the .xlsx)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Input Template Csv",
+        "tags": [
+          "templates"
         ]
       }
     },

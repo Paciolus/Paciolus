@@ -29,7 +29,7 @@ from classification_rules import AccountCategory, is_contra_account
 from lead_sheet_mapping import (
     LEAD_SHEET_CATEGORY,
     LEAD_SHEET_NAMES,
-    assign_lead_sheet,
+    assign_lead_sheet_following_classifier,
 )
 from ratio_engine import (
     OTHER_INCOME_KEYWORDS,
@@ -193,6 +193,25 @@ class SignificanceTier(str, Enum):
     MINOR = "minor"  # Below both thresholds
 
 
+# Sprint 945: the response lists at most this many reclassified account names; the
+# count is always the full number.
+RECLASSIFIED_ACCOUNTS_LIST_CAP = 200
+
+
+def reclassified_fields(names: list[str]) -> dict[str, Any]:
+    """Sprint 945: the reclassified-account names (capped) and their full count."""
+    return {
+        "reclassified_accounts": names[:RECLASSIFIED_ACCOUNTS_LIST_CAP],
+        "reclassified_account_count": len(names),
+    }
+
+
+def _normalize_type(value: Any) -> str:
+    """An account type as the classifier writes it ("asset" ...); blank means unknown."""
+    text = str(value or "").strip().lower()
+    return text or AccountCategory.UNKNOWN.value
+
+
 # =============================================================================
 # DATA CLASSES
 # =============================================================================
@@ -214,6 +233,13 @@ class AccountMovement:
     lead_sheet_name: str
     lead_sheet_category: str
     is_dormant: bool = False
+    # Sprint 945: the classifier's type in each period (None where the account is absent)
+    # and whether the two differ. A reclassified account is placed by the current
+    # period's type, its prior balance in the same lead sheet (comparatives on the
+    # current basis, IAS 1.41 / ASC 205), never split across two sheets.
+    prior_type: Optional[str] = None
+    current_type: Optional[str] = None
+    classification_changed: bool = False
 
     # Sprint 535 P3-2: Credit-normal categories where an increase in
     # the account (more credit) produces a negative raw change_percent.
@@ -273,6 +299,9 @@ class AccountMovement:
             "lead_sheet_category": self.lead_sheet_category,
             "is_credit_normal": self._is_credit_normal,
             "is_dormant": self.is_dormant,
+            "prior_type": self.prior_type,
+            "current_type": self.current_type,
+            "classification_changed": self.classification_changed,
         }
 
 
@@ -334,6 +363,8 @@ class MovementSummary:
     new_accounts: list[str] = field(default_factory=list)
     closed_accounts: list[str] = field(default_factory=list)
     dormant_accounts: list[str] = field(default_factory=list)
+    # Sprint 945: accounts the classifier typed differently in the two periods.
+    reclassified_accounts: list[str] = field(default_factory=list)
     prior_total_debits: float = 0.0
     prior_total_credits: float = 0.0
     current_total_debits: float = 0.0
@@ -368,6 +399,7 @@ class MovementSummary:
             "new_accounts": self.new_accounts,
             "closed_accounts": self.closed_accounts,
             "dormant_accounts": self.dormant_accounts,
+            **reclassified_fields(self.reclassified_accounts),
             # Sprint 767: TB total quantization at the boundary.
             "prior_total_debits": _money(self.prior_total_debits),
             "prior_total_credits": _money(self.prior_total_credits),
@@ -718,18 +750,24 @@ def classify_significance(
 def _get_lead_sheet_info(
     account_name: str,
     account_type: str,
+    subtype: Optional[str] = None,
 ) -> tuple[str, str, str]:
     """
     Get lead sheet assignment for an account.
 
+    Sprint 945: placed exactly as the financial statements place it
+    (``assign_lead_sheet_following_classifier``) — the classifier's type decides the
+    section, an unclassified account goes to Z, and the current / non-current side
+    follows the file's subtype where it supplied one.
+
     Returns (lead_sheet_letter, lead_sheet_name, lead_sheet_category).
     """
     try:
-        category = AccountCategory(account_type)
+        category = AccountCategory(_normalize_type(account_type))
     except ValueError:
         category = AccountCategory.UNKNOWN
 
-    assignment = assign_lead_sheet(account_name, category)
+    assignment = assign_lead_sheet_following_classifier(account_name, category, subtype)
     return (
         assignment.lead_sheet.value,
         LEAD_SHEET_NAMES[assignment.lead_sheet],
@@ -828,6 +866,7 @@ def compare_trial_balances(
     new_accounts: list[str] = []
     closed_accounts: list[str] = []
     dormant_accounts: list[str] = []
+    reclassified_accounts: list[str] = []
 
     for prior_acct, current_acct, display_name in matched:
         is_new = prior_acct is None
@@ -838,13 +877,15 @@ def compare_trial_balances(
         prior_balance = float(_get_net_balance(prior_acct)) if prior_acct else 0.0
         current_balance = float(_get_net_balance(current_acct)) if current_acct else 0.0
 
-        # Get account type from whichever side is available
-        if current_acct:
-            account_type = current_acct.get("type", "unknown")
-        elif prior_acct:
-            account_type = prior_acct.get("type", "unknown")
-        else:
-            account_type = "unknown"
+        # Sprint 945: each period's own type. The account is placed by the current
+        # period's type (the prior period's when it is closed) and flagged when the
+        # classifier typed it differently in the two periods.
+        prior_type = _normalize_type(prior_acct.get("type")) if prior_acct else None
+        current_type = _normalize_type(current_acct.get("type")) if current_acct else None
+        placing = current_acct or prior_acct or {}
+        account_type = current_type or prior_type or AccountCategory.UNKNOWN.value
+        subtype = placing.get("subtype") or None
+        classification_changed = prior_type is not None and current_type is not None and prior_type != current_type
 
         # Classify movement
         movement_type, change_amount, change_percent = calculate_movement(
@@ -862,7 +903,7 @@ def compare_trial_balances(
         )
 
         # Get lead sheet info
-        ls_letter, ls_name, ls_category = _get_lead_sheet_info(display_name, account_type)
+        ls_letter, ls_name, ls_category = _get_lead_sheet_info(display_name, account_type, subtype)
 
         # Detect dormant accounts (unchanged with zero balance)
         is_dormant = (
@@ -882,6 +923,9 @@ def compare_trial_balances(
             lead_sheet_name=ls_name,
             lead_sheet_category=ls_category,
             is_dormant=is_dormant,
+            prior_type=prior_type,
+            current_type=current_type,
+            classification_changed=classification_changed,
         )
         # Sprint 893: increase / decrease follow the display basis. The net balance is
         # debit-positive, so revenue falling from 100 to 40 credit is +60 raw and was
@@ -904,6 +948,8 @@ def compare_trial_balances(
             closed_accounts.append(display_name)
         if is_dormant:
             dormant_accounts.append(display_name)
+        if classification_changed:
+            reclassified_accounts.append(display_name)
 
     # Calculate totals
     prior_total_debits = sum((safe_decimal(a.get("debit", 0)) for a in prior_accounts), Decimal("0"))
@@ -933,6 +979,7 @@ def compare_trial_balances(
         new_accounts=new_accounts,
         closed_accounts=closed_accounts,
         dormant_accounts=dormant_accounts,
+        reclassified_accounts=reclassified_accounts,
         prior_total_debits=float(prior_total_debits),
         prior_total_credits=float(prior_total_credits),
         current_total_debits=float(current_total_debits),
@@ -1122,6 +1169,8 @@ class ThreeWayMovementSummary:
     new_accounts: list[str] = field(default_factory=list)
     closed_accounts: list[str] = field(default_factory=list)
     dormant_accounts: list[str] = field(default_factory=list)
+    # Sprint 945: as on the two-way summary (prior vs current types).
+    reclassified_accounts: list[str] = field(default_factory=list)
     prior_total_debits: float = 0.0
     prior_total_credits: float = 0.0
     current_total_debits: float = 0.0
@@ -1168,6 +1217,7 @@ class ThreeWayMovementSummary:
             "new_accounts": self.new_accounts,
             "closed_accounts": self.closed_accounts,
             "dormant_accounts": self.dormant_accounts,
+            **reclassified_fields(self.reclassified_accounts),
             # Sprint 767: TB-total aggregates quantized at the boundary.
             "prior_total_debits": _money(self.prior_total_debits),
             "prior_total_credits": _money(self.prior_total_credits),
@@ -1350,8 +1400,9 @@ def compare_three_periods(
         if norm in matched_norms:
             continue
         name = acct.get("account", "")
-        account_type = acct.get("type", "unknown") or "unknown"
-        ls_letter, ls_name, ls_category = _get_lead_sheet_info(name, account_type)
+        # Sprint 945: a budget-only line is placed by the budget's own type and subtype.
+        account_type = _normalize_type(acct.get("type"))
+        ls_letter, ls_name, ls_category = _get_lead_sheet_info(name, account_type, acct.get("subtype") or None)
         movement = AccountMovement(
             account_name=name,
             account_type=account_type,
@@ -1457,6 +1508,7 @@ def compare_three_periods(
         new_accounts=two_way.new_accounts,
         closed_accounts=two_way.closed_accounts,
         dormant_accounts=two_way.dormant_accounts,
+        reclassified_accounts=two_way.reclassified_accounts,
         prior_total_debits=two_way.prior_total_debits,
         prior_total_credits=two_way.prior_total_credits,
         current_total_debits=two_way.current_total_debits,
@@ -1529,6 +1581,8 @@ def export_movements_csv(
     ]
     if include_budget and budget_data is not None:
         headers.extend(["Budget Balance (Dr +, Cr -)", "Budget Variance", "Budget Variance %", "Budget Direction"])
+    # Sprint 945: each period's classifier type, and the reclassification flag.
+    headers.extend(["Prior Type", "Current Type", "Reclassified Between Periods"])
     writer.writerow(headers)
 
     # Data rows
@@ -1562,6 +1616,13 @@ def export_movements_csv(
                 )
             else:
                 row.extend(["", "", "", ""])
+        row.extend(
+            [
+                sanitize_csv_value(m.get("prior_type") or ""),
+                sanitize_csv_value(m.get("current_type") or ""),
+                "Yes" if m.get("classification_changed") else "",
+            ]
+        )
         writer.writerow(row)
 
     # Blank separator
@@ -1622,5 +1683,8 @@ def export_movements_csv(
     mbt = summary.movements_by_type if hasattr(summary, "movements_by_type") else {}
     for mt_key, mt_val in mbt.items() if isinstance(mbt, dict) else []:
         writer.writerow([f"  {mt_key}", number_cell(mt_val)])
+    # Sprint 945: accounts placed on the current period's type, prior balance alongside.
+    reclassified = getattr(summary, "reclassified_accounts", None) or []
+    writer.writerow(["Reclassified Between Periods", number_cell(len(reclassified))])
 
     return output.getvalue()
