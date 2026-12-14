@@ -20,7 +20,8 @@
 > [`archive/hotfix-log-2026-10-to-2026-11.md`](archive/hotfix-log-2026-10-to-2026-11.md); older entries: [`archive/hotfix-log-2026-04-to-2026-10.md`](archive/hotfix-log-2026-04-to-2026-10.md);
 > 2026-11-30 → 2026-12-04 in [`archive/todo-cleanup-2026-12-05.md`](archive/todo-cleanup-2026-12-05.md).
 >
-> - [2026-12-14] (this PR): records — Sprints 939–946 and 948 merged, archived to `archive/sprints-939-948-details.md`; Sprint 949 planned (demo-video readiness); demo plan report added; #351 closed (superseded by #442).
+> - [2026-12-14] (this PR): demo video parked (CEO) — Sprint 949 and ceo-actions point at the plan and review document.
+> - [2026-12-14] #451: records — Sprints 939–946 and 948 merged, archived to `archive/sprints-939-948-details.md`; Sprint 949 planned (demo-video readiness); demo plan report added; #351 closed (superseded by #442).
 > - [2026-12-07] (this PR): todo cleanup — Sprints 918–921 to `archive/sprints-918-921-details.md`; done P0/CEO items shortened, full text in `archive/todo-cleanup-2026-12-07.md`.
 > - [2026-12-05] #391: todo cleanup — finished sprints and done items to `archive/todo-cleanup-2026-12-05.md`.
 > - [2026-12-05] (this PR): handoff — open PRs in merge order, Resend key-before-merge order (`tasks/todo.md`, `tasks/ceo-actions.md`).
@@ -302,8 +303,8 @@
       replaces the 'after Stripe live' hold on #350).
 - Later: sentry-sdk 3 review (PII defaults), framer-motion 15, jest-dom 8; TypeScript 7 and eslint 10 wait on upstream.
 
-### Sprint 949: Demo-video readiness — what the recording will show (planned, CEO go-ahead pending)
-**Status:** PLANNED. **Priority:** P2 (blocks the demo video; the CEO reviews the plan first). **Agents:** Designer,
+### Sprint 949: Demo-video readiness — what the recording will show (PARKED — CEO 2026-12-14)
+**Status:** PARKED until the app is closer to launch-ready (the video waits; review document https://claude.ai/artifact/EY2DWggPxfTuTgQNHQ2WxZ). The four fixes below are worth doing for users anyway. **Priority:** P2 (blocks the demo video; the CEO reviews the plan first). **Agents:** Designer,
 Accounting Expert, Executor, Critic. Plan: [`reports/demo-video-storyboard-2026-12-13.md`](../reports/demo-video-storyboard-2026-12-13.md)
 (the CEO's review document has the frames, scripts and page spec). Found while capturing frames from a local build with
 the Northwind Supply sample file, 2026-12-13.
