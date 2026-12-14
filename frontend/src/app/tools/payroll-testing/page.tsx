@@ -23,6 +23,7 @@ export default function PayrollTestingPage() {
   return (
     <SingleFileTestingPage
       toolName="payroll_testing"
+      templates={[{ tool: 'payroll_testing' }]}
       tool={tool}
       settingsToolKey="payroll"
       hero={{

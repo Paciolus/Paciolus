@@ -6,7 +6,7 @@ import { useOptionalEngagementContext } from '@/contexts/EngagementContext'
 import { useToast } from '@/contexts/ToastContext'
 import { MatchSummaryCards, BankRecMatchTable, ReconciliationBridge, SplitSearchNotice, BankRecTestsPanel } from '@/components/bankRec'
 import { BankRecRunSettings, BankRecThresholdsApplied, validateBankRecThresholds, type BankRecThresholdInputs } from '@/components/bankRec/BankRecRunSettings'
-import { FileDropZone, PrimaryActionButton, GuestCTA, UnverifiedCTA, UploadHandlingNotice, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
+import { FileDropZone, PrimaryActionButton, TemplateDownloadLink, GuestCTA, UnverifiedCTA, UploadHandlingNotice, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractBankRecProof } from '@/components/shared/proof'
 import { useBankReconciliation } from '@/hooks/useBankReconciliation'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
@@ -187,6 +187,8 @@ export default function BankRecPage() {
                       disabled={false}
                     />
                   </div>
+
+                  <TemplateDownloadLink templates={[{ tool: 'bank_rec_bank', label: 'Bank statement template' }, { tool: 'bank_rec_ledger', label: 'GL cash detail template' }]} className="-mt-2 mb-4" />
 
                   <BankRecRunSettings
                     inputs={thresholdInputs}

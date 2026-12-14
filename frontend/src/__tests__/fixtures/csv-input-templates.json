@@ -1,0 +1,471 @@
+{
+  "_generated": "by scripts/generate_csv_template_fixture.py from backend/shared/input_templates.py - do not edit",
+  "templates": [
+    {
+      "slug": "sod_users",
+      "tool": "sod_checker",
+      "parser": "components/sod/parseCsv#parseUsersCsv",
+      "headers": [
+        "user_id",
+        "user_name",
+        "role_codes"
+      ],
+      "columns": [
+        {
+          "header": "user_id",
+          "field": "user_id",
+          "kind": "id",
+          "required": true
+        },
+        {
+          "header": "user_name",
+          "field": "user_name",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "header": "role_codes",
+          "field": "role_codes",
+          "kind": "list",
+          "required": true
+        }
+      ],
+      "csv": "user_id,user_name,role_codes\r\nU-001,Example User A,AP_CLERK|AP_MANAGER\r\nU-002,Example User B,GL_ACCOUNTANT\r\nU-003,Example User C,PAYROLL_ADMIN\r\n",
+      "rowCount": 3
+    },
+    {
+      "slug": "sod_roles",
+      "tool": "sod_checker",
+      "parser": "components/sod/parseCsv#parseRolesCsv",
+      "headers": [
+        "role_code",
+        "permissions"
+      ],
+      "columns": [
+        {
+          "header": "role_code",
+          "field": "role_code",
+          "kind": "id",
+          "required": true
+        },
+        {
+          "header": "permissions",
+          "field": "permissions",
+          "kind": "list",
+          "required": true
+        }
+      ],
+      "csv": "role_code,permissions\r\nAP_CLERK,vendor_create|ap_invoice_create\r\nAP_MANAGER,ap_payment_release\r\nGL_ACCOUNTANT,je_create|je_post\r\nPAYROLL_ADMIN,payroll_employee_create|payroll_payment_release\r\n",
+      "rowCount": 4
+    },
+    {
+      "slug": "intercompany_elimination",
+      "tool": "intercompany_elimination",
+      "parser": "components/intercompany/parseCsv#parseIntercompanyCsv",
+      "headers": [
+        "entity_id",
+        "entity_name",
+        "account",
+        "debit",
+        "credit",
+        "counterparty_entity"
+      ],
+      "columns": [
+        {
+          "header": "entity_id",
+          "field": "entity_id",
+          "kind": "id",
+          "required": true
+        },
+        {
+          "header": "entity_name",
+          "field": "entity_name",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "header": "account",
+          "field": "account",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "header": "debit",
+          "field": "debit",
+          "kind": "amount",
+          "required": true
+        },
+        {
+          "header": "credit",
+          "field": "credit",
+          "kind": "amount",
+          "required": true
+        },
+        {
+          "header": "counterparty_entity",
+          "field": "counterparty_entity",
+          "kind": "id",
+          "required": false
+        }
+      ],
+      "csv": "entity_id,entity_name,account,debit,credit,counterparty_entity\r\nP,Example Parent Co,Cash,50000.00,0.00,\r\nP,Example Parent Co,Due from Example Sub,12000.00,0.00,S\r\nP,Example Parent Co,Intercompany Revenue,0.00,8000.00,S\r\nS,Example Sub Ltd,Cash,20000.00,0.00,\r\nS,Example Sub Ltd,Due to Example Parent,0.00,12000.00,P\r\nS,Example Sub Ltd,Intercompany Expense,8000.00,0.00,P\r\n",
+      "rowCount": 6
+    },
+    {
+      "slug": "w2_payroll",
+      "tool": "w2_reconciliation",
+      "parser": "components/w2Reconciliation/parseCsv#parsePayrollCsv",
+      "headers": [
+        "employee_id",
+        "employee_name",
+        "age",
+        "federal_wages",
+        "federal_withholding",
+        "ss_wages",
+        "ss_tax_withheld",
+        "medicare_wages",
+        "medicare_tax_withheld",
+        "hsa_contributions",
+        "hsa_coverage",
+        "retirement_401k",
+        "retirement_simple_ira",
+        "retirement_plan_type"
+      ],
+      "columns": [
+        {
+          "header": "employee_id",
+          "field": "employee_id",
+          "kind": "id",
+          "required": true
+        },
+        {
+          "header": "employee_name",
+          "field": "employee_name",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "header": "age",
+          "field": "age",
+          "kind": "integer",
+          "required": false
+        },
+        {
+          "header": "federal_wages",
+          "field": "federal_wages",
+          "kind": "amount",
+          "required": false
+        },
+        {
+          "header": "federal_withholding",
+          "field": "federal_withholding",
+          "kind": "amount",
+          "required": false
+        },
+        {
+          "header": "ss_wages",
+          "field": "ss_wages",
+          "kind": "amount",
+          "required": false
+        },
+        {
+          "header": "ss_tax_withheld",
+          "field": "ss_tax_withheld",
+          "kind": "amount",
+          "required": false
+        },
+        {
+          "header": "medicare_wages",
+          "field": "medicare_wages",
+          "kind": "amount",
+          "required": false
+        },
+        {
+          "header": "medicare_tax_withheld",
+          "field": "medicare_tax_withheld",
+          "kind": "amount",
+          "required": false
+        },
+        {
+          "header": "hsa_contributions",
+          "field": "hsa_contributions",
+          "kind": "amount",
+          "required": false
+        },
+        {
+          "header": "hsa_coverage",
+          "field": "hsa_coverage",
+          "kind": "choice",
+          "required": false
+        },
+        {
+          "header": "retirement_401k",
+          "field": "retirement_401k",
+          "kind": "amount",
+          "required": false
+        },
+        {
+          "header": "retirement_simple_ira",
+          "field": "retirement_simple_ira",
+          "kind": "amount",
+          "required": false
+        },
+        {
+          "header": "retirement_plan_type",
+          "field": "retirement_plan_type",
+          "kind": "choice",
+          "required": false
+        }
+      ],
+      "csv": "employee_id,employee_name,age,federal_wages,federal_withholding,ss_wages,ss_tax_withheld,medicare_wages,medicare_tax_withheld,hsa_contributions,hsa_coverage,retirement_401k,retirement_simple_ira,retirement_plan_type\r\nE-001,Example Employee A,34,62000.00,7440.00,65000.00,4030.00,65000.00,942.50,0.00,none,3000.00,0.00,401k\r\nE-002,Example Employee B,51,45500.00,4100.00,47500.00,2945.00,47500.00,688.75,2500.00,self_only,2000.00,0.00,401k\r\nE-003,Example Employee C,29,38000.00,3200.00,38000.00,2356.00,38000.00,551.00,0.00,none,0.00,0.00,\r\n",
+      "rowCount": 3
+    },
+    {
+      "slug": "w2_drafts",
+      "tool": "w2_reconciliation",
+      "parser": "components/w2Reconciliation/parseCsv#parseW2DraftsCsv",
+      "headers": [
+        "employee_id",
+        "box_1_federal_wages",
+        "box_2_federal_withholding",
+        "box_3_ss_wages",
+        "box_4_ss_tax_withheld",
+        "box_5_medicare_wages",
+        "box_6_medicare_tax_withheld",
+        "box_12_code_w_hsa",
+        "box_12_code_d_401k",
+        "box_12_code_s_simple"
+      ],
+      "columns": [
+        {
+          "header": "employee_id",
+          "field": "employee_id",
+          "kind": "id",
+          "required": true
+        },
+        {
+          "header": "box_1_federal_wages",
+          "field": "box_1_federal_wages",
+          "kind": "amount",
+          "required": false
+        },
+        {
+          "header": "box_2_federal_withholding",
+          "field": "box_2_federal_withholding",
+          "kind": "amount",
+          "required": false
+        },
+        {
+          "header": "box_3_ss_wages",
+          "field": "box_3_ss_wages",
+          "kind": "amount",
+          "required": false
+        },
+        {
+          "header": "box_4_ss_tax_withheld",
+          "field": "box_4_ss_tax_withheld",
+          "kind": "amount",
+          "required": false
+        },
+        {
+          "header": "box_5_medicare_wages",
+          "field": "box_5_medicare_wages",
+          "kind": "amount",
+          "required": false
+        },
+        {
+          "header": "box_6_medicare_tax_withheld",
+          "field": "box_6_medicare_tax_withheld",
+          "kind": "amount",
+          "required": false
+        },
+        {
+          "header": "box_12_code_w_hsa",
+          "field": "box_12_code_w_hsa",
+          "kind": "amount",
+          "required": false
+        },
+        {
+          "header": "box_12_code_d_401k",
+          "field": "box_12_code_d_401k",
+          "kind": "amount",
+          "required": false
+        },
+        {
+          "header": "box_12_code_s_simple",
+          "field": "box_12_code_s_simple",
+          "kind": "amount",
+          "required": false
+        }
+      ],
+      "csv": "employee_id,box_1_federal_wages,box_2_federal_withholding,box_3_ss_wages,box_4_ss_tax_withheld,box_5_medicare_wages,box_6_medicare_tax_withheld,box_12_code_w_hsa,box_12_code_d_401k,box_12_code_s_simple\r\nE-001,62000.00,7440.00,65000.00,4030.00,65000.00,942.50,0.00,3000.00,0.00\r\nE-002,45500.00,4100.00,47500.00,2945.00,47500.00,688.75,2500.00,2000.00,0.00\r\nE-003,38000.00,3200.00,38000.00,2356.00,38000.00,551.00,0.00,0.00,0.00\r\n",
+      "rowCount": 3
+    },
+    {
+      "slug": "w2_form_941",
+      "tool": "w2_reconciliation",
+      "parser": "components/w2Reconciliation/parseCsv#parseForm941Csv",
+      "headers": [
+        "quarter",
+        "total_federal_wages",
+        "total_federal_withholding",
+        "total_ss_wages",
+        "total_medicare_wages"
+      ],
+      "columns": [
+        {
+          "header": "quarter",
+          "field": "quarter",
+          "kind": "integer",
+          "required": true
+        },
+        {
+          "header": "total_federal_wages",
+          "field": "total_federal_wages",
+          "kind": "amount",
+          "required": false
+        },
+        {
+          "header": "total_federal_withholding",
+          "field": "total_federal_withholding",
+          "kind": "amount",
+          "required": false
+        },
+        {
+          "header": "total_ss_wages",
+          "field": "total_ss_wages",
+          "kind": "amount",
+          "required": false
+        },
+        {
+          "header": "total_medicare_wages",
+          "field": "total_medicare_wages",
+          "kind": "amount",
+          "required": false
+        }
+      ],
+      "csv": "quarter,total_federal_wages,total_federal_withholding,total_ss_wages,total_medicare_wages\r\n1,36375.00,3685.00,37625.00,37625.00\r\n2,36375.00,3685.00,37625.00,37625.00\r\n3,36375.00,3685.00,37625.00,37625.00\r\n4,36375.00,3685.00,37625.00,37625.00\r\n",
+      "rowCount": 4
+    },
+    {
+      "slug": "form_1099_vendors",
+      "tool": "form_1099",
+      "parser": "components/form1099/parseCsv#parseVendorsCsv",
+      "headers": [
+        "vendor_id",
+        "vendor_name",
+        "tin",
+        "entity_type",
+        "address_line_1",
+        "city",
+        "state",
+        "postal_code"
+      ],
+      "columns": [
+        {
+          "header": "vendor_id",
+          "field": "vendor_id",
+          "kind": "id",
+          "required": true
+        },
+        {
+          "header": "vendor_name",
+          "field": "vendor_name",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "header": "tin",
+          "field": "tin",
+          "kind": "id",
+          "required": false
+        },
+        {
+          "header": "entity_type",
+          "field": "entity_type",
+          "kind": "choice",
+          "required": false
+        },
+        {
+          "header": "address_line_1",
+          "field": "address_line_1",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "header": "city",
+          "field": "city",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "header": "state",
+          "field": "state",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "header": "postal_code",
+          "field": "postal_code",
+          "kind": "id",
+          "required": false
+        }
+      ],
+      "csv": "vendor_id,vendor_name,tin,entity_type,address_line_1,city,state,postal_code\r\nV-100,Example Consulting LLC,00-0000001,llc,10 Sample Avenue,Exampletown,NY,10001\r\nV-200,Example Landlord A,000-00-0004,individual,4 Demo Court,Exampletown,NY,10002\r\nV-300,Example Law Firm Corp,00-0000003,corporation,300 Specimen Plaza,Sampleville,NJ,07001\r\n",
+      "rowCount": 3
+    },
+    {
+      "slug": "form_1099_payments",
+      "tool": "form_1099",
+      "parser": "components/form1099/parseCsv#parsePaymentsCsv",
+      "headers": [
+        "vendor_id",
+        "amount",
+        "payment_category",
+        "payment_method",
+        "payment_date",
+        "invoice_number"
+      ],
+      "columns": [
+        {
+          "header": "vendor_id",
+          "field": "vendor_id",
+          "kind": "id",
+          "required": true
+        },
+        {
+          "header": "amount",
+          "field": "amount",
+          "kind": "amount",
+          "required": true
+        },
+        {
+          "header": "payment_category",
+          "field": "payment_category",
+          "kind": "choice",
+          "required": false
+        },
+        {
+          "header": "payment_method",
+          "field": "payment_method",
+          "kind": "choice",
+          "required": false
+        },
+        {
+          "header": "payment_date",
+          "field": "payment_date",
+          "kind": "date",
+          "required": false
+        },
+        {
+          "header": "invoice_number",
+          "field": "invoice_number",
+          "kind": "id",
+          "required": false
+        }
+      ],
+      "csv": "vendor_id,amount,payment_category,payment_method,payment_date,invoice_number\r\nV-100,4500.00,nonemployee_comp,ach,2025-03-14,INV-C-0042\r\nV-100,2250.00,nonemployee_comp,ach,2025-09-12,INV-C-0057\r\nV-200,9600.00,rents,check,2025-12-01,LEASE-DEC\r\nV-300,12000.00,attorney_fees,wire,2025-06-30,LAW-2207\r\n",
+      "rowCount": 4
+    }
+  ]
+}

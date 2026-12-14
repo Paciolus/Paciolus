@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useCallback } from 'react'
-import { FileProblemNotice, PrimaryActionButton, UploadHandlingNotice } from '@/components/shared'
+import { FileProblemNotice, PrimaryActionButton, TemplateDownloadLink, UploadHandlingNotice } from '@/components/shared'
 import { useFileUpload } from '@/hooks/useFileUpload'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
 import { useUploadFileCheck } from '@/hooks/useUploadFileCheck'
@@ -172,6 +172,7 @@ export function SamplingEvaluationPanel({ status, error, designResult, onRun, is
             </p>
           </div>
         )}
+        <TemplateDownloadLink templates={[{ tool: 'sampling_results' }]} className="mt-4" />
         <FileProblemNotice message={fileProblem} className="mt-4" />
         <UploadHandlingNotice className="mt-4" />
       </div>

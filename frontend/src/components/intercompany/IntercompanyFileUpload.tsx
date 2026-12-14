@@ -14,7 +14,7 @@ import {
   parseIntercompanyCsv,
   readFileAsText,
 } from '@/components/intercompany/parseCsv'
-import { FileDropZone, PrimaryActionButton } from '@/components/shared'
+import { FileDropZone, PrimaryActionButton, TemplateDownloadLink } from '@/components/shared'
 import type {
   IntercompanyEliminationRequest,
   IntercompanyEntityTBRequest,
@@ -100,6 +100,7 @@ export function IntercompanyFileUpload({ onAnalyze, onExport, loading }: Interco
         </div>
       )}
 
+      <TemplateDownloadLink templates={[{ tool: 'intercompany_elimination', format: 'csv' }]} className="mb-4" />
       {parseError && (
         <div className="mt-3 p-3 rounded-lg border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
           {parseError}
