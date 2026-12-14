@@ -322,4 +322,29 @@ describe('useMultiPeriodComparison', () => {
 
     expect(result.current.isComparing).toBe(false)
   })
+
+  // Sprint 945: the file's subtype decides current / non-current, as on the statements.
+  it('extractAccounts sends each account subtype the file supplied', async () => {
+    mockApiPost.mockResolvedValue({ ok: true, data: mockComparisonResponse })
+    const withSubtypes = {
+      all_accounts: [
+        { account: 'Notes Receivable', debit: 1000, credit: 0, type: 'asset', type_supplied: true },
+        { account: 'Cash', debit: 500, credit: 0, type: 'asset' },
+      ],
+      account_subtypes: { 'Notes Receivable': 'Non-current Asset', Cash: '' },
+    } as AuditResultForComparison
+
+    const { result } = renderHook(() => useMultiPeriodComparison())
+    await act(async () => {
+      await result.current.compareResults(withSubtypes, withSubtypes, 'FY2024', 'FY2025', 0, 'test-token')
+    })
+
+    const payload = mockApiPost.mock.calls[0][2] as { prior_accounts: unknown[]; current_accounts: unknown[] }
+    const expected = [
+      { account: 'Notes Receivable', debit: 1000, credit: 0, type: 'asset', subtype: 'Non-current Asset' },
+      { account: 'Cash', debit: 500, credit: 0, type: 'asset' },
+    ]
+    expect(payload.prior_accounts).toEqual(expected)
+    expect(payload.current_accounts).toEqual(expected)
+  })
 })

@@ -2530,6 +2530,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Revenue — Consulting Services",
             "account_type": "revenue",
+            "lead_sheet": "L",  # Sprint 945: as the comparison places it
             "prior_balance": 3_600_000,
             "current_balance": 4_250_000,
             "change_amount": 650_000,
@@ -2540,6 +2541,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Revenue — Software Licensing",
             "account_type": "revenue",
+            "lead_sheet": "L",  # Sprint 945: as the comparison places it
             "prior_balance": 1_450_000,
             "current_balance": 1_720_000,
             "change_amount": 270_000,
@@ -2550,6 +2552,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Revenue — Support & Maintenance",
             "account_type": "revenue",
+            "lead_sheet": "L",  # Sprint 945: as the comparison places it
             "prior_balance": 750_000,
             "current_balance": 880_000,
             "change_amount": 130_000,
@@ -2560,7 +2563,8 @@ def gen_multi_period() -> None:
         # COGS
         {
             "account_name": "Cost of Goods Sold",
-            "account_type": "cogs",
+            "account_type": "expense",
+            "lead_sheet": "M",  # Sprint 945: as the comparison places it
             "prior_balance": 2_400_000,
             "current_balance": 2_890_000,
             "change_amount": 490_000,
@@ -2572,6 +2576,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Salaries & Wages",
             "account_type": "expense",
+            "lead_sheet": "N",  # Sprint 945: as the comparison places it
             "prior_balance": 1_180_000,
             "current_balance": 1_420_000,
             "change_amount": 240_000,
@@ -2582,6 +2587,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Marketing & Advertising",
             "account_type": "expense",
+            "lead_sheet": "N",  # Sprint 945: as the comparison places it
             "prior_balance": 120_000,
             "current_balance": 195_000,
             "change_amount": 75_000,
@@ -2593,6 +2599,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Cash and Cash Equivalents",
             "account_type": "asset",
+            "lead_sheet": "A",  # Sprint 945: as the comparison places it
             "prior_balance": 776_750,
             "current_balance": 1_245_000,
             "change_amount": 468_250,
@@ -2603,6 +2610,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Accounts Receivable — Trade",
             "account_type": "asset",
+            "lead_sheet": "B",  # Sprint 945: as the comparison places it
             "prior_balance": 750_000,
             "current_balance": 892_000,
             "change_amount": 142_000,
@@ -2613,6 +2621,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Inventory",
             "account_type": "asset",
+            "lead_sheet": "C",  # Sprint 945: as the comparison places it
             "prior_balance": 494_000,
             "current_balance": 456_000,
             "change_amount": -38_000,
@@ -2623,6 +2632,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Property, Plant & Equipment",
             "account_type": "asset",
+            "lead_sheet": "E",  # Sprint 945: as the comparison places it
             "prior_balance": 2_100_000,
             "current_balance": 2_240_000,
             "change_amount": 140_000,
@@ -2633,6 +2643,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Prepaid Insurance",
             "account_type": "asset",
+            "lead_sheet": "D",  # Sprint 945: as the comparison places it
             "prior_balance": 45_000,
             "current_balance": 52_000,
             "change_amount": 7_000,
@@ -2644,6 +2655,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Long-Term Debt",
             "account_type": "liability",
+            "lead_sheet": "I",  # Sprint 945: as the comparison places it
             "prior_balance": 1_620_000,
             "current_balance": 1_500_000,
             "change_amount": -120_000,
@@ -2654,6 +2666,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Accounts Payable",
             "account_type": "liability",
+            "lead_sheet": "G",  # Sprint 945: as the comparison places it
             "prior_balance": 567_000,
             "current_balance": 634_000,
             "change_amount": 67_000,
@@ -2665,6 +2678,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Deferred Revenue — Project Alpha",
             "account_type": "liability",
+            "lead_sheet": "H",  # Sprint 945: as the comparison places it
             "prior_balance": -85_000,
             "current_balance": 42_000,
             "change_amount": 127_000,

@@ -7,12 +7,14 @@
  * 1. AuthenticatedShell (UnifiedToolbar + VerificationBanner)
  * 2. EngagementProvider + banner + toast (Sprint 103)
  * 3. SonificationToggle (Sprint 406)
+ * 4. MappingProvider (Sprint 945) — the TB tool's Account Type mappings, shared across tools
  *
  * Sprint 475: Replaced ToolNav with AuthenticatedShell.
  */
 
 import { Suspense, ReactNode } from 'react'
 import { EngagementProvider, useEngagementContext } from '@/contexts/EngagementContext'
+import { MappingProvider } from '@/contexts/MappingContext'
 import { EngagementBanner, ToolLinkToast } from '@/components/engagement'
 import { SonificationToggle } from '@/components/shared/SonificationToggle'
 import { AuthenticatedShell } from '@/components/shell'
@@ -42,9 +44,12 @@ export default function ToolsLayout({ children }: { children: ReactNode }) {
   return (
     <Suspense fallback={null}>
       <EngagementProvider>
-        <ToolsLayoutInner>
-          {children}
-        </ToolsLayoutInner>
+        {/* Sprint 945: Account Type mappings made on the TB tool apply to every period upload. */}
+        <MappingProvider>
+          <ToolsLayoutInner>
+            {children}
+          </ToolsLayoutInner>
+        </MappingProvider>
       </EngagementProvider>
     </Suspense>
   )

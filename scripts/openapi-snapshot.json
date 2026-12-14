@@ -2137,9 +2137,25 @@
             ],
             "title": "Change Percent"
           },
+          "classification_changed": {
+            "default": false,
+            "title": "Classification Changed",
+            "type": "boolean"
+          },
           "current_balance": {
             "title": "Current Balance",
             "type": "number"
+          },
+          "current_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Type"
           },
           "display_change_amount": {
             "anyOf": [
@@ -2199,6 +2215,17 @@
           "prior_balance": {
             "title": "Prior Balance",
             "type": "number"
+          },
+          "prior_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prior Type"
           },
           "significance": {
             "enum": [
@@ -19789,6 +19816,19 @@
               }
             ]
           },
+          "reclassified_account_count": {
+            "default": 0,
+            "title": "Reclassified Account Count",
+            "type": "integer"
+          },
+          "reclassified_accounts": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reclassified Accounts",
+            "type": "array"
+          },
           "significant_movements": {
             "items": {
               "$ref": "#/components/schemas/AccountMovementResponse"
@@ -20044,6 +20084,20 @@
                 "type": "null"
               }
             ]
+          },
+          "reclassified_account_count": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Reclassified Account Count",
+            "type": "integer"
+          },
+          "reclassified_accounts": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Reclassified Accounts",
+            "type": "array"
           },
           "reviewed_by": {
             "anyOf": [
@@ -30155,6 +30209,19 @@
                 "type": "null"
               }
             ]
+          },
+          "reclassified_account_count": {
+            "default": 0,
+            "title": "Reclassified Account Count",
+            "type": "integer"
+          },
+          "reclassified_accounts": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reclassified Accounts",
+            "type": "array"
           },
           "significant_movements": {
             "items": {
