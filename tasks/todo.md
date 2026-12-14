@@ -359,6 +359,27 @@ kept by hand (fixed assets, inventory counts, intercompany, W-2/1099 lists).
 three-way match, intercompany, SoD, W-2/W-3, 1099, book-to-tax, cash flow projector, statistical sampling, multi-currency
 rates). Optional: list the templates on a public page for marketing.
 
+### Sprint 943: Trial balance subtotal rows no longer add to the totals (deferred item c21)
+**Status:** IN REVIEW (branch sprint-943-tb-subtotal-rows). **Priority:** P2 (wrong totals with no warning). **Agents:** Executor, Critic.
+Backend only, no migration, no response-schema change (`data_quality` is a free dict; OpenAPI drift check clean).
+- [x] Rule (`shared/intake_utils.py`): a row whose identifier cells read "Subtotal" / "Sub-total" / "Sub total" [text] or
+      "Total[s] <words>" ("Total Current Assets", "Total - Liabilities", "Total: Revenue"; grand-totals labels excluded),
+      with no account number and a non-zero amount, is dropped only when its amounts equal the detail rows from a
+      section start (top of file/sheet, a header or spacer row, a subtotal already dropped) to the row above it, within
+      0.01 — gross first, then net when the subtotal shows one figure. Nested subtotals work; never on the label alone.
+      `SubtotalDetector`: prefix sums + hash sets, O(1) per row.
+- [x] Streaming auditor drops them before aggregation (state carries across chunks; same result at chunk sizes 1-7);
+      multi-sheet per sheet; preflight applies the same rule (notes name the row) before the totals-row rule.
+- [x] Disclosed: `data_quality.subtotal_rows_excluded` + `subtotal_rows` ([{label, debit, credit}], `sheet` on
+      multi-sheet; first 200 named); multi-sheet now also reports `totals_rows_excluded`. PDF Data Intake Summary counts
+      them in Rows Rejected / Skipped and reads "N subtotal rows were left out of the totals because each restates the
+      sum of the detail rows above it: "Total Current Assets" $100,000.00 debit; ...".
+- [x] Tests: `test_sprint943_subtotal_rows.py` (48); intake, preflight, pipeline, multi-sheet, export/PDF, totals-row and
+      Sprint 884-938 suites (1,293) pass.
+- [ ] Not caught (by design): c21 as written puts "Total Current Assets" after every account, so it restates no run
+      directly above it and stays; suffix labels ("Current Assets Total") are not recognised.
+- [ ] CEO merges; post-merge: upload a sectioned TB with subtotals → totals equal the detail, PDF names the rows.
+
 ### Sprint 897: Launch operations (council 2026-11-25, Scout)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 

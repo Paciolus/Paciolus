@@ -42,6 +42,7 @@ from security_utils import (
     process_tb_chunked,
     read_excel_multi_sheet_chunked,
 )
+from shared.intake_utils import SUBTOTAL_ROWS_REPORTED
 from shared.monetary import BALANCE_TOLERANCE, quantize_monetary
 from shared.parse_concurrency import limit_parse_concurrency
 
@@ -414,6 +415,10 @@ def audit_trial_balance_streaming(
             # (the top-level counter is not part of the response model).
             result["data_quality"]["totals_rows_excluded"] = auditor.totals_rows_excluded
             result["data_quality"]["totals_row_labels"] = list(auditor.totals_row_labels)
+            # Sprint 943 (evaluation c21): subtotal rows equal to the detail rows above them,
+            # left out of every total; named with their amounts.
+            result["data_quality"]["subtotal_rows_excluded"] = auditor.subtotal_rows_excluded
+            result["data_quality"]["subtotal_rows"] = list(auditor.subtotal_rows)
             # Sprint 927: rows whose account cell is blank (BUG-006 count), for the
             # PDF Data Intake Summary, which printed a default 0 for every file.
             result["data_quality"]["null_account_codes"] = auditor.missing_names_count
@@ -665,6 +670,10 @@ def audit_trial_balance_multi_sheet(
     account_keys = AccountKeyState()
     key_sheets: dict[str, list[str]] = {}
     names_checked = False
+    # Sprint 943: totals and subtotal rows left out of each sheet, for the Data Intake Summary.
+    consolidated_totals_rows_excluded = 0
+    consolidated_subtotal_rows_excluded = 0
+    consolidated_subtotal_rows: list[dict[str, str]] = []
 
     try:
         for sheet_name in selected_sheets:
@@ -782,6 +791,9 @@ def audit_trial_balance_multi_sheet(
 
             consolidated_missing_names += auditor.missing_names_count
             consolidated_missing_balances += auditor.missing_balances_count
+            consolidated_totals_rows_excluded += auditor.totals_rows_excluded
+            consolidated_subtotal_rows_excluded += auditor.subtotal_rows_excluded
+            consolidated_subtotal_rows.extend({**entry, "sheet": sheet_name} for entry in auditor.subtotal_rows)
             auditor.clear()
 
         # Consolidated balance check
@@ -918,6 +930,10 @@ def audit_trial_balance_multi_sheet(
         ms_data_quality = result.get("data_quality")
         if names_checked and isinstance(ms_data_quality, dict):
             ms_data_quality.update(_multi_sheet_duplicate_codes(account_keys, key_sheets, consolidated_account_names))
+        if isinstance(result.get("data_quality"), dict):
+            result["data_quality"]["totals_rows_excluded"] = consolidated_totals_rows_excluded
+            result["data_quality"]["subtotal_rows_excluded"] = consolidated_subtotal_rows_excluded
+            result["data_quality"]["subtotal_rows"] = consolidated_subtotal_rows[:SUBTOTAL_ROWS_REPORTED]
 
         if "classification_quality" not in result:
             result["classification_quality"] = {
