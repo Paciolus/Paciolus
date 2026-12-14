@@ -403,6 +403,27 @@ kept by hand (fixed assets, inventory counts, intercompany, W-2/1099 lists).
   CSRF, currency, sampling, bank rec, TWM, inventory, payroll, multi-sheet, catalog, state-doc tests); jest 71 passed;
   ruff clean; eslint + tsc clean; no new mypy errors; OpenAPI drift, route wiring and state-doc checks pass.
 
+### Sprint 943: Trial balance subtotal rows no longer add to the totals (deferred item c21)
+**Status:** IN REVIEW (branch sprint-943-tb-subtotal-rows). **Priority:** P2 (wrong totals with no warning). **Agents:** Executor, Critic.
+Backend only, no migration, no response-schema change (`data_quality` is a free dict; OpenAPI drift check clean).
+- [x] Rule (`shared/intake_utils.py`): a row whose identifier cells read "Subtotal" / "Sub-total" / "Sub total" [text] or
+      "Total[s] <words>" ("Total Current Assets", "Total - Liabilities", "Total: Revenue"; grand-totals labels excluded),
+      with no account number and a non-zero amount, is dropped only when its amounts equal the detail rows from a
+      section start (top of file/sheet, a header or spacer row, a subtotal already dropped) to the row above it, within
+      0.01 — gross first, then net when the subtotal shows one figure. Nested subtotals work; never on the label alone.
+      `SubtotalDetector`: prefix sums + hash sets, O(1) per row.
+- [x] Streaming auditor drops them before aggregation (state carries across chunks; same result at chunk sizes 1-7);
+      multi-sheet per sheet; preflight applies the same rule (notes name the row) before the totals-row rule.
+- [x] Disclosed: `data_quality.subtotal_rows_excluded` + `subtotal_rows` ([{label, debit, credit}], `sheet` on
+      multi-sheet; first 200 named); multi-sheet now also reports `totals_rows_excluded`. PDF Data Intake Summary counts
+      them in Rows Rejected / Skipped and reads "N subtotal rows were left out of the totals because each restates the
+      sum of the detail rows above it: "Total Current Assets" $100,000.00 debit; ...".
+- [x] Tests: `test_sprint943_subtotal_rows.py` (48); intake, preflight, pipeline, multi-sheet, export/PDF, totals-row and
+      Sprint 884-938 suites (1,293) pass.
+- [ ] Not caught (by design): c21 as written puts "Total Current Assets" after every account, so it restates no run
+      directly above it and stays; suffix labels ("Current Assets Total") are not recognised.
+- [ ] CEO merges; post-merge: upload a sectioned TB with subtotals → totals equal the detail, PDF names the rows.
+
 ### Sprint 897: Launch operations (council 2026-11-25, Scout)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
@@ -414,6 +435,24 @@ kept by hand (fixed assets, inventory counts, intercompany, W-2/1099 lists).
 - [ ] O-3 (CEO 2026-11-30: yes, a free keyword monitor): external monitor on `/health/ready` with a body match on
       `"status":"healthy"` (CEO: account); Sentry 5xx alert.
 - [ ] O-5 (CEO 2026-11-30: no paid Key Value): move impersonation revocations into Postgres — after the freeze.
+
+### Sprint 944: Multi-sheet files report duplicate account numbers (Sprint 937 follow-up)
+**Status:** IN REVIEW (branch sprint-944-multisheet-duplicate-numbers). **Priority:** P2. **Agents:** Executor, Critic.
+Backend only, no migration, no response-schema change (`data_quality` is a free dict; OpenAPI drift check clean).
+- [x] One account-key state (`AccountKeyState`, `audit/streaming_auditor.py`) shared by every sheet's auditor in
+      `audit_trial_balance_multi_sheet`: the same number + same name (case/spacing ignored) on several sheets is the
+      same account, consolidated, not reported; a different name under a number, on one sheet or across sheets,
+      is its own account ("1000 (2) — Rent Expense"), as Sprint 937 does for one sheet. Before, "1000 Cash" on one
+      sheet and "1000 Rent Expense" on another were summed into one account named after the last sheet.
+      `clear()` now lets go of the state instead of emptying it (it may be shared).
+- [x] Disclosure: `data_quality.duplicate_accounts` / `duplicate_account_codes` as single-sheet, plus
+      `duplicate_account_sheets` ({number: [{account, name, sheets}]}); reported when any sheet has an Account Name
+      column (none: keys absent, PDF "Not checked"; a numbers-only sheet joins the number's first named account).
+      PDF intake: `Yes: 1000 (2 names: "Cash" [sheet Entity A], "Rent Expense" [sheet Entity B]). Each name is
+      analysed as a separate account`. Single-sheet output unchanged.
+- [x] Tests: `test_sprint944_multisheet_duplicate_numbers.py` (13, incl. the real multi-sheet route). Sprint 937,
+      multi-sheet, streaming auditor, diagnostic PDF/export, parse-concurrency and Sprint 9xx tests (964) pass locally.
+- [ ] CEO merges; post-merge: a two-sheet workbook with 1000 Cash / 1000 Rent Expense → two accounts, PDF names the sheets.
 
 ### Sprint 898: Sampling and ratio methodology (council 2026-11-25, Accounting Expert)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
