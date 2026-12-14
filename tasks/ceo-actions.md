@@ -66,8 +66,10 @@ multi-period decisions (MP-1 rebuilt, MP-13/MP-15 floor) shipped in #394; accoun
 - Registered address / agent (CO-7): future state (CEO 2026-12-12, once there is revenue). EU representative + DPO: deferred (CEO 2026-12-01) — US-only launch.
 - [x] The four `R2_EXPORTS_*` env vars are on Render (checked 2026-12-05).
 - [x] Production checks 874, 867, 900, 901 passed 2026-12-06/07; Sprint 871 dispute webhook verified in the Stripe sandbox 2026-12-08.
-- [ ] **Demo video plan (review document, 2026-12-13):** pick a script direction, approve Sprint 949 (what the recording
-      shows), voice (you or captions only), music, the page wording and captions. Plan: `reports/demo-video-storyboard-2026-12-13.md`.
+- **Demo video — PARKED (CEO 2026-12-14) until the app is closer to launch-ready.** Everything is saved:
+      review document (frames, four storyboarded scripts, look and feel, page spec)
+      https://claude.ai/artifact/EY2DWggPxfTuTgQNHQ2WxZ · plan `reports/demo-video-storyboard-2026-12-13.md` ·
+      the fixes the recording needs are Sprint 949 in `todo.md`. To resume: pick a script direction, then Sprint 949.
 - [ ] Optional spot checks for Sprints 940, 943, 944 and 945 (listed in `tasks/todo.md`, after the archive line).
 - [ ] Production checks still open (signed in): Sprint 924 (~~drop a `.png` on TB and on AP testing → message, no upload~~ — passed 2026-12-13, CEO;
       Tab to the TB drop zone → ring; "Download PDF" under the TB totals); Sprint 922 (checks under the sprint); Sprint 895
