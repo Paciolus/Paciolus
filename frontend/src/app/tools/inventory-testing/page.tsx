@@ -22,6 +22,7 @@ export default function InventoryTestingPage() {
   return (
     <SingleFileTestingPage
       toolName="inventory_testing"
+      templates={[{ tool: 'inventory_testing' }]}
       tool={tool}
       hero={{
         badge: <>IAS 2 / ISA 500 Inventory Analysis</>,

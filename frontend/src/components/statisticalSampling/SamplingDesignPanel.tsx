@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef } from 'react'
 import { motion } from 'framer-motion'
-import { FileProblemNotice, PrimaryActionButton, UploadHandlingNotice } from '@/components/shared'
+import { FileProblemNotice, PrimaryActionButton, TemplateDownloadLink, UploadHandlingNotice } from '@/components/shared'
 import { useFileUpload } from '@/hooks/useFileUpload'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
 import { useUploadFileCheck } from '@/hooks/useUploadFileCheck'
@@ -208,6 +208,7 @@ export function SamplingDesignPanel({ status, error, onRun, isVerified }: Sampli
             </p>
           </div>
         )}
+        <TemplateDownloadLink templates={[{ tool: 'sampling_population' }]} className="mt-4" />
         <FileProblemNotice message={fileProblem} className="mt-4" />
         <UploadHandlingNotice className="mt-4" />
       </div>

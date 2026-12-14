@@ -30,4 +30,10 @@ describe('TemplateDownloadLink', () => {
     const { container } = render(<TemplateDownloadLink templates={[]} />)
     expect(container).toBeEmptyDOMElement()
   })
+
+  it('CSV boxes link the header-row CSV plus the Excel instructions (Sprint 942)', () => {
+    render(<TemplateDownloadLink templates={[{ tool: 'sod_users', label: 'Users CSV template', format: 'csv' }]} />)
+    expect(screen.getByRole('link', { name: /^Users CSV template$/ }).getAttribute('href')).toMatch(/\/templates\/sod_users\.csv$/)
+    expect(screen.getByRole('link', { name: /Instructions and example/ }).getAttribute('href')).toMatch(/\/templates\/sod_users\.xlsx$/)
+  })
 })
