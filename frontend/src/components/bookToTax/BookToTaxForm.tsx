@@ -150,6 +150,7 @@ export function BookToTaxForm({ onAnalyze, onExport, loading, standardAdjustment
               <tr key={r.id} className="border-b border-theme/40 last:border-0">
                 <td className="py-2 pr-2">
                   <select
+                    aria-label="Standard"
                     value={r.code ?? ''}
                     onChange={e => applyStandardToRow(r.id, e.target.value)}
                     disabled={loading || standardAdjustments.length === 0}
@@ -181,6 +182,7 @@ export function BookToTaxForm({ onAnalyze, onExport, loading, standardAdjustment
                 </td>
                 <td className="py-2 pr-2">
                   <select
+                    aria-label="Type"
                     value={r.difference_type}
                     onChange={e => updateRow(r.id, { difference_type: e.target.value as DifferenceType })}
                     disabled={loading}
@@ -192,6 +194,7 @@ export function BookToTaxForm({ onAnalyze, onExport, loading, standardAdjustment
                 </td>
                 <td className="py-2 pr-2">
                   <select
+                    aria-label="Direction"
                     value={r.direction}
                     onChange={e => updateRow(r.id, { direction: e.target.value as AdjustmentDirection })}
                     disabled={loading}

@@ -241,7 +241,7 @@ export function FlaggedEntriesTable<TEntry extends Record<string, unknown>>({
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="ledger-table">
           <thead>
             <tr>

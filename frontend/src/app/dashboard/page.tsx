@@ -344,7 +344,7 @@ export default function DashboardPage() {
 
                         return (
                           <tr key={item.id}>
-                            <td className="font-bold max-w-[16rem] truncate">{primaryTitle}</td>
+                            <td className="font-bold min-w-[10rem] max-w-[22rem] [overflow-wrap:anywhere]">{primaryTitle}</td>
                             <td className="text-content-secondary whitespace-nowrap">{item.tool_label}</td>
                             <td className="ledger-num text-[13px] whitespace-nowrap">
                               {item.filename && item.record_count != null ? item.record_count.toLocaleString() : ''}

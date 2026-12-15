@@ -208,10 +208,11 @@ export function SamplingDesignPanel({ status, error, onRun, isVerified }: Sampli
             </p>
           </div>
         )}
-        <TemplateDownloadLink templates={[{ tool: 'sampling_population' }]} className="mt-4" />
-        <FileProblemNotice message={fileProblem} className="mt-4" />
-        <UploadHandlingNotice className="mt-4" />
       </div>
+      {/* Sprint 968: outside the drop zone, which is a button (axe nested-interactive) */}
+      <TemplateDownloadLink templates={[{ tool: 'sampling_population' }]} className="mt-4" />
+      <FileProblemNotice message={fileProblem} className="mt-4" />
+      <UploadHandlingNotice className="mt-4" />
 
       {/* Validation/Error Messages */}
       {(validationError || error) && (

@@ -172,10 +172,11 @@ export function SamplingEvaluationPanel({ status, error, designResult, onRun, is
             </p>
           </div>
         )}
-        <TemplateDownloadLink templates={[{ tool: 'sampling_results' }]} className="mt-4" />
-        <FileProblemNotice message={fileProblem} className="mt-4" />
-        <UploadHandlingNotice className="mt-4" />
       </div>
+      {/* Sprint 968: outside the drop zone, which is a button (axe nested-interactive) */}
+      <TemplateDownloadLink templates={[{ tool: 'sampling_results' }]} className="mt-4" />
+      <FileProblemNotice message={fileProblem} className="mt-4" />
+      <UploadHandlingNotice className="mt-4" />
 
       {/* Errors */}
       {(validationError || error) && (

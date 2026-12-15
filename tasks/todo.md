@@ -20,6 +20,7 @@
 > [`archive/hotfix-log-2026-10-to-2026-11.md`](archive/hotfix-log-2026-10-to-2026-11.md); older entries: [`archive/hotfix-log-2026-04-to-2026-10.md`](archive/hotfix-log-2026-04-to-2026-10.md);
 > 2026-11-30 → 2026-12-04 in [`archive/todo-cleanup-2026-12-05.md`](archive/todo-cleanup-2026-12-05.md).
 >
+> - [2026-12-15] (branch app-annual-report-look): Sprints 962–967 built, 968 checks done; PR open for the CEO preview.
 > - [2026-12-15] (branch app-annual-report-look): plan for the app in the Annual Report look (Sprints 962–968, CEO picked E2); Sprints 956–960 archived to `archive/sprints-956-960-details.md`; #457 (Sprint 961 AR as-of date) merged as `0d29903e`.
 > - [2026-12-15] (this PR): records — Sprints 950–955 (Product Stage marketing site) merged as #453 and live on the CEO's OK.
 > - [2026-12-14] (branch site-redesign-product-stage): plan for the Product Stage marketing redesign, Sprints 950–955.
@@ -318,13 +319,20 @@ Light theme only (app routes are light; marketing routes stay dark and unchanged
   entry says "Two accounts flagged"; the sample shows four (the image is not on any page).
 
 #### Sprint 968: Verification and the PR
-**Status:** PLANNED.
-- [ ] `npm run build`, tsc, eslint, `lint_design_tokens.py`, full jest; backend guard tests that scan the frontend
+**Status:** IN PROGRESS 2026-12-15 — checks done, PR open, waiting for the CEO to look at the Vercel preview.
+- [x] `npm run build`, tsc, eslint, `lint_design_tokens.py`, full jest; backend guard tests that scan the frontend
       (`test_marketing_claims`, `test_storage_claims`, `test_citation_consistency`, `test_catalog_consistency`).
-- [ ] axe-core WCAG 2 A/AA + no sideways overflow on dashboard, portfolio, history, settings, all 18 tool pages and
+- [x] axe-core WCAG 2 A/AA + no sideways overflow on dashboard, portfolio, history, settings, all 18 tool pages and
       18 guides at 1440 and 390 (production build); screenshots compared with E2 on the canvas.
 - [ ] PR → Vercel preview → **CEO looks at the preview** → merge on the CEO's OK → Vercel production SHA = merge
       commit; live pages spot-checked; Gmail checked for failure alerts; records + memory updated.
+- Results: production build, tsc, eslint, `lint_design_tokens.py`, full jest 2,569/2,569; the four frontend guard
+  tests + design-token lint tests (131) + state-docs check + todo readers (16) + every tree-walking backend guard
+  (75; `test_sprint_879_xlsx_no_disk` trips only on a stale ignored local `backend/_pytest_tmp`, clean in CI).
+  axe WCAG 2.0/2.1 A+AA and sideways overflow on dashboard, portfolio, history, settings, 18 tool pages and 18 guides
+  at 1440 and 390 (production build, signed in throughout): 0 violations, 0 overflow after the fixes —
+  `LedgerTable` scroll box `relative` (History overflowed to 1091px) and focusable only while it scrolls; Book-to-Tax
+  adjustment selects named; sampling template link + notices moved out of the button-role drop zone.
 
 > Sprints 956–960 (tool reference guides and step cards) archived to `tasks/archive/sprints-956-960-details.md` —
 > merged 2026-12-15 (`fd417e89`, #456) and live. Sprint 961 below holds what the guide review found.
