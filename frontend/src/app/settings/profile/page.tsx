@@ -127,7 +127,7 @@ export default function ProfileSettingsPage() {
   if (authLoading) {
     return (
       <div className="min-h-screen bg-surface-page flex flex-col items-center justify-center gap-4">
-        <div className="w-12 h-12 border-4 border-sage-500/30 border-t-sage-500 rounded-full animate-spin" />
+        <div className="w-12 h-12 border-4 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin" />
         <span className="text-content-secondary font-sans text-sm">Loading profile...</span>
       </div>
     )

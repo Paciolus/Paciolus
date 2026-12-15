@@ -33,10 +33,10 @@ export function PageMasthead({
   const titleSize = compact ? 'text-3xl sm:text-[40px]' : 'text-[32px] sm:text-[44px]'
   return (
     <header
-      className={`page-masthead flex flex-wrap items-end justify-between gap-x-6 gap-y-4 ${className}`}
+      className={`page-masthead flex flex-col md:flex-row md:items-end justify-between gap-x-6 gap-y-4 ${className}`}
       data-testid={testId}
     >
-      <div className="min-w-0">
+      <div className="min-w-0 md:flex-1">
         {eyebrow && <p className="eyebrow mb-2 mt-0 tracking-[0.16em]">{eyebrow}</p>}
         <h1
           id={titleId}
@@ -46,7 +46,7 @@ export function PageMasthead({
         </h1>
         {children && <div className="mt-2 text-sm font-sans text-content-secondary">{children}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2.5 md:shrink-0 md:justify-end">{actions}</div>}
     </header>
   )
 }

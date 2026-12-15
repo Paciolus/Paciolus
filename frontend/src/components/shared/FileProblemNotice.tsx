@@ -13,7 +13,7 @@ export function FileProblemNotice({ message, className = '' }: FileProblemNotice
     <p
       role="alert"
       data-testid="file-problem"
-      className={`font-sans text-sm text-theme-error-text bg-theme-error-bg border border-theme-error-border border-l-4 border-l-clay-500 rounded-lg px-4 py-3 ${className}`}
+      className={`font-sans text-sm text-clay-700 border-y border-clay-600 px-1 py-3 ${className}`}
     >
       {message}
     </p>

@@ -104,22 +104,26 @@ describe('ProofSummaryBar', () => {
 // =============================================================================
 
 describe('ProofSummaryBar level styling', () => {
-  it('applies sage styling for strong level', () => {
+  // Sprint 964 (E2): a ruled strip; the level is carried by data-level and the rule colour.
+  it('marks the strong level on an obsidian rule', () => {
     const { container } = render(<ProofSummaryBar proof={makeProof({ overallLevel: 'strong' })} />)
     const region = container.firstChild as HTMLElement
-    expect(region.className).toContain('bg-sage-50')
+    expect(region).toHaveAttribute('data-level', 'strong')
+    expect(region.className).toContain('border-obsidian-800')
   })
 
-  it('applies oatmeal styling for limited level', () => {
+  it('marks the limited level on a lighter rule', () => {
     const { container } = render(<ProofSummaryBar proof={makeProof({ overallLevel: 'limited' })} />)
     const region = container.firstChild as HTMLElement
-    expect(region.className).toContain('bg-oatmeal-100')
+    expect(region).toHaveAttribute('data-level', 'limited')
+    expect(region.className).toContain('border-oatmeal-500')
   })
 
   it('applies clay styling for insufficient level', () => {
     const { container } = render(<ProofSummaryBar proof={makeProof({ overallLevel: 'insufficient' })} />)
     const region = container.firstChild as HTMLElement
-    expect(region.className).toContain('bg-clay-50')
+    expect(region).toHaveAttribute('data-level', 'insufficient')
+    expect(region.className).toContain('border-clay-600')
   })
 })
 

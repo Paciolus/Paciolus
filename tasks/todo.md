@@ -326,16 +326,24 @@ Light theme only (app routes are light; marketing routes stay dark and unchanged
   (from the approved E2 mock); the user's name is no longer green; activity rows show the count under a Rows header.
 
 #### Sprint 964: The shared tool page frame (covers AP, payroll, fixed assets, inventory end to end)
-**Status:** PLANNED.
-- [ ] Tool header: `PageMasthead` with the references eyebrow, title, "Reference guide" (secondary) and export
+**Status:** COMPLETE 2026-12-15 (commit on branch `app-annual-report-look`).
+- [x] Tool header: `PageMasthead` with the references eyebrow, title, "Reference guide" (secondary) and export
       (primary) — one component used by every tool page.
-- [ ] Step cards (`toolGuide/ToolGuidance.tsx`) → ruled strip "I. Load · II. Generate results · III. Interpret": done
+- [x] Step cards (`toolGuide/ToolGuidance.tsx`) → ruled strip "I. Load · II. Generate results · III. Interpret": done
       steps green check, current step sage-700 underline + label; `aria-current`, `data-state`, test ids unchanged.
-- [ ] `ReadingTheResults` → ruled aside; `TestingScoreCard` → risk tier in large clay serif with the counts under it;
+- [x] `ReadingTheResults` → ruled aside; `TestingScoreCard` → risk tier in large clay serif with the counts under it;
       `TestResultGrid` → "Schedule of flagged tests" `LedgerTable`; `FlaggedEntriesTable` → `LedgerTable` with totals;
       `DataQualityBadge`, `FileDropZone`, `GuestCTA`, `UploadHandlingNotice` restyled to the rules.
-- [ ] `SingleFileTestingPage` adopts all of the above. Tests: ToolGuides, SingleFileTestingPage and the four tools'
+- [x] `SingleFileTestingPage` adopts all of the above. Tests: ToolGuides, SingleFileTestingPage and the four tools'
       page tests pass with structure-only updates.
+- Notes: new `toolGuide/ToolMasthead` (eyebrow · title · description; settings, Reference guide, and "Download Testing
+  Memo" once results exist — moved up from the action bar, which keeps Export Flagged CSV and New Test).
+  `ToolGuidance` gained `showGuideLink` (default true, so its tests are unchanged). Shared CSS: `.page-container` is the
+  1200px measure, `.type-tool-title` serif 900, `.type-tool-section` serif 700, `.ledger-cards` turns idle info cards
+  into ruled entries (`.theme-card` untouched). Also restyled: ProofSummaryBar (ruled strip; tests now check
+  `data-level`), ProofPanel (status text colours fixed — oatmeal-600/400 failed 4.5:1), ProofTraceBar, DisclaimerBox,
+  CitationFooter, FileProblemNotice, TemplateDownloadLink, UnverifiedCTA. Spinners on light pages are obsidian, not sage.
+  Results stay one column (the per-tool result sections do not split cleanly into E2's 2/3 + 1/3 grid).
 
 #### Sprint 965: Core Analysis tools — TB diagnostics, multi-period, bank rec, three-way match, sampling
 **Status:** PLANNED.

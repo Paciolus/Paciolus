@@ -154,7 +154,7 @@ export function CommentThread({ itemId }: CommentThreadProps) {
 
       {isLoading && (
         <div className="flex items-center gap-2 py-2">
-          <div className="w-4 h-4 border-2 border-sage-500/30 border-t-sage-500 rounded-full animate-spin" />
+          <div className="w-4 h-4 border-2 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin" />
           <span className="text-xs font-sans text-content-tertiary">Loading...</span>
         </div>
       )}

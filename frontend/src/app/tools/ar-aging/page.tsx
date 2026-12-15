@@ -303,7 +303,7 @@ export default function ARAgingPage() {
             {status === 'loading' && (
               <div className="text-center py-16" aria-live="polite">
                 <div className="inline-flex items-center gap-3 px-6 py-4 theme-card">
-                  <div className="w-5 h-5 border-2 border-sage-500/30 border-t-sage-500 rounded-full animate-spin" />
+                  <div className="w-5 h-5 border-2 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin" />
                   <span className="font-sans text-content-primary">
                     Running {slFile ? `${testCountFor('ar_aging')}-test` : '4-test'} AR aging battery on {tbFile?.name}...
                   </span>

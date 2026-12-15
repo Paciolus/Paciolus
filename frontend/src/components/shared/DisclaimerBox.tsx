@@ -21,7 +21,7 @@ interface DisclaimerBoxProps {
  */
 export function DisclaimerBox({ children, className = 'mt-8', tax = false, independence = false }: DisclaimerBoxProps) {
   return (
-    <div className={`bg-surface-card-secondary border border-theme rounded-xl p-4 space-y-2 ${className}`}>
+    <div className={`border-t border-obsidian-800 pt-3 space-y-2 ${className}`}>
       <p className="font-sans text-xs text-content-secondary leading-relaxed">{TOOL_RESULTS_DISCLAIMER}</p>
       {tax && <p className="font-sans text-xs text-content-secondary leading-relaxed">{TAX_TOOL_DISCLAIMER}</p>}
       {independence && !tax && (

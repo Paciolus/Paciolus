@@ -55,7 +55,7 @@ export default function InternalAdminPage() {
   if (authLoading) {
     return (
       <div className="min-h-screen bg-surface-page flex items-center justify-center">
-        <div className="w-12 h-12 border-4 border-sage-500/30 border-t-sage-500 rounded-full animate-spin" />
+        <div className="w-12 h-12 border-4 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin" />
       </div>
     )
   }
@@ -141,7 +141,7 @@ export default function InternalAdminPage() {
             <div className="bg-surface-card border border-theme rounded-xl overflow-hidden">
               {isLoading ? (
                 <div className="flex items-center justify-center py-16">
-                  <div className="w-8 h-8 border-4 border-sage-500/30 border-t-sage-500 rounded-full animate-spin" />
+                  <div className="w-8 h-8 border-4 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin" />
                 </div>
               ) : (
                 <div className="overflow-x-auto">

@@ -61,23 +61,18 @@ export type FlaggedEntriesTableProps<TEntry extends Record<string, unknown> = Re
 
 // ─── Severity Badge ──────────────────────────────────────────────────────────
 
+// Sprint 964 (E2 "Annual Report" look): severity is set as text — clay only
+// for High (flagged items), obsidian for Medium, secondary for the rest.
 const SEVERITY_BADGE_COLORS: Record<TestingSeverity, string> = {
-  high: 'bg-clay-50 text-clay-700 border-clay-200',
-  medium: 'bg-oatmeal-100 text-obsidian-500 border-oatmeal-300',
-  low: 'bg-oatmeal-50 text-content-secondary border-oatmeal-200',
-  informational: 'bg-oatmeal-50/50 text-content-tertiary border-oatmeal-200/50',
-}
-
-const SEVERITY_ROW_BORDER: Record<TestingSeverity, string> = {
-  high: 'border-l-[3px] border-l-clay-500',
-  medium: 'border-l-[2px] border-l-oatmeal-400',
-  low: '',
-  informational: '',
+  high: 'text-clay-700 font-bold',
+  medium: 'text-obsidian-800 font-bold',
+  low: 'text-content-secondary',
+  informational: 'text-content-secondary',
 }
 
 function severityBadge(severity: TestingSeverity) {
   return (
-    <span className={`px-2 py-0.5 rounded-sm text-[10px] font-sans font-medium border ${SEVERITY_BADGE_COLORS[severity]}`}>
+    <span className={`text-[11px] font-sans tracking-[0.06em] ${SEVERITY_BADGE_COLORS[severity]}`}>
       {severity.toUpperCase()}
     </span>
   )
@@ -197,7 +192,7 @@ export function FlaggedEntriesTable<TEntry extends Record<string, unknown>>({
 
   if (allFlagged.length === 0) {
     return (
-      <div className="bg-surface-card-secondary border border-theme rounded-xl p-8 text-center">
+      <div className="py-8 text-center border-y border-oatmeal-300">
         <p className="font-sans text-content-secondary">{emptyMessage}</p>
       </div>
     )
@@ -214,18 +209,18 @@ export function FlaggedEntriesTable<TEntry extends Record<string, unknown>>({
     <Reveal>
     <div className="space-y-4">
       {/* Filter Bar */}
- <div className="flex flex-wrap items-center gap-3 theme-card p-4">
+      <div className="flex flex-wrap items-center gap-3 pb-3">
         <input
           type="text"
           placeholder={searchPlaceholder}
           value={searchQuery}
           onChange={e => { setSearchQuery(e.target.value); setPage(0) }}
-          className="flex-1 min-w-[200px] bg-surface-input border border-theme rounded-lg px-3 py-2 text-sm font-sans text-content-primary placeholder-content-tertiary focus:outline-hidden focus:border-sage-500"
+          className="flex-1 min-w-[200px] bg-surface-input border border-oatmeal-400 rounded-xs px-3 py-2 text-sm font-sans text-content-primary placeholder-content-tertiary focus:outline-hidden focus:border-obsidian-800"
         />
         <select
           value={severityFilter}
           onChange={e => { setSeverityFilter(e.target.value as TestingSeverity | 'all'); setPage(0) }}
-          className="bg-surface-input border border-theme rounded-lg px-3 py-2 text-sm font-sans text-content-primary focus:outline-hidden focus:border-sage-500"
+          className="bg-surface-input border border-oatmeal-400 rounded-xs px-3 py-2 text-sm font-sans text-content-primary focus:outline-hidden focus:border-obsidian-800"
         >
           <option value="all">All Severities</option>
           <option value="high">High</option>
@@ -236,33 +231,30 @@ export function FlaggedEntriesTable<TEntry extends Record<string, unknown>>({
         <select
           value={testFilter}
           onChange={e => { setTestFilter(e.target.value); setPage(0) }}
-          className="bg-surface-input border border-theme rounded-lg px-3 py-2 text-sm font-sans text-content-primary focus:outline-hidden focus:border-sage-500"
+          className="bg-surface-input border border-oatmeal-400 rounded-xs px-3 py-2 text-sm font-sans text-content-primary focus:outline-hidden focus:border-obsidian-800"
         >
           <option value="all">All Tests</option>
           {testKeys.map(key => (
             <option key={key} value={key}>{key.replace(/_/g, ' ')}</option>
           ))}
         </select>
-        <span className="font-sans text-xs text-content-tertiary">
-          {filtered.length} of {allFlagged.length} {entityLabel}
-        </span>
       </div>
 
       {/* Table */}
- <div className="overflow-x-auto theme-card">
-        <table className="w-full text-left">
+      <div className="overflow-x-auto">
+        <table className="ledger-table">
           <thead>
-            <tr className="border-b border-theme bg-surface-elevated sticky top-0 z-10">
+            <tr>
               {headerColumns.map(col => (
                 <th
                   key={col.field}
                   onClick={() => handleSort(col.field)}
-                  className="px-4 py-3 font-serif text-xs text-content-secondary cursor-pointer hover:text-content-primary select-none"
+                  className="cursor-pointer hover:text-content-primary select-none whitespace-nowrap"
                 >
                   {col.label}{sortIndicator(col.field)}
                 </th>
               ))}
-              <th className="px-4 py-3 font-serif text-xs text-content-secondary">Issue</th>
+              <th>Issue</th>
             </tr>
           </thead>
           <tbody>
@@ -270,30 +262,27 @@ export function FlaggedEntriesTable<TEntry extends Record<string, unknown>>({
               const globalIdx = page * ITEMS_PER_PAGE + i
               const isExpanded = expandedRow === globalIdx
 
-              const borderClass = SEVERITY_ROW_BORDER[fe.severity]
-
               return (
                 <motion.tr
                   key={`${fe.test_key}-${String(fe.entry['row_number'] ?? fe.entry['row_index'] ?? i)}-${i}`}
                   initial={ROW_INITIAL}
                   animate={ROW_ANIMATE}
                   transition={ROW_TRANSITION}
-                  className={`border-b border-theme-divider cursor-pointer transition-colors ${borderClass}
-                    ${isExpanded ? 'bg-sage-50/30' : 'even:bg-oatmeal-50/50 hover:bg-sage-50/40'}`}
+                  className={`cursor-pointer transition-colors ${isExpanded ? 'bg-oatmeal-100' : 'hover:bg-oatmeal-50'}`}
                   onClick={() => setExpandedRow(isExpanded ? null : globalIdx)}
                 >
-                  <td className="px-4 py-3">
+                  <td>
                     <span className="font-sans text-xs text-content-secondary">
                       {fe.test_name}
                     </span>
                   </td>
                   {columns.map(col => (
-                    <td key={col.field} className="px-4 py-3">
+                    <td key={col.field}>
                       {col.render(fe)}
                     </td>
                   ))}
-                  <td className="px-4 py-3">{severityBadge(fe.severity)}</td>
-                  <td className="px-4 py-3">
+                  <td>{severityBadge(fe.severity)}</td>
+                  <td>
                     <span className="font-sans text-xs text-content-secondary line-clamp-1">
                       {fe.issue}
                     </span>
@@ -302,6 +291,15 @@ export function FlaggedEntriesTable<TEntry extends Record<string, unknown>>({
               )
             })}
           </tbody>
+          <tfoot>
+            <tr>
+              <td colSpan={headerColumns.length + 1}>
+                <span className="font-sans text-sm">
+                  {filtered.length} of {allFlagged.length} {entityLabel}
+                </span>
+              </td>
+            </tr>
+          </tfoot>
         </table>
       </div>
 
@@ -311,17 +309,17 @@ export function FlaggedEntriesTable<TEntry extends Record<string, unknown>>({
           <button
             onClick={() => setPage(p => Math.max(0, p - 1))}
             disabled={page === 0}
-            className="px-3 py-1.5 bg-surface-card border border-oatmeal-300 rounded-lg text-content-secondary font-sans text-sm disabled:opacity-30 hover:bg-surface-card-secondary transition-colors"
+            className="px-3 py-1.5 border border-oatmeal-400 rounded-xs text-content-primary font-sans text-sm disabled:opacity-30 hover:border-obsidian-800 transition-colors"
           >
             Previous
           </button>
-          <span className="font-sans text-xs text-content-tertiary">
+          <span className="font-sans text-xs text-content-secondary">
             Page {page + 1} of {totalPages}
           </span>
           <button
             onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
             disabled={page >= totalPages - 1}
-            className="px-3 py-1.5 bg-surface-card border border-oatmeal-300 rounded-lg text-content-secondary font-sans text-sm disabled:opacity-30 hover:bg-surface-card-secondary transition-colors"
+            className="px-3 py-1.5 border border-oatmeal-400 rounded-xs text-content-primary font-sans text-sm disabled:opacity-30 hover:border-obsidian-800 transition-colors"
           >
             Next
           </button>

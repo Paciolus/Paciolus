@@ -208,7 +208,7 @@ function ShareStateView({
   if (state.kind === 'checking') {
     return (
       <div className="text-center py-6" aria-live="polite">
-        <div className="w-6 h-6 border-2 border-sage-500/30 border-t-sage-500 rounded-full animate-spin mx-auto mb-3" />
+        <div className="w-6 h-6 border-2 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin mx-auto mb-3" />
         <p className="font-sans text-sm text-content-secondary">Checking share link…</p>
       </div>
     )

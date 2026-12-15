@@ -268,6 +268,15 @@
     @apply font-sans text-right;
   }
 
+  /* Idle-state info cards on the tool pages (Sprint 964): the boxed
+     .theme-card children become ruled entries. .theme-card itself is
+     unchanged, so pop-ups, menus and drawers keep their box. */
+  .ledger-cards > .theme-card {
+    @apply bg-transparent border-0 border-t-4 border-obsidian-800 rounded-none shadow-none;
+    /* Pages pass their own p-6 utility, which outranks this layer. */
+    padding: 1rem 0 0.5rem !important;
+  }
+
   /* Section heading */
   .heading-section {
     @apply font-serif text-lg text-content-primary;
@@ -280,7 +289,8 @@
 
   /* Tool page content wrapper */
   .page-container {
-    @apply pt-24 pb-16 px-6 max-w-5xl mx-auto;
+    /* Sprint 964 (E2): the tool pages share the app's 1200px measure. */
+    @apply pt-10 pb-16 px-5 sm:px-10 max-w-[1200px] mx-auto;
   }
 
   /* Theme Card — surface + border + shadow + rounding */
@@ -442,7 +452,8 @@
 
   /* Tool page title — extracted h1 pattern */
   .type-tool-title {
-    @apply font-serif text-4xl;
+    /* Sprint 964 (E2): page titles are Merriweather 900. */
+    @apply font-serif font-black text-3xl sm:text-[40px];
     color: var(--text-primary);
     letter-spacing: var(--type-tracking-headline);
     line-height: 1.15;
@@ -450,7 +461,8 @@
 
   /* Tool section heading — extracted h2 pattern */
   .type-tool-section {
-    @apply font-serif text-lg;
+    /* Sprint 964 (E2): section headings are Merriweather 700. */
+    @apply font-serif font-bold text-xl;
     color: var(--text-primary);
     letter-spacing: -0.005em;
     line-height: 1.35;

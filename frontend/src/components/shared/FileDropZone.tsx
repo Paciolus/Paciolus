@@ -87,11 +87,11 @@ export function FileDropZone({
         tabIndex={disabled ? -1 : 0}
         aria-label={`${label} file upload`}
         aria-disabled={disabled || undefined}
-        className={`relative border-2 border-dashed rounded-xl p-6 text-center transition-all cursor-pointer min-h-[140px] flex flex-col items-center justify-center focus:outline-hidden focus:ring-2 focus:ring-sage-500 focus:ring-offset-2 ${
-          disabled ? 'opacity-50 cursor-not-allowed border-theme' :
-          isDragging ? 'border-theme-success-border bg-theme-success-bg' :
-          file ? 'border-theme-success-border bg-theme-success-bg' :
-          'border-theme hover:border-theme-hover bg-surface-card-secondary hover:bg-surface-card'
+        className={`relative border border-dashed rounded-xs p-6 text-center transition-all cursor-pointer min-h-[140px] flex flex-col items-center justify-center focus:outline-hidden focus:ring-2 focus:ring-sage-500 focus:ring-offset-2 ${
+          disabled ? 'opacity-50 cursor-not-allowed border-oatmeal-400' :
+          isDragging ? 'border-sage-700 bg-oatmeal-100' :
+          file ? 'border-solid border-obsidian-800 bg-transparent' :
+          'border-oatmeal-500 hover:border-obsidian-800 bg-transparent hover:bg-oatmeal-50'
         }`}
         onDragOver={(e) => { e.preventDefault(); if (!disabled) setIsDragging(true) }}
         onDragLeave={() => setIsDragging(false)}
@@ -101,18 +101,18 @@ export function FileDropZone({
       >
         {file ? (
           <div className="flex flex-col items-center gap-2">
-            <div className="w-8 h-8 bg-theme-success-bg rounded-full flex items-center justify-center">
-              <svg className="w-5 h-5 text-theme-success-text" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <div className="w-8 h-8 flex items-center justify-center">
+              <svg className="w-5 h-5 text-sage-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <span className="text-sm font-sans text-theme-success-text truncate max-w-full px-2">{file.name}</span>
+            <span className="text-sm font-sans font-bold text-content-primary truncate max-w-full px-2">{file.name}</span>
           </div>
         ) : (
           <div className="flex flex-col items-center gap-2">
             {icon || DEFAULT_ICON}
             <span className="text-sm font-sans text-content-secondary">{hint}</span>
-            <span className="text-xs font-sans text-content-tertiary">CSV, TSV, TXT, or Excel (.xlsx)</span>
+            <span className="text-xs font-sans text-content-secondary">CSV, TSV, TXT, or Excel (.xlsx)</span>
           </div>
         )}
       </div>
