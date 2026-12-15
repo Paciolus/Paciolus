@@ -7,6 +7,7 @@ import { JEScoreCard, TestResultGrid, GLDataQualityBadge, FlaggedEntryTable, Sam
 import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, TemplateDownloadLink, DisclaimerBox, ToolStatePresence, ToolSettingsDrawer, Citation, CitationFooter, UpgradeGate, SavedSettingsNotice } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractJEProof } from '@/components/shared/proof'
 import { ChartSkeleton } from '@/components/shared/skeletons'
+import { ToolGuidance, ReadingTheResults } from '@/components/toolGuide'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useFileUpload } from '@/hooks/useFileUpload'
 import { useJETesting } from '@/hooks/useJETesting'
@@ -104,6 +105,9 @@ export default function JournalEntryTestingPage() {
           </p>
         </div>
 
+        {/* Sprint 956: step cards + reference guide link */}
+        <ToolGuidance toolKey="journal_entry_testing" status={status} />
+
         {/* Guest CTA */}
         {!authLoading && !isAuthenticated && (
           <GuestCTA description="Journal Entry Testing requires a verified account. Sign in or create an account to analyze your GL data." />
@@ -199,6 +203,8 @@ export default function JournalEntryTestingPage() {
             {/* Results */}
             {status === 'success' && result && (
               <div className="space-y-6">
+            <ReadingTheResults toolKey="journal_entry_testing" />
+
             {/* Action bar */}
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div>

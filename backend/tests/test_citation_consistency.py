@@ -49,6 +49,9 @@ SCANNED_GLOBS: tuple[str, ...] = (
     # The methodology catalog tells a client which authority each test rule
     # comes from; every code it names must be registered.
     "frontend/src/content/methodology-sources.ts",
+    # Sprint 956: the tool reference guides explain why each standard matters.
+    "frontend/src/content/tool-guides/**/*.ts",
+    "frontend/src/components/toolGuide/**/*.tsx",
     "frontend/src/components/marketing/**/*.tsx",
     # Sprint 820: the Trust page's control inventory (standard references per
     # control) moved out of trust/page.tsx into these two places.
