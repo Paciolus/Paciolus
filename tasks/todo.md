@@ -375,10 +375,21 @@ until the CEO says otherwise.
 - Tests: new `SourcesPage.test.tsx` (8), `LegalPages.test.tsx` (32).
 
 #### Sprint 955: Verification and the PR
-- [ ] `npm run build`, `npm test`, `tsc`, eslint (incl. the contrast lint), backend `test_marketing_claims.py` +
-      `test_storage_claims.py` (site copy guards).
-- [ ] Playwright screenshots of every page at 1440 and 390, dark and light, next to the d2 mockups; fix gaps.
-- [ ] Claims pass against `BRIEF.md` rules; links and anchors; sitemap unchanged; Lighthouse spot check on Home.
+**Status:** checks done on the branch; PR open, waiting for the CEO's preview review (do not merge before the OK).
+- [x] `next build` ✓, `tsc` ✓, `eslint src --max-warnings 0` ✓, `lint_design_tokens.py` (incl. contrast) ✓,
+      jest 260 suites / 2,480 tests ✓; backend 186 passed (`test_marketing_claims`, `test_storage_claims`,
+      `test_pricing_copy_consistency`, `test_citation_consistency`, `test_doc_consistency_guard`,
+      `test_policy_docs_published`, `test_published_formats`, `test_catalog_consistency`, `test_methodology_sources`,
+      `test_state_docs_check`, `test_session_state_consistency`); `check_state_docs.py` ✓.
+- [x] Playwright screenshots of all 13 pages at 1440 and 390 from a production build, compared with the d2 mockups.
+      Dark only — marketing routes have no light theme (`lib/theme-routes.ts`). Fixed: the pricing glow widened the
+      page on phones (`.ps main { overflow-x: clip }` in stage.css; sticky contents and jump list still stick).
+- [x] Claims grep against `BRIEF.md` (no speed/"trusted by"/certification claims; "CPA" only beside the founder's name;
+      Terms' existing CPA-credential line unchanged); 107 internal links and anchors resolve; `sitemap.ts` unchanged.
+- [x] No Lighthouse in the repo, so: axe-core WCAG 2 A/AA on all 13 pages × 2 widths → 0 violations after fixes
+      (footer link underlined; sideways-scrolling tables focusable via `utils/scrollRegion.ts`; the app-wide toast
+      container gets `role="region"` — it had an `aria-label` on a plain div, pre-existing). Home on the local
+      production build: LCP ~0.2 s, CLS 0.
 - [ ] PR open → Vercel preview link to the CEO → merge on the CEO's OK → verify production (Vercel status on the merge
       SHA, pages return 200, Gmail alerts checked).
 

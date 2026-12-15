@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import { LegalLayout } from '@/components/marketing/legal'
+import { scrollRegion } from '@/utils/scrollRegion'
 import { PRIVACY_COMMITMENTS, PRIVACY_SECTIONS } from './sections'
 
 /**
@@ -30,7 +31,7 @@ export default function PrivacyPolicy() {
         <h3>
           1.1 Information You Provide Directly
         </h3>
-        <div className="ps-legal-table">
+        <div className="ps-legal-table" {...scrollRegion('Table')}>
         <table>
           <thead>
             <tr>
@@ -68,7 +69,7 @@ export default function PrivacyPolicy() {
         <h3>
           1.2 Information We Collect Automatically
         </h3>
-        <div className="ps-legal-table">
+        <div className="ps-legal-table" {...scrollRegion('Table')}>
         <table>
           <thead>
             <tr>
@@ -110,7 +111,7 @@ export default function PrivacyPolicy() {
           <p>
             <strong>In short:</strong> your uploaded files are processed in memory and not kept after analysis. We do save a summary of each analysis and anything you enter in an engagement.
           </p>
-          <div className="ps-legal-table">
+          <div className="ps-legal-table" {...scrollRegion('Table')}>
           <table>
             <thead>
               <tr>
@@ -197,7 +198,7 @@ export default function PrivacyPolicy() {
           We use the information we collect for the following purposes:
         </p>
 
-        <div className="ps-legal-table">
+        <div className="ps-legal-table" {...scrollRegion('Table')}>
         <table>
           <thead>
             <tr>
@@ -336,7 +337,7 @@ export default function PrivacyPolicy() {
           We share limited personal information with the following third-party service providers:
         </p>
 
-        <div className="ps-legal-table">
+        <div className="ps-legal-table" {...scrollRegion('Table')}>
         <table>
           <thead>
             <tr>
@@ -537,7 +538,7 @@ export default function PrivacyPolicy() {
           Paciolus operates globally. Your personal information may be transferred to and processed in the following jurisdictions:
         </p>
 
-        <div className="ps-legal-table">
+        <div className="ps-legal-table" {...scrollRegion('Table')}>
         <table>
           <thead>
             <tr>
@@ -628,7 +629,7 @@ export default function PrivacyPolicy() {
           For privacy-related inquiries, data requests, or security concerns, contact us at:
         </p>
 
-        <div className="ps-legal-table">
+        <div className="ps-legal-table" {...scrollRegion('Table')}>
         <table>
           <thead>
             <tr>
@@ -709,7 +710,7 @@ export default function PrivacyPolicy() {
 
         {/* Lawful Basis */}
         <h4>Lawful Basis for Processing</h4>
-        <div className="ps-legal-table">
+        <div className="ps-legal-table" {...scrollRegion('Table')}>
         <table>
           <thead>
             <tr>
@@ -771,7 +772,7 @@ export default function PrivacyPolicy() {
 
         {/* Categories of PI */}
         <h4>Categories of Personal Information Collected</h4>
-        <div className="ps-legal-table">
+        <div className="ps-legal-table" {...scrollRegion('Table')}>
         <table>
           <thead>
             <tr>
@@ -897,7 +898,7 @@ export default function PrivacyPolicy() {
           Summary: What We Collect vs. Store
         </h2>
 
-        <div className="ps-legal-table">
+        <div className="ps-legal-table" {...scrollRegion('Table')}>
         <table>
           <thead>
             <tr>

@@ -57,6 +57,7 @@ export function ToastContainer() {
   return (
     <div
       aria-live="polite"
+      role="region"
       aria-label="Notifications"
       className="fixed bottom-6 right-6 z-[80] flex flex-col-reverse gap-2 max-w-sm w-full pointer-events-none"
     >

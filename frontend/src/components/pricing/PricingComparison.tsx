@@ -3,6 +3,7 @@
 // stage table; the section heading now lives on the page.
 
 import { type CellValue, comparisonRows } from '@/domain/pricing'
+import { scrollRegion } from '@/utils/scrollRegion'
 
 type Column = 'free' | 'solo' | 'professional' | 'enterprise'
 
@@ -33,7 +34,7 @@ function CellContent({ value }: { value: CellValue }) {
 export default function PricingComparison({ highlight = 'solo' }: { highlight?: Column }) {
   return (
     <div className="ps-card ps-pricing-cmp-card">
-      <div className="ps-pricing-cmp-scroll" aria-describedby="pricing-comparison-scroll-hint">
+      <div className="ps-pricing-cmp-scroll" {...scrollRegion('Plan comparison table')} aria-describedby="pricing-comparison-scroll-hint">
         <span id="pricing-comparison-scroll-hint" className="sr-only">
           Scroll horizontally to reveal the full comparison table on narrow viewports.
         </span>

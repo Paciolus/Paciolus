@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { POLICY_ROUTES } from '@/content/policies.generated'
+import { scrollRegion } from '@/utils/scrollRegion'
 
 /**
  * PolicyMarkdown — Sprint 862.
@@ -178,7 +179,7 @@ export function PolicyBlocks({ blocks, headingIds = false, className = 'space-y-
           }
           case 'table':
             return (
-              <div key={key} className="overflow-x-auto">
+              <div key={key} className="overflow-x-auto" {...scrollRegion('Table')}>
                 <table className="w-full border-collapse text-sm tabular-nums">
                   <thead>
                     <tr className="border-b border-obsidian-500">

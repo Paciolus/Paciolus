@@ -59,6 +59,9 @@
 }
 
 /* ---------- Layout ---------- */
+/* Decorative glows sit outside the column; never let them widen the page on a phone. */
+.ps main { overflow-x: clip; }
+
 .ps-wrap { max-width: var(--ps-wrap); margin: 0 auto; padding: 0 40px; position: relative; }
 .ps-wrap-wide { max-width: 1320px; margin: 0 auto; padding: 0 40px; position: relative; }
 .ps-wrap-narrow { max-width: 920px; margin: 0 auto; padding: 0 40px; position: relative; }
@@ -326,7 +329,7 @@
 .ps-footer-tagline { margin: 20px 0 16px; font-size: 15px; color: var(--ps-t2); max-width: 300px; }
 .ps-footer-memline { font-size: 13.5px; color: var(--ps-t3); max-width: 330px; line-height: 1.6; }
 .ps-footer-memline .ps-dot { margin-right: 8px; vertical-align: 1px; }
-.ps-footer-memline a { color: var(--ps-sage-ink); }
+.ps-footer-memline a { color: var(--ps-sage-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .ps-footer-memline a:hover { text-decoration: underline; }
 .ps-footer-ctas { display: flex; gap: 10px; margin-top: 26px; }
 .ps-footer-base { margin-top: 64px; padding-top: 28px; border-top: 1px solid var(--ps-line); display: grid; grid-template-columns: 1fr auto; gap: 24px 64px; }

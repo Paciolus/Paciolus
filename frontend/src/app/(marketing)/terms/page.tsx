@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import Link from 'next/link'
 import { LegalLayout } from '@/components/marketing/legal'
+import { scrollRegion } from '@/utils/scrollRegion'
 import { TERMS_SECTIONS } from './sections'
 
 /**
@@ -525,7 +526,7 @@ export default function TermsPage() {
         <h3>
           8.1 Subscription Tiers
         </h3>
-        <div className="ps-legal-table">
+        <div className="ps-legal-table" {...scrollRegion('Table')}>
         <table>
           <thead>
             <tr>
