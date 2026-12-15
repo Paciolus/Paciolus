@@ -14,6 +14,7 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, ToolStatePresence, UpgradeGate, ToolSettingsDrawer, TemplateDownloadLink, type TemplateLinkSpec, type ToolSettingsKey } from '@/components/shared'
+import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
 import { Button } from '@/components/ui/Button'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useFileUpload } from '@/hooks/useFileUpload'
@@ -154,6 +155,9 @@ export function SingleFileTestingPage<R extends TestingResultCore>(props: Single
           <p className="font-sans text-content-secondary text-lg max-w-2xl mx-auto">{hero.subtitle}</p>
         </div>
 
+        {/* Sprint 956: step cards + reference guide link */}
+        <ToolGuidance toolKey={toolName} status={status} />
+
         {/* Guest CTA */}
         {!authLoading && !isAuthenticated && <GuestCTA description={guestDescription} />}
 
@@ -236,6 +240,7 @@ export function SingleFileTestingPage<R extends TestingResultCore>(props: Single
               {/* Results */}
               {status === 'success' && result && (
                 <div className="space-y-6">
+                  <ReadingTheResults toolKey={toolName} />
                   {/* Action bar */}
                   <div className="flex items-center justify-between flex-wrap gap-3">
                     <div>

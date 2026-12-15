@@ -27,6 +27,7 @@ import { UpgradeGate } from '@/components/shared/UpgradeGate'
 import { SODFileUpload } from '@/components/sod/SODFileUpload'
 import { SODResults } from '@/components/sod/SODResults'
 import { SODRulesReference } from '@/components/sod/SODRulesReference'
+import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
 import { useSOD } from '@/hooks/useSOD'
 import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
 
@@ -61,6 +62,9 @@ export default function SODPage() {
           </p>
         </div>
 
+        {/* Sprint 956: step cards + reference guide link */}
+        <ToolGuidance toolKey="sod_checker" status={status} />
+
         {!authLoading && !isAuthenticated && (
           <GuestCTA description="The SoD Checker requires a verified account on a paid plan. Sign in or create an account to continue." />
         )}
@@ -85,6 +89,7 @@ export default function SODPage() {
                 </div>
               )}
 
+              {result && <div className="mb-6"><ReadingTheResults toolKey="sod_checker" /></div>}
               {result && <SODResults result={result} />}
 
               <SODRulesReference rules={rules} />

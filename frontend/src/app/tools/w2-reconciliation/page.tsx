@@ -20,6 +20,7 @@ import {
   UnverifiedCTA,
   UpgradeGate,
 } from '@/components/shared'
+import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
 import { W2FileUpload } from '@/components/w2Reconciliation/W2FileUpload'
 import { W2Results } from '@/components/w2Reconciliation/W2Results'
 import { useW2Reconciliation, useW2SupportedYears } from '@/hooks/useW2Reconciliation'
@@ -54,6 +55,9 @@ export default function W2ReconciliationPage() {
           </p>
         </div>
 
+        {/* Sprint 956: step cards + reference guide link */}
+        <ToolGuidance toolKey="w2_reconciliation" status={status} />
+
         {!authLoading && !isAuthenticated && (
           <GuestCTA description="W-2 / W-3 Reconciliation requires a verified account. Sign in or create an account to continue." />
         )}
@@ -79,6 +83,7 @@ export default function W2ReconciliationPage() {
                 </div>
               )}
 
+              {result && <div className="mb-6"><ReadingTheResults toolKey="w2_reconciliation" /></div>}
               {result && <W2Results result={result} />}
 
               <TaxFigureSources tool="w2_reconciliation" taxYear={result?.tax_year ?? null} />

@@ -5,6 +5,7 @@ import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { ARScoreCard, ARTestResultGrid, ARDataQualityBadge, FlaggedARTable } from '@/components/arAging'
 import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, TemplateDownloadLink, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractARProof } from '@/components/shared/proof'
+import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
 import { useARAging } from '@/hooks/useARAging'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useTestingExport } from '@/hooks/useTestingExport'
@@ -95,6 +96,9 @@ export default function ARAgingPage() {
             testing &mdash; {testCountFor('ar_aging')}-test battery for aging, allowance, and concentration anomaly indicators.
           </p>
         </div>
+
+        {/* Sprint 956: step cards + reference guide link */}
+        <ToolGuidance toolKey="ar_aging" status={status} />
 
         {/* Guest CTA */}
         {!authLoading && !isAuthenticated && (
@@ -274,6 +278,7 @@ export default function ARAgingPage() {
             {/* Results */}
             {status === 'success' && result && (
               <div className="space-y-6">
+                <ReadingTheResults toolKey="ar_aging" />
                 {/* Action bar */}
                 <div className="flex items-center justify-between flex-wrap gap-3">
                   <div>

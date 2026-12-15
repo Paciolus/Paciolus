@@ -10,6 +10,7 @@ import { ColumnMappingModal } from '@/components/mapping'
 import { PreFlightSummary } from '@/components/preflight/PreFlightSummary'
 import { GuestCTA, UnverifiedCTA, DisclaimerBox, Citation, CitationFooter, UploadHandlingNotice, FileProblemNotice, TemplateDownloadLink } from '@/components/shared'
 import { PdfExtractionPreview } from '@/components/shared/PdfExtractionPreview'
+import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
 import { AuditResultsPanel } from '@/components/trialBalance/AuditResultsPanel'
 import { WorkbookInspector } from '@/components/workbook'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
@@ -96,6 +97,9 @@ function HomeContent() {
             anomaly detection, benchmarks, and lead sheet generation.
           </p>
         </div>
+
+        {/* Sprint 956: step cards + reference guide link */}
+        <ToolGuidance toolKey="trial_balance" status={auditStatus} />
 
         {/* Guest CTA */}
         {!isAuthenticated && (
@@ -194,6 +198,7 @@ function HomeContent() {
                   </div>
                 )}
 
+                {auditStatus === 'success' && auditResult && <div className="mb-6"><ReadingTheResults toolKey="trial_balance" /></div>}
                 {auditStatus === 'success' && auditResult && (
                   <AuditResultsPanel
                     result={auditResult}

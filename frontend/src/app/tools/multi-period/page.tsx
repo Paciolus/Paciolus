@@ -18,6 +18,7 @@ import {
   stagger,
 } from '@/components/multiPeriod'
 import { DisclaimerBox, GuestCTA, PrimaryActionButton, TemplateDownloadLink, UpgradeGate, UploadHandlingNotice } from '@/components/shared'
+import { ReadingTheResults, ToolGuidance, type ToolFlowStatus } from '@/components/toolGuide'
 import { Reveal } from '@/components/ui/Reveal'
 import {
   type MovementSummaryResponse,
@@ -31,6 +32,8 @@ export default function MultiPeriodPage() {
   const engagement = useOptionalEngagementContext()
   const engagementId = engagement?.engagementId ?? null
   const { comparison, isComparing, isExporting, error: compareError, compareResults, exportCsv, clear } = useMultiPeriodComparison(engagementId)
+  // Sprint 956: the step cards follow the comparison's state.
+  const multiPeriodStatus: ToolFlowStatus = isComparing ? 'loading' : comparison ? 'success' : compareError ? 'error' : 'idle'
 
   const { setAccentState } = useCanvasAccent()
   useEffect(() => {
@@ -137,6 +140,9 @@ export default function MultiPeriodPage() {
             Upload two or three trial balance files to compare account movements, detect variances, and analyze budget performance.
           </motion.p>
         </motion.div>
+
+        {/* Sprint 956: step cards + reference guide link */}
+        <ToolGuidance toolKey="multi_period" status={multiPeriodStatus} />
 
         {!isAuthenticated ? (
           <GuestCTA description="Multi-Period Comparison requires a verified account. Sign in or create an account to continue." />
@@ -315,6 +321,7 @@ export default function MultiPeriodPage() {
 
             {/* Results */}
             <AnimatePresence>
+              {comparison && <div className="mb-6"><ReadingTheResults toolKey="multi_period" /></div>}
               {comparison && (
                 <motion.div
                   initial={{ opacity: 0, y: 30 }}

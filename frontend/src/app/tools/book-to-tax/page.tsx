@@ -19,6 +19,7 @@ import {
   UnverifiedCTA,
   UpgradeGate,
 } from '@/components/shared'
+import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
 import { useBookToTax } from '@/hooks/useBookToTax'
 import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
 
@@ -54,6 +55,9 @@ export default function BookToTaxPage() {
           </p>
         </div>
 
+        {/* Sprint 956: step cards + reference guide link */}
+        <ToolGuidance toolKey="book_to_tax" status={status} />
+
         {!authLoading && !isAuthenticated && (
           <GuestCTA description="Book-to-Tax Reconciliation requires a verified account. Sign in or create an account to continue." />
         )}
@@ -76,6 +80,7 @@ export default function BookToTaxPage() {
                 </div>
               )}
 
+              {result && <div className="mb-6"><ReadingTheResults toolKey="book_to_tax" /></div>}
               {result && <BookToTaxResults result={result} />}
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

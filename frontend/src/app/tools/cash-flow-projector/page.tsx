@@ -19,6 +19,7 @@ import {
   UnverifiedCTA,
   UpgradeGate,
 } from '@/components/shared'
+import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
 import { useCashFlowProjector } from '@/hooks/useCashFlowProjector'
 import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
 
@@ -47,6 +48,9 @@ export default function CashFlowProjectorPage() {
           </p>
         </div>
 
+        {/* Sprint 956: step cards + reference guide link */}
+        <ToolGuidance toolKey="cash_flow_projector" status={status} />
+
         {!authLoading && !isAuthenticated && (
           <GuestCTA description="Cash Flow Projector requires a verified account. Sign in or create an account to continue." />
         )}
@@ -68,6 +72,7 @@ export default function CashFlowProjectorPage() {
                 </div>
               )}
 
+              {result && <div className="mb-6"><ReadingTheResults toolKey="cash_flow_projector" /></div>}
               {result && <CashFlowResults result={result} />}
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

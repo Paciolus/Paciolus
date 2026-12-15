@@ -5,6 +5,7 @@ import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { RevenueScoreCard, RevenueTestResultGrid, RevenueDataQualityBadge, FlaggedRevenueTable } from '@/components/revenueTesting'
 import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, TemplateDownloadLink, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractRevenueProof } from '@/components/shared/proof'
+import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
 import { Button } from '@/components/ui/Button'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useFileUpload } from '@/hooks/useFileUpload'
@@ -115,6 +116,9 @@ export default function RevenueTestingPage() {
           </p>
         </div>
 
+        {/* Sprint 956: step cards + reference guide link */}
+        <ToolGuidance toolKey="revenue_testing" status={status} />
+
         {/* Guest CTA */}
         {!authLoading && !isAuthenticated && (
           <GuestCTA description="Revenue Testing requires a verified account. Sign in or create an account to analyze your revenue data." />
@@ -206,6 +210,7 @@ export default function RevenueTestingPage() {
             {/* Results */}
             {status === 'success' && result && (
               <div className="space-y-6">
+                <ReadingTheResults toolKey="revenue_testing" />
                 {/* Action bar */}
                 <div className="flex items-center justify-between flex-wrap gap-3">
                   <div>
