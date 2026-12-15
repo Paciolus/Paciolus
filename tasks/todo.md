@@ -286,16 +286,25 @@ page shows a version only if the document has one; Trust incident wording **unch
 until the CEO says otherwise.
 
 #### Sprint 950: Product Stage foundation — shared pieces
-- [ ] Product screenshots into `frontend/public/marketing/` (B3 preflight, C1 results, C2 findings, D1 related-party card,
-      D1b suspense card, E1 classification quality, F3 memo p4; plus the 3 in `public/screenshots/`), as WebP + PNG
-      fallback with width/height; **not** E2/E3 or F2 (display defects, Sprint 949).
-- [ ] Shared components in `components/marketing/stage/`: `StageSection` (eyebrow + title + lede), `ProductFrame`
-      (browser frame, sage glow, CSS crop, optional tilt), `FloatingCard`, `DotGridHero` background, `ProofBand`
-      (97 · 18 · 220 · 6 from the catalog constants), `CtaBand`.
-- [ ] `MarketingNav` and `MarketingFooter` restyled; footer in-memory paragraph → one line + "See exactly what we keep";
-      the intro offer as a slim ribbon.
-- [ ] `prefers-reduced-motion` respected; focus rings; AA contrast on #161616.
-- [ ] Tests: `MarketingNav.test.tsx`, `MarketingFooter.test.tsx` updated; new component tests for `ProofBand` counts.
+**Status:** DONE on the branch (not merged; PR at Sprint 955).
+- [x] Product screenshots in `frontend/public/marketing/` (B3 preflight, C1 results, C2 findings, D1 related-party card,
+      D1b suspense card, E1 classification quality, F3 memo p4; plus the 3 from `public/screenshots/`), WebP + PNG,
+      registered with width/height/alt in `content/marketing-images.ts`; **not** E2/E3 or F2 (a test checks).
+- [x] `components/marketing/stage/`: `stage.css` (all classes `ps-`, imported once by the marketing layout, which now
+      carries `.ps`), `StageSection`, `ProductFrame` + `PaperPage` (pixel crops from the mockups → percentages, so
+      they scale; separate phone crop), `FloatingCard` + `Callout`, `DotGridHero`, `ProofBand`, `CtaBand`,
+      `IntroOfferRibbon` (wording from `getPromoCopy`). Counts: `TOTAL_AUTOMATED_TESTS`, `CANONICAL_TOOL_COUNT`,
+      new `METHODOLOGY_RULE_COUNT` / `RULE_COUNT_BY_KIND` (`methodology-sources.ts`), new `STANDARD_SETTERS`
+      (authorities flagged `standardSetter`).
+- [x] `MarketingNav` (sticky, Tools/Demo/Pricing/About/Trust/Contact, drawer under 860 px with Start free kept in
+      the bar, Escape closes) and `MarketingFooter` (storage paragraph → `UPLOAD_HANDLING` + "See exactly what we
+      keep"; colophon and disclaimer small) restyled. Intro offer is a slim pill (used in the Home hero, 951).
+- [x] Reduced motion: stage.css drops transitions; framer honours `MotionConfig reducedMotion="user"`. Sage
+      focus rings on every link/control. Text tiers measured on #161616: 14.9 / 9.8 / 6.3 / 5.1 : 1 (all AA).
+- [x] Tests: `MarketingNav.test.tsx` (+2), `MarketingFooter.test.tsx` (one-line storage, legal links),
+      new `ProductStage.test.tsx` (ProofBand 97·18·220·6 derived, crops, WebP+PNG, captions); backend
+      `test_pricing_copy_consistency.py` ties `standardSetter` flags to `standards_registry` and checks ProofBand.
+- Note: marketing routes are dark-only (`lib/theme-routes.ts`), so the "dark and light" screenshots in 955 are dark.
 
 #### Sprint 951: Home and home on a phone
 - [ ] Hero (headline, sub-line, Start free / See the tools, "Free plan, no card. Solo: 7-day trial.") with the results

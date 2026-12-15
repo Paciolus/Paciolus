@@ -1,26 +1,25 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { ProfileDropdown } from '@/components/auth'
 
 /**
- * MarketingNav — Sprint 338 Redesign
+ * MarketingNav — Sprint 950 (Product Stage), from the Sprint 338 nav.
  *
- * Premium marketing navigation with strategic link architecture:
- * - Solutions: Platform + Pricing (what we sell)
- * - Company: About + Approach + Contact (who we are)
- * - Trust: Trust & Security (why trust us)
+ * A quiet sticky bar on the stage: logo, six links, Sign in and a solid sage
+ * Start free. Below 860 px the links fold into a drawer behind a menu button;
+ * Start free stays visible so the first screen on a phone always has a CTA.
  *
- * Features:
- * - Scroll-triggered backdrop intensification
- * - Underline-slide hover on desktop links
- * - Smooth mobile drawer with staggered links
- * - Auth-aware: ProfileDropdown when logged in, Sign In + Get Started when not
+ * - Auth-aware: ProfileDropdown when signed in, Sign in + Start free when not
  * - Skip-to-content link (Sprint 856) targeting each page's #main-content
+ * - The drawer animates only with motion allowed (stage.css turns transitions
+ *   off under prefers-reduced-motion; framer-motion honours it via the
+ *   MotionConfig in providers).
  */
 
 interface NavLink {
@@ -29,7 +28,7 @@ interface NavLink {
 }
 
 const NAV_LINKS: NavLink[] = [
-  { label: 'Platform', href: '/' },
+  { label: 'Tools', href: '/#tools' },
   { label: 'Demo', href: '/demo' },
   { label: 'Pricing', href: '/pricing' },
   { label: 'About', href: '/about' },
@@ -37,39 +36,29 @@ const NAV_LINKS: NavLink[] = [
   { label: 'Contact', href: '/contact' },
 ]
 
-const mobileItemVariants = {
-  hidden: { opacity: 0, x: -12 },
-  visible: { opacity: 1, x: 0 },
-} as const
-
-const mobileContainerVariants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.04, delayChildren: 0.05 } },
-  exit: { opacity: 0, transition: { duration: 0.15 } },
+const drawerVariants = {
+  hidden: { opacity: 0, y: -6 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.18 } },
+  exit: { opacity: 0, y: -6, transition: { duration: 0.12 } },
 } as const
 
 export function MarketingNav() {
   const { user, isAuthenticated, isLoading: authLoading, logout } = useAuthSession()
+  const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
-
-  useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 50)
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
-
   const closeMobile = useCallback(() => setMobileOpen(false), [])
+  const signedIn = !authLoading && isAuthenticated && user
+
+  // Close the drawer with Escape.
+  useEffect(() => {
+    if (!mobileOpen) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMobileOpen(false)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [mobileOpen])
 
   return (
-    <nav
-      aria-label="Marketing navigation"
-      className={`fixed top-0 w-full z-50 transition-all duration-500 ${
-        scrolled
-          ? 'bg-obsidian-900 border-b border-obsidian-500/30'
-          : 'bg-obsidian-900 border-b border-transparent'
-      }`}
-    >
+    <nav aria-label="Marketing navigation" className="ps-nav">
       {/* Sprint 856: every (marketing) page and its error boundary declares
           id="main-content" — keep that invariant when adding a page. */}
       <a
@@ -78,141 +67,81 @@ export function MarketingNav() {
       >
         Skip to main content
       </a>
-      <div className="max-w-6xl mx-auto px-6">
-        <div className="flex justify-between items-center h-16">
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-3 shrink-0 group">
-            <Image
-              src="/PaciolusLogo_DarkBG.png"
-              alt="Paciolus"
-              width={370}
-              height={510}
-              className="h-9 w-auto max-h-9 object-contain transition-opacity group-hover:opacity-80"
-            />
-            <span className="text-lg font-serif font-semibold text-oatmeal-100 tracking-wide transition-opacity group-hover:opacity-80">
+      <div className="ps-wrap-wide">
+        <div className="ps-nav-inner">
+          <Link href="/" className="ps-brand">
+            <Image src="/PaciolusLogo_DarkBG.png" alt="Paciolus" width={370} height={510} priority className="object-contain" />
+            <span className="font-serif" aria-hidden="true">
               Paciolus
             </span>
           </Link>
 
-          {/* Desktop Nav */}
-          <div className="hidden md:flex items-center gap-1">
+          <div className="ps-nav-links font-sans">
             {NAV_LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="relative px-3 py-2 text-sm font-sans text-oatmeal-400 hover:text-oatmeal-100 transition-colors duration-200 group"
-              >
+              <Link key={link.href} href={link.href} aria-current={pathname === link.href ? 'page' : undefined}>
                 {link.label}
-                {/* Underline slide */}
-                <span className="absolute bottom-0.5 left-3 right-3 h-px bg-sage-500 scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" />
               </Link>
             ))}
-
-            {/* Auth Section */}
-            <div className="ml-3 pl-4 border-l border-obsidian-500/30 flex items-center gap-3">
-              {!authLoading && isAuthenticated && user ? (
-                <ProfileDropdown user={user} onLogout={logout} />
-              ) : (
-                <>
-                  <Link
-                    href="/login"
-                    className="px-4 py-1.5 text-sm font-sans font-medium text-oatmeal-200 rounded-lg bg-obsidian-700/50 border border-oatmeal-200/10 hover:bg-obsidian-600/60 hover:border-oatmeal-200/20 hover:shadow-xl hover:shadow-black/40 transition-all duration-200"
-                    style={{ boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.06), 0 4px 12px -2px rgba(0,0,0,0.3)' }}
-                  >
-                    Sign In
-                  </Link>
-                  <Link
-                    href="/register"
-                    className="px-4 py-1.5 text-sm font-sans font-medium text-oatmeal-50 rounded-lg bg-sage-600/70 border border-sage-400/20 hover:bg-sage-500/80 hover:border-sage-400/30 hover:shadow-xl hover:shadow-sage-900/40 transition-all duration-200"
-                    style={{ boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.1), 0 4px 12px -2px rgba(74,124,89,0.3)' }}
-                  >
-                    Start free
-                  </Link>
-                </>
-              )}
-            </div>
           </div>
 
-          {/* Mobile Hamburger */}
-          <button
-            onClick={() => setMobileOpen(!mobileOpen)}
-            className="md:hidden relative w-10 h-10 flex items-center justify-center text-oatmeal-400 hover:text-oatmeal-200 transition-colors"
-            aria-expanded={mobileOpen}
-            aria-label="Toggle navigation menu"
-          >
-            <div className="w-5 h-4 relative flex flex-col justify-between">
-              <span
-                className={`block h-px bg-current transform transition-all duration-300 origin-center ${
-                  mobileOpen ? 'rotate-45 translate-y-[7.5px]' : ''
-                }`}
-              />
-              <span
-                className={`block h-px bg-current transition-all duration-200 ${
-                  mobileOpen ? 'opacity-0 scale-x-0' : 'opacity-100'
-                }`}
-              />
-              <span
-                className={`block h-px bg-current transform transition-all duration-300 origin-center ${
-                  mobileOpen ? '-rotate-45 -translate-y-[7.5px]' : ''
-                }`}
-              />
-            </div>
-          </button>
+          <div className="ps-nav-right font-sans">
+            {signedIn ? (
+              <ProfileDropdown user={user} onLogout={logout} />
+            ) : (
+              <>
+                <Link href="/login" className="ps-nav-signin">
+                  Sign In
+                </Link>
+                <Link href="/register" className="ps-btn ps-btn-primary ps-btn-sm">
+                  Start free
+                </Link>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => setMobileOpen((open) => !open)}
+              className="ps-menu-btn"
+              aria-expanded={mobileOpen}
+              aria-controls="ps-nav-drawer"
+              aria-label="Toggle navigation menu"
+            >
+              <svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true">
+                {mobileOpen ? (
+                  <path d="M3 1l12 12M15 1L3 13" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                ) : (
+                  <path d="M1 1h16M1 7h16M1 13h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                )}
+              </svg>
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Mobile Drawer */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
-            variants={mobileContainerVariants}
+            id="ps-nav-drawer"
+            variants={drawerVariants}
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="md:hidden border-t border-obsidian-500/30 bg-obsidian-900"
+            className="ps-drawer font-sans"
           >
-            <div className="px-6 py-5 space-y-1">
-              {NAV_LINKS.map((link) => (
-                <motion.div key={link.href} variants={mobileItemVariants}>
-                  <Link
-                    href={link.href}
-                    onClick={closeMobile}
-                    className="block px-3 py-2.5 text-sm font-sans text-oatmeal-400 hover:text-oatmeal-100 hover:bg-obsidian-800/50 rounded-lg transition-colors"
-                  >
-                    {link.label}
-                  </Link>
-                </motion.div>
-              ))}
-
-              {/* Auth in mobile */}
-              <motion.div
-                variants={mobileItemVariants}
-                className="pt-3 mt-2 border-t border-obsidian-500/30"
-              >
-                {!authLoading && isAuthenticated && user ? (
-                  <ProfileDropdown user={user} onLogout={logout} />
-                ) : (
-                  <div className="space-y-2">
-                    <Link
-                      href="/login"
-                      onClick={closeMobile}
-                      className="block text-center px-3 py-2.5 text-sm font-sans font-medium text-oatmeal-200 rounded-lg bg-obsidian-700/50 border border-oatmeal-200/10 hover:bg-obsidian-600/60 hover:border-oatmeal-200/20 transition-all duration-200"
-                      style={{ boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.06), 0 4px 12px -2px rgba(0,0,0,0.3)' }}
-                    >
-                      Sign In
-                    </Link>
-                    <Link
-                      href="/register"
-                      onClick={closeMobile}
-                      className="block text-center px-3 py-2.5 text-sm font-sans font-medium text-oatmeal-50 rounded-lg bg-sage-600/70 border border-sage-400/20 hover:bg-sage-500/80 hover:border-sage-400/30 transition-all duration-200"
-                      style={{ boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.1), 0 4px 12px -2px rgba(74,124,89,0.3)' }}
-                    >
-                      Start free
-                    </Link>
-                  </div>
-                )}
-              </motion.div>
-            </div>
+            {NAV_LINKS.map((link) => (
+              <Link key={link.href} href={link.href} onClick={closeMobile} className="ps-drawer-link">
+                {link.label}
+              </Link>
+            ))}
+            {!signedIn && (
+              <div className="flex gap-3 pt-5">
+                <Link href="/login" onClick={closeMobile} className="ps-btn ps-btn-ghost ps-btn-sm flex-1">
+                  Sign In
+                </Link>
+                <Link href="/register" onClick={closeMobile} className="ps-btn ps-btn-primary ps-btn-sm flex-1">
+                  Start free
+                </Link>
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

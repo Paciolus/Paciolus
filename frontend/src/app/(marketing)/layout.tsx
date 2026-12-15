@@ -1,4 +1,5 @@
 import { MarketingNav, MarketingFooter } from '@/components/marketing'
+import '@/components/marketing/stage/stage.css'
 
 /**
  * Marketing Route Group Layout — shared nav + footer for all public pages.
@@ -12,6 +13,10 @@ import { MarketingNav, MarketingFooter } from '@/components/marketing'
  * `.tabular` / Tailwind `tabular-nums` class override back to tabular
  * lining figures — those overrides live in `globals.css`.
  *
+ * Sprint 950 (Product Stage): the wrapper also carries `.ps`, the root of the
+ * stage styles (`components/marketing/stage/stage.css`) — the #161616 stage,
+ * the type scale and the `ps-` classes every marketing page uses.
+ *
  * Marketing Route Group
  */
 export default function MarketingLayout({
@@ -20,7 +25,7 @@ export default function MarketingLayout({
   children: React.ReactNode
 }) {
   return (
-    <div className="marketing-type">
+    <div className="marketing-type ps">
       <MarketingNav />
       {children}
       <MarketingFooter />

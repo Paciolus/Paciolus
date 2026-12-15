@@ -6,7 +6,7 @@
 import fs from 'fs'
 import path from 'path'
 import { MarketingNav } from '@/components/marketing/MarketingNav'
-import { render, screen } from '@/test-utils'
+import { fireEvent, render, screen } from '@/test-utils'
 
 jest.mock('framer-motion', () => ({
   motion: {
@@ -76,6 +76,28 @@ describe('MarketingNav', () => {
     const skip = screen.getByRole('link', { name: 'Skip to main content' })
     expect(skip).toHaveAttribute('href', '#main-content')
     expect(container.querySelector('a[href], button')).toBe(skip)
+  })
+
+  it('keeps Start free visible next to the menu button and opens the drawer (Sprint 950)', () => {
+    render(<MarketingNav />)
+    const toggle = screen.getByRole('button', { name: 'Toggle navigation menu' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getAllByRole('link', { name: 'Start free' })).toHaveLength(1)
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    // Bar CTA + drawer CTA
+    expect(screen.getAllByRole('link', { name: 'Start free' })).toHaveLength(2)
+    expect(screen.getAllByRole('link', { name: 'Demo' })).toHaveLength(2)
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('links every page in the bar: Tools, Demo, Pricing, About, Trust, Contact (Sprint 950)', () => {
+    render(<MarketingNav />)
+    const hrefs = screen.getAllByRole('link').map(a => a.getAttribute('href'))
+    for (const href of ['/#tools', '/demo', '/pricing', '/about', '/trust', '/contact', '/login', '/register']) {
+      expect(hrefs).toContain(href)
+    }
   })
 
   it('every marketing page and the error boundary declare the #main-content target', () => {

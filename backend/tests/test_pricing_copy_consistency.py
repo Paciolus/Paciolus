@@ -53,6 +53,7 @@ def test_marketing_test_count_is_derived_not_typed():
     for rel in (
         "frontend/src/components/marketing/EvidenceBand.tsx",
         "frontend/src/components/marketing/BottomProof.tsx",
+        "frontend/src/components/marketing/stage/ProofBand.tsx",
     ):
         source = (REPO / rel).read_text(encoding="utf-8")
         assert "TOTAL_AUTOMATED_TESTS" in source, rel
@@ -117,7 +118,13 @@ def test_retired_billing_claims_stay_retired():
 
 
 def test_standard_setter_count_matches_the_registry():
-    """BottomProof shows the number of standard-setters cited (Sprint 843)."""
+    """The proof band shows the number of standard-setters cited (Sprint 843; Sprint 950).
+
+    Sprint 950: the count is derived on the frontend — `STANDARD_SETTERS` in
+    `content/authorities.ts` collects the authorities flagged `standardSetter`,
+    and the proof band shows `STANDARD_SETTERS.length`. This ties that set to
+    the bodies in the standards registry.
+    """
     import standards_registry
 
     setter = {
@@ -130,7 +137,10 @@ def test_standard_setter_count_matches_the_registry():
         "IRS": "IRS",
     }
     bodies = {setter[s.body] for s in standards_registry.STANDARDS if s.body in setter}
-    source = (REPO / "frontend/src/components/marketing/BottomProof.tsx").read_text(encoding="utf-8")
-    assert f"target: {len(bodies)}," in source
-    for name in bodies:
-        assert name in source
+    authorities = (REPO / "frontend/src/content/authorities.ts").read_text(encoding="utf-8")
+    flagged = set(re.findall(r"standardSetter: '([A-Z]+)'", authorities))
+    assert flagged == bodies
+
+    proof = (REPO / "frontend/src/components/marketing/stage/ProofBand.tsx").read_text(encoding="utf-8")
+    assert "STANDARD_SETTERS.length" in proof
+    assert "STANDARD_SETTERS.join(" in proof
