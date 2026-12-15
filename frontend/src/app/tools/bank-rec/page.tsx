@@ -8,6 +8,7 @@ import { MatchSummaryCards, BankRecMatchTable, ReconciliationBridge, SplitSearch
 import { BankRecRunSettings, BankRecThresholdsApplied, validateBankRecThresholds, type BankRecThresholdInputs } from '@/components/bankRec/BankRecRunSettings'
 import { FileDropZone, PrimaryActionButton, TemplateDownloadLink, GuestCTA, UnverifiedCTA, UploadHandlingNotice, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractBankRecProof } from '@/components/shared/proof'
+import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
 import { useBankReconciliation } from '@/hooks/useBankReconciliation'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { bankRecExportBody, type BankColumnDetectionData } from '@/types/bankRec'
@@ -154,6 +155,9 @@ export default function BankRecPage() {
           </p>
         </div>
 
+        {/* Sprint 956: step cards + reference guide link */}
+        <ToolGuidance toolKey="bank_reconciliation" status={status} />
+
         {/* Guest CTA */}
         {!authLoading && !isAuthenticated && (
           <GuestCTA description="Bank Reconciliation requires a verified account. Sign in or create an account to reconcile your data." />
@@ -242,6 +246,7 @@ export default function BankRecPage() {
             {/* Results */}
             {status === 'success' && result && (
               <div className="space-y-6">
+                <ReadingTheResults toolKey="bank_reconciliation" />
                 {/* Action bar */}
                 <div className="flex items-center justify-between flex-wrap gap-3">
                   <div>

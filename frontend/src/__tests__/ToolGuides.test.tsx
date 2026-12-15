@@ -52,6 +52,10 @@ describe('tool guide content', () => {
     expect(toolGuideHref('not_a_tool')).toBeNull()
   })
 
+  it('has a guide for every marketing audit tool, in catalog order', () => {
+    expect(TOOL_GUIDES.map(g => g.toolKey)).toEqual(MARKETING_TOOLS.map(t => t.slug))
+  })
+
   it('has methodology for every marketing tool, so each can get a guide', () => {
     for (const tool of MARKETING_TOOLS) {
       expect(METHODOLOGY_SOURCES.find(m => m.toolKey === tool.slug)).toBeDefined()
@@ -105,8 +109,9 @@ describe('guide page', () => {
     for (const heading of ['What it does', 'Why it matters in an audit', 'What you need', 'What it checks', 'How to read the results', 'What to do next', 'What it does not do', 'Sources']) {
       expect(screen.getByRole('heading', { level: 2, name: new RegExp(`${heading}$`) })).toBeInTheDocument()
     }
+    const checks = document.getElementById('checks')!
     for (const rule of toolRules(toolKey)) {
-      expect(screen.getByText(rule.test)).toBeInTheDocument()
+      expect(within(checks).getByText(rule.test)).toBeInTheDocument()
     }
     const sources = document.getElementById('sources')!
     for (const code of guideSourceCodes(getToolGuide(toolKey)!)) {

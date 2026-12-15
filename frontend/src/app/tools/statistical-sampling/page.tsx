@@ -11,6 +11,7 @@ import {
   SamplingEvaluationPanel,
   SamplingResultCard,
 } from '@/components/statisticalSampling'
+import { ReadingTheResults, ToolGuidance, type ToolFlowStatus } from '@/components/toolGuide'
 import { useStatisticalSampling } from '@/hooks/useStatisticalSampling'
 import { useTestingExport } from '@/hooks/useTestingExport'
 
@@ -30,6 +31,12 @@ export default function StatisticalSamplingPage() {
     designStatus, designResult, designError, runDesign, resetDesign,
     evalStatus, evalResult, evalError, runEvaluation, resetEvaluation,
   } = useStatisticalSampling()
+  // Sprint 956: one status for the step cards across the design and evaluation stages.
+  const samplingStatus: ToolFlowStatus =
+    designStatus === 'loading' || evalStatus === 'loading' ? 'loading'
+      : designStatus === 'success' || evalStatus === 'success' ? 'success'
+        : designStatus === 'error' || evalStatus === 'error' ? 'error'
+          : 'idle'
 
   const { setAccentState } = useCanvasAccent()
   useEffect(() => {
@@ -177,6 +184,9 @@ export default function StatisticalSamplingPage() {
           </p>
         </div>
 
+        {/* Sprint 956: step cards + reference guide link */}
+        <ToolGuidance toolKey="statistical_sampling" status={samplingStatus} />
+
         {/* Guest CTA */}
         {!authLoading && !isAuthenticated && (
           <GuestCTA description="Statistical Sampling requires a verified account. Sign in or create an account to design and evaluate audit samples." />
@@ -243,6 +253,7 @@ export default function StatisticalSamplingPage() {
                   {/* Design: Success → show results */}
                   {designStatus === 'success' && designResult && (
                     <div className="space-y-6">
+                      <ReadingTheResults toolKey="statistical_sampling" />
                       {/* Action bar */}
                       <div className="flex items-center justify-between flex-wrap gap-3">
                         <p className="font-sans text-sm text-content-secondary">
@@ -297,6 +308,7 @@ export default function StatisticalSamplingPage() {
                   {/* Evaluate: Success → show results */}
                   {evalStatus === 'success' && evalResult && (
                     <div className="space-y-6">
+                      <ReadingTheResults toolKey="statistical_sampling" />
                       {/* Action bar */}
                       <div className="flex items-center justify-end gap-3">
                         <button

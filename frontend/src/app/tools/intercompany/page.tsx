@@ -25,6 +25,7 @@ import {
   UnverifiedCTA,
   UpgradeGate,
 } from '@/components/shared'
+import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
 import { useIntercompanyElimination } from '@/hooks/useIntercompanyElimination'
 import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
 
@@ -53,6 +54,9 @@ export default function IntercompanyEliminationPage() {
           </p>
         </div>
 
+        {/* Sprint 956: step cards + reference guide link */}
+        <ToolGuidance toolKey="intercompany_elimination" status={status} />
+
         {!authLoading && !isAuthenticated && (
           <GuestCTA description="Intercompany Elimination requires a verified account. Sign in or create an account to continue." />
         )}
@@ -74,6 +78,7 @@ export default function IntercompanyEliminationPage() {
                 </div>
               )}
 
+              {result && <div className="mb-6"><ReadingTheResults toolKey="intercompany_elimination" /></div>}
               {result && <IntercompanyResults result={result} />}
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

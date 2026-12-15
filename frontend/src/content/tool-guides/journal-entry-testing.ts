@@ -23,11 +23,11 @@ export const JOURNAL_ENTRY_TESTING_GUIDE: ToolGuide = {
   whatYouNeed: {
     required: ['Posting date (or entry date)', 'Account', 'Amount — or separate debit and credit columns'],
     optional: [
-      { column: 'Entry ID', unlocks: 'unbalanced-entry grouping, numbering gaps, unusual account combinations' },
-      { column: 'Posted by', unlocks: 'single-user high volume' },
-      { column: 'Description', unlocks: 'suspicious keywords, description length' },
-      { column: 'Posting time', unlocks: 'after-hours postings' },
-      { column: 'Entry date beside posting date', unlocks: 'backdated entries' },
+      { column: 'Entry ID', usedFor: 'unbalanced-entry grouping, numbering gaps, unusual account combinations' },
+      { column: 'Posted by', usedFor: 'single-user high volume' },
+      { column: 'Description', usedFor: 'suspicious keywords, description length' },
+      { column: 'Posting time', usedFor: 'after-hours postings' },
+      { column: 'Entry date beside posting date', usedFor: 'backdated entries' },
     ],
     notes: [
       'Benford\'s Law needs at least 300 eligible amounts. That minimum is a Paciolus convention, not a requirement of the standards.',
@@ -107,6 +107,6 @@ export const JOURNAL_ENTRY_TESTING_GUIDE: ToolGuide = {
     'It does not classify control deficiencies. Under ISA 265 that is the auditor\'s judgment.',
     'It does not replace your selection of entries for testing, or the evidence you obtain for them.',
     'It tests the file you upload. Completeness of the extract is for you to establish.',
-    'It does not keep your file. The ledger is processed in memory and not stored.',
+    'It does not keep your file. Uploaded files are processed in memory and not kept after analysis.',
   ],
 }

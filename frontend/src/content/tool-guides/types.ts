@@ -57,7 +57,7 @@ export interface ToolGuide {
   /** Section 3. The file description itself comes from TOOL_IO. */
   whatYouNeed: {
     required: string[]
-    optional?: { column: string; unlocks: string }[]
+    optional?: { column: string; usedFor: string }[]
     notes?: string[]
   }
   /** Section 4 — one plain sentence per methodology rule, keyed by its `test` string. */

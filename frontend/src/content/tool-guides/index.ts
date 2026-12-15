@@ -1,14 +1,48 @@
 import { METHODOLOGY_SOURCES, type MethodologyRule } from '@/content/methodology-sources'
 import { TOOL_CATALOG } from '@/content/tool-catalog.generated'
 import { TOOL_IO } from '@/content/tool-io'
+import { AP_TESTING_GUIDE } from './ap-testing'
+import { AR_AGING_GUIDE } from './ar-aging'
+import { BANK_REC_GUIDE } from './bank-rec'
+import { BOOK_TO_TAX_GUIDE } from './book-to-tax'
+import { CASH_FLOW_PROJECTOR_GUIDE } from './cash-flow-projector'
+import { FIXED_ASSETS_GUIDE } from './fixed-assets'
+import { FORM_1099_GUIDE } from './form-1099'
+import { INTERCOMPANY_GUIDE } from './intercompany'
+import { INVENTORY_TESTING_GUIDE } from './inventory-testing'
 import { JOURNAL_ENTRY_TESTING_GUIDE } from './journal-entry-testing'
+import { MULTI_PERIOD_GUIDE } from './multi-period'
+import { PAYROLL_TESTING_GUIDE } from './payroll-testing'
+import { REVENUE_TESTING_GUIDE } from './revenue-testing'
+import { SOD_GUIDE } from './sod'
+import { STATISTICAL_SAMPLING_GUIDE } from './statistical-sampling'
+import { THREE_WAY_MATCH_GUIDE } from './three-way-match'
+import { TRIAL_BALANCE_GUIDE } from './trial-balance'
+import { W2_RECONCILIATION_GUIDE } from './w2-reconciliation'
 import type { ToolGuide } from './types'
 
 export type { ToolGuide, GuideBand, GuideReadingSection, GuideStandard, BandTone } from './types'
 
-/** Every written guide. Sprints 957–959 add the remaining tools. */
+/** One guide per marketing audit tool (Sprints 956–959), in catalog order. */
 export const TOOL_GUIDES: readonly ToolGuide[] = [
+  TRIAL_BALANCE_GUIDE,
+  MULTI_PERIOD_GUIDE,
+  BANK_REC_GUIDE,
+  THREE_WAY_MATCH_GUIDE,
   JOURNAL_ENTRY_TESTING_GUIDE,
+  AP_TESTING_GUIDE,
+  REVENUE_TESTING_GUIDE,
+  AR_AGING_GUIDE,
+  PAYROLL_TESTING_GUIDE,
+  FIXED_ASSETS_GUIDE,
+  INVENTORY_TESTING_GUIDE,
+  STATISTICAL_SAMPLING_GUIDE,
+  SOD_GUIDE,
+  INTERCOMPANY_GUIDE,
+  W2_RECONCILIATION_GUIDE,
+  FORM_1099_GUIDE,
+  BOOK_TO_TAX_GUIDE,
+  CASH_FLOW_PROJECTOR_GUIDE,
 ]
 
 export function getToolGuide(toolKey: string): ToolGuide | undefined {

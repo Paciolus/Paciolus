@@ -94,8 +94,8 @@ export function ToolGuidePage({ toolKey }: { toolKey: string }) {
             <div className="mt-5 p-4 rounded-xl bg-surface-card border border-theme">
               <p className="font-bold text-content-primary mb-1">In a hurry?</p>
               <p className="text-content-secondary leading-relaxed">
-                Read <a href="#reading-results" className="text-sage-700 underline underline-offset-2">section 5</a>: what the
-                score, the tiers and the flags mean.
+                Read <a href="#reading-results" className="text-sage-700 underline underline-offset-2">section 5</a>: how to read
+                what the tool shows you.
               </p>
             </div>
           </nav>
@@ -146,10 +146,10 @@ export function ToolGuidePage({ toolKey }: { toolKey: string }) {
                 </div>
                 {guide.whatYouNeed.optional && guide.whatYouNeed.optional.length > 0 && (
                   <div>
-                    <p className="font-bold text-content-primary mb-1.5">Optional — unlocks more checks</p>
+                    <p className="font-bold text-content-primary mb-1.5">Optional — used by more checks</p>
                     <ul className="list-disc pl-5 space-y-1">
                       {guide.whatYouNeed.optional.map(o => (
-                        <li key={o.column}><span className="text-content-primary">{o.column}</span> — {o.unlocks}</li>
+                        <li key={o.column}><span className="text-content-primary">{o.column}</span> — {o.usedFor}</li>
                       ))}
                     </ul>
                   </div>

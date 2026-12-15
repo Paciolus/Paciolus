@@ -294,17 +294,42 @@ convention. No speed or outcome claims. Oat & Obsidian tokens; headings `font-se
   (`SonificationToggle` aria-label in the tools layout), not from this sprint.
 
 #### Sprint 957: Testing Suite guides — AP, revenue, AR aging, payroll, fixed assets, inventory
-**Status:** PLANNED
-- [ ] Six guides written against each engine and methodology entry; step cards + guide link on each page (four share
-      `SingleFileTestingPage`).
+**Status:** DONE on the branch (not merged; PR at Sprint 960).
+- [x] Six guides written against each engine, methodology entry and `follow_up_procedures.py`; step cards + guide link
+      + "How to read these results" on each page (AP, payroll, FA, inventory through `SingleFileTestingPage`).
+- [x] Guides say plainly where the page cannot yet supply an input (RT-07 prior revenue; AR-09/AR-10 prior DSO,
+      beginning AR, collections) — those tests show as skipped. Found issues → Sprint 961.
 
 #### Sprint 958: Core Analysis + sampling guides — TB diagnostics, multi-period, bank rec, three-way match, sampling
-**Status:** PLANNED
-- [ ] Five guides; step cards + guide link (TB and sampling have two-stage flows: preflight/audit, design/evaluate).
+**Status:** DONE on the branch (not merged; PR at Sprint 960).
+- [x] Five guides; step cards + guide link + reading box. TB follows `auditStatus` (pre-flight stays on Load);
+      multi-period derives a status from `isComparing`/`comparison`/`compareError`; sampling combines design + evaluate.
+- [x] Methodology corrected where the code differs: multi-period new/closed/sign-change accounts are Minor below the
+      clearly-trivial floor (5% of materiality or the engagement's clearly-trivial amount; `classify_significance`).
 
 #### Sprint 959: Advanced guides — SoD, intercompany, W-2/W-3, 1099, book-to-tax, cash flow projector
-**Status:** PLANNED
-- [ ] Six guides; step cards + guide link.
+**Status:** DONE on the branch (not merged; PR at Sprint 960).
+- [x] Six guides; step cards + guide link + reading box. Tax guides read year-dependent figures from the tax tables
+      (none hardcoded); cash flow projector states no standard prescribes the forecast method.
+- [x] Methodology corrected: book-to-tax computes both layouts but the page and CSV show the M-1 layout (was "Both
+      schedules are produced").
+- [x] Every marketing tool has a guide, in catalog order (`ToolGuides.test.tsx`); "unlocks" (banned, Sprint 861) not
+      used — the optional-inputs field is `usedFor`.
+
+#### Sprint 961: Issues the guide review found (pre-existing; not in the guides PR)
+**Status:** PLANNED. **Priority:** P1 for the first item (a live failure), P3 for the rest.
+- [ ] **AR aging with a sub-ledger fails from the page** — `routes/ar_aging.py` returns 400 without `as_of_date` when a
+      sub-ledger is sent; `hooks/useARAging.ts` never sends one. Add an as-of date field (required with a sub-ledger).
+- [ ] Inputs the methodology says "the user enters" but no page asks for: revenue prior-period total + period dates
+      (RT-07), AR prior DSO / beginning AR / collections (AR-09, AR-10); payroll HR master file (PR-T9 HR indicators).
+      Add the inputs, or reword the methodology to say they are not yet collected.
+- [ ] SoD page card says High is "≥3 moderate"; the engine scores a single medium conflict 2 (Low). Align the copy.
+- [ ] FA-T11 methodology note says partial-year conventions are not modelled; the engine tries actual days and
+      half-year and keeps the closer (`fixed_asset_testing/analysis.py` ~1530). Registry summary says "impairment
+      indicators" — there is no impairment test.
+- [ ] `lib/citations.ts` has no entry for AS 2501, AS 2310, ASC 360, ASC 330 (guides fall back to the authority name).
+- [ ] Bank rec high-value test: methodology note says the code compares to materiality, the memo says performance
+      materiality — make them agree.
 
 #### Sprint 960: Verification and the PR
 **Status:** PLANNED

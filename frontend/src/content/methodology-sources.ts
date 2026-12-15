@@ -1337,7 +1337,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'New, closed and sign-change accounts',
-        rule: 'Accounts that appear, disappear or flip sign between periods are always at least Significant, and Material when the change reaches materiality.',
+        rule: 'Accounts that appear, disappear or flip sign between periods are at least Significant, and Material when the change reaches materiality — unless the change is below the clearly-trivial floor (5% of the materiality entered, or the engagement\'s clearly-trivial amount), which makes it Minor.',
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -1766,7 +1766,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
     rules: [
       {
         test: 'Schedule M-1 versus M-3',
-        rule: 'Entities with total assets of $10 million or more are labelled M-3 filers; below that, M-1. Both schedules are produced.',
+        rule: 'Entities with total assets of $10 million or more are labelled M-3 filers; below that, M-1. Both layouts are computed; the page and the CSV show the M-1 layout and name the schedule that applies.',
         kind: 'requirement',
         sources: ['Form 1120 Schedule M-3'],
         configurable: false,

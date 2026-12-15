@@ -20,6 +20,7 @@ import {
   UnverifiedCTA,
   UpgradeGate,
 } from '@/components/shared'
+import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
 import { useForm1099 } from '@/hooks/useForm1099'
 import { FORM_1099_TAX_FIGURES_BANNER } from '@/content/tax-figures'
 import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
@@ -49,6 +50,9 @@ export default function Form1099Page() {
           </p>
         </div>
 
+        {/* Sprint 956: step cards + reference guide link */}
+        <ToolGuidance toolKey="form_1099" status={status} />
+
         {!authLoading && !isAuthenticated && (
           <GuestCTA description="1099 Vendor Threshold Review requires a verified account. Sign in or create an account to continue." />
         )}
@@ -72,6 +76,7 @@ export default function Form1099Page() {
                 </div>
               )}
 
+              {result && <div className="mb-6"><ReadingTheResults toolKey="form_1099" /></div>}
               {result && <Form1099Results result={result} />}
 
               <TaxFigureSources tool="form_1099" taxYear={result?.tax_year ?? null} />

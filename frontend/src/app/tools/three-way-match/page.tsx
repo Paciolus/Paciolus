@@ -6,6 +6,7 @@ import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, DisclaimerBox, ToolState
 import { ProofSummaryBar, ProofPanel, extractTWMProof } from '@/components/shared/proof'
 import { MatchSummaryCard, MatchResultsTable, UnmatchedDocumentsPanel, VarianceDetailCard } from '@/components/threeWayMatch'
 import { TWMRunSettings, computeTWMRunOverrides, twmBaseline, type TWMRunEdits } from '@/components/threeWayMatch/TWMRunSettings'
+import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useSettings } from '@/hooks/useSettings'
 import { useTestingExport } from '@/hooks/useTestingExport'
@@ -108,6 +109,9 @@ export default function ThreeWayMatchPage() {
             and detect procurement variances.
           </p>
         </div>
+
+        {/* Sprint 956: step cards + reference guide link */}
+        <ToolGuidance toolKey="three_way_match" status={status} />
 
         {/* Guest CTA */}
         {!authLoading && !isAuthenticated && (
@@ -232,6 +236,7 @@ export default function ThreeWayMatchPage() {
             {/* Results */}
             {status === 'success' && result && (
               <div className="space-y-6">
+                <ReadingTheResults toolKey="three_way_match" />
                 {/* Action bar */}
                 <div className="flex items-center justify-between flex-wrap gap-3">
                   <div>
