@@ -265,7 +265,7 @@
 > workbook with 1000 Cash / 1000 Rent Expense → two accounts), 945 (two TBs where one account changes type → one row,
 > tagged; an unmapped account under Z). 946: verified 2026-12-14 — Render live on `47d39461`, "Starting gunicorn 27.0.1" + 2 workers in the boot log, `/health/ready` healthy; PR 351 closed.
 
-### ▶ Tool reference guides and step cards (Sprints 956–960) — IN PROGRESS
+### Tool reference guides and step cards (Sprints 956–960) — LIVE 2026-12-15 (`fd417e89`, #456)
 **CEO 2026-12-15:** "offer a reference guide for each tool that explains what the tool does, why it is relevant for
 auditing with the standards laid out with cited references, and how the user should interpret the results… take all of
 the guess work out" + icons "load / generate results / interpret". Demo canvas: https://claude.ai/artifact/3ueZdJKBbNajWfTaBJzQhu.
@@ -280,7 +280,7 @@ misstatement or classifies deficiencies (ISA 265 boundary). Every Paciolus thres
 convention. No speed or outcome claims. Oat & Obsidian tokens; headings `font-serif`, figures `font-mono`.
 
 #### Sprint 956: Foundation — guide schema, guide page, step cards, JE guide
-**Status:** DONE on the branch (not merged; PR at Sprint 960).
+**Status:** MERGED 2026-12-15 (`fd417e89`, #456; live).
 - [x] `content/tool-guides/` schema + registry; a test that every guide's plain-language test list matches the tool's
       methodology rules one-for-one and every cited code resolves.
 - [x] `ToolGuidePage` (`/tools/<tool>/guide`): What it does · Why it matters · What you need · The tests · How to read
@@ -294,21 +294,21 @@ convention. No speed or outcome claims. Oat & Obsidian tokens; headings `font-se
   (`SonificationToggle` aria-label in the tools layout), not from this sprint.
 
 #### Sprint 957: Testing Suite guides — AP, revenue, AR aging, payroll, fixed assets, inventory
-**Status:** DONE on the branch (not merged; PR at Sprint 960).
+**Status:** MERGED 2026-12-15 (`fd417e89`, #456; live).
 - [x] Six guides written against each engine, methodology entry and `follow_up_procedures.py`; step cards + guide link
       + "How to read these results" on each page (AP, payroll, FA, inventory through `SingleFileTestingPage`).
 - [x] Guides say plainly where the page cannot yet supply an input (RT-07 prior revenue; AR-09/AR-10 prior DSO,
       beginning AR, collections) — those tests show as skipped. Found issues → Sprint 961.
 
 #### Sprint 958: Core Analysis + sampling guides — TB diagnostics, multi-period, bank rec, three-way match, sampling
-**Status:** DONE on the branch (not merged; PR at Sprint 960).
+**Status:** MERGED 2026-12-15 (`fd417e89`, #456; live).
 - [x] Five guides; step cards + guide link + reading box. TB follows `auditStatus` (pre-flight stays on Load);
       multi-period derives a status from `isComparing`/`comparison`/`compareError`; sampling combines design + evaluate.
 - [x] Methodology corrected where the code differs: multi-period new/closed/sign-change accounts are Minor below the
       clearly-trivial floor (5% of materiality or the engagement's clearly-trivial amount; `classify_significance`).
 
 #### Sprint 959: Advanced guides — SoD, intercompany, W-2/W-3, 1099, book-to-tax, cash flow projector
-**Status:** DONE on the branch (not merged; PR at Sprint 960).
+**Status:** MERGED 2026-12-15 (`fd417e89`, #456; live).
 - [x] Six guides; step cards + guide link + reading box. Tax guides read year-dependent figures from the tax tables
       (none hardcoded); cash flow projector states no standard prescribes the forecast method.
 - [x] Methodology corrected: book-to-tax computes both layouts but the page and CSV show the M-1 layout (was "Both
@@ -335,13 +335,15 @@ convention. No speed or outcome claims. Oat & Obsidian tokens; headings `font-se
       materiality — make them agree.
 
 #### Sprint 960: Verification and the PR
-**Status:** checks done; PR open
+**Status:** MERGED 2026-12-15 (`fd417e89`, #456; live)
 - [x] `next build` ✓ (18 `/tools/<tool>/guide` routes), tsc ✓, eslint ✓, `lint_design_tokens.py` ✓, jest 261 suites /
       2,561 tests ✓; backend `test_citation_consistency`, `test_methodology_sources`, `test_marketing_claims`,
       `test_storage_claims`, `test_pricing_copy_consistency`, `test_catalog_consistency` (84) ✓.
 - [x] axe-core WCAG 2 A/AA on all 18 guides + 18 tool pages at 1440 and 390 (production build): 0 violations, no
       sideways overflow. Screenshots reviewed (JE page + guide, sampling, TB).
-- [ ] PR → merge on green (CEO pre-approved going live, 2026-12-15) → verify production.
+- [x] PR #456 green → merged (CEO pre-approved going live, 2026-12-15) → Vercel production on `fd417e89`; all 18
+      `/tools/<tool>/guide` return 200 with the guide; step cards on the live tool pages; Gmail: only the morning's
+      Tax tables check (#454, unrelated). #455 closed — its records commit went in with #456.
 
 > Sprints 950–955 (marketing site in the Product Stage look) archived to `tasks/archive/sprints-950-955-details.md` —
 > merged 2026-12-15 (`f2a22a65`, #453) and live on the CEO's OK. Borrow slots (Sources bar, Trust tiles, Approach track,
