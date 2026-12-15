@@ -51,8 +51,8 @@ def test_ledger_test_counts_match_the_registry():
 
 def test_marketing_test_count_is_derived_not_typed():
     for rel in (
-        "frontend/src/components/marketing/EvidenceBand.tsx",
-        "frontend/src/components/marketing/BottomProof.tsx",
+        # Sprint 951: the home page's ledger-testing card shows the total too.
+        "frontend/src/app/(marketing)/page.tsx",
         "frontend/src/components/marketing/stage/ProofBand.tsx",
     ):
         source = (REPO / rel).read_text(encoding="utf-8")
@@ -109,7 +109,7 @@ def test_retired_billing_claims_stay_retired():
     for rel in (
         "frontend/src/domain/pricing.ts",
         "frontend/src/app/(marketing)/pricing/page.tsx",
-        "frontend/src/components/marketing/hero/HeroProductFilm.tsx",
+        "frontend/src/app/(marketing)/page.tsx",
         "docs/07-user-facing/USER_GUIDE.md",
     ):
         text = (REPO / rel).read_text(encoding="utf-8").lower()

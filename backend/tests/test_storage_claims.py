@@ -80,7 +80,7 @@ def test_scan_covers_the_customer_facing_surfaces():
     for expected in (
         "frontend/src/app/(marketing)/privacy/page.tsx",
         "frontend/src/app/(marketing)/terms/page.tsx",
-        "frontend/src/components/marketing/FeaturePillars.tsx",
+        "frontend/src/app/(marketing)/page.tsx",
         "backend/templates/verification_email.html",
         "docs/07-user-facing/USER_GUIDE.md",
         "docs/04-compliance/DATA_PROCESSING_ADDENDUM.md",

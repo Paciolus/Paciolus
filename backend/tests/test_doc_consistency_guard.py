@@ -547,10 +547,10 @@ def test_customer_copy_flags_hyphenated_adjective(tmp_path):
 
 
 def test_customer_copy_flags_numeric_count_on_the_homepage_hero(tmp_path):
-    """The exact string from HeroProductFilm, which renders on the homepage."""
+    """The exact string from the old homepage hero (HeroProductFilm, retired Sprint 951)."""
     _copy_file(
         tmp_path,
-        "frontend/src/components/marketing/hero/HeroProductFilm.tsx",
+        "frontend/src/app/(marketing)/page.tsx",
         "        Professional-grade analysis across 12 testing tools. Zero data retained.\n",
     )
     assert len(_check_customer_copy(18, tmp_path)) == 1

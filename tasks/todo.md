@@ -307,14 +307,22 @@ until the CEO says otherwise.
 - Note: marketing routes are dark-only (`lib/theme-routes.ts`), so the "dark and light" screenshots in 955 are dark.
 
 #### Sprint 951: Home and home on a phone
-- [ ] Hero (headline, sub-line, Start free / See the tools, "Free plan, no card. Solo: 7-day trial.") with the results
-      screen staged and the two finding cards floating in front.
-- [ ] How it works: 3 steps (Upload · Review flagged items · Export), each with a real frame.
-- [ ] Tools in 5 groups (Ledger testing card with test counts; Core analysis; Matching; Tax & compliance; Other), Beta
-      tags kept, "Every paid plan includes all 18" — from `tools_registry`/catalog constants.
-- [ ] One `ProofBand`; one compact "Your data" block; closing CTA.
-- [ ] **Cut:** second stats section, "What You Get", Fig. 1/Fig. 2, `ToolLedger` 18-row table (delete unused components).
-- [ ] Phone (390 px): hero + CTA + product shot in the first two screens; nav collapses.
+**Status:** DONE on the branch (not merged; PR at Sprint 955).
+- [x] Hero: intro-offer pill, headline, sub-line, Start free / See the tools, "Free plan, no card. Solo: 7-day trial.";
+      C1 results frame tilted and fading, D1 + D1b finding cards floating, callouts "… · sample data" (ASC 850 left
+      out of the callout: `test_marketing_claims.py` bans standard codes on marketing pages; the card itself shows it).
+- [x] How it works: Upload (B3) · Review (C2 + D1 card) · Export (F3 page + JE memo, sample memo PDF link); step text
+      is live copy where the mockup had invented lines.
+- [x] Tools `#tools` in 5 groups (`content/home-tool-groups.ts`, each of the 18 ids once — tested), Ledger testing
+      bento with test counts/bars from the ledger, Beta tags, "Every paid plan includes all 18 tools."
+- [x] One `ProofBand`; "Your data" block (the in-memory sentence once, from `UPLOAD_HANDLING`); closing `CtaBand`.
+- [x] Cut: second stats section, "What You Get", Fig. 1/Fig. 2 figures, `ToolLedger`. Deleted `BottomProof`,
+      `EngravedStat`, `EvidenceBand`, `FeaturePillars`, `ProcessTimeline`, `ToolLedger`, `hero/` and their 6 tests;
+      backend guards repointed (`test_pricing_copy_consistency`, `test_marketing_claims`, `test_storage_claims`,
+      `test_published_formats`, `test_doc_consistency_guard` fixture).
+- [x] Phone: hero, both CTAs and the product shot in the first screen; no sideways scroll (`overflow-x: clip`).
+- Tests: new `HomePage.test.tsx` (11). For the CEO: the JE memo page shows the sample file name
+  "Meridian_Capital_Group…" inside the screenshot (it is the live site's existing image); not a caption, left as is.
 
 #### Sprint 952: About, Approach, Trust
 - [ ] About: hero + Pacioli lede, pull quote, founder block **unchanged** (Sprint 948 text and photo; `AboutFounder.test`
