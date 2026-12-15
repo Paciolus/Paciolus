@@ -9,4 +9,3 @@
 
 export { MarketingNav } from './MarketingNav'
 export { MarketingFooter } from './MarketingFooter'
-export { Blockquote } from './Blockquote'

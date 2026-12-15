@@ -325,13 +325,21 @@ until the CEO says otherwise.
   "Meridian_Capital_Group…" inside the screenshot (it is the live site's existing image); not a caption, left as is.
 
 #### Sprint 952: About, Approach, Trust
-- [ ] About: hero + Pacioli lede, pull quote, founder block **unchanged** (Sprint 948 text and photo; `AboutFounder.test`
-      stays green), Is / Is not lists, one merged "How it fits your work" block, CTA. **Cut:** "What we keep" box,
-      "How Paciolus Is Different", "Built for Financial Professionals".
-- [ ] Approach: flows A (A1–A4) and B (B1–B3) as node diagrams; per-data table; store (grouped) / don't keep; breach;
-      trade-offs. **Cut:** the 5-step "How It Works".
-- [ ] Trust: summary + jump links; short data card → /approach; 18 controls in 5 domains from `content/trust.ts`;
-      "What we do and don't claim" large; vendor-review facts; 3 direct answers; incidents (live wording); documents.
+**Status:** DONE on the branch (not merged; PR at Sprint 955).
+- [x] About: hero ("Why we built Paciolus.", E1 classification screen) with the Pacioli sentence as lede, pull quote,
+      founder block **unchanged** (text, photo, alt, "Collin McGee, CPA", "Founder"; `AboutFounder.test` untouched and
+      green), Is / Is not lists, one "How it fits your work" block (6 live sentences), CTA. Cut: "What we keep" (the
+      upload item links to /approach), "How Paciolus Is Different", "Built for Financial Professionals".
+- [x] Approach: A1–A4 (dashed server-memory zone) and B1–B3 (24 h / 48 h tags from `SHARE_RETENTION`) as node
+      diagrams; per-data table; store list grouped (Account, Analyses, Engagements, Security & billing, Firms — items
+      verbatim from `WE_KEEP`) / `WE_DONT_KEEP`; breach; trade-offs. Cut: 5-step "How It Works".
+- [x] Trust: summary + jump links + control-count panel (derived); `#transparency` is the short "Your data" card →
+      /approach; 18 controls in 5 domains; "What we do and don't claim" large (no crossed-out SOC/ISO stamps — they
+      would put certification names outside the claims guard's allowed sentences); vendor facts; 3 direct answers;
+      incidents from `incidentStatements` unchanged ("handled by the founder…"); 7 documents.
+- [x] Removed `components/trust/{ArchitectureDiagram,ModuleSection,variants}` and the now-unused `Blockquote` (+ test).
+- Tests: new `AboutPage`, `ApproachPage`, `TrustPage` tests. Left for later: `architectureNodes`, `FLOW_STAGES`,
+  `accentClasses` in `content/trust.ts` are unused now.
 
 #### Sprint 953: Pricing, Contact, Demo
 - [ ] Pricing: hero, monthly/annual switch, intro offer, 3 plan cards and the Free line from the pricing single source
