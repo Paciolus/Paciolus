@@ -358,10 +358,21 @@ until the CEO says otherwise.
   Left for later: estimator helpers in `domain/pricing.ts` (`getRecommendedTier`, `personas`, …) are unused.
 
 #### Sprint 954: Sources and the legal template
-- [ ] Sources: four kinds of basis as a proportion bar (21 · 16 · 9 · 174 = 220, computed from
-      `methodology-sources.ts`), authorities grid, per-tool rule tables with a jump list (all tools, not just JE).
-- [ ] One legal layout (title, dates/version only if present, "In brief" from the document's own lines, sticky contents,
-      ~70ch column) for Privacy, Terms, Security Policy, Data Handling, Subprocessors. Policy text unchanged.
+**Status:** DONE on the branch (not merged; PR at Sprint 955).
+- [x] Sources: hero (F3 memo page, "Sample memo" callout) + disclaimer verbatim; four kinds of basis as a proportion
+      bar 21 · 16 · 9 · 174 of 220 from `RULE_COUNT_BY_KIND` / `METHODOLOGY_RULE_COUNT` (values as text, aria-label);
+      authorities grid; "What each tool takes, does and gives" kept; rule tables for all 19 sections (18 tools +
+      composite score) with a sticky jump list (`#tool-<key>`), each table a `<details>` (JE open; jumping opens the
+      target) — all 220 rows expanded made the page ~68,000 px. Rule text, notes, sources verbatim.
+- [x] One legal layout (`components/marketing/legal/`: `LegalLayout`, `LegalToc`, `PolicyDocument`) for Privacy,
+      Terms, Security Policy, Data Handling, Subprocessors: title, meta only from the document's own line (Privacy:
+      effective date, no version), "In brief" only from the document's own lines (Privacy: its 4 commitments; Data
+      Handling: its "In one sentence" section, moved; none on Terms/Security/Subprocessors), sticky contents from the
+      real headings (`<details>` on phones), ~70ch column. `#section-8` on Terms kept (checkout and email link to it).
+- [x] Policy text unchanged: page `innerText` before (2fff02f1) vs after diffed identical on all five pages apart
+      from the added chrome; jest checks the 3 markdown pages read as `PolicyMarkdown` renders them.
+      `PolicyMarkdown.tsx` changes are additive (`PolicyBlocks`, `policyHeadingId`).
+- Tests: new `SourcesPage.test.tsx` (8), `LegalPages.test.tsx` (32).
 
 #### Sprint 955: Verification and the PR
 - [ ] `npm run build`, `npm test`, `tsc`, eslint (incl. the contrast lint), backend `test_marketing_claims.py` +
