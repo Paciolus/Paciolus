@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { useWorkspaceContext } from '@/contexts/WorkspaceContext';
 import { CreateEngagementModal } from '@/components/engagement';
 import { ClientCard, CreateClientModal, EditClientModal } from '@/components/portfolio';
+import { PageMasthead } from '@/components/ui/ledger';
 import { useClients } from '@/hooks/useClients';
 import type { Client, ClientCreateInput, ClientWithSummary, ClientEngagementSummary } from '@/types/client';
 import { staggerContainerTight, fadeUp, fadeScale } from '@/lib/motion';
@@ -18,6 +19,9 @@ import { staggerContainerTight, fadeUp, fadeScale } from '@/lib/motion';
  * - Auth redirect removed (handled by (workspace)/layout.tsx)
  * - useClients() replaced with useWorkspaceContext()
  * - All modals, grid rendering, and page-specific logic intact
+ *
+ * Sprint 963 (E2 "Annual Report" look): masthead, sage-700 buttons, clients as
+ * ruled entries in columns (no boxed cards); the delete dialog stays boxed.
  *
  * DATA HANDLING: Displays client metadata only, no financial data.
  */
@@ -126,37 +130,33 @@ export default function PortfolioPage() {
       transition={{ duration: 0.25 }}
       className="pb-16 px-6"
     >
-      {/* X2: Accent strip */}
-      <div className="h-[2px] bg-gradient-to-r from-transparent via-sage-500/20 to-transparent -mx-6 mb-0" />
-      <div className="max-w-6xl mx-auto pt-8">
+      <div className="max-w-[1120px] mx-auto pt-10">
         {/* Page Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-          <div>
-            <h1 className="text-3xl md:text-4xl font-serif font-bold text-content-primary">
-              Client Portfolio
-            </h1>
-            <p className="text-content-secondary font-sans mt-1">
-              {clientsTotalCount === 0
-                ? 'Add your first client to get started'
-                : `${clientsTotalCount} client${clientsTotalCount === 1 ? '' : 's'} in your portfolio`}
-            </p>
-          </div>
-
-          {/* New Client Button */}
-          <motion.button
-            variants={buttonVariants}
-            initial="rest"
-            whileHover="hover"
-            whileTap="tap"
-            onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center gap-2 px-5 py-3 bg-sage-600 hover:bg-sage-700 text-oatmeal-50 font-sans font-bold rounded-xl transition-colors shadow-theme-card"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-            </svg>
-            New Client
-          </motion.button>
-        </div>
+        <PageMasthead
+          className="mb-8"
+          title="Client Portfolio"
+          actions={
+            <motion.button
+              variants={buttonVariants}
+              initial="rest"
+              whileHover="hover"
+              whileTap="tap"
+              onClick={() => setShowCreateModal(true)}
+              className="btn-primary inline-flex items-center gap-2 px-5 py-3"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+              </svg>
+              New Client
+            </motion.button>
+          }
+        >
+          <span className="text-base">
+            {clientsTotalCount === 0
+              ? 'Add your first client to get started'
+              : `${clientsTotalCount} client${clientsTotalCount === 1 ? '' : 's'} in your portfolio`}
+          </span>
+        </PageMasthead>
 
         {/* Search Bar — P4 */}
         {clients.length > 0 && (
@@ -170,7 +170,7 @@ export default function PortfolioPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search clients..."
-                className="w-full pl-10 pr-4 py-2 bg-surface-input border border-theme rounded-lg text-sm font-sans text-content-primary placeholder:text-content-tertiary outline-hidden focus:border-sage-500/50 transition-colors"
+                className="w-full pl-10 pr-4 py-2 bg-surface-input border border-oatmeal-400 rounded-xs text-sm font-sans text-content-primary placeholder:text-content-tertiary outline-hidden focus:border-obsidian-800 transition-colors"
               />
             </div>
           </div>
@@ -178,11 +178,11 @@ export default function PortfolioPage() {
 
         {/* Error State */}
         {clientsError && (
-          <div className="mb-6 p-4 bg-theme-error-bg border border-theme-error-border border-l-4 border-l-clay-500 rounded-xl" role="alert">
+          <div className="mb-6 py-4 border-y border-clay-600" role="alert">
             <p className="text-theme-error-text font-sans text-sm">{clientsError}</p>
             <button
               onClick={refreshClients}
-              className="mt-2 px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-lg text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
+              className="btn-secondary mt-2 px-4 py-2 text-sm"
             >
               Try Again
             </button>
@@ -193,7 +193,7 @@ export default function PortfolioPage() {
         {clientsLoading && clients.length === 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="theme-card p-5 animate-pulse">
+              <div key={i} className="border-t-2 border-obsidian-800 pt-4 pb-5 animate-pulse">
                 <div className="flex items-start justify-between gap-3 mb-4">
                   <div className="flex-1">
                     <div className="h-6 w-3/4 bg-surface-card-secondary rounded-sm" />
@@ -221,13 +221,13 @@ export default function PortfolioPage() {
             className="text-center py-16"
           >
             {/* P5: Ledger-themed empty state icon */}
-            <div className="w-24 h-24 mx-auto mb-6 rounded-2xl bg-surface-card-secondary border border-theme flex items-center justify-center">
-              <svg className="w-12 h-12 text-content-tertiary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="w-20 h-20 mx-auto mb-6 flex items-center justify-center border-y-4 border-obsidian-800">
+              <svg className="w-10 h-10 text-obsidian-800" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
               </svg>
             </div>
 
-            <h2 className="text-2xl font-serif font-semibold text-content-primary mb-2">
+            <h2 className="text-2xl font-serif font-bold text-content-primary mb-2">
               No Clients Yet
             </h2>
             <p className="text-content-secondary font-sans mb-8 max-w-md mx-auto">
@@ -240,7 +240,7 @@ export default function PortfolioPage() {
               whileHover="hover"
               whileTap="tap"
               onClick={() => setShowCreateModal(true)}
-              className="inline-flex items-center gap-2 px-6 py-3.5 bg-sage-600 hover:bg-sage-700 text-oatmeal-50 font-sans font-bold rounded-xl transition-colors shadow-theme-card"
+              className="btn-primary inline-flex items-center gap-2 px-6 py-3.5"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -249,11 +249,11 @@ export default function PortfolioPage() {
             </motion.button>
 
             {/* Data-handling badge */}
-            <div className="mt-8 inline-flex items-center gap-2 bg-sage-50 border border-sage-200 rounded-full px-4 py-2">
-              <svg className="w-4 h-4 text-sage-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="mt-8 inline-flex items-center gap-2 border-y border-oatmeal-300 px-2 py-2">
+              <svg className="w-4 h-4 text-content-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
               </svg>
-              <span className="text-sage-700 text-sm font-sans">
+              <span className="text-content-secondary text-sm font-sans">
                 Client details and analysis summaries are saved; uploaded files are not
               </span>
             </div>
@@ -266,7 +266,7 @@ export default function PortfolioPage() {
             variants={staggerContainerTight}
             initial="hidden"
             animate="visible"
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-8"
           >
             {filteredClients.map((client, index) => (
               <ClientCard
@@ -327,7 +327,7 @@ export default function PortfolioPage() {
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="relative bg-surface-card rounded-2xl border border-theme shadow-theme-elevated w-full max-w-sm p-6"
+            className="relative bg-surface-card rounded-xs border border-obsidian-800 shadow-theme-elevated w-full max-w-sm p-6"
           >
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-full bg-clay-50 flex items-center justify-center">

@@ -313,12 +313,17 @@ Light theme only (app routes are light; marketing routes stay dark and unchanged
   New test `LedgerPrimitives.test.tsx` (5); `PrimaryActionButton.test.tsx` expects sage-700.
 
 #### Sprint 963: Dashboard, portfolio, history, settings
-**Status:** PLANNED.
-- [ ] Dashboard (`app/dashboard/page.tsx`): masthead (date eyebrow, "Welcome back, …" serif 900, green "Start a new
+**Status:** COMPLETE 2026-12-15 (commit on branch `app-annual-report-look`).
+- [x] Dashboard (`app/dashboard/page.tsx`): masthead (date eyebrow, "Welcome back, …" serif 900, green "Start a new
       analysis"); stats row as `HeadlineFigure`s between a 4px rule and a hairline (links to History/Portfolio kept —
       Sprint 922 behaviour); Quick launch as a ruled list with favourites kept; Recent activity as a `LedgerTable`.
-- [ ] Portfolio, History, Settings: masthead + `RuledSection` + `LedgerTable` where they list rows; forms stay boxed.
-- [ ] Dashboard/portfolio/history tests updated for structure only (labels and hrefs unchanged).
+- [x] Portfolio, History, Settings: masthead + `RuledSection` + `LedgerTable` where they list rows; forms stay boxed.
+- [x] Dashboard/portfolio/history tests updated for structure only (labels and hrefs unchanged).
+- Notes: History is now a ledger table (one row per run: Run · Records · Debits · Credits · Threshold · Result ·
+  Re-Run; the old "Records/Threshold/Debits/Credits" labels are the column headers). Portfolio clients stay expandable
+  entries (workspace list, edit, delete) — a table would have changed their behaviour — so each is a ruled entry under a
+  2px obsidian rule, in columns; industry chips are neutral (no green). Dashboard: "Start a new analysis" → `/tools`
+  (from the approved E2 mock); the user's name is no longer green; activity rows show the count under a Rows header.
 
 #### Sprint 964: The shared tool page frame (covers AP, payroll, fixed assets, inventory end to end)
 **Status:** PLANNED.

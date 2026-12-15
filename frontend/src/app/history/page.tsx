@@ -4,6 +4,7 @@ import { useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { HeritageTimeline } from '@/components/history'
+import { PageMasthead } from '@/components/ui/ledger'
 import { useActivityHistory } from '@/hooks'
 import type { AuditActivity } from '@/types/history'
 
@@ -57,23 +58,16 @@ export default function HistoryPage() {
       className="min-h-screen bg-surface-page"
     >
       {/* Page Header */}
-      <div className="border-b border-theme">
-        <div className="max-w-3xl mx-auto px-6 py-6">
-          <h1 className="text-content-primary font-serif font-bold text-xl">
-            Diagnostic History
-          </h1>
-          <p className="text-content-tertiary font-sans text-sm mt-1">
-            View and manage your past analyses
-          </p>
-        </div>
+      <div className="max-w-[1200px] mx-auto px-5 sm:px-10 pt-10">
+        <PageMasthead title="Diagnostic History">View and manage your past analyses</PageMasthead>
       </div>
 
       {/* Main Content */}
-      <div className="max-w-3xl mx-auto px-6 py-8">
+      <div className="max-w-[1200px] mx-auto px-5 sm:px-10 py-8">
         {isLoading ? (
           // Loading state
           <div className="flex flex-col items-center justify-center py-16">
-            <div className="w-8 h-8 border-2 border-sage-500/30 border-t-sage-500 rounded-full animate-spin" />
+            <div className="w-8 h-8 border-2 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin" />
             <p className="text-content-tertiary font-sans text-sm mt-4">
               Loading history...
             </p>
@@ -87,9 +81,9 @@ export default function HistoryPage() {
       </div>
 
       {/* Footer */}
-      <footer className="border-t border-theme mt-auto">
-        <div className="max-w-3xl mx-auto px-6 py-6">
-          <div className="flex items-center justify-between text-xs font-sans text-content-tertiary">
+      <footer className="mt-auto">
+        <div className="max-w-[1200px] mx-auto px-5 sm:px-10 py-6">
+          <div className="flex flex-wrap gap-2 items-center justify-between text-xs font-sans text-content-secondary border-t border-obsidian-800 pt-4">
             <span>Paciolus — trial balance and ledger testing for audit teams</span>
             <span>Summaries only — uploaded files are not kept</span>
           </div>

@@ -17,6 +17,10 @@ import { fadeUp } from '@/lib/motion';
  * Now shows engagement summary and expandable workspace list,
  * replacing the separate Workspaces page.
  *
+ * Sprint 963 (E2 "Annual Report" look): a ruled entry, not a boxed card — a 2px
+ * obsidian rule on top, serif name, neutral industry label, sage-700 outline on
+ * the Workspaces toggle. Behaviour unchanged.
+ *
  * DATA HANDLING: Displays metadata only, no financial data.
  */
 
@@ -27,24 +31,6 @@ interface ClientCardProps {
   onEdit?: (client: Client) => void;
   onDelete?: (client: Client) => void;
   onCreateWorkspace?: (clientId: number) => void;
-}
-
-function getIndustryColors(industry: string): { bg: string; text: string; border: string } {
-  const colors: Record<string, { bg: string; text: string; border: string }> = {
-    technology: { bg: 'bg-sage-500/10', text: 'text-sage-400', border: 'border-sage-500/30' },
-    healthcare: { bg: 'bg-sage-500/10', text: 'text-sage-400', border: 'border-sage-500/30' },
-    financial_services: { bg: 'bg-oatmeal-500/10', text: 'text-content-primary', border: 'border-oatmeal-500/30' },
-    manufacturing: { bg: 'bg-oatmeal-500/10', text: 'text-content-secondary', border: 'border-oatmeal-500/30' },
-    retail: { bg: 'bg-clay-500/10', text: 'text-clay-400', border: 'border-clay-500/30' },
-    professional_services: { bg: 'bg-sage-500/10', text: 'text-sage-400', border: 'border-sage-500/30' },
-    real_estate: { bg: 'bg-oatmeal-500/10', text: 'text-content-primary', border: 'border-oatmeal-500/30' },
-    construction: { bg: 'bg-clay-500/10', text: 'text-clay-400', border: 'border-clay-500/30' },
-    hospitality: { bg: 'bg-sage-500/10', text: 'text-sage-400', border: 'border-sage-500/30' },
-    nonprofit: { bg: 'bg-sage-500/10', text: 'text-sage-400', border: 'border-sage-500/30' },
-    education: { bg: 'bg-oatmeal-500/10', text: 'text-content-primary', border: 'border-oatmeal-500/30' },
-    other: { bg: 'bg-oatmeal-500/10', text: 'text-content-secondary', border: 'border-oatmeal-500/30' },
-  };
-  return colors[industry] ?? colors['other']!;
 }
 
 function getFiscalYearStatus(fiscalYearEnd: string): { label: string; color: string } {
@@ -60,7 +46,7 @@ function getFiscalYearStatus(fiscalYearEnd: string): { label: string; color: str
   const daysUntil = Math.floor((fyeDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
 
   if (daysUntil <= 30) {
-    return { label: 'FYE Soon', color: 'text-clay-400' };
+    return { label: 'FYE Soon', color: 'text-clay-700 font-bold' };
   } else if (daysUntil <= 90) {
     return { label: 'Q4', color: 'text-content-primary' };
   }
@@ -82,7 +68,6 @@ interface EngagementListResponse {
 
 export function ClientCard({ client, index, engagementSummary, onEdit, onDelete, onCreateWorkspace }: ClientCardProps) {
   const { token } = useAuthSession();
-  const industryColors = getIndustryColors(client.industry);
   const fyeStatus = getFiscalYearStatus(client.fiscal_year_end);
   const [expanded, setExpanded] = useState(false);
   const [engagements, setEngagements] = useState<Engagement[]>([]);
@@ -140,25 +125,19 @@ export function ClientCard({ client, index, engagementSummary, onEdit, onDelete,
       animate="visible"
       className="group relative"
     >
-      <div className="relative bg-surface-card rounded-xl overflow-hidden border border-theme hover:border-oatmeal-300 hover:shadow-theme-card-hover transition-all duration-200">
-        {/* Left Spine */}
-        <div className="absolute left-0 top-0 bottom-0 w-2 bg-gradient-to-b from-oatmeal-400 via-oatmeal-500 to-oatmeal-600 group-hover:from-sage-400 group-hover:via-sage-500 group-hover:to-sage-600 transition-all duration-300" />
-
-        {/* Texture overlay */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-surface-card-secondary/30 via-transparent to-transparent pointer-events-none" />
-
-        <div className="relative p-5 pl-6">
+      <div className="relative border-t-2 border-obsidian-800">
+        <div className="relative pt-4 pb-2">
           {/* Header: Name + Industry Badge */}
           <div className="flex items-start justify-between gap-3 mb-3">
             <div className="min-w-0 flex-1">
-              <h3 className="font-serif font-semibold text-lg text-content-primary truncate">
+              <h3 className="font-serif font-bold text-lg text-content-primary truncate">
                 {client.name}
               </h3>
               <p className="text-content-tertiary text-sm font-sans mt-0.5">
                 Client since {new Date(client.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
               </p>
             </div>
-            <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-sans font-medium border ${industryColors.bg} ${industryColors.text} ${industryColors.border}`}>
+            <span className="eyebrow pt-1.5 text-right">
               {INDUSTRY_LABELS[client.industry] || 'Other'}
             </span>
           </div>
@@ -179,7 +158,7 @@ export function ClientCard({ client, index, engagementSummary, onEdit, onDelete,
             </div>
           </div>
 
-          <div className="h-px bg-border-theme mb-4" />
+          <div className="h-px bg-oatmeal-300 mb-4" />
 
           {/* Action Buttons */}
           <div className="flex items-center gap-2">
@@ -190,7 +169,8 @@ export function ClientCard({ client, index, engagementSummary, onEdit, onDelete,
               whileHover="hover"
               whileTap="tap"
               onClick={handleToggleExpand}
-              className="flex-1 px-4 py-2.5 bg-sage-500/10 border border-sage-500/30 rounded-lg text-sage-400 text-sm font-sans font-medium hover:bg-sage-500/20 hover:border-sage-500/50 transition-colors flex items-center justify-center gap-2"
+              aria-expanded={expanded}
+              className="flex-1 px-4 py-2.5 border border-sage-700 rounded-xs text-sage-700 text-sm font-sans font-bold hover:bg-sage-50 transition-colors flex items-center justify-center gap-2"
             >
               <span>Workspaces</span>
               <svg
@@ -211,7 +191,7 @@ export function ClientCard({ client, index, engagementSummary, onEdit, onDelete,
                 whileHover="hover"
                 whileTap="tap"
                 onClick={() => onEdit(client)}
-                className="p-2.5 bg-surface-card-secondary border border-theme rounded-lg text-content-secondary hover:bg-surface-card hover:text-content-primary transition-colors"
+                className="p-2.5 border border-oatmeal-400 rounded-xs text-content-secondary hover:border-obsidian-800 hover:text-content-primary transition-colors"
                 aria-label="Edit client"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -228,7 +208,7 @@ export function ClientCard({ client, index, engagementSummary, onEdit, onDelete,
                 whileHover="hover"
                 whileTap="tap"
                 onClick={() => onDelete(client)}
-                className="p-2.5 bg-surface-card-secondary border border-theme rounded-lg text-content-secondary hover:bg-clay-500/10 hover:border-clay-500/30 hover:text-clay-400 transition-colors"
+                className="p-2.5 border border-oatmeal-400 rounded-xs text-content-secondary hover:border-clay-600 hover:text-clay-700 transition-colors"
                 aria-label="Delete client"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -248,11 +228,11 @@ export function ClientCard({ client, index, engagementSummary, onEdit, onDelete,
                 transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                 className="overflow-hidden"
               >
-                <div className="pt-4 mt-4 border-t border-theme">
+                <div className="pt-3 mt-4 border-t border-obsidian-800">
                   {engagementsLoading ? (
                     <div className="space-y-2">
                       {[1, 2].map(i => (
-                        <div key={i} className="h-10 bg-oatmeal-200/50 rounded-lg animate-pulse" />
+                        <div key={i} className="h-10 bg-oatmeal-200/50 animate-pulse" />
                       ))}
                     </div>
                   ) : engagements.length === 0 ? (
@@ -260,29 +240,29 @@ export function ClientCard({ client, index, engagementSummary, onEdit, onDelete,
                       No workspaces created for this client yet.
                     </p>
                   ) : (
-                    <div className="space-y-1.5">
+                    <div>
                       {engagements.map(eng => (
                         <Link
                           key={eng.id}
                           href={`/portfolio/${client.id}/workspace/${eng.id}`}
-                          className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-oatmeal-100/60 transition-colors group/row"
+                          className="flex items-center justify-between px-1 py-2 border-b border-oatmeal-300 hover:bg-oatmeal-100/60 transition-colors group/row"
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
-                              eng.status === 'active' ? 'bg-sage-500' : 'bg-oatmeal-400'
+                              eng.status === 'active' ? 'bg-obsidian-800' : 'bg-oatmeal-400'
                             }`} />
                             <span className="text-xs font-sans text-content-primary truncate">
                               {formatPeriod(eng.period_start, eng.period_end)}
                             </span>
-                            <span className={`text-[10px] font-sans font-medium px-1.5 py-0.5 rounded-full border ${
+                            <span className={`text-[10px] font-sans font-medium px-1.5 py-0.5 rounded-xs border ${
                               eng.status === 'active'
-                                ? 'bg-sage-50 text-sage-700 border-sage-200'
-                                : 'bg-oatmeal-100 text-content-secondary border-oatmeal-300'
+                                ? 'text-obsidian-800 border-obsidian-800'
+                                : 'text-content-secondary border-oatmeal-400'
                             }`}>
                               {eng.status === 'active' ? 'Active' : 'Archived'}
                             </span>
                           </div>
-                          <svg className="w-3.5 h-3.5 text-content-tertiary group-hover/row:text-sage-600 transition-colors flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <svg className="w-3.5 h-3.5 text-content-tertiary group-hover/row:text-obsidian-800 transition-colors flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                           </svg>
                         </Link>
@@ -294,7 +274,7 @@ export function ClientCard({ client, index, engagementSummary, onEdit, onDelete,
                   {onCreateWorkspace && (
                     <button
                       onClick={() => onCreateWorkspace(client.id)}
-                      className="mt-2 w-full px-3 py-2 rounded-lg border border-dashed border-oatmeal-300 text-xs font-sans font-medium text-content-secondary hover:border-sage-400 hover:text-sage-600 hover:bg-sage-50/30 transition-colors flex items-center justify-center gap-1.5"
+                      className="mt-3 w-full px-3 py-2 rounded-xs border border-dashed border-sage-700 text-xs font-sans font-bold text-sage-700 hover:bg-sage-50 transition-colors flex items-center justify-center gap-1.5"
                     >
                       <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
