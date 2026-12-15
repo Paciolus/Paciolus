@@ -20,6 +20,7 @@
 > [`archive/hotfix-log-2026-10-to-2026-11.md`](archive/hotfix-log-2026-10-to-2026-11.md); older entries: [`archive/hotfix-log-2026-04-to-2026-10.md`](archive/hotfix-log-2026-04-to-2026-10.md);
 > 2026-11-30 → 2026-12-04 in [`archive/todo-cleanup-2026-12-05.md`](archive/todo-cleanup-2026-12-05.md).
 >
+> - [2026-12-15] (this PR): records — Sprints 950–955 (Product Stage marketing site) merged as #453 and live on the CEO's OK.
 > - [2026-12-14] (branch site-redesign-product-stage): plan for the Product Stage marketing redesign, Sprints 950–955.
 > - [2026-12-14] #452: demo video parked (CEO) — Sprint 949 and ceo-actions point at the plan and review document.
 > - [2026-12-14] #451: records — Sprints 939–946 and 948 merged, archived to `archive/sprints-939-948-details.md`; Sprint 949 planned (demo-video readiness); demo plan report added; #351 closed (superseded by #442).
@@ -264,7 +265,7 @@
 > workbook with 1000 Cash / 1000 Rent Expense → two accounts), 945 (two TBs where one account changes type → one row,
 > tagged; an unmapped account under Z). 946: verified 2026-12-14 — Render live on `47d39461`, "Starting gunicorn 27.0.1" + 2 workers in the boot log, `/health/ready` healthy; PR 351 closed.
 
-### ▶ TONIGHT 2026-12-14 — Marketing site in the "Product Stage" look (Sprints 950–955)
+### Marketing site in the "Product Stage" look (Sprints 950–955) — LIVE 2026-12-15
 **CEO 2026-12-14:** "I'm down to see what Product Stage looks like on our site… we can draw in different elements from
 different views." Review document (all 5 directions, every page, current vs new): https://claude.ai/artifact/TSx4kZ5vfPCaK2e5YdaCfQ.
 **Reference files (outside the repo, durable):** `D:/Dev/paciolus-design/site-redesign-2026-12-14/` — `d2-product/` is
@@ -286,7 +287,7 @@ page shows a version only if the document has one; Trust incident wording **unch
 until the CEO says otherwise.
 
 #### Sprint 950: Product Stage foundation — shared pieces
-**Status:** DONE on the branch (not merged; PR at Sprint 955).
+**Status:** MERGED 2026-12-15 (`f2a22a65`, #453; live on Vercel).
 - [x] Product screenshots in `frontend/public/marketing/` (B3 preflight, C1 results, C2 findings, D1 related-party card,
       D1b suspense card, E1 classification quality, F3 memo p4; plus the 3 from `public/screenshots/`), WebP + PNG,
       registered with width/height/alt in `content/marketing-images.ts`; **not** E2/E3 or F2 (a test checks).
@@ -307,7 +308,7 @@ until the CEO says otherwise.
 - Note: marketing routes are dark-only (`lib/theme-routes.ts`), so the "dark and light" screenshots in 955 are dark.
 
 #### Sprint 951: Home and home on a phone
-**Status:** DONE on the branch (not merged; PR at Sprint 955).
+**Status:** MERGED 2026-12-15 (`f2a22a65`, #453; live on Vercel).
 - [x] Hero: intro-offer pill, headline, sub-line, Start free / See the tools, "Free plan, no card. Solo: 7-day trial.";
       C1 results frame tilted and fading, D1 + D1b finding cards floating, callouts "… · sample data" (ASC 850 left
       out of the callout: `test_marketing_claims.py` bans standard codes on marketing pages; the card itself shows it).
@@ -325,7 +326,7 @@ until the CEO says otherwise.
   "Meridian_Capital_Group…" inside the screenshot (it is the live site's existing image); not a caption, left as is.
 
 #### Sprint 952: About, Approach, Trust
-**Status:** DONE on the branch (not merged; PR at Sprint 955).
+**Status:** MERGED 2026-12-15 (`f2a22a65`, #453; live on Vercel).
 - [x] About: hero ("Why we built Paciolus.", E1 classification screen) with the Pacioli sentence as lede, pull quote,
       founder block **unchanged** (text, photo, alt, "Collin McGee, CPA", "Founder"; `AboutFounder.test` untouched and
       green), Is / Is not lists, one "How it fits your work" block (6 live sentences), CTA. Cut: "What we keep" (the
@@ -342,7 +343,7 @@ until the CEO says otherwise.
   `accentClasses` in `content/trust.ts` are unused now.
 
 #### Sprint 953: Pricing, Contact, Demo
-**Status:** DONE on the branch (not merged; PR at Sprint 955).
+**Status:** MERGED 2026-12-15 (`f2a22a65`, #453; live on Vercel).
 - [x] Pricing: hero "Every paid plan includes all 18 tools." (`CANONICAL_TOOL_COUNT`), monthly/annual switch
       (radiogroup, arrow keys), intro offer follows it, 3 plan cards + Free line from the single source, compact
       comparison table, FAQ in 2 columns (`<details>`, answers verbatim). Solo is the highlighted card (as in the
@@ -358,7 +359,7 @@ until the CEO says otherwise.
   Left for later: estimator helpers in `domain/pricing.ts` (`getRecommendedTier`, `personas`, …) are unused.
 
 #### Sprint 954: Sources and the legal template
-**Status:** DONE on the branch (not merged; PR at Sprint 955).
+**Status:** MERGED 2026-12-15 (`f2a22a65`, #453; live on Vercel).
 - [x] Sources: hero (F3 memo page, "Sample memo" callout) + disclaimer verbatim; four kinds of basis as a proportion
       bar 21 · 16 · 9 · 174 of 220 from `RULE_COUNT_BY_KIND` / `METHODOLOGY_RULE_COUNT` (values as text, aria-label);
       authorities grid; "What each tool takes, does and gives" kept; rule tables for all 19 sections (18 tools +
@@ -375,7 +376,7 @@ until the CEO says otherwise.
 - Tests: new `SourcesPage.test.tsx` (8), `LegalPages.test.tsx` (32).
 
 #### Sprint 955: Verification and the PR
-**Status:** checks done on the branch; PR open, waiting for the CEO's preview review (do not merge before the OK).
+**Status:** MERGED 2026-12-15 (`f2a22a65`, #453) on the CEO's OK after the preview review; live on Vercel.
 - [x] `next build` ✓, `tsc` ✓, `eslint src --max-warnings 0` ✓, `lint_design_tokens.py` (incl. contrast) ✓,
       jest 260 suites / 2,480 tests ✓; backend 186 passed (`test_marketing_claims`, `test_storage_claims`,
       `test_pricing_copy_consistency`, `test_citation_consistency`, `test_doc_consistency_guard`,
@@ -390,8 +391,11 @@ until the CEO says otherwise.
       (footer link underlined; sideways-scrolling tables focusable via `utils/scrollRegion.ts`; the app-wide toast
       container gets `role="region"` — it had an `aria-label` on a plain div, pre-existing). Home on the local
       production build: LCP ~0.2 s, CLS 0.
-- [ ] PR open → Vercel preview link to the CEO → merge on the CEO's OK → verify production (Vercel status on the merge
-      SHA, pages return 200, Gmail alerts checked).
+- [x] PR open → Vercel preview link to the CEO → merge on the CEO's OK → verify production (Vercel status on the merge
+      SHA, pages return 200, Gmail alerts checked). Done 2026-12-15: CEO "This is great… make this the live version"; Vercel
+      production on `f2a22a65` ✓; /, /about, /approach, /trust, /pricing, /contact, /demo, /sources → 200; live home HTML
+      carries the new `ps-home-*` markup; Gmail: only the scheduled Tax tables check (#454, 2026 SS wage base not yet
+      readable at IRS Topic 751; unrelated to this merge). Borrow slots stay open for follow-up PRs.
 
 ### Sprint 924: Trial balance and upload error messages (launch review quick wins)
 **Status:** MERGED 2026-12-09 (`62427cbb`, #414; frontend only, live on Vercel) — the post-merge production check below is open. **Priority:** P3 (QE-2, QE-3, QE-4, QE-11, QA-8 from the 2026-11-30 review).
