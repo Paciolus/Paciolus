@@ -21,6 +21,13 @@ export interface Authority {
   access: string
   /** Code prefixes this authority owns, e.g. 'ISA ' or 'IRC §'. */
   prefixes: string[]
+  /**
+   * Short name when the authority is a standard-setter counted on the
+   * marketing pages ("6 standard-setters cited"). Sprint 950: the count is
+   * derived from these flags; `test_pricing_copy_consistency.py` ties the set
+   * to the bodies in `backend/standards_registry.py`.
+   */
+  standardSetter?: string
 }
 
 export const AUTHORITIES: Authority[] = [
@@ -31,6 +38,7 @@ export const AUTHORITIES: Authority[] = [
     url: 'https://pcaobus.org/oversight/standards/auditing-standards',
     access: 'Free',
     prefixes: ['AS ', 'PCAOB '],
+    standardSetter: 'PCAOB',
   },
   {
     key: 'iaasb',
@@ -39,6 +47,7 @@ export const AUTHORITIES: Authority[] = [
     url: 'https://www.iaasb.org/standards-pronouncements',
     access: 'Free (handbook download)',
     prefixes: ['ISA '],
+    standardSetter: 'IAASB',
   },
   {
     key: 'aicpa',
@@ -47,6 +56,7 @@ export const AUTHORITIES: Authority[] = [
     url: 'https://www.aicpa-cima.com/resources/download/aicpa-statements-on-auditing-standards-currently-effective',
     access: 'Free account for standards; guides are sold',
     prefixes: ['AU-C ', 'AICPA ', 'SOC '],
+    standardSetter: 'AICPA',
   },
   {
     key: 'fasb',
@@ -55,6 +65,7 @@ export const AUTHORITIES: Authority[] = [
     url: 'https://asc.fasb.org/',
     access: 'Free basic view (account required)',
     prefixes: ['ASC '],
+    standardSetter: 'FASB',
   },
   {
     key: 'ifrs',
@@ -63,6 +74,7 @@ export const AUTHORITIES: Authority[] = [
     url: 'https://www.ifrs.org/issued-standards/list-of-standards/',
     access: 'Free account for full text',
     prefixes: ['IFRS ', 'IAS '],
+    standardSetter: 'IASB',
   },
   {
     key: 'irs',
@@ -71,6 +83,7 @@ export const AUTHORITIES: Authority[] = [
     url: 'https://www.irs.gov/forms-instructions',
     access: 'Free',
     prefixes: ['IRC ', 'Form ', 'Pub '],
+    standardSetter: 'IRS',
   },
   {
     key: 'uscode',
@@ -108,6 +121,12 @@ export const AUTHORITIES: Authority[] = [
 ]
 
 /** The authority that publishes `code`, by longest matching prefix. */
+/** Standard-setters cited, in the order the marketing pages list them. */
+const SETTER_ORDER = ['IAASB', 'PCAOB', 'AICPA', 'FASB', 'IASB', 'IRS']
+export const STANDARD_SETTERS: readonly string[] = AUTHORITIES.flatMap(a => (a.standardSetter ? [a.standardSetter] : [])).sort(
+  (a, b) => SETTER_ORDER.indexOf(a) - SETTER_ORDER.indexOf(b),
+)
+
 export function authorityForCode(code: string): Authority | undefined {
   let best: Authority | undefined
   let bestLen = -1

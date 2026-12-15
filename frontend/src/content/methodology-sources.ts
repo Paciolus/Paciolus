@@ -1901,3 +1901,12 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
     ],
   },
 ]
+
+/** Rules listed on the Sources page — derived, never typed (Sprint 950: shared by the proof band and Sources). */
+export const METHODOLOGY_RULE_COUNT = METHODOLOGY_SOURCES.reduce((n, tool) => n + tool.rules.length, 0)
+
+/** How many rules rest on each kind of basis (Sources proportion bar). */
+export const RULE_COUNT_BY_KIND: Readonly<Record<SourceKind, number>> = METHODOLOGY_SOURCES.flatMap(t => t.rules).reduce(
+  (acc, r) => ({ ...acc, [r.kind]: acc[r.kind] + 1 }),
+  { requirement: 0, guidance: 0, 'published-method': 0, convention: 0 } as Record<SourceKind, number>,
+)

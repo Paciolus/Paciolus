@@ -17,7 +17,7 @@ REPO = Path(__file__).resolve().parents[2]
 # Every marketing sentence that lists the accepted upload formats.
 FORMAT_LIST_FILES = (
     "frontend/src/app/(marketing)/about/page.tsx",
-    "frontend/src/components/marketing/ProcessTimeline.tsx",
+    "frontend/src/app/(marketing)/page.tsx",
 )
 
 # How each format is named in prose.

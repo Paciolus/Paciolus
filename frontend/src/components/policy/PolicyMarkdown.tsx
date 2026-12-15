@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { POLICY_ROUTES } from '@/content/policies.generated'
+import { scrollRegion } from '@/utils/scrollRegion'
 
 /**
  * PolicyMarkdown — Sprint 862.
@@ -16,7 +17,7 @@ import { POLICY_ROUTES } from '@/content/policies.generated'
  * incident response plan …) renders as plain text, never a dead link.
  */
 
-type Block =
+export type Block =
   | { kind: 'heading'; level: number; text: string }
   | { kind: 'paragraph'; text: string }
   | { kind: 'list'; ordered: boolean; items: string[] }
@@ -131,18 +132,42 @@ export function renderInline(text: string, keyPrefix = 'i'): ReactNode[] {
   return out
 }
 
-export function PolicyMarkdown({ markdown }: { markdown: string }) {
-  const blocks = parseBlocks(markdown)
+/**
+ * Heading id for a policy heading — Sprint 954 (legal layout), so a table of
+ * contents can link to it. Strips markdown, lowercases, hyphenates:
+ * "2. Certifications and testing" -> "certifications-and-testing".
+ */
+export function policyHeadingId(text: string): string {
+  return text
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/[`*]/g, '')
+    .replace(/^\d+(\.\d+)*\.?\s+/, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+/**
+ * PolicyBlocks — the block renderer behind PolicyMarkdown, exported so a page can
+ * render part of a document (Sprint 954). `headingIds` adds an `id` to every h2–h4
+ * (from `policyHeadingId`); off by default, so PolicyMarkdown's output is unchanged.
+ */
+export function PolicyBlocks({ blocks, headingIds = false, className = 'space-y-5 font-sans text-oatmeal-300 leading-relaxed' }: {
+  blocks: Block[]
+  headingIds?: boolean
+  className?: string
+}) {
   return (
-    <div className="space-y-5 font-sans text-oatmeal-300 leading-relaxed">
+    <div className={className}>
       {blocks.map((block, b) => {
         const key = `b${b}`
         switch (block.kind) {
           case 'heading': {
             if (block.level === 1) return <h1 key={key} className="font-serif text-4xl md:text-5xl text-oatmeal-100 mb-2">{renderInline(block.text, key)}</h1>
-            if (block.level === 2) return <h2 key={key} className="font-serif text-2xl text-oatmeal-100 pt-6 border-t border-obsidian-600">{renderInline(block.text, key)}</h2>
-            if (block.level === 3) return <h3 key={key} className="font-serif text-xl text-oatmeal-100 pt-2">{renderInline(block.text, key)}</h3>
-            return <h4 key={key} className="font-serif text-lg text-oatmeal-200">{renderInline(block.text, key)}</h4>
+            const id = headingIds ? policyHeadingId(block.text) : undefined
+            if (block.level === 2) return <h2 key={key} id={id} className="font-serif text-2xl text-oatmeal-100 pt-6 border-t border-obsidian-600">{renderInline(block.text, key)}</h2>
+            if (block.level === 3) return <h3 key={key} id={id} className="font-serif text-xl text-oatmeal-100 pt-2">{renderInline(block.text, key)}</h3>
+            return <h4 key={key} id={id} className="font-serif text-lg text-oatmeal-200">{renderInline(block.text, key)}</h4>
           }
           case 'paragraph':
             return <p key={key}>{renderInline(block.text, key)}</p>
@@ -154,7 +179,7 @@ export function PolicyMarkdown({ markdown }: { markdown: string }) {
           }
           case 'table':
             return (
-              <div key={key} className="overflow-x-auto">
+              <div key={key} className="overflow-x-auto" {...scrollRegion('Table')}>
                 <table className="w-full border-collapse text-sm tabular-nums">
                   <thead>
                     <tr className="border-b border-obsidian-500">
@@ -179,4 +204,8 @@ export function PolicyMarkdown({ markdown }: { markdown: string }) {
       })}
     </div>
   )
+}
+
+export function PolicyMarkdown({ markdown }: { markdown: string }) {
+  return <PolicyBlocks blocks={parseBlocks(markdown)} />
 }

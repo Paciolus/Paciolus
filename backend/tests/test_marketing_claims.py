@@ -125,7 +125,7 @@ def _lines(rel: str):
 def test_scan_covers_the_surfaces():
     files = set(_files(CUSTOMER_FACING_PREFIXES))
     for expected in (
-        "frontend/src/components/marketing/hero/HeroProductFilm.tsx",
+        "frontend/src/app/(marketing)/page.tsx",
         "frontend/src/app/(marketing)/trust/page.tsx",
         "frontend/src/content/trust.ts",
         "frontend/src/components/shared/testing/TestingScoreCard.tsx",

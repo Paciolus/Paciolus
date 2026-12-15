@@ -2,284 +2,136 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { motion } from 'framer-motion'
+import { CtaBand, DotGridHero, StageSection } from '@/components/marketing/stage'
+import BillingToggle from '@/components/pricing/BillingToggle'
 import PricingCard from '@/components/pricing/PricingCard'
 import PricingComparison from '@/components/pricing/PricingComparison'
-import PricingEstimator from '@/components/pricing/PricingEstimator'
+import PricingFaq from '@/components/pricing/PricingFaq'
 import { STORAGE_DETAIL_HREF, STORAGE_DETAIL_LABEL, STORAGE_STATEMENT } from '@/content/storage-statement'
-import { type BillingInterval, faqItems, getPromoCopy, SELF_SERVE_TEAM_TIERS_ENABLED, tiers, TRIAL_DAYS } from '@/domain/pricing'
+import { CANONICAL_TOOL_COUNT } from '@/content/tool-ledger'
+import {
+  type BillingInterval,
+  clientsLimit,
+  getPromoCopy,
+  SALES_CONTACT_HREF,
+  SALES_CONTACT_LABEL,
+  SELF_SERVE_TEAM_TIERS_ENABLED,
+  tiers,
+  TRIAL_DAYS,
+  uploadsPerMonth,
+} from '@/domain/pricing'
 import { trackEvent } from '@/utils/telemetry'
-import { marketingFadeUpSoft } from '@/lib/motion'
+import './pricing.css'
 
-// Sprint 818: tiers, seat pricing, the estimator, the FAQ and the promo copy
-// all come from `@/domain/pricing`. This page used to redefine every one of
-// them, and the copies had already drifted (the featured-plan badge existed
-// only here), so tests of the domain module were testing code that never
-// rendered.
+// Sprint 818: tiers, seat pricing, the FAQ and the promo copy all come from
+// `@/domain/pricing` (which reads content/plans.generated.ts). This page must
+// not type a price, seat count or feature.
+//
+// Sprint 953 (Product Stage): hero, monthly/annual switch, intro offer, three
+// plan cards and the Free line, a compact comparison table, the FAQ in two
+// columns. The "Plan your cost" wizard and both seat calculators were cut.
 
-/* ────────────────────────────────────────────────
-   Billing toggle component
-   ──────────────────────────────────────────────── */
+/** The plan highlighted on the page: the one sold online today. */
+const FEATURED_PLAN = 'solo'
 
-function BillingToggle({
-  interval,
-  onChange,
-}: {
-  interval: BillingInterval
-  onChange: (v: BillingInterval) => void
-}) {
+function IntroOffer({ interval }: { interval: BillingInterval }) {
+  const { body } = getPromoCopy(interval)
+  const code = body.match(/\b[A-Z]+\d+\b/)?.[0]
+  const [before, after] = code ? body.split(code) : [body, '']
   return (
-    <div className="flex items-center justify-center gap-3">
-      <div className="inline-flex rounded-full border border-obsidian-500/30 bg-obsidian-800/60 p-1" role="radiogroup" aria-label="Billing interval">
-        <button
-          type="button"
-          role="radio"
-          aria-checked={interval === 'monthly'}
-          onClick={() => onChange('monthly')}
-          className={`relative px-5 py-2 rounded-full font-sans text-sm font-medium transition-colors ${
-            interval === 'monthly'
-              ? 'bg-sage-500 text-oatmeal-50'
-              : 'text-oatmeal-400 hover:text-oatmeal-200'
-          }`}
-        >
-          Monthly
-        </button>
-        <button
-          type="button"
-          role="radio"
-          aria-checked={interval === 'annual'}
-          onClick={() => onChange('annual')}
-          className={`relative px-5 py-2 rounded-full font-sans text-sm font-medium transition-colors ${
-            interval === 'annual'
-              ? 'bg-sage-500 text-oatmeal-50'
-              : 'text-oatmeal-400 hover:text-oatmeal-200'
-          }`}
-        >
-          Annual
-        </button>
-      </div>
-      {interval === 'annual' && (
-        <motion.span
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.2, ease: 'easeOut' as const }}
-          className="inline-flex items-center px-2.5 py-1 rounded-full bg-sage-500/20 border border-sage-500/40 text-sage-300 text-xs font-sans font-semibold"
-        >
-          Save ~16.7%
-        </motion.span>
-      )}
-    </div>
+    <p className="ps-pricing-offer" aria-live="polite">
+      <span className="ps-pill">
+        <span className="ps-tag">Intro offer</span>
+        <span>
+          {before}
+          {code && <code>{code}</code>}
+          {after}
+        </span>
+      </span>
+    </p>
   )
 }
 
-/* ────────────────────────────────────────────────
-   Animation variants
-   ──────────────────────────────────────────────── */
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.1 },
-  },
-} as const
-
-
-/* ────────────────────────────────────────────────
-   Page component
-   ──────────────────────────────────────────────── */
-
 export default function PricingPage() {
-  const [openFaq, setOpenFaq] = useState<number | null>(null)
   const [billingInterval, setBillingInterval] = useState<BillingInterval>('monthly')
 
   useEffect(() => {
     trackEvent('view_pricing_page')
   }, [])
 
-  function toggleFaq(index: number) {
-    setOpenFaq((prev) => (prev === index ? null : index))
-  }
-
-  const promo = getPromoCopy(billingInterval)
-
   return (
-    <main id="main-content" className="relative z-10 min-h-screen bg-gradient-obsidian">
-      {/* -- Hero Section ----------------------- */}
-      <section className="pt-32 pb-16 px-6">
-        <div className="max-w-4xl mx-auto text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2, ease: 'easeOut' as const }}
-          >
-            <h1 className="type-display text-oatmeal-100 mb-4">
-              Pricing
-            </h1>
-            <p className="type-body text-oatmeal-400 max-w-xl mx-auto mb-3">
-              Every paid plan includes all 18 tools. Pick the plan that matches your practice.
+    <main id="main-content">
+      {/* -- Hero: headline, switch, offer, plans, Free line ---------- */}
+      <DotGridHero className="ps-pricing-hero" lines={false} glow={{ width: 1200, height: 700, top: 520 }}>
+        <div className="ps-wrap">
+          <span className="ps-eyebrow ps-plain">Pricing</span>
+          <h1 className="ps-display-m ps-grad-text font-serif">
+            Every paid plan includes all {CANONICAL_TOOL_COUNT} tools.
+          </h1>
+          <p className="ps-lead ps-pricing-lead">
+            Pick the plan that matches your practice.{' '}
+            {/* Sprint 858: only self-serve plans carry a trial. */}
+            {SELF_SERVE_TEAM_TIERS_ENABLED ? 'Every paid plan' : 'Solo'} starts with a {TRIAL_DAYS}-day free trial. A card is required; you are not charged until the trial ends.
+          </p>
+
+          <BillingToggle
+            interval={billingInterval}
+            onChange={v => {
+              setBillingInterval(v)
+              trackEvent('toggle_billing_interval', { interval: v })
+            }}
+          />
+          <IntroOffer interval={billingInterval} />
+
+          <div className="ps-pricing-plans">
+            {tiers.map(tier => (
+              <PricingCard
+                key={tier.name}
+                tier={tier}
+                interval={billingInterval}
+                featured={tier.internalId === FEATURED_PLAN}
+              />
+            ))}
+          </div>
+
+          <div className="ps-card ps-pricing-free">
+            <p className="ps-pricing-free-specs">
+              <span className="ps-pricing-free-name">Free</span>
+              <span className="ps-chip">
+                <span className="font-mono">{uploadsPerMonth('free')}</span> uploads a month
+              </span>
+              <span className="ps-chip">Trial Balance + Flux</span>
+              <span className="ps-chip">
+                <span className="font-mono">{clientsLimit('free')}</span> clients
+              </span>
+              <span className="ps-chip">No card</span>
             </p>
-            <p className="font-sans text-sm text-sage-400">
-              {/* Sprint 858: only self-serve plans carry a trial. */}
-              {SELF_SERVE_TEAM_TIERS_ENABLED ? 'Every paid plan' : 'Solo'} starts with a {TRIAL_DAYS}-day free trial. A card is required; you are not charged until the trial ends.
-            </p>
-          </motion.div>
+            <Link href="/register" className="ps-link">
+              Start free
+            </Link>
+          </div>
+
+          <p className="ps-pricing-dataline">
+            {STORAGE_STATEMENT}{' '}
+            <Link href={STORAGE_DETAIL_HREF}>{STORAGE_DETAIL_LABEL} →</Link>
+          </p>
         </div>
-      </section>
+      </DotGridHero>
 
-      {/* -- Promo Banner ---------------------- */}
-      <section className="pb-8 px-6">
-        <div className="max-w-3xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.97 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.2, ease: 'easeOut' as const }}
-            className="rounded-lg border border-oatmeal-400/30 bg-oatmeal-200/8 px-6 py-4 text-center"
-          >
-            <p className="font-sans text-sm text-oatmeal-300">
-              <span className="font-semibold text-oatmeal-100">{promo.prefix}</span> {promo.body}
-            </p>
-          </motion.div>
-        </div>
-      </section>
+      {/* -- Comparison ---------------------------------------------- */}
+      <StageSection eyebrow="Compare" title="Feature comparison.">
+        <PricingComparison highlight={FEATURED_PLAN} />
+      </StageSection>
 
-      {/* -- Billing Toggle -------------------- */}
-      <section className="pb-12 px-6">
-        <motion.div
-          variants={marketingFadeUpSoft}
-          initial="hidden"
-          animate="visible"
-        >
-          <BillingToggle interval={billingInterval} onChange={(v) => {
-            setBillingInterval(v)
-            trackEvent('toggle_billing_interval', { interval: v })
-          }} />
-        </motion.div>
-      </section>
+      {/* -- FAQ ------------------------------------------------------ */}
+      <StageSection eyebrow="FAQ" title="Frequently asked questions." alt bordered>
+        <PricingFaq />
+      </StageSection>
 
-      {/* -- Pricing Cards --------------------- */}
-      <section className="pb-12 px-6">
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
-          className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch"
-        >
-          {tiers.map((tier) => (
-            <PricingCard key={tier.name} tier={tier} interval={billingInterval} />
-          ))}
-        </motion.div>
-        <p className="max-w-3xl mx-auto mt-8 text-center font-sans text-sm text-oatmeal-400">
-          {STORAGE_STATEMENT}{' '}
-          <Link href={STORAGE_DETAIL_HREF} className="text-sage-400 hover:text-sage-300 underline">
-            {STORAGE_DETAIL_LABEL}
-          </Link>
-        </p>
-      </section>
-
-      {/* Sage divider */}
-      <div className="max-w-xs mx-auto px-6 pb-12">
-        <div className="h-px bg-sage-500/30" />
-      </div>
-
-      {/* -- Feature Comparison Table (shared <PricingComparison />, Sprint 650) -- */}
-      <section className="pb-20 px-6">
-        <div className="max-w-5xl mx-auto">
-          <PricingComparison />
-        </div>
-      </section>
-
-      {/* Oatmeal divider */}
-      <div className="max-w-xs mx-auto px-6 pb-12">
-        <div className="h-px bg-oatmeal-400/20" />
-      </div>
-
-      {/* -- Plan Your Cost (merged Estimator + Seat Calculator) -- */}
-      <section className="relative pb-16 px-6 py-16 bg-oatmeal-200/4 overflow-hidden">
-        <div className="max-w-6xl mx-auto relative z-10">
-          <motion.div
-            variants={marketingFadeUpSoft}
-            initial="hidden"
-            animate="visible"
-          >
-            <h2 className="type-headline-sm text-sage-300 text-center mb-3">
-              Plan Your Cost
-            </h2>
-            <p className="font-sans text-sm text-oatmeal-400 text-center mb-10 max-w-lg mx-auto">
-              Estimate your tier and calculate seat pricing — all in one place.
-            </p>
-
-            <PricingEstimator interval={billingInterval} />
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Oatmeal divider */}
-      <div className="max-w-xs mx-auto px-6 pb-12">
-        <div className="h-px bg-oatmeal-400/20" />
-      </div>
-
-      {/* -- FAQ Section ----------------------- */}
-      <section className="pb-24 px-6">
-        <div className="max-w-3xl mx-auto">
-          <motion.div
-            variants={marketingFadeUpSoft}
-            initial="hidden"
-            animate="visible"
-          >
-            <h2 className="type-headline-sm text-oatmeal-200 text-center mb-10">
-              Frequently Asked Questions
-            </h2>
-
-            <div className="space-y-3">
-              {faqItems.map((item, idx) => {
-                const isOpen = openFaq === idx
-                return (
-                  <div
-                    key={idx}
-                    className={`rounded-lg border transition-colors ${
-                      isOpen
-                        ? 'border-oatmeal-400/30 bg-oatmeal-200/5'
-                        : 'border-obsidian-500/30 bg-obsidian-800/50'
-                    }`}
-                  >
-                    <button
-                      id={`faq-question-${idx}`}
-                      onClick={() => toggleFaq(idx)}
-                      className="w-full flex items-center justify-between py-4 px-6 text-left group"
-                      aria-expanded={isOpen}
-                      aria-controls={`faq-answer-${idx}`}
-                    >
-                      <span className="font-sans text-sm text-oatmeal-200 group-hover:text-oatmeal-100 transition-colors pr-4">
-                        {item.question}
-                      </span>
-                      <svg
-                        className={`w-5 h-5 text-oatmeal-500 shrink-0 transition-transform duration-200 ${
-                          isOpen ? 'rotate-180' : ''
-                        }`}
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        aria-hidden="true"
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </button>
-                    {isOpen && (
-                      <div id={`faq-answer-${idx}`} role="region" aria-labelledby={`faq-question-${idx}`} className="px-6 pb-4">
-                        <p className="type-body-sm text-oatmeal-400">
-                          {item.answer}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
+      <CtaBand
+        title={`All ${CANONICAL_TOOL_COUNT} tools, on every paid plan.`}
+        secondary={{ label: SALES_CONTACT_LABEL, href: SALES_CONTACT_HREF }}
+      />
     </main>
   )
 }

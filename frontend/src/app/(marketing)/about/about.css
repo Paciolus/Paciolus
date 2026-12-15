@@ -1,0 +1,95 @@
+/*
+ * About — Product Stage (Sprint 952). Page-only styles; shared pieces live in
+ * components/marketing/stage/stage.css. Every class is prefixed `ps-about-`.
+ */
+
+.ps-about-hero { padding: 96px 0 120px; }
+.ps-about-hero-row { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; align-items: center; }
+.ps-about-lede {
+  font-family: var(--font-serif), 'Merriweather', Georgia, serif; font-style: italic; font-size: 17px; line-height: 1.7;
+  color: var(--ps-t3); border-left: 2px solid var(--ps-sage); padding-left: 20px; margin-top: 28px; max-width: 520px;
+}
+.ps-about-vis { position: relative; }
+.ps-about-vis .ps-glow { width: 720px; height: 620px; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 140%; }
+
+/* Pull quote */
+.ps-about-quote {
+  position: relative; overflow: hidden; text-align: center; padding: 120px 0;
+  border-top: 1px solid var(--ps-line); border-bottom: 1px solid var(--ps-line);
+  background: radial-gradient(ellipse 45% 80% at 50% 50%, rgba(74, 124, 89, 0.14), transparent 70%), #141414;
+}
+.ps-about-quote blockquote {
+  font-family: var(--font-serif), 'Merriweather', Georgia, serif; font-size: 40px; line-height: 1.35; letter-spacing: -0.015em;
+  color: var(--ps-t1); max-width: 960px; margin: 0 auto;
+}
+.ps-about-quote-mark {
+  display: block; font-family: var(--font-serif), 'Merriweather', Georgia, serif; font-weight: 700; font-size: 96px; line-height: 0.6;
+  color: var(--ps-sage-l); margin-bottom: 26px;
+}
+.ps-about-quote figcaption {
+  margin-top: 32px; font: 500 12px/1 var(--font-mono), monospace; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ps-t3);
+}
+
+/* Founder card */
+.ps-about-founder { display: grid; grid-template-columns: 380px 1fr; overflow: hidden; }
+.ps-about-founder-photo { position: relative; background: #111; min-height: 100%; }
+.ps-about-founder-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(0.15) contrast(1.02); }
+.ps-about-founder-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 60%, rgba(22, 22, 22, 0.55)); }
+.ps-about-founder-text { padding: 56px 60px; }
+.ps-about-founder-who { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; margin: 18px 0 26px; }
+.ps-about-founder-who h2 { font-size: 30px; line-height: 1.25; letter-spacing: -0.01em; }
+.ps-about-founder-who p { font: 500 12px/1 var(--font-mono), monospace; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ps-sage-l); }
+.ps-about-founder-para { font-size: 19px; line-height: 1.75; color: var(--ps-t2); }
+
+.ps-about-cta-gap { padding-top: 120px; }
+@media (max-width: 640px) { .ps-about-cta-gap { padding-top: 72px; } }
+
+/* Closing CTA: the approved headline fits on one line at desktop width. */
+.ps-about-cta .ps-cta-band h2 { max-width: 1000px; }
+
+/* Is / is not */
+.ps-about-isnot { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.ps-about-isnot .ps-card { padding: 40px; }
+.ps-about-is { background: radial-gradient(ellipse 80% 70% at 0% 0%, rgba(74, 124, 89, 0.16), transparent 70%), rgba(235, 233, 228, 0.02); }
+.ps-about-isnot h3 { font-size: 22px; line-height: 1.3; }
+.ps-about-isnot .ps-ticks li { font-size: 16.5px; }
+.ps-about-isnot .ps-ticks a { color: var(--ps-sage-ink); font-weight: 700; }
+.ps-about-isnot .ps-ticks a:hover { color: #fff; }
+
+/* How it fits your work */
+.ps-about-fits { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--ps-line-2); border-left: 1px solid var(--ps-line-2); }
+.ps-about-fits > div { padding: 36px 34px 40px; border-right: 1px solid var(--ps-line-2); border-bottom: 1px solid var(--ps-line-2); }
+.ps-about-fits-k { display: block; margin-bottom: 22px; font: 500 12px/1 var(--font-mono), monospace; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ps-sage-l); }
+.ps-about-fits h3 { font-size: 19px; line-height: 1.35; margin-bottom: 12px; }
+.ps-about-fits p { font-size: 15.5px; line-height: 1.65; color: var(--ps-t2); }
+.ps-about-fits-big { display: block; font-size: 56px; margin-bottom: 14px; }
+
+@media (max-width: 1023px) {
+  .ps-about-hero-row { grid-template-columns: 1fr; gap: 56px; }
+  .ps-about-founder { grid-template-columns: 280px 1fr; }
+  .ps-about-founder-text { padding: 40px; }
+  .ps-about-fits { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 767px) {
+  .ps-about-isnot { grid-template-columns: 1fr; }
+  .ps-about-founder { grid-template-columns: 1fr; }
+  .ps-about-founder-photo { aspect-ratio: 1 / 1; max-height: 360px; }
+  .ps-about-founder-photo img { object-position: 50% 30%; }
+}
+
+@media (max-width: 640px) {
+  .ps-about-hero { padding: 56px 0 72px; }
+  .ps-about-hero-row { gap: 40px; }
+  .ps-about-lede { font-size: 15.5px; }
+  .ps-about-quote { padding: 72px 0; }
+  .ps-about-quote blockquote { font-size: 25px; }
+  .ps-about-quote-mark { font-size: 72px; margin-bottom: 18px; }
+  .ps-about-founder-text { padding: 28px 22px 32px; }
+  .ps-about-founder-who h2 { font-size: 25px; }
+  .ps-about-founder-para { font-size: 16.5px; }
+  .ps-about-isnot .ps-card { padding: 28px 22px; }
+  .ps-about-fits { grid-template-columns: 1fr; }
+  .ps-about-fits > div { padding: 28px 22px 30px; }
+  .ps-about-fits-big { font-size: 44px; }
+}

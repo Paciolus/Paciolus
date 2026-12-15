@@ -17,10 +17,6 @@ jest.mock('next/image', () => ({
   default: ({ alt = '', ...props }: any) => <img alt={alt} {...props} />,
 }))
 
-jest.mock('@/components/shared', () => ({
-  BrandIcon: ({ name, className }: any) => <span data-testid={`icon-${name}`} className={className} />,
-}))
-
 describe('MarketingFooter', () => {
   it('renders footer element', () => {
     render(<MarketingFooter />)
@@ -66,10 +62,23 @@ describe('MarketingFooter', () => {
     expect(link.closest('a')).toHaveAttribute('href', '/login')
   })
 
-  it('renders the approved storage statement with its link (Sprint 861)', () => {
+  it('shows the upload line once, with its link, instead of the long storage paragraph (Sprint 950)', () => {
     render(<MarketingFooter />)
-    expect(screen.getByText(/Your uploaded files are processed in memory and not kept after analysis\. We save your account/)).toBeInTheDocument()
+    expect(screen.getByText(/Your uploaded files are processed in memory and not kept after analysis\./)).toBeInTheDocument()
+    expect(screen.queryByText(/We save your account/)).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'See exactly what we keep' })).toHaveAttribute('href', '/trust#transparency')
+  })
+
+  it('lists every legal document and the Sources page', () => {
+    render(<MarketingFooter />)
+    for (const [name, href] of [
+      ['Security Policy', '/security'],
+      ['Data Handling', '/data-handling'],
+      ['Subprocessors', '/subprocessors'],
+      ['Sources & Methodology', '/sources'],
+    ]) {
+      expect(screen.getByRole('link', { name })).toHaveAttribute('href', href)
+    }
   })
 
   it('states the division of responsibility (Sprint 861)', () => {
