@@ -67,21 +67,22 @@ interface TourStep {
   crop: Crop
 }
 
-// Crops are the mockup's pixel numbers (d2-product/src/demo.html: 397 × 300 viewports).
+// Crops: 397 x 300 viewports (d2-product/src/demo.html); the screenshot offsets were refit in Sprint 967
+// for the frames retaken in the E2 app look (scripts/capture-marketing-frames.mjs logs the block positions).
 const TOUR: TourStep[] = [
   {
     title: 'Upload',
     caption: 'A data-readiness check and column detection on the uploaded file. Sample data.',
     label: 'Upload',
     image: MARKETING_IMAGES.preflight,
-    crop: { view: [397, 300], img: 1059, at: [-331, -336] },
+    crop: { view: [397, 300], img: 1270, at: [-249, -291] },
   },
   {
     title: 'Flagged items',
     caption: 'Trial Balance Diagnostics on a sample trial balance: accounts flagged for review.',
     label: 'Flagged items',
     image: MARKETING_IMAGES.findings,
-    crop: { view: [397, 300], img: 1555, at: [-583, -89] },
+    crop: { view: [397, 300], img: 1361, at: [-267, -85] },
   },
   {
     title: 'Memo',

@@ -80,8 +80,8 @@ function Hero() {
         <ProductFrame
           image={MARKETING_IMAGES.results}
           label="paciolus.com/tools/trial-balance"
-          crop={{ view: [1160, 720], img: 1687, at: [-264, 0] }}
-          mobileCrop={{ view: [350, 440], img: 840, at: [-245, 0] }}
+          crop={{ view: [1160, 720], img: 1856, at: [-325, 0] }}
+          mobileCrop={{ view: [350, 440], img: 840, at: [-165, 0] }}
           tilt
           fade
           priority
@@ -128,8 +128,8 @@ function HowItWorks() {
             <ProductFrame
               image={MARKETING_IMAGES.preflight}
               label="Before analysis"
-              crop={{ view: [600, 560], img: 1440, at: [-420, -246] }}
-              mobileCrop={{ view: [350, 380], img: 873, at: [-261, -150] }}
+              crop={{ view: [600, 560], img: 1440, at: [-282, -285] }}
+              mobileCrop={{ view: [350, 380], img: 1050, at: [-206, -230] }}
               className="ps-home-s1"
             />
           </div>
@@ -152,8 +152,8 @@ function HowItWorks() {
             <ProductFrame
               image={MARKETING_IMAGES.findings}
               label="Risk Dashboard"
-              crop={{ view: [560, 560], img: 1493, at: [-466, -78] }}
-              mobileCrop={{ view: [350, 380], img: 873, at: [-261, -45] }}
+              crop={{ view: [560, 560], img: 1415, at: [-277, -81] }}
+              mobileCrop={{ view: [350, 380], img: 1120, at: [-219, -64] }}
               className="ps-home-s2"
             />
             <FloatingCard image={MARKETING_IMAGES.relatedPartyCard} alt="" className="ps-home-f3" />

@@ -111,7 +111,7 @@ export default function ApproachPage() {
               <ProductFrame
                 image={MARKETING_IMAGES.results}
                 label="After analysis"
-                crop={{ view: [480, 352], img: 1920, at: [-720, -110] }}
+                crop={{ view: [480, 352], img: 838, at: [-178, -44] }}
                 priority
               />
               <Callout>Sample data</Callout>

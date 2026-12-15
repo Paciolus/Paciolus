@@ -299,14 +299,23 @@ Light theme only (app routes are light; marketing routes stay dark and unchanged
 > [`archive/sprints-962-966-details.md`](archive/sprints-962-966-details.md).
 
 #### Sprint 967: Marketing screenshots retaken from the restyled app
-**Status:** PLANNED.
-- [ ] A repeatable capture script in the repo (`frontend/scripts/capture-marketing-frames.mjs`): local production
+**Status:** COMPLETE 2026-12-15 (commit on branch `app-annual-report-look`).
+- [x] A repeatable capture script in the repo (`frontend/scripts/capture-marketing-frames.mjs`): local production
       build + local backend, synthetic sample trial balance, a local test account (never production, never a real
       password) → the frames `content/marketing-images.ts` lists: b3 preflight, c1 results, c2 findings, d1/d1b cards,
       e1 classification quality, tb-flagged-accounts, tb-upload-columns. Same sizes; WebP + PNG.
-- [ ] Memo PDF frames (f3 memo p4, je-memo-proof-summary) stay — the PDFs are not restyled.
-- [ ] Captions and alt text unchanged ("sample data", no company named); `ProductFrame` crops still frame the right
+- [x] Memo PDF frames (f3 memo p4, je-memo-proof-summary) stay — the PDFs are not restyled.
+- [x] Captions and alt text unchanged ("sample data", no company named); `ProductFrame` crops still frame the right
       part; `ProductStage.test.tsx` passes.
+- Notes: `frontend/scripts/capture-marketing-frames.mjs` refuses a non-local base URL, signs in with CAPTURE_USER /
+  CAPTURE_PASS (a local seeded account), sets materiality 25,000 as the published frames had, and logs where the key
+  blocks sit in each frame. Taken from a local production build + local backend on a scratch SQLite DB with the
+  synthetic `sample_tb_demo.xlsx`. All 8 frames at their listed sizes, PNG + WebP. The finding cards and
+  tb-flagged-accounts are taken at viewports where the ruled rows are exactly the frame width; tb-upload-columns needs
+  the 3-column grid (1024px), so that panel is taken at the frame's aspect and scaled (only scaled) to 845×395.
+  ProductFrame offsets refit for the new layout on home, demo, approach and about (view sizes unchanged, so page
+  layout is unchanged); captions and alt text unchanged. For the CEO: the alt text of the unused `tb-flagged-accounts`
+  entry says "Two accounts flagged"; the sample shows four (the image is not on any page).
 
 #### Sprint 968: Verification and the PR
 **Status:** PLANNED.
