@@ -332,9 +332,13 @@ convention. No speed or outcome claims. Oat & Obsidian tokens; headings `font-se
       materiality — make them agree.
 
 #### Sprint 960: Verification and the PR
-**Status:** PLANNED
-- [ ] build, tsc, eslint, design-token lint, jest; backend guard tests that read frontend content; axe on guide pages;
-      claims grep; PR → merge on green (CEO pre-approved going live, 2026-12-15) → verify production.
+**Status:** checks done; PR open
+- [x] `next build` ✓ (18 `/tools/<tool>/guide` routes), tsc ✓, eslint ✓, `lint_design_tokens.py` ✓, jest 261 suites /
+      2,561 tests ✓; backend `test_citation_consistency`, `test_methodology_sources`, `test_marketing_claims`,
+      `test_storage_claims`, `test_pricing_copy_consistency`, `test_catalog_consistency` (84) ✓.
+- [x] axe-core WCAG 2 A/AA on all 18 guides + 18 tool pages at 1440 and 390 (production build): 0 violations, no
+      sideways overflow. Screenshots reviewed (JE page + guide, sampling, TB).
+- [ ] PR → merge on green (CEO pre-approved going live, 2026-12-15) → verify production.
 
 > Sprints 950–955 (marketing site in the Product Stage look) archived to `tasks/archive/sprints-950-955-details.md` —
 > merged 2026-12-15 (`f2a22a65`, #453) and live on the CEO's OK. Borrow slots (Sources bar, Trust tiles, Approach track,
