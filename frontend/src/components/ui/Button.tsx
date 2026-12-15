@@ -18,6 +18,10 @@ import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
  *            Use for inline toolbar actions where primary fill would
  *            be visual noise.
  *
+ * Sprint 962 (E2 "Annual Report" look, app pages are light): primary is
+ * sage-700 filled, secondary is a sage-700 outline with sage-700 text, both
+ * with 2px corners; ghost stays neutral.
+ *
  * Sizes:
  *   sm → text-xs, px-3 py-1.5
  *   md → text-sm, px-4 py-2  (default)
@@ -35,21 +39,21 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-sage-600 border border-sage-600 text-oatmeal-50 hover:bg-sage-700',
+    'bg-sage-700 border border-sage-700 text-oatmeal-50 font-bold hover:bg-obsidian-800 hover:border-obsidian-800',
   secondary:
-    'bg-surface-card border border-oatmeal-300 text-content-primary hover:bg-surface-card-secondary',
+    'bg-transparent border border-sage-700 text-sage-700 font-bold hover:bg-sage-50',
   ghost:
     'bg-transparent border border-oatmeal-300 text-content-primary hover:bg-surface-card-secondary',
 }
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'px-3 py-1.5 text-xs rounded-lg',
-  md: 'px-4 py-2 text-sm rounded-lg',
-  lg: 'px-8 py-3 text-sm rounded-xl',
+  sm: 'px-3 py-1.5 text-xs rounded-xs',
+  md: 'px-4 py-2 text-sm rounded-xs',
+  lg: 'px-8 py-3 text-sm rounded-xs',
 }
 
 const BASE =
-  'font-sans transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-hidden focus:ring-2 focus:ring-sage-500 focus:ring-offset-2'
+  'font-sans transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-hidden focus:ring-2 focus:ring-sage-700 focus:ring-offset-2'
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   { variant = 'primary', size = 'md', className, children, ...rest },

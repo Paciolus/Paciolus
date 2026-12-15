@@ -10,7 +10,7 @@ describe('PrimaryActionButton', () => {
     render(<PrimaryActionButton onClick={onClick} hint="Upload a file">Run</PrimaryActionButton>)
     const button = screen.getByRole('button', { name: 'Run' })
     expect(button).toBeEnabled()
-    expect(button.className).toContain('bg-sage-600')
+    expect(button.className).toContain('bg-sage-700')
     expect(screen.queryByText('Upload a file')).not.toBeInTheDocument()
     fireEvent.click(button)
     expect(onClick).toHaveBeenCalledTimes(1)
@@ -32,7 +32,7 @@ describe('PrimaryActionButton', () => {
     const button = screen.getByRole('button', { name: 'Running' })
     expect(button).toBeDisabled()
     expect(button).toHaveAttribute('aria-busy', 'true')
-    expect(button.className).toContain('bg-sage-600')
+    expect(button.className).toContain('bg-sage-700')
     expect(screen.queryByText('Upload a file')).not.toBeInTheDocument()
   })
 

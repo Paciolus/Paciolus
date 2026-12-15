@@ -295,18 +295,22 @@ Light theme only (app routes are light; marketing routes stay dark and unchanged
 - Contrast: body text obsidian; secondary text no lighter than `#4A463F`; every text pair ≥ 4.5:1 (lint + axe in 968).
 
 #### Sprint 962: Foundation — tokens, buttons, top bar, ruled primitives
-**Status:** PLANNED.
-- [ ] Tokens: `paper` (#FCFBF8) in `tailwind.config.js`; light-theme vars in `globals.css` — `--surface-page` → paper,
+**Status:** COMPLETE 2026-12-15 (commit on branch `app-annual-report-look`).
+- [x] Tokens: `paper` (#FCFBF8) in `tailwind.config.js`; light-theme vars in `globals.css` — `--surface-page` → paper,
       text-secondary/tertiary darkened to pass 4.5:1 on paper, hairline/divider borders → oatmeal-300, card shadows
       removed in the light theme. `scripts/lint_design_tokens.py` accepts `paper`.
-- [ ] Buttons: `components/ui/Button.tsx`, `PrimaryActionButton`, `.btn-primary` / `.btn-secondary` → sage-700 filled /
+- [x] Buttons: `components/ui/Button.tsx`, `PrimaryActionButton`, `.btn-primary` / `.btn-secondary` → sage-700 filled /
       sage-700 outline, 2px corners, visible focus ring.
-- [ ] Top bar (`UnifiedToolbar` + `MegaDropdown` trigger): serif 900 wordmark, plain text links, active item underlined
+- [x] Top bar (`UnifiedToolbar` + `MegaDropdown` trigger): serif 900 wordmark, plain text links, active item underlined
       in sage-700, 1px obsidian bottom rule; the dropdown panel stays boxed.
-- [ ] New primitives in `components/ui/ledger/`: `RuledSection` (4px rule + serif heading + optional right-side link),
+- [x] New primitives in `components/ui/ledger/`: `RuledSection` (4px rule + serif heading + optional right-side link),
       `LedgerTable` styles (`.ledger-table`: header rule, hairline rows, `tfoot` single rule + double underline),
       `HeadlineFigure` (big serif count + eyebrow label), `PageMasthead` (eyebrow · serif 900 title · actions).
-- [ ] Tests: jest for each primitive (renders, roles, `tfoot` double-rule class); existing suites still pass.
+- [x] Tests: jest for each primitive (renders, roles, `tfoot` double-rule class); existing suites still pass.
+- Notes: `lint_design_tokens.py` keeps its light reference at #F5F4F2 (darker than paper, so the gate stays strict;
+  measuring on paper would have let `text-sage-500` pass). Merriweather 900 added to the font load. Wordmark is now text
+  ("Paciolus", serif 900) — the logo image is no longer in the app bar. Profile avatar trigger is neutral (no green).
+  New test `LedgerPrimitives.test.tsx` (5); `PrimaryActionButton.test.tsx` expects sage-700.
 
 #### Sprint 963: Dashboard, portfolio, history, settings
 **Status:** PLANNED.

@@ -9,6 +9,9 @@
  * — a grey disabled pill read as just another optional control.
  *
  * Optional actions beside it use `.btn-secondary` or text links.
+ *
+ * Sprint 962 (E2 "Annual Report" look): sage-700 fill, 2px corners, no shadow;
+ * hover darkens to obsidian. The not-ready state keeps its dashed sage outline.
  */
 
 import { useId, type ReactNode } from 'react'
@@ -29,10 +32,10 @@ interface PrimaryActionButtonProps {
 }
 
 const BASE =
-  'inline-flex items-center justify-center gap-2 px-7 py-3 rounded-xl font-sans font-bold text-base transition-colors ' +
-  'focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sage-500 focus-visible:ring-offset-2'
-const READY = 'bg-sage-600 text-oatmeal-50 shadow-md hover:bg-sage-700 hover:shadow-lg'
-const BUSY = 'bg-sage-600 text-oatmeal-50 shadow-md opacity-90 cursor-wait'
+  'inline-flex items-center justify-center gap-2 px-7 py-3 rounded-xs font-sans font-bold text-base transition-colors ' +
+  'focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sage-700 focus-visible:ring-offset-2'
+const READY = 'bg-sage-700 text-oatmeal-50 hover:bg-obsidian-800'
+const BUSY = 'bg-sage-700 text-oatmeal-50 opacity-90 cursor-wait'
 const NOT_READY = 'bg-sage-50 text-sage-700 border-2 border-dashed border-sage-400 cursor-not-allowed'
 
 export function PrimaryActionButton({
