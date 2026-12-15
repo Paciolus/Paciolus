@@ -30,6 +30,11 @@ export default function ARAgingPage() {
   const [slFile, setSlFile] = useState<File | null>(null)
   const [tbDragging, setTbDragging] = useState(false)
   const [slDragging, setSlDragging] = useState(false)
+  // Sprint 961: a sub-ledger run must be aged to a fixed date (the API refuses one without it).
+  const [asOfDate, setAsOfDate] = useState('')
+  const [priorDso, setPriorDso] = useState('')
+  const [beginningAr, setBeginningAr] = useState('')
+  const [collections, setCollections] = useState('')
   const tbInputRef = useRef<HTMLInputElement>(null)
   const slInputRef = useRef<HTMLInputElement>(null)
 
@@ -63,14 +68,25 @@ export default function ARAgingPage() {
 
   const handleRunTests = useCallback(async () => {
     if (!tbFile) return
-    await runTests(tbFile, slFile || undefined)
-  }, [tbFile, slFile, runTests])
+    if (slFile && !asOfDate) return
+    const num = (v: string) => (v.trim() === '' || Number.isNaN(Number(v)) ? undefined : Number(v))
+    await runTests(tbFile, slFile || undefined, {
+      asOfDate: slFile ? asOfDate : undefined,
+      priorPeriodDso: num(priorDso),
+      beginningArBalance: num(beginningAr),
+      collectionsTotal: num(collections),
+    })
+  }, [tbFile, slFile, asOfDate, priorDso, beginningAr, collections, runTests])
 
   const handleNewTest = useCallback(() => {
     reset()
     clearFileProblem()
     setTbFile(null)
     setSlFile(null)
+    setAsOfDate('')
+    setPriorDso('')
+    setBeginningAr('')
+    setCollections('')
     if (tbInputRef.current) tbInputRef.current.value = ''
     if (slInputRef.current) slInputRef.current.value = ''
   }, [reset, clearFileProblem])
@@ -224,12 +240,49 @@ export default function ARAgingPage() {
                   </div>
                 </div>
 
+                {/* Sprint 961: as-of date (required with a sub-ledger) and optional prior-period figures */}
+                {hasFiles && (
+                  <fieldset className="mb-6 p-5 rounded-2xl bg-surface-card border border-theme" data-testid="ar-run-inputs">
+                    <legend className="px-1 font-serif text-base text-content-primary">Run details</legend>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <label className="font-sans text-sm text-content-secondary">
+                        <span className="block font-bold text-content-primary mb-1">
+                          As-of date{slFile ? ' (required with a sub-ledger)' : ' (used with a sub-ledger)'}
+                        </span>
+                        <input
+                          type="date"
+                          value={asOfDate}
+                          onChange={e => setAsOfDate(e.target.value)}
+                          required={!!slFile}
+                          className="w-full min-h-[44px] px-3 rounded-lg bg-surface-input border border-theme text-content-primary font-mono"
+                        />
+                        <span className="block text-xs mt-1">Invoices are aged to this date, usually the period end.</span>
+                      </label>
+                      <label className="font-sans text-sm text-content-secondary">
+                        <span className="block font-bold text-content-primary mb-1">Prior-period DSO (optional)</span>
+                        <input type="number" inputMode="decimal" step="any" value={priorDso} onChange={e => setPriorDso(e.target.value)} className="w-full min-h-[44px] px-3 rounded-lg bg-surface-input border border-theme text-content-primary font-mono" />
+                        <span className="block text-xs mt-1">Lets the DSO trend test (AR-09) run.</span>
+                      </label>
+                      <label className="font-sans text-sm text-content-secondary">
+                        <span className="block font-bold text-content-primary mb-1">Beginning AR balance (optional)</span>
+                        <input type="number" inputMode="decimal" step="any" value={beginningAr} onChange={e => setBeginningAr(e.target.value)} className="w-full min-h-[44px] px-3 rounded-lg bg-surface-input border border-theme text-content-primary font-mono" />
+                      </label>
+                      <label className="font-sans text-sm text-content-secondary">
+                        <span className="block font-bold text-content-primary mb-1">Collections in the period (optional)</span>
+                        <input type="number" inputMode="decimal" step="any" value={collections} onChange={e => setCollections(e.target.value)} className="w-full min-h-[44px] px-3 rounded-lg bg-surface-input border border-theme text-content-primary font-mono" />
+                        <span className="block text-xs mt-1">With beginning AR, lets the roll-forward test (AR-10) run.</span>
+                      </label>
+                    </div>
+                  </fieldset>
+                )}
+
                 {/* Run button */}
                 {hasFiles && (
                   <div className="text-center mb-6">
                     <button
                       onClick={handleRunTests}
-                      className="px-8 py-3 bg-sage-600 border border-sage-600 rounded-xl text-oatmeal-50 font-sans text-sm hover:bg-sage-700 transition-colors"
+                      disabled={!!slFile && !asOfDate}
+                      className="disabled:opacity-50 disabled:cursor-not-allowed px-8 py-3 bg-sage-600 border border-sage-600 rounded-xl text-oatmeal-50 font-sans text-sm hover:bg-sage-700 transition-colors"
                     >
                       Run AR Aging Analysis{slFile ? ' (Full Mode)' : ' (TB-Only)'}
                     </button>

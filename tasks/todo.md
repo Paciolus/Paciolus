@@ -317,11 +317,14 @@ convention. No speed or outcome claims. Oat & Obsidian tokens; headings `font-se
       used — the optional-inputs field is `usedFor`.
 
 #### Sprint 961: Issues the guide review found (pre-existing; not in the guides PR)
-**Status:** PLANNED. **Priority:** P1 for the first item (a live failure), P3 for the rest.
-- [ ] **AR aging with a sub-ledger fails from the page** — `routes/ar_aging.py` returns 400 without `as_of_date` when a
-      sub-ledger is sent; `hooks/useARAging.ts` never sends one. Add an as-of date field (required with a sub-ledger).
+**Status:** IN PROGRESS (first item done on its branch). **Priority:** P1 for the first item (a live failure), P3 for the rest.
+- [x] **AR aging with a sub-ledger fails from the page** — `routes/ar_aging.py` returns 400 without `as_of_date` when a
+      sub-ledger is sent; `hooks/useARAging.ts` never sent one. Fixed on branch `ar-aging-as-of-date`: a "Run details"
+      box on the AR page — as-of date (required with a sub-ledger; Run disabled until set) plus optional prior DSO,
+      beginning AR and collections, which the route already accepted (AR-09 / AR-10 can now run). AR guide updated.
+      Tests: `ARAgingRunInputs.test.tsx` (3). Separate PR; merge on the CEO's OK.
 - [ ] Inputs the methodology says "the user enters" but no page asks for: revenue prior-period total + period dates
-      (RT-07), AR prior DSO / beginning AR / collections (AR-09, AR-10); payroll HR master file (PR-T9 HR indicators).
+      (RT-07); payroll HR master file (PR-T9 HR indicators). (AR-09/AR-10 inputs added with the as-of date fix.)
       Add the inputs, or reword the methodology to say they are not yet collected.
 - [ ] SoD page card says High is "≥3 moderate"; the engine scores a single medium conflict 2 (Low). Align the copy.
 - [ ] FA-T11 methodology note says partial-year conventions are not modelled; the engine tries actual days and
