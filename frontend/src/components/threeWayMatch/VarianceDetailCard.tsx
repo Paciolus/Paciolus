@@ -44,7 +44,7 @@ export function VarianceDetailCard({ variances }: VarianceDetailCardProps) {
   }
 
   return (
- <div className="theme-card p-6">
+ <div className="ledger-panel p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <h3 className="font-serif text-sm text-content-primary">Material Variances</h3>
@@ -60,7 +60,7 @@ export function VarianceDetailCard({ variances }: VarianceDetailCardProps) {
             </span>
           )}
           {countBySeverity.low > 0 && (
-            <span className="px-2 py-0.5 rounded-sm text-xs font-sans bg-sage-50 text-sage-700 border border-sage-200">
+            <span className="px-2 py-0.5 rounded-sm text-xs font-sans bg-oatmeal-50 text-sage-700 border border-oatmeal-300">
               {countBySeverity.low} Low
             </span>
           )}
@@ -70,7 +70,7 @@ export function VarianceDetailCard({ variances }: VarianceDetailCardProps) {
       {/* Variance Groups */}
       <div className="space-y-3">
         {Object.entries(grouped).map(([field, fieldVars]) => (
-          <div key={field} className="bg-surface-card-secondary rounded-lg p-4">
+          <div key={field} className="bg-surface-card-secondary rounded-xs p-4">
             <div className="flex items-center gap-2 mb-3">
               <span className="text-lg">{FIELD_ICONS[field] || '?'}</span>
               <h4 className="font-sans text-sm font-medium text-content-primary">

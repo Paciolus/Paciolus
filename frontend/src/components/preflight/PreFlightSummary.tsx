@@ -12,13 +12,13 @@ interface PreFlightSummaryProps {
 }
 
 function scoreColor(score: number): string {
-  if (score >= 80) return 'text-sage-600'
+  if (score >= 80) return 'text-sage-700'
   if (score >= 50) return 'text-oatmeal-600'
-  return 'text-clay-600'
+  return 'text-clay-700'
 }
 
 function scoreBarColor(score: number): string {
-  if (score >= 80) return 'bg-sage-500'
+  if (score >= 80) return 'bg-sage-700'
   if (score >= 50) return 'bg-oatmeal-400'
   return 'bg-clay-500'
 }
@@ -27,7 +27,7 @@ function severityBadge(severity: string): string {
   switch (severity) {
     case 'high': return 'bg-clay-50 text-clay-700 border-clay-200'
     case 'medium': return 'bg-oatmeal-100 text-obsidian-500 border-oatmeal-300'
-    case 'low': return 'bg-sage-50 text-sage-700 border-sage-200'
+    case 'low': return 'bg-oatmeal-50 text-sage-700 border-oatmeal-300'
     default: return 'bg-oatmeal-50 text-content-secondary border-oatmeal-200'
   }
 }
@@ -44,10 +44,10 @@ function statusIcon(status: string): string {
 
 function statusColor(status: string): string {
   switch (status) {
-    case 'found': return 'text-sage-600'
+    case 'found': return 'text-sage-700'
     case 'inferred':
     case 'low_confidence': return 'text-oatmeal-600'
-    case 'missing': return 'text-clay-600'
+    case 'missing': return 'text-clay-700'
     default: return 'text-content-secondary'
   }
 }
@@ -72,7 +72,7 @@ export function PreFlightSummary({ report, onProceed, onExportPDF, onExportCSV }
       className="space-y-4"
     >
       {/* Readiness Score Card */}
-      <div className="theme-card p-6">
+      <div className="ledger-panel p-6">
         <div className="flex items-center justify-between mb-3">
           <h3 className="font-serif text-lg text-content-primary">Data Readiness</h3>
           <span className={`font-mono text-2xl font-bold ${scoreColor(report.readiness_score)}`}>
@@ -102,7 +102,7 @@ export function PreFlightSummary({ report, onProceed, onExportPDF, onExportCSV }
 
       {/* Column Detection Grid */}
       {report.columns.length > 0 && (
-        <div className="theme-card p-5">
+        <div className="ledger-panel p-5">
           <h4 className="font-serif text-sm text-content-primary mb-3">Column Detection</h4>
           <div className={`grid gap-3 ${report.columns.length <= 3 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
             {report.columns.map((col: PreFlightColumnQuality, idx: number) => {
@@ -111,7 +111,7 @@ export function PreFlightSummary({ report, onProceed, onExportPDF, onExportCSV }
               return (
                 <div
                   key={`${col.role}-${idx}`}
-                  className={`flex items-center gap-2 p-2 rounded-lg ${isCore ? 'bg-surface-card-secondary' : 'bg-surface-card-secondary/50'}`}
+                  className={`flex items-center gap-2 p-2 rounded-xs ${isCore ? 'bg-surface-card-secondary' : 'bg-surface-card-secondary/50'}`}
                 >
                   <span className={`font-mono text-base ${isCore ? statusColor(col.status) : 'text-content-tertiary'}`}>
                     {isCore ? statusIcon(col.status) : '·'}
@@ -136,13 +136,13 @@ export function PreFlightSummary({ report, onProceed, onExportPDF, onExportCSV }
 
       {/* Issues List */}
       {sortedIssues.length > 0 && (
-        <div className="theme-card p-5">
+        <div className="ledger-panel p-5">
           <h4 className="font-serif text-sm text-content-primary mb-3">
             Issues ({sortedIssues.length})
           </h4>
           <div className="space-y-2">
             {sortedIssues.map((issue: PreFlightIssue, idx: number) => (
-              <div key={idx} className="border border-theme-divider rounded-lg overflow-hidden">
+              <div key={idx} className="border border-theme-divider rounded-xs overflow-hidden">
                 <button
                   onClick={() => setExpandedIssue(expandedIssue === idx ? null : idx)}
                   className="w-full flex items-center gap-3 p-3 text-left hover:bg-surface-card-secondary transition-colors"
@@ -173,8 +173,8 @@ export function PreFlightSummary({ report, onProceed, onExportPDF, onExportCSV }
 
       {/* No issues */}
       {sortedIssues.length === 0 && (
-        <div className="theme-card p-5 text-center">
-          <p className="font-sans text-sm text-sage-600">No data quality issues detected.</p>
+        <div className="ledger-panel p-5 text-center">
+          <p className="font-sans text-sm text-sage-700">No data quality issues detected.</p>
         </div>
       )}
 
@@ -184,13 +184,13 @@ export function PreFlightSummary({ report, onProceed, onExportPDF, onExportCSV }
           <div className="flex items-center gap-2">
             <button
               onClick={onExportPDF}
-              className="px-3 py-1.5 text-xs font-sans font-medium text-content-secondary border border-theme-divider rounded-lg hover:bg-surface-card-secondary transition-colors"
+              className="px-3 py-1.5 text-xs font-sans font-medium text-content-secondary border border-theme-divider rounded-xs hover:bg-surface-card-secondary transition-colors"
             >
               Export PDF
             </button>
             <button
               onClick={onExportCSV}
-              className="px-3 py-1.5 text-xs font-sans font-medium text-content-secondary border border-theme-divider rounded-lg hover:bg-surface-card-secondary transition-colors"
+              className="px-3 py-1.5 text-xs font-sans font-medium text-content-secondary border border-theme-divider rounded-xs hover:bg-surface-card-secondary transition-colors"
             >
               Export CSV
             </button>
@@ -201,7 +201,7 @@ export function PreFlightSummary({ report, onProceed, onExportPDF, onExportCSV }
         </div>
         <button
           onClick={onProceed}
-          className="px-5 py-2 text-sm font-sans font-semibold text-oatmeal-50 bg-sage-600 hover:bg-sage-700 rounded-lg transition-colors"
+          className="px-5 py-2 text-sm font-sans font-semibold text-oatmeal-50 bg-sage-700 hover:bg-obsidian-800 rounded-xs transition-colors"
         >
           Proceed to Full Analysis
         </button>

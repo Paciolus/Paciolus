@@ -26,7 +26,7 @@ export function ExpenseCategorySection({ data, onExportPDF, onExportCSV }: Expen
   const maxAmount = Math.max(...activeCategories.map(c => Math.abs(c.amount)), 1)
 
   return (
-    <div className="theme-card overflow-hidden">
+    <div className="ledger-panel overflow-hidden">
       {/* Header */}
       <button
         onClick={() => setExpanded(e => !e)}
@@ -195,7 +195,7 @@ export function ExpenseCategorySection({ data, onExportPDF, onExportCSV }: Expen
               {onExportPDF && (
                 <button
                   onClick={onExportPDF}
-                  className="px-3 py-1.5 text-xs font-sans rounded-lg border border-theme bg-surface-card-secondary text-content-secondary hover:bg-oatmeal-100 transition-colors"
+                  className="px-3 py-1.5 text-xs font-sans rounded-xs border border-theme bg-surface-card-secondary text-content-secondary hover:bg-oatmeal-100 transition-colors"
                 >
                   Export PDF
                 </button>
@@ -203,7 +203,7 @@ export function ExpenseCategorySection({ data, onExportPDF, onExportCSV }: Expen
               {onExportCSV && (
                 <button
                   onClick={onExportCSV}
-                  className="px-3 py-1.5 text-xs font-sans rounded-lg border border-theme bg-surface-card-secondary text-content-secondary hover:bg-oatmeal-100 transition-colors"
+                  className="px-3 py-1.5 text-xs font-sans rounded-xs border border-theme bg-surface-card-secondary text-content-secondary hover:bg-oatmeal-100 transition-colors"
                 >
                   Export CSV
                 </button>

@@ -17,7 +17,7 @@ export function CashFlowTable({ cashFlow }: { cashFlow: CashFlowStatement }) {
                       <span className="ml-2 text-[10px] text-oatmeal-600 font-mono">[{item.source}]</span>
                     )}
                   </td>
-                  <td className={`py-1 px-3 text-right font-mono w-40 ${item.amount < 0 ? 'text-clay-400' : 'text-oatmeal-300'}`}>
+                  <td className={`py-1 px-3 text-right font-mono w-40 ${item.amount < 0 ? 'text-clay-700' : 'text-oatmeal-300'}`}>
                     {formatCurrency(item.amount)}
                   </td>
                 </tr>
@@ -26,7 +26,7 @@ export function CashFlowTable({ cashFlow }: { cashFlow: CashFlowStatement }) {
                 <td className="py-1.5 px-3 pl-8 font-sans font-medium text-oatmeal-200">
                   Net {section.label.replace('Cash Flows from ', '')}
                 </td>
-                <td className={`py-1.5 px-3 text-right font-mono font-medium w-40 ${section.subtotal < 0 ? 'text-clay-400' : 'text-oatmeal-200'}`}>
+                <td className={`py-1.5 px-3 text-right font-mono font-medium w-40 ${section.subtotal < 0 ? 'text-clay-700' : 'text-oatmeal-200'}`}>
                   {formatCurrency(section.subtotal)}
                 </td>
               </tr>
@@ -42,7 +42,7 @@ export function CashFlowTable({ cashFlow }: { cashFlow: CashFlowStatement }) {
           <tbody>
             <tr>
               <td className="py-1.5 px-3 font-serif font-bold text-oatmeal-100">NET CHANGE IN CASH</td>
-              <td className={`py-1.5 px-3 text-right font-mono font-bold w-40 ${cashFlow.netChange < 0 ? 'text-clay-400' : 'text-oatmeal-100'}`}>
+              <td className={`py-1.5 px-3 text-right font-mono font-bold w-40 ${cashFlow.netChange < 0 ? 'text-clay-700' : 'text-oatmeal-100'}`}>
                 {formatCurrency(cashFlow.netChange)}
               </td>
             </tr>
@@ -75,11 +75,11 @@ export function CashFlowTable({ cashFlow }: { cashFlow: CashFlowStatement }) {
 
           <div className="mt-3 flex justify-center">
             {cashFlow.isReconciled ? (
-              <span className="text-xs font-mono px-3 py-1 rounded-full bg-sage-500/20 text-sage-400 border border-sage-500/30">
+              <span className="text-xs font-mono px-3 py-1 rounded-full bg-oatmeal-100 text-sage-700 border border-oatmeal-300">
                 RECONCILED
               </span>
             ) : (
-              <span className="text-xs font-mono px-3 py-1 rounded-full bg-clay-500/20 text-clay-400 border border-clay-500/30">
+              <span className="text-xs font-mono px-3 py-1 rounded-full bg-clay-500/20 text-clay-700 border border-clay-500/30">
                 UNRECONCILED ({formatCurrency(cashFlow.reconciliationDifference)})
               </span>
             )}

@@ -15,6 +15,7 @@ import { AccrualCompletenessSection } from '@/components/trialBalance/AccrualCom
 import { CurrencyConversionSection } from '@/components/trialBalance/CurrencyConversionSection'
 import { ExpenseCategorySection } from '@/components/trialBalance/ExpenseCategorySection'
 import { PopulationProfileSection } from '@/components/trialBalance/PopulationProfileSection'
+import { LedgerTable } from '@/components/ui/ledger'
 import type { BenchmarkComparisonResponse } from '@/hooks'
 import type { AuditResult } from '@/types/diagnostic'
 import { AccountType } from '@/types/mapping'
@@ -78,9 +79,9 @@ export function AuditResultsPanel({
     <div className="space-y-4 transition-opacity">
       {isRecalculating && (
         <div className="space-y-4">
-          <div className="flex items-center justify-center gap-2 bg-sage-50 border border-sage-200 rounded-lg px-4 py-2">
-            <div className="w-4 h-4 border-2 border-sage-200 border-t-sage-500 rounded-full animate-spin"></div>
-            <span className="text-sage-700 text-sm font-sans font-medium">Recalculating with new threshold...</span>
+          <div className="flex items-center justify-center gap-2 border-y border-obsidian-800 px-4 py-2">
+            <div className="w-4 h-4 border-2 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin"></div>
+            <span className="text-content-primary text-sm font-sans font-bold">Recalculating with new threshold...</span>
           </div>
           <div className="flex flex-col items-center">
             <div className="w-16 h-16 rounded-full bg-oatmeal-200 animate-pulse relative overflow-hidden">
@@ -90,7 +91,7 @@ export function AuditResultsPanel({
               <div className="absolute inset-0 -translate-x-full animate-[shimmer_1.5s_infinite] bg-gradient-to-r from-transparent via-oatmeal-100 to-transparent" />
             </div>
           </div>
-          <div className="bg-surface-card border border-theme rounded-xl p-4 max-w-sm mx-auto">
+          <div className="border-y border-oatmeal-300 py-4 max-w-sm mx-auto">
             <div className="space-y-3">
               {[1, 2, 3, 4].map((i) => (
                 <div key={i} className="flex justify-between">
@@ -108,51 +109,65 @@ export function AuditResultsPanel({
       )}
 
       <div className={isRecalculating ? 'hidden' : ''}>
-        {result.balanced ? (
-          <>
-            <div className="w-16 h-16 bg-sage-50 rounded-full flex items-center justify-center mx-auto">
-              <svg className="w-10 h-10 text-sage-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
-            <p className="text-sage-600 text-xl font-serif font-semibold">Balanced</p>
-          </>
-        ) : (
-          <>
-            <div className="w-16 h-16 bg-clay-50 rounded-full flex items-center justify-center mx-auto">
-              <svg className="w-10 h-10 text-clay-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
-            </div>
-            <p className="text-clay-600 text-xl font-serif font-semibold">Out of Balance</p>
-          </>
-        )}
-
-        <div className="theme-card p-4 text-left max-w-sm mx-auto">
-          <div className="grid grid-cols-2 gap-2 text-sm font-sans">
-            <span className="text-content-secondary">Total Debits:</span>
-            <span className="text-content-primary text-right font-mono">{formatCurrency(result.total_debits)}</span>
-            <span className="text-content-secondary">Total Credits:</span>
-            <span className="text-content-primary text-right font-mono">{formatCurrency(result.total_credits)}</span>
-            <span className="text-content-secondary">Difference:</span>
-            <span className={`text-right font-mono ${result.difference === 0 ? 'text-sage-600' : 'text-clay-600'}`}>
-              {formatCurrency(result.difference)}
-            </span>
-            <span className="text-content-secondary">Rows Analyzed:</span>
-            <span className="text-content-primary text-right font-mono">{formatNumber(result.row_count)}</span>
+        {/* Sprint 965 (E2 "Annual Report" look): the status over a ruled totals table —
+            Difference is the total line, with a single rule above and a double underline. */}
+        <div className="border-t-4 border-obsidian-800 pt-4 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] gap-x-10 gap-y-4 items-start">
+          <div className="flex items-center gap-3">
+            {result.balanced ? (
+              <>
+                <svg aria-hidden="true" className="w-8 h-8 text-sage-700 flex-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M5 13l4 4L19 7" />
+                </svg>
+                <p className="m-0 text-sage-700 text-[28px] leading-tight font-serif font-bold">Balanced</p>
+              </>
+            ) : (
+              <>
+                <svg aria-hidden="true" className="w-8 h-8 text-clay-700 flex-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <p className="m-0 text-clay-700 text-[28px] leading-tight font-serif font-bold">Out of Balance</p>
+              </>
+            )}
           </div>
-          {totalsRowsExcluded > 0 && (
-            <p className="mt-3 pt-3 border-t border-theme text-xs font-sans text-content-secondary" data-testid="totals-rows-excluded">
-              {totalsRowsExcluded === 1 ? '1 summary row' : `${formatNumber(totalsRowsExcluded)} summary rows`}
-              {totalsRowLabels.length > 0 && ` (${totalsRowLabels.map(l => `“${l}”`).join(', ')})`}
-              {' '}left out of the totals: {totalsRowsExcluded === 1 ? 'it equals' : 'each equals'} the sum of the account rows.
-            </p>
-          )}
+
+          <div className="text-left">
+            <LedgerTable aria-label="Trial balance totals">
+              <tbody>
+                <tr>
+                  <td className="text-content-secondary">Total Debits:</td>
+                  <td className="ledger-num">{formatCurrency(result.total_debits)}</td>
+                </tr>
+                <tr>
+                  <td className="text-content-secondary">Total Credits:</td>
+                  <td className="ledger-num">{formatCurrency(result.total_credits)}</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>Difference:</td>
+                  <td className={`ledger-num ${result.difference === 0 ? 'text-sage-700' : 'text-clay-700'}`}>
+                    {formatCurrency(result.difference)}
+                  </td>
+                </tr>
+              </tfoot>
+            </LedgerTable>
+            <div className="flex justify-between text-sm font-sans pt-2.5">
+              <span className="text-content-secondary">Rows Analyzed:</span>
+              <span className="text-content-primary text-right font-mono">{formatNumber(result.row_count)}</span>
+            </div>
+            {totalsRowsExcluded > 0 && (
+              <p className="mt-3 pt-3 border-t border-oatmeal-300 text-xs font-sans text-content-secondary" data-testid="totals-rows-excluded">
+                {totalsRowsExcluded === 1 ? '1 summary row' : `${formatNumber(totalsRowsExcluded)} summary rows`}
+                {totalsRowLabels.length > 0 && ` (${totalsRowLabels.map(l => `“${l}”`).join(', ')})`}
+                {' '}left out of the totals: {totalsRowsExcluded === 1 ? 'it equals' : 'each equals'} the sum of the account rows.
+              </p>
+            )}
+          </div>
         </div>
 
         {/* Sprint 924 (QE-2): the report download sits right under the totals, as on the testing
             tools, instead of below the lead sheets and the financial statements preview. */}
-        <div className="mt-4" data-testid="tb-report-download">
+        <div className="mt-5 text-left" data-testid="tb-report-download">
           <DownloadReportButton
             auditResult={result}
             filename={filename}
@@ -162,7 +177,7 @@ export function AuditResultsPanel({
         </div>
 
         {(result.material_count > 0 || result.immaterial_count > 0) && (
-          <div className="max-w-md mx-auto mt-4">
+          <div className="mt-6">
             <MappingToolbar
               disabled={isRecalculating}
               onRerunAudit={onRerunAudit}
@@ -170,7 +185,7 @@ export function AuditResultsPanel({
           </div>
         )}
 
-        <div className="mt-6 max-w-2xl mx-auto">
+        <div className="mt-4">
           <SensitivityToolbar
             threshold={materialityThreshold}
             displayMode={displayMode}
@@ -249,13 +264,13 @@ export function AuditResultsPanel({
         )}
 
         {result.analytics && availableIndustries.length > 0 && (
-          <div className="mt-6 p-4 theme-card">
+          <div className="mt-8 border-t-4 border-obsidian-800 pt-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
               <div>
-                <h4 className="font-serif text-sm font-medium text-content-primary mb-1">
+                <h4 className="font-serif text-xl font-bold text-content-primary mb-1">
                   Industry Benchmark Comparison
                 </h4>
-                <p className="text-xs text-content-tertiary">
+                <p className="text-xs text-content-secondary">
                   Compare your ratios against industry benchmarks
                 </p>
               </div>
@@ -264,9 +279,9 @@ export function AuditResultsPanel({
                 onChange={(e) => onIndustryChange(e.target.value)}
                 disabled={isRecalculating || isLoadingComparison}
                 className="
-                  px-3 py-2 rounded-lg text-sm font-sans
-                  bg-surface-input border border-theme text-content-primary
-                  focus:outline-hidden focus:ring-2 focus:ring-sage-500/50 focus:border-sage-500
+                  px-3 py-2 rounded-xs text-sm font-sans
+                  bg-surface-input border border-oatmeal-400 text-content-primary
+                  focus:outline-hidden focus:ring-2 focus:ring-sage-700/40 focus:border-obsidian-800
                   disabled:opacity-50 disabled:cursor-not-allowed
                 "
               >
@@ -309,8 +324,8 @@ export function AuditResultsPanel({
         )}
 
         {/* Disclaimer */}
-        <div className="bg-surface-card-secondary border border-theme rounded-xl p-4 mt-8">
-          <p className="font-sans text-xs text-content-tertiary leading-relaxed">
+        <div className="border-t border-obsidian-800 pt-3 mt-8 text-left">
+          <p className="font-sans text-xs text-content-secondary leading-relaxed">
             <span className="text-content-secondary font-medium">Disclaimer:</span> This automated trial balance
             diagnostic tool provides analytical procedures to assist professional auditors. Results should be
             interpreted in the context of the specific engagement and are not a substitute for professional
@@ -320,7 +335,7 @@ export function AuditResultsPanel({
 
         <button
           onClick={onReset}
-          className="text-sage-600 hover:text-sage-700 text-sm font-sans font-medium mt-2"
+          className="ledger-link text-sm mt-3"
           disabled={isRecalculating}
         >
           Upload another file

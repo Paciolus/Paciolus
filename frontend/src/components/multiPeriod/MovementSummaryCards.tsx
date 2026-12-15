@@ -24,11 +24,11 @@ export const MovementSummaryCards = memo(function MovementSummaryCards({ compari
       {CARDS.map(({ key, label, icon, color }) => (
         <motion.div
           key={key}
-          className={`theme-card p-3 text-center ${BORDER_ACCENT_MAP[color]}`}
+          className={`ledger-panel p-3 text-center ${BORDER_ACCENT_MAP[color]}`}
           variants={fadeIn}
         >
           <div className="text-content-tertiary text-xs font-mono mb-1">{icon}</div>
-          <div className={`text-2xl font-mono font-bold ${color === 'sage' ? 'text-sage-600' : color === 'clay' ? 'text-clay-600' : 'text-content-secondary'}`}>
+          <div className={`text-2xl font-mono font-bold ${color === 'sage' ? 'text-sage-700' : color === 'clay' ? 'text-clay-700' : 'text-content-secondary'}`}>
             {comparison.movements_by_type[key] || 0}
           </div>
           <div className="text-xs font-sans text-content-tertiary mt-1">{label}</div>

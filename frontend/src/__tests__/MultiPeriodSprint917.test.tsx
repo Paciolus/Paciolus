@@ -43,8 +43,8 @@ describe('Sprint 917 — AccountMovementTable (MP-4, MP-9)', () => {
   it('shows a credit-normal increase as a positive change in sage', () => {
     render(<AccountMovementTable movements={[productRevenue]} filter={noFilter} hasBudget={false} />)
     const change = screen.getByText('+$900.0K')
-    expect(change.className).toContain('text-sage-600')
-    expect(screen.getByText('+11.0%').className).toContain('text-sage-600')
+    expect(change.className).toContain('text-sage-700')
+    expect(screen.getByText('+11.0%').className).toContain('text-sage-700')
     expect(screen.getByText('Increase')).toBeInTheDocument()
     expect(screen.getByText('$8200.0K Cr')).toBeInTheDocument()
     expect(screen.queryByText('-$900.0K')).not.toBeInTheDocument()
@@ -52,7 +52,7 @@ describe('Sprint 917 — AccountMovementTable (MP-4, MP-9)', () => {
 
   it('colours revenue under budget as unfavorable (clay), not by its raw sign', () => {
     render(<AccountMovementTable movements={[productRevenue]} filter={noFilter} hasBudget />)
-    expect(screen.getByText('+$400.0K').className).toContain('text-clay-600')
+    expect(screen.getByText('+$400.0K').className).toContain('text-clay-700')
   })
 
   it('falls back to the raw change when the response has no display fields', () => {
@@ -78,8 +78,8 @@ describe('Sprint 917 — BudgetSummaryCards (MP-9, MP-3)', () => {
   it('counts by direction and leaves balance-sheet accounts out', () => {
     render(<BudgetSummaryCards comparison={comparison} />)
     expect(screen.getByText('Favorable')).toBeInTheDocument()
-    expect(screen.getByText('12').className).toContain('text-sage-600')
-    expect(screen.getByText('19').className).toContain('text-clay-600')
+    expect(screen.getByText('12').className).toContain('text-sage-700')
+    expect(screen.getByText('19').className).toContain('text-clay-700')
     expect(screen.getByText(/77 balance sheet accounts with a budget are not counted/)).toBeInTheDocument()
     expect(screen.getByText(/1 budget line with no actuals in either period/)).toBeInTheDocument()
     expect(screen.queryByText('Over Budget')).not.toBeInTheDocument()

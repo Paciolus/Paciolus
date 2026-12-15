@@ -22,7 +22,7 @@ function amount(value: number | null): string {
 
 export function CurrencyConversionSection({ data }: { data: TBCurrencyConversion }) {
   return (
-    <section className="theme-card p-6" data-testid="currency-conversion">
+    <section className="ledger-panel p-6" data-testid="currency-conversion">
       <h3 className="font-serif text-lg text-content-primary mb-2">
         Convenience Conversion to {data.presentation_currency}
       </h3>
@@ -49,7 +49,7 @@ export function CurrencyConversionSection({ data }: { data: TBCurrencyConversion
                 <td className="py-2 pr-4 font-mono text-right">{row.rate ?? '—'}</td>
                 <td className="py-2 pr-4 font-mono">{row.rate_date ?? '—'}</td>
                 <td className="py-2 pr-4 font-sans text-content-secondary">
-                  {row.issue ? <span className="text-clay-600">{ISSUE_TEXT[row.issue] ?? row.issue}</span> : row.rate_source}
+                  {row.issue ? <span className="text-clay-700">{ISSUE_TEXT[row.issue] ?? row.issue}</span> : row.rate_source}
                 </td>
                 <td className="py-2 font-mono text-right">{amount(row.converted_amount)}</td>
               </tr>

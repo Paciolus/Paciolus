@@ -89,19 +89,12 @@ export const AnomalyCard = memo(function AnomalyCard({
       variants={cardVariants}
       initial="hidden"
       animate="visible"
-      className={`
-        relative rounded-lg overflow-hidden
-        bg-surface-card
-        ${isHighSeverity ? 'border-l-4 border-l-clay-500' : isInformational ? 'border-l-2 border-l-content-tertiary/30' : 'border-l-4 border-l-oatmeal-400'}
-        border border-theme
-      `}
+      // Sprint 965 (E2 "Annual Report" look): a ruled row, not a boxed card —
+      // severity shows in the clay icon and amount, not a coloured left border.
+      className="relative border-b border-oatmeal-300"
+      data-severity={isHighSeverity ? 'high' : isInformational ? 'informational' : 'other'}
     >
-      {/* Subtle glow overlay for high severity — CSS animation, 3 cycles */}
-      {isHighSeverity && (
-        <div className="absolute inset-0 pointer-events-none rounded-lg animate-clay-pulse" />
-      )}
-
-      <div className="p-4 relative">
+      <div className="py-3.5 relative">
         {/* Header Row */}
         <div className="flex justify-between items-start gap-3">
           <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -109,7 +102,7 @@ export const AnomalyCard = memo(function AnomalyCard({
             {isHighSeverity ? (
               <div className="mt-0.5 flex-shrink-0">
                 <svg
-                  className="w-5 h-5 text-clay-400"
+                  className="w-5 h-5 text-clay-700"
                   fill="currentColor"
                   viewBox="0 0 20 20"
                   aria-hidden="true"
@@ -144,7 +137,7 @@ export const AnomalyCard = memo(function AnomalyCard({
             <div className="min-w-0 flex-1">
               {/* Sprint 856: wrap, don't truncate — at 375px the ellipsis cut
                   most account names to a dozen characters. */}
-              <p className="font-sans font-medium text-sm text-content-primary break-words">
+              <p className="font-sans font-bold text-[15px] text-content-primary break-words">
                 {anomaly.account}
               </p>
 
@@ -168,16 +161,16 @@ export const AnomalyCard = memo(function AnomalyCard({
 
           {/* Amount */}
           <div className="text-right flex-shrink-0">
-            <span className={`font-mono text-sm ${isHighSeverity ? 'text-clay-400' : isInformational ? 'text-content-tertiary' : 'text-content-secondary'}`}>
+            <span className={`font-mono text-sm ${isHighSeverity ? 'text-clay-700' : isInformational ? 'text-content-tertiary' : 'text-content-secondary'}`}>
               {formatCurrency(Number(anomaly.amount))}
             </span>
             {isHighSeverity && (
-              <span className="block text-xs text-theme-error-text font-sans mt-0.5">
+              <span className="block text-xs text-clay-700 font-bold font-sans mt-0.5">
                 Material
               </span>
             )}
             {isInformational && (
-              <span className="block text-xs text-content-tertiary/70 font-sans mt-0.5">
+              <span className="block text-xs text-content-secondary font-sans mt-0.5">
                 Informational Note
               </span>
             )}
@@ -194,7 +187,7 @@ export const AnomalyCard = memo(function AnomalyCard({
           <span>Dr: {formatCurrency(Number(anomaly.debit))}</span>
           <span>Cr: {formatCurrency(Number(anomaly.credit))}</span>
           {anomaly.expected_balance && anomaly.actual_balance && (
-            <span className="text-clay-400/70">
+            <span className="text-clay-700">
               Expected: {anomaly.expected_balance} / Actual: {anomaly.actual_balance}
             </span>
           )}
@@ -206,7 +199,7 @@ export const AnomalyCard = memo(function AnomalyCard({
             <button
               onClick={() => setShowSuggestions(!showSuggestions)}
               disabled={disabled}
-              className="flex items-center gap-1.5 text-xs text-sage-400 hover:text-sage-300
+              className="flex items-center gap-1.5 text-xs text-sage-700 hover:text-sage-700
                          font-sans transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <svg
@@ -237,7 +230,7 @@ export const AnomalyCard = memo(function AnomalyCard({
                         disabled={disabled}
                         className="w-full flex items-center justify-between gap-2 p-2
                                    bg-surface-card-secondary hover:bg-surface-card
-                                   border border-theme hover:border-sage-500/30
+                                   border border-theme hover:border-oatmeal-300
                                    rounded-md transition-all text-left group
                                    disabled:opacity-50 disabled:cursor-not-allowed"
                       >
@@ -254,7 +247,7 @@ export const AnomalyCard = memo(function AnomalyCard({
                             {suggestion.reason}
                           </p>
                         </div>
-                        <span className="text-sage-400 text-xs opacity-0 group-hover:opacity-100 transition-opacity">
+                        <span className="text-sage-700 text-xs opacity-0 group-hover:opacity-100 transition-opacity">
                           Apply
                         </span>
                       </button>

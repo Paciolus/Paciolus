@@ -346,11 +346,20 @@ Light theme only (app routes are light; marketing routes stay dark and unchanged
   Results stay one column (the per-tool result sections do not split cleanly into E2's 2/3 + 1/3 grid).
 
 #### Sprint 965: Core Analysis tools — TB diagnostics, multi-period, bank rec, three-way match, sampling
-**Status:** PLANNED.
-- [ ] Trial Balance Diagnostics (largest: preflight, column detection, results, flagged accounts, classification
+**Status:** COMPLETE 2026-12-15 (commit on branch `app-annual-report-look`).
+- [x] Trial Balance Diagnostics (largest: preflight, column detection, results, flagged accounts, classification
       quality, lead sheets) — every screen the marketing frames show is in this sprint.
-- [ ] Multi-period, bank rec, three-way match, statistical sampling (design + evaluate) adopt the frame and primitives.
-- [ ] Page tests pass with structure-only updates.
+- [x] Multi-period, bank rec, three-way match, statistical sampling (design + evaluate) adopt the frame and primitives.
+- [x] Page tests pass with structure-only updates.
+- Notes: page heroes converted to `ToolMasthead` with one script (badge → eyebrow, h1 → title, last paragraph →
+  description, settings button → leading action). TB: results now sit outside the dashed drop zone at full width; the
+  status is "Balanced"/"Out of Balance" in serif 700 (sage-700 / clay-700, not large serif) over a ledger totals table
+  (Difference is the double-underlined total); the Risk Dashboard and anomaly cards are ruled rows (no left borders,
+  no pulse); collapsible sections, key metrics, lead sheets and SectionHeader are ruled. New `.ledger-panel` class
+  replaces boxed page panels (`.theme-card` untouched; files with modals were skipped by the sweep). Sweep mapping
+  (light-only components): sage text → sage-700, sage tints → oatmeal, clay-400/500/600 text → clay-700, corners 2px.
+  `PercentileBar` left as it was (a chart; its colours are tested). Tests updated for the new shades only:
+  TrialBalancePage (focus outline sage-700), MultiPeriodSprint917 (sage/clay-700), StatisticalSamplingPage (done dot).
 
 #### Sprint 966: Testing + Advanced tools and the guide pages
 **Status:** PLANNED.

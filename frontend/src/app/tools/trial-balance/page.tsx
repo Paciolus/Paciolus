@@ -10,7 +10,7 @@ import { ColumnMappingModal } from '@/components/mapping'
 import { PreFlightSummary } from '@/components/preflight/PreFlightSummary'
 import { GuestCTA, UnverifiedCTA, DisclaimerBox, Citation, CitationFooter, UploadHandlingNotice, FileProblemNotice, TemplateDownloadLink } from '@/components/shared'
 import { PdfExtractionPreview } from '@/components/shared/PdfExtractionPreview'
-import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
+import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { AuditResultsPanel } from '@/components/trialBalance/AuditResultsPanel'
 import { WorkbookInspector } from '@/components/workbook'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
@@ -83,23 +83,16 @@ function HomeContent() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Hero Header */}
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-theme-success-bg border border-theme-success-border mb-6">
-            <div className="w-2 h-2 bg-sage-500 rounded-full animate-pulse" />
-            <span className="text-theme-success-text text-sm font-sans font-medium">References ISA 520</span>
-          </div>
-          <h1 className="type-tool-title mb-3">
-            Trial Balance Diagnostics
-          </h1>
-          <p className="font-sans text-content-secondary text-lg max-w-2xl mx-auto">
-            Upload a trial balance for streaming diagnostic analysis &mdash; ratio analysis,
-            anomaly detection, benchmarks, and lead sheet generation.
-          </p>
-        </div>
+        {/* Sprint 965 (E2): shared tool masthead */}
+        <ToolMasthead
+          toolKey="trial_balance"
+          eyebrow={<>References ISA 520</>}
+          title={<>Trial Balance Diagnostics</>}
+          subtitle={<>Upload a trial balance for streaming diagnostic analysis &mdash; ratio analysis, anomaly detection, benchmarks, and lead sheet generation.</>}
+        />
 
         {/* Sprint 956: step cards + reference guide link */}
-        <ToolGuidance toolKey="trial_balance" status={auditStatus} />
+        <ToolGuidance toolKey="trial_balance" status={auditStatus} showGuideLink={false} />
 
         {/* Guest CTA */}
         {!isAuthenticated && (
@@ -113,8 +106,8 @@ function HomeContent() {
         {isAuthenticated && isVerified && (
           <>
             {/* Diagnostic Zone */}
-            <section className="max-w-3xl mx-auto">
-              <div className="space-y-4 mb-6">
+            <section>
+              <div className="space-y-4 mb-6 max-w-3xl">
                 <MaterialityControl
                   idPrefix="workspace"
                   value={materialityThreshold}
@@ -137,7 +130,7 @@ function HomeContent() {
                 onDrop={handleDrop}
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
-                className={`drop-zone has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-sage-500 ${auditStatus === 'idle' ? 'cursor-pointer' : ''} ${isDragging ? 'dragging' : ''}`}
+                className={auditStatus === 'success' ? 'relative text-left' : `drop-zone has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-sage-700 ${auditStatus === 'idle' ? 'cursor-pointer' : ''} ${isDragging ? 'dragging' : ''}`}
               >
                 <input
                   type="file"
@@ -150,17 +143,17 @@ function HomeContent() {
 
                 {auditStatus === 'idle' && !showPreflight && preflightStatus !== 'loading' && (
                   <>
-                    <svg className="w-12 h-12 text-content-tertiary mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" className="w-10 h-10 text-obsidian-800 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                     </svg>
-                    <p className="text-content-secondary text-lg font-sans mb-2">Drag and drop your trial balance</p>
-                    <p className="text-content-tertiary text-sm font-sans">or click to browse. CSV, TSV, TXT, or Excel &mdash; up to {upload.sizeLabel}</p>
+                    <p className="text-content-primary font-serif font-bold text-lg mb-2">Drag and drop your trial balance</p>
+                    <p className="text-content-secondary text-sm font-sans">or click to browse. CSV, TSV, TXT, or Excel &mdash; up to {upload.sizeLabel}</p>
                   </>
                 )}
 
                 {preflightStatus === 'loading' && (
                   <div className="flex flex-col items-center py-4" aria-live="polite">
-                    <div className="w-10 h-10 border-3 border-oatmeal-200 border-t-sage-500 rounded-full animate-spin mb-3"></div>
+                    <div className="w-10 h-10 border-3 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin mb-3"></div>
                     <p className="text-content-secondary font-sans text-sm">Running data quality pre-flight check...</p>
                   </div>
                 )}
@@ -179,7 +172,7 @@ function HomeContent() {
                     <p className="text-content-secondary font-sans text-sm">Pre-flight check failed: {preflightError}</p>
                     <button
                       onClick={resetAudit}
-                      className="text-sage-600 hover:text-sage-700 text-sm font-sans font-medium"
+                      className="ledger-link text-sm"
                     >
                       Try again
                     </button>
@@ -188,13 +181,13 @@ function HomeContent() {
 
                 {auditStatus === 'loading' && (
                   <div className="flex flex-col items-center" aria-live="polite">
-                    <div className="w-12 h-12 border-4 border-sage-200 border-t-sage-500 rounded-full animate-spin mb-4"></div>
+                    <div className="w-12 h-12 border-4 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin mb-4"></div>
                     {/* Sprint 906 (UX-3): stage + real elapsed time; no invented row count or progress bar. */}
                     <p className="text-content-secondary font-sans mb-2">
                       {elapsedSeconds < 3 ? 'Uploading…' : 'Analyzing…'}{' '}
                       <span className="font-mono text-content-primary">({formatElapsed(elapsedSeconds)})</span>
                     </p>
-                    <p className="text-content-tertiary text-xs font-sans mt-1">Large files can take a minute or two.</p>
+                    <p className="text-content-secondary text-xs font-sans mt-1">Large files can take a minute or two.</p>
                   </div>
                 )}
 
@@ -227,16 +220,16 @@ function HomeContent() {
 
                 {auditStatus === 'error' && (
                   <div className="space-y-4" role="alert">
-                    <div className="w-16 h-16 bg-theme-error-bg rounded-full flex items-center justify-center mx-auto">
-                      <svg className="w-10 h-10 text-theme-error-text" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className="w-12 h-12 flex items-center justify-center mx-auto">
+                      <svg aria-hidden="true" className="w-10 h-10 text-clay-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                       </svg>
                     </div>
-                    <p className="text-theme-error-text font-sans font-medium">{auditError}</p>
+                    <p className="text-clay-700 font-sans font-bold">{auditError}</p>
                     {showPlansLink && (
                       <Link
                         href={PLANS_HREF}
-                        className="inline-block px-5 py-2 bg-sage-600 text-oatmeal-50 rounded-lg text-sm font-sans font-medium hover:bg-sage-700 transition-colors"
+                        className="btn-primary inline-block px-5 py-2 text-sm no-underline"
                       >
                         View plans
                       </Link>
@@ -245,7 +238,7 @@ function HomeContent() {
                       <div className="flex items-center justify-center gap-6">
                         <button
                           onClick={forceRerunAudit}
-                          className="text-sage-600 hover:text-sage-700 text-sm font-sans font-medium"
+                          className="ledger-link text-sm"
                         >
                           Run it again
                         </button>
@@ -259,7 +252,7 @@ function HomeContent() {
                     ) : (
                       <button
                         onClick={resetAudit}
-                        className="text-sage-600 hover:text-sage-700 text-sm font-sans font-medium"
+                        className="ledger-link text-sm"
                       >
                         Try again
                       </button>
@@ -275,7 +268,7 @@ function HomeContent() {
 
             {/* Disclaimer — shown after results */}
             {auditStatus === 'success' && auditResult && (
-              <div className="max-w-3xl mx-auto mt-8 space-y-0">
+              <div className="mt-8 space-y-0">
                 <DisclaimerBox>
                   This automated trial balance diagnostic tool provides analytical procedures to assist
                   professional auditors per <Citation code="ISA 520" />. Results represent data anomalies

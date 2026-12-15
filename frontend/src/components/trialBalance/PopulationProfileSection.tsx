@@ -10,7 +10,7 @@ interface PopulationProfileSectionProps {
 }
 
 const GINI_COLORS: Record<string, string> = {
-  Low: 'bg-sage-50 text-sage-700 border-sage-200',
+  Low: 'bg-oatmeal-50 text-sage-700 border-oatmeal-300',
   Moderate: 'bg-oatmeal-100 text-obsidian-500 border-oatmeal-300',
   High: 'bg-clay-50 text-clay-700 border-clay-200',
   'Very High': 'bg-clay-50 text-clay-700 border-clay-200',
@@ -26,7 +26,7 @@ export function PopulationProfileSection({ data, onExportPDF, onExportCSV }: Pop
   const maxBucketCount = Math.max(...data.buckets.map(b => b.count), 1)
 
   return (
-    <div className="theme-card overflow-hidden">
+    <div className="ledger-panel overflow-hidden">
       {/* Header */}
       <button
         onClick={() => setExpanded(e => !e)}
@@ -116,7 +116,7 @@ export function PopulationProfileSection({ data, onExportPDF, onExportCSV }: Pop
 
           {/* Gini Callout */}
           <div className="px-6 py-3 border-b border-theme">
-            <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border ${GINI_COLORS[data.gini_interpretation] || GINI_COLORS.Low}`}>
+            <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xs border ${GINI_COLORS[data.gini_interpretation] || GINI_COLORS.Low}`}>
               <span className="font-mono text-sm font-medium">{data.gini_coefficient.toFixed(4)}</span>
               <span className="text-xs font-sans">{data.gini_interpretation} Concentration</span>
             </div>
@@ -214,7 +214,7 @@ export function PopulationProfileSection({ data, onExportPDF, onExportCSV }: Pop
               {onExportPDF && (
                 <button
                   onClick={onExportPDF}
-                  className="px-3 py-1.5 text-xs font-sans rounded-lg border border-theme bg-surface-card-secondary text-content-secondary hover:bg-oatmeal-100 transition-colors"
+                  className="px-3 py-1.5 text-xs font-sans rounded-xs border border-theme bg-surface-card-secondary text-content-secondary hover:bg-oatmeal-100 transition-colors"
                 >
                   Export PDF
                 </button>
@@ -222,7 +222,7 @@ export function PopulationProfileSection({ data, onExportPDF, onExportCSV }: Pop
               {onExportCSV && (
                 <button
                   onClick={onExportCSV}
-                  className="px-3 py-1.5 text-xs font-sans rounded-lg border border-theme bg-surface-card-secondary text-content-secondary hover:bg-oatmeal-100 transition-colors"
+                  className="px-3 py-1.5 text-xs font-sans rounded-xs border border-theme bg-surface-card-secondary text-content-secondary hover:bg-oatmeal-100 transition-colors"
                 >
                   Export CSV
                 </button>

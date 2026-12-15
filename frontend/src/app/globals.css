@@ -268,6 +268,19 @@
     @apply font-sans text-right;
   }
 
+  /* Sprint 965 (E2): a page panel that used to be a boxed card — now a
+     section under a 1px obsidian rule, flush with the page margin. Pop-ups,
+     menus and drawers keep .theme-card. */
+  .ledger-panel {
+    background: transparent;
+    border: 0;
+    border-top: 1px solid #212121;
+    border-radius: 0;
+    box-shadow: none;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
   /* Idle-state info cards on the tool pages (Sprint 964): the boxed
      .theme-card children become ruled entries. .theme-card itself is
      unchanged, so pop-ups, menus and drawers keep their box. */
@@ -523,20 +536,21 @@
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='paper'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23paper)' opacity='0.015'/%3E%3C/svg%3E");
   }
 
+  /* Sprint 965 (E2): a hairline dashed box on the paper ground, 2px corners. */
   [data-theme="light"] .drop-zone {
-    border-color: var(--border-default);
-    background: #FAFAF9;
-    transition: all 200ms ease, box-shadow 300ms ease;
+    border-width: 1px;
+    border-color: #B5AD9F; /* oatmeal-500 */
+    border-radius: 2px;
+    background: transparent;
+    transition: all 200ms ease;
   }
   [data-theme="light"] .drop-zone:hover {
-    border-color: var(--border-hover);
-    background: #F7F6F4;
-    box-shadow: 0 0 0 4px rgba(74, 124, 89, 0.06);
+    border-color: #212121;
+    background: #FAFAF9;
   }
   [data-theme="light"] .drop-zone.dragging {
-    border-color: #4A7C59;
-    background: #F2F7F4;
-    box-shadow: 0 0 0 4px rgba(74, 124, 89, 0.12), 0 0 20px rgba(74, 124, 89, 0.06);
+    border-color: #30503A;
+    background: #F5F4F2;
   }
 
   [data-theme="light"] .logo-glow {

@@ -23,18 +23,20 @@ interface SectionHeaderProps {
 }
 
 // Color mappings for icon backgrounds
+// Sprint 965 (E2 "Annual Report" look): the icon sits plain, without a tinted
+// tile; the accent survives only as clay for a clay header.
 const ACCENT_BG_CLASSES: Record<AccentColor, string> = {
-  sage: 'bg-sage-500/10',
-  clay: 'bg-clay-500/10',
-  obsidian: 'bg-surface-card-secondary',
-  oatmeal: 'bg-oatmeal-500/10',
+  sage: '',
+  clay: '',
+  obsidian: '',
+  oatmeal: '',
 }
 
 const ACCENT_TEXT_CLASSES: Record<AccentColor, string> = {
-  sage: 'text-sage-400',
-  clay: 'text-clay-400',
-  obsidian: 'text-content-secondary',
-  oatmeal: 'text-oatmeal-600',
+  sage: 'text-obsidian-800',
+  clay: 'text-clay-700',
+  obsidian: 'text-obsidian-800',
+  oatmeal: 'text-obsidian-800',
 }
 
 /**
@@ -60,12 +62,12 @@ export const SectionHeader = memo(function SectionHeader({
   className = '',
 }: SectionHeaderProps) {
   const content = (
-    <div className={`flex items-center justify-between mb-4 ${className}`}>
+    <div className={`flex items-center justify-between mb-4 pt-3 border-t-4 border-obsidian-800 ${className}`}>
       <div className="flex items-center gap-3">
         {/* Icon Container */}
         {icon && (
           <div
-            className={`w-8 h-8 rounded-lg ${ACCENT_BG_CLASSES[accentColor]} flex items-center justify-center`}
+            className={`w-6 h-6 ${ACCENT_BG_CLASSES[accentColor]} flex items-center justify-center`}
           >
             <span className={ACCENT_TEXT_CLASSES[accentColor]}>{icon}</span>
           </div>
@@ -73,11 +75,11 @@ export const SectionHeader = memo(function SectionHeader({
 
         {/* Title and Subtitle */}
         <div>
-          <h3 className="font-serif font-semibold text-content-primary text-lg">
+          <h3 className="font-serif font-bold text-content-primary text-xl">
             {title}
           </h3>
           {subtitle && (
-            <p className="text-content-tertiary text-xs font-sans">{subtitle}</p>
+            <p className="text-content-secondary text-xs font-sans">{subtitle}</p>
           )}
         </div>
       </div>

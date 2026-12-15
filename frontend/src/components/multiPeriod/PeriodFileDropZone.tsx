@@ -38,11 +38,11 @@ export function PeriodFileDropZone({ label, period, onFileSelect, disabled }: {
     <div className="flex-1 min-w-0">
       <span className="block text-sm font-sans font-medium text-content-secondary mb-2">{label}</span>
       <div
-        className={`relative border-2 border-dashed rounded-2xl p-6 text-center transition-all cursor-pointer ${
-          disabled ? 'opacity-50 cursor-not-allowed border-theme' :
-          isDragging ? 'border-sage-500 bg-sage-50' :
-          period.file ? 'border-sage-500/30 bg-sage-50' :
-          'bg-surface-card-secondary border-theme hover:border-oatmeal-300 hover:bg-surface-card-secondary'
+        className={`relative border border-dashed rounded-xs p-6 text-center transition-all cursor-pointer ${
+          disabled ? 'opacity-50 cursor-not-allowed border-oatmeal-400' :
+          isDragging ? 'border-sage-700 bg-oatmeal-100' :
+          period.file ? 'border-solid border-obsidian-800 bg-transparent' :
+          'bg-transparent border-oatmeal-500 hover:border-obsidian-800 hover:bg-oatmeal-50'
         }`}
         onDragOver={(e) => { e.preventDefault(); if (!disabled) setIsDragging(true) }}
         onDragLeave={() => setIsDragging(false)}
@@ -71,27 +71,27 @@ export function PeriodFileDropZone({ label, period, onFileSelect, disabled }: {
       >
         {period.status === 'loading' ? (
           <div className="flex flex-col items-center gap-2" aria-live="polite">
-            <div className="w-8 h-8 border-2 border-sage-500/40 border-t-sage-600 rounded-full animate-spin" />
+            <div className="w-8 h-8 border-2 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin" />
             <span className="text-sm font-sans text-content-secondary">Auditing...</span>
           </div>
         ) : period.status === 'success' ? (
           <div className="flex flex-col items-center gap-2">
-            <div className="w-8 h-8 bg-sage-50 rounded-full flex items-center justify-center">
-              <svg className="w-5 h-5 text-sage-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="w-8 h-8 bg-oatmeal-50 rounded-full flex items-center justify-center">
+              <svg className="w-5 h-5 text-sage-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <span className="text-sm font-sans text-sage-600">{period.file?.name}</span>
+            <span className="text-sm font-sans font-bold text-content-primary">{period.file?.name}</span>
             <span className="text-xs font-sans text-content-tertiary">Audit complete</span>
           </div>
         ) : period.status === 'error' ? (
           <div className="flex flex-col items-center gap-2">
             <div className="w-8 h-8 bg-clay-50 rounded-full flex items-center justify-center">
-              <svg className="w-5 h-5 text-clay-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-5 h-5 text-clay-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </div>
-            <span className="text-sm font-sans text-clay-600">{period.error || 'Audit failed'}</span>
+            <span className="text-sm font-sans text-clay-700">{period.error || 'Audit failed'}</span>
           </div>
         ) : period.file ? (
           <div className="flex flex-col items-center gap-2">

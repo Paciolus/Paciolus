@@ -209,7 +209,7 @@ describe('StatisticalSamplingPage', () => {
     render(<StatisticalSamplingPage />)
     // The design tab button should have the green dot indicator
     const designTab = screen.getByText('1. Design Sample')
-    const dot = designTab.parentElement?.querySelector('.bg-sage-500')
+    const dot = designTab.parentElement?.querySelector('.bg-sage-700')
     expect(dot).toBeInTheDocument()
   })
 

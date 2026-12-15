@@ -8,7 +8,7 @@ import { MatchSummaryCards, BankRecMatchTable, ReconciliationBridge, SplitSearch
 import { BankRecRunSettings, BankRecThresholdsApplied, validateBankRecThresholds, type BankRecThresholdInputs } from '@/components/bankRec/BankRecRunSettings'
 import { FileDropZone, PrimaryActionButton, TemplateDownloadLink, GuestCTA, UnverifiedCTA, UploadHandlingNotice, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractBankRecProof } from '@/components/shared/proof'
-import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
+import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { useBankReconciliation } from '@/hooks/useBankReconciliation'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { bankRecExportBody, type BankColumnDetectionData } from '@/types/bankRec'
@@ -34,17 +34,17 @@ function ColumnDetectionWarning({ label, detection }: {
   if (!detection.requires_mapping && detection.detection_notes.length === 0) return null
 
   return (
-    <div className={`border rounded-xl p-4 ${
+    <div className={`border rounded-xs p-4 ${
       detection.requires_mapping
         ? 'bg-clay-50 border-clay-200'
         : 'bg-oatmeal-100 border-theme'
     }`}>
       <div className="flex items-start gap-2">
-        <svg className={`w-4 h-4 mt-0.5 flex-shrink-0 ${detection.requires_mapping ? 'text-clay-600' : 'text-content-secondary'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg className={`w-4 h-4 mt-0.5 flex-shrink-0 ${detection.requires_mapping ? 'text-clay-700' : 'text-content-secondary'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
         </svg>
         <div>
-          <p className={`text-sm font-sans font-medium ${detection.requires_mapping ? 'text-clay-600' : 'text-content-primary'}`}>
+          <p className={`text-sm font-sans font-medium ${detection.requires_mapping ? 'text-clay-700' : 'text-content-primary'}`}>
             {label}: Column detection confidence {(detection.overall_confidence * 100).toFixed(0)}%
           </p>
           {detection.detection_notes.map((note, i) => (
@@ -140,23 +140,16 @@ export default function BankRecPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Hero Header */}
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sage-50 border border-sage-200 mb-6">
-            <div className="w-2 h-2 bg-sage-500 rounded-full animate-pulse" />
-            <span className="text-sage-700 text-sm font-sans font-medium">Bank-to-book matching</span>
-          </div>
-          <h1 className="type-tool-title mb-3">
-            Bank Statement Reconciliation
-          </h1>
-          <p className="font-sans text-content-secondary text-lg max-w-2xl mx-auto">
-            Upload a bank statement (CSV, Excel, QBO, or OFX) and GL cash detail for automated matching &mdash;
-            identify outstanding deposits, checks, and reconciling differences.
-          </p>
-        </div>
+        {/* Sprint 965 (E2): shared tool masthead */}
+        <ToolMasthead
+          toolKey="bank_reconciliation"
+          eyebrow={<>Bank-to-book matching</>}
+          title={<>Bank Statement Reconciliation</>}
+          subtitle={<>Upload a bank statement (CSV, Excel, QBO, or OFX) and GL cash detail for automated matching &mdash; identify outstanding deposits, checks, and reconciling differences.</>}
+        />
 
         {/* Sprint 956: step cards + reference guide link */}
-        <ToolGuidance toolKey="bank_reconciliation" status={status} />
+        <ToolGuidance toolKey="bank_reconciliation" status={status} showGuideLink={false} />
 
         {/* Guest CTA */}
         {!authLoading && !isAuthenticated && (
@@ -174,7 +167,7 @@ export default function BankRecPage() {
             {/* Upload Zone */}
             {status === 'idle' && (
               <div>
-                <div className="theme-card p-6 mb-6">
+                <div className="ledger-panel p-6 mb-6">
                   <div className="grid grid-cols-2 gap-4 mb-6">
                     <FileDropZone
                       label="Bank Statement"
@@ -217,8 +210,8 @@ export default function BankRecPage() {
             {/* Loading State */}
             {status === 'loading' && (
               <div className="text-center py-16" aria-live="polite">
-                <div className="inline-flex items-center gap-3 px-6 py-4 theme-card">
-                  <div className="w-5 h-5 border-2 border-sage-200 border-t-sage-600 rounded-full animate-spin" />
+                <div className="inline-flex items-center gap-3 px-6 py-4 ledger-panel">
+                  <div className="w-5 h-5 border-2 border-oatmeal-300 border-t-sage-600 rounded-full animate-spin" />
                   <span className="font-sans text-content-primary">
                     Reconciling {bankFile?.name} + {ledgerFile?.name}...
                   </span>
@@ -229,14 +222,14 @@ export default function BankRecPage() {
             {/* Error State */}
             {status === 'error' && (
               <div
-                className="bg-clay-50 border border-l-4 border-clay-200 border-l-clay-500 rounded-xl p-6 mb-6"
+                className="bg-clay-50 border border-l-4 border-clay-200 border-l-clay-500 rounded-xs p-6 mb-6"
                 role="alert"
               >
-                <h3 className="font-serif text-sm text-clay-600 mb-1">Reconciliation Failed</h3>
+                <h3 className="font-serif text-sm text-clay-700 mb-1">Reconciliation Failed</h3>
                 <p className="font-sans text-sm text-content-secondary">{error}</p>
                 <button
                   onClick={handleNewReconciliation}
-                  className="mt-3 px-4 py-2 bg-surface-card border border-oatmeal-300 text-content-primary rounded-xl font-sans text-sm hover:bg-surface-card-secondary transition-colors"
+                  className="mt-3 px-4 py-2 bg-surface-card border border-oatmeal-300 text-content-primary rounded-xs font-sans text-sm hover:bg-surface-card-secondary transition-colors"
                 >
                   Try Again
                 </button>
@@ -259,20 +252,20 @@ export default function BankRecPage() {
                     <button
                       onClick={handleExportMemo}
                       disabled={exportingMemo}
-                      className="px-4 py-2 bg-sage-600 text-oatmeal-50 rounded-xl font-sans text-sm font-medium hover:bg-sage-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="px-4 py-2 bg-sage-700 text-oatmeal-50 rounded-xs font-sans text-sm font-medium hover:bg-obsidian-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {exportingMemo ? 'Generating...' : 'Download Memo'}
                     </button>
                     <button
                       onClick={handleExportCSV}
                       disabled={exporting}
-                      className="px-4 py-2 bg-surface-card border border-oatmeal-300 text-content-primary rounded-xl font-sans text-sm font-medium hover:bg-surface-card-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="px-4 py-2 bg-surface-card border border-oatmeal-300 text-content-primary rounded-xs font-sans text-sm font-medium hover:bg-surface-card-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {exporting ? 'Exporting...' : 'Export CSV'}
                     </button>
                     <button
                       onClick={handleNewReconciliation}
-                      className="px-4 py-2 bg-surface-card border border-oatmeal-300 text-content-primary rounded-xl font-sans text-sm hover:bg-surface-card-secondary transition-colors"
+                      className="px-4 py-2 bg-surface-card border border-oatmeal-300 text-content-primary rounded-xs font-sans text-sm hover:bg-surface-card-secondary transition-colors"
                     >
                       New Reconciliation
                     </button>
@@ -329,9 +322,9 @@ export default function BankRecPage() {
         {/* Info cards for idle state */}
         {status === 'idle' && isAuthenticated && isVerified && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12">
- <div className="theme-card p-6">
-              <div className="w-10 h-10 bg-sage-50 rounded-lg flex items-center justify-center mb-3">
-                <svg className="w-5 h-5 text-sage-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+ <div className="ledger-panel p-6">
+              <div className="w-10 h-10 bg-oatmeal-50 rounded-xs flex items-center justify-center mb-3">
+                <svg className="w-5 h-5 text-sage-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>
@@ -340,9 +333,9 @@ export default function BankRecPage() {
                 Matches transactions by amount and date with configurable tolerance. Greedy algorithm processes largest amounts first.
               </p>
             </div>
- <div className="theme-card p-6">
-              <div className="w-10 h-10 bg-sage-50 rounded-lg flex items-center justify-center mb-3">
-                <svg className="w-5 h-5 text-sage-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+ <div className="ledger-panel p-6">
+              <div className="w-10 h-10 bg-oatmeal-50 rounded-xs flex items-center justify-center mb-3">
+                <svg className="w-5 h-5 text-sage-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
               </div>
@@ -351,9 +344,9 @@ export default function BankRecPage() {
                 Column detection for date, amount, description, and reference fields. Works with CSV, Excel, QBO, and OFX formats.
               </p>
             </div>
- <div className="theme-card p-6">
-              <div className="w-10 h-10 bg-sage-50 rounded-lg flex items-center justify-center mb-3">
-                <svg className="w-5 h-5 text-sage-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+ <div className="ledger-panel p-6">
+              <div className="w-10 h-10 bg-oatmeal-50 rounded-xs flex items-center justify-center mb-3">
+                <svg className="w-5 h-5 text-sage-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
               </div>

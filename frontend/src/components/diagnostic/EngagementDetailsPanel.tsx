@@ -77,7 +77,7 @@ export function EngagementDetailsPanel({ value, onChange }: EngagementDetailsPan
                 value={value.entityName}
                 onChange={(e) => update('entityName', e.target.value)}
                 placeholder="e.g., Acme Corporation"
-                className="w-full px-3 py-1.5 bg-surface-card border border-theme rounded-lg text-sm text-content-primary font-sans placeholder:text-content-tertiary focus:outline-hidden focus:ring-2 focus:ring-sage-500 focus:border-transparent"
+                className="w-full px-3 py-1.5 bg-surface-input border border-oatmeal-400 rounded-xs text-sm text-content-primary font-sans placeholder:text-content-tertiary focus:outline-hidden focus:ring-2 focus:ring-sage-500 focus:border-transparent"
               />
             </div>
 
@@ -92,7 +92,7 @@ export function EngagementDetailsPanel({ value, onChange }: EngagementDetailsPan
                 value={value.fiscalYearEnd}
                 onChange={(e) => update('fiscalYearEnd', e.target.value)}
                 placeholder="e.g., December 31, 2025"
-                className="w-full px-3 py-1.5 bg-surface-card border border-theme rounded-lg text-sm text-content-primary font-sans placeholder:text-content-tertiary focus:outline-hidden focus:ring-2 focus:ring-sage-500 focus:border-transparent"
+                className="w-full px-3 py-1.5 bg-surface-input border border-oatmeal-400 rounded-xs text-sm text-content-primary font-sans placeholder:text-content-tertiary focus:outline-hidden focus:ring-2 focus:ring-sage-500 focus:border-transparent"
               />
             </div>
 
@@ -107,7 +107,7 @@ export function EngagementDetailsPanel({ value, onChange }: EngagementDetailsPan
                 value={value.engagementPeriod}
                 onChange={(e) => update('engagementPeriod', e.target.value)}
                 placeholder="e.g., Year ended December 31, 2025"
-                className="w-full px-3 py-1.5 bg-surface-card border border-theme rounded-lg text-sm text-content-primary font-sans placeholder:text-content-tertiary focus:outline-hidden focus:ring-2 focus:ring-sage-500 focus:border-transparent"
+                className="w-full px-3 py-1.5 bg-surface-input border border-oatmeal-400 rounded-xs text-sm text-content-primary font-sans placeholder:text-content-tertiary focus:outline-hidden focus:ring-2 focus:ring-sage-500 focus:border-transparent"
               />
             </div>
 
@@ -120,7 +120,7 @@ export function EngagementDetailsPanel({ value, onChange }: EngagementDetailsPan
                 id="eng-report-status"
                 value={value.reportStatus}
                 onChange={(e) => update('reportStatus', e.target.value)}
-                className="w-full px-3 py-1.5 bg-surface-card border border-theme rounded-lg text-sm text-content-primary font-sans focus:outline-hidden focus:ring-2 focus:ring-sage-500 focus:border-transparent"
+                className="w-full px-3 py-1.5 bg-surface-input border border-oatmeal-400 rounded-xs text-sm text-content-primary font-sans focus:outline-hidden focus:ring-2 focus:ring-sage-500 focus:border-transparent"
               >
                 <option value="Draft">Draft</option>
                 <option value="Final">Final</option>
@@ -138,7 +138,7 @@ export function EngagementDetailsPanel({ value, onChange }: EngagementDetailsPan
                 value={value.preparedBy}
                 onChange={(e) => update('preparedBy', e.target.value)}
                 placeholder="Your name"
-                className="w-full px-3 py-1.5 bg-surface-card border border-theme rounded-lg text-sm text-content-primary font-sans placeholder:text-content-tertiary focus:outline-hidden focus:ring-2 focus:ring-sage-500 focus:border-transparent"
+                className="w-full px-3 py-1.5 bg-surface-input border border-oatmeal-400 rounded-xs text-sm text-content-primary font-sans placeholder:text-content-tertiary focus:outline-hidden focus:ring-2 focus:ring-sage-500 focus:border-transparent"
               />
             </div>
 
@@ -153,7 +153,7 @@ export function EngagementDetailsPanel({ value, onChange }: EngagementDetailsPan
                 value={value.reviewedBy}
                 onChange={(e) => update('reviewedBy', e.target.value)}
                 placeholder="Reviewer name"
-                className="w-full px-3 py-1.5 bg-surface-card border border-theme rounded-lg text-sm text-content-primary font-sans placeholder:text-content-tertiary focus:outline-hidden focus:ring-2 focus:ring-sage-500 focus:border-transparent"
+                className="w-full px-3 py-1.5 bg-surface-input border border-oatmeal-400 rounded-xs text-sm text-content-primary font-sans placeholder:text-content-tertiary focus:outline-hidden focus:ring-2 focus:ring-sage-500 focus:border-transparent"
               />
             </div>
           </div>

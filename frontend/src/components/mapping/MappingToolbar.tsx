@@ -77,7 +77,7 @@ export function MappingToolbar({ onRerunAudit, disabled = false }: MappingToolba
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2 p-3 bg-surface-card-secondary border border-theme rounded-lg">
+    <div className="flex flex-wrap items-center gap-2 py-3 border-y border-oatmeal-300">
       {/* Hidden file input for import */}
       <input
         ref={fileInputRef}

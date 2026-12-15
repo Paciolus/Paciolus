@@ -148,7 +148,7 @@ describe('TrialBalancePage', () => {
     expect(input).toHaveAttribute('tabindex', '0')
     const zone = input.closest('.drop-zone')
     expect(zone).not.toBeNull()
-    expect(zone!.className).toContain('has-[input:focus-visible]:outline-sage-500')
+    expect(zone!.className).toContain('has-[input:focus-visible]:outline-sage-700')
     expect(zone!.className).toContain('has-[input:focus-visible]:outline-2')
   })
 

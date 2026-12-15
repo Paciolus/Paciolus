@@ -142,7 +142,7 @@ export function SensitivityToolbar({
 
   // Get input classes (Tier 2: Form Focus & Validation)
   const getInputClasses = (): string => {
-    const baseClasses = 'w-32 px-3 py-2 bg-surface-card rounded-lg text-content-primary font-mono text-sm transition-all duration-200 outline-hidden';
+    const baseClasses = 'w-32 px-3 py-2 bg-surface-card rounded-xs text-content-primary font-mono text-sm transition-all duration-200 outline-hidden';
 
     if (error) {
       // Clay Red for errors
@@ -150,7 +150,7 @@ export function SensitivityToolbar({
     }
 
     // Default - Sage Green border on focus
-    return `${baseClasses} border-2 border-theme focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20`;
+    return `${baseClasses} border-2 border-theme focus:border-sage-700 focus:ring-2 focus:ring-sage-500/20`;
   };
 
   // Animation variants
@@ -193,10 +193,9 @@ export function SensitivityToolbar({
       initial="initial"
       animate="animate"
       className={`
-        relative flex flex-wrap items-center gap-4 px-5 py-4
-        bg-surface-card rounded-xl
-        border border-theme
-        shadow-[inset_0_2px_4px_0_rgba(0,0,0,0.3)]
+        relative flex flex-wrap items-center gap-4 px-0 py-3
+        bg-transparent
+        border-y border-oatmeal-300
         ${disabled ? 'opacity-60 cursor-not-allowed' : ''}
       `}
       role="toolbar"
@@ -272,7 +271,7 @@ export function SensitivityToolbar({
                 onClick={handleApply}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                className="px-3 py-2 bg-sage-500 hover:bg-sage-400 text-oatmeal-50 font-sans text-xs font-medium rounded-lg transition-colors"
+                className="px-3 py-2 bg-sage-700 hover:bg-obsidian-800 text-oatmeal-50 font-sans text-xs font-medium rounded-xs transition-colors"
               >
                 Apply
               </motion.button>
@@ -283,7 +282,7 @@ export function SensitivityToolbar({
                 onClick={handleCancel}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                className="px-3 py-2 bg-surface-card-secondary hover:bg-surface-card text-content-primary font-sans text-xs font-medium rounded-lg border border-theme transition-colors"
+                className="px-3 py-2 bg-transparent hover:bg-oatmeal-50 text-content-primary font-sans text-xs font-medium rounded-xs border border-oatmeal-400 transition-colors"
               >
                 Cancel
               </motion.button>
@@ -308,7 +307,7 @@ export function SensitivityToolbar({
                 disabled={disabled}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                className="p-1.5 text-sage-400 hover:text-sage-300 hover:bg-sage-500/10 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="p-1.5 text-sage-700 hover:text-sage-700 hover:bg-oatmeal-100 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 aria-label="Edit threshold"
               >
                 <svg
@@ -339,7 +338,7 @@ export function SensitivityToolbar({
             exit={{ opacity: 0, y: -5 }}
             id="threshold-error"
             role="alert"
-            className="absolute -bottom-6 left-5 text-xs font-sans text-clay-400 flex items-center gap-1"
+            className="absolute -bottom-6 left-5 text-xs font-sans text-clay-700 flex items-center gap-1"
           >
             <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
               <path
@@ -372,12 +371,12 @@ export function SensitivityToolbar({
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
           className={`
-            relative flex items-center gap-2 px-4 py-2 rounded-lg
+            relative flex items-center gap-2 px-4 py-2 rounded-xs
             font-sans text-sm font-medium
             border transition-all duration-200
             ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}
             ${displayMode === 'strict'
-              ? 'bg-sage-500/20 border-sage-500/40 text-sage-300'
+              ? 'bg-oatmeal-100 border-oatmeal-300 text-sage-700'
               : displayMode === 'all'
                 ? 'bg-oatmeal-500/20 border-oatmeal-500/40 text-oatmeal-300'
                 : 'bg-oatmeal-500/10 border-oatmeal-500/30 text-content-primary'

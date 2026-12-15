@@ -51,7 +51,7 @@ export function UnmatchedDocumentsPanel({ unmatchedPOs, unmatchedInvoices, unmat
   const activeItems = activeTab === 'pos' ? unmatchedPOs : activeTab === 'invoices' ? unmatchedInvoices : unmatchedReceipts
 
   return (
- <div className="theme-card overflow-hidden">
+ <div className="ledger-panel overflow-hidden">
       {/* Header */}
       <button
         onClick={() => setExpanded(e => !e)}
@@ -59,7 +59,7 @@ export function UnmatchedDocumentsPanel({ unmatchedPOs, unmatchedInvoices, unmat
       >
         <div className="flex items-center gap-3">
           <h3 className="font-serif text-sm text-content-primary">Unmatched Documents</h3>
-          <span className="px-2 py-0.5 rounded-full bg-clay-50 border border-clay-200 text-xs font-sans text-clay-600">
+          <span className="px-2 py-0.5 rounded-full bg-clay-50 border border-clay-200 text-xs font-sans text-clay-700">
             {total}
           </span>
         </div>
@@ -81,7 +81,7 @@ export function UnmatchedDocumentsPanel({ unmatchedPOs, unmatchedInvoices, unmat
                 onClick={() => setActiveTab(tab.key)}
                 className={`flex-1 px-4 py-3 text-sm font-sans transition-colors ${
                   activeTab === tab.key
-                    ? 'text-sage-600 border-b-2 border-sage-500 bg-surface-card-secondary'
+                    ? 'text-sage-700 border-b-2 border-sage-700 bg-surface-card-secondary'
                     : 'text-content-tertiary hover:text-content-primary'
                 }`}
               >

@@ -73,7 +73,7 @@ export function CurrencyRatePanel({ defaultOpen = false }: CurrencyRatePanelProp
   }, [fromCurrency, toCurrency, manualRate, presentationCurrency, addSingleRate])
 
   return (
-    <div className="border border-theme rounded-lg bg-surface-card overflow-hidden">
+    <div className="border border-theme rounded-xs bg-surface-card overflow-hidden">
       {/* Header */}
       <button
         type="button"
@@ -91,7 +91,7 @@ export function CurrencyRatePanel({ defaultOpen = false }: CurrencyRatePanelProp
             Multi-Currency Conversion
           </span>
           {rateStatus?.has_rates && (
-            <span className="px-2 py-0.5 text-xs rounded-full bg-sage-500/10 text-sage-600 font-mono">
+            <span className="px-2 py-0.5 text-xs rounded-full bg-oatmeal-100 text-sage-700 font-mono">
               {rateStatus.rate_count} rate{rateStatus.rate_count !== 1 ? 's' : ''} loaded
             </span>
           )}
@@ -128,7 +128,7 @@ export function CurrencyRatePanel({ defaultOpen = false }: CurrencyRatePanelProp
               onClick={() => setMode('upload')}
               className={`px-3 py-1.5 text-xs font-medium border-b-2 transition-colors ${
                 mode === 'upload'
-                  ? 'border-sage-500 text-sage-600'
+                  ? 'border-sage-700 text-sage-700'
                   : 'border-transparent text-content-tertiary hover:text-content-secondary'
               }`}
             >
@@ -139,7 +139,7 @@ export function CurrencyRatePanel({ defaultOpen = false }: CurrencyRatePanelProp
               onClick={() => setMode('manual')}
               className={`px-3 py-1.5 text-xs font-medium border-b-2 transition-colors ${
                 mode === 'manual'
-                  ? 'border-sage-500 text-sage-600'
+                  ? 'border-sage-700 text-sage-700'
                   : 'border-transparent text-content-tertiary hover:text-content-secondary'
               }`}
             >
@@ -154,10 +154,10 @@ export function CurrencyRatePanel({ defaultOpen = false }: CurrencyRatePanelProp
               onDragLeave={() => setDragActive(false)}
               onDrop={handleDrop}
               onClick={() => fileInputRef.current?.click()}
-              className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
+              className={`border-2 border-dashed rounded-xs p-6 text-center cursor-pointer transition-colors ${
                 dragActive
-                  ? 'border-sage-500 bg-sage-500/5'
-                  : 'border-theme hover:border-sage-500/50'
+                  ? 'border-sage-700 bg-oatmeal-100'
+                  : 'border-theme hover:border-oatmeal-300'
               }`}
               role="button"
               aria-label="Upload currency rates file. Drop CSV, TSV, TXT, or Excel file here or press Enter to browse."
@@ -242,7 +242,7 @@ export function CurrencyRatePanel({ defaultOpen = false }: CurrencyRatePanelProp
               <button
                 type="submit"
                 disabled={!fromCurrency || !toCurrency || !manualRate}
-                className="px-3 py-1.5 text-xs font-medium rounded-sm bg-sage-600 text-oatmeal-50 hover:bg-sage-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="px-3 py-1.5 text-xs font-medium rounded-sm bg-sage-700 text-oatmeal-50 hover:bg-obsidian-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 Add Rate
               </button>
@@ -251,16 +251,16 @@ export function CurrencyRatePanel({ defaultOpen = false }: CurrencyRatePanelProp
 
           {/* Error */}
           {error && (
-            <div className="p-2 rounded-sm bg-clay-500/10 text-clay-600 text-xs" role="alert">
+            <div className="p-2 rounded-sm bg-clay-500/10 text-clay-700 text-xs" role="alert">
               {error}
             </div>
           )}
 
           {/* Active Rates Summary */}
           {rateStatus?.has_rates && (
-            <div className="flex items-center justify-between p-2 rounded-sm bg-sage-500/5 border border-sage-500/20">
+            <div className="flex items-center justify-between p-2 rounded-sm bg-oatmeal-100 border border-oatmeal-300">
               <div className="text-xs text-content-secondary">
-                <span className="font-mono font-medium text-sage-600">
+                <span className="font-mono font-medium text-sage-700">
                   {rateStatus.rate_count}
                 </span>{' '}
                 rate{rateStatus.rate_count !== 1 ? 's' : ''} active
@@ -273,7 +273,7 @@ export function CurrencyRatePanel({ defaultOpen = false }: CurrencyRatePanelProp
               <button
                 type="button"
                 onClick={clearRates}
-                className="text-xs text-clay-600 hover:text-clay-700 underline"
+                className="text-xs text-clay-700 hover:text-clay-700 underline"
               >
                 Clear
               </button>

@@ -31,7 +31,7 @@ export function CategoryMovementSection({ comparison, hasBudget }: { comparison:
   return (
     <div className="space-y-2">
       {comparison.lead_sheet_summaries.map(ls => (
-        <div key={ls.lead_sheet} className="bg-surface-card border border-theme rounded-lg overflow-hidden shadow-theme-card">
+        <div key={ls.lead_sheet} className="ledger-panel rounded-xs overflow-hidden shadow-theme-card">
           <button
             className="w-full px-4 py-3 flex items-center justify-between hover:bg-surface-card-secondary transition-colors"
             onClick={() => toggleLS(ls.lead_sheet)}

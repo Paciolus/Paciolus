@@ -47,7 +47,7 @@ export function ReconciliationBridge({ summary }: ReconciliationBridgeProps) {
 
   return (
     <motion.div
- className="theme-card p-6"
+ className="ledger-panel p-6"
       variants={fadeIn}
       initial="hidden"
       animate="visible"
@@ -78,7 +78,7 @@ export function ReconciliationBridge({ summary }: ReconciliationBridgeProps) {
       <div className="border-t border-theme-divider mt-4 pt-3">
         <div className="flex items-center justify-between">
           <span className="font-serif text-sm text-content-primary">Reconciling Difference</span>
-          <span className={`font-mono text-sm font-bold ${categories.difference === 0 ? 'text-sage-600' : 'text-clay-600'}`}>
+          <span className={`font-mono text-sm font-bold ${categories.difference === 0 ? 'text-sage-700' : 'text-clay-700'}`}>
             {fmt(categories.difference)}
           </span>
         </div>
@@ -94,7 +94,7 @@ function BridgeRow({ label, amount, bold, indent, color }: {
   indent?: boolean
   color?: 'sage' | 'clay'
 }) {
-  const textColor = color === 'sage' ? 'text-sage-600' : color === 'clay' ? 'text-clay-600' : 'text-content-primary'
+  const textColor = color === 'sage' ? 'text-sage-700' : color === 'clay' ? 'text-clay-700' : 'text-content-primary'
 
   return (
     <div className={`flex items-center justify-between ${indent ? 'pl-2' : ''}`}>

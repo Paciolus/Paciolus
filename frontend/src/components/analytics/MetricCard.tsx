@@ -4,7 +4,6 @@ import { useState, memo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { RATIO_FORMULAS } from '@/types/metrics'
 import {
-  getThresholdClasses,
   getThresholdLabel,
   getVarianceClasses,
   type ThresholdStatus,
@@ -60,7 +59,6 @@ export const MetricCard = memo(function MetricCard({
   const [showTooltip, setShowTooltip] = useState(false)
 
   // Get health classes from shared utilities
-  const healthClasses = getThresholdClasses(healthStatus)
 
   // Get formula info for tooltip
   const formulaInfo = RATIO_FORMULAS[name]
@@ -73,7 +71,7 @@ export const MetricCard = memo(function MetricCard({
           <motion.span
             initial={{ y: 3, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            className="text-sage-400"
+            className="text-sage-700"
           >
             ↑
           </motion.span>
@@ -83,7 +81,7 @@ export const MetricCard = memo(function MetricCard({
           <motion.span
             initial={{ y: -3, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            className="text-clay-400"
+            className="text-clay-700"
           >
             ↓
           </motion.span>
@@ -131,8 +129,8 @@ export const MetricCard = memo(function MetricCard({
       initial="hidden"
       animate="visible"
       className={`
-        relative rounded-xl border border-l-4 ${healthClasses.border} ${healthClasses.borderAccent} ${healthClasses.bg}
-        ${compact ? 'p-3' : 'p-4'} transition-all hover:border-opacity-50
+        relative border-t border-obsidian-800 bg-transparent
+        ${compact ? 'py-2.5' : 'py-3'} transition-colors hover:bg-oatmeal-50
         group cursor-default
       `}
       onMouseEnter={() => setShowTooltip(true)}
@@ -147,11 +145,11 @@ export const MetricCard = memo(function MetricCard({
             exit={{ opacity: 0, y: 8, scale: 0.95 }}
             transition={{ duration: 0.15, ease: 'easeOut' }}
             className="absolute z-50 bottom-full left-1/2 -translate-x-1/2 mb-2 w-72 p-3
-                       bg-obsidian-900 border border-obsidian-600 rounded-lg shadow-xl"
+                       bg-obsidian-900 border border-obsidian-600 rounded-xs shadow-xl"
           >
             <div className="text-xs font-sans">
               <div className="text-oatmeal-300 font-medium mb-1">Formula</div>
-              <code className="text-sage-300 font-mono text-[11px] block mb-2 bg-obsidian-800 rounded-sm px-2 py-1">
+              <code className="text-sage-700 font-mono text-[11px] block mb-2 bg-obsidian-800 rounded-sm px-2 py-1">
                 {formulaInfo.formula}
               </code>
               <p className="text-oatmeal-500 leading-relaxed mb-2">
@@ -204,7 +202,7 @@ export const MetricCard = memo(function MetricCard({
             </span>
           )}
           {isCalculable && (
-            <span className={`text-xs font-sans px-2 py-0.5 rounded-full ${healthClasses.badge}`}>
+            <span className="text-[11px] font-sans font-bold uppercase tracking-[0.08em] text-content-secondary" data-health={healthStatus}>
               {getThresholdLabel(healthStatus)}
             </span>
           )}

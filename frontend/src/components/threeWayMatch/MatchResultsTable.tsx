@@ -79,14 +79,14 @@ export function MatchResultsTable({ fullMatches, partialMatches }: MatchResultsT
 
   if (allMatches.length === 0) {
     return (
-      <div className="bg-surface-card-secondary border border-theme rounded-xl p-8 text-center">
+      <div className="ledger-panel rounded-xs p-8 text-center">
         <p className="font-sans text-sm text-content-tertiary">No matches found.</p>
       </div>
     )
   }
 
   return (
- <div className="theme-card overflow-hidden">
+ <div className="ledger-panel overflow-hidden">
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3 p-4 border-b border-theme-divider">
         <input
@@ -94,12 +94,12 @@ export function MatchResultsTable({ fullMatches, partialMatches }: MatchResultsT
           placeholder="Search vendor, PO#, invoice#..."
           value={search}
           onChange={e => { setSearch(e.target.value); setPage(0) }}
-          className="flex-1 min-w-[200px] bg-surface-input border border-theme rounded-lg px-3 py-2 text-sm font-sans text-content-primary placeholder:text-content-tertiary focus:outline-hidden focus:border-sage-500"
+          className="flex-1 min-w-[200px] bg-surface-input border border-theme rounded-xs px-3 py-2 text-sm font-sans text-content-primary placeholder:text-content-tertiary focus:outline-hidden focus:border-sage-700"
         />
         <select
           value={filterType}
           onChange={e => { setFilterType(e.target.value as FilterType); setPage(0) }}
-          className="bg-surface-input border border-theme rounded-lg px-3 py-2 text-sm font-sans text-content-primary focus:outline-hidden focus:border-sage-500"
+          className="bg-surface-input border border-theme rounded-xs px-3 py-2 text-sm font-sans text-content-primary focus:outline-hidden focus:border-sage-700"
         >
           <option value="all">All Types</option>
           <option value="exact_po">Exact PO#</option>
@@ -146,7 +146,7 @@ export function MatchResultsTable({ fullMatches, partialMatches }: MatchResultsT
               return (
                 <tr
                   key={idx}
-                  className="border-b border-theme-divider even:bg-oatmeal-50/50 hover:bg-sage-50/40 transition-colors"
+                  className="border-b border-theme-divider even:bg-oatmeal-50/50 hover:bg-oatmeal-50 transition-colors"
                 >
                   <td className="px-4 py-3 font-sans text-content-primary">
                     {match.po?.vendor || match.invoice?.vendor || '—'}
@@ -167,9 +167,9 @@ export function MatchResultsTable({ fullMatches, partialMatches }: MatchResultsT
                     {match.invoice ? `$${fmt(match.invoice.total_amount)}` : '—'}
                   </td>
                   <td className={`px-4 py-3 font-mono text-right ${
-                    maxSeverity === 'high' ? 'text-clay-600' :
+                    maxSeverity === 'high' ? 'text-clay-700' :
                     maxSeverity === 'medium' ? 'text-obsidian-500' :
-                    'text-sage-600'
+                    'text-sage-700'
                   }`}>
                     {totalVariance > 0 ? `$${fmt(totalVariance)}` : '—'}
                   </td>

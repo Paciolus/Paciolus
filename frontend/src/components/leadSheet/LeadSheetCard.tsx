@@ -20,7 +20,6 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { LeadSheetSummary } from '@/types/leadSheet'
-import { getLeadSheetColors } from '@/types/leadSheet'
 
 interface LeadSheetCardProps {
   /** Lead sheet summary data */
@@ -60,7 +59,6 @@ function formatFullCurrency(value: number): string {
  */
 export function LeadSheetCard({ summary, index = 0 }: LeadSheetCardProps) {
   const [isExpanded, setIsExpanded] = useState(false)
-  const colors = getLeadSheetColors(summary.category)
 
   return (
     <motion.div
@@ -69,14 +67,13 @@ export function LeadSheetCard({ summary, index = 0 }: LeadSheetCardProps) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.05, duration: 0.3 }}
       className={`
-        rounded-xl border overflow-hidden
-        ${colors.border} ${colors.bg}
-        hover:shadow-lg transition-shadow duration-200
+        overflow-hidden border-t-2 border-obsidian-800 bg-transparent
+        hover:bg-oatmeal-50 transition-colors duration-200
       `}
     >
       {/* Header */}
       <div
-        className="p-4 cursor-pointer select-none"
+        className="py-3 cursor-pointer select-none"
         onClick={() => setIsExpanded(!isExpanded)}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setIsExpanded(!isExpanded) } }}
         role="button"
@@ -86,13 +83,13 @@ export function LeadSheetCard({ summary, index = 0 }: LeadSheetCardProps) {
           {/* Lead Sheet Letter Badge */}
           <div className="flex items-center gap-3">
             <div className={`
-              w-10 h-10 rounded-lg flex items-center justify-center
-              ${colors.accent} text-oatmeal-50 font-mono font-bold text-lg
+              w-10 h-10 rounded-xs flex items-center justify-center
+              bg-obsidian-800 text-oatmeal-50 font-mono font-bold text-lg
             `}>
               {summary.lead_sheet}
             </div>
             <div>
-              <h4 className="font-serif text-sm font-medium text-content-primary">
+              <h4 className="font-serif text-sm font-bold text-content-primary">
                 {summary.lead_sheet_name}
               </h4>
               <p className="text-xs text-content-tertiary capitalize">
@@ -104,7 +101,7 @@ export function LeadSheetCard({ summary, index = 0 }: LeadSheetCardProps) {
           {/* Account Count */}
           <div className="text-right">
             <div className="text-xs text-content-tertiary">Accounts</div>
-            <div className={`font-mono text-lg font-bold ${colors.text}`}>
+            <div className="font-mono text-lg font-bold text-content-primary">
               {summary.account_count}
             </div>
           </div>
@@ -112,28 +109,28 @@ export function LeadSheetCard({ summary, index = 0 }: LeadSheetCardProps) {
 
         {/* Totals Row */}
         <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="p-2 rounded-lg bg-surface-card-secondary">
-            <div className="text-[10px] uppercase tracking-wider text-content-tertiary mb-0.5">
+          <div className="py-1.5 border-t border-oatmeal-300">
+            <div className="text-[10px] uppercase tracking-wider text-content-secondary mb-0.5">
               Debits
             </div>
-            <div className="font-mono text-sm text-sage-400">
+            <div className="font-mono text-sm text-sage-700">
               {formatCurrency(summary.total_debit)}
             </div>
           </div>
-          <div className="p-2 rounded-lg bg-surface-card-secondary">
-            <div className="text-[10px] uppercase tracking-wider text-content-tertiary mb-0.5">
+          <div className="py-1.5 border-t border-oatmeal-300">
+            <div className="text-[10px] uppercase tracking-wider text-content-secondary mb-0.5">
               Credits
             </div>
-            <div className="font-mono text-sm text-clay-400">
+            <div className="font-mono text-sm text-clay-700">
               {formatCurrency(summary.total_credit)}
             </div>
           </div>
-          <div className="p-2 rounded-lg bg-surface-card-secondary">
-            <div className="text-[10px] uppercase tracking-wider text-content-tertiary mb-0.5">
+          <div className="py-1.5 border-t border-oatmeal-300">
+            <div className="text-[10px] uppercase tracking-wider text-content-secondary mb-0.5">
               Net
             </div>
             <div className={`font-mono text-sm font-medium ${
-              summary.net_balance >= 0 ? 'text-sage-400' : 'text-clay-400'
+              summary.net_balance >= 0 ? 'text-sage-700' : 'text-clay-700'
             }`}>
               {formatCurrency(summary.net_balance)}
             </div>
@@ -165,8 +162,8 @@ export function LeadSheetCard({ summary, index = 0 }: LeadSheetCardProps) {
             <div className="max-h-64 overflow-y-auto">
               <div className="overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="sticky top-0 bg-surface-elevated">
-                  <tr className="text-content-tertiary uppercase tracking-wider">
+                <thead className="sticky top-0 bg-paper border-b border-obsidian-800">
+                  <tr className="text-content-secondary uppercase tracking-wider">
                     <th className="text-left p-2 font-medium">Account</th>
                     <th className="text-right p-2 font-medium">Debit</th>
                     <th className="text-right p-2 font-medium">Credit</th>
@@ -176,15 +173,15 @@ export function LeadSheetCard({ summary, index = 0 }: LeadSheetCardProps) {
                   {summary.accounts.map((account, idx) => (
                     <tr
                       key={`${account.account}-${idx}`}
-                      className="border-t border-theme-divider hover:bg-surface-card-secondary transition-colors"
+                      className="border-t border-oatmeal-300 hover:bg-oatmeal-50 transition-colors"
                     >
                       <td className="p-2 text-content-primary truncate max-w-[200px]" title={account.account}>
                         {account.account}
                       </td>
-                      <td className="p-2 text-right font-mono text-sage-400">
+                      <td className="p-2 text-right font-mono text-sage-700">
                         {account.debit > 0 ? formatFullCurrency(account.debit) : '-'}
                       </td>
-                      <td className="p-2 text-right font-mono text-clay-400">
+                      <td className="p-2 text-right font-mono text-clay-700">
                         {account.credit > 0 ? formatFullCurrency(account.credit) : '-'}
                       </td>
                     </tr>

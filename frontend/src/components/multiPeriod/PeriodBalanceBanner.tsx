@@ -16,14 +16,14 @@ export const PeriodBalanceBanner = memo(function PeriodBalanceBanner({ periods }
       </p>
       <ul className="mt-1 space-y-0.5">
         {outOfBalance.map(p => (
-          <li key={p.period} className="text-sm font-sans text-clay-600">
+          <li key={p.period} className="text-sm font-sans text-clay-700">
             {p.label}: debits <span className="font-mono">{formatCurrency(p.total_debits)}</span>, credits{' '}
             <span className="font-mono">{formatCurrency(p.total_credits)}</span>, out of balance by{' '}
             <span className="font-mono">{formatCurrency(Math.abs(p.difference))}</span>
           </li>
         ))}
       </ul>
-      <p className="mt-1 text-xs font-sans text-clay-600">
+      <p className="mt-1 text-xs font-sans text-clay-700">
         Movements are compared as uploaded. The memo scope records the difference.
       </p>
     </div>

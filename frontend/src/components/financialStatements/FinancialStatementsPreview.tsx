@@ -102,7 +102,7 @@ export function FinancialStatementsPreview({
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-surface-card border border-theme rounded-xl overflow-hidden"
+        className="ledger-panel rounded-xs overflow-hidden"
       >
         {/* Collapsible Header */}
         <button
@@ -111,8 +111,8 @@ export function FinancialStatementsPreview({
           className="w-full flex items-center justify-between p-4 text-left"
         >
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-sage-500/10 rounded-lg">
-              <svg className="w-5 h-5 text-sage-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="p-2 bg-oatmeal-100 rounded-xs">
+              <svg className="w-5 h-5 text-sage-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                   d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
                 />
@@ -144,7 +144,7 @@ export function FinancialStatementsPreview({
             )}
 
             {totals.isBalanced ? (
-              <span className="text-xs font-mono px-2 py-1 rounded-full bg-sage-500/20 text-sage-400 border border-sage-500/30">
+              <span className="text-xs font-mono px-2 py-1 rounded-full bg-oatmeal-100 text-sage-700 border border-oatmeal-300">
                 BALANCED
               </span>
             ) : (
@@ -177,7 +177,7 @@ export function FinancialStatementsPreview({
             >
               <div className="border-t border-theme p-4 space-y-4">
                 {/* Tab Switcher */}
-                <div className="flex gap-1 p-1 bg-surface-card-secondary rounded-lg w-fit">
+                <div className="flex gap-1 p-1 bg-surface-card-secondary rounded-xs w-fit">
                   {TABS.map(tab => (
                     <button
                       key={tab.key}
@@ -196,7 +196,7 @@ export function FinancialStatementsPreview({
                 </div>
 
                 {/* Statement Table */}
-                <div className="bg-surface-card rounded-lg border border-theme p-3">
+                <div className="bg-surface-card rounded-xs border border-theme p-3">
                   {activeTab === 'cash-flow' ? (
                     <CashFlowTable cashFlow={cashFlow} />
                   ) : activeTab === 'mapping-trace' ? (
@@ -229,7 +229,7 @@ export function FinancialStatementsPreview({
                     problem and gets different words.
                 */}
                 {hasUnclassified && (
-                  <div className="p-3 bg-clay-500/10 border border-clay-500/30 rounded-lg space-y-2">
+                  <div className="p-3 bg-clay-500/10 border border-clay-500/30 rounded-xs space-y-2">
                     <div className="flex items-start gap-2">
                       <svg className="w-4 h-4 text-theme-error-text shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -268,7 +268,7 @@ export function FinancialStatementsPreview({
 
                 {/* Balance difference warning */}
                 {!totals.isBalanced && (
-                  <div className="flex items-center gap-2 p-3 bg-clay-500/10 border border-clay-500/30 rounded-lg">
+                  <div className="flex items-center gap-2 p-3 bg-clay-500/10 border border-clay-500/30 rounded-xs">
                     <svg className="w-4 h-4 text-theme-error-text shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                         d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"
@@ -292,10 +292,10 @@ export function FinancialStatementsPreview({
                     { label: 'Revenue', value: totals.totalRevenue },
                     { label: 'Net Income', value: totals.netIncome, colored: true },
                   ].map(metric => (
-                    <div key={metric.label} className="p-3 bg-surface-card-secondary rounded-lg text-center">
+                    <div key={metric.label} className="p-3 bg-surface-card-secondary rounded-xs text-center">
                       <div className="text-[10px] uppercase tracking-wider text-content-tertiary font-sans mb-1">{metric.label}</div>
                       <div className={`font-mono text-sm ${metric.colored
-                        ? (metric.value >= 0 ? 'text-sage-400' : 'text-clay-400')
+                        ? (metric.value >= 0 ? 'text-sage-700' : 'text-clay-700')
                         : 'text-content-primary'
                       }`}>
                         {formatCurrency(metric.value)}
@@ -332,7 +332,7 @@ export function FinancialStatementsPreview({
                       initial={{ opacity: 0, y: -5 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0 }}
-                      className="text-clay-400 text-xs font-sans text-center"
+                      className="text-clay-700 text-xs font-sans text-center"
                     >
                       {error}
                     </motion.p>
@@ -377,15 +377,15 @@ function ExportButton({
       disabled={isDisabled}
       whileHover={{ scale: isDisabled ? 1 : 1.02 }}
       whileTap={{ scale: isDisabled ? 1 : 0.98 }}
-      className={`flex-1 min-w-[140px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg
+      className={`flex-1 min-w-[140px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xs
         font-sans text-sm font-medium transition-colors
         ${primary
           ? (isDisabled
             ? 'bg-surface-card-secondary text-content-tertiary cursor-not-allowed'
-            : 'bg-sage-500 text-obsidian-900 hover:bg-sage-400')
+            : 'bg-sage-700 text-obsidian-900 hover:bg-sage-400')
           : (isDisabled
-            ? 'bg-surface-card-secondary border border-theme text-content-tertiary cursor-not-allowed'
-            : 'bg-surface-card-secondary border border-sage-500/30 text-sage-400 hover:bg-surface-card hover:border-sage-500/50')
+            ? 'bg-transparent border border-oatmeal-300 text-content-secondary cursor-not-allowed'
+            : 'bg-surface-card-secondary border border-oatmeal-300 text-sage-700 hover:bg-surface-card hover:border-oatmeal-300')
         }`}
     >
       {isActive ? (
