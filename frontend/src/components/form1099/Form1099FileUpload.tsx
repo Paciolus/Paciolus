@@ -74,7 +74,7 @@ export function Form1099FileUpload({ onAnalyze, onExport, loading }: Form1099Fil
   const canRun = payload !== null && !loading
 
   return (
-    <div className="theme-card p-6">
+    <div className="ledger-panel p-6">
       <h2 className="font-serif text-lg text-content-primary mb-2">Upload Vendors and Payments</h2>
       <p className="font-sans text-sm text-content-secondary mb-5">
         Export the vendor master file and the AP payment register from your ERP. The tool aggregates
@@ -123,7 +123,7 @@ export function Form1099FileUpload({ onAnalyze, onExport, loading }: Form1099Fil
 
       <TemplateDownloadLink templates={[{ tool: 'form_1099_vendors', label: 'Vendors CSV template', format: 'csv' }, { tool: 'form_1099_payments', label: 'Payments CSV template', format: 'csv' }]} className="mb-4" />
       {parseError && (
-        <div className="mb-4 p-3 rounded-lg border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
+        <div className="mb-4 p-3 rounded-xs border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
           {parseError}
         </div>
       )}
@@ -152,7 +152,7 @@ export function Form1099FileUpload({ onAnalyze, onExport, loading }: Form1099Fil
           type="button"
           onClick={() => payload && onExport(payload)}
           disabled={!canRun}
-          className="px-5 py-2.5 rounded-lg border border-theme bg-surface-card text-content-primary font-sans font-medium hover:bg-oatmeal-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="px-5 py-2.5 rounded-xs border border-theme bg-surface-card text-content-primary font-sans font-medium hover:bg-oatmeal-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           Download CSV
         </button>

@@ -12,7 +12,7 @@ import type {
 const SEVERITY_STYLES: Record<DiscrepancySeverity, string> = {
   high: 'bg-clay-100 text-clay-700 border-clay-200',
   medium: 'bg-oatmeal-200 text-obsidian-700 border-obsidian-200',
-  low: 'bg-sage-50 text-sage-700 border-sage-200',
+  low: 'bg-oatmeal-50 text-sage-700 border-oatmeal-300',
 }
 
 function formatAmount(raw: string): string {
@@ -31,7 +31,7 @@ function Counter({ label, value, tone = 'ok' }: CounterProps) {
   const toneClass =
     tone === 'bad' ? 'text-clay-700' : tone === 'warn' ? 'text-obsidian-700' : 'text-sage-700'
   return (
-    <div className="theme-card p-4">
+    <div className="ledger-panel p-4">
       <div className="text-xs font-sans uppercase tracking-wider text-content-tertiary mb-1">{label}</div>
       <div className={`font-mono text-2xl ${toneClass}`}>{value}</div>
     </div>
@@ -59,7 +59,7 @@ export function W2Results({ result }: Props) {
         <section
           role="status"
           aria-label="Checks not run"
-          className="theme-card p-6 border-l-4 border-clay-400"
+          className="ledger-panel p-6 border-l-4 border-clay-400"
         >
           <h3 className="font-serif text-lg text-content-primary mb-1">
             Checks Not Run{' '}
@@ -72,7 +72,7 @@ export function W2Results({ result }: Props) {
           </p>
           <ul className="space-y-3">
             {checksNotRun.map((n) => (
-              <li key={`${n.check}-${n.reason}`} className="border border-theme rounded-lg p-4">
+              <li key={`${n.check}-${n.reason}`} className="border border-theme rounded-xs p-4">
                 <p className="text-sm font-sans text-content-secondary">{n.message}</p>
                 {n.employee_ids.length > 0 && (
                   <p className="text-xs font-sans text-content-tertiary mt-2">
@@ -100,7 +100,7 @@ export function W2Results({ result }: Props) {
         />
       </div>
 
-      <section className="theme-card p-6">
+      <section className="ledger-panel p-6">
         <h3 className="font-serif text-lg text-content-primary mb-4">W-3 Totals</h3>
         {w3_totals === null ? (
           <p className="font-sans text-sm text-content-tertiary">
@@ -118,7 +118,7 @@ export function W2Results({ result }: Props) {
         )}
       </section>
 
-      <section className="theme-card p-6">
+      <section className="ledger-panel p-6">
         <h3 className="font-serif text-lg text-content-primary mb-4">
           Employee Discrepancies{' '}
           <span className="font-sans text-sm text-content-tertiary">({employee_discrepancies.length})</span>
@@ -128,7 +128,7 @@ export function W2Results({ result }: Props) {
         ) : (
           <ul className="space-y-3">
             {employee_discrepancies.map((d, i) => (
-              <li key={`${d.employee_id}-${d.kind}-${i}`} className="border border-theme rounded-lg p-4">
+              <li key={`${d.employee_id}-${d.kind}-${i}`} className="border border-theme rounded-xs p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
                   <div>
                     <div className="font-serif text-content-primary">
@@ -152,7 +152,7 @@ export function W2Results({ result }: Props) {
         )}
       </section>
 
-      <section className="theme-card p-6">
+      <section className="ledger-panel p-6">
         <h3 className="font-serif text-lg text-content-primary mb-4">
           Form 941 Mismatches{' '}
           <span className="font-sans text-sm text-content-tertiary">({form_941_mismatches.length})</span>
@@ -164,7 +164,7 @@ export function W2Results({ result }: Props) {
         ) : (
           <ul className="space-y-3">
             {form_941_mismatches.map((m, i) => (
-              <li key={`${m.quarter ?? m.compared_with ?? 'ytd'}-${m.kind}-${i}`} className="border border-theme rounded-lg p-4">
+              <li key={`${m.quarter ?? m.compared_with ?? 'ytd'}-${m.kind}-${i}`} className="border border-theme rounded-xs p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
                   <div>
                     <div className="font-serif text-content-primary">

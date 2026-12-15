@@ -41,7 +41,7 @@ export default function FixedAssetTestingPage() {
         iconClassName: 'w-8 h-8 text-content-secondary',
         needs: 'cost, and an asset ID or description',
       }}
-      spinnerClassName="w-5 h-5 border-2 border-sage-500/30 border-t-sage-400 rounded-full animate-spin"
+      spinnerClassName="w-5 h-5 border-2 border-oatmeal-300 border-t-sage-400 rounded-full animate-spin"
       loadingText={name => <>Running {testCountFor('fixed_asset_testing')}-test fixed asset battery on {name}...</>}
       exports={{
         memoEndpoint: '/export/fixed-asset-memo',
@@ -87,21 +87,21 @@ export default function FixedAssetTestingPage() {
       )}
       infoCards={
         <>
-          <div className="theme-card p-6">
+          <div className="ledger-panel p-6">
             <div className="text-2xl mb-3">4 Tests</div>
             <h3 className="font-serif text-content-primary text-sm mb-2">Structural Tests</h3>
             <p className="font-sans text-content-secondary text-xs">
               Fully depreciated assets, missing required fields, negative values, over-depreciation
             </p>
           </div>
-          <div className="theme-card p-6">
+          <div className="ledger-panel p-6">
             <div className="text-2xl mb-3">3 Tests</div>
             <h3 className="font-serif text-content-primary text-sm mb-2">Statistical Tests</h3>
             <p className="font-sans text-content-secondary text-xs">
               Useful life outliers, cost z-score outliers, asset age concentration
             </p>
           </div>
-          <div className="theme-card p-6">
+          <div className="ledger-panel p-6">
             <div className="text-2xl mb-3">2 Tests</div>
             <h3 className="font-serif text-content-primary text-sm mb-2">Advanced Tests</h3>
             <p className="font-sans text-content-secondary text-xs">

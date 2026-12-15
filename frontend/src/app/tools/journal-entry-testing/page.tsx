@@ -7,7 +7,7 @@ import { JEScoreCard, TestResultGrid, GLDataQualityBadge, FlaggedEntryTable, Sam
 import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, TemplateDownloadLink, DisclaimerBox, ToolStatePresence, ToolSettingsDrawer, Citation, CitationFooter, UpgradeGate, SavedSettingsNotice } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractJEProof } from '@/components/shared/proof'
 import { ChartSkeleton } from '@/components/shared/skeletons'
-import { ToolGuidance, ReadingTheResults } from '@/components/toolGuide'
+import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useFileUpload } from '@/hooks/useFileUpload'
 import { useJETesting } from '@/hooks/useJETesting'
@@ -77,36 +77,31 @@ export default function JournalEntryTestingPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Hero Header */}
-        <div className="text-center mb-10 relative">
-          {isAuthenticated && isVerified && (
+        {/* Sprint 965 (E2): shared tool masthead */}
+        <ToolMasthead
+          toolKey="journal_entry_testing"
+          eyebrow={<>References ISA 240 · AS 2401</>}
+          title={<>Journal Entry Testing</>}
+          subtitle={<>Upload a General Ledger extract for automated testing — Benford&apos;s Law, structural validation, and statistical anomaly detection.</>}
+          leadingActions={
+            isAuthenticated && isVerified ? (
             <button
-              onClick={() => setSettingsOpen(true)}
-              className="absolute right-0 top-0 p-2 rounded-lg text-content-tertiary hover:text-content-primary hover:bg-surface-card-secondary transition-colors"
-              aria-label="Open testing settings"
-              title="Testing settings"
+            onClick={() => setSettingsOpen(true)}
+            className="p-2.5 rounded-xs border border-oatmeal-400 text-content-secondary hover:text-content-primary hover:border-obsidian-800 transition-colors"
+            aria-label="Open testing settings"
+            title="Testing settings"
             >
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
             </button>
-          )}
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sage-50 border border-sage-200 mb-6">
-            <div className="w-2 h-2 bg-sage-500 rounded-full animate-pulse" />
-            <span className="text-sage-700 text-sm font-sans font-medium">References ISA 240 · AS 2401</span>
-          </div>
-          <h1 className="type-tool-title mb-3">
-            Journal Entry Testing
-          </h1>
-          <p className="font-sans text-content-secondary text-lg max-w-2xl mx-auto">
-            Upload a General Ledger extract for automated testing — Benford&apos;s Law,
-            structural validation, and statistical anomaly detection.
-          </p>
-        </div>
+            ) : null
+          }
+        />
 
         {/* Sprint 956: step cards + reference guide link */}
-        <ToolGuidance toolKey="journal_entry_testing" status={status} />
+        <ToolGuidance toolKey="journal_entry_testing" status={status} showGuideLink={false} />
 
         {/* Guest CTA */}
         {!authLoading && !isAuthenticated && (
@@ -128,9 +123,9 @@ export default function JournalEntryTestingPage() {
                   onDrop={handleDrop}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
-                  className={`relative border-2 border-dashed rounded-2xl p-12 text-center transition-all duration-200 cursor-pointer
+                  className={`relative border-2 border-dashed rounded-xs p-12 text-center transition-all duration-200 cursor-pointer
                     ${isDragging
-                      ? 'border-sage-500 bg-sage-50'
+                      ? 'border-sage-700 bg-oatmeal-50'
                       : 'bg-surface-card-secondary border-theme hover:border-theme-hover hover:bg-surface-card'
                     }`}
                   onClick={() => fileInputRef.current?.click()}
@@ -174,8 +169,8 @@ export default function JournalEntryTestingPage() {
             {/* Loading State */}
             {status === 'loading' && (
               <div className="text-center py-16" aria-live="polite">
-                <div className="inline-flex items-center gap-3 px-6 py-4 theme-card">
-                  <div className="w-5 h-5 border-2 border-sage-200 border-t-sage-500 rounded-full animate-spin" />
+                <div className="inline-flex items-center gap-3 px-6 py-4 ledger-panel">
+                  <div className="w-5 h-5 border-2 border-oatmeal-300 border-t-sage-500 rounded-full animate-spin" />
                   <span className="font-sans text-content-primary">
                     Running 19-test battery on {selectedFile?.name}...
                   </span>
@@ -186,14 +181,14 @@ export default function JournalEntryTestingPage() {
             {/* Error State */}
             {status === 'error' && (
               <div
-                className="bg-theme-error-bg border border-theme-error-border border-l-4 border-l-clay-500 rounded-xl p-6 mb-6"
+                className="bg-theme-error-bg border border-theme-error-border border-l-4 border-l-clay-500 rounded-xs p-6 mb-6"
                 role="alert"
               >
                 <h3 className="font-serif text-sm text-clay-700 mb-1">Analysis Failed</h3>
                 <p className="font-sans text-sm text-content-secondary">{error}</p>
                 <button
                   onClick={handleNewTest}
-                  className="mt-3 px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xl text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
+                  className="mt-3 px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xs text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
                 >
                   Try Again
                 </button>
@@ -216,20 +211,20 @@ export default function JournalEntryTestingPage() {
                 <button
                   onClick={() => jeExportBody && handleExportMemo({ ...jeExportBody, client_name: null, period_tested: null, prepared_by: null, reviewed_by: null, workpaper_date: null })}
                   disabled={exporting !== null || !result}
-                  className="px-4 py-2 bg-sage-600 text-oatmeal-50 rounded-xl font-sans text-sm hover:bg-sage-700 transition-colors disabled:opacity-50"
+                  className="px-4 py-2 bg-sage-700 text-oatmeal-50 rounded-xs font-sans text-sm hover:bg-obsidian-800 transition-colors disabled:opacity-50"
                 >
                   {exporting === 'pdf' ? 'Generating...' : 'Download Testing Memo'}
                 </button>
                 <button
                   onClick={() => jeExportBody && handleExportCSV(jeExportBody)}
                   disabled={exporting !== null || !result}
-                  className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xl text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors disabled:opacity-50"
+                  className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xs text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors disabled:opacity-50"
                 >
                   {exporting === 'csv' ? 'Exporting...' : 'Export Flagged CSV'}
                 </button>
                 <button
                   onClick={handleNewTest}
-                  className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xl text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
+                  className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xs text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
                 >
                   New Test
                 </button>
@@ -238,7 +233,7 @@ export default function JournalEntryTestingPage() {
 
             {/* Multi-currency warning */}
             {result.multi_currency_warning && (
-              <div className="bg-surface-card border border-theme border-l-4 border-l-oatmeal-400 rounded-xl p-4 shadow-theme-card">
+              <div className="ledger-panel border-l-4 border-l-oatmeal-400 rounded-xs p-4 shadow-theme-card">
                 <p className="font-sans text-sm text-content-primary">
                   {result.multi_currency_warning.warning_message}
                 </p>
@@ -298,21 +293,21 @@ export default function JournalEntryTestingPage() {
         {/* Info cards for idle state */}
         {status === 'idle' && isAuthenticated && isVerified && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12">
- <div className="theme-card p-6">
+ <div className="ledger-panel p-6">
               <div className="text-2xl mb-3">5 Tests</div>
               <h3 className="font-serif text-content-primary text-sm mb-2">Structural Tests</h3>
               <p className="font-sans text-content-tertiary text-xs">
                 Unbalanced entries, missing fields, duplicates, round amounts, unusual amounts
               </p>
             </div>
- <div className="theme-card p-6">
+ <div className="ledger-panel p-6">
               <div className="text-2xl mb-3">3 Tests</div>
               <h3 className="font-serif text-content-primary text-sm mb-2">Statistical Tests</h3>
               <p className="font-sans text-content-tertiary text-xs">
                 Benford&apos;s Law analysis, weekend postings, month-end clustering
               </p>
             </div>
- <div className="theme-card p-6">
+ <div className="ledger-panel p-6">
               <div className="text-2xl mb-3">10 Tests</div>
               <h3 className="font-serif text-content-primary text-sm mb-2">Advanced Tests</h3>
               <p className="font-sans text-content-tertiary text-xs">

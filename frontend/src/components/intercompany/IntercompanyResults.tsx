@@ -25,7 +25,7 @@ function Counter({ label, value, tone = 'ok' }: CounterProps) {
         ? 'text-obsidian-700'
         : 'text-sage-700'
   return (
-    <div className="theme-card p-4">
+    <div className="ledger-panel p-4">
       <div className="text-xs font-sans uppercase tracking-wider text-content-tertiary mb-1">{label}</div>
       <div className={`font-mono text-2xl ${toneClass}`}>{value}</div>
     </div>

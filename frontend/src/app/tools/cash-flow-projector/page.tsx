@@ -19,7 +19,7 @@ import {
   UnverifiedCTA,
   UpgradeGate,
 } from '@/components/shared'
-import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
+import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { useCashFlowProjector } from '@/hooks/useCashFlowProjector'
 import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
 
@@ -31,25 +31,17 @@ export default function CashFlowProjectorPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sage-50 border border-sage-200 mb-6">
-            <div className="w-2 h-2 bg-sage-500 rounded-full animate-pulse" />
-            <span className="text-sage-700 text-sm font-sans font-medium">
-              Direct-method 90-day forecast
-            </span>
-          </div>
-          <h1 className="type-tool-title mb-3">Cash Flow Projector</h1>
-          {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
-          <p className="font-sans text-xs uppercase tracking-wider text-content-tertiary mb-3">{BETA_TOOL_LABEL}</p>
-          <p className="font-sans text-content-secondary text-lg max-w-2xl mx-auto">
-            Project cash position 90 days forward across base, stress, and best scenarios. Uses AR and
-            AP aging buckets plus recurring payroll / rent / subscription flows to surface liquidity
-            breaches and collection / deferral priorities.
-          </p>
-        </div>
+        {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
+        {/* Sprint 965 (E2): shared tool masthead */}
+        <ToolMasthead
+          toolKey="cash_flow_projector"
+          eyebrow={<>Direct-method 90-day forecast</>}
+          title={<>Cash Flow Projector</>}
+          subtitle={<><span className="block eyebrow mb-1">{BETA_TOOL_LABEL}</span>Project cash position 90 days forward across base, stress, and best scenarios. Uses AR and AP aging buckets plus recurring payroll / rent / subscription flows to surface liquidity breaches and collection / deferral priorities.</>}
+        />
 
         {/* Sprint 956: step cards + reference guide link */}
-        <ToolGuidance toolKey="cash_flow_projector" status={status} />
+        <ToolGuidance toolKey="cash_flow_projector" status={status} showGuideLink={false} />
 
         {!authLoading && !isAuthenticated && (
           <GuestCTA description="Cash Flow Projector requires a verified account. Sign in or create an account to continue." />
@@ -67,7 +59,7 @@ export default function CashFlowProjectorPage() {
               />
 
               {error && (
-                <div className="p-4 rounded-lg border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
+                <div className="p-4 rounded-xs border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
                   {error}
                 </div>
               )}
@@ -76,7 +68,7 @@ export default function CashFlowProjectorPage() {
               {result && <CashFlowResults result={result} />}
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="theme-card p-6">
+                <div className="ledger-panel p-6">
                   <h3 className="font-serif text-content-primary text-sm mb-2">Three-Scenario Forecast</h3>
                   <p className="font-sans text-content-tertiary text-xs">
                     The engine runs base, stress, and best scenarios in parallel &mdash; each with its
@@ -84,7 +76,7 @@ export default function CashFlowProjectorPage() {
                     plausible outcomes, not a single point estimate.
                   </p>
                 </div>
-                <div className="theme-card p-6">
+                <div className="ledger-panel p-6">
                   <h3 className="font-serif text-content-primary text-sm mb-2">Min-Safe-Cash Alerts</h3>
                   <p className="font-sans text-content-tertiary text-xs">
                     Provide a minimum operating cash threshold and any scenario that breaches it is
@@ -92,7 +84,7 @@ export default function CashFlowProjectorPage() {
                     planned outflow.
                   </p>
                 </div>
-                <div className="theme-card p-6">
+                <div className="ledger-panel p-6">
                   <h3 className="font-serif text-content-primary text-sm mb-2">Your Data</h3>
                   <p className="font-sans text-content-tertiary text-xs">
                     Inputs are posted as JSON, the 90-day forecast computes in memory, and results

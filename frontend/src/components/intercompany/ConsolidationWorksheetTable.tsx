@@ -27,7 +27,7 @@ export function ConsolidationWorksheetTable({ worksheet }: Props) {
   const { columns, total_entity_debits, total_entity_credits, elimination_debits, elimination_credits, consolidated_debits, consolidated_credits } = worksheet
 
   return (
-    <section className="theme-card p-6">
+    <section className="ledger-panel p-6">
       <h3 className="font-serif text-lg text-content-primary mb-4">Consolidation Worksheet</h3>
       <div className="overflow-x-auto">
         <table className="w-full text-sm font-sans">
@@ -73,7 +73,7 @@ export function ConsolidationWorksheetTable({ worksheet }: Props) {
               {columns.length > 0 && <td className="py-2 px-3 text-right font-mono text-clay-700">{formatAmount(elimination_debits)}</td>}
               <td className="py-2 pl-3 text-right font-mono text-clay-700">{formatAmount(elimination_credits)}</td>
             </tr>
-            <tr className="bg-sage-50/40">
+            <tr className="bg-oatmeal-50">
               <td className="py-2 pr-3 font-serif text-sage-700">Consolidated</td>
               <td className="py-2 px-3 text-right font-mono font-medium" colSpan={Math.max(columns.length, 1)}>
                 Dr {formatAmount(consolidated_debits)} / Cr {formatAmount(consolidated_credits)}

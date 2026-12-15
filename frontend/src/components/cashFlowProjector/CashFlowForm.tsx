@@ -89,7 +89,7 @@ export function CashFlowForm({ onProject, onExport, loading }: Props) {
   const canRun = payload !== null && !loading
 
   return (
-    <div className="theme-card p-6">
+    <div className="ledger-panel p-6">
       <h2 className="font-serif text-lg text-content-primary mb-2">Forecast Inputs</h2>
       <p className="font-sans text-sm text-content-secondary mb-5">
         Project 90 days of cash flow across base / stress / best scenarios. AR and AP aging buckets drive
@@ -210,7 +210,7 @@ export function CashFlowForm({ onProject, onExport, loading }: Props) {
           type="button"
           onClick={() => payload && onExport(payload)}
           disabled={!canRun}
-          className="px-5 py-2.5 rounded-lg border border-theme bg-surface-card text-content-primary font-sans font-medium hover:bg-oatmeal-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="px-5 py-2.5 rounded-xs border border-theme bg-surface-card text-content-primary font-sans font-medium hover:bg-oatmeal-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           Download CSV
         </button>

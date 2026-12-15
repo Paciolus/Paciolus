@@ -102,21 +102,21 @@ export default function PayrollTestingPage() {
       )}
       infoCards={
         <>
-          <div className="theme-card p-6">
+          <div className="ledger-panel p-6">
             <div className="text-2xl mb-3">5 Tests</div>
             <h3 className="font-serif text-content-primary text-sm mb-2">Structural Tests</h3>
             <p className="font-sans text-content-secondary text-xs">
               Duplicate employees, missing fields, round amounts, post-termination payments, check number gaps
             </p>
           </div>
-          <div className="theme-card p-6">
+          <div className="ledger-panel p-6">
             <div className="text-2xl mb-3">3 Tests</div>
             <h3 className="font-serif text-content-primary text-sm mb-2">Statistical Tests</h3>
             <p className="font-sans text-content-secondary text-xs">
               Unusual pay amounts, pay frequency anomalies, Benford&apos;s Law analysis on gross pay
             </p>
           </div>
-          <div className="theme-card p-6">
+          <div className="ledger-panel p-6">
             <div className="text-2xl mb-3">3 Tests</div>
             <h3 className="font-serif text-content-primary text-sm mb-2">Fraud Indicators</h3>
             <p className="font-sans text-content-secondary text-xs">

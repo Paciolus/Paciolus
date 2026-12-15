@@ -18,7 +18,7 @@ function formatAmount(raw: string): string {
 
 export function EliminationJEsTable({ entries }: Props) {
   return (
-    <section className="theme-card p-6">
+    <section className="ledger-panel p-6">
       <h3 className="font-serif text-lg text-content-primary mb-4">
         Proposed Elimination Entries <span className="font-sans text-sm text-content-tertiary">({entries.length})</span>
       </h3>

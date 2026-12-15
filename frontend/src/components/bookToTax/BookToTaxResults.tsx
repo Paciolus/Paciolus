@@ -37,7 +37,7 @@ export function BookToTaxResults({ result }: Props) {
         <Counter label="Effective rate" value={formatRate(tax_provision.effective_rate)} />
       </div>
 
-      <section className="theme-card p-6">
+      <section className="ledger-panel p-6">
         <h3 className="font-serif text-lg text-content-primary mb-4">Schedule M-1</h3>
         <div className="overflow-x-auto">
           <table className="w-full text-sm font-sans">
@@ -48,7 +48,7 @@ export function BookToTaxResults({ result }: Props) {
               <AdjSection title="Temporary additions" entries={schedule_m1.temporary_additions} />
               <AdjSection title="Permanent subtractions" entries={schedule_m1.permanent_subtractions} negative />
               <AdjSection title="Temporary subtractions" entries={schedule_m1.temporary_subtractions} negative />
-              <tr className="bg-sage-50/40">
+              <tr className="bg-oatmeal-50">
                 <td className="py-2 pr-3 font-serif text-sage-700">Taxable income</td>
                 <td className="py-2 pl-3 text-right font-mono font-medium text-sage-700">
                   {formatAmount(schedule_m1.taxable_income)}
@@ -59,7 +59,7 @@ export function BookToTaxResults({ result }: Props) {
         </div>
       </section>
 
-      <section className="theme-card p-6">
+      <section className="ledger-panel p-6">
         <h3 className="font-serif text-lg text-content-primary mb-4">Deferred Tax Rollforward</h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm font-sans">
           <Stat label="Beginning DTA" value={formatAmount(deferred_tax.beginning_dta)} />
@@ -72,7 +72,7 @@ export function BookToTaxResults({ result }: Props) {
         </div>
       </section>
 
-      <section className="theme-card p-6">
+      <section className="ledger-panel p-6">
         <h3 className="font-serif text-lg text-content-primary mb-4">
           {tax_provision.is_complete ? 'Tax Provision' : 'Tax Provision (not complete)'}
         </h3>
@@ -89,7 +89,7 @@ export function BookToTaxResults({ result }: Props) {
               <li
                 key={note}
                 className={`font-sans text-sm leading-relaxed border-l-2 pl-3 ${
-                  tax_provision.is_complete ? 'border-theme text-content-secondary' : 'border-clay-500 text-clay-600'
+                  tax_provision.is_complete ? 'border-theme text-content-secondary' : 'border-clay-500 text-clay-700'
                 }`}
               >
                 {note}
@@ -104,7 +104,7 @@ export function BookToTaxResults({ result }: Props) {
 
 function Counter({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="theme-card p-4">
+    <div className="ledger-panel p-4">
       <div className="text-xs font-sans uppercase tracking-wider text-content-tertiary mb-1">{label}</div>
       <div className="font-mono text-xl text-content-primary">{value}</div>
     </div>

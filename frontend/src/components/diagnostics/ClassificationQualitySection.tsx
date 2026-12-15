@@ -135,7 +135,7 @@ export function ClassificationQualitySection({ data }: ClassificationQualitySect
                 onClick={() => setActiveType(type)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xs text-xs font-sans transition-colors ${
                   displayType === type
-                    ? 'bg-oatmeal-50 border border-oatmeal-300 text-sage-700'
+                    ? 'bg-sage-700 border border-sage-700 text-oatmeal-50'
                     : 'bg-transparent border border-oatmeal-300 text-content-secondary hover:text-content-primary'
                 }`}
               >

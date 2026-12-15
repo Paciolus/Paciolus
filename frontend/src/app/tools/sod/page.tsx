@@ -27,7 +27,7 @@ import { UpgradeGate } from '@/components/shared/UpgradeGate'
 import { SODFileUpload } from '@/components/sod/SODFileUpload'
 import { SODResults } from '@/components/sod/SODResults'
 import { SODRulesReference } from '@/components/sod/SODRulesReference'
-import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
+import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { useSOD } from '@/hooks/useSOD'
 import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
 
@@ -45,25 +45,17 @@ export default function SODPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sage-50 border border-sage-200 mb-6">
-            <div className="w-2 h-2 bg-sage-500 rounded-full animate-pulse" />
-            <span className="text-sage-700 text-sm font-sans font-medium">
-              COSO 2013 Principle 10
-            </span>
-          </div>
-          <h1 className="type-tool-title mb-3">Segregation of Duties Checker</h1>
-          {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
-          <p className="font-sans text-xs uppercase tracking-wider text-content-tertiary mb-3">{BETA_TOOL_LABEL}</p>
-          <p className="font-sans text-content-secondary text-lg max-w-2xl mx-auto">
-            Upload your user-to-role and role-to-permission matrices to detect incompatible access
-            combinations across AP, revenue, payroll, journal entry, inventory, and system administration.
-            Per-user risk ranking with mitigating control suggestions.
-          </p>
-        </div>
+        {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
+        {/* Sprint 965 (E2): shared tool masthead */}
+        <ToolMasthead
+          toolKey="sod_checker"
+          eyebrow={<>COSO 2013 Principle 10</>}
+          title={<>Segregation of Duties Checker</>}
+          subtitle={<><span className="block eyebrow mb-1">{BETA_TOOL_LABEL}</span>Upload your user-to-role and role-to-permission matrices to detect incompatible access combinations across AP, revenue, payroll, journal entry, inventory, and system administration. Per-user risk ranking with mitigating control suggestions.</>}
+        />
 
         {/* Sprint 956: step cards + reference guide link */}
-        <ToolGuidance toolKey="sod_checker" status={status} />
+        <ToolGuidance toolKey="sod_checker" status={status} showGuideLink={false} />
 
         {!authLoading && !isAuthenticated && (
           <GuestCTA description="The SoD Checker requires a verified account on a paid plan. Sign in or create an account to continue." />
@@ -84,7 +76,7 @@ export default function SODPage() {
               />
 
               {error && (
-                <div className="p-4 rounded-lg border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
+                <div className="p-4 rounded-xs border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
                   {error}
                 </div>
               )}
@@ -95,14 +87,14 @@ export default function SODPage() {
               <SODRulesReference rules={rules} />
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="theme-card p-6">
+                <div className="ledger-panel p-6">
                   <h3 className="font-serif text-content-primary text-sm mb-2">Hardcoded Rule Library</h3>
                   <p className="font-sans text-content-tertiary text-xs">
                     Eleven standards-backed SoD rules spanning AP, journal entry, payroll, revenue, inventory,
                     and system administration. Custom rules supplied at request time are additive.
                   </p>
                 </div>
-                <div className="theme-card p-6">
+                <div className="ledger-panel p-6">
                   <h3 className="font-serif text-content-primary text-sm mb-2">Per-User Risk Ranking</h3>
                   <p className="font-sans text-content-tertiary text-xs">
                     Risk score = <code className="font-mono">3&times;high + 2&times;medium + 1&times;low</code>;
@@ -110,7 +102,7 @@ export default function SODPage() {
                     <code className="font-mono">&ge;3 moderate</code>, otherwise <code className="font-mono">low</code>.
                   </p>
                 </div>
-                <div className="theme-card p-6">
+                <div className="ledger-panel p-6">
                   <h3 className="font-serif text-content-primary text-sm mb-2">Your Data</h3>
                   <p className="font-sans text-content-tertiary text-xs">
                     Matrices are processed in memory and not kept after analysis.

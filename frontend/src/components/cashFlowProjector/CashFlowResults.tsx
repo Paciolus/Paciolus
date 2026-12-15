@@ -30,7 +30,7 @@ export function CashFlowResults({ result }: Props) {
         ))}
       </div>
 
-      <section className="theme-card p-6">
+      <section className="ledger-panel p-6">
         <h3 className="font-serif text-lg text-content-primary mb-4">Horizon Summary</h3>
         <div className="overflow-x-auto">
           <table className="w-full text-sm font-sans">
@@ -72,10 +72,10 @@ function ScenarioCard({ name, scenario }: { name: string; scenario: ScenarioResu
     ? 'border-clay-200 bg-clay-50/40'
     : scenario.breach_min_safe_cash
       ? 'border-obsidian-200 bg-oatmeal-100/40'
-      : 'border-sage-200 bg-sage-50/40'
+      : 'border-oatmeal-300 bg-oatmeal-50'
 
   return (
-    <div className={`theme-card p-5 border ${tone}`}>
+    <div className={`ledger-panel p-5 border ${tone}`}>
       <div className="font-serif text-content-primary capitalize mb-2">{name}</div>
       <dl className="text-xs font-sans space-y-1">
         <dt className="text-content-tertiary">Goes negative</dt>

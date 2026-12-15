@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { LedgerTable } from '@/components/ui/ledger'
 import { authorityForCode } from '@/content/authorities'
 import {
   GUIDE_SECTIONS,
@@ -31,11 +32,13 @@ const KIND_LABEL: Record<SourceKind, string> = {
   convention: 'Paciolus convention',
 }
 
+// Sprint 966 (E2 "Annual Report" look): band labels set as text in a band table —
+// clay for the raised and high bands only.
 const TONE_CLASS: Record<BandTone, string> = {
-  low: 'bg-theme-success-bg border-theme-success-border text-theme-success-text',
-  neutral: 'bg-surface-card-secondary border-theme text-content-primary',
-  raised: 'bg-theme-error-bg border-theme-error-border text-theme-error-text',
-  high: 'bg-clay-100 border-clay-300 text-clay-800',
+  low: 'text-content-primary',
+  neutral: 'text-content-primary',
+  raised: 'text-clay-700',
+  high: 'text-clay-800',
 }
 
 function SectionCard({ id, n, title, children, emphasis = false }: { id: string; n: number; title: string; children: React.ReactNode; emphasis?: boolean }) {
@@ -43,10 +46,11 @@ function SectionCard({ id, n, title, children, emphasis = false }: { id: string;
     <section
       id={id}
       aria-labelledby={`${id}-heading`}
-      className={`scroll-mt-28 p-6 sm:p-7 rounded-2xl bg-surface-card ${emphasis ? 'border-2 border-sage-500' : 'border border-theme'}`}
+      className={`scroll-mt-28 pt-4 pb-2 border-t-4 border-obsidian-800 ${emphasis ? 'bg-oatmeal-50' : ''}`}
+      data-emphasis={emphasis || undefined}
     >
-      <h2 id={`${id}-heading`} className="font-serif text-xl text-content-primary mb-3">
-        <span className="font-mono text-base text-content-tertiary mr-2">{n}</span>
+      <h2 id={`${id}-heading`} className="font-serif font-bold text-xl text-content-primary mb-3">
+        <span className="font-mono text-base text-content-secondary mr-2">{n}</span>
         {title}
       </h2>
       {children}
@@ -66,22 +70,22 @@ export function ToolGuidePage({ toolKey }: { toolKey: string }) {
 
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
-      <div className="pt-24 pb-16 px-6 max-w-6xl mx-auto">
+      <div className="page-container">
         {pageHref && (
           <p className="font-sans text-sm mb-3">
-            <Link href={pageHref} className="text-sage-700 underline underline-offset-2 hover:text-sage-600">
+            <Link href={pageHref} className="ledger-link">
               ← Back to {name}
             </Link>
           </p>
         )}
         <h1 className="type-tool-title">{name}</h1>
-        <p className="font-sans text-lg text-content-secondary mt-2">
+        <p className="font-sans text-base text-content-secondary mt-2 max-w-3xl">
           Reference guide — what it does, why it matters, and how to read what it tells you.
         </p>
 
         <div className="flex flex-wrap gap-10 mt-8 items-start">
           <nav aria-label="On this page" className="flex-[1_1_220px] max-w-[260px] font-sans text-sm">
-            <p className="text-xs font-bold uppercase tracking-wider text-content-tertiary mb-2">On this page</p>
+            <p className="eyebrow mb-2 pb-1.5 border-b border-obsidian-800">On this page</p>
             <ol className="list-decimal pl-5 space-y-1.5">
               {GUIDE_SECTIONS.map(s => (
                 <li key={s.id}>
@@ -91,7 +95,7 @@ export function ToolGuidePage({ toolKey }: { toolKey: string }) {
                 </li>
               ))}
             </ol>
-            <div className="mt-5 p-4 rounded-xl bg-surface-card border border-theme">
+            <div className="mt-5 pt-3 border-t border-obsidian-800">
               <p className="font-bold text-content-primary mb-1">In a hurry?</p>
               <p className="text-content-secondary leading-relaxed">
                 Read <a href="#reading-results" className="text-sage-700 underline underline-offset-2">section 5</a>: how to read
@@ -120,8 +124,8 @@ export function ToolGuidePage({ toolKey }: { toolKey: string }) {
                   const citation = citationFor(s.code)
                   const authority = authorityForCode(s.code)
                   return (
-                    <div key={s.code} className="p-4 rounded-xl bg-surface-card-secondary">
-                      <p className="font-mono text-sm text-sage-700">{s.code}</p>
+                    <div key={s.code} className="pt-3 border-t border-oatmeal-300">
+                      <p className="font-mono text-sm font-bold text-content-primary">{s.code}</p>
                       <p className="font-bold text-sm text-content-primary leading-snug mt-1">
                         {citation?.fullName ?? authority?.name ?? s.code}
                       </p>
@@ -130,7 +134,7 @@ export function ToolGuidePage({ toolKey }: { toolKey: string }) {
                   )
                 })}
               </div>
-              <p className="text-sm text-content-tertiary mt-3">
+              <p className="text-sm text-content-secondary mt-3">
                 Standards are cited at the level of the standard. Read them in full at the links under Sources.
               </p>
             </SectionCard>
@@ -166,25 +170,25 @@ export function ToolGuidePage({ toolKey }: { toolKey: string }) {
 
             <SectionCard id="checks" n={4} title={title('checks')}>
               <p className="mb-3 text-sm">Open a row for the exact rule, its severity bands and the source behind it.</p>
-              <ul className="divide-y divide-oatmeal-200 border-y border-oatmeal-200 list-none p-0 m-0">
+              <ul className="divide-y divide-oatmeal-300 border-t border-obsidian-800 border-b list-none p-0 m-0">
                 {rules.map(rule => (
                   <li key={rule.test} className="py-2.5">
                     <details className="group">
                       <summary className="cursor-pointer list-none flex gap-3 items-baseline [&::-webkit-details-marker]:hidden">
-                        <span className="font-mono text-xs text-content-tertiary w-4 flex-none group-open:rotate-90 transition-transform" aria-hidden="true">›</span>
+                        <span className="font-mono text-xs text-content-secondary w-4 flex-none group-open:rotate-90 transition-transform" aria-hidden="true">›</span>
                         <span className="min-w-0">
                           <span className="font-bold text-content-primary">{rule.test}</span>
                           <span className="block text-sm">{guide.checks[rule.test]}</span>
                         </span>
                       </summary>
-                      <div className="ml-7 mt-2 p-3 rounded-lg bg-surface-card-secondary text-sm space-y-1.5">
+                      <div className="ml-7 mt-2 pl-3 border-l border-oatmeal-400 text-sm space-y-1.5">
                         <p><span className="font-bold text-content-primary">Exact rule: </span>{rule.rule}</p>
                         <p>
                           <span className="font-bold text-content-primary">Basis: </span>
                           {KIND_LABEL[rule.kind]}
                           {rule.sources.length > 0 && <> — <span className="font-mono">{rule.sources.join(', ')}</span></>}
                         </p>
-                        {rule.note && <p className="text-content-tertiary">{rule.note}</p>}
+                        {rule.note && <p className="text-content-secondary">{rule.note}</p>}
                       </div>
                     </details>
                   </li>
@@ -198,25 +202,34 @@ export function ToolGuidePage({ toolKey }: { toolKey: string }) {
               </ol>
               {guide.reading.sections.map(section => (
                 <div key={section.heading} className="mt-5">
-                  <h3 className="font-serif text-base text-content-primary mb-1.5">{section.heading}</h3>
+                  <h3 className="font-serif font-bold text-base text-content-primary mb-1.5">{section.heading}</h3>
                   {section.body && <p>{section.body}</p>}
                   {section.bands && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mt-3">
-                      {section.bands.map(b => (
-                        <div key={b.label} className={`p-3.5 rounded-xl border ${TONE_CLASS[b.tone]}`}>
-                          <p className="font-mono text-xs">{b.range}</p>
-                          <p className="font-bold mt-0.5">{b.label}</p>
-                          <p className="text-sm leading-snug mt-1 text-content-primary">{b.meaning}</p>
-                        </div>
-                      ))}
-                    </div>
+                    <LedgerTable aria-label={`${section.heading} bands`} wrapperClassName="mt-3">
+                      <thead>
+                        <tr>
+                          <th scope="col">Range</th>
+                          <th scope="col">Band</th>
+                          <th scope="col">Meaning</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {section.bands.map(b => (
+                          <tr key={b.label} data-tone={b.tone}>
+                            <td className="font-mono text-xs whitespace-nowrap">{b.range}</td>
+                            <td className={`font-bold whitespace-nowrap ${TONE_CLASS[b.tone]}`}>{b.label}</td>
+                            <td className="text-sm leading-snug text-content-primary">{b.meaning}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </LedgerTable>
                   )}
-                  {section.footnote && <p className="text-sm text-content-tertiary mt-2">{section.footnote}</p>}
+                  {section.footnote && <p className="text-sm text-content-secondary mt-2">{section.footnote}</p>}
                 </div>
               ))}
-              <div className="mt-6 p-4 rounded-xl bg-obsidian-800 text-oatmeal-50">
-                <p className="font-bold">{guide.reading.caution.title}</p>
-                <p className="text-sm leading-relaxed mt-1 text-oatmeal-200">{guide.reading.caution.body}</p>
+              <div className="mt-6 py-4 border-t-4 border-b border-obsidian-800">
+                <p className="font-bold text-content-primary">{guide.reading.caution.title}</p>
+                <p className="text-sm leading-relaxed mt-1 text-content-primary">{guide.reading.caution.body}</p>
               </div>
             </SectionCard>
 
@@ -224,7 +237,7 @@ export function ToolGuidePage({ toolKey }: { toolKey: string }) {
               <p className="mb-3">Suggested procedures, in the same words the testing memo uses. Which to perform is your judgment.</p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {guide.nextSteps.map(s => (
-                  <div key={s.title} className="p-4 rounded-xl bg-surface-card-secondary text-sm leading-relaxed">
+                  <div key={s.title} className="pt-3 border-t border-oatmeal-300 text-sm leading-relaxed">
                     <p className="font-bold text-content-primary mb-1">{s.title}</p>
                     <p>{s.body}</p>
                   </div>
@@ -246,7 +259,7 @@ export function ToolGuidePage({ toolKey }: { toolKey: string }) {
                   const url = citation?.officialUrl ?? authority?.url
                   return (
                     <li key={code} className="flex gap-3 items-baseline">
-                      <span className="font-mono text-sage-700 flex-none min-w-[7.5rem]">{code}</span>
+                      <span className="font-mono font-bold text-content-primary flex-none min-w-[7.5rem]">{code}</span>
                       <span>
                         {citation?.fullName ?? authority?.name}
                         {url && (
@@ -263,7 +276,7 @@ export function ToolGuidePage({ toolKey }: { toolKey: string }) {
                 })}
                 {guide.furtherReading?.map(r => <li key={r}>{r}</li>)}
               </ul>
-              <p className="mt-4 text-sm text-content-tertiary">
+              <p className="mt-4 text-sm text-content-secondary">
                 Every source Paciolus cites, for every tool, is listed on the{' '}
                 <Link href="/sources" className="text-sage-700 underline underline-offset-2">Sources</Link> page.
               </p>

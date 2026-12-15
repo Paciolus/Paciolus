@@ -111,7 +111,7 @@ export function BookToTaxForm({ onAnalyze, onExport, loading, standardAdjustment
   const canRun = payload !== null && !loading
 
   return (
-    <div className="theme-card p-6">
+    <div className="ledger-panel p-6">
       <h2 className="font-serif text-lg text-content-primary mb-2">Reconciliation Inputs</h2>
       <p className="font-sans text-sm text-content-secondary mb-5">
         Enter book pretax income and the entity&apos;s total assets; the engine applies the M-3 threshold
@@ -242,7 +242,7 @@ export function BookToTaxForm({ onAnalyze, onExport, loading, standardAdjustment
           type="button"
           onClick={() => payload && onExport(payload)}
           disabled={!canRun}
-          className="px-5 py-2.5 rounded-lg border border-theme bg-surface-card text-content-primary font-sans font-medium hover:bg-oatmeal-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="px-5 py-2.5 rounded-xs border border-theme bg-surface-card text-content-primary font-sans font-medium hover:bg-oatmeal-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           Download CSV
         </button>

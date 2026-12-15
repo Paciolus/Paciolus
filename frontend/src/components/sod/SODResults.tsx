@@ -12,13 +12,13 @@ import type { SODAnalysisResponse, SODRiskTier, SODSeverity } from '@/types/sod'
 const SEVERITY_STYLES: Record<SODSeverity, string> = {
   high: 'bg-clay-100 text-clay-700 border-clay-200',
   medium: 'bg-oatmeal-200 text-obsidian-700 border-obsidian-200',
-  low: 'bg-sage-50 text-sage-700 border-sage-200',
+  low: 'bg-oatmeal-50 text-sage-700 border-oatmeal-300',
 }
 
 const RISK_TIER_STYLES: Record<SODRiskTier, string> = {
   high: 'bg-clay-600 text-oatmeal-50',
   moderate: 'bg-obsidian-600 text-oatmeal-50',
-  low: 'bg-sage-600 text-oatmeal-50',
+  low: 'bg-sage-700 text-oatmeal-50',
 }
 
 interface SODResultsProps {
@@ -41,7 +41,7 @@ export function SODResults({ result }: SODResultsProps) {
 
       {/* User risk summary */}
       {unmatched.length > 0 && (
-        <section className="theme-card p-6 border-l-4 border-clay-500" role="status">
+        <section className="ledger-panel p-6 border-l-4 border-clay-500" role="status">
           <h3 className="font-serif text-lg text-content-primary mb-2">
             {unmatched.length} permission{unmatched.length === 1 ? '' : 's'} not recognised by any rule
           </h3>
@@ -54,7 +54,7 @@ export function SODResults({ result }: SODResultsProps) {
         </section>
       )}
 
-      <section className="theme-card p-6">
+      <section className="ledger-panel p-6">
         <h3 className="font-serif text-lg text-content-primary mb-2">Per-User Risk Summary</h3>
         <p className="font-sans text-xs text-content-tertiary mb-4">
           Score = 3 per high, 2 per medium, 1 per low conflict. Tier: high at a score of 6 or more, or
@@ -106,7 +106,7 @@ export function SODResults({ result }: SODResultsProps) {
       </section>
 
       {/* Conflict detail */}
-      <section className="theme-card p-6">
+      <section className="ledger-panel p-6">
         <h3 className="font-serif text-lg text-content-primary mb-4">
           Conflict Detail <span className="font-sans text-sm text-content-tertiary">({conflicts.length})</span>
         </h3>
@@ -115,7 +115,7 @@ export function SODResults({ result }: SODResultsProps) {
         ) : (
           <ul className="space-y-3">
             {conflicts.map((c, idx) => (
-              <li key={`${c.user_id}-${c.rule_code}-${idx}`} className="border border-theme rounded-lg p-4">
+              <li key={`${c.user_id}-${c.rule_code}-${idx}`} className="border border-theme rounded-xs p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
                   <div>
                     <div className="font-serif text-content-primary">
@@ -170,7 +170,7 @@ function Counter({ label, value, tone = 'ok' }: CounterProps) {
         ? 'text-obsidian-700'
         : 'text-sage-700'
   return (
-    <div className="theme-card p-4">
+    <div className="ledger-panel p-4">
       <div className="text-xs font-sans uppercase tracking-wider text-content-tertiary mb-1">{label}</div>
       <div className={`font-mono text-2xl ${toneClass}`}>{value}</div>
     </div>

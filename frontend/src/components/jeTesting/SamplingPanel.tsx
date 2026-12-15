@@ -94,13 +94,13 @@ export function SamplingPanel({ file, token }: SamplingPanelProps) {
   const allCriteria: SamplingCriterion[] = ['account', 'amount_range', 'period', 'user']
 
   return (
- <div className="theme-card rounded-2xl overflow-hidden">
+ <div className="ledger-panel rounded-xs overflow-hidden">
       {/* Header */}
       <div className="p-5 border-b border-theme-divider">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-sage-50 flex items-center justify-center">
-              <svg className="w-4 h-4 text-sage-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div className="w-8 h-8 rounded-xs bg-oatmeal-50 flex items-center justify-center">
+              <svg className="w-4 h-4 text-sage-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
               </svg>
             </div>
@@ -115,15 +115,15 @@ export function SamplingPanel({ file, token }: SamplingPanelProps) {
               <div
                 key={s}
                 className={`flex items-center gap-1.5 ${
-                  step === s ? 'text-sage-600' : 'text-content-tertiary'
+                  step === s ? 'text-sage-700' : 'text-content-tertiary'
                 }`}
               >
                 <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-mono ${
                   step === s
-                    ? 'bg-sage-50 border border-sage-300'
-                    : s === 'results' && result ? 'bg-sage-50 border border-sage-200' :
-                      s === 'preview' && (preview || step === 'results') ? 'bg-sage-50 border border-sage-200' :
-                      'bg-surface-card-secondary border border-theme'
+                    ? 'bg-oatmeal-50 border border-oatmeal-300'
+                    : s === 'results' && result ? 'bg-oatmeal-50 border border-oatmeal-300' :
+                      s === 'preview' && (preview || step === 'results') ? 'bg-oatmeal-50 border border-oatmeal-300' :
+                      'ledger-panel'
                 }`}>
                   {i + 1}
                 </div>
@@ -154,10 +154,10 @@ export function SamplingPanel({ file, token }: SamplingPanelProps) {
                     <button
                       key={c}
                       onClick={() => toggleCriterion(c)}
-                      className={`px-3 py-1.5 rounded-lg font-sans text-xs transition-colors ${
+                      className={`px-3 py-1.5 rounded-xs font-sans text-xs transition-colors ${
                         criteria.includes(c)
-                          ? 'bg-sage-50 border border-sage-300 text-sage-700'
-                          : 'bg-surface-card-secondary border border-theme text-content-tertiary hover:border-theme-hover'
+                          ? 'bg-sage-700 border border-sage-700 text-oatmeal-50'
+                          : 'ledger-panel text-content-tertiary hover:border-theme-hover'
                       }`}
                     >
                       {SAMPLING_CRITERIA_LABELS[c]}
@@ -210,19 +210,19 @@ export function SamplingPanel({ file, token }: SamplingPanelProps) {
                     value={fixedPerStratum ?? 5}
                     onChange={e => setFixedPerStratum(Number(e.target.value))}
                     disabled={!useFixed}
-                    className="w-full bg-surface-input border border-theme rounded-lg px-3 py-1.5 font-mono text-xs text-content-primary disabled:opacity-40"
+                    className="w-full bg-surface-input border border-theme rounded-xs px-3 py-1.5 font-mono text-xs text-content-primary disabled:opacity-40"
                   />
                 </div>
               </div>
 
               {error && (
-                <p className="font-sans text-xs text-clay-600">{error}</p>
+                <p className="font-sans text-xs text-clay-700">{error}</p>
               )}
 
               <button
                 onClick={handlePreview}
                 disabled={loading || criteria.length === 0}
-                className="w-full px-4 py-2.5 bg-sage-600 text-oatmeal-50 rounded-xl font-sans text-sm hover:bg-sage-700 transition-colors disabled:opacity-50"
+                className="w-full px-4 py-2.5 bg-sage-700 text-oatmeal-50 rounded-xs font-sans text-sm hover:bg-obsidian-800 transition-colors disabled:opacity-50"
               >
                 {loading ? 'Loading preview...' : 'Preview Strata'}
               </button>
@@ -254,7 +254,7 @@ export function SamplingPanel({ file, token }: SamplingPanelProps) {
               </div>
 
               {/* Strata table */}
-              <div className="max-h-60 overflow-y-auto rounded-lg border border-theme">
+              <div className="max-h-60 overflow-y-auto rounded-xs border border-theme">
                 <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead className="bg-surface-card-secondary sticky top-0">
@@ -273,7 +273,7 @@ export function SamplingPanel({ file, token }: SamplingPanelProps) {
                         <tr key={i} className="border-t border-theme-divider">
                           <td className="px-3 py-1.5 font-sans text-xs text-content-primary truncate max-w-[200px]">{s.name}</td>
                           <td className="px-3 py-1.5 font-mono text-xs text-content-secondary text-right">{s.population_size}</td>
-                          <td className="px-3 py-1.5 font-mono text-xs text-sage-600 text-right">{estSample}</td>
+                          <td className="px-3 py-1.5 font-mono text-xs text-sage-700 text-right">{estSample}</td>
                         </tr>
                       )
                     })}
@@ -288,13 +288,13 @@ export function SamplingPanel({ file, token }: SamplingPanelProps) {
               </div>
 
               {error && (
-                <p className="font-sans text-xs text-clay-600">{error}</p>
+                <p className="font-sans text-xs text-clay-700">{error}</p>
               )}
 
               <button
                 onClick={handleSample}
                 disabled={loading}
-                className="w-full px-4 py-2.5 bg-sage-600 text-oatmeal-50 rounded-xl font-sans text-sm hover:bg-sage-700 transition-colors disabled:opacity-50"
+                className="w-full px-4 py-2.5 bg-sage-700 text-oatmeal-50 rounded-xs font-sans text-sm hover:bg-obsidian-800 transition-colors disabled:opacity-50"
               >
                 {loading ? 'Running CSPRNG sampling...' : 'Execute Sampling'}
               </button>
@@ -312,28 +312,28 @@ export function SamplingPanel({ file, token }: SamplingPanelProps) {
             >
               {/* Summary stats */}
               <div className="grid grid-cols-3 gap-3">
-                <div className="bg-surface-card-secondary rounded-lg p-3 text-center">
+                <div className="bg-surface-card-secondary rounded-xs p-3 text-center">
                   <p className="font-mono text-lg text-content-primary">{result.total_population.toLocaleString()}</p>
                   <p className="font-sans text-[10px] text-content-tertiary">Population</p>
                 </div>
-                <div className="bg-surface-card-secondary rounded-lg p-3 text-center">
-                  <p className="font-mono text-lg text-sage-600">{result.total_sampled.toLocaleString()}</p>
+                <div className="bg-surface-card-secondary rounded-xs p-3 text-center">
+                  <p className="font-mono text-lg text-sage-700">{result.total_sampled.toLocaleString()}</p>
                   <p className="font-sans text-[10px] text-content-tertiary">Sampled</p>
                 </div>
-                <div className="bg-surface-card-secondary rounded-lg p-3 text-center">
+                <div className="bg-surface-card-secondary rounded-xs p-3 text-center">
                   <p className="font-mono text-lg text-content-primary">{result.strata.length}</p>
                   <p className="font-sans text-[10px] text-content-tertiary">Strata</p>
                 </div>
               </div>
 
               {/* Seed for reproducibility */}
-              <div className="bg-surface-card-secondary rounded-lg px-3 py-2 flex items-center justify-between">
+              <div className="bg-surface-card-secondary rounded-xs px-3 py-2 flex items-center justify-between">
                 <span className="font-sans text-xs text-content-tertiary">Sampling Seed</span>
                 <span className="font-mono text-xs text-content-secondary">{result.sampling_seed.slice(0, 16)}...</span>
               </div>
 
               {/* Strata results */}
-              <div className="max-h-60 overflow-y-auto rounded-lg border border-theme">
+              <div className="max-h-60 overflow-y-auto rounded-xs border border-theme">
                 <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead className="bg-surface-card-secondary sticky top-0">
@@ -349,7 +349,7 @@ export function SamplingPanel({ file, token }: SamplingPanelProps) {
                       <tr key={i} className="border-t border-theme-divider">
                         <td className="px-3 py-1.5 font-sans text-xs text-content-primary truncate max-w-[180px]">{s.name}</td>
                         <td className="px-3 py-1.5 font-mono text-xs text-content-secondary text-right">{s.population_size}</td>
-                        <td className="px-3 py-1.5 font-mono text-xs text-sage-600 text-right">{s.sample_size}</td>
+                        <td className="px-3 py-1.5 font-mono text-xs text-sage-700 text-right">{s.sample_size}</td>
                         <td className="px-3 py-1.5 font-mono text-xs text-content-tertiary text-right">
                           {(s.sample_size / s.population_size * 100).toFixed(0)}%
                         </td>
@@ -363,7 +363,7 @@ export function SamplingPanel({ file, token }: SamplingPanelProps) {
               <div className="flex gap-3">
                 <button
                   onClick={handleReset}
-                  className="flex-1 px-4 py-2.5 bg-surface-card border border-oatmeal-300 rounded-xl text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
+                  className="flex-1 px-4 py-2.5 bg-surface-card border border-oatmeal-300 rounded-xs text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
                 >
                   New Sample
                 </button>

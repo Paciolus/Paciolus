@@ -14,7 +14,7 @@ import type { SODRule, SODSeverity } from '@/types/sod'
 const SEVERITY_STYLES: Record<SODSeverity, string> = {
   high: 'bg-clay-100 text-clay-700 border-clay-200',
   medium: 'bg-oatmeal-200 text-obsidian-700 border-obsidian-200',
-  low: 'bg-sage-50 text-sage-700 border-sage-200',
+  low: 'bg-oatmeal-50 text-sage-700 border-oatmeal-300',
 }
 
 interface SODRulesReferenceProps {
@@ -27,11 +27,11 @@ export function SODRulesReference({ rules }: SODRulesReferenceProps) {
   if (rules.length === 0) return null
 
   return (
-    <div className="theme-card">
+    <div className="ledger-panel">
       <button
         type="button"
         onClick={() => setIsOpen(o => !o)}
-        className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-oatmeal-50 transition-colors rounded-t-lg"
+        className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-oatmeal-50 transition-colors rounded-t-xs"
         aria-expanded={isOpen}
       >
         <div>

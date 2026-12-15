@@ -144,9 +144,11 @@
   --shadow-theme-elevated: 0 12px 32px rgba(33, 33, 33, 0.14), 0 2px 6px rgba(33, 33, 33, 0.08);
   --shadow-theme-card-inset: none;
 
-  --color-success-text: #3D6649;
-  --color-success-bg: #F2F7F4;
-  --color-success-border: #C8DED1;
+  /* Sprint 966 (E2): success text is sage-700 (8.7:1 on paper); success
+     surfaces are neutral, so no panel turns green. */
+  --color-success-text: #30503A;
+  --color-success-bg: #F5F4F0;
+  --color-success-border: #DDD9D1;
   --color-error-text: #A33D3F;
   --color-error-bg: #FDF2F2;
   --color-error-border: #F5CCCC;
