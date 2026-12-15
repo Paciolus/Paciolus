@@ -2,8 +2,8 @@
 
 import { useState, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { motion } from 'framer-motion'
 import { apiPost } from '@/utils/apiClient'
+import './contact.css'
 
 const INQUIRY_TYPES = ['General', 'Walkthrough Request', 'Support', 'Organization'] as const
 
@@ -73,31 +73,26 @@ function ContactForm() {
 
   if (submitted) {
     return (
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.2, ease: 'easeOut' as const }}
-        className="bg-sage-500/10 border border-sage-500/30 rounded-lg p-8 text-center"
-      >
-        <svg className="w-16 h-16 text-sage-400 mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <div className="ps-contact-sent" role="status">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
-        <h3 className="font-serif text-2xl text-oatmeal-100 mb-2">Message Sent</h3>
-        <p className="font-sans text-oatmeal-400">
+        <h3 className="font-serif">Message Sent</h3>
+        <p className="ps-body-l">
           We aim to reply within 1&ndash;2 business days.
         </p>
-      </motion.div>
+      </div>
     )
   }
 
-  const inputClasses = "w-full bg-obsidian-800 border border-obsidian-600 rounded-lg px-4 py-3 font-sans text-oatmeal-200 placeholder-oatmeal-600 focus:border-sage-500 focus:ring-1 focus:ring-sage-500/30 outline-hidden transition-colors"
-  const labelClasses = "block font-sans text-sm text-oatmeal-300 mb-2"
-  const errorClasses = "font-sans text-xs text-clay-400 mt-1"
+  const inputClasses = 'ps-contact-input font-sans'
+  const errorClasses = 'font-sans text-sm text-clay-300'
+  const invalid = (field: string) => (errors[field] ? { 'aria-invalid': true, 'aria-describedby': `${field}-error` } : {})
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit}>
       {submitError && (
-        <div className="bg-clay-500/10 border border-clay-500/30 rounded-lg p-4">
+        <div className="mt-6 rounded-lg border border-clay-500/40 bg-clay-500/10 p-4" role="alert">
           <p className="font-sans text-sm text-clay-300">{submitError}</p>
         </div>
       )}
@@ -116,10 +111,10 @@ function ContactForm() {
         />
       </div>
 
-      <div className="grid md:grid-cols-2 gap-6">
+      <div className="ps-contact-grid2">
         {/* Name */}
-        <div>
-          <label htmlFor="name" className={labelClasses}>Name *</label>
+        <div className="ps-contact-field">
+          <label htmlFor="name">Name *</label>
           <input
             type="text"
             id="name"
@@ -128,13 +123,15 @@ function ContactForm() {
             onChange={handleChange}
             className={inputClasses}
             placeholder="Your name"
+            autoComplete="name"
+            {...invalid('name')}
           />
-          {errors.name && <p className={errorClasses}>{errors.name}</p>}
+          {errors.name && <p id="name-error" className={errorClasses}>{errors.name}</p>}
         </div>
 
         {/* Email */}
-        <div>
-          <label htmlFor="email" className={labelClasses}>Email *</label>
+        <div className="ps-contact-field">
+          <label htmlFor="email">Email *</label>
           <input
             type="email"
             id="email"
@@ -143,15 +140,17 @@ function ContactForm() {
             onChange={handleChange}
             className={inputClasses}
             placeholder="you@company.com"
+            autoComplete="email"
+            {...invalid('email')}
           />
-          {errors.email && <p className={errorClasses}>{errors.email}</p>}
+          {errors.email && <p id="email-error" className={errorClasses}>{errors.email}</p>}
         </div>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-6">
+      <div className="ps-contact-grid2">
         {/* Company */}
-        <div>
-          <label htmlFor="company" className={labelClasses}>Company</label>
+        <div className="ps-contact-field">
+          <label htmlFor="company">Company</label>
           <input
             type="text"
             id="company"
@@ -160,47 +159,50 @@ function ContactForm() {
             onChange={handleChange}
             className={inputClasses}
             placeholder="Your firm or organization"
+            autoComplete="organization"
           />
         </div>
 
         {/* Inquiry Type */}
-        <div>
-          <label htmlFor="inquiry_type" className={labelClasses}>Inquiry Type *</label>
+        <div className="ps-contact-field">
+          <label htmlFor="inquiry_type">Inquiry Type *</label>
           <select
             id="inquiry_type"
             name="inquiry_type"
             value={form.inquiry_type}
             onChange={handleChange}
             className={inputClasses}
+            {...invalid('inquiry_type')}
           >
             <option value="" disabled>Select inquiry type</option>
             {INQUIRY_TYPES.map(type => (
               <option key={type} value={type}>{type}</option>
             ))}
           </select>
-          {errors.inquiry_type && <p className={errorClasses}>{errors.inquiry_type}</p>}
+          {errors.inquiry_type && <p id="inquiry_type-error" className={errorClasses}>{errors.inquiry_type}</p>}
         </div>
       </div>
 
       {/* Message */}
-      <div>
-        <label htmlFor="message" className={labelClasses}>Message *</label>
+      <div className="ps-contact-field">
+        <label htmlFor="message">Message *</label>
         <textarea
           id="message"
           name="message"
           value={form.message}
           onChange={handleChange}
           rows={6}
-          className={inputClasses + ' resize-none'}
+          className={inputClasses}
           placeholder="Tell us how we can help..."
+          {...invalid('message')}
         />
-        {errors.message && <p className={errorClasses}>{errors.message}</p>}
+        {errors.message && <p id="message-error" className={errorClasses}>{errors.message}</p>}
       </div>
 
       <button
         type="submit"
         disabled={submitting}
-        className="w-full bg-sage-600 hover:bg-sage-500 text-oatmeal-100 font-sans font-medium py-3 px-6 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="ps-btn ps-btn-primary ps-btn-lg"
       >
         {submitting ? 'Sending...' : 'Send Message'}
       </button>
@@ -208,66 +210,68 @@ function ContactForm() {
   )
 }
 
+/** Sprint 953: the reply time is stated once, in the lead (the live wording). */
+const CONTACT_LEAD =
+  'Questions about pricing, platform fit, or deployment. Send a message — we aim to reply within 1–2 business days.'
+
 export default function ContactPage() {
   return (
-    <main id="main-content" className="relative z-10 min-h-screen bg-gradient-obsidian">
-      <motion.section
-        className="relative pt-32 pb-24 px-6"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2, ease: 'easeOut' as const }}
-      >
-        <div className="max-w-2xl mx-auto">
-          <h1 className="font-serif text-4xl md:text-5xl text-oatmeal-100 mb-4">
-            Contact Us
-          </h1>
-          <p className="font-sans text-lg text-oatmeal-400 mb-10">
-            Questions about pricing, platform fit, or deployment. Send a message — we aim to reply within 1&ndash;2 business days.
-          </p>
+    <main id="main-content">
+      <section className="ps-hero ps-contact">
+        <div className="ps-hero-grid" aria-hidden="true" />
+        <div className="ps-wrap">
+          <div className="ps-contact-row">
+            {/* Reach us */}
+            <div>
+              <span className="ps-eyebrow">Contact</span>
+              <h1 className="ps-display ps-grad-text font-serif">Contact us</h1>
+              <p className="ps-lead ps-contact-lead">{CONTACT_LEAD}</p>
 
-          <Suspense fallback={
-            <div className="animate-pulse space-y-6">
-              <div className="h-12 bg-obsidian-800 rounded-lg" />
-              <div className="h-12 bg-obsidian-800 rounded-lg" />
-              <div className="h-32 bg-obsidian-800 rounded-lg" />
+              <dl className="ps-contact-items">
+                <div>
+                  <dt>General inquiries</dt>
+                  <dd>
+                    <a href="mailto:contact@paciolus.com" className="ps-contact-mail font-mono">
+                      contact@paciolus.com
+                    </a>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Organization &amp; sales</dt>
+                  <dd>
+                    Need a walkthrough or have deployment questions?
+                    <br />
+                    <a href="mailto:sales@paciolus.com?subject=Organization%20Inquiry" className="ps-link">
+                      Schedule a call
+                    </a>
+                  </dd>
+                </div>
+              </dl>
             </div>
-          }>
-            <ContactForm />
-          </Suspense>
 
-          {/* Contact Info */}
-          <div className="mt-12 grid md:grid-cols-3 gap-6">
-            <div className="bg-obsidian-800 border border-obsidian-600 rounded-lg p-6">
-              <h3 className="font-serif text-lg text-oatmeal-100 mb-2">General Inquiries</h3>
-              <a href="mailto:contact@paciolus.com" className="font-sans text-sage-400 hover:text-sage-300 underline">
-                contact@paciolus.com
-              </a>
-            </div>
-            <div className="bg-obsidian-800 border border-obsidian-600 rounded-lg p-6">
-              <h3 className="font-serif text-lg text-oatmeal-100 mb-2">Response Time</h3>
-              <p className="font-sans text-oatmeal-400">
-                We aim to reply within 1&ndash;2 business days
-              </p>
-            </div>
-            <div className="bg-obsidian-800 border border-sage-500/30 rounded-lg p-6">
-              <h3 className="font-serif text-lg text-oatmeal-100 mb-2">Organization &amp; Sales</h3>
-              <p className="font-sans text-oatmeal-400 text-sm mb-3">
-                Need a walkthrough or have deployment questions?
-              </p>
-              <a
-                href="mailto:sales@paciolus.com?subject=Organization%20Inquiry"
-                className="inline-flex items-center gap-2 font-sans text-sm text-sage-400 hover:text-sage-300 transition-colors"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-                Schedule a call &rarr;
-              </a>
+            {/* The form */}
+            <div className="ps-contact-formwrap">
+              <div
+                className="ps-glow"
+                aria-hidden="true"
+                style={{ width: 700, maxWidth: '140%', height: 640, left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}
+              />
+              <div className="ps-card ps-contact-form">
+                <h2 className="font-serif">Send a message</h2>
+                <Suspense fallback={
+                  <div className="animate-pulse space-y-6 mt-6">
+                    <div className="h-12 bg-obsidian-800 rounded-lg" />
+                    <div className="h-12 bg-obsidian-800 rounded-lg" />
+                    <div className="h-32 bg-obsidian-800 rounded-lg" />
+                  </div>
+                }>
+                  <ContactForm />
+                </Suspense>
+              </div>
             </div>
           </div>
         </div>
-      </motion.section>
-
+      </section>
     </main>
   )
 }

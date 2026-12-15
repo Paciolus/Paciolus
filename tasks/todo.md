@@ -342,12 +342,20 @@ until the CEO says otherwise.
   `accentClasses` in `content/trust.ts` are unused now.
 
 #### Sprint 953: Pricing, Contact, Demo
-- [ ] Pricing: hero, monthly/annual switch, intro offer, 3 plan cards and the Free line from the pricing single source
-      (`PricingSingleSource.test` must pass), compact comparison table, FAQ in 2 columns. **Cut:** "Plan your cost"
-      wizard and both seat calculators. Checkout wiring unchanged (`PricingLaunchCheckout.test`).
-- [ ] Contact: two columns (reach us · form); one reply-time line; inquiry presets unchanged (`ContactInquiryPreset.test`).
-- [ ] Demo: 3-screen tour (Upload → Flagged items → Memo), big free-trial block, The Complete Tool Suite kept.
-      **Cut:** `DemoTabExplorer`. The parked video drops into the tour slot later.
+**Status:** DONE on the branch (not merged; PR at Sprint 955).
+- [x] Pricing: hero "Every paid plan includes all 18 tools." (`CANONICAL_TOOL_COUNT`), monthly/annual switch
+      (radiogroup, arrow keys), intro offer follows it, 3 plan cards + Free line from the single source, compact
+      comparison table, FAQ in 2 columns (`<details>`, answers verbatim). Solo is the highlighted card (as in the
+      mockup; Professional was before). Cut: "Plan your cost" wizard and both seat calculators (`PricingEstimator`
+      deleted). Checkout hrefs/handlers unchanged; pricing tests green.
+- [x] Contact: two columns (reach us · form); the reply time stated once (separate "Response Time" row removed);
+      form logic, validation, presets unchanged.
+- [x] Demo: "See Paciolus on a sample trial balance." + 3-screen tour (Upload → Flagged items → Memo, sample data;
+      comment marks the video slot), free-trial block right under it, The Complete Tool Suite kept (counts/Beta from
+      the catalog). Cut: `DemoTabExplorer` (deleted; `test_citation_consistency.py` entry removed) and the now-unused
+      `components/demo` (+ `DemoSignatureMoments.test`). `demo/layout.tsx` description no longer says "interactive".
+- Tests: new `ProductStagePages953.test.tsx` (14); `PricingPage.test.tsx` estimator test → "wizard is gone".
+  Left for later: estimator helpers in `domain/pricing.ts` (`getRecommendedTier`, `personas`, …) are unused.
 
 #### Sprint 954: Sources and the legal template
 - [ ] Sources: four kinds of basis as a proportion bar (21 · 16 · 9 · 174 = 220, computed from

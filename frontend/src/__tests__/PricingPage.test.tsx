@@ -2,7 +2,7 @@
  * Pricing Page tests
  *
  * Validates tier card rendering, CTA links, comparison table structure,
- * FAQ content, plan estimator, and billing toggle for Solo/Professional/Enterprise.
+ * FAQ content, and billing toggle for Solo/Professional/Enterprise.
  */
 import React from 'react'
 import PricingPage from '@/app/(marketing)/pricing/page'
@@ -158,14 +158,15 @@ describe('PricingPage', () => {
     expect(container.textContent).not.toMatch(/exceed the free tier/i)
   })
 
-  // ── Plan estimator ────────────────────────────────
+  // ── Cut in Sprint 953 ─────────────────────────────
 
-  it('plan estimator recommends Solo (not Free) for minimal inputs', () => {
-    render(<PricingPage />)
-    // Default inputs: uploads=1-5, tools=tb-only, teamSize=solo → should recommend Solo
-    const recommendation = screen.getByText(/Based on your needs, we recommend/)
-    expect(recommendation.textContent).toContain('Solo')
-    expect(recommendation.textContent).not.toContain('Free')
+  it('has no "Plan your cost" wizard or seat calculators (Sprint 953)', () => {
+    const { container } = render(<PricingPage />)
+    expect(container.textContent).not.toMatch(/Plan Your Cost/i)
+    expect(container.textContent).not.toMatch(/Seat Calculator/i)
+    expect(container.textContent).not.toMatch(/we recommend/i)
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument()
+    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument()
   })
 
   // ── Billing toggle ────────────────────────────────
@@ -198,11 +199,12 @@ describe('PricingPage', () => {
 
   // ── Hero copy ─────────────────────────────────────
 
-  it('hero subtitle describes the platform', () => {
+  // Sprint 953: the first sentence became the h1 (approved Product Stage heading);
+  // the second opens the lead.
+  it('hero says every paid plan includes all 18 tools and keeps the sub-line', () => {
     render(<PricingPage />)
-    expect(
-      screen.getByText('Every paid plan includes all 18 tools. Pick the plan that matches your practice.')
-    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Every paid plan includes all 18 tools.')
+    expect(screen.getByText(/^Pick the plan that matches your practice\./)).toBeInTheDocument()
   })
 
   it('hero trial line discloses that a card is required (Sprint 842)', () => {

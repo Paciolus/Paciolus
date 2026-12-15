@@ -1,201 +1,203 @@
-'use client'
-
 import Link from 'next/link'
-import { motion } from 'framer-motion'
-import { DemoTabExplorer } from '@/components/marketing/DemoTabExplorer'
-import { BrandIcon, type BrandIconName } from '@/components/shared'
-import { Reveal } from '@/components/ui/Reveal'
-import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
-import { fadeUp } from '@/lib/motion'
+import { DotGridHero, ProductFrame, StageSection, type Crop } from '@/components/marketing/stage'
+import { MARKETING_IMAGES, type MarketingImage } from '@/content/marketing-images'
+import { BETA_TOOL_LABEL, CANONICAL_TOOL_COUNT, isBetaTool, TOOL_LEDGER } from '@/content/tool-ledger'
+import './demo.css'
 
 /**
- * Platform Demo Page
+ * Platform Demo Page — Sprint 953 (Product Stage).
  *
- * Marketing-grade interactive exploration hub. No account required.
- * Shows the 5-tab DemoTabExplorer, the full 18-tool grid (kept in step with
- * backend/tools_registry.py — see the doc-consistency guard), and a final
- * conversion CTA toward /register.
+ * A three-screen tour of real product frames on the sample trial balance
+ * (Upload → Flagged items → Memo), a free-trial block right under it, and the
+ * full tool suite. No account required. Sprint 953 removed the mock tab
+ * explorer (DemoTabExplorer).
  *
- * Guardian requirement: persistent synthetic-data disclaimer (rendered
- * inside DemoTabExplorer and again in the page footer note).
- * ThemeProvider: /demo is in DARK_ROUTES — inherits obsidian lobby theme.
+ * The tool cards are keyed by `TOOL_LEDGER` id: test counts and Beta tags come
+ * from the ledger, and a tool missing here fails the build (see below), so the
+ * suite stays in step with backend/tools_registry.py.
+ *
+ * ThemeProvider: /demo is in DARK_ROUTES — inherits the obsidian stage.
  */
 
-type ToolTier = 'solo'
-
 interface DemoTool {
+  /** `TOOL_LEDGER` id. */
+  id: string
   title: string
   description: string
-  icon: BrandIconName
-  tier: ToolTier
-  cluster: string
-  tests?: number
-  /** Sprint 904 (AE-3): CSV export only, no memo. */
-  beta?: true
+  cluster: 'Analyze' | 'Detect' | 'Validate' | 'Assess'
 }
 
+// Every tool is on Solo and above (all paid plans include all of them).
+const TIER_LABEL = 'Solo'
+
 const DEMO_TOOLS: DemoTool[] = [
-  { title: 'Trial Balance Diagnostics', description: 'Anomaly detection, ratio analysis, lead sheet mapping, and financial statement generation.', icon: 'calculator',         tier: 'solo', cluster: 'Analyze' },
-  { title: 'Multi-Period Comparison',   description: 'Compare up to three periods side-by-side with variance analysis and budget tracking.',    icon: 'trend-chart',       tier: 'solo', cluster: 'Analyze' },
-  { title: 'Journal Entry Testing',     description: "Benford's Law, structural validation, and statistical anomaly detection across the GL.",  icon: 'shield-check',      tier: 'solo', cluster: 'Detect',   tests: 19 },
-  { title: 'Revenue Testing',           description: 'Revenue analytics plus contract-aware recognition timing and cut-off analysis.',     icon: 'currency-circle',   tier: 'solo', cluster: 'Detect',   tests: 18 },
-  { title: 'AP Payment Testing',        description: 'Duplicate payments, vendor concentration, and patterns associated with fraud schemes across payables.',        icon: 'document-duplicate',tier: 'solo', cluster: 'Validate', tests: 14 },
-  { title: 'Bank Reconciliation',       description: 'Match bank transactions against the general ledger and list the reconciling items.',       icon: 'arrows-vertical',   tier: 'solo', cluster: 'Validate' },
-  { title: 'Statistical Sampling',      description: 'MUS and random sampling with Stringer bounds, for your sampling procedures.', icon: 'bar-chart',         tier: 'solo', cluster: 'Analyze' },
-  { title: 'Payroll Testing',           description: 'Ghost-employee indicators, duplicate payments, and payroll anomaly analysis.',             icon: 'users',             tier: 'solo', cluster: 'Detect',   tests: 13 },
-  { title: 'Three-Way Match',           description: 'PO-Invoice-Receipt matching with exact PO# linkage and procurement variance analysis.',   icon: 'circle-check',      tier: 'solo', cluster: 'Validate' },
-  { title: 'AR Aging Analysis',         description: 'Receivables aging with concentration risk, stale balances, and allowance adequacy.',      icon: 'clock',             tier: 'solo', cluster: 'Assess',   tests: 12 },
-  { title: 'Fixed Asset Testing',       description: 'PP&E depreciation, useful life and residual value anomaly detection.',        icon: 'building',          tier: 'solo', cluster: 'Assess',   tests: 11 },
-  { title: 'Inventory Testing',         description: 'Unit cost outliers, slow-moving detection and valuation anomalies.',           icon: 'cube',              tier: 'solo', cluster: 'Assess',   tests: 10 },
-  { title: 'Segregation of Duties',     description: 'User-role and role-permission matrices checked against an SoD rule library, ranked per user.', icon: 'padlock',        tier: 'solo', cluster: 'Validate', beta: true },
-  { title: 'Intercompany Elimination',  description: 'Reciprocal balance matching across entities, proposed elimination entries, consolidation worksheet.', icon: 'arrows-vertical', tier: 'solo', cluster: 'Validate', beta: true },
-  { title: 'W-2 / W-3 Reconciliation',  description: 'Payroll YTD reconciled to draft W-2s and Form 941 quarterlies before year-end filing.',   icon: 'clipboard-check',   tier: 'solo', cluster: 'Validate', beta: true },
-  { title: '1099 Vendor Threshold Review',     description: '1099-NEC / MISC / INT threshold detection with corporate safe-harbour and processor exemptions.', icon: 'document',    tier: 'solo', cluster: 'Validate', beta: true },
-  { title: 'Book-to-Tax Reconciliation',description: 'Book pretax income bridged to taxable income with Schedule M-1 / M-3 and a deferred-tax roll.', icon: 'spreadsheet', tier: 'solo', cluster: 'Analyze', beta: true },
-  { title: 'Cash Flow Projector',       description: '90-day cash position across base, stress and best scenarios with liquidity-breach flagging.', icon: 'bar-chart',      tier: 'solo', cluster: 'Analyze', beta: true },
+  { id: 'trial_balance', title: 'Trial Balance Diagnostics', description: 'Anomaly detection, ratio analysis, lead sheet mapping, and financial statement generation.', cluster: 'Analyze' },
+  { id: 'multi_period', title: 'Multi-Period Comparison', description: 'Compare up to three periods side-by-side with variance analysis and budget tracking.', cluster: 'Analyze' },
+  { id: 'journal_entry_testing', title: 'Journal Entry Testing', description: "Benford's Law, structural validation, and statistical anomaly detection across the GL.", cluster: 'Detect' },
+  { id: 'revenue_testing', title: 'Revenue Testing', description: 'Revenue analytics plus contract-aware recognition timing and cut-off analysis.', cluster: 'Detect' },
+  { id: 'ap_testing', title: 'AP Payment Testing', description: 'Duplicate payments, vendor concentration, and patterns associated with fraud schemes across payables.', cluster: 'Validate' },
+  { id: 'bank_reconciliation', title: 'Bank Reconciliation', description: 'Match bank transactions against the general ledger and list the reconciling items.', cluster: 'Validate' },
+  { id: 'statistical_sampling', title: 'Statistical Sampling', description: 'MUS and random sampling with Stringer bounds, for your sampling procedures.', cluster: 'Analyze' },
+  { id: 'payroll_testing', title: 'Payroll Testing', description: 'Ghost-employee indicators, duplicate payments, and payroll anomaly analysis.', cluster: 'Detect' },
+  { id: 'three_way_match', title: 'Three-Way Match', description: 'PO-Invoice-Receipt matching with exact PO# linkage and procurement variance analysis.', cluster: 'Validate' },
+  { id: 'ar_aging', title: 'AR Aging Analysis', description: 'Receivables aging with concentration risk, stale balances, and allowance adequacy.', cluster: 'Assess' },
+  { id: 'fixed_asset_testing', title: 'Fixed Asset Testing', description: 'PP&E depreciation, useful life and residual value anomaly detection.', cluster: 'Assess' },
+  { id: 'inventory_testing', title: 'Inventory Testing', description: 'Unit cost outliers, slow-moving detection and valuation anomalies.', cluster: 'Assess' },
+  { id: 'sod_checker', title: 'Segregation of Duties', description: 'User-role and role-permission matrices checked against an SoD rule library, ranked per user.', cluster: 'Validate' },
+  { id: 'intercompany_elimination', title: 'Intercompany Elimination', description: 'Reciprocal balance matching across entities, proposed elimination entries, consolidation worksheet.', cluster: 'Validate' },
+  { id: 'w2_reconciliation', title: 'W-2 / W-3 Reconciliation', description: 'Payroll YTD reconciled to draft W-2s and Form 941 quarterlies before year-end filing.', cluster: 'Validate' },
+  { id: 'form_1099', title: '1099 Vendor Threshold Review', description: '1099-NEC / MISC / INT threshold detection with corporate safe-harbour and processor exemptions.', cluster: 'Validate' },
+  { id: 'book_to_tax', title: 'Book-to-Tax Reconciliation', description: 'Book pretax income bridged to taxable income with Schedule M-1 / M-3 and a deferred-tax roll.', cluster: 'Analyze' },
+  { id: 'cash_flow_projector', title: 'Cash Flow Projector', description: '90-day cash position across base, stress and best scenarios with liquidity-breach flagging.', cluster: 'Analyze' },
+]
+
+// The suite must list exactly the ledger's tools.
+const missing = TOOL_LEDGER.filter(t => !DEMO_TOOLS.some(d => d.id === t.id)).map(t => t.id)
+if (missing.length > 0 || DEMO_TOOLS.length !== CANONICAL_TOOL_COUNT) {
+  throw new Error(`demo page: tool suite out of step with TOOL_LEDGER (missing: ${missing.join(', ') || 'none'})`)
+}
+
+const testCount = (id: string): number | null => TOOL_LEDGER.find(t => t.id === id)?.testCount ?? null
+
+interface TourStep {
+  title: string
+  caption: string
+  label: string
+  image: MarketingImage
+  crop: Crop
+}
+
+// Crops are the mockup's pixel numbers (d2-product/src/demo.html: 397 × 300 viewports).
+const TOUR: TourStep[] = [
+  {
+    title: 'Upload',
+    caption: 'A data-readiness check and column detection on the uploaded file. Sample data.',
+    label: 'Upload',
+    image: MARKETING_IMAGES.preflight,
+    crop: { view: [397, 300], img: 1059, at: [-331, -336] },
+  },
+  {
+    title: 'Flagged items',
+    caption: 'Trial Balance Diagnostics on a sample trial balance: accounts flagged for review.',
+    label: 'Flagged items',
+    image: MARKETING_IMAGES.findings,
+    crop: { view: [397, 300], img: 1555, at: [-583, -89] },
+  },
+  {
+    title: 'Memo',
+    caption: 'A Journal Entry Testing memo in its default layout. Sample data.',
+    label: 'Memo',
+    image: MARKETING_IMAGES.jeMemo,
+    crop: { view: [397, 300], img: 470, at: [-28, -200] },
+  },
 ]
 
 export default function DemoPage() {
   return (
-    <main id="main-content" className="relative min-h-screen bg-obsidian-800 pt-20">
-
-      {/* ── Page Hero ─────────────────────────────────────────── */}
-      <section className="py-16 px-6">
-        <motion.div
-          initial="hidden"
-          animate="visible"
-          variants={fadeUp}
-          className="max-w-5xl mx-auto"
-        >
-          <h1 className="font-serif text-4xl md:text-5xl text-oatmeal-100 mb-4">
-            Sample outputs on synthetic data
-          </h1>
-          <p className="font-sans text-oatmeal-400 text-base leading-relaxed max-w-2xl">
+    <main id="main-content">
+      {/* ── Hero + three-screen tour ─────────────────────────────── */}
+      <DotGridHero className="ps-demo-hero" glow={{ width: 1200, height: 620, top: 520 }}>
+        <div className="ps-wrap">
+          <span className="ps-eyebrow ps-plain">Sample outputs on synthetic data</span>
+          <h1 className="ps-display ps-grad-text font-serif">See Paciolus on a sample trial balance.</h1>
+          <p className="ps-lead ps-demo-lead">
             Explore all eighteen audit diagnostic tools using synthetic data.
             Every test names the rule it applies, or says when a threshold is our own convention.
           </p>
-          <p className="font-sans text-sm text-oatmeal-500 mt-3">
-            Sample outputs on synthetic data. No account required.
+          <p className="ps-demo-tag">
+            <span className="ps-dot" aria-hidden="true" />
+            No account required
           </p>
-        </motion.div>
-      </section>
-
-      {/* ── Tab Explorer ──────────────────────────────────────── */}
-      <section className="py-4 px-6">
-        <div className="max-w-4xl mx-auto">
-          <DemoTabExplorer />
         </div>
-      </section>
 
-      {/* ── All 18 Tools Grid (>8 items — single fadeUp, no stagger) ── */}
-      <section className="py-20 px-6">
-        <div className="max-w-5xl mx-auto">
+        {/*
+          Tour slot. The product video is parked (CEO 2026-12-14, Sprint 949);
+          when it is recorded it replaces this <ol> — keep the free-trial block
+          below directly under it.
+        */}
+        <ol className="ps-demo-tour" aria-label="Tour of the product on sample data">
+          {TOUR.map((step, i) => (
+            <li key={step.title} className="ps-demo-step">
+              <div className="ps-demo-step-frame">
+                <ProductFrame image={step.image} label={step.label} crop={step.crop} priority={i === 0} />
+                {i < TOUR.length - 1 && (
+                  <span className="ps-demo-arrow" aria-hidden="true">
+                    →
+                  </span>
+                )}
+              </div>
+              <div className="ps-demo-cap">
+                <b>{String(i + 1).padStart(2, '0')}</b>
+                <div>
+                  <h2 className="font-serif">{step.title}</h2>
+                  <p>{step.caption}</p>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ol>
 
-          <Reveal className="text-center mb-10">
-            <h2 className="font-serif text-3xl text-oatmeal-200 mb-2">
-              The Complete Tool Suite
-            </h2>
-            <p className="font-sans text-oatmeal-500 text-sm">
-              All eighteen tools included with every paid plan.
-            </p>
-          </Reveal>
-
-          <Reveal>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-              {DEMO_TOOLS.map((tool) => {
-                const isSolo = tool.tier === 'solo'
-                return (
-                  <div key={tool.title}>
-                    <div className={`
-                      h-full rounded-lg p-4 border-l-[3px] border
-                      ${isSolo
-                        ? 'border-l-sage-500/50 border-obsidian-500/25 bg-obsidian-800/50'
-                        : 'border-l-oatmeal-400/35 border-obsidian-500/20 bg-obsidian-800/40'
-                      }
-                    `}>
-                      {/* Icon + badge */}
-                      <div className="flex items-start justify-between gap-2 mb-3">
-                        <div className={`
-                          w-9 h-9 rounded-lg flex items-center justify-center shrink-0
-                          ${isSolo ? 'bg-sage-500/15 text-sage-400' : 'bg-oatmeal-400/10 text-oatmeal-400'}
-                        `}>
-                          <BrandIcon name={tool.icon} className="w-4 h-4" />
-                        </div>
-                        <span className={`
-                          shrink-0 px-1.5 py-0.5 rounded text-[9px] uppercase tracking-wider
-                          font-sans font-semibold border
-                          ${isSolo
-                            ? 'bg-sage-500/10 text-sage-400 border-sage-500/25'
-                            : 'bg-oatmeal-400/8 text-oatmeal-500 border-oatmeal-400/20'
-                          }
-                        `}>
-                          {isSolo ? 'Solo' : 'Team'}
-                        </span>
-                      </div>
-
-                      <h3 className="font-serif text-sm text-oatmeal-200 mb-1.5 leading-snug">
-                        {tool.title}
-                      </h3>
-                      {tool.beta && (
-                        <p className="font-sans text-[10px] uppercase tracking-wider text-oatmeal-500 mb-1">{BETA_TOOL_LABEL}</p>
-                      )}
-                      <p className="font-sans text-xs text-oatmeal-600 leading-relaxed">
-                        {tool.description}
-                      </p>
-
-                      <div className="flex items-center gap-1.5 mt-3 pt-2.5 border-t border-obsidian-600/25">
-                        <span className="font-sans text-[9px] uppercase tracking-widest text-oatmeal-600">
-                          {tool.cluster}
-                        </span>
-                        {tool.tests && (
-                          <>
-                            <span className="text-obsidian-600 text-[9px]">·</span>
-                            <span className="font-mono text-[9px] text-oatmeal-600">{tool.tests} tests</span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )
-              })}
+        {/* ── Free trial, right under the tour ──────────────────── */}
+        <div className="ps-wrap">
+          <div className="ps-card ps-demo-trial">
+            <div>
+              <span className="ps-eyebrow">Your own trial balance</span>
+              <h2 className="font-serif">Run the tools on your own trial balance.</h2>
+              <p className="ps-body-l">
+                Start the 7-day trial and run the tools on your own trial balance. A card is required;
+                you are not charged until the trial ends, and you can cancel before then.
+              </p>
             </div>
-          </Reveal>
-
-        </div>
-      </section>
-
-      {/* ── Conversion CTA ────────────────────────────────────── */}
-      <section className="py-20 px-6">
-        <Reveal className="max-w-2xl mx-auto text-center">
-          <h2 className="font-serif text-3xl text-oatmeal-100 mb-4">
-            Run the Tools on Your Own Trial Balance
-          </h2>
-          <p className="font-sans text-oatmeal-400 mb-8 max-w-lg mx-auto">
-            Start the 7-day trial and run the tools on your own trial balance. A card is required;
-            you are not charged until the trial ends, and you can cancel before then.
-          </p>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link
-              href="/register?plan=solo&interval=monthly"
-              className="px-8 py-3.5 bg-sage-600 rounded-lg text-oatmeal-50 font-sans font-medium hover:bg-sage-500 transition-colors"
-            >
-              Start 7-Day Trial
-            </Link>
-            <Link
-              href="/pricing"
-              className="px-8 py-3.5 bg-transparent border border-oatmeal-400/30 rounded-lg text-oatmeal-300 font-sans font-medium hover:border-oatmeal-400/50 hover:bg-oatmeal-200/5 transition-all"
-            >
-              View Pricing
-            </Link>
+            <div className="ps-demo-trial-side">
+              <div className="ps-btn-row">
+                <Link href="/register" className="ps-btn ps-btn-primary ps-btn-lg">
+                  Start free
+                </Link>
+                <Link href="/pricing" className="ps-btn ps-btn-ghost ps-btn-lg">
+                  View pricing
+                </Link>
+              </div>
+              <p className="ps-small">Free plan, no card. Solo: 7-day trial.</p>
+            </div>
           </div>
+        </div>
+      </DotGridHero>
 
-          <p className="font-sans text-xs text-oatmeal-600 mt-6">
-            All data shown on this page is synthetic. No client information is used or stored.
-          </p>
-        </Reveal>
-      </section>
-
+      {/* ── The Complete Tool Suite ───────────────────────────────── */}
+      <StageSection
+        eyebrow={`${CANONICAL_TOOL_COUNT} tools`}
+        title="The Complete Tool Suite"
+        lede="All eighteen tools included with every paid plan."
+      >
+        <ul className="ps-demo-suite">
+          {DEMO_TOOLS.map(tool => {
+            const tests = testCount(tool.id)
+            return (
+              <li key={tool.id} data-testid="demo-tool">
+                <div className="ps-card ps-demo-tool">
+                  <div className="ps-demo-tool-top">
+                    <span className="ps-demo-tier">{TIER_LABEL}</span>
+                    {tests !== null && (
+                      <span className="ps-demo-tests font-mono">
+                        <b>{tests}</b> tests
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="font-serif">{tool.title}</h3>
+                  <p>{tool.description}</p>
+                  <div className="ps-demo-tool-foot">
+                    <span className="ps-demo-cat">{tool.cluster}</span>
+                    {isBetaTool(tool.id) && <span className="ps-beta">{BETA_TOOL_LABEL}</span>}
+                  </div>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+        <p className="ps-small ps-demo-note">
+          All data shown on this page is synthetic. No client information is used or stored.
+        </p>
+      </StageSection>
     </main>
   )
 }

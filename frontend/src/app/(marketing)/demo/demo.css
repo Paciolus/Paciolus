@@ -1,0 +1,80 @@
+/*
+ * Demo — Product Stage (Sprint 953). Page-only styles; every class is
+ * prefixed `ps-demo-`. Colours: the stage palette only.
+ */
+
+.ps-demo-hero { text-align: center; padding-top: 92px; }
+.ps-demo-hero h1 { max-width: 1000px; margin: 24px auto 0; }
+.ps-demo-hero .ps-demo-lead { max-width: 720px; margin: 26px auto 0; }
+.ps-demo-tag {
+  display: inline-flex; align-items: center; gap: 8px; margin-top: 26px;
+  font: 500 12px/1 var(--font-mono), monospace; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ps-t3);
+}
+
+/* Three-screen tour. The parked product video drops into this slot later. */
+.ps-demo-tour {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
+  max-width: 1320px; margin: 72px auto 0; padding: 0 40px; text-align: left; list-style: none;
+}
+.ps-demo-step { position: relative; }
+.ps-demo-step-frame { position: relative; }
+.ps-demo-arrow {
+  position: absolute; top: 50%; right: -29px; transform: translateY(-50%); z-index: 5;
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: #1c1c1c; color: var(--ps-sage-ink); font-size: 15px;
+  box-shadow: inset 0 0 0 1px rgba(111, 168, 130, 0.45), 0 8px 20px -6px rgba(0, 0, 0, 0.8);
+}
+.ps-demo-cap { display: flex; gap: 14px; align-items: baseline; margin-top: 22px; padding: 0 4px; }
+.ps-demo-cap b { font: 700 12.5px/1 var(--font-mono), monospace; color: var(--ps-sage-l); letter-spacing: 0.1em; flex: none; }
+.ps-demo-cap h2 { font-size: 18px; line-height: 1.35; letter-spacing: 0; }
+.ps-demo-cap p { font-size: 14.5px; color: var(--ps-t3); margin-top: 6px; line-height: 1.55; }
+
+/* The free-trial block right under the tour. */
+.ps-demo-trial {
+  margin-top: 88px; display: grid; grid-template-columns: 1.3fr 1fr; gap: 48px; align-items: center;
+  padding: 56px 60px; text-align: left; overflow: hidden;
+  background: radial-gradient(ellipse 60% 120% at 100% 50%, rgba(74, 124, 89, 0.38), transparent 70%), linear-gradient(180deg, #212121, #1b1b1b);
+  border-color: rgba(111, 168, 130, 0.35);
+}
+.ps-demo-trial h2 { font-size: 42px; line-height: 1.15; letter-spacing: -0.02em; margin-top: 18px; }
+.ps-demo-trial .ps-body-l { margin-top: 16px; }
+.ps-demo-trial-side { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+
+/* The complete tool suite */
+.ps-demo-suite { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; list-style: none; }
+.ps-demo-tool { padding: 24px 26px 22px; display: flex; flex-direction: column; min-height: 222px; height: 100%; }
+.ps-demo-tool-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 24px; }
+.ps-demo-tier {
+  font: 700 10.5px/1 var(--font-mono), monospace; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ps-sage-ink);
+  padding: 5px 7px; border-radius: 5px; background: rgba(74, 124, 89, 0.14); box-shadow: inset 0 0 0 1px rgba(111, 168, 130, 0.3);
+}
+.ps-demo-tests { font: 500 13px/1 var(--font-mono), monospace; color: var(--ps-t1); }
+.ps-demo-tests b { font-size: 22px; font-weight: 500; letter-spacing: -0.03em; margin-right: 4px; }
+.ps-demo-tool h3 { font-size: 18px; line-height: 1.35; margin-top: 18px; }
+.ps-demo-tool p { font-size: 14.5px; color: var(--ps-t3); line-height: 1.6; margin-top: 8px; flex: 1; }
+.ps-demo-tool-foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--ps-line);
+}
+.ps-demo-cat { font: 500 11px/1 var(--font-mono), monospace; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ps-t3); }
+.ps-demo-note { margin-top: 36px; text-align: center; }
+
+@media (max-width: 1100px) {
+  .ps-demo-tour { gap: 20px; padding: 0 28px; }
+  .ps-demo-arrow { display: none; }
+}
+
+@media (max-width: 1023px) {
+  .ps-demo-tour { grid-template-columns: 1fr; max-width: 640px; gap: 44px; }
+  .ps-demo-trial { grid-template-columns: 1fr; gap: 28px; padding: 44px 40px; }
+  .ps-demo-suite { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .ps-demo-hero { padding-top: 64px; }
+  .ps-demo-tour { padding: 0 20px; margin-top: 48px; gap: 36px; }
+  .ps-demo-trial { margin-top: 64px; padding: 32px 22px; }
+  .ps-demo-trial h2 { font-size: 30px; }
+  .ps-demo-suite { grid-template-columns: 1fr; }
+  .ps-demo-tool { min-height: 0; }
+}
