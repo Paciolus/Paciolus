@@ -20,7 +20,8 @@
 > [`archive/hotfix-log-2026-10-to-2026-11.md`](archive/hotfix-log-2026-10-to-2026-11.md); older entries: [`archive/hotfix-log-2026-04-to-2026-10.md`](archive/hotfix-log-2026-04-to-2026-10.md);
 > 2026-11-30 → 2026-12-04 in [`archive/todo-cleanup-2026-12-05.md`](archive/todo-cleanup-2026-12-05.md).
 >
-> - [2026-12-14] (this PR): demo video parked (CEO) — Sprint 949 and ceo-actions point at the plan and review document.
+> - [2026-12-14] (branch site-redesign-product-stage): plan for the Product Stage marketing redesign, Sprints 950–955.
+> - [2026-12-14] #452: demo video parked (CEO) — Sprint 949 and ceo-actions point at the plan and review document.
 > - [2026-12-14] #451: records — Sprints 939–946 and 948 merged, archived to `archive/sprints-939-948-details.md`; Sprint 949 planned (demo-video readiness); demo plan report added; #351 closed (superseded by #442).
 > - [2026-12-07] (this PR): todo cleanup — Sprints 918–921 to `archive/sprints-918-921-details.md`; done P0/CEO items shortened, full text in `archive/todo-cleanup-2026-12-07.md`.
 > - [2026-12-05] #391: todo cleanup — finished sprints and done items to `archive/todo-cleanup-2026-12-05.md`.
@@ -262,6 +263,80 @@
 > after both files), 943 (sectioned TB with subtotals → totals equal the detail, PDF names the rows), 944 (two-sheet
 > workbook with 1000 Cash / 1000 Rent Expense → two accounts), 945 (two TBs where one account changes type → one row,
 > tagged; an unmapped account under Z). 946: verified 2026-12-14 — Render live on `47d39461`, "Starting gunicorn 27.0.1" + 2 workers in the boot log, `/health/ready` healthy; PR 351 closed.
+
+### ▶ TONIGHT 2026-12-14 — Marketing site in the "Product Stage" look (Sprints 950–955)
+**CEO 2026-12-14:** "I'm down to see what Product Stage looks like on our site… we can draw in different elements from
+different views." Review document (all 5 directions, every page, current vs new): https://claude.ai/artifact/TSx4kZ5vfPCaK2e5YdaCfQ.
+**Reference files (outside the repo, durable):** `D:/Dev/paciolus-design/site-redesign-2026-12-14/` — `d2-product/` is
+the base (`*.html`, `shared.css`, `notes.md`, `*.png`); `d1-ledger/ d3-bento/ d4-workpaper/ d5-bold/` are the borrow
+library; `BRIEF.md` is the content plan and claims rules every page follows; `text/*.txt` is the live copy;
+`demo-frames/` holds the product screenshots.
+**How it runs:** one branch `site-redesign-product-stage`, one commit per sprint, one PR. Vercel builds a preview of the
+PR → the CEO looks at the preview before merge (big visual change on production). Frontend only: no backend, API, price
+or claim change. Copy stays word for word from the live pages except the approved headings in the mockups.
+**Rules for every sprint:** Oat & Obsidian tokens only (no generic Tailwind colours); headings `font-serif`, numbers
+`font-mono`; one "processed in memory and not kept" line per page plus the footer; screenshots are real product frames
+cropped in CSS, never edited, captioned "sample data" with no company name; no testimonials or logos; "CPA" only beside
+Collin McGee's name; the counts stay 18 tools · 97 tests · 220 rules · 6 standard-setters (from the catalog, not typed).
+**Borrow slots (CEO picks after seeing the preview; each is a small, contained swap):** Sources proportion bar
+(d5 or d1), Trust vendor-review facts as tiles (d3), Approach flow track (d5), closing sign-off block (d4), legal page
+with a light reading surface (d1). Name a page section + direction and it goes in as a follow-up commit on the branch.
+**Defaults taken for the review's open decisions (all reversible):** sample-company name left out of captions; a legal
+page shows a version only if the document has one; Trust incident wording **unchanged** ("handled by the founder…")
+until the CEO says otherwise.
+
+#### Sprint 950: Product Stage foundation — shared pieces
+- [ ] Product screenshots into `frontend/public/marketing/` (B3 preflight, C1 results, C2 findings, D1 related-party card,
+      D1b suspense card, E1 classification quality, F3 memo p4; plus the 3 in `public/screenshots/`), as WebP + PNG
+      fallback with width/height; **not** E2/E3 or F2 (display defects, Sprint 949).
+- [ ] Shared components in `components/marketing/stage/`: `StageSection` (eyebrow + title + lede), `ProductFrame`
+      (browser frame, sage glow, CSS crop, optional tilt), `FloatingCard`, `DotGridHero` background, `ProofBand`
+      (97 · 18 · 220 · 6 from the catalog constants), `CtaBand`.
+- [ ] `MarketingNav` and `MarketingFooter` restyled; footer in-memory paragraph → one line + "See exactly what we keep";
+      the intro offer as a slim ribbon.
+- [ ] `prefers-reduced-motion` respected; focus rings; AA contrast on #161616.
+- [ ] Tests: `MarketingNav.test.tsx`, `MarketingFooter.test.tsx` updated; new component tests for `ProofBand` counts.
+
+#### Sprint 951: Home and home on a phone
+- [ ] Hero (headline, sub-line, Start free / See the tools, "Free plan, no card. Solo: 7-day trial.") with the results
+      screen staged and the two finding cards floating in front.
+- [ ] How it works: 3 steps (Upload · Review flagged items · Export), each with a real frame.
+- [ ] Tools in 5 groups (Ledger testing card with test counts; Core analysis; Matching; Tax & compliance; Other), Beta
+      tags kept, "Every paid plan includes all 18" — from `tools_registry`/catalog constants.
+- [ ] One `ProofBand`; one compact "Your data" block; closing CTA.
+- [ ] **Cut:** second stats section, "What You Get", Fig. 1/Fig. 2, `ToolLedger` 18-row table (delete unused components).
+- [ ] Phone (390 px): hero + CTA + product shot in the first two screens; nav collapses.
+
+#### Sprint 952: About, Approach, Trust
+- [ ] About: hero + Pacioli lede, pull quote, founder block **unchanged** (Sprint 948 text and photo; `AboutFounder.test`
+      stays green), Is / Is not lists, one merged "How it fits your work" block, CTA. **Cut:** "What we keep" box,
+      "How Paciolus Is Different", "Built for Financial Professionals".
+- [ ] Approach: flows A (A1–A4) and B (B1–B3) as node diagrams; per-data table; store (grouped) / don't keep; breach;
+      trade-offs. **Cut:** the 5-step "How It Works".
+- [ ] Trust: summary + jump links; short data card → /approach; 18 controls in 5 domains from `content/trust.ts`;
+      "What we do and don't claim" large; vendor-review facts; 3 direct answers; incidents (live wording); documents.
+
+#### Sprint 953: Pricing, Contact, Demo
+- [ ] Pricing: hero, monthly/annual switch, intro offer, 3 plan cards and the Free line from the pricing single source
+      (`PricingSingleSource.test` must pass), compact comparison table, FAQ in 2 columns. **Cut:** "Plan your cost"
+      wizard and both seat calculators. Checkout wiring unchanged (`PricingLaunchCheckout.test`).
+- [ ] Contact: two columns (reach us · form); one reply-time line; inquiry presets unchanged (`ContactInquiryPreset.test`).
+- [ ] Demo: 3-screen tour (Upload → Flagged items → Memo), big free-trial block, The Complete Tool Suite kept.
+      **Cut:** `DemoTabExplorer`. The parked video drops into the tour slot later.
+
+#### Sprint 954: Sources and the legal template
+- [ ] Sources: four kinds of basis as a proportion bar (21 · 16 · 9 · 174 = 220, computed from
+      `methodology-sources.ts`), authorities grid, per-tool rule tables with a jump list (all tools, not just JE).
+- [ ] One legal layout (title, dates/version only if present, "In brief" from the document's own lines, sticky contents,
+      ~70ch column) for Privacy, Terms, Security Policy, Data Handling, Subprocessors. Policy text unchanged.
+
+#### Sprint 955: Verification and the PR
+- [ ] `npm run build`, `npm test`, `tsc`, eslint (incl. the contrast lint), backend `test_marketing_claims.py` +
+      `test_storage_claims.py` (site copy guards).
+- [ ] Playwright screenshots of every page at 1440 and 390, dark and light, next to the d2 mockups; fix gaps.
+- [ ] Claims pass against `BRIEF.md` rules; links and anchors; sitemap unchanged; Lighthouse spot check on Home.
+- [ ] PR open → Vercel preview link to the CEO → merge on the CEO's OK → verify production (Vercel status on the merge
+      SHA, pages return 200, Gmail alerts checked).
 
 ### Sprint 924: Trial balance and upload error messages (launch review quick wins)
 **Status:** MERGED 2026-12-09 (`62427cbb`, #414; frontend only, live on Vercel) — the post-merge production check below is open. **Priority:** P3 (QE-2, QE-3, QE-4, QE-11, QA-8 from the 2026-11-30 review).
