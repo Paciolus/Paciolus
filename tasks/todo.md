@@ -20,6 +20,7 @@
 > [`archive/hotfix-log-2026-10-to-2026-11.md`](archive/hotfix-log-2026-10-to-2026-11.md); older entries: [`archive/hotfix-log-2026-04-to-2026-10.md`](archive/hotfix-log-2026-04-to-2026-10.md);
 > 2026-11-30 → 2026-12-04 in [`archive/todo-cleanup-2026-12-05.md`](archive/todo-cleanup-2026-12-05.md).
 >
+> - [2026-12-15] (branch app-annual-report-look): plan for the app in the Annual Report look (Sprints 962–968, CEO picked E2); Sprints 956–960 archived to `archive/sprints-956-960-details.md`; #457 (Sprint 961 AR as-of date) merged as `0d29903e`.
 > - [2026-12-15] (this PR): records — Sprints 950–955 (Product Stage marketing site) merged as #453 and live on the CEO's OK.
 > - [2026-12-14] (branch site-redesign-product-stage): plan for the Product Stage marketing redesign, Sprints 950–955.
 > - [2026-12-14] #452: demo video parked (CEO) — Sprint 949 and ceo-actions point at the plan and review document.
@@ -265,64 +266,111 @@
 > workbook with 1000 Cash / 1000 Rent Expense → two accounts), 945 (two TBs where one account changes type → one row,
 > tagged; an unmapped account under Z). 946: verified 2026-12-14 — Render live on `47d39461`, "Starting gunicorn 27.0.1" + 2 workers in the boot log, `/health/ready` healthy; PR 351 closed.
 
-### Tool reference guides and step cards (Sprints 956–960) — LIVE 2026-12-15 (`fd417e89`, #456)
-**CEO 2026-12-15:** "offer a reference guide for each tool that explains what the tool does, why it is relevant for
-auditing with the standards laid out with cited references, and how the user should interpret the results… take all of
-the guess work out" + icons "load / generate results / interpret". Demo canvas: https://claude.ai/artifact/3ueZdJKBbNajWfTaBJzQhu.
-CEO picked the **card** step strip; approved the rest as proposed ("if we need revisions after the whole thing is up, we
-can do so"). **Agents:** Executor, Designer, Accounting Expert (guide content), Guardian (claims).
-**How it runs:** one branch `tool-reference-guides`, one commit per sprint, one PR. Frontend only.
-**Rules for every guide:** derived data is never retyped — test rules, source kinds and standards come from
-`content/methodology-sources.ts`, inputs/outputs from `content/tool-io.ts`, standard names and links from
-`lib/citations.ts`; the guide adds plain-language text only. Standards cited at the level of the standard, never invented
-paragraph numbers. "Interpret" explains what a result means and what the auditor *may consider*; it never concludes on
-misstatement or classifies deficiencies (ISA 265 boundary). Every Paciolus threshold or tier is called a Paciolus
-convention. No speed or outcome claims. Oat & Obsidian tokens; headings `font-serif`, figures `font-mono`.
+### The app in the "Annual Report" look (Sprints 962–968) — PLANNED 2026-12-15
+**CEO 2026-12-15:** dashboard and tool pages feel "clean but a little flat because of the lack of contrast"; should feel
+like "financial software that is clean, professional, and… classical accounting for professionals." Picked direction
+**E** ("feels like the Wall Street Journal, which is a good thing") with "(very subtle) uses of our darker greens to
+make something like the buttons more distinctive" → **E2**, approved: "I like the updated version of E… so we can build
+this tonight." Canvas (all five directions + E2): https://claude.ai/artifact/Afir8i6M4uBjMSdwSfgMAi — E2 is the target.
+Changes made to the app carry over to the marketing screenshots (Sprint 967).
+**Agents:** Designer (look), Executor (build), Guardian (contrast, claims, Zero-Storage unchanged), Critic.
+**Tension:** Executor wants one global token swap (fast, every page changes at once); Critic insists on new primitives
+adopted page by page (a global swap of `.theme-card` — 218 uses — also restyles modals, dropdowns and drawers that must
+stay boxed). **Resolution:** both, in order — tokens and buttons change globally in 962 (safe: colours and type only);
+the boxless "ruled" layout comes in through new primitives that each page adopts (963–966). `.theme-card` stays for
+overlays. **Complexity score:** 7/10 (wide surface, little logic; risk is visual regressions, caught by 968's sweep).
+**How it runs:** one branch `app-annual-report-look`, one commit per sprint, one PR. Vercel preview for the CEO before
+merge (big visual change on production). Frontend only: no backend, API, copy, claim, price or data-handling change.
+Light theme only (app routes are light; marketing routes stay dark and unchanged apart from new screenshots).
 
-#### Sprint 956: Foundation — guide schema, guide page, step cards, JE guide
-**Status:** MERGED 2026-12-15 (`fd417e89`, #456; live).
-- [x] `content/tool-guides/` schema + registry; a test that every guide's plain-language test list matches the tool's
-      methodology rules one-for-one and every cited code resolves.
-- [x] `ToolGuidePage` (`/tools/<tool>/guide`): What it does · Why it matters · What you need · The tests · How to read
-      the results · What to do next · What it does not do · Sources.
-- [x] `ToolStepStrip` (cards: Load · Generate results · Interpret; follows the page's idle/loading/success/error) and a
-      "Reference guide" link beside the tool title; a "How to read these results" box above results.
-- [x] Journal Entry Testing guide written and wired into its page.
-- Checks: tsc, eslint, `lint_design_tokens.py`, jest `ToolGuides.test.tsx` (12) + JE page tests (17), backend
-  `test_citation_consistency` (now scans `content/tool-guides` + `components/toolGuide`) + `test_methodology_sources`;
-  screenshots at 1440 and 390, no sideways overflow. The dev overlay's hydration warning is pre-existing
-  (`SonificationToggle` aria-label in the tools layout), not from this sprint.
+**The E2 rules (every sprint):**
+- Ground: warm white page (`#FCFBF8`, new token), no boxed cards on app pages — sections are separated by a **4px
+  obsidian rule** above a serif heading, rows by 1px hairlines (`oatmeal-300`); the top bar sits on a 1px obsidian rule.
+- Type: page titles Merriweather 900; section headings Merriweather 700; eyebrows Lato 700 uppercase tracked. Headline
+  counts on the dashboard and the risk tier use large serif (approved with E); **every amount stays `font-mono`**.
+- Tables: 1px obsidian rule under the header, hairline rows, totals with a single rule above and a **double underline**.
+- Green, **only** `sage-700` (#30503A): primary buttons (filled, 2px corners), secondary buttons (outline + text),
+  the active nav underline, the current step, links, and "no flags / balanced" text. Nothing else turns green.
+- Clay stays for flagged items and the risk tier only. No new colours beyond the `paper` ground.
+- Contrast: body text obsidian; secondary text no lighter than `#4A463F`; every text pair ≥ 4.5:1 (lint + axe in 968).
 
-#### Sprint 957: Testing Suite guides — AP, revenue, AR aging, payroll, fixed assets, inventory
-**Status:** MERGED 2026-12-15 (`fd417e89`, #456; live).
-- [x] Six guides written against each engine, methodology entry and `follow_up_procedures.py`; step cards + guide link
-      + "How to read these results" on each page (AP, payroll, FA, inventory through `SingleFileTestingPage`).
-- [x] Guides say plainly where the page cannot yet supply an input (RT-07 prior revenue; AR-09/AR-10 prior DSO,
-      beginning AR, collections) — those tests show as skipped. Found issues → Sprint 961.
+#### Sprint 962: Foundation — tokens, buttons, top bar, ruled primitives
+**Status:** PLANNED.
+- [ ] Tokens: `paper` (#FCFBF8) in `tailwind.config.js`; light-theme vars in `globals.css` — `--surface-page` → paper,
+      text-secondary/tertiary darkened to pass 4.5:1 on paper, hairline/divider borders → oatmeal-300, card shadows
+      removed in the light theme. `scripts/lint_design_tokens.py` accepts `paper`.
+- [ ] Buttons: `components/ui/Button.tsx`, `PrimaryActionButton`, `.btn-primary` / `.btn-secondary` → sage-700 filled /
+      sage-700 outline, 2px corners, visible focus ring.
+- [ ] Top bar (`UnifiedToolbar` + `MegaDropdown` trigger): serif 900 wordmark, plain text links, active item underlined
+      in sage-700, 1px obsidian bottom rule; the dropdown panel stays boxed.
+- [ ] New primitives in `components/ui/ledger/`: `RuledSection` (4px rule + serif heading + optional right-side link),
+      `LedgerTable` styles (`.ledger-table`: header rule, hairline rows, `tfoot` single rule + double underline),
+      `HeadlineFigure` (big serif count + eyebrow label), `PageMasthead` (eyebrow · serif 900 title · actions).
+- [ ] Tests: jest for each primitive (renders, roles, `tfoot` double-rule class); existing suites still pass.
 
-#### Sprint 958: Core Analysis + sampling guides — TB diagnostics, multi-period, bank rec, three-way match, sampling
-**Status:** MERGED 2026-12-15 (`fd417e89`, #456; live).
-- [x] Five guides; step cards + guide link + reading box. TB follows `auditStatus` (pre-flight stays on Load);
-      multi-period derives a status from `isComparing`/`comparison`/`compareError`; sampling combines design + evaluate.
-- [x] Methodology corrected where the code differs: multi-period new/closed/sign-change accounts are Minor below the
-      clearly-trivial floor (5% of materiality or the engagement's clearly-trivial amount; `classify_significance`).
+#### Sprint 963: Dashboard, portfolio, history, settings
+**Status:** PLANNED.
+- [ ] Dashboard (`app/dashboard/page.tsx`): masthead (date eyebrow, "Welcome back, …" serif 900, green "Start a new
+      analysis"); stats row as `HeadlineFigure`s between a 4px rule and a hairline (links to History/Portfolio kept —
+      Sprint 922 behaviour); Quick launch as a ruled list with favourites kept; Recent activity as a `LedgerTable`.
+- [ ] Portfolio, History, Settings: masthead + `RuledSection` + `LedgerTable` where they list rows; forms stay boxed.
+- [ ] Dashboard/portfolio/history tests updated for structure only (labels and hrefs unchanged).
 
-#### Sprint 959: Advanced guides — SoD, intercompany, W-2/W-3, 1099, book-to-tax, cash flow projector
-**Status:** MERGED 2026-12-15 (`fd417e89`, #456; live).
-- [x] Six guides; step cards + guide link + reading box. Tax guides read year-dependent figures from the tax tables
-      (none hardcoded); cash flow projector states no standard prescribes the forecast method.
-- [x] Methodology corrected: book-to-tax computes both layouts but the page and CSV show the M-1 layout (was "Both
-      schedules are produced").
-- [x] Every marketing tool has a guide, in catalog order (`ToolGuides.test.tsx`); "unlocks" (banned, Sprint 861) not
-      used — the optional-inputs field is `usedFor`.
+#### Sprint 964: The shared tool page frame (covers AP, payroll, fixed assets, inventory end to end)
+**Status:** PLANNED.
+- [ ] Tool header: `PageMasthead` with the references eyebrow, title, "Reference guide" (secondary) and export
+      (primary) — one component used by every tool page.
+- [ ] Step cards (`toolGuide/ToolGuidance.tsx`) → ruled strip "I. Load · II. Generate results · III. Interpret": done
+      steps green check, current step sage-700 underline + label; `aria-current`, `data-state`, test ids unchanged.
+- [ ] `ReadingTheResults` → ruled aside; `TestingScoreCard` → risk tier in large clay serif with the counts under it;
+      `TestResultGrid` → "Schedule of flagged tests" `LedgerTable`; `FlaggedEntriesTable` → `LedgerTable` with totals;
+      `DataQualityBadge`, `FileDropZone`, `GuestCTA`, `UploadHandlingNotice` restyled to the rules.
+- [ ] `SingleFileTestingPage` adopts all of the above. Tests: ToolGuides, SingleFileTestingPage and the four tools'
+      page tests pass with structure-only updates.
 
-#### Sprint 961: Issues the guide review found (pre-existing; not in the guides PR)
-**Status:** IN PROGRESS (first item done on its branch). **Priority:** P1 for the first item (a live failure), P3 for the rest.
+#### Sprint 965: Core Analysis tools — TB diagnostics, multi-period, bank rec, three-way match, sampling
+**Status:** PLANNED.
+- [ ] Trial Balance Diagnostics (largest: preflight, column detection, results, flagged accounts, classification
+      quality, lead sheets) — every screen the marketing frames show is in this sprint.
+- [ ] Multi-period, bank rec, three-way match, statistical sampling (design + evaluate) adopt the frame and primitives.
+- [ ] Page tests pass with structure-only updates.
+
+#### Sprint 966: Testing + Advanced tools and the guide pages
+**Status:** PLANNED.
+- [ ] JE, revenue, AR aging (incl. the new Run details box), SoD, intercompany, W-2/W-3, 1099, book-to-tax, cash flow
+      projector adopt the frame and primitives.
+- [ ] `/tools/<tool>/guide` (`ToolGuidePage`) restyled to match: masthead, ruled sections, band tables.
+- [ ] Page tests pass with structure-only updates.
+
+#### Sprint 967: Marketing screenshots retaken from the restyled app
+**Status:** PLANNED.
+- [ ] A repeatable capture script in the repo (`frontend/scripts/capture-marketing-frames.mjs`): local production
+      build + local backend, synthetic sample trial balance, a local test account (never production, never a real
+      password) → the frames `content/marketing-images.ts` lists: b3 preflight, c1 results, c2 findings, d1/d1b cards,
+      e1 classification quality, tb-flagged-accounts, tb-upload-columns. Same sizes; WebP + PNG.
+- [ ] Memo PDF frames (f3 memo p4, je-memo-proof-summary) stay — the PDFs are not restyled.
+- [ ] Captions and alt text unchanged ("sample data", no company named); `ProductFrame` crops still frame the right
+      part; `ProductStage.test.tsx` passes.
+
+#### Sprint 968: Verification and the PR
+**Status:** PLANNED.
+- [ ] `npm run build`, tsc, eslint, `lint_design_tokens.py`, full jest; backend guard tests that scan the frontend
+      (`test_marketing_claims`, `test_storage_claims`, `test_citation_consistency`, `test_catalog_consistency`).
+- [ ] axe-core WCAG 2 A/AA + no sideways overflow on dashboard, portfolio, history, settings, all 18 tool pages and
+      18 guides at 1440 and 390 (production build); screenshots compared with E2 on the canvas.
+- [ ] PR → Vercel preview → **CEO looks at the preview** → merge on the CEO's OK → Vercel production SHA = merge
+      commit; live pages spot-checked; Gmail checked for failure alerts; records + memory updated.
+
+> Sprints 956–960 (tool reference guides and step cards) archived to `tasks/archive/sprints-956-960-details.md` —
+> merged 2026-12-15 (`fd417e89`, #456) and live. Sprint 961 below holds what the guide review found.
+
+### Sprint 961: Issues the guide review found (pre-existing; not in the guides PR)
+**Status:** IN PROGRESS (first item MERGED 2026-12-15 as `0d29903e`, #457, live on Vercel). **Priority:** P1 for the first item (a live failure), P3 for the rest.
 - [x] **AR aging with a sub-ledger fails from the page** — `routes/ar_aging.py` returns 400 without `as_of_date` when a
       sub-ledger is sent; `hooks/useARAging.ts` never sent one. Fixed on branch `ar-aging-as-of-date`: a "Run details"
       box on the AR page — as-of date (required with a sub-ledger; Run disabled until set) plus optional prior DSO,
       beginning AR and collections, which the route already accepted (AR-09 / AR-10 can now run). AR guide updated.
-      Tests: `ARAgingRunInputs.test.tsx` (3). Separate PR; merge on the CEO's OK.
+      Tests: `ARAgingRunInputs.test.tsx` (3). Merged on the CEO's OK (#457, `0d29903e`).
 - [ ] Inputs the methodology says "the user enters" but no page asks for: revenue prior-period total + period dates
       (RT-07); payroll HR master file (PR-T9 HR indicators). (AR-09/AR-10 inputs added with the as-of date fix.)
       Add the inputs, or reword the methodology to say they are not yet collected.
@@ -333,17 +381,6 @@ convention. No speed or outcome claims. Oat & Obsidian tokens; headings `font-se
 - [ ] `lib/citations.ts` has no entry for AS 2501, AS 2310, ASC 360, ASC 330 (guides fall back to the authority name).
 - [ ] Bank rec high-value test: methodology note says the code compares to materiality, the memo says performance
       materiality — make them agree.
-
-#### Sprint 960: Verification and the PR
-**Status:** MERGED 2026-12-15 (`fd417e89`, #456; live)
-- [x] `next build` ✓ (18 `/tools/<tool>/guide` routes), tsc ✓, eslint ✓, `lint_design_tokens.py` ✓, jest 261 suites /
-      2,561 tests ✓; backend `test_citation_consistency`, `test_methodology_sources`, `test_marketing_claims`,
-      `test_storage_claims`, `test_pricing_copy_consistency`, `test_catalog_consistency` (84) ✓.
-- [x] axe-core WCAG 2 A/AA on all 18 guides + 18 tool pages at 1440 and 390 (production build): 0 violations, no
-      sideways overflow. Screenshots reviewed (JE page + guide, sampling, TB).
-- [x] PR #456 green → merged (CEO pre-approved going live, 2026-12-15) → Vercel production on `fd417e89`; all 18
-      `/tools/<tool>/guide` return 200 with the guide; step cards on the live tool pages; Gmail: only the morning's
-      Tax tables check (#454, unrelated). #455 closed — its records commit went in with #456.
 
 > Sprints 950–955 (marketing site in the Product Stage look) archived to `tasks/archive/sprints-950-955-details.md` —
 > merged 2026-12-15 (`f2a22a65`, #453) and live on the CEO's OK. Borrow slots (Sources bar, Trust tiles, Approach track,
