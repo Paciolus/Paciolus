@@ -30,8 +30,8 @@ export const AR_AGING_GUIDE: ToolGuide = {
     ],
     notes: [
       'Receivable, allowance and revenue accounts are found in the trial balance by name, for example "Accounts Receivable", "Allowance for Doubtful Accounts" and "Sales Revenue". An allowance under an unusual name may not be found.',
-      'A sub-ledger run needs an as-of date, so that aging is measured to a fixed date and can be re-performed.',
-      'The DSO trend test needs a prior-period DSO, and the roll-forward needs beginning AR and total collections. The page does not yet ask for these figures, so the two tests show as skipped.',
+      'With a sub-ledger, enter an as-of date under Run details (usually the period end). Aging is measured to that date, so the run can be re-performed.',
+      'The DSO trend test needs a prior-period DSO, and the roll-forward needs beginning AR and collections for the period. Enter them under Run details; without them the two tests show as skipped.',
     ],
   },
   checks: {
