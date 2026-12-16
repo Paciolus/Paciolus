@@ -17,6 +17,13 @@ Environment:
   BACKUP_WORKFLOW         optional, default backup-pg-dump.yml
   BACKUP_REF              optional, default main
 
+Sprint 975: on the days the tax-figure check is scheduled (Mondays Oct–Jan,
+the 1st of Feb–Sep — the same days as tax-tables-fetch.yml's cron), the same
+run also dispatches `tax-tables-fetch.yml` — from the first slot of the day only
+(before 06:00 UTC; the job fires four times a day) — so the check no longer depends on
+GitHub's late scheduler either. A GitHub slot that does fire runs it again;
+the check only reads sources, so a second run is harmless.
+
 Exit codes: 0 dispatched; 1 GitHub refused or could not be reached;
 2 token missing (nothing was dispatched). Render marks a non-zero run failed.
 """
@@ -29,15 +36,19 @@ import sys
 import urllib.error
 import urllib.request
 from collections.abc import Callable
+from datetime import UTC, date, datetime
 
 DEFAULT_REPO = "Paciolus/Paciolus"
 DEFAULT_WORKFLOW = "backup-pg-dump.yml"
 DEFAULT_REF = "main"
+TAX_CHECK_WORKFLOW = "tax-tables-fetch.yml"
 API = "https://api.github.com"
 
 
-def build_request(token: str, repo: str, workflow: str, ref: str) -> urllib.request.Request:
-    body = json.dumps({"ref": ref, "inputs": {"gate": "true"}}).encode()
+def build_request(
+    token: str, repo: str, workflow: str, ref: str, inputs: dict[str, str] | None = None
+) -> urllib.request.Request:
+    body = json.dumps({"ref": ref, "inputs": {"gate": "true"} if inputs is None else inputs}).encode()
     return urllib.request.Request(
         f"{API}/repos/{repo}/actions/workflows/{workflow}/dispatches",
         data=body,
@@ -52,19 +63,28 @@ def build_request(token: str, repo: str, workflow: str, ref: str) -> urllib.requ
     )
 
 
+def tax_check_due(today: date) -> bool:
+    """The days tax-tables-fetch.yml's cron names: Mondays Oct–Jan, the 1st of Feb–Sep."""
+    if today.month in (10, 11, 12, 1):
+        return today.weekday() == 0
+    return today.day == 1
+
+
 def dispatch(
     env: dict[str, str] | None = None,
     opener: Callable[..., object] = urllib.request.urlopen,
+    workflow: str | None = None,
+    inputs: dict[str, str] | None = None,
 ) -> tuple[int, str]:
     env = dict(os.environ) if env is None else env
     token = (env.get("GITHUB_DISPATCH_TOKEN") or "").strip()
     repo = env.get("GITHUB_REPOSITORY") or DEFAULT_REPO
-    workflow = env.get("BACKUP_WORKFLOW") or DEFAULT_WORKFLOW
+    workflow = workflow or env.get("BACKUP_WORKFLOW") or DEFAULT_WORKFLOW
     ref = env.get("BACKUP_REF") or DEFAULT_REF
     target = f"{repo} {workflow}@{ref}"
     if not token:
         return 2, f"UNVERIFIED — GITHUB_DISPATCH_TOKEN is not set; {target} was not dispatched"
-    req = build_request(token, repo, workflow, ref)
+    req = build_request(token, repo, workflow, ref, inputs)
     try:
         resp = opener(req, timeout=30)
         status = getattr(resp, "status", None) or resp.getcode()  # type: ignore[attr-defined]
@@ -81,12 +101,23 @@ def dispatch(
         return 1, f"FAIL — could not reach GitHub for {target}: {exc}"
     if status not in (200, 204):
         return 1, f"FAIL — GitHub answered {status} for {target}"
-    return 0, f"PASS — dispatched {target} with gate=true"
+    return 0, f"PASS — dispatched {target}" + (" with gate=true" if inputs is None else "")
 
 
-def main() -> int:
-    code, message = dispatch()
+TAX_CHECK_BEFORE_HOUR_UTC = 6  # the 02:17 slot; the job also fires at 08:17, 14:17, 20:17
+
+
+def main(
+    now: datetime | None = None, env: dict[str, str] | None = None, opener: Callable[..., object] | None = None
+) -> int:
+    now = now or datetime.now(UTC)
+    kwargs = {"opener": opener} if opener else {}
+    code, message = dispatch(env, **kwargs)
     print(message)
+    if tax_check_due(now.date()) and now.hour < TAX_CHECK_BEFORE_HOUR_UTC:
+        tax_code, tax_message = dispatch(env, workflow=TAX_CHECK_WORKFLOW, inputs={}, **kwargs)
+        print(tax_message)
+        code = max(code, tax_code)
     return code
 
 

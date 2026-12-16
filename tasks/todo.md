@@ -381,8 +381,8 @@ Standard: automation finds changes, a person approves them, users see sources an
 - [x] Step 1b: benchmark data date — `BENCHMARKS_COMPILED_ON` (2025-01-01) is the one date for engine, API and register;
       the dataclass default no longer stamps the request time.
 - [x] Step 2a: `tax-tables-fetch.yml` runs year-round (monthly Feb–Sep, built-in check only; weekly Oct–Jan as before).
-- [ ] Step 2b: Render cron dispatch for the tax check (GitHub schedules run late) — fold into `dispatch_backup.py` on
-      Mondays / the 1st, no new Render service.
+- [x] Step 2b: the Render backup trigger (`dispatch_backup.py`) also dispatches `tax-tables-fetch.yml` on its cron days
+      (Mondays Oct–Jan, the 1st Feb–Sep; the 02:17 UTC slot only); no new Render service. A failed tax dispatch fails the Render run.
 - [ ] Step 1c: first review of the 12 due sources, one commit each. **ACFE first** (2026 edition expected; "ACFE 2024" is
       in engine text and memos), then IAASB (revised ISA 240 / ISA 570 effective for periods from 2026-12-15), PCAOB,
       21% rate, M-3 threshold, Pub 946, holidays, ISO 4217, Benford, benchmarks, FASB/IASB, COSO.
