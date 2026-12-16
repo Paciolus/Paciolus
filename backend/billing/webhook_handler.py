@@ -790,6 +790,34 @@ def handle_invoice_paid(db: Session, event_data: dict) -> None:
         from billing.dunning_engine import handle_payment_recovered
 
         handle_payment_recovered(db, sub)
+    elif sub and sub.status == SubscriptionStatus.CANCELED:
+        _alert_if_paid_after_dunning_cancel(db, sub, event_data)
+
+
+def _alert_if_paid_after_dunning_cancel(db: Session, sub: Subscription, event_data: dict) -> None:
+    """Council 2026-12-15 C-07: a payment on a plan dunning already canceled needs a person.
+
+    The customer was charged but is on Free; access is not restored automatically (the
+    cancellation boundary holds), so a refund or a manual reinstatement is needed.
+    """
+    from dunning_model import DunningEpisode, DunningResolution
+
+    canceled_by_dunning = (
+        db.query(DunningEpisode.id)
+        .filter(
+            DunningEpisode.subscription_id == sub.id,
+            DunningEpisode.resolution == DunningResolution.CANCELED,
+        )
+        .first()
+    )
+    if not canceled_by_dunning:
+        return
+    from billing.dunning_engine import report_billing_alert
+
+    report_billing_alert(
+        f"invoice.paid for sub {sub.id} (user {sub.user_id}) after dunning canceled it "
+        f"(invoice {event_data.get('id')}): customer charged while on Free; refund or reinstate by hand"
+    )
 
 
 def handle_subscription_trial_will_end(db: Session, event_data: dict) -> None:

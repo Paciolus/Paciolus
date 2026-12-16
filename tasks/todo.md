@@ -289,8 +289,15 @@
 - [ ] D-17 contrast lint route-aware (light-only routes reject shades below 500) + undefined palette shades
 
 #### Sprint 970: Before Stripe live (P2) — Complexity 4/10
-- [ ] C-07 dunning: mark CANCELED only after Stripe confirms; retry hourly; alert on `invoice.paid` for a dunning-canceled subscription
-- [ ] C-08 TB dedup row only after a successful analysis (or removed on failure)
+**Status:** PR OPEN (branch `sprint-970-before-stripe`) — awaiting CEO review.
+- [x] C-07 dunning: mark CANCELED only after Stripe confirms; retry hourly; alert on `invoice.paid` for a dunning-canceled subscription
+      — `_cancel_at_stripe` returns whether Stripe confirmed (already canceled / no such subscription count as confirmed);
+      on failure the episode stays `THIRD_ATTEMPT_FAILED`, plan and tier unchanged, ERROR + Sentry alert, next hourly run
+      retries. `invoice.paid` on a plan dunning canceled → alert (refund or reinstate by hand); access stays Free.
+- [x] C-08 TB dedup row only after a successful analysis (or removed on failure) — re-checked: confirmed (row committed
+      before analysis, never removed). Now released on any failure (400/403/500/503) in `routes/audit_pipeline.py`.
+- Verification: `tests/test_sprint_970_dunning_and_dedup.py` (10, Stripe mocked, no calls) + dunning, payment-failure,
+  dedup, audit-pipeline, batched-query, policy-guard tests — 105 passed; ruff clean; mypy no new errors.
 
 #### Sprint 971: Tax-table source and operations (P1/P2) — Complexity 3/10
 - [ ] O-10 re-cite the 2026 SS wage base to a versioned document (CEO sign-off, runbook `docs/runbooks/annual-tax-tables.md`); checker rejects unversioned web pages; close #454
