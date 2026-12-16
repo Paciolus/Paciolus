@@ -382,7 +382,7 @@ function ExportButton({
         ${primary
           ? (isDisabled
             ? 'bg-surface-card-secondary text-content-tertiary cursor-not-allowed'
-            : 'bg-sage-700 text-obsidian-900 hover:bg-sage-400')
+            : 'bg-sage-700 text-oatmeal-50 font-bold hover:bg-obsidian-800')
           : (isDisabled
             ? 'bg-transparent border border-oatmeal-300 text-content-secondary cursor-not-allowed'
             : 'bg-surface-card-secondary border border-oatmeal-300 text-sage-700 hover:bg-surface-card hover:border-oatmeal-300')

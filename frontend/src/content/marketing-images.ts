@@ -30,7 +30,7 @@ export const MARKETING_IMAGES = {
   classificationQuality: image('e1-classification-quality', 1920, 1080, 'Classification quality for the accounts in a sample trial balance'),
   memoScore: image('f3-memo-p4', 1600, 2071, 'A page of the diagnostic memo PDF (sample data)'),
   jeMemo: image('je-memo-proof-summary', 980, 1268, 'A Journal Entry Testing memo in its default layout (sample data)'),
-  flaggedAccounts: image('tb-flagged-accounts', 722, 564, 'Two accounts flagged for review on a sample trial balance'),
+  flaggedAccounts: image('tb-flagged-accounts', 722, 564, 'Four accounts flagged for review on a sample trial balance'),
   uploadColumns: image('tb-upload-columns', 845, 395, 'Column detection on an uploaded trial balance (sample data)'),
 } as const satisfies Record<string, MarketingImage>
 
