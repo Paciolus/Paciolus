@@ -318,7 +318,7 @@ dialog role/trap/Escape; 17 classes named shades the palette lacks (`bg-sage-900
   and the app's match table labels bank-only items "Outstanding Deposit/Check" — the same mislabel as A-01.
 
 #### Sprint 970: Before Stripe live (P2) — Complexity 4/10
-**Status:** PR OPEN (branch `sprint-970-before-stripe`) — awaiting CEO review.
+**Status:** MERGED 2026-12-16 (#460, `904fa3ec`; CEO OK). A Codex P2 thread (the dedup release could delete a newer run's row) was fixed in `21b39581`; Docker Hub 429s needed one CI rerun.
 - [x] C-07 dunning: mark CANCELED only after Stripe confirms; retry hourly; alert on `invoice.paid` for a dunning-canceled subscription
       — `_cancel_at_stripe` returns whether Stripe confirmed (already canceled / no such subscription count as confirmed);
       on failure the episode stays `THIRD_ATTEMPT_FAILED`, plan and tier unchanged, ERROR + Sentry alert, next hourly run
