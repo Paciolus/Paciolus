@@ -383,7 +383,11 @@ Standard: automation finds changes, a person approves them, users see sources an
 - [x] Step 2a: `tax-tables-fetch.yml` runs year-round (monthly Feb–Sep, built-in check only; weekly Oct–Jan as before).
 - [x] Step 2b: the Render backup trigger (`dispatch_backup.py`) also dispatches `tax-tables-fetch.yml` on its cron days
       (Mondays Oct–Jan, the 1st Feb–Sep; the 02:17 UTC slot only); no new Render service. A failed tax dispatch fails the Render run.
-- [ ] Step 1c: first review of the 12 due sources, one commit each. **ACFE first** (2026 edition expected; "ACFE 2024" is
+- [~] Step 1c: first review. **Done 2026-12-16:** US federal holidays (matches 5 U.S.C. §6103, 11 holidays), ISO 4217
+      (XCG and ZWG were missing → added), 21% corporate rate (§11(b)), M-3 $10M threshold (Rev. 06/2025). **Still due (8):**
+      ACFE (2026 edition out; needs the PDF + CEO OK on citation wording), Pub 946 MACRS (IRS table is an image — read
+      the PDF), Benford/Nigrini (needs the book), benchmarks (CEO judgement), PCAOB, IAASB, FASB/IASB, COSO.
+      Original plan: one commit per source. **ACFE first** (2026 edition expected; "ACFE 2024" is
       in engine text and memos), then IAASB (revised ISA 240 / ISA 570 effective for periods from 2026-12-15), PCAOB,
       21% rate, M-3 threshold, Pub 946, holidays, ISO 4217, Benford, benchmarks, FASB/IASB, COSO.
 - [ ] Step 1d: standards_registry gains edition / effective date per standard (from the IAASB/PCAOB review).
