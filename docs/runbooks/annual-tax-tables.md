@@ -34,6 +34,20 @@ that is actually in it. For a closed year, cite the archived edition
 (`https://www.irs.gov/pub/irs-prior/<doc>--<year>.pdf`) — `ty2025.py` is the model — because the
 live web pages (Tax Topic 751, the 1099 instructions) move on to the next year.
 
+**Yearly figures must cite a versioned document** (Sprint 971, council O-10). A figure set anew
+each year — the Social Security wage base, the 401(k) and SIMPLE limits and catch-ups, the HSA
+limits, and from 2027 the indexed 1099 thresholds (`INDEXED_FROM` in the script) — must cite either
+an edition whose URL names the year (`irs-prior/p15--2026.pdf`) or a numbered notice or revenue
+procedure (`irs-drop/n-25-67.pdf`). A live page (`taxtopics/tc751`, `publications/p969`,
+`instructions/...`, or the current-edition `irs-pdf/<doc>.pdf`) fails the check even while it still
+matches, because in a few months it will state next year's figure. Figures fixed by statute (the
+6.2% and 1.45% rates, the $200,000 Additional Medicare threshold, the $1,000 HSA catch-up, the $10
+thresholds) may cite a live page: next year's page states them too.
+
+Why: in December 2026 Tax Topic 751 changed to "For earnings in 2027 … $192,300", so the 2026 base
+($184,500) cited a page that contradicted it, and the weekly check failed (#454). On 2026-12-16 the
+2026 base was re-cited to Publication 15 (2026) (CEO-approved; the figure did not change).
+
 ## The weekly check (a checker, not a feeder)
 
 `scripts/fetch_tax_tables.py` never writes a figure into code; a person writes `ty<year>.py` and a
@@ -41,7 +55,8 @@ practitioner signs off. `.github/workflows/tax-tables-fetch.yml` runs weekly, Oc
 
 1. `--check-built-in`: for **every** year in `tax_tables.TABLES` (2025 and 2026 today, not only the
    newest), it reads each figure from the URL its table cites and compares it with the table. A
-   figure that differs (exit 2) or cannot be read (exit 1) is posted to the issue
+   figure that differs (exit 2), cannot be read (exit 1), or is a yearly figure citing a live page
+   (exit 1, "Cites a live web page for a yearly figure") is posted to the issue
    **"Tax tables check"** and fails the run.
 2. `--year <next year>`: reads next year's figures and posts them to the issue
    "Tax tables <year>" (the proposal for the new table).
@@ -54,6 +69,9 @@ When the check fails:
   now says "For earnings in 2027"). Point that year's figures at the archived edition for the year,
   update the `excerpt` to its wording, and re-run the check:
   `python scripts/fetch_tax_tables.py --check-built-in`.
+- **Cites a live web page for a yearly figure**: re-cite it to the year's edition or the numbered
+  notice before the page moves on. A new citation is shown to users, so it needs the practitioner's
+  OK (the figure itself does not change, so the sign-off date stays).
 
 Run it locally any time (needs `pypdf`): `python scripts/fetch_tax_tables.py --check-built-in`, or
 `--year 2025` / `--year 2026` to read one year from its documents.
@@ -62,7 +80,7 @@ Run it locally any time (needs `pypdf`): `python scripts/fetch_tax_tables.py --c
 
 | When | Source | Figures |
 |------|--------|---------|
-| mid-October | SSA COLA announcement (`ssa.gov/oact/cola/cbb.html`; IRS Tax Topic 751 restates it) | Social Security wage base |
+| mid-October | SSA COLA announcement (`ssa.gov/oact/cola/cbb.html`; IRS Tax Topic 751 restates it — read it there, but cite the year's Publication 15 once it is out, mid-December) | Social Security wage base |
 | ~November | IRS retirement-limits notice (e.g. Notice 2025-67) and news release | 401(k) deferral and catch-ups; SIMPLE deferral and catch-ups |
 | ~May (prior year) | HSA revenue procedure (e.g. Rev. Proc. 2025-19) | HSA self-only and family |
 | fixed | IRC §223(b)(3)(B); §3101; §3102(f) | HSA age-55 catch-up $1,000; SS 6.2%; Medicare 1.45%; Additional Medicare 0.9% over $200,000 |
@@ -87,7 +105,7 @@ Run it locally any time (needs `pypdf`): `python scripts/fetch_tax_tables.py --c
 | Year | Signed off | Sources read |
 |------|------------|--------------|
 | 2025 | Collin McGee, 2026-12-05 (both tools) | 2026-12-05 (2025 editions, archived URLs) |
-| 2026 | Collin McGee, 2026-12-05 (both tools) | 2026-11-24 (1099-INT instructions re-read 2026-12-05: Rev. December 2026, same $10) |
+| 2026 | Collin McGee, 2026-12-05 (both tools) | 2026-11-24 (1099-INT instructions re-read 2026-12-05: Rev. December 2026, same $10; wage base re-cited 2026-12-16 to Publication 15 (2026), same $184,500, CEO-approved) |
 
 ## Signing off
 

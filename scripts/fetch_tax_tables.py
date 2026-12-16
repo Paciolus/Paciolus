@@ -16,7 +16,10 @@ Two modes:
 * ``--check-built-in`` — for every year in ``tax_tables.TABLES``, read each
   figure from the very URL its table cites (the link users see) and compare.
   A mismatch or an unreadable figure fails the run. The weekly workflow runs it,
-  so a closed year (2025) is checked as well as the newest.
+  so a closed year (2025) is checked as well as the newest. A figure that is set
+  anew each year must cite a versioned document (Sprint 971, council O-10): a
+  live web page such as Tax Topic 751 moves on to next year's figure, so a
+  citation to one fails the run even while it still matches.
 
 It never guesses. A figure that cannot be read cleanly is reported as missing,
 naming the document, and the script exits 1.
@@ -28,7 +31,7 @@ Usage::
     python scripts/fetch_tax_tables.py --check-built-in [--report check.md]
 
 Exit codes: 0 every figure read and matching any existing table; 1 a figure
-could not be read; 2 every figure read, but some differ from the table.
+could not be read, or a yearly figure cites a live web page; 2 every figure read, but some differ from the table.
 """
 
 from __future__ import annotations
@@ -162,6 +165,48 @@ SPECS: tuple[Spec, ...] = (
 
 KEYS: tuple[str, ...] = tuple(dict.fromkeys(spec.key for spec in SPECS))
 
+# Figures set anew each year (key -> first tax year it is indexed). Their citation
+# must name a document that cannot move on to the next year (``is_versioned``).
+# Statutory figures that do not change (the 6.2% and 1.45% rates, the $200,000
+# Additional Medicare threshold, the $1,000 HSA catch-up, the $10 thresholds)
+# may cite a live page: the next year's page states the same figure.
+INDEXED_FROM: dict[str, int] = {
+    "ss_wage_base": 0,
+    "limit_401k_elective": 0,
+    "limit_401k_catchup_50": 0,
+    "limit_401k_catchup_60_63": 0,
+    "limit_simple_ira": 0,
+    "limit_simple_catchup_50": 0,
+    "limit_simple_catchup_60_63": 0,
+    "hsa_self_only": 0,
+    "hsa_family": 0,
+    # IRC §6041(a) $2,000 threshold, adjusted for inflation from calendar year 2027.
+    "1099-NEC box 1": 2027,
+    "1099-MISC box 1": 2027,
+    "1099-MISC box 3": 2027,
+    "1099-MISC box 6": 2027,
+}
+
+# A numbered IRS notice or revenue procedure (irs-drop/n-25-67.pdf) never changes.
+_NUMBERED_DROP = re.compile(r"/irs-drop/[a-z]+-\d{2}-\d+\.pdf$", re.IGNORECASE)
+
+
+def is_versioned(url: str, year: int) -> bool:
+    """A source that keeps stating this year's figure: an archived edition naming the year or a numbered document.
+
+    ``irs-prior/p15--2026.pdf`` names its year; ``irs-drop/n-25-67.pdf`` is a
+    numbered notice. ``taxtopics/tc751``, ``publications/p969`` and
+    ``irs-pdf/p15.pdf`` are always the current edition, so they are not.
+    """
+    if _NUMBERED_DROP.search(url):
+        return True
+    return re.search(rf"(?<!\d){year}(?!\d)", url) is not None and "/irs-pdf/" not in url
+
+
+def needs_versioned_source(key: str, year: int) -> bool:
+    first = INDEXED_FROM.get(key)
+    return first is not None and year >= first
+
 # Stated in the statute (IRC §223(b)(3)(B)); used by ``--year`` only when no
 # Publication 969 source is configured.
 STATUTORY = {"hsa_catchup_55": Decimal("1000")}
@@ -257,7 +302,7 @@ def table_values(year: int) -> dict[str, str] | None:
     return values
 
 
-def _compare(year: int, found: list[Found], drafts: list[str]) -> dict:
+def _compare(year: int, found: list[Found], drafts: list[str], unversioned: list[str] | None = None) -> dict:
     existing, prior = table_values(year), table_values(year - 1)
     differs = []
     if existing is not None:
@@ -272,6 +317,7 @@ def _compare(year: int, found: list[Found], drafts: list[str]) -> dict:
         "missing": [f"{f.key}: {f.problem}" for f in found if f.value is None],
         "differs": differs,
         "draft_documents": drafts,
+        "unversioned": unversioned or [],
     }
 
 
@@ -326,6 +372,13 @@ def check_table(year: int, texts_by_url: dict[str, str] | None = None) -> dict:
         cited += [(key, figure.source_url) for key, figure in table.w2.figures().items()]
     cited += [(item.key, item.amount.source_url) for item in table.form_1099 or ()]
 
+    unversioned = [
+        f"{key}: cites {url}, a page that moves on to the next year; cite the {year} edition "
+        "(irs-prior/...--<year>.pdf) or a numbered notice"
+        for key, url in cited
+        if needs_versioned_source(key, year) and not is_versioned(url, year)
+    ]
+
     texts = dict(texts_by_url or {})
     unreadable: dict[str, str] = {}
     found: list[Found] = []
@@ -349,7 +402,7 @@ def check_table(year: int, texts_by_url: dict[str, str] | None = None) -> dict:
         read = extract_any(specs, texts[url], year, url)
         read.document = "cited source"
         found.append(read)
-    return _compare(year, found, drafts)
+    return _compare(year, found, drafts, unversioned)
 
 
 def report_markdown(result: dict) -> str:
@@ -359,6 +412,8 @@ def report_markdown(result: dict) -> str:
         lines += ["**Could not read:**", *[f"- {m}" for m in result["missing"]], ""]
     if result["differs"]:
         lines += [f"**Differs from `ty{year}.py`:**", *[f"- {d}" for d in result["differs"]], ""]
+    if result.get("unversioned"):
+        lines += ["**Cites a live web page for a yearly figure:**", *[f"- {u}" for u in result["unversioned"]], ""]
     if result["draft_documents"]:
         lines += [f"**Draft documents** (keep `sources_final=False`): {', '.join(result['draft_documents'])}", ""]
     if result["existing"] is None:
@@ -384,7 +439,7 @@ def built_in_years() -> list[int]:
 
 
 def exit_code(results: list[dict]) -> int:
-    if any(r["missing"] for r in results):
+    if any(r["missing"] or r.get("unversioned") for r in results):
         return 1
     if any(r["differs"] for r in results):
         return 2

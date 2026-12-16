@@ -9,7 +9,7 @@ Provides:
 - Factory fixtures for User and Client models
 
 CI runs both:
-- backend-tests: SQLite in-memory (Python 3.11 + 3.12 matrix)
+- backend-tests: SQLite in-memory (Python 3.12; 3.11 weekly in backend-py311-weekly.yml)
 - backend-tests-postgres: PostgreSQL 15 (TEST_DATABASE_URL set)
 """
 
@@ -25,6 +25,68 @@ from sqlalchemy.orm import Session, sessionmaker
 
 # Ensure backend is on the path
 sys.path.insert(0, str(Path(__file__).parent.parent))
+
+
+# ---------------------------------------------------------------------------
+# Sprint 971 (council O-11): pytest-xdist isolation.
+#
+# Under ``pytest -n auto`` each worker (gw0, gw1, ...) is its own process. Two
+# databases would otherwise be shared between them:
+# - the app's own database (``database.py``, from DATABASE_URL — a SQLite file
+#   such as ./test.db in CI), which ASGITransport tests write through;
+# - the PostgreSQL test database (TEST_DATABASE_URL), which every worker would
+#   create_all/drop_all at once.
+# Each worker gets its own of both. This runs before ``database`` (and so
+# ``config``) is imported below; ``load_dotenv`` does not override a set
+# variable, so the worker's DATABASE_URL wins over backend/.env. Without xdist
+# nothing changes.
+# ---------------------------------------------------------------------------
+_XDIST_WORKER = os.environ.get("PYTEST_XDIST_WORKER", "")
+
+
+def _isolate_xdist_worker(worker: str) -> None:
+    import atexit
+    import tempfile
+
+    app_db_dir = tempfile.mkdtemp(prefix=f"paciolus-app-db-{worker}-")
+    os.environ["DATABASE_URL"] = f"sqlite:///{Path(app_db_dir, 'app.db').as_posix()}"
+
+    def _remove_app_db() -> None:
+        import shutil
+
+        shutil.rmtree(app_db_dir, ignore_errors=True)
+
+    atexit.register(_remove_app_db)
+
+    from db_url import normalize_database_url as _normalize
+
+    test_url = _normalize(os.environ.get("TEST_DATABASE_URL", ""))
+    if test_url.startswith("postgresql"):
+        from sqlalchemy.engine import make_url
+
+        url = make_url(test_url)
+        name = f"{url.database}_{worker}"
+        admin = create_engine(url.set(database="postgres"), isolation_level="AUTOCOMMIT")
+        with admin.connect() as conn:
+            conn.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
+            conn.execute(text(f'CREATE DATABASE "{name}"'))
+        admin.dispose()
+        # Exported, so subprocess tests that read TEST_DATABASE_URL use this worker's database too.
+        os.environ["TEST_DATABASE_URL"] = url.set(database=name).render_as_string(hide_password=False)
+
+
+if _XDIST_WORKER:
+    _isolate_xdist_worker(_XDIST_WORKER)
+
+# Hypothesis' default 200 ms per-example deadline is a speed check, and under
+# ``-n auto`` workers share the CPU, so it fails at random (seen locally:
+# test_suspense_account_across_seeds at 299 ms). The property tests check
+# correctness; speed has its own tests. Registered before any test module
+# builds its ``settings(...)``, which inherit this profile.
+from hypothesis import settings as _hypothesis_settings  # noqa: E402
+
+_hypothesis_settings.register_profile("paciolus", deadline=None)
+_hypothesis_settings.load_profile("paciolus")
 
 from admin_audit_model import AdminAuditLog  # noqa: F401 — Sprint 590: admin audit trail
 from analytical_expectations_model import AnalyticalExpectation  # noqa: F401 — Sprint 728a (ISA 520)
@@ -70,7 +132,7 @@ def db_engine():
     - PostgreSQL: pool_pre_ping=True, no SQLite-specific connect_args
 
     CI runs both:
-    - backend-tests: SQLite in-memory (Python 3.11 + 3.12 matrix)
+    - backend-tests: SQLite in-memory (Python 3.12; 3.11 weekly in backend-py311-weekly.yml)
     - backend-tests-postgres: PostgreSQL 15 (TEST_DATABASE_URL set)
     """
     if _is_test_sqlite:
