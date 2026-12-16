@@ -276,6 +276,43 @@
 > Sprints 956–960 (tool reference guides and step cards) archived to `tasks/archive/sprints-956-960-details.md` —
 > merged 2026-12-15 (`fd417e89`, #456) and live. Sprint 961 below holds what the guide review found.
 
+### Council 2026-12-15: Sprints 969–973 (PLANNED — waiting for the CEO's go-ahead)
+> Report: [`reports/council-audit-2026-12-15.md`](../reports/council-audit-2026-12-15.md). 7 of 7 members: "Ready with
+> conditions"; 0 P0, 5 P1. Each sprint starts by re-checking its *reported* (not ✔ verified) items. Wording changes on
+> the site, memos or policies wait for the CEO (copy/claims rule).
+
+#### Sprint 969: Launch blockers in the code (P1) — Complexity 5/10
+- [ ] A-01 bank-rec memo ending-balance bridge: split ledger-only items by sign, adjust the book side for bank-only items (or drop the verdict)
+- [ ] G-05 account data export: firm clients → only records the user authored, whole engagements only while `can_access_client`; removed-member test
+- [ ] D-11 TB column-mapping + sheet-picker modals in E2 (sage-700/clay-700, `btn-primary`, 2px); axe with modals open
+- [ ] D-12 dialog role + focus trap + Escape on the four overlays (shared `ModalShell`)
+- [ ] D-17 contrast lint route-aware (light-only routes reject shades below 500) + undefined palette shades
+
+#### Sprint 970: Before Stripe live (P2) — Complexity 4/10
+- [ ] C-07 dunning: mark CANCELED only after Stripe confirms; retry hourly; alert on `invoice.paid` for a dunning-canceled subscription
+- [ ] C-08 TB dedup row only after a successful analysis (or removed on failure)
+
+#### Sprint 971: Tax-table source and operations (P1/P2) — Complexity 3/10
+- [ ] O-10 re-cite the 2026 SS wage base to a versioned document (CEO sign-off, runbook `docs/runbooks/annual-tax-tables.md`); checker rejects unversioned web pages; close #454
+- [ ] O-11 backend CI: pytest-xdist, Py3.11 off the required set (weekly instead), coverage once; write down a hotfix fast path
+- [ ] O-12 re-enable the paciolus.com uptime monitor · O-13 5xx-rate alert · O-14 make "Backend Docker Image Boots" required
+- [ ] O-2 two parallel 100 MB uploads against production settings · O-17 DR drill `digest-mismatch` root cause
+
+#### Sprint 972: Claims and memo wording (P2/P3; CEO approves wording) — Complexity 3/10
+- [ ] L-11 sample memo + `je-memo-proof-summary` with an invented client name; regenerate
+- [ ] L-12 memo scope: "uploaded by the user for the period selected"; drop "provided by management", "under examination"
+- [ ] L-13 materiality "Rec:" marker removed or labelled a Paciolus convention and listed on `/sources`
+- [ ] D-13/L-20 one backup-retention figure (about 90 days) on Data Handling, storage statement, trust
+- [ ] L-16, L-17, L-18, L-21, L-22, D-16, D-18; A-04, A-06, A-07 labels and guide wording; M-5 `/demo` sample memos + annual prices
+- [ ] L-14, L-15, L-19 and the Terms part of L-1 added to the counsel package (Sprint 863)
+
+#### Sprint 973: E2 for the remaining pages (P2) — Complexity 4/10
+- [ ] D-14 `/flux`, `/recon`, composite risk, heatmap, loan amortization, multi-currency, engagement workspace, settings billing/profile
+- [ ] D-15 workspace tabs (tab roles, scroll on phones) · D-19 · axe + overflow sweep over these pages
+
+Later (P3): A-02, A-03 (or disclose in 972), A-05, A-08, C-05, C-06, C-09, G-04, G-06, D-8, D-10, O-15, O-16, L-2 remainder; C-04 held by the freeze.
+CEO go-to-market (not sprints): M-1 pipeline + M-2 practitioner sessions (Sprint 781 / SC-4), M-3 pick cookieless analytics, M-4 Stripe live keys, founder bio check.
+
 ### Sprint 961: Issues the guide review found (pre-existing; not in the guides PR)
 **Status:** IN PROGRESS (first item MERGED 2026-12-15 as `0d29903e`, #457, live on Vercel). **Priority:** P1 for the first item (a live failure), P3 for the rest.
 - [x] **AR aging with a sub-ledger fails from the page** — `routes/ar_aging.py` returns 400 without `as_of_date` when a
