@@ -111,7 +111,7 @@ export function TaxFigureSources({ tool, taxYear = null, className = '' }: TaxFi
                           href={figure.source_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-sage-700 hover:text-sage-800 underline dark:text-sage-400"
+                          className="text-sage-700 hover:text-obsidian-800 underline dark:text-sage-400"
                         >
                           {figure.citation}
                           <span className="sr-only"> (opens in a new tab)</span>

@@ -143,7 +143,7 @@ export function CaptureToSumButton({
         onClick={() => setShowModal(true)}
         className={
           className ??
-          'inline-flex items-center gap-1 px-2 py-1 text-xs font-sans text-sage-700 hover:text-sage-800 border border-sage-200 rounded hover:border-sage-300 hover:bg-sage-50 transition-colors'
+          'inline-flex items-center gap-1 px-2 py-1 text-xs font-sans text-sage-700 hover:text-obsidian-800 border border-sage-200 rounded hover:border-sage-300 hover:bg-sage-50 transition-colors'
         }
       >
         {buttonLabel}

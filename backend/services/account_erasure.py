@@ -151,12 +151,37 @@ def _owned_scope(db: Session, user_id: int) -> dict[str, list[int]]:
 
 
 def _export_scope(db: Session, user_id: int) -> dict[str, list[int]]:
-    """What the data export covers: every client the user created (personal or firm) and its engagements."""
+    """What the data export covers in full: clients the user created that they can still reach.
+
+    Sprint 969 (council 2026-12-15, G-05): a firm client belongs to the firm
+    (Sprint 853). Scoping by ``clients.user_id`` alone let a removed member keep
+    downloading every engagement, misstatement, follow-up and tool run on firm
+    clients they had once created — colleagues' later work included. A whole
+    client tree is exported only for
+
+      * the user's personal clients (no firm), archived or not — theirs alone;
+      * firm clients they created in the firm they belong to *now*, while the
+        client is active (the same reach as ``can_access_client``).
+
+    Anywhere else the export carries only what the user authored
+    (``export_account``): the client rows they created, engagements,
+    expectations and misstatements by ``created_by``, their comments.
+    """
     import_all_models()
-    client_ids = _ids(db, "clients", "user_id", [user_id])
+    from shared.client_access import caller_organization_id
+
+    clients = _t("clients")
+    personal = (clients.c.user_id == user_id) & clients.c.organization_id.is_(None)
+    org_id = caller_organization_id(db, user_id)
+    where = personal
+    if org_id is not None:
+        current_firm = (
+            (clients.c.user_id == user_id) & (clients.c.organization_id == org_id) & clients.c.archived_at.is_(None)
+        )
+        where = personal | current_firm
+    client_ids = [r[0] for r in db.execute(select(clients.c.id).where(where))]
     engagement_ids = _ids(db, "engagements", "client_id", client_ids)
-    item_ids = _ids(db, "follow_up_items", "engagement_id", engagement_ids)
-    return {"clients": client_ids, "engagements": engagement_ids, "items": item_ids}
+    return {"clients": client_ids, "engagements": engagement_ids}
 
 
 def check_erasable(db: Session, user: Any) -> None:
@@ -464,11 +489,16 @@ def export_account(db: Session, user: Any) -> dict[str, Any]:
     """Everything Paciolus stores about ``user``, as JSON-safe dicts (GDPR Art. 15/20)."""
     import_all_models()
     user_id = int(user.id)
-    # PR #338 review: the export covers every client the user created, firm
-    # clients included — narrower erasure scope (Sprint 896) must not drop the
-    # member's own work from their data download.
+    # PR #338 review: the member's own work on firm clients stays in their
+    # download. Sprint 969 (G-05): whole engagements only while the user can
+    # still reach the client; elsewhere only the records they authored.
     scope = _export_scope(db, user_id)
     e_ids = scope["engagements"] or [-1]
+    engagements, expectations, misstatements = (
+        _t("engagements"),
+        _t("analytical_expectations"),
+        _t("uncorrected_misstatements"),
+    )
     data: dict[str, Any] = {
         "exported_at": datetime.now(UTC).isoformat(),
         "note": (
@@ -478,12 +508,16 @@ def export_account(db: Session, user: Any) -> dict[str, Any]:
         "account": _rows(db, "users", _t("users").c.id == user_id),
         "subscription": _rows(db, "subscriptions", _t("subscriptions").c.user_id == user_id),
         "clients": _rows(db, "clients", _t("clients").c.user_id == user_id),
-        "engagements": _rows(db, "engagements", _t("engagements").c.id.in_(e_ids)),
+        "engagements": _rows(db, "engagements", or_(engagements.c.id.in_(e_ids), engagements.c.created_by == user_id)),
         "analytical_expectations": _rows(
-            db, "analytical_expectations", _t("analytical_expectations").c.engagement_id.in_(e_ids)
+            db,
+            "analytical_expectations",
+            or_(expectations.c.engagement_id.in_(e_ids), expectations.c.created_by == user_id),
         ),
         "uncorrected_misstatements": _rows(
-            db, "uncorrected_misstatements", _t("uncorrected_misstatements").c.engagement_id.in_(e_ids)
+            db,
+            "uncorrected_misstatements",
+            or_(misstatements.c.engagement_id.in_(e_ids), misstatements.c.created_by == user_id),
         ),
         "follow_up_items": _rows(db, "follow_up_items", _t("follow_up_items").c.engagement_id.in_(e_ids)),
         "follow_up_item_comments": _rows(

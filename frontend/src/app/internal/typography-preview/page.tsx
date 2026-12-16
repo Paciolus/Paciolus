@@ -305,7 +305,7 @@ export default function TypographyPreviewPage() {
                     href="https://www.typotheque.com/fonts/tiempos_text"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sage-700 hover:text-sage-800 underline"
+                    className="text-sage-700 hover:text-obsidian-800 underline"
                   >
                     Tiempos Text — Typotheque specimen ↗
                   </a>
@@ -316,7 +316,7 @@ export default function TypographyPreviewPage() {
                     href="https://www.grillitype.com/typeface/gt-sectra"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sage-700 hover:text-sage-800 underline"
+                    className="text-sage-700 hover:text-obsidian-800 underline"
                   >
                     GT Sectra — Grilli Type specimen ↗
                   </a>
@@ -327,7 +327,7 @@ export default function TypographyPreviewPage() {
                     href="https://fonts.google.com/specimen/Source+Serif+4"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sage-700 hover:text-sage-800 underline"
+                    className="text-sage-700 hover:text-obsidian-800 underline"
                   >
                     Source Serif 4 — Google Fonts specimen ↗
                   </a>
