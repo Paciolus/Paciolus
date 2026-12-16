@@ -12,12 +12,17 @@ Zero-Storage Compliance:
 - Comparison results are Derived Data (computed in real-time, never stored)
 """
 
-from dataclasses import dataclass, field
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import date
 from enum import Enum
 from typing import Any, Optional
 
 from models import Industry
+
+# The day the reference values were compiled. One date for the engine, the API
+# (`get_benchmark_sources`) and the source currency register (Sprint 975): it
+# used to default to the time of the request, which made the data look new.
+BENCHMARKS_COMPILED_ON = date(2025, 1, 1)
 
 # Benchmark percentile band thresholds (internal use only — NOT a risk score)
 BENCHMARK_PERCENTILE_UPPER = 65
@@ -93,7 +98,7 @@ class IndustryBenchmark:
 
     # Metadata
     source: str  # e.g., "Paciolus reference values"
-    last_updated: datetime = field(default_factory=lambda: datetime.now())
+    last_updated: date = BENCHMARKS_COMPILED_ON
     notes: Optional[str] = None
 
 
@@ -1188,5 +1193,5 @@ def get_benchmark_sources() -> dict[str, Any]:
             "Actual company performance may vary based on size, region, and business model. "
             "Professional judgment should always be applied when interpreting comparisons."
         ),
-        "last_updated": "2025-01-01",
+        "last_updated": BENCHMARKS_COMPILED_ON.isoformat(),
     }

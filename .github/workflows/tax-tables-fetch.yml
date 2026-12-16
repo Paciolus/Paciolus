@@ -27,6 +27,10 @@ name: Tax tables fetch and check
 on:
   schedule:
     - cron: "17 14 * 10-12,1 1"  # Mondays, Oct–Jan
+    # Sprint 975: the rest of the year too (an IRS correction or the May HSA
+    # revenue procedure does not wait for October). The 1st of Feb–Sep; those
+    # runs check the built-in years only (the next-year read is skipped).
+    - cron: "17 14 1 2-9 *"
   workflow_dispatch:
     inputs:
       year:
@@ -88,6 +92,12 @@ jobs:
           NOTICE_URL: ${{ inputs.notice_url }}
           HSA_URL: ${{ inputs.hsa_url }}
         run: |
+          month="$(date -u +%m)"
+          if [ -z "$INPUT_YEAR" ] && [ "$month" -ge 2 ] && [ "$month" -le 9 ]; then
+            echo "Feb–Sep: next year's figures are not published yet; built-in check only."
+            echo "exit=skipped" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [ -n "$INPUT_YEAR" ]; then year="$INPUT_YEAR"
           elif [ "$(date -u +%m)" = "01" ]; then year="$(date -u +%Y)"
           else year="$(( $(date -u +%Y) + 1 ))"; fi
@@ -99,6 +109,7 @@ jobs:
           python scripts/fetch_tax_tables.py "${args[@]}"
           echo "exit=$?" >> "$GITHUB_OUTPUT"
       - name: Post to the year's issue
+        if: steps.fetch.outputs.exit != 'skipped'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           YEAR: ${{ steps.fetch.outputs.year }}

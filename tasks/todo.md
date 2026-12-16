@@ -346,6 +346,25 @@ dialog role/trap/Escape; 17 classes named shades the palette lacks (`bg-sage-900
 - [ ] D-14 `/flux`, `/recon`, composite risk, heatmap, loan amortization, multi-currency, engagement workspace, settings billing/profile
 - [ ] D-15 workspace tabs (tab roles, scroll on phones) · D-19 · axe + overflow sweep over these pages
 
+#### Sprint 975: Figure currency (P1; CEO-approved 2026-12-16) — Complexity 5/10
+**Status:** IN PROGRESS (branch `sprint-975-figure-currency`). **Agents:** Scout (inventory), Accounting Expert (sources), Critic.
+Standard: automation finds changes, a person approves them, users see sources and dates (`docs/runbooks/figure-currency.md`).
+- [x] Step 1a: source currency register `backend/source_currency.py` (14 sources) + `tests/test_source_currency.py`:
+      structure always enforced; overdue sources warn until `FAIL_FROM` 2027-02-01, then fail CI.
+- [x] Step 1b: benchmark data date — `BENCHMARKS_COMPILED_ON` (2025-01-01) is the one date for engine, API and register;
+      the dataclass default no longer stamps the request time.
+- [x] Step 2a: `tax-tables-fetch.yml` runs year-round (monthly Feb–Sep, built-in check only; weekly Oct–Jan as before).
+- [ ] Step 2b: Render cron dispatch for the tax check (GitHub schedules run late) — fold into `dispatch_backup.py` on
+      Mondays / the 1st, no new Render service.
+- [ ] Step 1c: first review of the 12 due sources, one commit each. **ACFE first** (2026 edition expected; "ACFE 2024" is
+      in engine text and memos), then IAASB (revised ISA 240 / ISA 570 effective for periods from 2026-12-15), PCAOB,
+      21% rate, M-3 threshold, Pub 946, holidays, ISO 4217, Benford, benchmarks, FASB/IASB, COSO.
+- [ ] Step 1d: standards_registry gains edition / effective date per standard (from the IAASB/PCAOB review).
+- [ ] Step 3 (wording, **CEO approves**): a "Sources and dates" line on every tool page, memo and export (pages without
+      a Sources link today: Book-to-Tax, Cash Flow (empty CitationFooter), Depreciation, Loan Amortization, Multi-Period);
+      benchmark section shows "reference values compiled 2025-01-01"; sampling page shows the Guide edition; dated
+      change log on `/sources`.
+
 Later (P3): A-02, A-03 (or disclose in 972), A-05, A-08, C-05, C-06, C-09, G-04, G-06, D-8, D-10, O-15, O-16, L-2 remainder; C-04 held by the freeze.
 CEO go-to-market (not sprints): M-1 pipeline + M-2 practitioner sessions (Sprint 781 / SC-4), M-3 pick cookieless analytics, M-4 Stripe live keys, founder bio check.
 

@@ -1,0 +1,308 @@
+"""Source currency register — Sprint 975 (figure currency standard, CEO 2026-12-16).
+
+One entry per outside source a tool depends on: a published figure, table,
+list or standard that its publisher can change. Each entry says what edition
+the code applies, when someone last checked it against the publisher, how
+often it must be checked, and when the next edition is expected.
+
+The standard (docs/runbooks/figure-currency.md):
+
+1. Automation finds changes; a person approves them. Nothing here, and no
+   scheduled job, writes a figure into the code.
+2. Every outside figure or citation has an entry here (the tax tables keep
+   their per-figure detail in ``tax_tables/``; their entry points there).
+3. ``checked_on`` is the day a person (or the automated check named in
+   ``how_checked``) compared the code with the publisher. ``None`` means
+   nobody has: that is shown, not hidden.
+4. An entry is *due* when it was never checked, when ``review_every_days``
+   has passed since ``checked_on``, or when ``next_edition_expected`` has
+   arrived and nobody has checked since. ``tests/test_source_currency.py``
+   warns on due entries until ``FAIL_FROM`` and fails after it.
+
+To clear a due entry: check the source, update the code if it changed (with
+the practitioner's sign-off when users see the figure), then set
+``checked_on`` (and ``edition`` / ``next_edition_expected`` if they moved).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date, timedelta
+from typing import Final, Literal
+
+from shared import audit_figure_registry
+from tax_tables import TABLES as TAX_TABLES
+
+# Due entries warn in CI until this day and fail from it. The date gives the
+# first review (most entries were never checked) a few weeks after the register
+# went in; move it only with the CEO's OK.
+FAIL_FROM: Final = date(2027, 2, 1)
+
+# Pages that apply an outside source but are not in tools_registry.TOOLS.
+EXTRA_PAGES: Final = frozenset({"depreciation", "loan_amortization", "composite_risk"})
+
+Status = Literal["current", "due", "never_checked", "new_edition_expected"]
+
+
+@dataclass(frozen=True)
+class SourceEntry:
+    key: str
+    title: str  # what the source is, as a user would recognise it
+    publisher: str
+    edition: str  # the edition / version the code applies
+    applies: str  # what the code takes from it
+    used_by: tuple[str, ...]  # tools_registry slugs or EXTRA_PAGES
+    where: tuple[str, ...]  # files that hold the figures
+    checked_on: date | None  # last compared with the publisher; None = never
+    review_every_days: int
+    how_checked: str
+    next_edition_expected: date | None = None
+    note: str = ""
+
+
+def _tax_tables_read_on() -> date | None:
+    read = [t.sources_read_on for t in TAX_TABLES.values() if t.sources_read_on]
+    return min(read) if read else None
+
+
+def _sampling_checked_on() -> date:
+    return min(date.fromisoformat(p["verified_on"]) for p in audit_figure_registry.provenance().values())
+
+
+_ALL_AUDIT_TOOLS: Final = (
+    "trial_balance",
+    "multi_period",
+    "bank_reconciliation",
+    "three_way_match",
+    "journal_entry_testing",
+    "ap_testing",
+    "revenue_testing",
+    "ar_aging",
+    "payroll_testing",
+    "fixed_asset_testing",
+    "inventory_testing",
+    "statistical_sampling",
+    "sod_checker",
+    "intercompany_elimination",
+)
+
+SOURCES: Final[tuple[SourceEntry, ...]] = (
+    SourceEntry(
+        key="irs_ssa_tax_figures",
+        title="IRS and SSA statutory figures (W-2 limits, 1099 thresholds)",
+        publisher="IRS; Social Security Administration",
+        edition="Tax years 2025 and 2026",
+        applies="Wage base, rates, retirement and HSA limits, 1099 reporting thresholds",
+        used_by=("w2_reconciliation", "form_1099"),
+        where=("backend/tax_tables/",),
+        checked_on=_tax_tables_read_on(),
+        review_every_days=366,
+        how_checked=(
+            "Automated: scripts/fetch_tax_tables.py --check-built-in reads every figure from its cited "
+            "document (tax-tables-fetch.yml); a practitioner signs off each year (annual-tax-tables.md)"
+        ),
+        note="Per-figure sources, quoted sentences and sign-offs live in backend/tax_tables/ty<year>.py.",
+    ),
+    SourceEntry(
+        key="aicpa_audit_sampling_guide",
+        title="AICPA Audit Sampling Guide — Poisson reliability and expansion factors",
+        publisher="AICPA",
+        edition="2019 edition (values unchanged in the 2023 revision)",
+        applies="Monetary unit sampling reliability factors, Stringer increments, expansion factors",
+        used_by=("statistical_sampling",),
+        where=("backend/shared/audit_figure_registry.py",),
+        checked_on=_sampling_checked_on(),
+        review_every_days=366,
+        how_checked="Manual: compare the tables with the current Guide edition",
+    ),
+    SourceEntry(
+        key="acfe_report_to_the_nations",
+        title="ACFE Occupational Fraud: A Report to the Nations",
+        publisher="Association of Certified Fraud Examiners",
+        edition="2024",
+        applies="Fraud-scheme prevalence cited as the rationale for AP and payroll tests",
+        used_by=("ap_testing", "payroll_testing"),
+        where=(
+            "backend/standards_registry.py",
+            "backend/services/audit/ap_testing/analysis.py",
+            "backend/services/audit/payroll_testing/analysis.py",
+            "backend/ap_testing_memo_generator.py",
+        ),
+        checked_on=None,
+        review_every_days=366,
+        how_checked="Manual: check acfe.com for a newer edition and whether the cited figures still hold",
+        next_edition_expected=date(2026, 4, 1),
+        note="Published every two years (2018, 2020, 2022, 2024); the 2026 edition is due.",
+    ),
+    SourceEntry(
+        key="nigrini_benford",
+        title="Nigrini, Benford's Law (MAD conformity bands)",
+        publisher="Wiley (Mark J. Nigrini)",
+        edition="2012",
+        applies="First-digit MAD conformity bands",
+        used_by=("journal_entry_testing", "ap_testing", "payroll_testing"),
+        where=("backend/shared/benford.py",),
+        checked_on=None,
+        review_every_days=1096,
+        how_checked="Manual: confirm the bands against the book and any newer edition",
+    ),
+    SourceEntry(
+        key="us_federal_holidays",
+        title="US federal holidays (5 U.S.C. §6103)",
+        publisher="US Code",
+        edition="Including Juneteenth (added 2021)",
+        applies="Holiday-posting test dates",
+        used_by=("journal_entry_testing",),
+        where=("backend/shared/holiday_calendar.py",),
+        checked_on=None,
+        review_every_days=366,
+        how_checked="Manual: compare the rules with 5 U.S.C. §6103 (a new holiday needs a code change)",
+    ),
+    SourceEntry(
+        key="iso_4217",
+        title="ISO 4217 currency codes",
+        publisher="ISO (SIX maintenance agency)",
+        edition="Code list as typed into the engine",
+        applies="Accepted currency codes",
+        used_by=("currency_rates",),
+        where=("backend/currency_engine.py",),
+        checked_on=None,
+        review_every_days=366,
+        how_checked="Manual: compare with the current list published by the maintenance agency",
+    ),
+    SourceEntry(
+        key="paciolus_benchmarks",
+        title="Paciolus industry reference values (benchmark ranges)",
+        publisher="Paciolus",
+        edition="Compiled 2025-01-01 (fiscal 2025)",
+        applies="Industry ratio ranges shown for comparison",
+        used_by=("trial_balance",),
+        where=("backend/benchmark_engine.py",),
+        checked_on=date(2025, 1, 1),
+        review_every_days=366,
+        how_checked="Manual: recompile or re-confirm the ranges; update the compiled date",
+        note="Paciolus convention values, not a published study; dated so users can judge them.",
+    ),
+    SourceEntry(
+        key="us_corporate_tax_rate",
+        title="US federal corporate income tax rate (IRC §11(b))",
+        publisher="US Code",
+        edition="21% (tax years beginning after 2017)",
+        applies="Default rate offered in Book-to-Tax and Depreciation (the user can change it)",
+        used_by=("book_to_tax", "depreciation"),
+        where=(
+            "backend/depreciation_engine.py",
+            "frontend/src/components/bookToTax/BookToTaxForm.tsx",
+            "frontend/src/app/tools/depreciation/page.tsx",
+        ),
+        checked_on=None,
+        review_every_days=366,
+        how_checked="Manual: confirm IRC §11(b) after each year's tax legislation",
+    ),
+    SourceEntry(
+        key="schedule_m3_threshold",
+        title="Schedule M-3 filing threshold ($10 million total assets)",
+        publisher="IRS (Instructions for Schedule M-3, Form 1120)",
+        edition="As stated in the instructions when the engine was written",
+        applies="Whether the M-3 (rather than M-1) presentation is indicated",
+        used_by=("book_to_tax",),
+        where=("backend/book_to_tax_engine.py",),
+        checked_on=None,
+        review_every_days=366,
+        how_checked="Manual: read the current year's Schedule M-3 instructions",
+    ),
+    SourceEntry(
+        key="irs_pub_946_macrs",
+        title="IRS Publication 946 — MACRS percentage tables",
+        publisher="IRS",
+        edition="Table A-1 and related tables as typed into the engine",
+        applies="Tax depreciation percentages",
+        used_by=("depreciation",),
+        where=("backend/depreciation_engine.py",),
+        checked_on=None,
+        review_every_days=366,
+        how_checked="Manual: compare with the current Publication 946 (tables rarely change; bonus rules do)",
+    ),
+    SourceEntry(
+        key="pcaob_auditing_standards",
+        title="PCAOB auditing standards cited in memos and guides",
+        publisher="PCAOB",
+        edition="As listed in backend/standards_registry.py",
+        applies="Standard numbers, titles and the procedures memos attribute to them",
+        used_by=_ALL_AUDIT_TOOLS,
+        where=("backend/standards_registry.py", "frontend/src/lib/citations.ts"),
+        checked_on=None,
+        review_every_days=183,
+        how_checked="Manual: check pcaobus.org for amended, renumbered or superseded standards",
+    ),
+    SourceEntry(
+        key="iaasb_isas",
+        title="International Standards on Auditing (ISA) cited in memos and guides",
+        publisher="IAASB",
+        edition="As listed in backend/standards_registry.py",
+        applies="Standard numbers, titles and the procedures memos attribute to them",
+        used_by=(*_ALL_AUDIT_TOOLS, "composite_risk"),
+        where=("backend/standards_registry.py", "frontend/src/lib/citations.ts"),
+        checked_on=None,
+        review_every_days=183,
+        how_checked="Manual: check iaasb.org for revised standards and their effective dates",
+        note=(
+            "First review: confirm how the revised ISA 240 and ISA 570 (effective for periods beginning on "
+            "or after 15 December 2026, per the IAASB) affect the wording cited for them."
+        ),
+    ),
+    SourceEntry(
+        key="fasb_iasb_frameworks",
+        title="FASB ASC and IFRS / IAS topics cited",
+        publisher="FASB; IASB",
+        edition="As listed in backend/standards_registry.py",
+        applies="Topic numbers and requirements memos refer to (ASC 230/330/360/606/740/810; IFRS 10/15; IAS 2/7/16)",
+        used_by=(
+            "revenue_testing",
+            "fixed_asset_testing",
+            "inventory_testing",
+            "intercompany_elimination",
+            "book_to_tax",
+            "cash_flow_projector",
+        ),
+        where=("backend/standards_registry.py",),
+        checked_on=None,
+        review_every_days=366,
+        how_checked="Manual: check FASB and IFRS Foundation for Accounting Standards Updates / amendments",
+    ),
+    SourceEntry(
+        key="coso_soc",
+        title="COSO Internal Control framework and SOC 1 reporting",
+        publisher="COSO; AICPA",
+        edition="COSO 2013",
+        applies="Control framework references in the segregation of duties tool",
+        used_by=("sod_checker",),
+        where=("backend/standards_registry.py",),
+        checked_on=None,
+        review_every_days=731,
+        how_checked="Manual: check coso.org and the AICPA for an updated framework or guide",
+    ),
+)
+
+
+def status(entry: SourceEntry, today: date) -> Status:
+    """``current`` unless the entry needs a person to look at it (see module docstring)."""
+    if entry.checked_on is None:
+        return "never_checked"
+    if (
+        entry.next_edition_expected
+        and entry.next_edition_expected <= today
+        and entry.checked_on < entry.next_edition_expected
+    ):
+        return "new_edition_expected"
+    if entry.checked_on + timedelta(days=entry.review_every_days) < today:
+        return "due"
+    return "current"
+
+
+def due_entries(today: date) -> list[tuple[SourceEntry, Status]]:
+    return [(e, s) for e in SOURCES if (s := status(e, today)) != "current"]
+
+
+def by_key() -> dict[str, SourceEntry]:
+    return {e.key: e for e in SOURCES}
