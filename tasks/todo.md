@@ -329,24 +329,26 @@ dialog role/trap/Escape; 17 classes named shades the palette lacks (`bg-sage-900
   dedup, audit-pipeline, batched-query, policy-guard tests — 105 passed; ruff clean; mypy no new errors.
 
 #### Sprint 971: Tax-table source and operations (P1/P2) — Complexity 3/10
-**Status:** PR OPEN — awaiting CEO (branch `sprint-971-tax-source-ops`; needs the branch-protection change below). **Agents:** Scout (O-*), Accounting Expert (O-10), Critic.
+**Status:** PR OPEN — CEO OK 2026-12-16 (branch `sprint-971-tax-source-ops`); branch protection changed, merging when CI is green. **Agents:** Scout (O-*), Accounting Expert (O-10), Critic.
 - [x] O-10 2026 SS wage base re-cited from IRS Tax Topic 751 (now states 2027's $192,300) to the archived
       Publication 15 (2026), `irs-prior/p15--2026.pdf` — figure unchanged ($184,500). `fetch_tax_tables.py` fails a
       yearly figure that cites a live page (`INDEXED_FROM`, `is_versioned`); runbook updated. Live
-      `--check-built-in` 2026-12-16: exit 0, both years. Closes #454 once merged. **CEO: confirm the new citation.**
+      `--check-built-in` 2026-12-16: exit 0, both years. Closes #454 once merged. The figure is the one the CEO signed
+      off on 2026-12-05; only its citation moved (the docstring says so; it no longer claims a separate approval).
 - [x] O-11 `backend-tests` 3.12 only with `pytest -n auto` (coverage measured once, there); Postgres job xdist, no
       coverage; 3.11 weekly (`backend-py311-weekly.yml`); conftest gives each xdist worker its own app DB and PG DB;
-      hotfix fast path in `emergency-playbook.md` §6. **Branch protection: drop "Backend Tests (Python 3.11)".**
+      hotfix fast path in `emergency-playbook.md` §6. Branch protection: "Backend Tests (Python 3.11)" dropped 2026-12-16 (CEO OK).
 - [ ] O-12 homepage uptime monitor (Sentry 11126253): re-enable refused — no uptime-seat budget. **CEO: raise the
-      Sentry pay-as-you-go budget (one more uptime seat), then enable it.**
+      Sentry pay-as-you-go budget (an extra uptime monitor is $1/month), then enable it.**
 - [x] O-13 Sentry metric monitor 11297085 "API 5xx responses (production)": extrapolated span count of
       `is_transaction:true http.response.status_code:>=500` > 10 in 10 min → the outage email alert (6437341).
-- [ ] O-14 "Backend Docker Image Boots" into branch protection (with the O-11 change, at merge).
+- [x] O-14 "Backend Docker Image Boots" made a required check 2026-12-16 (CEO OK). Docker Hub 429s → images now pulled
+      from AWS's mirror (#464).
 - [x] O-2 run 2026-12-16 (`scripts/load_test_parallel_uploads.py`, local, 2 uvicorn workers, 2 parse slots each):
       **two parallel 10 MB TBs (~240k rows each): both 200 in ~530 s, server peak ~3.5 GB (one process 2.0 GB)**; 25 MB:
       no answer in 900 s; 100 MB: no answer in 600 s, ~2.4 GB per worker. Render Standard has 2 GB, so a single
       upload far below the 100 MB limit can exhaust a worker. Real TBs are a few thousand rows (< 1 MB), so customers
-      are not affected today, but the limit invites it. **New P1 for the CEO → Sprint 974:** cap TB rows / lower the
+      are not affected today, but the limit invites it. **Sprint 974 (P1, CEO-approved 2026-12-16):** cap TB rows / lower the
       TB upload limit (recommend ~100k rows / 10 MB, with a clear message) and profile the per-row hot path (240k rows
       should not take 9 minutes). The script now kills the whole server tree and defaults to 10 MB.
 - [x] O-17 not a digest problem: `digest-mismatch: error` is download-artifact's input echo (the digests matched).
@@ -365,6 +367,11 @@ dialog role/trap/Escape; 17 classes named shades the palette lacks (`bg-sage-900
 #### Sprint 973: E2 for the remaining pages (P2) — Complexity 4/10
 - [ ] D-14 `/flux`, `/recon`, composite risk, heatmap, loan amortization, multi-currency, engagement workspace, settings billing/profile
 - [ ] D-15 workspace tabs (tab roles, scroll on phones) · D-19 · axe + overflow sweep over these pages
+
+#### Sprint 974: Trial balance size cap and parse speed (P1; CEO-approved 2026-12-16) — Complexity 4/10
+- [ ] Profile the per-row hot path with the O-2 10 MB file (~240k rows took ~530 s and ~2 GB in one process)
+- [ ] Cap TB uploads (recommend ~100k rows / 10 MB) with a clear message before parsing starts
+- [ ] Rerun `scripts/load_test_parallel_uploads.py` at the cap: both uploads answer, memory well under Render's 2 GB
 
 Later (P3): A-02, A-03 (or disclose in 972), A-05, A-08, C-05, C-06, C-09, G-04, G-06, D-8, D-10, O-15, O-16, L-2 remainder; C-04 held by the freeze.
 CEO go-to-market (not sprints): M-1 pipeline + M-2 practitioner sessions (Sprint 781 / SC-4), M-3 pick cookieless analytics, M-4 Stripe live keys, founder bio check.
