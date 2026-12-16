@@ -16,9 +16,9 @@ const BENFORD_EXPECTED: Record<number, number> = {
 function conformityColor(level: string): { bg: string; border: string; text: string; label: string } {
   switch (level) {
     case 'conforming':
-      return { bg: 'bg-sage-50', border: 'border-sage-200', text: 'text-sage-700', label: 'Conforming' }
+      return { bg: 'bg-oatmeal-50', border: 'border-oatmeal-300', text: 'text-sage-700', label: 'Conforming' }
     case 'acceptable':
-      return { bg: 'bg-sage-50', border: 'border-sage-200', text: 'text-sage-600', label: 'Acceptable' }
+      return { bg: 'bg-oatmeal-50', border: 'border-oatmeal-300', text: 'text-sage-700', label: 'Acceptable' }
     case 'marginally_acceptable':
       return { bg: 'bg-oatmeal-100', border: 'border-oatmeal-300', text: 'text-obsidian-500', label: 'Marginally Acceptable' }
     case 'nonconforming':
@@ -39,12 +39,12 @@ export function BenfordChart({ benford }: BenfordChartProps) {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.3 }}
- className="theme-card p-5"
+ className="ledger-panel p-5"
       >
         <h3 className="font-serif text-sm text-content-primary mb-3">
           Benford&apos;s Law Analysis
         </h3>
-        <div className="flex items-center gap-3 p-4 bg-surface-card-secondary rounded-lg">
+        <div className="flex items-center gap-3 p-4 bg-surface-card-secondary rounded-xs">
           <div className="w-8 h-8 rounded-full bg-oatmeal-100 flex items-center justify-center flex-shrink-0">
             <span className="text-content-tertiary text-sm">i</span>
           </div>
@@ -80,14 +80,14 @@ export function BenfordChart({ benford }: BenfordChartProps) {
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.3 }}
- className="theme-card p-5"
+ className="ledger-panel p-5"
     >
       <div className="flex items-center justify-between mb-4">
         <h3 className="font-serif text-sm text-content-primary">
           Benford&apos;s Law Analysis
         </h3>
         <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ${conf.bg} border ${conf.border}`}>
-          <div className={`w-1.5 h-1.5 rounded-full ${benford.conformity_level === 'conforming' || benford.conformity_level === 'acceptable' ? 'bg-sage-500' : benford.conformity_level === 'marginally_acceptable' ? 'bg-oatmeal-500' : 'bg-clay-500'}`} />
+          <div className={`w-1.5 h-1.5 rounded-full ${benford.conformity_level === 'conforming' || benford.conformity_level === 'acceptable' ? 'bg-sage-700' : benford.conformity_level === 'marginally_acceptable' ? 'bg-oatmeal-500' : 'bg-clay-500'}`} />
           <span className={`text-xs font-sans font-medium ${conf.text}`}>{conf.label}</span>
         </div>
       </div>
@@ -147,7 +147,7 @@ export function BenfordChart({ benford }: BenfordChartProps) {
       {/* Legend + Stats */}
       <div className="flex items-center gap-4 mt-3 text-xs font-sans">
         <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded-sm bg-sage-500/50" />
+          <div className="w-3 h-3 rounded-sm bg-oatmeal-100" />
           <span className="text-content-tertiary">Conforming</span>
         </div>
         <div className="flex items-center gap-1.5">

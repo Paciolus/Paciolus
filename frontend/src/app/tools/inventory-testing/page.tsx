@@ -41,7 +41,7 @@ export default function InventoryTestingPage() {
         iconClassName: 'w-8 h-8 text-content-tertiary',
         needs: 'quantity, unit cost or extended value, and an item ID or description',
       }}
-      spinnerClassName="w-5 h-5 border-2 border-sage-500/30 border-t-sage-500 rounded-full animate-spin"
+      spinnerClassName="w-5 h-5 border-2 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin"
       loadingText={name => <>Running {testCountFor('inventory_testing')}-test inventory battery on {name}...</>}
       exports={{
         memoEndpoint: '/export/inventory-memo',
@@ -88,21 +88,21 @@ export default function InventoryTestingPage() {
       )}
       infoCards={
         <>
-          <div className="theme-card p-6">
+          <div className="ledger-panel p-6">
             <div className="text-2xl mb-3">3 Tests</div>
             <h3 className="font-serif text-content-primary text-sm mb-2">Structural Tests</h3>
             <p className="font-sans text-content-secondary text-xs">
               Missing fields, negative values, extended value mismatch
             </p>
           </div>
-          <div className="theme-card p-6">
+          <div className="ledger-panel p-6">
             <div className="text-2xl mb-3">4 Tests</div>
             <h3 className="font-serif text-content-primary text-sm mb-2">Statistical Tests</h3>
             <p className="font-sans text-content-secondary text-xs">
               Unit cost outliers, quantity outliers, slow-moving inventory, category concentration
             </p>
           </div>
-          <div className="theme-card p-6">
+          <div className="ledger-panel p-6">
             <div className="text-2xl mb-3">2 Tests</div>
             <h3 className="font-serif text-content-primary text-sm mb-2">Advanced Tests</h3>
             <p className="font-sans text-content-secondary text-xs">

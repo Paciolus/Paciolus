@@ -25,7 +25,8 @@ import { Providers } from './providers'
  */
 const merriweather = Merriweather({
   subsets: ['latin'],
-  weight: ['400', '700'],
+  // 900: the app's page titles and wordmark (Sprint 962, E2 look).
+  weight: ['400', '700', '900'],
   variable: '--font-serif',
   display: 'swap',
 })

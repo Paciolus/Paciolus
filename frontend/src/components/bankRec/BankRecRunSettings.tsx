@@ -69,10 +69,10 @@ function AmountField({ id, label, value, onChange, error, help }: {
           placeholder="50,000 (default)"
           aria-invalid={error ? true : undefined}
           aria-describedby={`${id}-help`}
-          className={`w-full pl-7 pr-3 py-2 bg-surface-input border rounded-lg font-mono text-sm text-content-primary focus:outline-hidden focus:border-sage-500/40 ${error ? 'border-clay-500' : 'border-theme'}`}
+          className={`w-full pl-7 pr-3 py-2 bg-surface-input border rounded-xs font-mono text-sm text-content-primary focus:outline-hidden focus:border-oatmeal-300 ${error ? 'border-clay-500' : 'border-theme'}`}
         />
       </div>
-      <p id={`${id}-help`} className={`mt-1 text-xs font-sans ${error ? 'text-clay-600' : 'text-content-tertiary'}`}>
+      <p id={`${id}-help`} className={`mt-1 text-xs font-sans ${error ? 'text-clay-700' : 'text-content-tertiary'}`}>
         {error ?? help}
       </p>
     </div>
@@ -86,7 +86,7 @@ export function BankRecRunSettings({ inputs, onChange, errors }: BankRecRunSetti
   const entered = [inputs.materiality, inputs.performanceMateriality].filter(v => v.trim() !== '').length
 
   return (
-    <div className="border border-theme rounded-xl mb-6">
+    <div className="border border-theme rounded-xs mb-6">
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
@@ -148,7 +148,7 @@ export function BankRecThresholdsApplied({ thresholds }: { thresholds: BankRecAc
   }
   const sourceLabel = (s: string) => (s === 'caller' ? 'entered for this run' : 'Paciolus default')
   return (
-    <div className="theme-card p-4" data-testid="bank-rec-thresholds-applied">
+    <div className="ledger-panel p-4" data-testid="bank-rec-thresholds-applied">
       <h3 className="font-serif text-sm text-content-primary mb-2">Thresholds applied</h3>
       <ul className="space-y-1">
         <li className="font-sans text-xs text-content-secondary">

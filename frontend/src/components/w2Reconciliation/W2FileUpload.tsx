@@ -108,7 +108,7 @@ export function W2FileUpload({ onAnalyze, onExport, loading, supportedYears = nu
   const canRun = payload !== null && !loading && !yearUnsupported
 
   return (
-    <div className="theme-card p-6">
+    <div className="ledger-panel p-6">
       <h2 className="font-serif text-lg text-content-primary mb-2">Upload Reconciliation Inputs</h2>
       <p className="font-sans text-sm text-content-secondary mb-5">
         Payroll YTD is required; W-2 draft and Form 941 quarterly CSVs are optional but enable
@@ -116,7 +116,7 @@ export function W2FileUpload({ onAnalyze, onExport, loading, supportedYears = nu
       </p>
 
       {supportedYears !== null && (
-        <div className="mb-5 p-3 rounded-lg border border-theme bg-oatmeal-100 text-sm font-sans text-content-primary" data-testid="w2-supported-years">
+        <div className="mb-5 p-3 rounded-xs border border-theme bg-oatmeal-100 text-sm font-sans text-content-primary" data-testid="w2-supported-years">
           <p>
             {supportedYears.length === 0 ? (
               'No tax year can be reconciled in the app yet.'
@@ -187,14 +187,14 @@ export function W2FileUpload({ onAnalyze, onExport, loading, supportedYears = nu
       </div>
 
       {yearUnsupported && (
-        <div role="alert" className="mb-4 p-3 rounded-lg border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans" data-testid="w2-unsupported-year">
+        <div role="alert" className="mb-4 p-3 rounded-xs border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans" data-testid="w2-unsupported-year">
           {unsupportedTaxYearMessage(enteredYear, supportedYears ?? [])}
         </div>
       )}
 
       <TemplateDownloadLink templates={[{ tool: 'w2_payroll', label: 'Payroll YTD CSV template', format: 'csv' }, { tool: 'w2_drafts', label: 'W-2 drafts CSV template', format: 'csv' }, { tool: 'w2_form_941', label: 'Form 941 CSV template', format: 'csv' }]} className="mb-4" />
       {parseError && (
-        <div className="mb-4 p-3 rounded-lg border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
+        <div className="mb-4 p-3 rounded-xs border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
           {parseError}
         </div>
       )}
@@ -234,7 +234,7 @@ export function W2FileUpload({ onAnalyze, onExport, loading, supportedYears = nu
           type="button"
           onClick={() => payload && onExport(payload)}
           disabled={!canRun}
-          className="px-5 py-2.5 rounded-lg border border-theme bg-surface-card text-content-primary font-sans font-medium hover:bg-oatmeal-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="px-5 py-2.5 rounded-xs border border-theme bg-surface-card text-content-primary font-sans font-medium hover:bg-oatmeal-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           Download CSV
         </button>

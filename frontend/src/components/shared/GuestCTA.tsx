@@ -26,7 +26,7 @@ export function GuestCTA({ description }: GuestCTAProps) {
   if (isLoading) {
     return (
       <div
-        className="theme-card rounded-2xl p-8 mb-10 min-h-[11rem]"
+        className="border-y-4 border-obsidian-800 py-8 mb-10 min-h-[11rem]"
         aria-busy="true"
         data-testid="guest-cta-pending"
       />
@@ -37,10 +37,10 @@ export function GuestCTA({ description }: GuestCTAProps) {
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="theme-card rounded-2xl p-8 text-center mb-10"
+      className="border-t-4 border-b border-obsidian-800 py-8 text-center mb-10"
     >
       <SessionEndNoticeBanner />
-      <h2 className="font-serif text-xl text-content-primary mb-2">Sign in to get started</h2>
+      <h2 className="font-serif font-bold text-xl text-content-primary mb-2">Sign in to get started</h2>
       <p className="font-sans text-content-secondary text-sm mb-6 max-w-md mx-auto">
         {description}
       </p>

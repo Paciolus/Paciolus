@@ -20,7 +20,7 @@ import {
   UnverifiedCTA,
   UpgradeGate,
 } from '@/components/shared'
-import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
+import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { W2FileUpload } from '@/components/w2Reconciliation/W2FileUpload'
 import { W2Results } from '@/components/w2Reconciliation/W2Results'
 import { useW2Reconciliation, useW2SupportedYears } from '@/hooks/useW2Reconciliation'
@@ -37,26 +37,17 @@ export default function W2ReconciliationPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sage-50 border border-sage-200 mb-6">
-            <div className="w-2 h-2 bg-sage-500 rounded-full animate-pulse" />
-            <span className="text-sage-700 text-sm font-sans font-medium">
-              IRC &sect;6051 / Form W-2 &middot; W-3 &middot; 941
-            </span>
-          </div>
-          <h1 className="type-tool-title mb-3">W-2 / W-3 Reconciliation</h1>
-          {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
-          <p className="font-sans text-xs uppercase tracking-wider text-content-tertiary mb-3">{BETA_TOOL_LABEL}</p>
-          <p className="font-sans text-content-secondary text-lg max-w-2xl mx-auto">
-            Reconcile payroll year-to-date totals to draft W-2s and Form 941 quarterly filings before
-            year-end filing. Detects per-employee box mismatches, SS wage-base overages, retirement plan
-            limit breaches, and gaps between the 941 quarterlies and both payroll year-to-date totals and
-            the W-3.
-          </p>
-        </div>
+        {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
+        {/* Sprint 965 (E2): shared tool masthead */}
+        <ToolMasthead
+          toolKey="w2_reconciliation"
+          eyebrow={<>IRC &sect;6051 / Form W-2 &middot; W-3 &middot; 941</>}
+          title={<>W-2 / W-3 Reconciliation</>}
+          subtitle={<><span className="block eyebrow mb-1">{BETA_TOOL_LABEL}</span>Reconcile payroll year-to-date totals to draft W-2s and Form 941 quarterly filings before year-end filing. Detects per-employee box mismatches, SS wage-base overages, retirement plan limit breaches, and gaps between the 941 quarterlies and both payroll year-to-date totals and the W-3.</>}
+        />
 
         {/* Sprint 956: step cards + reference guide link */}
-        <ToolGuidance toolKey="w2_reconciliation" status={status} />
+        <ToolGuidance toolKey="w2_reconciliation" status={status} showGuideLink={false} />
 
         {!authLoading && !isAuthenticated && (
           <GuestCTA description="W-2 / W-3 Reconciliation requires a verified account. Sign in or create an account to continue." />
@@ -78,7 +69,7 @@ export default function W2ReconciliationPage() {
               />
 
               {error && (
-                <div className="p-4 rounded-lg border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
+                <div className="p-4 rounded-xs border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
                   {error}
                 </div>
               )}
@@ -89,7 +80,7 @@ export default function W2ReconciliationPage() {
               <TaxFigureSources tool="w2_reconciliation" taxYear={result?.tax_year ?? null} />
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="theme-card p-6">
+                <div className="ledger-panel p-6">
                   <h3 className="font-serif text-content-primary text-sm mb-2">Per-Box Reconciliation</h3>
                   <p className="font-sans text-content-tertiary text-xs">
                     Compares payroll YTD against draft W-2 Box 1–6 plus Box 12 codes W (HSA), D (401k),
@@ -97,7 +88,7 @@ export default function W2ReconciliationPage() {
                     your configured tolerance.
                   </p>
                 </div>
-                <div className="theme-card p-6">
+                <div className="ledger-panel p-6">
                   <h3 className="font-serif text-content-primary text-sm mb-2">Form 941 Tie-Out</h3>
                   <p className="font-sans text-content-tertiary text-xs">
                     Sums the quarterly 941 totals and compares them with payroll year-to-date totals
@@ -106,7 +97,7 @@ export default function W2ReconciliationPage() {
                     not compared.
                   </p>
                 </div>
-                <div className="theme-card p-6">
+                <div className="ledger-panel p-6">
                   <h3 className="font-serif text-content-primary text-sm mb-2">Your Data</h3>
                   <p className="font-sans text-content-tertiary text-xs">
                     CSVs are parsed in-browser, posted as JSON, reconciled in memory, and discarded

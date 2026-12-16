@@ -83,7 +83,7 @@ export function MaterialityControl({
           >
             ?
           </button>
-          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 bg-obsidian-900 border border-obsidian-500 rounded-lg text-sm text-oatmeal-300 w-64 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10">
+          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 bg-obsidian-900 border border-obsidian-500 rounded-xs text-sm text-oatmeal-300 w-64 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10">
             <p className="font-sans font-medium text-oatmeal-200 mb-1">
               What is Materiality?
             </p>
@@ -109,7 +109,7 @@ export function MaterialityControl({
             value={value}
             onChange={(e) => onChange(Math.max(0, Number(e.target.value)))}
             aria-describedby={descriptionId}
-            className="w-32 px-3 py-2 bg-surface-card border border-theme rounded-lg text-content-primary text-right font-mono focus:outline-hidden focus:ring-2 focus:ring-sage-500 focus:border-transparent"
+            className="w-32 px-3 py-2 bg-surface-input border border-oatmeal-400 rounded-xs text-content-primary text-right font-mono focus:outline-hidden focus:ring-2 focus:ring-sage-500 focus:border-transparent"
           />
         </div>
 
@@ -124,7 +124,7 @@ export function MaterialityControl({
               value={Math.min(value, sliderMax)}
               onChange={(e) => onChange(Number(e.target.value))}
               aria-label={`Materiality threshold slider, current value $${value.toLocaleString()}`}
-              className="w-full h-2 bg-surface-card-secondary rounded-lg appearance-none cursor-pointer accent-sage-500"
+              className="w-full h-2 bg-surface-card-secondary rounded-xs appearance-none cursor-pointer accent-sage-500"
             />
             {/* Recommended materiality marker */}
             {recommended > 0 && (
@@ -132,8 +132,8 @@ export function MaterialityControl({
                 className="absolute top-full mt-0.5 -translate-x-1/2 pointer-events-none"
                 style={{ left: `${(recommended / sliderMax) * 100}%` }}
               >
-                <div className="w-0.5 h-2 bg-sage-500 mx-auto" />
-                <span className="text-sage-600 text-[10px] font-sans whitespace-nowrap">
+                <div className="w-0.5 h-2 bg-sage-700 mx-auto" />
+                <span className="text-sage-700 text-[10px] font-sans whitespace-nowrap">
                   Rec: ${recommended.toLocaleString()}
                 </span>
               </div>
@@ -162,7 +162,7 @@ export function MaterialityControl({
       {showLiveIndicator && (
         <div className="flex items-center gap-2 mt-3 text-xs font-sans">
           <div className="w-2 h-2 bg-sage-400 rounded-full animate-pulse"></div>
-          <span className="text-sage-400">
+          <span className="text-sage-700">
             Live: Adjusting threshold will automatically recalculate
           </span>
           {filename && <span className="text-content-tertiary">({filename})</span>}

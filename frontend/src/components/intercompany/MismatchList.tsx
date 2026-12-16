@@ -35,7 +35,7 @@ function formatAmount(raw: string): string {
 
 export function MismatchList({ mismatches }: Props) {
   return (
-    <section className="theme-card p-6">
+    <section className="ledger-panel p-6">
       <h3 className="font-serif text-lg text-content-primary mb-4">
         Mismatches <span className="font-sans text-sm text-content-tertiary">({mismatches.length})</span>
       </h3>
@@ -46,7 +46,7 @@ export function MismatchList({ mismatches }: Props) {
       ) : (
         <ul className="space-y-3">
           {mismatches.map((m, i) => (
-            <li key={`${m.entity}-${m.account}-${i}`} className="border border-theme rounded-lg p-4">
+            <li key={`${m.entity}-${m.account}-${i}`} className="border border-theme rounded-xs p-4">
               <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
                 <div>
                   <div className="font-serif text-content-primary">

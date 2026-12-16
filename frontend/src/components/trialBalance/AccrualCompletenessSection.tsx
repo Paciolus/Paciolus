@@ -21,7 +21,7 @@ export function AccrualCompletenessSection({ data, onExportPDF, onExportCSV }: A
     : 'N/A'
 
   return (
-    <div className="theme-card overflow-hidden">
+    <div className="ledger-panel overflow-hidden">
       {/* Header */}
       <button
         onClick={() => setExpanded(e => !e)}
@@ -36,7 +36,7 @@ export function AccrualCompletenessSection({ data, onExportPDF, onExportCSV }: A
             <span className={`px-2 py-0.5 rounded-full border text-xs font-sans ${
               data.below_threshold
                 ? 'bg-oatmeal-100 text-obsidian-500 border-oatmeal-300'
-                : 'bg-sage-50 text-sage-700 border-sage-200'
+                : 'bg-oatmeal-50 text-sage-700 border-oatmeal-300'
             }`}>
               Ratio: {ratioLabel}
             </span>
@@ -134,7 +134,7 @@ export function AccrualCompletenessSection({ data, onExportPDF, onExportCSV }: A
                 {onExportPDF && (
                   <button
                     onClick={onExportPDF}
-                    className="px-3 py-1.5 text-xs font-sans rounded-lg border border-theme bg-surface-card-secondary text-content-secondary hover:bg-oatmeal-100 transition-colors"
+                    className="px-3 py-1.5 text-xs font-sans rounded-xs border border-theme bg-surface-card-secondary text-content-secondary hover:bg-oatmeal-100 transition-colors"
                   >
                     Export PDF
                   </button>
@@ -142,7 +142,7 @@ export function AccrualCompletenessSection({ data, onExportPDF, onExportCSV }: A
                 {onExportCSV && (
                   <button
                     onClick={onExportCSV}
-                    className="px-3 py-1.5 text-xs font-sans rounded-lg border border-theme bg-surface-card-secondary text-content-secondary hover:bg-oatmeal-100 transition-colors"
+                    className="px-3 py-1.5 text-xs font-sans rounded-xs border border-theme bg-surface-card-secondary text-content-secondary hover:bg-oatmeal-100 transition-colors"
                   >
                     Export CSV
                   </button>

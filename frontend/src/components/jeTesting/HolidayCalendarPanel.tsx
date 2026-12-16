@@ -58,7 +58,7 @@ export function HolidayCalendarPanel({ calendar, onChange }: HolidayCalendarPane
   const changes = calendar.exclude.length + calendar.closed_dates.length
 
   return (
-    <details className="theme-card p-4 mt-4">
+    <details className="ledger-panel p-4 mt-4">
       <summary className="cursor-pointer font-sans text-sm text-content-primary">
         Client holiday calendar
         {changes > 0 && (
@@ -101,15 +101,15 @@ export function HolidayCalendarPanel({ calendar, onChange }: HolidayCalendarPane
             onChange={e => updateClosures(e.target.value)}
             placeholder="2025-12-24, 2025-11-28"
             rows={2}
-            className="mt-1 w-full rounded-lg border border-theme bg-surface-input px-3 py-2 font-mono text-sm text-content-primary"
+            className="mt-1 w-full rounded-xs border border-theme bg-surface-input px-3 py-2 font-mono text-sm text-content-primary"
           />
           {invalid.length > 0 && (
-            <p className="mt-1 font-sans text-xs text-clay-600" role="alert">
+            <p className="mt-1 font-sans text-xs text-clay-700" role="alert">
               Not a date (use YYYY-MM-DD): {invalid.join(', ')}
             </p>
           )}
           {tooMany && (
-            <p className="mt-1 font-sans text-xs text-clay-600" role="alert">
+            <p className="mt-1 font-sans text-xs text-clay-700" role="alert">
               Only the first {MAX_CLOSURE_DATES} dates are sent.
             </p>
           )}

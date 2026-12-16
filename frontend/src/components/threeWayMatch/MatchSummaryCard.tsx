@@ -19,7 +19,7 @@ export function MatchSummaryCard({ summary }: MatchSummaryCardProps) {
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
- className="theme-card rounded-2xl p-6"
+ className="ledger-panel rounded-xs p-6"
     >
       {/* Header + Risk Badge */}
       <div className="flex items-center justify-between mb-6">
@@ -33,7 +33,7 @@ export function MatchSummaryCard({ summary }: MatchSummaryCardProps) {
       {/* Match Rate Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div className="card-inset p-4 text-center border-l-4 border-l-sage-500">
-          <p className="font-mono text-2xl text-sage-600">{summary.full_match_count}</p>
+          <p className="font-mono text-2xl text-sage-700">{summary.full_match_count}</p>
           <p className="font-sans text-xs text-content-tertiary mt-1">Full Matches</p>
           <p className="font-mono text-xs text-content-tertiary mt-0.5">{pct(summary.full_match_rate)}</p>
         </div>
@@ -43,11 +43,11 @@ export function MatchSummaryCard({ summary }: MatchSummaryCardProps) {
           <p className="font-mono text-xs text-content-tertiary mt-0.5">{pct(summary.partial_match_rate)}</p>
         </div>
         <div className="card-inset p-4 text-center border-l-4 border-l-clay-500">
-          <p className="font-mono text-2xl text-clay-600">{summary.material_variances_count}</p>
+          <p className="font-mono text-2xl text-clay-700">{summary.material_variances_count}</p>
           <p className="font-sans text-xs text-content-tertiary mt-1">Material Variances</p>
         </div>
         <div className="card-inset p-4 text-center border-l-4 border-l-oatmeal-400">
-          <p className={`font-mono text-2xl ${summary.net_variance === 0 ? 'text-sage-600' : 'text-clay-600'}`}>
+          <p className={`font-mono text-2xl ${summary.net_variance === 0 ? 'text-sage-700' : 'text-clay-700'}`}>
             ${fmt(summary.net_variance)}
           </p>
           <p className="font-sans text-xs text-content-tertiary mt-1">Net Variance</p>

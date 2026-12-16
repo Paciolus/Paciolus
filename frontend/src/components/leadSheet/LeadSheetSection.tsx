@@ -54,21 +54,21 @@ function LeadSheetSkeleton() {
       {/* Header skeleton */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-oatmeal-200 rounded-lg" />
+          <div className="w-8 h-8 bg-oatmeal-200 rounded-xs" />
           <div>
             <div className="h-5 w-48 bg-oatmeal-200 rounded-sm mb-1" />
             <div className="h-3 w-32 bg-oatmeal-200/50 rounded-sm" />
           </div>
         </div>
-        <div className="h-10 w-40 bg-oatmeal-200 rounded-lg" />
+        <div className="h-10 w-40 bg-oatmeal-200 rounded-xs" />
       </div>
 
       {/* Cards skeleton */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {[1, 2, 3, 4, 5, 6].map((i) => (
-          <div key={i} className="border border-theme rounded-xl p-4">
+          <div key={i} className="border border-theme rounded-xs p-4">
             <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 bg-oatmeal-200 rounded-lg" />
+              <div className="w-10 h-10 bg-oatmeal-200 rounded-xs" />
               <div>
                 <div className="h-4 w-24 bg-oatmeal-200 rounded-sm mb-1" />
                 <div className="h-3 w-16 bg-oatmeal-200/50 rounded-sm" />
@@ -76,7 +76,7 @@ function LeadSheetSkeleton() {
             </div>
             <div className="grid grid-cols-3 gap-2">
               {[1, 2, 3].map((j) => (
-                <div key={j} className="h-12 bg-oatmeal-200/50 rounded-lg" />
+                <div key={j} className="h-12 bg-oatmeal-200/50 rounded-xs" />
               ))}
             </div>
           </div>
@@ -91,7 +91,7 @@ function LeadSheetSkeleton() {
  */
 function EmptyState() {
   return (
-    <div className="text-center py-12 px-6 bg-surface-card rounded-xl border border-theme">
+    <div className="text-center py-12 px-6 border-y border-oatmeal-300">
       <div className="text-4xl mb-4">📋</div>
       <h4 className="font-serif text-lg text-content-primary mb-2">
         No Lead Sheet Grouping Available
@@ -148,7 +148,7 @@ export function LeadSheetSection({
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6"
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pt-3 border-t-4 border-obsidian-800"
       >
         {/* Title */}
         <div className="flex items-center gap-3">
@@ -156,13 +156,13 @@ export function LeadSheetSection({
             📋
           </span>
           <div>
-            <h3 className="font-serif text-lg font-semibold text-content-primary">
+            <h3 className="font-serif text-xl font-bold text-content-primary">
               Lead Sheet Grouping
             </h3>
-            <p className="text-xs text-content-tertiary">
+            <p className="text-xs text-content-secondary">
               {data.total_accounts} accounts • {data.summaries.length} lead sheets
               {data.unclassified_count > 0 && (
-                <span className="text-clay-400">
+                <span className="text-clay-700">
                   {' '}• {data.unclassified_count} unclassified
                 </span>
               )}
@@ -175,7 +175,7 @@ export function LeadSheetSection({
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value as CategoryFilter)}
           className="
-            px-4 py-2 rounded-lg
+            px-4 py-2 rounded-xs
             bg-surface-input border border-theme
             text-content-primary text-sm
             focus:outline-hidden focus:ring-2 focus:ring-sage-500/50
@@ -214,7 +214,7 @@ export function LeadSheetSection({
             initial="hidden"
             animate="visible"
             exit={{ opacity: 0, height: 0 }}
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-4"
           >
             {filteredSummaries.map((summary, index) => (
               <LeadSheetCard
@@ -241,7 +241,7 @@ export function LeadSheetSection({
         transition={{ delay: 0.5 }}
         className="mt-6 pt-4 border-t border-theme"
       >
-        <div className="p-3 rounded-lg bg-surface-card-secondary border border-theme">
+        <div className="p-3 rounded-xs ledger-panel">
           <p className="text-[11px] text-content-tertiary leading-relaxed">
             <span className="font-medium text-content-secondary">About Lead Sheets:</span>{' '}
             Lead sheets (A-Z) are standard audit workpaper categories used to organize

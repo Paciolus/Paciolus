@@ -164,7 +164,7 @@ export function FollowUpItemsTable({
   if (isLoading) {
     return (
       <div className="flex items-center gap-3 py-8">
-        <div className="w-6 h-6 border-2 border-sage-500/30 border-t-sage-500 rounded-full animate-spin" />
+        <div className="w-6 h-6 border-2 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin" />
         <span className="text-content-secondary font-sans text-sm">Loading follow-up items...</span>
       </div>
     );

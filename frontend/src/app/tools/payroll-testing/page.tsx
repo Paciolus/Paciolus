@@ -45,7 +45,7 @@ export default function PayrollTestingPage() {
         iconPath:
           'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z',
       }}
-      spinnerClassName="w-5 h-5 border-2 border-sage-500/30 border-t-sage-500 rounded-full animate-spin"
+      spinnerClassName="w-5 h-5 border-2 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin"
       loadingText={name => <>Running {testCountFor('payroll_testing')}-test battery on {name}...</>}
       exports={{
         memoEndpoint: '/export/payroll-testing-memo',
@@ -102,21 +102,21 @@ export default function PayrollTestingPage() {
       )}
       infoCards={
         <>
-          <div className="theme-card p-6">
+          <div className="ledger-panel p-6">
             <div className="text-2xl mb-3">5 Tests</div>
             <h3 className="font-serif text-content-primary text-sm mb-2">Structural Tests</h3>
             <p className="font-sans text-content-secondary text-xs">
               Duplicate employees, missing fields, round amounts, post-termination payments, check number gaps
             </p>
           </div>
-          <div className="theme-card p-6">
+          <div className="ledger-panel p-6">
             <div className="text-2xl mb-3">3 Tests</div>
             <h3 className="font-serif text-content-primary text-sm mb-2">Statistical Tests</h3>
             <p className="font-sans text-content-secondary text-xs">
               Unusual pay amounts, pay frequency anomalies, Benford&apos;s Law analysis on gross pay
             </p>
           </div>
-          <div className="theme-card p-6">
+          <div className="ledger-panel p-6">
             <div className="text-2xl mb-3">3 Tests</div>
             <h3 className="font-serif text-content-primary text-sm mb-2">Fraud Indicators</h3>
             <p className="font-sans text-content-secondary text-xs">

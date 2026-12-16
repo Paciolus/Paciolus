@@ -86,18 +86,18 @@ export function RiskDashboard({
   const notesCount = riskSummary?.informational_count ?? 0
 
   return (
-    <div className="space-y-6 max-w-md mx-auto">
+    <div className="space-y-6 text-left">
       {/* Risk Summary Header */}
       {riskSummary && (
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex items-center justify-between bg-surface-card rounded-xl p-4 border border-theme"
+          className="flex items-center justify-between border-t-4 border-obsidian-800 pt-3 pb-3 border-b border-b-oatmeal-300"
         >
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-clay-500/10 flex items-center justify-center">
+            <div className="w-8 h-8 flex items-center justify-center">
               <svg
-                className="w-5 h-5 text-clay-400"
+                className="w-5 h-5 text-clay-700"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -111,7 +111,7 @@ export function RiskDashboard({
               </svg>
             </div>
             <div>
-              <h3 className="text-content-primary font-serif font-semibold">
+              <h3 className="text-content-primary font-serif font-bold text-xl">
                 Risk Dashboard
               </h3>
               <p className="text-content-tertiary text-xs font-sans">
@@ -123,7 +123,7 @@ export function RiskDashboard({
           {/* Summary Stats — Sprint 537: three badges */}
           <div className="flex items-center gap-4 text-xs font-mono">
             {riskSummary.high_severity > 0 && (
-              <div className="text-clay-400">
+              <div className="text-clay-700">
                 <span className="text-lg font-bold">{riskSummary.high_severity}</span>
                 <span className="block text-content-tertiary font-sans">High</span>
               </div>
@@ -154,8 +154,7 @@ export function RiskDashboard({
       {highSeverity.length > 0 && (
         <div>
           <div className="flex items-center gap-2 mb-3">
-            <div className="w-2 h-2 rounded-full bg-clay-500" />
-            <span className="text-clay-400 font-sans font-medium text-sm">
+            <span className="text-clay-700 font-sans font-bold text-sm uppercase tracking-[0.08em]">
               Material Risks ({highSeverity.length})
             </span>
             <span className="text-content-tertiary text-xs font-sans">
@@ -167,7 +166,7 @@ export function RiskDashboard({
             variants={containerVariants}
             initial="hidden"
             animate="visible"
-            className="space-y-3"
+            className="border-t border-obsidian-800"
           >
             {highSeverity.map((anomaly, index) => {
               const mapping = getMappingForAccount(anomaly.account)
@@ -189,15 +188,14 @@ export function RiskDashboard({
 
       {/* Minor Severity Section (Collapsible) — hidden in strict mode */}
       {displayMode !== 'strict' && minorSeverity.length > 0 && (
-        <div className="border border-theme rounded-xl overflow-hidden">
+        <div className="border-t border-obsidian-800">
           <button
             onClick={() => setShowMinor(!showMinor)}
-            className="w-full flex items-center justify-between p-4 bg-surface-card-secondary hover:bg-surface-card transition-colors"
+            className="w-full flex items-center justify-between py-3 bg-transparent hover:bg-oatmeal-50 transition-colors"
             aria-expanded={showMinor}
           >
             <div className="flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-content-tertiary" />
-              <span className="text-content-secondary font-sans font-medium text-sm">
+              <span className="text-content-primary font-sans font-bold text-sm uppercase tracking-[0.08em]">
                 Minor Observations ({minorSeverity.length})
               </span>
               <span className="text-content-tertiary text-xs font-sans">
@@ -234,7 +232,7 @@ export function RiskDashboard({
                   variants={containerVariants}
                   initial="hidden"
                   animate="visible"
-                  className="p-4 space-y-3"
+                  className="space-y-0"
                 >
                   {minorSeverity.map((anomaly, index) => {
                     const mapping = getMappingForAccount(anomaly.account)
@@ -259,22 +257,21 @@ export function RiskDashboard({
 
       {/* Informational Notes Section (Collapsible, collapsed by default) — only in 'all' mode */}
       {displayMode === 'all' && informational.length > 0 && (
-        <div className="border border-theme/60 rounded-xl overflow-hidden">
+        <div className="border-t border-oatmeal-400">
           <button
             onClick={() => setShowInformational(!showInformational)}
-            className="w-full flex items-center justify-between p-4 bg-surface-card-secondary/50 hover:bg-surface-card-secondary transition-colors"
+            className="w-full flex items-center justify-between py-3 bg-transparent hover:bg-oatmeal-50 transition-colors"
             aria-expanded={showInformational}
           >
             <div className="flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-content-tertiary/50" />
-              <span className="text-content-tertiary font-sans font-medium text-sm">
+              <span className="text-content-secondary font-sans font-bold text-sm uppercase tracking-[0.08em]">
                 Informational Notes ({informational.length})
               </span>
             </div>
             <motion.svg
               animate={{ rotate: showInformational ? 180 : 0 }}
               transition={{ duration: 0.2 }}
-              className="w-5 h-5 text-content-tertiary/50"
+              className="w-5 h-5 text-content-secondary"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -301,7 +298,7 @@ export function RiskDashboard({
                   variants={containerVariants}
                   initial="hidden"
                   animate="visible"
-                  className="p-4 space-y-3"
+                  className="space-y-0"
                 >
                   {informational.map((anomaly, index) => {
                     const mapping = getMappingForAccount(anomaly.account)

@@ -6,7 +6,7 @@ import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, DisclaimerBox, ToolState
 import { ProofSummaryBar, ProofPanel, extractTWMProof } from '@/components/shared/proof'
 import { MatchSummaryCard, MatchResultsTable, UnmatchedDocumentsPanel, VarianceDetailCard } from '@/components/threeWayMatch'
 import { TWMRunSettings, computeTWMRunOverrides, twmBaseline, type TWMRunEdits } from '@/components/threeWayMatch/TWMRunSettings'
-import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
+import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useSettings } from '@/hooks/useSettings'
 import { useTestingExport } from '@/hooks/useTestingExport'
@@ -82,36 +82,31 @@ export default function ThreeWayMatchPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Hero Header */}
-        <div className="text-center mb-10 relative">
-          {isAuthenticated && isVerified && (
+        {/* Sprint 965 (E2): shared tool masthead */}
+        <ToolMasthead
+          toolKey="three_way_match"
+          eyebrow={<>References ISA 500</>}
+          title={<>Three-Way Match Validator</>}
+          subtitle={<>Match purchase orders, invoices, and receipts to validate AP completeness and detect procurement variances.</>}
+          leadingActions={
+            isAuthenticated && isVerified ? (
             <button
-              onClick={() => setSettingsOpen(true)}
-              className="absolute right-0 top-0 p-2 rounded-lg text-content-tertiary hover:text-content-primary hover:bg-surface-card-secondary transition-colors"
-              aria-label="Open matching settings"
-              title="Matching settings"
+            onClick={() => setSettingsOpen(true)}
+            className="p-2.5 rounded-xs border border-oatmeal-400 text-content-secondary hover:text-content-primary hover:border-obsidian-800 transition-colors"
+            aria-label="Open matching settings"
+            title="Matching settings"
             >
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
             </button>
-          )}
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sage-50 border border-sage-200 mb-6">
-            <div className="w-2 h-2 bg-sage-600 rounded-full animate-pulse" />
-            <span className="text-sage-700 text-sm font-sans font-medium">References ISA 500</span>
-          </div>
-          <h1 className="type-tool-title mb-3">
-            Three-Way Match Validator
-          </h1>
-          <p className="font-sans text-content-secondary text-lg max-w-2xl mx-auto">
-            Match purchase orders, invoices, and receipts to validate AP completeness
-            and detect procurement variances.
-          </p>
-        </div>
+            ) : null
+          }
+        />
 
         {/* Sprint 956: step cards + reference guide link */}
-        <ToolGuidance toolKey="three_way_match" status={status} />
+        <ToolGuidance toolKey="three_way_match" status={status} showGuideLink={false} />
 
         {/* Guest CTA */}
         {!authLoading && !isAuthenticated && (
@@ -184,7 +179,7 @@ export default function ThreeWayMatchPage() {
                   </p>
                 )}
                 {settingsFailed && (
-                  <p className="mt-2 font-sans text-xs text-clay-600" role="status">
+                  <p className="mt-2 font-sans text-xs text-clay-700" role="status">
                     Your saved settings could not be loaded, so every value shown above will be sent for this run.
                   </p>
                 )}
@@ -207,8 +202,8 @@ export default function ThreeWayMatchPage() {
             {/* Loading State */}
             {status === 'loading' && (
               <div className="text-center py-16" aria-live="polite">
-                <div className="inline-flex items-center gap-3 px-6 py-4 theme-card">
-                  <div className="w-5 h-5 border-2 border-sage-200 border-t-sage-600 rounded-full animate-spin" />
+                <div className="inline-flex items-center gap-3 px-6 py-4 ledger-panel">
+                  <div className="w-5 h-5 border-2 border-oatmeal-300 border-t-sage-600 rounded-full animate-spin" />
                   <span className="font-sans text-content-primary">
                     Matching 3 files...
                   </span>
@@ -219,14 +214,14 @@ export default function ThreeWayMatchPage() {
             {/* Error State */}
             {status === 'error' && (
               <div
-                className="bg-surface-card border border-l-4 border-theme border-l-clay-500 rounded-xl p-6 mb-6 shadow-theme-card"
+                className="bg-surface-card border border-l-4 border-theme border-l-clay-500 rounded-xs p-6 mb-6 shadow-theme-card"
                 role="alert"
               >
-                <h3 className="font-serif text-sm text-clay-600 mb-1">Matching Failed</h3>
+                <h3 className="font-serif text-sm text-clay-700 mb-1">Matching Failed</h3>
                 <p className="font-sans text-sm text-content-secondary">{error}</p>
                 <button
                   onClick={handleNewMatch}
-                  className="mt-3 px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xl text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
+                  className="mt-3 px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xs text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
                 >
                   Try Again
                 </button>
@@ -249,20 +244,20 @@ export default function ThreeWayMatchPage() {
                       <button
                         onClick={() => result && handleExportMemo(result)}
                         disabled={!!exporting}
-                        className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xl text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors disabled:opacity-40"
+                        className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xs text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors disabled:opacity-40"
                       >
                         {exporting === 'pdf' ? 'Exporting...' : 'Download Memo'}
                       </button>
                       <button
                         onClick={() => result && handleExportCSV(result)}
                         disabled={!!exporting}
-                        className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xl text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors disabled:opacity-40"
+                        className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xs text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors disabled:opacity-40"
                       >
                         {exporting === 'csv' ? 'Exporting...' : 'Export CSV'}
                       </button>
                       <button
                         onClick={handleNewMatch}
-                        className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xl text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
+                        className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xs text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
                       >
                         New Match
                       </button>
@@ -323,21 +318,21 @@ export default function ThreeWayMatchPage() {
         {/* Info cards for idle state */}
         {status === 'idle' && isAuthenticated && isVerified && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12">
- <div className="theme-card p-6">
+ <div className="ledger-panel p-6">
               <div className="text-2xl mb-3">Phase 1</div>
               <h3 className="font-serif text-content-primary text-sm mb-2">Exact PO# Linkage</h3>
               <p className="font-sans text-content-tertiary text-xs">
                 Match invoices and receipts to purchase orders via PO number reference for high-confidence matches.
               </p>
             </div>
- <div className="theme-card p-6">
+ <div className="ledger-panel p-6">
               <div className="text-2xl mb-3">Phase 2</div>
               <h3 className="font-serif text-content-primary text-sm mb-2">Fuzzy Fallback</h3>
               <p className="font-sans text-content-tertiary text-xs">
                 Unmatched documents are compared using vendor name similarity, amount proximity, and date proximity scoring.
               </p>
             </div>
- <div className="theme-card p-6">
+ <div className="ledger-panel p-6">
               <div className="text-2xl mb-3">Analysis</div>
               <h3 className="font-serif text-content-primary text-sm mb-2">Variance Detection</h3>
               <p className="font-sans text-content-tertiary text-xs">

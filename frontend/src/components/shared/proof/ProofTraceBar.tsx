@@ -25,16 +25,16 @@ export function ProofTraceBar({ testDetails }: ProofTraceBarProps) {
   return (
     <div>
       {/* Segmented bar */}
-      <div className="flex h-2.5 rounded-full overflow-hidden bg-oatmeal-200" role="img" aria-label={`Test results: ${clear} clear, ${flagged} flagged, ${skipped} skipped out of ${total}`}>
+      <div className="flex h-2 overflow-hidden bg-oatmeal-200" role="img" aria-label={`Test results: ${clear} clear, ${flagged} flagged, ${skipped} skipped out of ${total}`}>
         {clearPct > 0 && (
           <div
-            className="bg-sage-500 transition-all duration-300"
+            className="bg-obsidian-800 transition-all duration-300"
             style={{ width: `${clearPct}%` }}
           />
         )}
         {flaggedPct > 0 && (
           <div
-            className="bg-oatmeal-500 transition-all duration-300"
+            className="bg-clay-600 transition-all duration-300"
             style={{ width: `${flaggedPct}%` }}
           />
         )}
@@ -49,16 +49,16 @@ export function ProofTraceBar({ testDetails }: ProofTraceBarProps) {
       {/* Legend */}
       <div className="flex items-center gap-4 mt-1.5">
         <span className="flex items-center gap-1 text-xs font-sans text-content-secondary">
-          <span className="inline-block w-2 h-2 rounded-full bg-sage-500" />
+          <span className="inline-block w-2 h-2 bg-obsidian-800" />
           clear: {clear}
         </span>
         <span className="flex items-center gap-1 text-xs font-sans text-content-secondary">
-          <span className="inline-block w-2 h-2 rounded-full bg-oatmeal-500" />
+          <span className="inline-block w-2 h-2 bg-clay-600" />
           flagged: {flagged}
         </span>
         {skipped > 0 && (
           <span className="flex items-center gap-1 text-xs font-sans text-content-secondary">
-            <span className="inline-block w-2 h-2 rounded-full bg-oatmeal-300" />
+            <span className="inline-block w-2 h-2 bg-oatmeal-300" />
             skipped: {skipped}
           </span>
         )}

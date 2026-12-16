@@ -41,7 +41,7 @@ export function ARScoreCard({ score }: ARScoreCardProps) {
             <p className="text-content-secondary text-xs font-sans">Mode</p>
           </div>
           <div>
-            <span className="font-mono text-lg text-clay-600">{score.flags_by_severity.high}</span>
+            <span className="font-mono text-lg text-clay-700">{score.flags_by_severity.high}</span>
             <span className="font-mono text-sm text-content-secondary"> / {score.flags_by_severity.medium}</span>
             <span className="font-mono text-sm text-content-tertiary"> / {score.flags_by_severity.low}</span>
             <p className="text-content-secondary text-xs font-sans">Flags H / M / L (one per flag)</p>

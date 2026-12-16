@@ -81,8 +81,8 @@ export default function AboutPage() {
               <ProductFrame
                 image={MARKETING_IMAGES.classificationQuality}
                 label="Chart of Accounts Quality"
-                crop={{ view: [560, 560], img: 1493, at: [-467, -96] }}
-                mobileCrop={{ view: [440, 420], img: 1493, at: [-467, -96] }}
+                crop={{ view: [560, 560], img: 1415, at: [-277, -74] }}
+                mobileCrop={{ view: [440, 420], img: 1112, at: [-218, -58] }}
                 priority
               />
             </div>

@@ -20,7 +20,7 @@ export function BankRecTestsPanel({ result }: { result: BankRecResult }) {
   const aging = result.outstanding_aging ?? null
 
   return (
-    <div className="theme-card p-4" data-testid="bank-rec-tests-panel">
+    <div className="ledger-panel p-4" data-testid="bank-rec-tests-panel">
       <h3 className="font-serif text-sm text-content-primary mb-3">Reconciliation tests</h3>
 
       <dl className="flex flex-wrap gap-x-6 gap-y-1 mb-3" data-testid="bank-rec-score">
@@ -52,7 +52,7 @@ export function BankRecTestsPanel({ result }: { result: BankRecResult }) {
               <tr key={t.test_name} className="border-t border-theme">
                 <td className="py-1 text-content-primary">{t.test_name}</td>
                 <td className="py-1 text-right font-mono text-content-primary">{t.flagged_count}</td>
-                <td className={`py-1 text-right font-mono ${t.flagged_count > 0 && t.severity === 'high' ? 'text-clay-600' : 'text-content-secondary'}`}>
+                <td className={`py-1 text-right font-mono ${t.flagged_count > 0 && t.severity === 'high' ? 'text-clay-700' : 'text-content-secondary'}`}>
                   {t.severity.toUpperCase()}
                 </td>
               </tr>

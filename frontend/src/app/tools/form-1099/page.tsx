@@ -20,7 +20,7 @@ import {
   UnverifiedCTA,
   UpgradeGate,
 } from '@/components/shared'
-import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
+import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { useForm1099 } from '@/hooks/useForm1099'
 import { FORM_1099_TAX_FIGURES_BANNER } from '@/content/tax-figures'
 import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
@@ -33,25 +33,17 @@ export default function Form1099Page() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sage-50 border border-sage-200 mb-6">
-            <div className="w-2 h-2 bg-sage-500 rounded-full animate-pulse" />
-            <span className="text-sage-700 text-sm font-sans font-medium">
-              IRS 1099-NEC / 1099-MISC / 1099-INT
-            </span>
-          </div>
-          <h1 className="type-tool-title mb-3">1099 Vendor Threshold Review</h1>
-          {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
-          <p className="font-sans text-xs uppercase tracking-wider text-content-tertiary mb-3">{BETA_TOOL_LABEL}</p>
-          <p className="font-sans text-content-secondary text-lg max-w-2xl mx-auto">
-            Identify vendors that meet 1099-NEC / 1099-MISC / 1099-INT reporting thresholds. Applies
-            IRS corporation safe-harbor, processor-reported exemptions, and flags vendors that need a
-            W-9 on file before filing.
-          </p>
-        </div>
+        {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
+        {/* Sprint 965 (E2): shared tool masthead */}
+        <ToolMasthead
+          toolKey="form_1099"
+          eyebrow={<>IRS 1099-NEC / 1099-MISC / 1099-INT</>}
+          title={<>1099 Vendor Threshold Review</>}
+          subtitle={<><span className="block eyebrow mb-1">{BETA_TOOL_LABEL}</span>Identify vendors that meet 1099-NEC / 1099-MISC / 1099-INT reporting thresholds. Applies IRS corporation safe-harbor, processor-reported exemptions, and flags vendors that need a W-9 on file before filing.</>}
+        />
 
         {/* Sprint 956: step cards + reference guide link */}
-        <ToolGuidance toolKey="form_1099" status={status} />
+        <ToolGuidance toolKey="form_1099" status={status} showGuideLink={false} />
 
         {!authLoading && !isAuthenticated && (
           <GuestCTA description="1099 Vendor Threshold Review requires a verified account. Sign in or create an account to continue." />
@@ -71,7 +63,7 @@ export default function Form1099Page() {
               />
 
               {error && (
-                <div className="p-4 rounded-lg border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
+                <div className="p-4 rounded-xs border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
                   {error}
                 </div>
               )}
@@ -82,7 +74,7 @@ export default function Form1099Page() {
               <TaxFigureSources tool="form_1099" taxYear={result?.tax_year ?? null} />
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="theme-card p-6">
+                <div className="ledger-panel p-6">
                   <h3 className="font-serif text-content-primary text-sm mb-2">Thresholds by Tax Year</h3>
                   <p className="font-sans text-content-tertiary text-xs">
                     Applies the thresholds for the tax year you enter: $600 for 1099-NEC and most 1099-MISC
@@ -92,14 +84,14 @@ export default function Form1099Page() {
                     payments stay reportable for corporate vendors (see the IRS 1099 instructions).
                   </p>
                 </div>
-                <div className="theme-card p-6">
+                <div className="ledger-panel p-6">
                   <h3 className="font-serif text-content-primary text-sm mb-2">Processor Safe-Harbor</h3>
                   <p className="font-sans text-content-tertiary text-xs">
                     Credit card and PayPal payments are excluded from 1099-NEC / MISC reporting under the
                     processor-reported safe-harbor (reported on 1099-K by the processor, not by the payer).
                   </p>
                 </div>
-                <div className="theme-card p-6">
+                <div className="ledger-panel p-6">
                   <h3 className="font-serif text-content-primary text-sm mb-2">Your Data</h3>
                   <p className="font-sans text-content-tertiary text-xs">
                     Vendor master and payment register data are parsed in-browser, posted as JSON, analyzed

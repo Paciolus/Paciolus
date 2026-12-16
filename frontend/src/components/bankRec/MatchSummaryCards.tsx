@@ -43,13 +43,13 @@ export function MatchSummaryCards({ summary }: MatchSummaryCardsProps) {
   ]
 
   const colorMap = {
-    sage: 'text-sage-600',
-    clay: 'text-clay-600',
+    sage: 'text-sage-700',
+    clay: 'text-clay-700',
     oatmeal: 'text-obsidian-500',
   }
 
   const borderMap = {
-    sage: 'border-sage-200 border-l-4 border-l-sage-500',
+    sage: 'border-oatmeal-300 border-l-4 border-l-sage-500',
     clay: 'border-clay-200 border-l-4 border-l-clay-500',
     oatmeal: 'border-oatmeal-300 border-l-4 border-l-oatmeal-500',
   }
@@ -58,7 +58,7 @@ export function MatchSummaryCards({ summary }: MatchSummaryCardsProps) {
   const matchRate = totalItems > 0 ? (summary.matched_count / totalItems) * 100 : 0
 
   const diff = summary.reconciling_difference
-  const diffColor = diff === 0 ? 'text-sage-600' : 'text-clay-600'
+  const diffColor = diff === 0 ? 'text-sage-700' : 'text-clay-700'
   const diffLabel = diff === 0 ? 'Fully Reconciled' : 'Reconciling Difference'
 
   return (
@@ -72,7 +72,7 @@ export function MatchSummaryCards({ summary }: MatchSummaryCardsProps) {
         {cards.map(({ label, count, amount, color }) => (
           <motion.div
             key={label}
-            className={`bg-surface-card border ${borderMap[color]} rounded-xl p-5 text-center shadow-theme-card`}
+            className={`bg-surface-card border ${borderMap[color]} rounded-xs p-5 text-center shadow-theme-card`}
             variants={fadeIn}
           >
             <div className={`text-3xl font-mono font-bold ${colorMap[color]}`}>
@@ -88,7 +88,7 @@ export function MatchSummaryCards({ summary }: MatchSummaryCardsProps) {
 
       {/* Reconciling Difference */}
       <motion.div
- className="theme-card px-5 py-3 space-y-2"
+ className="ledger-panel px-5 py-3 space-y-2"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.3 }}

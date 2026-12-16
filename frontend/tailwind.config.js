@@ -72,6 +72,12 @@ const config = {
           DEFAULT: '#B08D57',
         },
 
+        // Sprint 962 (E2 "Annual Report" look): the warm white page ground of
+        // the light (app) theme. A ground only — never a text or accent colour.
+        paper: {
+          DEFAULT: '#FCFBF8',
+        },
+
         // Semantic theme tokens — reference CSS custom properties
         // These adapt automatically based on data-theme attribute
         surface: {

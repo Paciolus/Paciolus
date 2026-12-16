@@ -23,12 +23,12 @@ interface UploadHandlingNoticeProps {
 export function UploadHandlingNotice({ className = '' }: UploadHandlingNoticeProps) {
   return (
     <div className={`flex items-center justify-center gap-2 ${className}`}>
-      <svg className="w-4 h-4 text-theme-success-text" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <svg className="w-4 h-4 text-content-secondary" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
       </svg>
-      <span className="font-sans text-xs text-content-tertiary">
+      <span className="font-sans text-xs text-content-secondary">
         {STORAGE_STATEMENT}{' '}
-        <Link href={STORAGE_DETAIL_HREF} className="underline hover:text-content-secondary">
+        <Link href={STORAGE_DETAIL_HREF} className="underline underline-offset-2 text-sage-700 hover:text-obsidian-800">
           {STORAGE_DETAIL_LABEL}
         </Link>
       </span>

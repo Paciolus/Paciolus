@@ -39,7 +39,7 @@ export function AccountTypeDropdown({
         focus:outline-hidden focus:ring-2 focus:ring-sage-500 focus:border-transparent
         transition-colors cursor-pointer
         ${isManual
-          ? 'bg-sage-500/20 border-sage-500/40 text-sage-300'
+          ? 'bg-oatmeal-100 border-oatmeal-300 text-sage-700'
           : 'bg-surface-card-secondary border-theme text-content-primary'
         }
         ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:border-theme'}

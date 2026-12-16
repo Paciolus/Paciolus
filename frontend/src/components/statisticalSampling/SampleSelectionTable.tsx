@@ -19,7 +19,7 @@ export function SampleSelectionTable({ result, onExportCSV, onExportMemo, export
       className="space-y-6"
     >
       {/* Summary Metrics */}
-      <div className="theme-card rounded-2xl p-6">
+      <div className="ledger-panel rounded-xs p-6">
         <h3 className="font-serif text-lg text-content-primary mb-4">Design Summary</h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <MetricCard label="Population Size" value={result.population_size.toLocaleString()} />
@@ -39,7 +39,7 @@ export function SampleSelectionTable({ result, onExportCSV, onExportMemo, export
 
       {/* Strata Summary */}
       {result.strata_summary.length > 0 && (
-        <div className="theme-card rounded-2xl p-6">
+        <div className="ledger-panel rounded-xs p-6">
           <h3 className="font-serif text-lg text-content-primary mb-4">Stratification</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -69,7 +69,7 @@ export function SampleSelectionTable({ result, onExportCSV, onExportMemo, export
       )}
 
       {/* Selected Items */}
-      <div className="theme-card rounded-2xl p-6">
+      <div className="ledger-panel rounded-xs p-6">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-serif text-lg text-content-primary">
             Selected Items ({result.actual_sample_size})
@@ -115,7 +115,7 @@ export function SampleSelectionTable({ result, onExportCSV, onExportMemo, export
                   <td className="py-1.5">
                     <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-sans ${
                       item.selection_method === 'high_value_100pct'
-                        ? 'bg-sage-500/10 text-theme-success-text'
+                        ? 'bg-oatmeal-100 text-theme-success-text'
                         : 'bg-oatmeal-300/20 text-content-secondary'
                     }`}>
                       {item.selection_method === 'high_value_100pct' ? '100%' :
@@ -139,7 +139,7 @@ export function SampleSelectionTable({ result, onExportCSV, onExportMemo, export
 
 function MetricCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="p-3 rounded-xl bg-surface-card-secondary">
+    <div className="p-3 rounded-xs bg-surface-card-secondary">
       <p className="font-sans text-xs text-content-tertiary mb-1">{label}</p>
       <p className="font-mono text-sm text-content-primary font-medium">{value}</p>
     </div>

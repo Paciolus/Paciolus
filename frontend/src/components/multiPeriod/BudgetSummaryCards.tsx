@@ -12,17 +12,17 @@ export const BudgetSummaryCards = memo(function BudgetSummaryCards({ comparison 
   const neutral = comparison.accounts_budget_neutral || 0
   const budgetOnly = comparison.budget_only_accounts ?? []
   return (
-    <div className="theme-card p-4">
+    <div className="ledger-panel p-4">
       <h3 className="font-serif text-sm text-content-secondary mb-3">
         Budget Variance: {comparison.current_label} vs {comparison.budget_label}
       </h3>
       <div className="grid grid-cols-3 gap-4">
         <div className="text-center">
-          <div className="text-xl font-mono font-bold text-sage-600">{comparison.accounts_favorable || 0}</div>
+          <div className="text-xl font-mono font-bold text-sage-700">{comparison.accounts_favorable || 0}</div>
           <div className="text-xs font-sans text-content-tertiary">Favorable</div>
         </div>
         <div className="text-center">
-          <div className="text-xl font-mono font-bold text-clay-600">{comparison.accounts_unfavorable || 0}</div>
+          <div className="text-xl font-mono font-bold text-clay-700">{comparison.accounts_unfavorable || 0}</div>
           <div className="text-xs font-sans text-content-tertiary">Unfavorable</div>
         </div>
         <div className="text-center">

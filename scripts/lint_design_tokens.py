@@ -217,7 +217,11 @@ TAILWIND_CONFIG = REPO_ROOT / "frontend" / "tailwind.config.js"
 RESOLVED_TOKEN_GROUPS = ("content", "surface", "theme-success", "theme-error", "theme-warning", "theme-info")
 
 # Page surfaces the contrast check measures against, by theme. These are the
-# `--surface-page` values in globals.css.
+# `--surface-page` values in globals.css. Sprint 962 (E2 "Annual Report" look)
+# moved the light page to the `paper` token (#FCFBF8, a ground colour only, so
+# `bg-paper` is not a text shade and needs no check). The light reference stays
+# #F5F4F2 on purpose: it is still the inset/chip surface, it is darker than
+# paper, and measuring against it keeps this gate the stricter of the two.
 PAGE_SURFACES: dict[str, str] = {"dark": "#121212", "light": "#F5F4F2"}
 
 # WCAG 2.1 SC 1.4.3, normal text.

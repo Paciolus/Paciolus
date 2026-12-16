@@ -212,9 +212,8 @@ export const KeyMetricsSection = memo(function KeyMetricsSection({
         }
         badge={
           analytics.has_previous_data && (
-            <div className="flex items-center gap-2 bg-sage-500/10 border border-sage-500/20 rounded-full px-3 py-1">
-              <div className="w-2 h-2 bg-sage-400 rounded-full animate-pulse" />
-              <span className="text-sage-300 text-xs font-sans font-medium">
+            <div className="flex items-center gap-2 border border-oatmeal-400 rounded-xs px-2.5 py-1">
+              <span className="text-content-primary text-xs font-sans font-bold">
                 Variance Active
               </span>
             </div>
@@ -230,7 +229,7 @@ export const KeyMetricsSection = memo(function KeyMetricsSection({
             variants={staggerContainerTight}
             initial="hidden"
             animate="visible"
-            className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+            className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-2"
           >
             {coreRatios.map(({ key, ratio }, index) => (
               <MetricCard
@@ -343,7 +342,7 @@ export const KeyMetricsSection = memo(function KeyMetricsSection({
                   ))}
                 </div>
 
-                <div className="flex items-baseline justify-between rounded border border-sage-500/30 bg-sage-500/5 p-3">
+                <div className="flex items-baseline justify-between rounded border border-oatmeal-300 bg-oatmeal-100 p-3">
                   <span className="font-sans text-xs uppercase tracking-wide text-obsidian-700 dark:text-oatmeal-300">
                     Decomposed Return on Equity
                   </span>
@@ -357,7 +356,7 @@ export const KeyMetricsSection = memo(function KeyMetricsSection({
                     multiply out — before Sprint 798 this flag was false on
                     99.85% of real trial balances and nothing displayed it. */}
                 {!analytics.dupont.verification_matches && (
-                  <p className="font-sans text-xs text-clay-600 dark:text-clay-400">
+                  <p className="font-sans text-xs text-clay-700 dark:text-clay-700">
                     These components do not reconcile to Return on Equity computed directly.
                     Treat the decomposition as indicative and re-check the underlying totals.
                   </p>
@@ -404,7 +403,7 @@ export const KeyMetricsSection = memo(function KeyMetricsSection({
             )}
           </div>
           {analytics.excluded_accounts && analytics.excluded_accounts.count > 0 && (
-            <p className="mt-3 text-center font-sans text-xs text-clay-600 dark:text-clay-400">
+            <p className="mt-3 text-center font-sans text-xs text-clay-700 dark:text-clay-700">
               {analytics.excluded_accounts.count} unclassified account
               {analytics.excluded_accounts.count === 1 ? '' : 's'} (
               <span className="font-mono">{formatCurrency(analytics.excluded_accounts.total_abs_balance)}</span>

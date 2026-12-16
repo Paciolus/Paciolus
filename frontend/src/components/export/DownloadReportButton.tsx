@@ -118,7 +118,7 @@ export function DownloadReportButton({
   } as const
 
   return (
-    <div className="flex flex-col items-center gap-2">
+    <div className="flex flex-col items-start gap-2">
       <motion.button
         onClick={handleDownload}
         disabled={disabled || isGenerating}
@@ -127,12 +127,12 @@ export function DownloadReportButton({
         whileHover={!disabled && !isGenerating ? 'hover' : 'idle'}
         whileTap={!disabled && !isGenerating ? 'tap' : 'idle'}
         className={`
-          relative flex items-center justify-center gap-3 px-6 py-3 rounded-xl
-          font-sans font-medium text-sm
+          relative flex items-center justify-center gap-3 px-6 py-3 rounded-xs
+          font-sans font-bold text-sm
           transition-colors duration-200
           ${disabled || isGenerating
             ? 'bg-surface-card-secondary text-content-disabled cursor-not-allowed'
-            : 'bg-sage-600 text-oatmeal-50 hover:bg-sage-500 shadow-xs hover:shadow-md'
+            : 'bg-sage-700 text-oatmeal-50 hover:bg-obsidian-800'
           }
         `}
       >

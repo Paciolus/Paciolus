@@ -25,7 +25,7 @@ import {
   UnverifiedCTA,
   UpgradeGate,
 } from '@/components/shared'
-import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
+import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { useIntercompanyElimination } from '@/hooks/useIntercompanyElimination'
 import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
 
@@ -37,25 +37,17 @@ export default function IntercompanyEliminationPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sage-50 border border-sage-200 mb-6">
-            <div className="w-2 h-2 bg-sage-500 rounded-full animate-pulse" />
-            <span className="text-sage-700 text-sm font-sans font-medium">
-              ASC 810 / IFRS 10 / ISA 600
-            </span>
-          </div>
-          <h1 className="type-tool-title mb-3">Intercompany Elimination</h1>
-          {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
-          <p className="font-sans text-xs uppercase tracking-wider text-content-tertiary mb-3">{BETA_TOOL_LABEL}</p>
-          <p className="font-sans text-content-secondary text-lg max-w-2xl mx-auto">
-            Upload a multi-entity trial balance to match reciprocal intercompany balances, propose
-            elimination journal entries, and produce a consolidation worksheet &mdash; with mismatch
-            detection for unreciprocated, off-amount, and same-direction entries.
-          </p>
-        </div>
+        {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
+        {/* Sprint 965 (E2): shared tool masthead */}
+        <ToolMasthead
+          toolKey="intercompany_elimination"
+          eyebrow={<>ASC 810 / IFRS 10 / ISA 600</>}
+          title={<>Intercompany Elimination</>}
+          subtitle={<><span className="block eyebrow mb-1">{BETA_TOOL_LABEL}</span>Upload a multi-entity trial balance to match reciprocal intercompany balances, propose elimination journal entries, and produce a consolidation worksheet &mdash; with mismatch detection for unreciprocated, off-amount, and same-direction entries.</>}
+        />
 
         {/* Sprint 956: step cards + reference guide link */}
-        <ToolGuidance toolKey="intercompany_elimination" status={status} />
+        <ToolGuidance toolKey="intercompany_elimination" status={status} showGuideLink={false} />
 
         {!authLoading && !isAuthenticated && (
           <GuestCTA description="Intercompany Elimination requires a verified account. Sign in or create an account to continue." />
@@ -73,7 +65,7 @@ export default function IntercompanyEliminationPage() {
               />
 
               {error && (
-                <div className="p-4 rounded-lg border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
+                <div className="p-4 rounded-xs border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
                   {error}
                 </div>
               )}
@@ -82,7 +74,7 @@ export default function IntercompanyEliminationPage() {
               {result && <IntercompanyResults result={result} />}
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="theme-card p-6">
+                <div className="ledger-panel p-6">
                   <h3 className="font-serif text-content-primary text-sm mb-2">Automatic Direction Inference</h3>
                   <p className="font-sans text-content-tertiary text-xs">
                     Account names are parsed into intercompany directions (receivable, payable, revenue,
@@ -90,7 +82,7 @@ export default function IntercompanyEliminationPage() {
                     on any standalone-looking account.
                   </p>
                 </div>
-                <div className="theme-card p-6">
+                <div className="ledger-panel p-6">
                   <h3 className="font-serif text-content-primary text-sm mb-2">Configurable Tolerance</h3>
                   <p className="font-sans text-content-tertiary text-xs">
                     Pairs reconcile when the net residual falls within the supplied tolerance
@@ -98,7 +90,7 @@ export default function IntercompanyEliminationPage() {
                     reported as <code className="font-mono">amount_mismatch</code> rather than silently netted.
                   </p>
                 </div>
-                <div className="theme-card p-6">
+                <div className="ledger-panel p-6">
                   <h3 className="font-serif text-content-primary text-sm mb-2">Your Data</h3>
                   <p className="font-sans text-content-tertiary text-xs">
                     Uploaded trial balances are parsed in-browser, posted as JSON, consolidated in

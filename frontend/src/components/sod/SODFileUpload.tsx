@@ -72,7 +72,7 @@ export function SODFileUpload({ onAnalyze, onExport, loading }: SODFileUploadPro
   const canAnalyze = payload !== null && !loading
 
   return (
-    <div className="theme-card p-6">
+    <div className="ledger-panel p-6">
       <h2 className="font-serif text-lg text-content-primary mb-2">Upload Matrices</h2>
       <p className="font-sans text-sm text-content-secondary mb-5">
         Export your user-to-role and role-to-permission matrices from your IAM, ERP, or HRIS system as CSV,
@@ -118,7 +118,7 @@ export function SODFileUpload({ onAnalyze, onExport, loading }: SODFileUploadPro
 
       <TemplateDownloadLink templates={[{ tool: 'sod_users', label: 'Users → Roles CSV template', format: 'csv' }, { tool: 'sod_roles', label: 'Roles → Permissions CSV template', format: 'csv' }]} className="mb-4" />
       {parseError && (
-        <div className="mb-4 p-3 rounded-lg border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
+        <div className="mb-4 p-3 rounded-xs border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
           {parseError}
         </div>
       )}
@@ -136,7 +136,7 @@ export function SODFileUpload({ onAnalyze, onExport, loading }: SODFileUploadPro
           type="button"
           onClick={() => payload && onExport(payload)}
           disabled={!canAnalyze}
-          className="px-5 py-2.5 rounded-lg border border-theme bg-surface-card text-content-primary font-sans font-medium hover:bg-oatmeal-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="px-5 py-2.5 rounded-xs border border-theme bg-surface-card text-content-primary font-sans font-medium hover:bg-oatmeal-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           Download CSV
         </button>

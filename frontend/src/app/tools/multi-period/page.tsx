@@ -18,7 +18,7 @@ import {
   stagger,
 } from '@/components/multiPeriod'
 import { DisclaimerBox, GuestCTA, PrimaryActionButton, TemplateDownloadLink, UpgradeGate, UploadHandlingNotice } from '@/components/shared'
-import { ReadingTheResults, ToolGuidance, type ToolFlowStatus } from '@/components/toolGuide'
+import { ReadingTheResults, ToolGuidance, ToolMasthead, type ToolFlowStatus } from '@/components/toolGuide'
 import { Reveal } from '@/components/ui/Reveal'
 import {
   type MovementSummaryResponse,
@@ -123,33 +123,24 @@ export default function MultiPeriodPage() {
 
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
-      <div className="pt-24 pb-16 px-6 max-w-6xl mx-auto">
-        {/* Hero */}
-        <motion.div className="text-center mb-10" initial="hidden" animate="visible" variants={stagger}>
-          <motion.div
-            className="inline-flex items-center gap-2 bg-sage-50 border border-sage-500/20 rounded-full px-4 py-1.5 mb-6"
-            variants={fadeIn}
-          >
-            <span className="w-2 h-2 bg-sage-400 rounded-full animate-pulse" />
-            <span className="text-sage-700 text-sm font-sans font-medium">Multi-Period Comparison</span>
-          </motion.div>
-          <motion.h1 className="text-3xl md:text-4xl font-serif font-bold text-content-primary mb-3" variants={fadeIn}>
-            Period-Over-Period Analysis
-          </motion.h1>
-          <motion.p className="text-content-secondary font-sans max-w-xl mx-auto" variants={fadeIn}>
-            Upload two or three trial balance files to compare account movements, detect variances, and analyze budget performance.
-          </motion.p>
-        </motion.div>
+      <div className="page-container">
+        {/* Sprint 965 (E2): shared tool masthead */}
+        <ToolMasthead
+          toolKey="multi_period"
+          eyebrow={<>Multi-Period Comparison</>}
+          title={<>Period-Over-Period Analysis</>}
+          subtitle={<>Upload two or three trial balance files to compare account movements, detect variances, and analyze budget performance.</>}
+        />
 
         {/* Sprint 956: step cards + reference guide link */}
-        <ToolGuidance toolKey="multi_period" status={multiPeriodStatus} />
+        <ToolGuidance toolKey="multi_period" status={multiPeriodStatus} showGuideLink={false} />
 
         {!isAuthenticated ? (
           <GuestCTA description="Multi-Period Comparison requires a verified account. Sign in or create an account to continue." />
         ) : !isVerified ? (
-          <div className="max-w-lg mx-auto theme-card rounded-2xl p-10 text-center">
+          <div className="max-w-lg mx-auto ledger-panel rounded-xs p-10 text-center">
             <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-clay-50 border border-clay-500/20 flex items-center justify-center">
-              <svg className="w-8 h-8 text-clay-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-8 h-8 text-clay-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
               </svg>
             </div>
@@ -166,7 +157,7 @@ export default function MultiPeriodPage() {
             {/* Upload Section */}
             <Reveal>
             <section
-              className="theme-card p-6 mb-6"
+              className="ledger-panel p-6 mb-6"
             >
               {/* Period Labels */}
               <div className={`grid gap-4 mb-4 ${showBudget ? 'grid-cols-3' : 'grid-cols-2'}`}>
@@ -177,7 +168,7 @@ export default function MultiPeriodPage() {
                     type="text"
                     value={priorLabel}
                     onChange={(e) => setPriorLabel(e.target.value)}
-                    className="w-full px-3 py-2 bg-surface-input border border-theme rounded-lg text-sm font-sans text-content-primary placeholder-content-tertiary focus:outline-hidden focus:border-sage-500"
+                    className="w-full px-3 py-2 bg-surface-input border border-theme rounded-xs text-sm font-sans text-content-primary placeholder-content-tertiary focus:outline-hidden focus:border-sage-700"
                     placeholder="e.g. FY2024"
                   />
                 </div>
@@ -188,7 +179,7 @@ export default function MultiPeriodPage() {
                     type="text"
                     value={currentLabel}
                     onChange={(e) => setCurrentLabel(e.target.value)}
-                    className="w-full px-3 py-2 bg-surface-input border border-theme rounded-lg text-sm font-sans text-content-primary placeholder-content-tertiary focus:outline-hidden focus:border-sage-500"
+                    className="w-full px-3 py-2 bg-surface-input border border-theme rounded-xs text-sm font-sans text-content-primary placeholder-content-tertiary focus:outline-hidden focus:border-sage-700"
                     placeholder="e.g. FY2025"
                   />
                 </div>
@@ -200,7 +191,7 @@ export default function MultiPeriodPage() {
                       type="text"
                       value={budgetLabel}
                       onChange={(e) => setBudgetLabel(e.target.value)}
-                      className="w-full px-3 py-2 bg-surface-input border border-theme rounded-lg text-sm font-sans text-content-primary placeholder-content-tertiary focus:outline-hidden focus:border-sage-500"
+                      className="w-full px-3 py-2 bg-surface-input border border-theme rounded-xs text-sm font-sans text-content-primary placeholder-content-tertiary focus:outline-hidden focus:border-sage-700"
                       placeholder="e.g. Budget 2025"
                     />
                   </div>
@@ -216,7 +207,7 @@ export default function MultiPeriodPage() {
                     type="text"
                     value={clientName}
                     onChange={(e) => setClientName(e.target.value)}
-                    className="w-full px-3 py-2 bg-surface-input border border-theme rounded-lg text-sm font-sans text-content-primary placeholder-content-tertiary focus:outline-hidden focus:border-sage-500"
+                    className="w-full px-3 py-2 bg-surface-input border border-theme rounded-xs text-sm font-sans text-content-primary placeholder-content-tertiary focus:outline-hidden focus:border-sage-700"
                     placeholder="e.g. Meridian Capital Group"
                   />
                 </div>
@@ -227,7 +218,7 @@ export default function MultiPeriodPage() {
                     type="text"
                     value={fiscalYearEnd}
                     onChange={(e) => setFiscalYearEnd(e.target.value)}
-                    className="w-full px-3 py-2 bg-surface-input border border-theme rounded-lg text-sm font-sans text-content-primary placeholder-content-tertiary focus:outline-hidden focus:border-sage-500"
+                    className="w-full px-3 py-2 bg-surface-input border border-theme rounded-xs text-sm font-sans text-content-primary placeholder-content-tertiary focus:outline-hidden focus:border-sage-700"
                     placeholder="e.g. December 31, 2025"
                   />
                 </div>
@@ -238,7 +229,7 @@ export default function MultiPeriodPage() {
                     type="text"
                     value={practitioner}
                     onChange={(e) => setPractitioner(e.target.value)}
-                    className="w-full px-3 py-2 bg-surface-input border border-theme rounded-lg text-sm font-sans text-content-primary placeholder-content-tertiary focus:outline-hidden focus:border-sage-500"
+                    className="w-full px-3 py-2 bg-surface-input border border-theme rounded-xs text-sm font-sans text-content-primary placeholder-content-tertiary focus:outline-hidden focus:border-sage-700"
                     placeholder="Preparer name"
                   />
                 </div>
@@ -249,7 +240,7 @@ export default function MultiPeriodPage() {
                     type="text"
                     value={reviewer}
                     onChange={(e) => setReviewer(e.target.value)}
-                    className="w-full px-3 py-2 bg-surface-input border border-theme rounded-lg text-sm font-sans text-content-primary placeholder-content-tertiary focus:outline-hidden focus:border-sage-500"
+                    className="w-full px-3 py-2 bg-surface-input border border-theme rounded-xs text-sm font-sans text-content-primary placeholder-content-tertiary focus:outline-hidden focus:border-sage-700"
                     placeholder="Reviewer name"
                   />
                 </div>
@@ -276,15 +267,15 @@ export default function MultiPeriodPage() {
                       type="number"
                       value={materialityThreshold}
                       onChange={(e) => setMaterialityThreshold(Number(e.target.value) || 0)}
-                      className="w-24 px-2 py-1.5 bg-surface-input border border-theme rounded-lg text-sm font-mono text-content-primary focus:outline-hidden focus:border-sage-500"
+                      className="w-24 px-2 py-1.5 bg-surface-input border border-theme rounded-xs text-sm font-mono text-content-primary focus:outline-hidden focus:border-sage-700"
                       min={0}
                     />
                   </div>
                   <button
                     onClick={uploads.toggleBudget}
-                    className={`px-3 py-1.5 text-xs font-sans rounded-xl border transition-colors ${
+                    className={`px-3 py-1.5 text-xs font-sans rounded-xs border transition-colors ${
                       showBudget
-                        ? 'bg-sage-50 border-sage-500/30 text-sage-600'
+                        ? 'bg-oatmeal-50 border-oatmeal-300 text-sage-700'
                         : 'bg-surface-card border-oatmeal-300 text-content-secondary hover:text-content-primary'
                     }`}
                   >
@@ -313,7 +304,7 @@ export default function MultiPeriodPage() {
 
               {compareError && (
                 <div className="mt-3 px-4 py-2 border-l-4 border-l-clay-500 bg-clay-50 rounded-sm" role="alert">
-                  <span className="text-sm font-sans text-clay-600">{compareError}</span>
+                  <span className="text-sm font-sans text-clay-700">{compareError}</span>
                 </div>
               )}
             </section>
@@ -351,14 +342,14 @@ export default function MultiPeriodPage() {
                       <button
                         onClick={handleExportMemo}
                         disabled={exportingMemo}
-                        className="px-4 py-1.5 text-xs font-sans font-medium bg-sage-600 text-oatmeal-50 rounded-xl hover:bg-sage-700 transition-colors disabled:opacity-50"
+                        className="px-4 py-1.5 text-xs font-sans font-medium bg-sage-700 text-oatmeal-50 rounded-xs hover:bg-obsidian-800 transition-colors disabled:opacity-50"
                       >
                         {exportingMemo ? 'Generating...' : 'Download Memo'}
                       </button>
                       <button
                         onClick={handleExportCsv}
                         disabled={isExporting}
-                        className="px-4 py-1.5 text-xs font-sans font-medium bg-surface-card border border-oatmeal-300 rounded-xl text-content-primary hover:bg-surface-card-secondary transition-colors disabled:opacity-50"
+                        className="px-4 py-1.5 text-xs font-sans font-medium bg-surface-card border border-oatmeal-300 rounded-xs text-content-primary hover:bg-surface-card-secondary transition-colors disabled:opacity-50"
                       >
                         {isExporting ? 'Exporting...' : 'Export CSV'}
                       </button>
@@ -380,12 +371,12 @@ export default function MultiPeriodPage() {
                   <BudgetSummaryCards comparison={comparison} />
 
                   {/* Filters + Movement Table */}
-                  <section className="theme-card overflow-hidden">
+                  <section className="ledger-panel overflow-hidden">
                     <div className="px-4 py-3 border-b border-theme-divider flex flex-wrap items-center gap-3">
                       <select
                         value={filterType}
                         onChange={(e) => setFilterType(e.target.value)}
-                        className="px-3 py-1.5 bg-surface-input border border-theme rounded-lg text-xs font-sans text-content-primary focus:outline-hidden focus:border-sage-500"
+                        className="px-3 py-1.5 bg-surface-input border border-theme rounded-xs text-xs font-sans text-content-primary focus:outline-hidden focus:border-sage-700"
                       >
                         <option value="all">All Types</option>
                         {Object.entries(MOVEMENT_TYPE_LABELS).map(([k, v]) => (
@@ -395,7 +386,7 @@ export default function MultiPeriodPage() {
                       <select
                         value={filterSignificance}
                         onChange={(e) => setFilterSignificance(e.target.value)}
-                        className="px-3 py-1.5 bg-surface-input border border-theme rounded-lg text-xs font-sans text-content-primary focus:outline-hidden focus:border-sage-500"
+                        className="px-3 py-1.5 bg-surface-input border border-theme rounded-xs text-xs font-sans text-content-primary focus:outline-hidden focus:border-sage-700"
                       >
                         <option value="all">All Significance</option>
                         <option value="material">Material</option>
@@ -407,7 +398,7 @@ export default function MultiPeriodPage() {
                         value={filterSearch}
                         onChange={(e) => setFilterSearch(e.target.value)}
                         placeholder="Search accounts..."
-                        className="flex-1 min-w-[150px] px-3 py-1.5 bg-surface-input border border-theme rounded-lg text-xs font-sans text-content-primary placeholder-content-tertiary focus:outline-hidden focus:border-sage-500"
+                        className="flex-1 min-w-[150px] px-3 py-1.5 bg-surface-input border border-theme rounded-xs text-xs font-sans text-content-primary placeholder-content-tertiary focus:outline-hidden focus:border-sage-700"
                       />
                     </div>
                     <AccountMovementTable

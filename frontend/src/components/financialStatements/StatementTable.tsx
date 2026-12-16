@@ -51,7 +51,7 @@ export function StatementTable({ items }: { items: StatementLineItem[] }) {
                     ${isLineItem ? 'text-oatmeal-300' : ''}
                     ${item.isSubtotal ? 'font-medium text-oatmeal-200 border-t border-obsidian-600' : ''}
                     ${item.isTotal ? 'font-bold text-oatmeal-100' : ''}
-                    ${!isSectionHeader && item.amount < 0 ? 'text-clay-400' : ''}
+                    ${!isSectionHeader && item.amount < 0 ? 'text-clay-700' : ''}
                   `}
                 >
                   {isSectionHeader ? '' : formatCurrency(item.amount)}

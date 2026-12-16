@@ -113,35 +113,42 @@
    Applied via data-theme="light" on <html>
    ============================================ */
 [data-theme="light"] {
-  --surface-page: #F5F4F2;
+  /* Sprint 962 (E2 "Annual Report" look): warm white paper ground, darker
+     secondary text, hairlines in oatmeal-300 and no card shadows. Every text
+     pair below is >= 4.5:1 on the paper ground (#FCFBF8). */
+  --surface-page: #FCFBF8;
   --surface-card: #FFFFFF;
-  --surface-card-secondary: #FAFAF9;
-  --surface-elevated: #F7F6F4;
+  --surface-card-secondary: #F7F6F2;
+  --surface-elevated: #F7F6F2;
   --surface-card-elevated: #FFFFFF;
-  --surface-card-inset: #F5F4F2;
+  --surface-card-inset: #F5F4F0;
   --surface-input: #FFFFFF;
 
   --text-primary: #212121;
-  --text-secondary: #616161;
-  --text-tertiary: #766F61; /* WCAG AA ~5.0:1 on #F5F4F2 (was #9A9486 = 3.2:1) */
+  --text-secondary: #4A463F; /* 9.1:1 on paper */
+  --text-tertiary: #5A554C; /* 7.2:1 on paper (was #766F61) */
   --text-disabled: #BDBDBD;
 
   --border-default: #BFB9AE;
-  --border-hover: #ADA698;
-  --border-active: #9A9486;
-  --border-divider: #D5D0C6;
-  --border-hairline: #C8C3BA;
+  --border-hover: #9A9486;
+  --border-active: #212121;
+  --border-divider: #DDD9D1; /* oatmeal-300 */
+  --border-hairline: #DDD9D1; /* oatmeal-300 */
 
-  /* Warm-toned shadows — parchment-adjacent feel, contrast-tuned */
-  --shadow-theme-card: 0 2px 8px rgba(139, 119, 91, 0.10), 0 1px 3px rgba(139, 119, 91, 0.07);
-  --shadow-theme-card-hover: 0 4px 16px rgba(139, 119, 91, 0.15), 0 2px 6px rgba(139, 119, 91, 0.09);
-  --shadow-theme-card-lg: 0 8px 24px rgba(139, 119, 91, 0.18), 0 4px 10px rgba(139, 119, 91, 0.10);
-  --shadow-theme-elevated: 0 12px 32px rgba(139, 119, 91, 0.20), 0 4px 12px rgba(139, 119, 91, 0.10);
-  --shadow-theme-card-inset: inset 0 2px 4px rgba(139, 119, 91, 0.08);
+  /* The ruled look carries no card shadows. Overlays (.theme-card pop-ups,
+     menus, drawers) keep a single soft elevation so they still read as
+     floating above the page. */
+  --shadow-theme-card: none;
+  --shadow-theme-card-hover: none;
+  --shadow-theme-card-lg: none;
+  --shadow-theme-elevated: 0 12px 32px rgba(33, 33, 33, 0.14), 0 2px 6px rgba(33, 33, 33, 0.08);
+  --shadow-theme-card-inset: none;
 
-  --color-success-text: #3D6649;
-  --color-success-bg: #F2F7F4;
-  --color-success-border: #C8DED1;
+  /* Sprint 966 (E2): success text is sage-700 (8.7:1 on paper); success
+     surfaces are neutral, so no panel turns green. */
+  --color-success-text: #30503A;
+  --color-success-bg: #F5F4F0;
+  --color-success-border: #DDD9D1;
   --color-error-text: #A33D3F;
   --color-error-bg: #FDF2F2;
   --color-error-border: #F5CCCC;
@@ -193,10 +200,96 @@
   .btn-primary {
     @apply px-6 py-3 bg-sage-600 hover:bg-sage-700 text-white font-sans font-bold rounded-xl transition-colors shadow-lg;
   }
+  /* Sprint 962 (E2): on the light app pages the primary button is sage-700,
+     filled, square-ish (2px), no shadow, with a visible focus ring. */
+  [data-theme="light"] .btn-primary {
+    @apply bg-sage-700 hover:bg-obsidian-800 rounded-xs shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700;
+  }
 
   /* Secondary Button (Surface) */
   .btn-secondary {
     @apply px-6 py-3 bg-surface-card border border-oatmeal-300 rounded-xl text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors;
+  }
+  /* Sprint 962 (E2): secondary = sage-700 outline + sage-700 text. */
+  [data-theme="light"] .btn-secondary {
+    @apply bg-transparent border-sage-700 text-sage-700 font-bold rounded-xs hover:bg-sage-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700;
+  }
+
+  /* ============================================
+     Sprint 962 — E2 "Annual Report" ledger styles (light app pages)
+     ============================================ */
+  /* Eyebrow: Lato 700, uppercase, tracked, secondary text (9.1:1 on paper). */
+  .eyebrow {
+    @apply font-sans font-bold text-xs uppercase text-content-secondary;
+    letter-spacing: 0.12em;
+  }
+
+  /* Text link in the E2 accent (sage-700, 8.7:1 on paper). */
+  .ledger-link {
+    @apply font-sans font-bold text-sage-700 underline underline-offset-2 decoration-1 hover:text-obsidian-800;
+  }
+
+  /* Ruled table: 1px obsidian rule under the header, hairline rows, a total
+     row with a single rule above and a double underline. */
+  .ledger-table {
+    @apply w-full font-sans text-content-primary;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .ledger-table th {
+    @apply font-sans font-bold text-[11px] uppercase text-content-secondary text-left align-bottom;
+    letter-spacing: 0.1em;
+    padding: 8px 16px 8px 0;
+    border-bottom: 1px solid #212121;
+  }
+  .ledger-table td {
+    @apply text-sm sm:text-[15px] align-top;
+    padding: 11px 16px 11px 0;
+    border-bottom: 1px solid #DDD9D1;
+  }
+  .ledger-table th:last-child,
+  .ledger-table td:last-child {
+    padding-right: 0;
+  }
+  .ledger-table tbody tr:last-child td {
+    border-bottom-color: #212121;
+  }
+  .ledger-table tfoot td {
+    @apply font-bold;
+    border-top: 1px solid #212121;
+    border-bottom: 3px double #212121;
+  }
+  .ledger-table tbody + tfoot td {
+    border-top: 0;
+  }
+  .ledger-num {
+    @apply font-mono text-right;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .ledger-table th.ledger-num {
+    @apply font-sans text-right;
+  }
+
+  /* Sprint 965 (E2): a page panel that used to be a boxed card — now a
+     section under a 1px obsidian rule, flush with the page margin. Pop-ups,
+     menus and drawers keep .theme-card. */
+  .ledger-panel {
+    background: transparent;
+    border: 0;
+    border-top: 1px solid #212121;
+    border-radius: 0;
+    box-shadow: none;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  /* Idle-state info cards on the tool pages (Sprint 964): the boxed
+     .theme-card children become ruled entries. .theme-card itself is
+     unchanged, so pop-ups, menus and drawers keep their box. */
+  .ledger-cards > .theme-card {
+    @apply bg-transparent border-0 border-t-4 border-obsidian-800 rounded-none shadow-none;
+    /* Pages pass their own p-6 utility, which outranks this layer. */
+    padding: 1rem 0 0.5rem !important;
   }
 
   /* Section heading */
@@ -211,7 +304,8 @@
 
   /* Tool page content wrapper */
   .page-container {
-    @apply pt-24 pb-16 px-6 max-w-5xl mx-auto;
+    /* Sprint 964 (E2): the tool pages share the app's 1200px measure. */
+    @apply pt-10 pb-16 px-5 sm:px-10 max-w-[1200px] mx-auto;
   }
 
   /* Theme Card — surface + border + shadow + rounding */
@@ -373,7 +467,8 @@
 
   /* Tool page title — extracted h1 pattern */
   .type-tool-title {
-    @apply font-serif text-4xl;
+    /* Sprint 964 (E2): page titles are Merriweather 900. */
+    @apply font-serif font-black text-3xl sm:text-[40px];
     color: var(--text-primary);
     letter-spacing: var(--type-tracking-headline);
     line-height: 1.15;
@@ -381,7 +476,8 @@
 
   /* Tool section heading — extracted h2 pattern */
   .type-tool-section {
-    @apply font-serif text-lg;
+    /* Sprint 964 (E2): section headings are Merriweather 700. */
+    @apply font-serif font-bold text-xl;
     color: var(--text-primary);
     letter-spacing: -0.005em;
     line-height: 1.35;
@@ -442,24 +538,21 @@
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='paper'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23paper)' opacity='0.015'/%3E%3C/svg%3E");
   }
 
-  [data-theme="light"] .btn-primary {
-    @apply shadow-xs hover:shadow-md;
-  }
-
+  /* Sprint 965 (E2): a hairline dashed box on the paper ground, 2px corners. */
   [data-theme="light"] .drop-zone {
-    border-color: var(--border-default);
-    background: #FAFAF9;
-    transition: all 200ms ease, box-shadow 300ms ease;
+    border-width: 1px;
+    border-color: #B5AD9F; /* oatmeal-500 */
+    border-radius: 2px;
+    background: transparent;
+    transition: all 200ms ease;
   }
   [data-theme="light"] .drop-zone:hover {
-    border-color: var(--border-hover);
-    background: #F7F6F4;
-    box-shadow: 0 0 0 4px rgba(74, 124, 89, 0.06);
+    border-color: #212121;
+    background: #FAFAF9;
   }
   [data-theme="light"] .drop-zone.dragging {
-    border-color: #4A7C59;
-    background: #F2F7F4;
-    box-shadow: 0 0 0 4px rgba(74, 124, 89, 0.12), 0 0 20px rgba(74, 124, 89, 0.06);
+    border-color: #30503A;
+    background: #F5F4F2;
   }
 
   [data-theme="light"] .logo-glow {

@@ -33,16 +33,16 @@ function matchTypeBadge(type: MatchType) {
 function getCategoryLabel(m: ReconciliationMatchData): { label: string; color: string } | null {
   if (m.match_type === 'matched') return null
   if (m.match_type === 'split') {
-    return { label: `Split \u00b7 ${m.ledger_txns.length} ledger items`, color: 'bg-sage-50 text-sage-700 border-sage-200' }
+    return { label: `Split \u00b7 ${m.ledger_txns.length} ledger items`, color: 'bg-oatmeal-50 text-sage-700 border-oatmeal-300' }
   }
   if (m.match_type === 'bank_only') {
     return m.bank_txn.amount > 0
-      ? { label: 'Outstanding Deposit', color: 'bg-sage-50 text-sage-700 border-sage-200' }
+      ? { label: 'Outstanding Deposit', color: 'bg-oatmeal-50 text-sage-700 border-oatmeal-300' }
       : { label: 'Outstanding Check', color: 'bg-clay-50 text-clay-700 border-clay-200' }
   }
   // ledger_only — narrowed: m.ledger_txn is LedgerTransactionData
   return m.ledger_txn.amount > 0
-    ? { label: 'Deposit in Transit', color: 'bg-sage-50 text-sage-700 border-sage-200' }
+    ? { label: 'Deposit in Transit', color: 'bg-oatmeal-50 text-sage-700 border-oatmeal-300' }
     : { label: 'Unrecorded Check', color: 'bg-clay-50 text-clay-700 border-clay-200' }
 }
 
@@ -121,7 +121,7 @@ export function BankRecMatchTable({ matches }: BankRecMatchTableProps) {
 
   if (matches.length === 0) {
     return (
- <div className="theme-card p-8 text-center">
+ <div className="ledger-panel p-8 text-center">
         <p className="font-sans text-content-tertiary">No transactions to display.</p>
       </div>
     )
@@ -130,18 +130,18 @@ export function BankRecMatchTable({ matches }: BankRecMatchTableProps) {
   return (
     <div className="space-y-4">
       {/* Filter Bar */}
- <div className="flex flex-wrap items-center gap-3 theme-card p-4">
+ <div className="flex flex-wrap items-center gap-3 ledger-panel p-4">
         <input
           type="text"
           placeholder="Search description, reference..."
           value={searchQuery}
           onChange={e => { setSearchQuery(e.target.value); setPage(0) }}
-          className="flex-1 min-w-[200px] bg-surface-input border border-theme rounded-lg px-3 py-2 text-sm font-sans text-content-primary placeholder-content-tertiary focus:outline-hidden focus:border-sage-500"
+          className="flex-1 min-w-[200px] bg-surface-input border border-theme rounded-xs px-3 py-2 text-sm font-sans text-content-primary placeholder-content-tertiary focus:outline-hidden focus:border-sage-700"
         />
         <select
           value={typeFilter}
           onChange={e => { setTypeFilter(e.target.value as MatchType | 'all'); setPage(0) }}
-          className="bg-surface-input border border-theme rounded-lg px-3 py-2 text-sm font-sans text-content-primary focus:outline-hidden focus:border-sage-500"
+          className="bg-surface-input border border-theme rounded-xs px-3 py-2 text-sm font-sans text-content-primary focus:outline-hidden focus:border-sage-700"
         >
           <option value="all">All Types</option>
           <option value="matched">Matched</option>
@@ -155,7 +155,7 @@ export function BankRecMatchTable({ matches }: BankRecMatchTableProps) {
       </div>
 
       {/* Table */}
- <div className="overflow-x-auto theme-card">
+ <div className="overflow-x-auto ledger-panel">
         <table className="w-full text-left">
           <thead>
             <tr className="border-b border-theme-divider">
@@ -182,7 +182,7 @@ export function BankRecMatchTable({ matches }: BankRecMatchTableProps) {
               <motion.tr
                 key={`${m.match_type}-${m.bank_txn?.row_number || 0}-${m.ledger_txn?.row_number || 0}-${i}`}
                 initial={false}
-                className={`border-b border-theme-divider border-l-4 ${MATCH_TYPE_BORDER_COLORS[m.match_type]} even:bg-oatmeal-50/50 hover:bg-sage-50/40 transition-colors`}
+                className={`border-b border-theme-divider border-l-4 ${MATCH_TYPE_BORDER_COLORS[m.match_type]} even:bg-oatmeal-50/50 hover:bg-oatmeal-50 transition-colors`}
               >
                 <td className="px-4 py-3 font-mono text-xs text-content-tertiary">
                   {m.bank_txn?.date || m.ledger_txn?.date || '\u2014'}
@@ -247,7 +247,7 @@ export function BankRecMatchTable({ matches }: BankRecMatchTableProps) {
           <button
             onClick={() => setPage(p => Math.max(0, p - 1))}
             disabled={page === 0}
-            className="px-3 py-1.5 bg-surface-card border border-oatmeal-300 rounded-xl text-content-secondary font-sans text-sm disabled:opacity-30 hover:bg-surface-card-secondary transition-colors"
+            className="px-3 py-1.5 bg-surface-card border border-oatmeal-300 rounded-xs text-content-secondary font-sans text-sm disabled:opacity-30 hover:bg-surface-card-secondary transition-colors"
           >
             Previous
           </button>
@@ -257,7 +257,7 @@ export function BankRecMatchTable({ matches }: BankRecMatchTableProps) {
           <button
             onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
             disabled={page >= totalPages - 1}
-            className="px-3 py-1.5 bg-surface-card border border-oatmeal-300 rounded-xl text-content-secondary font-sans text-sm disabled:opacity-30 hover:bg-surface-card-secondary transition-colors"
+            className="px-3 py-1.5 bg-surface-card border border-oatmeal-300 rounded-xs text-content-secondary font-sans text-sm disabled:opacity-30 hover:bg-surface-card-secondary transition-colors"
           >
             Next
           </button>

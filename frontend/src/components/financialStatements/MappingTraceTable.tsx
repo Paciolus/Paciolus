@@ -38,7 +38,7 @@ export function MappingTraceTable({ entries }: MappingTraceTableProps) {
             {group.entries.map(({ entry, globalIndex }) => {
               const isExpanded = expandedIndex === globalIndex
               return (
-                <div key={entry.leadSheetRef} className="border border-theme rounded-lg overflow-hidden">
+                <div key={entry.leadSheetRef} className="border border-theme rounded-xs overflow-hidden">
                   {/* Entry header row */}
                   <button
                     onClick={() => setExpandedIndex(isExpanded ? null : globalIndex)}
@@ -63,11 +63,11 @@ export function MappingTraceTable({ entries }: MappingTraceTableProps) {
                         {formatCurrency(entry.statementAmount)}
                       </span>
                       {entry.isTied ? (
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-sage-500/20 text-sage-400">
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-oatmeal-100 text-sage-700">
                           Tied
                         </span>
                       ) : (
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-clay-500/20 text-clay-400">
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-clay-500/20 text-clay-700">
                           Untied
                         </span>
                       )}
@@ -150,11 +150,11 @@ export function MappingTraceTable({ entries }: MappingTraceTableProps) {
       {/* Summary badge */}
       <div className="flex justify-center pt-2">
         {allTied ? (
-          <span className="text-xs font-mono px-3 py-1.5 rounded-full bg-sage-500/20 text-sage-400 border border-sage-500/30">
+          <span className="text-xs font-mono px-3 py-1.5 rounded-full bg-oatmeal-100 text-sage-700 border border-oatmeal-300">
             All {entries.length} lines tied
           </span>
         ) : (
-          <span className="text-xs font-mono px-3 py-1.5 rounded-full bg-clay-500/20 text-clay-400 border border-clay-500/30">
+          <span className="text-xs font-mono px-3 py-1.5 rounded-full bg-clay-500/20 text-clay-700 border border-clay-500/30">
             {entries.length - tiedCount} of {entries.length} lines untied
           </span>
         )}

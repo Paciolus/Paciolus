@@ -23,7 +23,7 @@ export function SamplingResultCard({ result, onExportMemo, exporting }: Sampling
       className="space-y-6"
     >
       {/* Conclusion Banner */}
-      <div className={`rounded-2xl border p-6 text-center ${conclusionBg}`}>
+      <div className={`rounded-xs border p-6 text-center ${conclusionBg}`}>
         <h3 className={`font-serif text-2xl font-bold ${conclusionColor}`}>
           {result.conclusion === 'pass' ? 'PASS' : 'FAIL'}
         </h3>
@@ -33,7 +33,7 @@ export function SamplingResultCard({ result, onExportMemo, exporting }: Sampling
       </div>
 
       {/* Metrics Grid */}
-      <div className="theme-card rounded-2xl p-6">
+      <div className="ledger-panel rounded-xs p-6">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-serif text-lg text-content-primary">Evaluation Summary</h3>
           <button
@@ -73,7 +73,7 @@ export function SamplingResultCard({ result, onExportMemo, exporting }: Sampling
 
       {/* Error Details */}
       {result.errors.length > 0 && (
-        <div className="theme-card rounded-2xl p-6">
+        <div className="ledger-panel rounded-xs p-6">
           <h3 className="font-serif text-lg text-content-primary mb-4">Error Details</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

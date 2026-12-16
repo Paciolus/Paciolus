@@ -10,11 +10,15 @@
  * inputs (journal-entry sampling, revenue contract data) pass them in `beforeUpload` /
  * `extraFormFields` style extensions rather than forking the shell; AR aging's two-file flow
  * stays outside it.
+ *
+ * Sprint 964 (E2 "Annual Report" look): the hero is the shared `ToolMasthead` (references
+ * eyebrow, serif 900 title, Reference guide + the memo export once results exist), the step
+ * cards are a ruled strip, the drop zone is a hairline box on the paper ground.
  */
 import { useCallback, useState, type ReactNode } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, ToolStatePresence, UpgradeGate, ToolSettingsDrawer, TemplateDownloadLink, type TemplateLinkSpec, type ToolSettingsKey } from '@/components/shared'
-import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
+import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { Button } from '@/components/ui/Button'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useFileUpload } from '@/hooks/useFileUpload'
@@ -132,31 +136,44 @@ export function SingleFileTestingPage<R extends TestingResultCore>(props: Single
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Hero Header */}
-        <div className={props.settingsToolKey ? 'text-center mb-10 relative' : 'text-center mb-10'}>
-          {props.settingsToolKey && isAuthenticated && isVerified && (
-            <button
-              onClick={() => setSettingsOpen(true)}
-              className="absolute right-0 top-0 p-2 rounded-lg text-content-tertiary hover:text-content-primary hover:bg-surface-card-secondary transition-colors"
-              aria-label="Open testing settings"
-              title="Testing settings"
-            >
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-            </button>
-          )}
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-theme-success-bg border border-theme-success-border mb-6">
-            <div className="w-2 h-2 bg-sage-500 rounded-full animate-pulse" />
-            <span className="text-theme-success-text text-sm font-sans font-medium">{hero.badge}</span>
-          </div>
-          <h1 className="type-tool-title mb-3">{hero.title}</h1>
-          <p className="font-sans text-content-secondary text-lg max-w-2xl mx-auto">{hero.subtitle}</p>
-        </div>
+        {/* Masthead */}
+        <ToolMasthead
+          toolKey={toolName}
+          eyebrow={hero.badge}
+          title={hero.title}
+          subtitle={hero.subtitle}
+          leadingActions={
+            props.settingsToolKey && isAuthenticated && isVerified ? (
+              <button
+                onClick={() => setSettingsOpen(true)}
+                className="p-2.5 rounded-xs border border-oatmeal-400 text-content-secondary hover:text-content-primary hover:border-obsidian-800 transition-colors"
+                aria-label="Open testing settings"
+                title="Testing settings"
+              >
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </button>
+            ) : null
+          }
+          actions={
+            status === 'success' && result ? (
+              <Button
+                variant="primary"
+                size="lg"
+                className="px-[18px]"
+                onClick={() => exportBody && handleExportMemo(exportBody)}
+                disabled={exporting !== null || !result}
+              >
+                {exporting === 'pdf' ? 'Generating...' : 'Download Testing Memo'}
+              </Button>
+            ) : null
+          }
+        />
 
-        {/* Sprint 956: step cards + reference guide link */}
-        <ToolGuidance toolKey={toolName} status={status} />
+        {/* Sprint 956: step strip (the guide link is in the masthead) */}
+        <ToolGuidance toolKey={toolName} status={status} showGuideLink={false} />
 
         {/* Guest CTA */}
         {!authLoading && !isAuthenticated && <GuestCTA description={guestDescription} />}
@@ -174,10 +191,10 @@ export function SingleFileTestingPage<R extends TestingResultCore>(props: Single
                     onDrop={handleDrop}
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
-                    className={`relative border-2 border-dashed rounded-2xl p-12 text-center transition-all duration-200 cursor-pointer
+                    className={`relative border border-dashed rounded-xs p-12 text-center transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700
                     ${isDragging
-                      ? 'border-sage-500 bg-theme-success-bg'
-                      : 'border-theme bg-surface-card-secondary hover:border-theme-hover hover:bg-surface-card'
+                      ? 'border-sage-700 bg-oatmeal-100'
+                      : 'border-oatmeal-500 bg-transparent hover:border-obsidian-800 hover:bg-oatmeal-50'
                     }`}
                     onClick={() => fileInputRef.current?.click()}
                     onKeyDown={(e) => {
@@ -190,7 +207,7 @@ export function SingleFileTestingPage<R extends TestingResultCore>(props: Single
                     tabIndex={0}
                   >
                     <input ref={fileInputRef} type="file" accept={upload.accept} onChange={handleFileSelect} className="hidden" />
-                    <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-oatmeal-100 flex items-center justify-center">
+                    <div className="w-12 h-12 mx-auto mb-3 flex items-center justify-center" aria-hidden="true">
                       <svg className={uploadText.iconClassName} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d={uploadText.iconPath ?? UPLOAD_ICON_PATH} />
                       </svg>
@@ -202,7 +219,7 @@ export function SingleFileTestingPage<R extends TestingResultCore>(props: Single
                         Your file needs: {uploadText.needs} — header names can vary.
                       </p>
                     )}
-                    <p className="font-sans text-xs text-content-tertiary">
+                    <p className="font-sans text-xs text-content-secondary">
                       CSV, TSV, TXT, or Excel &mdash; up to {upload.sizeLabel}
                     </p>
                   </div>
@@ -216,7 +233,7 @@ export function SingleFileTestingPage<R extends TestingResultCore>(props: Single
               {/* Loading State */}
               {status === 'loading' && (
                 <div className="text-center py-16" aria-live="polite">
-                  <div className="inline-flex items-center gap-3 px-6 py-4 theme-card">
+                  <div className="inline-flex items-center gap-3 px-6 py-4 border-y border-obsidian-800">
                     <div className={spinnerClassName} />
                     <span className="font-sans text-content-primary">{loadingText(selectedFile?.name)}</span>
                   </div>
@@ -226,10 +243,10 @@ export function SingleFileTestingPage<R extends TestingResultCore>(props: Single
               {/* Error State */}
               {status === 'error' && (
                 <div
-                  className="bg-theme-error-bg border border-theme-error-border border-l-4 border-l-clay-500 rounded-xl p-6 mb-6"
+                  className="border-t-4 border-b border-clay-600 py-5 mb-6"
                   role="alert"
                 >
-                  <h3 className="font-serif text-sm text-theme-error-text mb-1">Analysis Failed</h3>
+                  <h3 className="font-serif font-bold text-base text-clay-700 mb-1">Analysis Failed</h3>
                   <p className="font-sans text-sm text-content-secondary">{error}</p>
                   <Button variant="secondary" onClick={handleNewTest} className="mt-3">
                     Try Again
@@ -242,20 +259,13 @@ export function SingleFileTestingPage<R extends TestingResultCore>(props: Single
                 <div className="space-y-6">
                   <ReadingTheResults toolKey={toolName} />
                   {/* Action bar */}
-                  <div className="flex items-center justify-between flex-wrap gap-3">
+                  <div className="flex items-center justify-between flex-wrap gap-3 py-3 border-y border-oatmeal-300">
                     <div>
                       <p className="font-sans text-sm text-content-secondary">
-                        Results for <span className="text-content-primary">{selectedFile?.name}</span>
+                        Results for <span className="text-content-primary font-bold">{selectedFile?.name}</span>
                       </p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <Button
-                        variant="primary"
-                        onClick={() => exportBody && handleExportMemo(exportBody)}
-                        disabled={exporting !== null || !result}
-                      >
-                        {exporting === 'pdf' ? 'Generating...' : 'Download Testing Memo'}
-                      </Button>
                       <Button
                         variant="secondary"
                         onClick={() => exportBody && handleExportCSV(exportBody)}
@@ -278,7 +288,7 @@ export function SingleFileTestingPage<R extends TestingResultCore>(props: Single
 
         {/* Info cards for idle state */}
         {status === 'idle' && isAuthenticated && isVerified && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12">{props.infoCards}</div>
+          <div className="ledger-cards grid grid-cols-1 md:grid-cols-3 gap-x-10 gap-y-6 mt-12">{props.infoCards}</div>
         )}
       </div>
 

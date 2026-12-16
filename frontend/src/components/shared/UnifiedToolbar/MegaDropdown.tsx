@@ -113,9 +113,9 @@ export function MegaDropdown({ isOpen, onClose }: MegaDropdownProps) {
         href={item.href}
         role="menuitem"
         onClick={onClose}
-        className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-sans transition-colors ${
+        className={`flex items-center gap-2.5 px-3 py-2 rounded-xs text-sm font-sans transition-colors underline-offset-4 decoration-2 ${
           active
-            ? 'text-sage-700 bg-sage-50 font-medium'
+            ? 'text-obsidian-800 font-bold underline decoration-sage-700'
             : 'text-content-primary hover:bg-oatmeal-100/80 hover:text-obsidian-800'
         }`}
       >
@@ -136,9 +136,9 @@ export function MegaDropdown({ isOpen, onClose }: MegaDropdownProps) {
           href={item.href}
           role="menuitem"
           onClick={onClose}
-          className={`block px-3 py-2 rounded-lg text-sm font-sans transition-colors ${
+          className={`block px-3 py-2 rounded-xs text-sm font-sans transition-colors underline-offset-4 decoration-2 ${
             active
-              ? 'text-sage-700 bg-sage-50 font-medium'
+              ? 'text-obsidian-800 font-bold underline decoration-sage-700'
               : 'text-content-primary hover:bg-oatmeal-100/80 hover:text-obsidian-800'
           }`}
         >
@@ -160,7 +160,7 @@ export function MegaDropdown({ isOpen, onClose }: MegaDropdownProps) {
           animate="visible"
           exit="exit"
           onKeyDown={handleKeyDown}
-          className="fixed left-1/2 -translate-x-1/2 w-[min(calc(100vw-2rem),76rem)] bg-oatmeal-50 border border-oatmeal-200 rounded-2xl shadow-theme-elevated z-50 overflow-hidden"
+          className="fixed left-1/2 -translate-x-1/2 w-[min(calc(100vw-2rem),76rem)] bg-surface-card border border-obsidian-800 rounded-xs shadow-theme-elevated z-50 overflow-hidden"
           style={{ transformOrigin: 'top center', top: 'calc(var(--toolbar-height, 56px) + 4px)' }}
         >
           {/* Sprint 788: one column per tool group plus Account. Derived rather than
@@ -172,7 +172,7 @@ export function MegaDropdown({ isOpen, onClose }: MegaDropdownProps) {
                 key={col.heading}
                 className={`px-3 ${colIdx < TOOL_COLUMNS.length - 1 ? 'border-r border-oatmeal-200' : ''}`}
               >
-                <h3 className="font-serif text-xs font-semibold text-content-secondary uppercase tracking-wider mb-3 px-3">
+                <h3 className="font-sans text-xs font-bold text-content-secondary uppercase tracking-[0.12em] mb-3 mx-3 pb-1.5 border-b border-obsidian-800">
                   {col.heading}
                 </h3>
                 <div className="space-y-0.5">
@@ -183,7 +183,7 @@ export function MegaDropdown({ isOpen, onClose }: MegaDropdownProps) {
 
             {/* Account column */}
             <div className="px-3 border-l border-oatmeal-200">
-              <h3 className="font-serif text-xs font-semibold text-content-secondary uppercase tracking-wider mb-3 px-3">
+              <h3 className="font-sans text-xs font-bold text-content-secondary uppercase tracking-[0.12em] mb-3 mx-3 pb-1.5 border-b border-obsidian-800">
                 Account
               </h3>
               <div className="space-y-0.5">

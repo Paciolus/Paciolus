@@ -131,7 +131,7 @@ function WorkspaceLayoutInner({ children }: { children: ReactNode }) {
     return (
       <div className="min-h-screen bg-surface-page flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-4 border-sage-500/30 border-t-sage-500 rounded-full animate-spin" />
+          <div className="w-12 h-12 border-4 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin" />
           <p className="text-content-secondary font-sans">Loading workspace...</p>
         </div>
       </div>

@@ -168,7 +168,7 @@ export function AnalyticalExpectationsPanel({
       {/* Items */}
       {isLoading ? (
         <div className="flex items-center justify-center py-8">
-          <div className="w-6 h-6 border-2 border-sage-500/30 border-t-sage-500 rounded-full animate-spin" />
+          <div className="w-6 h-6 border-2 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin" />
         </div>
       ) : items.length === 0 ? (
         <div className="bg-oatmeal-50 border border-theme rounded-lg p-6 text-center">

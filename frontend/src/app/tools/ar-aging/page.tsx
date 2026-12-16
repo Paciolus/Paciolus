@@ -5,7 +5,7 @@ import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { ARScoreCard, ARTestResultGrid, ARDataQualityBadge, FlaggedARTable } from '@/components/arAging'
 import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, TemplateDownloadLink, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractARProof } from '@/components/shared/proof'
-import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
+import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { useARAging } from '@/hooks/useARAging'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useTestingExport } from '@/hooks/useTestingExport'
@@ -98,23 +98,16 @@ export default function ARAgingPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Hero Header */}
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-theme-success-bg border border-theme-success-border mb-6">
-            <div className="w-2 h-2 bg-sage-500 rounded-full animate-pulse" />
-            <span className="text-theme-success-text text-sm font-sans font-medium">ISA 500/540 Receivables Analysis</span>
-          </div>
-          <h1 className="type-tool-title mb-3">
-            AR Aging Analysis
-          </h1>
-          <p className="font-sans text-content-secondary text-lg max-w-2xl mx-auto">
-            Upload a trial balance and optional AR sub-ledger for automated receivables
-            testing &mdash; {testCountFor('ar_aging')}-test battery for aging, allowance, and concentration anomaly indicators.
-          </p>
-        </div>
+        {/* Sprint 965 (E2): shared tool masthead */}
+        <ToolMasthead
+          toolKey="ar_aging"
+          eyebrow={<>ISA 500/540 Receivables Analysis</>}
+          title={<>AR Aging Analysis</>}
+          subtitle={<>Upload a trial balance and optional AR sub-ledger for automated receivables testing &mdash; {testCountFor('ar_aging')}-test battery for aging, allowance, and concentration anomaly indicators.</>}
+        />
 
         {/* Sprint 956: step cards + reference guide link */}
-        <ToolGuidance toolKey="ar_aging" status={status} />
+        <ToolGuidance toolKey="ar_aging" status={status} showGuideLink={false} />
 
         {/* Guest CTA */}
         {!authLoading && !isAuthenticated && (
@@ -142,11 +135,11 @@ export default function ARAgingPage() {
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tbInputRef.current?.click() } }}
                     role="button"
                     tabIndex={0}
-                    className={`relative border-2 border-dashed rounded-2xl p-10 text-center transition-all duration-200 cursor-pointer
+                    className={`relative border-2 border-dashed rounded-xs p-10 text-center transition-all duration-200 cursor-pointer
                       ${tbDragging
-                        ? 'border-sage-500 bg-theme-success-bg'
+                        ? 'border-sage-700 bg-theme-success-bg'
                         : tbFile
-                          ? 'border-sage-500 bg-theme-success-bg'
+                          ? 'border-sage-700 bg-theme-success-bg'
                           : 'border-theme bg-surface-card-secondary hover:border-theme-hover hover:bg-surface-card'
                       }`}
                   >
@@ -159,7 +152,7 @@ export default function ARAgingPage() {
                     />
                     <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-oatmeal-100 flex items-center justify-center">
                       {tbFile ? (
-                        <svg className="w-6 h-6 text-sage-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-6 h-6 text-sage-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                         </svg>
                       ) : (
@@ -169,10 +162,10 @@ export default function ARAgingPage() {
                       )}
                     </div>
                     <h3 className="type-tool-section mb-1">
-                      Trial Balance <span className="text-clay-600 text-sm">(Required)</span>
+                      Trial Balance <span className="text-clay-700 text-sm">(Required)</span>
                     </h3>
                     {tbFile ? (
-                      <p className="font-sans text-sm text-sage-600">{tbFile.name}</p>
+                      <p className="font-sans text-sm text-sage-700">{tbFile.name}</p>
                     ) : (
                       <>
                         <p className="font-sans text-sm text-content-secondary mb-1">
@@ -195,11 +188,11 @@ export default function ARAgingPage() {
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); slInputRef.current?.click() } }}
                     role="button"
                     tabIndex={0}
-                    className={`relative border-2 border-dashed rounded-2xl p-10 text-center transition-all duration-200 cursor-pointer
+                    className={`relative border-2 border-dashed rounded-xs p-10 text-center transition-all duration-200 cursor-pointer
                       ${slDragging
-                        ? 'border-sage-500 bg-theme-success-bg'
+                        ? 'border-sage-700 bg-theme-success-bg'
                         : slFile
-                          ? 'border-sage-500 bg-theme-success-bg'
+                          ? 'border-sage-700 bg-theme-success-bg'
                           : 'border-theme bg-surface-card-secondary hover:border-theme-hover hover:bg-surface-card'
                       }`}
                   >
@@ -212,7 +205,7 @@ export default function ARAgingPage() {
                     />
                     <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-oatmeal-100 flex items-center justify-center">
                       {slFile ? (
-                        <svg className="w-6 h-6 text-sage-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-6 h-6 text-sage-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                         </svg>
                       ) : (
@@ -225,7 +218,7 @@ export default function ARAgingPage() {
                       AR Sub-Ledger <span className="text-content-tertiary text-sm">(Optional)</span>
                     </h3>
                     {slFile ? (
-                      <p className="font-sans text-sm text-sage-600">{slFile.name}</p>
+                      <p className="font-sans text-sm text-sage-700">{slFile.name}</p>
                     ) : (
                       <>
                         <p className="font-sans text-sm text-content-secondary mb-1">
@@ -242,7 +235,7 @@ export default function ARAgingPage() {
 
                 {/* Sprint 961: as-of date (required with a sub-ledger) and optional prior-period figures */}
                 {hasFiles && (
-                  <fieldset className="mb-6 p-5 rounded-2xl bg-surface-card border border-theme" data-testid="ar-run-inputs">
+                  <fieldset className="mb-6 p-5 rounded-xs ledger-panel" data-testid="ar-run-inputs">
                     <legend className="px-1 font-serif text-base text-content-primary">Run details</legend>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <label className="font-sans text-sm text-content-secondary">
@@ -254,22 +247,22 @@ export default function ARAgingPage() {
                           value={asOfDate}
                           onChange={e => setAsOfDate(e.target.value)}
                           required={!!slFile}
-                          className="w-full min-h-[44px] px-3 rounded-lg bg-surface-input border border-theme text-content-primary font-mono"
+                          className="w-full min-h-[44px] px-3 rounded-xs bg-surface-input border border-theme text-content-primary font-mono"
                         />
                         <span className="block text-xs mt-1">Invoices are aged to this date, usually the period end.</span>
                       </label>
                       <label className="font-sans text-sm text-content-secondary">
                         <span className="block font-bold text-content-primary mb-1">Prior-period DSO (optional)</span>
-                        <input type="number" inputMode="decimal" step="any" value={priorDso} onChange={e => setPriorDso(e.target.value)} className="w-full min-h-[44px] px-3 rounded-lg bg-surface-input border border-theme text-content-primary font-mono" />
+                        <input type="number" inputMode="decimal" step="any" value={priorDso} onChange={e => setPriorDso(e.target.value)} className="w-full min-h-[44px] px-3 rounded-xs bg-surface-input border border-theme text-content-primary font-mono" />
                         <span className="block text-xs mt-1">Lets the DSO trend test (AR-09) run.</span>
                       </label>
                       <label className="font-sans text-sm text-content-secondary">
                         <span className="block font-bold text-content-primary mb-1">Beginning AR balance (optional)</span>
-                        <input type="number" inputMode="decimal" step="any" value={beginningAr} onChange={e => setBeginningAr(e.target.value)} className="w-full min-h-[44px] px-3 rounded-lg bg-surface-input border border-theme text-content-primary font-mono" />
+                        <input type="number" inputMode="decimal" step="any" value={beginningAr} onChange={e => setBeginningAr(e.target.value)} className="w-full min-h-[44px] px-3 rounded-xs bg-surface-input border border-theme text-content-primary font-mono" />
                       </label>
                       <label className="font-sans text-sm text-content-secondary">
                         <span className="block font-bold text-content-primary mb-1">Collections in the period (optional)</span>
-                        <input type="number" inputMode="decimal" step="any" value={collections} onChange={e => setCollections(e.target.value)} className="w-full min-h-[44px] px-3 rounded-lg bg-surface-input border border-theme text-content-primary font-mono" />
+                        <input type="number" inputMode="decimal" step="any" value={collections} onChange={e => setCollections(e.target.value)} className="w-full min-h-[44px] px-3 rounded-xs bg-surface-input border border-theme text-content-primary font-mono" />
                         <span className="block text-xs mt-1">With beginning AR, lets the roll-forward test (AR-10) run.</span>
                       </label>
                     </div>
@@ -282,7 +275,7 @@ export default function ARAgingPage() {
                     <button
                       onClick={handleRunTests}
                       disabled={!!slFile && !asOfDate}
-                      className="disabled:opacity-50 disabled:cursor-not-allowed px-8 py-3 bg-sage-600 border border-sage-600 rounded-xl text-oatmeal-50 font-sans text-sm hover:bg-sage-700 transition-colors"
+                      className="disabled:opacity-50 disabled:cursor-not-allowed px-8 py-3 bg-sage-700 border border-sage-700 rounded-xs text-oatmeal-50 font-sans text-sm hover:bg-obsidian-800 transition-colors"
                     >
                       Run AR Aging Analysis{slFile ? ' (Full Mode)' : ' (TB-Only)'}
                     </button>
@@ -302,8 +295,8 @@ export default function ARAgingPage() {
             {/* Loading State */}
             {status === 'loading' && (
               <div className="text-center py-16" aria-live="polite">
-                <div className="inline-flex items-center gap-3 px-6 py-4 theme-card">
-                  <div className="w-5 h-5 border-2 border-sage-500/30 border-t-sage-500 rounded-full animate-spin" />
+                <div className="inline-flex items-center gap-3 px-6 py-4 ledger-panel">
+                  <div className="w-5 h-5 border-2 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin" />
                   <span className="font-sans text-content-primary">
                     Running {slFile ? `${testCountFor('ar_aging')}-test` : '4-test'} AR aging battery on {tbFile?.name}...
                   </span>
@@ -314,14 +307,14 @@ export default function ARAgingPage() {
             {/* Error State */}
             {status === 'error' && (
               <div
-                className="bg-theme-error-bg border border-theme-error-border border-l-4 border-l-clay-500 rounded-xl p-6 mb-6"
+                className="bg-theme-error-bg border border-theme-error-border border-l-4 border-l-clay-500 rounded-xs p-6 mb-6"
                 role="alert"
               >
                 <h3 className="font-serif text-sm text-theme-error-text mb-1">Analysis Failed</h3>
                 <p className="font-sans text-sm text-content-secondary">{error}</p>
                 <button
                   onClick={handleNewTest}
-                  className="mt-3 px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-lg text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
+                  className="mt-3 px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xs text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
                 >
                   Try Again
                 </button>
@@ -346,20 +339,20 @@ export default function ARAgingPage() {
                     <button
                       onClick={() => exportBody && handleExportMemo(exportBody)}
                       disabled={exporting !== null || !result}
-                      className="px-4 py-2 bg-sage-600 border border-sage-600 rounded-lg text-oatmeal-50 font-sans text-sm hover:bg-sage-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="px-4 py-2 bg-sage-700 border border-sage-700 rounded-xs text-oatmeal-50 font-sans text-sm hover:bg-obsidian-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {exporting === 'pdf' ? 'Generating...' : 'Download Testing Memo'}
                     </button>
                     <button
                       onClick={() => exportBody && handleExportCSV(exportBody)}
                       disabled={exporting !== null || !result}
-                      className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-lg text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xs text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {exporting === 'csv' ? 'Exporting...' : 'Export Flagged CSV'}
                     </button>
                     <button
                       onClick={handleNewTest}
-                      className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-lg text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
+                      className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xs text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
                     >
                       New Test
                     </button>
@@ -378,7 +371,7 @@ export default function ARAgingPage() {
 
                 {/* Skipped tests notice */}
                 {skippedTests.length > 0 && (
-                  <div className="bg-surface-card-secondary border border-theme rounded-xl p-4">
+                  <div className="ledger-panel rounded-xs p-4">
                     <p className="font-sans text-xs text-content-secondary">
                       <span className="text-content-secondary font-medium">{skippedTests.length} tests skipped</span> &mdash; upload
                       an AR sub-ledger to enable full {testCountFor('ar_aging')}-test coverage including aging bucket analysis, customer
@@ -418,21 +411,21 @@ export default function ARAgingPage() {
         {/* Info cards for idle state */}
         {status === 'idle' && isAuthenticated && isVerified && !hasFiles && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12">
- <div className="theme-card p-6">
+ <div className="ledger-panel p-6">
               <div className="text-2xl mb-3">4 Tests</div>
               <h3 className="font-serif text-content-primary text-sm mb-2">Structural Tests</h3>
               <p className="font-sans text-content-secondary text-xs">
                 Sign anomalies, missing allowance, negative aging, unreconciled detail
               </p>
             </div>
- <div className="theme-card p-6">
+ <div className="ledger-panel p-6">
               <div className="text-2xl mb-3">5 Tests</div>
               <h3 className="font-serif text-content-primary text-sm mb-2">Statistical Tests</h3>
               <p className="font-sans text-content-secondary text-xs">
                 Bucket concentration, past-due, allowance adequacy, customer concentration, DSO trend
               </p>
             </div>
- <div className="theme-card p-6">
+ <div className="ledger-panel p-6">
               <div className="text-2xl mb-3">AR-10 to AR-11</div>
               <h3 className="font-serif text-content-primary text-sm mb-2">Advanced Tests</h3>
               <p className="font-sans text-content-secondary text-xs">

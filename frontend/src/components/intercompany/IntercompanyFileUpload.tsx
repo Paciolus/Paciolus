@@ -64,7 +64,7 @@ export function IntercompanyFileUpload({ onAnalyze, onExport, loading }: Interco
   const canRun = payload !== null && !loading
 
   return (
-    <div className="theme-card p-6">
+    <div className="ledger-panel p-6">
       <h2 className="font-serif text-lg text-content-primary mb-2">Upload Multi-Entity Trial Balance</h2>
       <p className="font-sans text-sm text-content-secondary mb-5">
         Export a single long-format CSV from your consolidation workbook or ERP group-reporting
@@ -88,7 +88,7 @@ export function IntercompanyFileUpload({ onAnalyze, onExport, loading }: Interco
       </div>
 
       {parsed && (
-        <div className="mt-3 p-3 rounded-lg border border-sage-200 bg-sage-50 text-sage-800 text-xs font-sans">
+        <div className="mt-3 p-3 rounded-xs border border-oatmeal-300 bg-oatmeal-50 text-sage-800 text-xs font-sans">
           <div>
             <span className="font-medium">{parsed.entities.length}</span> entities,{' '}
             <span className="font-medium">{parsed.totalRows.toLocaleString()}</span> total rows,{' '}
@@ -102,7 +102,7 @@ export function IntercompanyFileUpload({ onAnalyze, onExport, loading }: Interco
 
       <TemplateDownloadLink templates={[{ tool: 'intercompany_elimination', format: 'csv' }]} className="mb-4" />
       {parseError && (
-        <div className="mt-3 p-3 rounded-lg border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
+        <div className="mt-3 p-3 rounded-xs border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
           {parseError}
         </div>
       )}
@@ -131,7 +131,7 @@ export function IntercompanyFileUpload({ onAnalyze, onExport, loading }: Interco
           type="button"
           onClick={() => payload && onExport(payload)}
           disabled={!canRun}
-          className="px-5 py-2.5 rounded-lg border border-theme bg-surface-card text-content-primary font-sans font-medium hover:bg-oatmeal-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="px-5 py-2.5 rounded-xs border border-theme bg-surface-card text-content-primary font-sans font-medium hover:bg-oatmeal-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           Download CSV
         </button>

@@ -19,7 +19,7 @@ import {
   UnverifiedCTA,
   UpgradeGate,
 } from '@/components/shared'
-import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
+import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { useBookToTax } from '@/hooks/useBookToTax'
 import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
 
@@ -38,25 +38,17 @@ export default function BookToTaxPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sage-50 border border-sage-200 mb-6">
-            <div className="w-2 h-2 bg-sage-500 rounded-full animate-pulse" />
-            <span className="text-sage-700 text-sm font-sans font-medium">
-              Form 1120 Schedule M-1 / M-3 &middot; ASC 740
-            </span>
-          </div>
-          <h1 className="type-tool-title mb-3">Book-to-Tax Reconciliation</h1>
-          {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
-          <p className="font-sans text-xs uppercase tracking-wider text-content-tertiary mb-3">{BETA_TOOL_LABEL}</p>
-          <p className="font-sans text-content-secondary text-lg max-w-2xl mx-auto">
-            Bridge book pretax income to taxable income with a Schedule M-1 / M-3 reconciliation,
-            roll forward deferred taxes under <span className="font-mono">ASC 740</span>, and compute a
-            federal and state tax provision with effective-rate reconciliation.
-          </p>
-        </div>
+        {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
+        {/* Sprint 965 (E2): shared tool masthead */}
+        <ToolMasthead
+          toolKey="book_to_tax"
+          eyebrow={<>Form 1120 Schedule M-1 / M-3 &middot; ASC 740</>}
+          title={<>Book-to-Tax Reconciliation</>}
+          subtitle={<><span className="block eyebrow mb-1">{BETA_TOOL_LABEL}</span>Bridge book pretax income to taxable income with a Schedule M-1 / M-3 reconciliation, roll forward deferred taxes under <span className="font-mono">ASC 740</span>, and compute a federal and state tax provision with effective-rate reconciliation.</>}
+        />
 
         {/* Sprint 956: step cards + reference guide link */}
-        <ToolGuidance toolKey="book_to_tax" status={status} />
+        <ToolGuidance toolKey="book_to_tax" status={status} showGuideLink={false} />
 
         {!authLoading && !isAuthenticated && (
           <GuestCTA description="Book-to-Tax Reconciliation requires a verified account. Sign in or create an account to continue." />
@@ -75,7 +67,7 @@ export default function BookToTaxPage() {
               />
 
               {error && (
-                <div className="p-4 rounded-lg border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
+                <div className="p-4 rounded-xs border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
                   {error}
                 </div>
               )}
@@ -84,7 +76,7 @@ export default function BookToTaxPage() {
               {result && <BookToTaxResults result={result} />}
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="theme-card p-6">
+                <div className="ledger-panel p-6">
                   <h3 className="font-serif text-content-primary text-sm mb-2">M-1 / M-3 Auto-Select</h3>
                   <p className="font-sans text-content-tertiary text-xs">
                     Entities with total assets of $10 million or more are presented on Schedule M-3 with
@@ -92,7 +84,7 @@ export default function BookToTaxPage() {
                     layout.
                   </p>
                 </div>
-                <div className="theme-card p-6">
+                <div className="ledger-panel p-6">
                   <h3 className="font-serif text-content-primary text-sm mb-2">ASC 740 Rollforward</h3>
                   <p className="font-sans text-content-tertiary text-xs">
                     Temporary differences flow into the deferred tax rollforward at the configured rate;
@@ -100,7 +92,7 @@ export default function BookToTaxPage() {
                     closing the gap between current tax and book tax expense.
                   </p>
                 </div>
-                <div className="theme-card p-6">
+                <div className="ledger-panel p-6">
                   <h3 className="font-serif text-content-primary text-sm mb-2">Standard Adjustments Catalog</h3>
                   <p className="font-sans text-content-tertiary text-xs">
                     Common adjustments (meals &sect;274(n), fines &sect;162(f), tax-exempt interest,

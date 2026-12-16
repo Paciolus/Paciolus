@@ -66,17 +66,17 @@ function formatRatioValue(value: number, ratioName: string): string {
 function getPositionClasses(position: string): { bg: string; text: string } {
   switch (position) {
     case 'excellent':
-      return { bg: 'bg-sage-500/20', text: 'text-sage-400' }
+      return { bg: 'bg-oatmeal-100', text: 'text-sage-700' }
     case 'above_average':
-      return { bg: 'bg-sage-500/10', text: 'text-sage-400' }
+      return { bg: 'bg-oatmeal-100', text: 'text-sage-700' }
     case 'average':
       return { bg: 'bg-oatmeal-500/20', text: 'text-content-secondary' }
     case 'below_average':
       return { bg: 'bg-oatmeal-600/20', text: 'text-content-tertiary' }
     case 'concerning':
-      return { bg: 'bg-clay-500/20', text: 'text-clay-400' }
+      return { bg: 'bg-clay-500/20', text: 'text-clay-700' }
     case 'critical':
-      return { bg: 'bg-clay-500/30', text: 'text-clay-400' }
+      return { bg: 'bg-clay-500/30', text: 'text-clay-700' }
     default:
       return { bg: 'bg-obsidian-600', text: 'text-content-secondary' }
   }
@@ -110,7 +110,7 @@ export function BenchmarkCard({
       animate="visible"
       custom={index}
       className="
-        relative rounded-xl border border-theme
+        relative rounded-xs border border-theme
         bg-surface-card backdrop-blur-xs
         p-4 transition-all duration-base
         hover:border-theme-hover hover:shadow-theme-card-hover
@@ -189,7 +189,7 @@ export function BenchmarkCard({
               {/* vs Median/Mean indicators */}
               <div className="flex gap-4 mt-2 text-xs">
                 <span className={`font-mono ${
-                  comparison.vs_median >= 0 ? 'text-sage-400' : 'text-clay-400'
+                  comparison.vs_median >= 0 ? 'text-sage-700' : 'text-clay-700'
                 }`}>
                   {comparison.vs_median >= 0 ? '+' : ''}
                   {(comparison.vs_median * 100).toFixed(1)}% vs median

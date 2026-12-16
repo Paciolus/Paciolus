@@ -3,22 +3,20 @@
 import { type ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import type { TestingRiskTier } from '@/types/testingShared'
-import { TESTING_RISK_TIER_COLORS, TESTING_RISK_TIER_LABELS } from '@/types/testingShared'
+import { TESTING_RISK_TIER_LABELS } from '@/types/testingShared'
 import { CountUp } from '@/utils/marketingMotion'
 import { TIMING, EASE } from '@/utils/motionTokens'
 
-const TIER_LEFT_BORDER: Record<TestingRiskTier, string> = {
-  low: 'border-l-sage-500',
-  elevated: 'border-l-oatmeal-500',
-  moderate: 'border-l-clay-400',
-  high: 'border-l-clay-500',
-}
-
-const TIER_DOT_COLOR: Record<TestingRiskTier, string> = {
-  low: 'bg-sage-500',
-  elevated: 'bg-oatmeal-500',
-  moderate: 'bg-clay-500',
-  high: 'bg-clay-500',
+/**
+ * Sprint 964 (E2 "Annual Report" look): the risk tier is the one large serif on
+ * a tool page — clay for every tier above Low, obsidian for Low (green is kept
+ * for buttons, links and "no flags"). The score and counts stay `font-mono`.
+ */
+const TIER_TEXT: Record<TestingRiskTier, string> = {
+  low: 'text-obsidian-800',
+  elevated: 'text-clay-700',
+  moderate: 'text-clay-700',
+  high: 'text-clay-800',
 }
 
 export interface TestingScoreCardProps {
@@ -60,94 +58,67 @@ export function TestingScoreCard({
   stats_override,
   findings_renderer,
 }: TestingScoreCardProps) {
-  const colors = TESTING_RISK_TIER_COLORS[risk_tier]
-  const borderAccent = TIER_LEFT_BORDER[risk_tier]
-  const dotColor = TIER_DOT_COLOR[risk_tier]
+  const tierText = TIER_TEXT[risk_tier]
 
   const isHighRisk = risk_tier === 'high'
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      role="region"
+      aria-label={title}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={isHighRisk
         ? { duration: TIMING.settle, ease: EASE.emphasis }
-        : { duration: 0.5, type: 'spring' as const }
+        : { duration: 0.4, ease: 'easeOut' as const }
       }
-      className={`relative overflow-hidden rounded-2xl bg-surface-card border border-theme border-l-4 ${borderAccent} p-8 shadow-theme-card`}
+      className="relative border-t-4 border-obsidian-800"
+      data-tier={risk_tier}
     >
-      <div className="flex flex-col md:flex-row items-center md:items-start gap-8">
-        {/* Score Circle */}
-        <div className="relative flex-shrink-0">
-          <svg width="140" height="140" viewBox="0 0 140 140">
-            <circle
-              cx="70" cy="70" r="60"
-              fill="none" stroke="currentColor"
-              className="text-oatmeal-300"
-              strokeWidth="8"
-            />
-            <motion.circle
-              cx="70" cy="70" r="60"
-              fill="none"
-              className={colors.text}
-              strokeWidth="8"
-              strokeLinecap="round"
-              strokeDasharray={`${2 * Math.PI * 60}`}
-              strokeDashoffset={2 * Math.PI * 60 * (1 - score / 100)}
-              initial={{ strokeDashoffset: 2 * Math.PI * 60 }}
-              animate={{ strokeDashoffset: 2 * Math.PI * 60 * (1 - score / 100) }}
-              transition={{ duration: 1.2, ease: 'easeOut' as const }}
-              transform="rotate(-90 70 70)"
-            />
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
+      <div className="flex flex-col md:flex-row md:items-end gap-6 md:gap-10 pt-4 pb-5 border-b border-oatmeal-300">
+        {/* Risk tier — large serif, with the score under it */}
+        <div className="flex-shrink-0 min-w-[12rem]">
+          <p className="eyebrow mb-2">{title}</p>
+          <p className={`m-0 font-serif font-black text-[40px] sm:text-[46px] leading-none ${tierText}`}>
+            {TESTING_RISK_TIER_LABELS[risk_tier]}
+          </p>
+          <p className="mt-2 mb-0 flex items-baseline gap-1.5">
             <motion.span
-              className={`type-num-xl ${colors.text}`}
+              className="font-mono text-2xl font-bold text-content-primary"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ delay: 0.5 }}
+              transition={{ delay: 0.3 }}
             >
               {/* Sprint 886: one decimal, as in the memo and CSV */}
               <CountUp target={Number(score.toFixed(1))} decimals={1} />
             </motion.span>
-            <span className="text-content-secondary text-xs font-sans">/ 100</span>
-          </div>
+            <span className="text-content-secondary text-sm font-mono">/ 100</span>
+          </p>
         </div>
 
         {/* Details */}
-        <div className="flex-1 text-center md:text-left">
-          <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full ${colors.bg} border ${colors.border} mb-3`}>
-            <div className={`w-2 h-2 rounded-full ${dotColor}`} />
-            <span className={`text-sm font-sans font-medium ${colors.text}`}>
-              {TESTING_RISK_TIER_LABELS[risk_tier]}
-            </span>
-          </div>
-
-          <h3 className="font-serif text-xl text-content-primary mb-1">
-            {title}
-          </h3>
-
+        <div className="flex-1 min-w-0">
           {subtitle_override ?? (
-            <p className="font-sans text-content-secondary text-sm mb-4">
+            <p className="font-sans text-content-secondary text-sm mb-3">
               {tests_run} tests analyzed {total_entries.toLocaleString()} {entity_label}
             </p>
           )}
 
           {stats_override ?? (
-            <div className="grid grid-cols-3 gap-4">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 border-t border-obsidian-800">
+              <div className="py-3 sm:pr-4 border-b sm:border-b-0 border-oatmeal-300">
                 <span className="type-num text-content-primary">{total_flagged.toLocaleString()}</span>
                 {/* Sprint 886: distinct items; the severity counts and CSV count flags */}
                 <p className="text-content-secondary text-xs font-sans">{entity_label} flagged (distinct)</p>
               </div>
-              <div>
+              <div className="py-3 sm:px-4 sm:border-l border-b sm:border-b-0 border-oatmeal-300">
                 <span className="type-num text-content-primary">{(flag_rate * 100).toFixed(1)}%</span>
                 <p className="text-content-secondary text-xs font-sans">Flag Rate</p>
               </div>
-              <div>
-                <span className="type-num text-clay-600">{flags_by_severity.high}</span>
+              <div className="py-3 sm:pl-4 sm:border-l border-oatmeal-300">
+                <span className="type-num text-clay-700">{flags_by_severity.high}</span>
                 <span className="type-num-sm text-content-secondary"> / {flags_by_severity.medium}</span>
-                <span className="type-num-sm text-content-tertiary"> / {flags_by_severity.low}</span>
+                <span className="type-num-sm text-content-secondary"> / {flags_by_severity.low}</span>
                 <p className="text-content-secondary text-xs font-sans">Flags H / M / L (one per flag)</p>
               </div>
             </div>
@@ -160,8 +131,8 @@ export function TestingScoreCard({
 
       {/* Sprint 831: why the score is what it is */}
       {score_basis.length > 0 && (
-        <div className="mt-6 pt-6 border-t border-theme-divider">
-          <h4 className="font-sans text-xs text-content-secondary uppercase tracking-wider mb-3">Why this score</h4>
+        <div className="pt-4 pb-4 border-b border-oatmeal-300">
+          <h4 className="eyebrow mb-2">Why this score</h4>
           <ul className="space-y-1.5">
             {score_basis.map((reason, i) => (
               <li key={i} className="font-sans text-sm text-content-primary">{reason}</li>
@@ -169,29 +140,29 @@ export function TestingScoreCard({
           </ul>
         </div>
       )}
-      <p className="mt-4 font-sans text-xs text-content-tertiary">
-        The composite score and its tiers are a Paciolus triage convention, not a measure prescribed by any auditing
-        standard. Use them alongside your own risk assessment.
-      </p>
 
       {/* Top findings */}
       {top_findings.length > 0 && (
-        <div className="mt-6 pt-6 border-t border-theme-divider">
-          <h4 className="font-sans text-xs text-content-secondary uppercase tracking-wider mb-3">Top flagged items</h4>
+        <div className="pt-4 pb-4 border-b border-oatmeal-300">
+          <h4 className="eyebrow mb-2">Top flagged items</h4>
           {findings_renderer ? (
             findings_renderer(top_findings)
           ) : (
-            <div className="space-y-1.5">
+            <ol className="m-0 p-0 list-none">
               {top_findings.slice(0, 3).map((finding, i) => (
-                <p key={i} className="font-sans text-sm text-content-primary">
-                  <span className="text-content-tertiary mr-2">{i + 1}.</span>
+                <li key={i} className="font-sans text-sm text-content-primary py-1">
+                  <span className="font-mono text-content-secondary mr-2">{i + 1}.</span>
                   {finding}
-                </p>
+                </li>
               ))}
-            </div>
+            </ol>
           )}
         </div>
       )}
+      <p className="mt-3 mb-0 font-sans text-xs text-content-secondary">
+        The composite score and its tiers are a Paciolus triage convention, not a measure prescribed by any auditing
+        standard. Use them alongside your own risk assessment.
+      </p>
     </motion.div>
   )
 }

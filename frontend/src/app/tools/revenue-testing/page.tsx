@@ -5,7 +5,7 @@ import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { RevenueScoreCard, RevenueTestResultGrid, RevenueDataQualityBadge, FlaggedRevenueTable } from '@/components/revenueTesting'
 import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, TemplateDownloadLink, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractRevenueProof } from '@/components/shared/proof'
-import { ReadingTheResults, ToolGuidance } from '@/components/toolGuide'
+import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { Button } from '@/components/ui/Button'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useFileUpload } from '@/hooks/useFileUpload'
@@ -17,7 +17,7 @@ import { testCountFor } from '@/content/tool-ledger'
 import type { ContractEvidenceLevel } from '@/types/revenueTesting'
 
 const EVIDENCE_LEVEL_CONFIG: Record<string, { label: string; color: string }> = {
-  full: { label: 'Full Contract Data', color: 'bg-sage-50 border-sage-200 text-sage-700' },
+  full: { label: 'Full Contract Data', color: 'bg-oatmeal-50 border-oatmeal-300 text-sage-700' },
   partial: { label: 'Partial Contract Data', color: 'bg-oatmeal-100 border-oatmeal-300 text-obsidian-500' },
   minimal: { label: 'Minimal Contract Data', color: 'bg-clay-50 border-clay-200 text-clay-700' },
 }
@@ -27,7 +27,7 @@ function ContractEvidenceBadge({ evidence }: { evidence: ContractEvidenceLevel }
   if (!config) return null
 
   return (
-    <div className={`border rounded-xl p-4 ${config.color}`}>
+    <div className={`border rounded-xs p-4 ${config.color}`}>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="font-serif text-sm font-medium">{config.label}</span>
@@ -42,7 +42,7 @@ function ContractEvidenceBadge({ evidence }: { evidence: ContractEvidenceLevel }
       {evidence.detected_fields.length > 0 && (
         <div className="flex flex-wrap gap-1.5 mt-2">
           {evidence.detected_fields.map((field) => (
-            <span key={field} className="px-2 py-0.5 rounded-sm text-[10px] font-sans bg-surface-card border border-theme">
+            <span key={field} className="px-2 py-0.5 rounded-sm text-[10px] font-sans ledger-panel">
               {field.replace(/_/g, ' ')}
             </span>
           ))}
@@ -101,23 +101,16 @@ export default function RevenueTestingPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Hero Header */}
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-theme-success-bg border border-theme-success-border mb-6">
-            <div className="w-2 h-2 bg-sage-500 rounded-full animate-pulse" />
-            <span className="text-theme-success-text text-sm font-sans font-medium">References ISA 240 · ASC 606</span>
-          </div>
-          <h1 className="type-tool-title mb-3">
-            Revenue Testing
-          </h1>
-          <p className="font-sans text-content-secondary text-lg max-w-2xl mx-auto">
-            Upload a revenue GL extract for automated testing &mdash; up to {testCountFor('revenue_testing')}-test battery
-            for revenue recognition anomaly indicators per ISA 240 and ASC 606 / IFRS 15.
-          </p>
-        </div>
+        {/* Sprint 965 (E2): shared tool masthead */}
+        <ToolMasthead
+          toolKey="revenue_testing"
+          eyebrow={<>References ISA 240 · ASC 606</>}
+          title={<>Revenue Testing</>}
+          subtitle={<>Upload a revenue GL extract for automated testing &mdash; up to {testCountFor('revenue_testing')}-test battery for revenue recognition anomaly indicators per ISA 240 and ASC 606 / IFRS 15.</>}
+        />
 
         {/* Sprint 956: step cards + reference guide link */}
-        <ToolGuidance toolKey="revenue_testing" status={status} />
+        <ToolGuidance toolKey="revenue_testing" status={status} showGuideLink={false} />
 
         {/* Guest CTA */}
         {!authLoading && !isAuthenticated && (
@@ -139,9 +132,9 @@ export default function RevenueTestingPage() {
                   onDrop={handleDrop}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
-                  className={`relative border-2 border-dashed rounded-2xl p-12 text-center transition-all duration-200 cursor-pointer
+                  className={`relative border-2 border-dashed rounded-xs p-12 text-center transition-all duration-200 cursor-pointer
                     ${isDragging
-                      ? 'border-sage-500 bg-theme-success-bg'
+                      ? 'border-sage-700 bg-theme-success-bg'
                       : 'border-theme bg-surface-card-secondary hover:border-theme-hover hover:bg-surface-card'
                     }`}
                   onClick={() => fileInputRef.current?.click()}
@@ -184,8 +177,8 @@ export default function RevenueTestingPage() {
             {/* Loading State */}
             {status === 'loading' && (
               <div className="text-center py-16" aria-live="polite">
-                <div className="inline-flex items-center gap-3 px-6 py-4 theme-card">
-                  <div className="w-5 h-5 border-2 border-sage-500/30 border-t-sage-500 rounded-full animate-spin" />
+                <div className="inline-flex items-center gap-3 px-6 py-4 ledger-panel">
+                  <div className="w-5 h-5 border-2 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin" />
                   <span className="font-sans text-content-primary">
                     Running revenue test battery on {selectedFile?.name}...
                   </span>
@@ -196,7 +189,7 @@ export default function RevenueTestingPage() {
             {/* Error State */}
             {status === 'error' && (
               <div
-                className="bg-theme-error-bg border border-theme-error-border border-l-4 border-l-clay-500 rounded-xl p-6 mb-6"
+                className="bg-theme-error-bg border border-theme-error-border border-l-4 border-l-clay-500 rounded-xs p-6 mb-6"
                 role="alert"
               >
                 <h3 className="font-serif text-sm text-theme-error-text mb-1">Analysis Failed</h3>
@@ -285,28 +278,28 @@ export default function RevenueTestingPage() {
         {/* Info cards for idle state */}
         {status === 'idle' && isAuthenticated && isVerified && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-12">
-            <div className="theme-card p-6">
+            <div className="ledger-panel p-6">
               <div className="text-2xl mb-3">5 Tests</div>
               <h3 className="font-serif text-content-primary text-sm mb-2">Structural Tests</h3>
               <p className="font-sans text-content-secondary text-xs">
                 Large manual entries, year-end concentration, round amounts, sign anomalies, unclassified entries
               </p>
             </div>
-            <div className="theme-card p-6">
+            <div className="ledger-panel p-6">
               <div className="text-2xl mb-3">4 Tests</div>
               <h3 className="font-serif text-content-primary text-sm mb-2">Statistical Tests</h3>
               <p className="font-sans text-content-secondary text-xs">
                 Z-score outliers, trend variance, concentration risk, cut-off risk indicators
               </p>
             </div>
-            <div className="theme-card p-6">
+            <div className="ledger-panel p-6">
               <div className="text-2xl mb-3">3 Tests</div>
               <h3 className="font-serif text-content-primary text-sm mb-2">Advanced Tests</h3>
               <p className="font-sans text-content-secondary text-xs">
                 Benford&apos;s Law analysis, duplicate entry detection, contra-revenue anomalies
               </p>
             </div>
-            <div className="theme-card p-6">
+            <div className="ledger-panel p-6">
               <div className="text-2xl mb-3">4 Tests</div>
               <h3 className="font-serif text-content-primary text-sm mb-2">Contract-Aware Tests</h3>
               <p className="font-sans text-content-secondary text-xs">

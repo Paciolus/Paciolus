@@ -11,7 +11,7 @@ import {
   SamplingEvaluationPanel,
   SamplingResultCard,
 } from '@/components/statisticalSampling'
-import { ReadingTheResults, ToolGuidance, type ToolFlowStatus } from '@/components/toolGuide'
+import { ReadingTheResults, ToolGuidance, ToolMasthead, type ToolFlowStatus } from '@/components/toolGuide'
 import { useStatisticalSampling } from '@/hooks/useStatisticalSampling'
 import { useTestingExport } from '@/hooks/useTestingExport'
 
@@ -169,23 +169,16 @@ export default function StatisticalSamplingPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Hero Header */}
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-theme-success-bg border border-theme-success-border mb-6">
-            <div className="w-2 h-2 bg-sage-500 rounded-full animate-pulse" />
-            <span className="text-theme-success-text text-sm font-sans font-medium">References ISA 530 · AS 2315</span>
-          </div>
-          <h1 className="type-tool-title mb-3">
-            Statistical Sampling
-          </h1>
-          <p className="font-sans text-content-secondary text-lg max-w-2xl mx-auto">
-            Design statistically valid audit samples and evaluate results &mdash;
-            Monetary Unit Sampling (MUS) and simple random selection with Stringer bound evaluation.
-          </p>
-        </div>
+        {/* Sprint 965 (E2): shared tool masthead */}
+        <ToolMasthead
+          toolKey="statistical_sampling"
+          eyebrow={<>References ISA 530 · AS 2315</>}
+          title={<>Statistical Sampling</>}
+          subtitle={<>Design statistically valid audit samples and evaluate results &mdash; Monetary Unit Sampling (MUS) and simple random selection with Stringer bound evaluation.</>}
+        />
 
         {/* Sprint 956: step cards + reference guide link */}
-        <ToolGuidance toolKey="statistical_sampling" status={samplingStatus} />
+        <ToolGuidance toolKey="statistical_sampling" status={samplingStatus} showGuideLink={false} />
 
         {/* Guest CTA */}
         {!authLoading && !isAuthenticated && (
@@ -201,10 +194,10 @@ export default function StatisticalSamplingPage() {
           <UpgradeGate toolName="statistical_sampling">
           <>
             {/* Tab Navigation */}
-            <div className="flex gap-1 p-1 rounded-xl bg-surface-card-secondary mb-8 max-w-md mx-auto">
+            <div className="flex gap-1 p-1 rounded-xs bg-surface-card-secondary mb-8 max-w-md mx-auto">
               <button
                 onClick={() => setActiveTab('design')}
-                className={`flex-1 px-4 py-2.5 rounded-lg font-sans text-sm font-medium transition-all duration-200 ${
+                className={`flex-1 px-4 py-2.5 rounded-xs font-sans text-sm font-medium transition-all duration-200 ${
                   activeTab === 'design'
                     ? 'bg-surface-card text-content-primary shadow-xs'
                     : 'text-content-tertiary hover:text-content-secondary'
@@ -212,12 +205,12 @@ export default function StatisticalSamplingPage() {
               >
                 1. Design Sample
                 {designStatus === 'success' && (
-                  <span className="ml-2 inline-block w-2 h-2 bg-sage-500 rounded-full" />
+                  <span className="ml-2 inline-block w-2 h-2 bg-sage-700 rounded-full" />
                 )}
               </button>
               <button
                 onClick={() => setActiveTab('evaluate')}
-                className={`flex-1 px-4 py-2.5 rounded-lg font-sans text-sm font-medium transition-all duration-200 ${
+                className={`flex-1 px-4 py-2.5 rounded-xs font-sans text-sm font-medium transition-all duration-200 ${
                   activeTab === 'evaluate'
                     ? 'bg-surface-card text-content-primary shadow-xs'
                     : 'text-content-tertiary hover:text-content-secondary'
@@ -225,7 +218,7 @@ export default function StatisticalSamplingPage() {
               >
                 2. Evaluate Results
                 {evalStatus === 'success' && (
-                  <span className="ml-2 inline-block w-2 h-2 bg-sage-500 rounded-full" />
+                  <span className="ml-2 inline-block w-2 h-2 bg-sage-700 rounded-full" />
                 )}
               </button>
             </div>
@@ -262,13 +255,13 @@ export default function StatisticalSamplingPage() {
                         <div className="flex items-center gap-3">
                           <button
                             onClick={handleSwitchToEvaluate}
-                            className="px-4 py-2 bg-sage-600 border border-sage-600 rounded-lg text-oatmeal-50 font-sans text-sm hover:bg-sage-700 transition-colors"
+                            className="px-4 py-2 bg-sage-700 border border-sage-700 rounded-xs text-oatmeal-50 font-sans text-sm hover:bg-obsidian-800 transition-colors"
                           >
                             Proceed to Evaluation
                           </button>
                           <button
                             onClick={handleNewDesign}
-                            className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-lg text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
+                            className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xs text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
                           >
                             New Design
                           </button>
@@ -313,7 +306,7 @@ export default function StatisticalSamplingPage() {
                       <div className="flex items-center justify-end gap-3">
                         <button
                           onClick={handleNewEvaluation}
-                          className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-lg text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
+                          className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xs text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
                         >
                           New Evaluation
                         </button>
@@ -346,24 +339,24 @@ export default function StatisticalSamplingPage() {
             {/* Info cards for idle design state */}
             {designStatus === 'idle' && activeTab === 'design' && isVerified && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12">
-                <div className="theme-card p-6">
-                  <div className="text-2xl mb-3 font-serif text-theme-success-text">MUS</div>
+                <div className="ledger-panel p-6">
+                  <div className="text-2xl mb-3 font-serif font-bold text-content-primary">MUS</div>
                   <h3 className="font-serif text-content-primary text-sm mb-2">Monetary Unit Sampling</h3>
                   <p className="font-sans text-content-secondary text-xs">
                     Probability-proportional-to-size selection. Each dollar is a sampling unit.
                     Optimal for overstatement testing.
                   </p>
                 </div>
-                <div className="theme-card p-6">
-                  <div className="text-2xl mb-3 font-serif text-theme-success-text">SRS</div>
+                <div className="ledger-panel p-6">
+                  <div className="text-2xl mb-3 font-serif font-bold text-content-primary">SRS</div>
                   <h3 className="font-serif text-content-primary text-sm mb-2">Simple Random Sampling</h3>
                   <p className="font-sans text-content-secondary text-xs">
                     Equal probability selection using CSPRNG. Optional sample size override
                     for non-statistical sampling plans.
                   </p>
                 </div>
-                <div className="theme-card p-6">
-                  <div className="text-2xl mb-3 font-serif text-theme-success-text">Eval</div>
+                <div className="ledger-panel p-6">
+                  <div className="text-2xl mb-3 font-serif font-bold text-content-primary">Eval</div>
                   <h3 className="font-serif text-content-primary text-sm mb-2">Stringer Bound Evaluation</h3>
                   <p className="font-sans text-content-secondary text-xs">
                     Upper Error Limit calculation: basic precision + projected misstatement +

@@ -63,7 +63,7 @@ export function SamplingDesignPanel({ status, error, onRun, isVerified }: Sampli
   return (
     <div className="space-y-6">
       {/* Configuration */}
-      <div className="theme-card rounded-2xl p-6">
+      <div className="ledger-panel rounded-xs p-6">
         <h3 className="font-serif text-lg text-content-primary mb-4">Sampling Parameters</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Method */}
@@ -73,7 +73,7 @@ export function SamplingDesignPanel({ status, error, onRun, isVerified }: Sampli
               id="sampling-method"
               value={config.method}
               onChange={e => setConfig(c => ({ ...c, method: e.target.value as SamplingMethod }))}
-              className="w-full px-3 py-2 rounded-lg bg-surface-card border border-theme text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500/50"
+              className="w-full px-3 py-2 rounded-xs bg-surface-input border border-oatmeal-400 text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500/50"
             >
               {Object.entries(SAMPLING_METHOD_LABELS).map(([key, label]) => (
                 <option key={key} value={key}>{label}</option>
@@ -88,7 +88,7 @@ export function SamplingDesignPanel({ status, error, onRun, isVerified }: Sampli
               id="confidence-level"
               value={config.confidence_level}
               onChange={e => setConfig(c => ({ ...c, confidence_level: parseFloat(e.target.value) }))}
-              className="w-full px-3 py-2 rounded-lg bg-surface-card border border-theme text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500/50"
+              className="w-full px-3 py-2 rounded-xs bg-surface-input border border-oatmeal-400 text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500/50"
             >
               {CONFIDENCE_LEVELS.map(cl => (
                 <option key={cl.value} value={cl.value}>{cl.label}</option>
@@ -107,7 +107,7 @@ export function SamplingDesignPanel({ status, error, onRun, isVerified }: Sampli
               value={config.tolerable_misstatement || ''}
               onChange={e => setConfig(c => ({ ...c, tolerable_misstatement: parseFloat(e.target.value) || 0 }))}
               placeholder="e.g., 50000"
-              className="w-full px-3 py-2 rounded-lg bg-surface-card border border-theme text-content-primary font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500/50"
+              className="w-full px-3 py-2 rounded-xs bg-surface-input border border-oatmeal-400 text-content-primary font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500/50"
             />
           </div>
 
@@ -122,7 +122,7 @@ export function SamplingDesignPanel({ status, error, onRun, isVerified }: Sampli
               value={config.expected_misstatement || ''}
               onChange={e => setConfig(c => ({ ...c, expected_misstatement: parseFloat(e.target.value) || 0 }))}
               placeholder="0 (optional)"
-              className="w-full px-3 py-2 rounded-lg bg-surface-card border border-theme text-content-primary font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500/50"
+              className="w-full px-3 py-2 rounded-xs bg-surface-input border border-oatmeal-400 text-content-primary font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500/50"
             />
           </div>
 
@@ -140,7 +140,7 @@ export function SamplingDesignPanel({ status, error, onRun, isVerified }: Sampli
                 setConfig(c => ({ ...c, stratification_threshold: val }))
               }}
               placeholder="Optional — items above tested 100%"
-              className="w-full px-3 py-2 rounded-lg bg-surface-card border border-theme text-content-primary font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500/50"
+              className="w-full px-3 py-2 rounded-xs bg-surface-input border border-oatmeal-400 text-content-primary font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500/50"
             />
           </div>
 
@@ -159,7 +159,7 @@ export function SamplingDesignPanel({ status, error, onRun, isVerified }: Sampli
                   setConfig(c => ({ ...c, sample_size_override: val }))
                 }}
                 placeholder="Auto-calculated if blank"
-                className="w-full px-3 py-2 rounded-lg bg-surface-card border border-theme text-content-primary font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500/50"
+                className="w-full px-3 py-2 rounded-xs bg-surface-input border border-oatmeal-400 text-content-primary font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500/50"
               />
             </div>
           )}
@@ -175,8 +175,8 @@ export function SamplingDesignPanel({ status, error, onRun, isVerified }: Sampli
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (isVerified) fileInputRef.current?.click() } }}
         role="button"
         tabIndex={0}
-        className={`theme-card rounded-2xl p-8 text-center cursor-pointer transition-all duration-200 ${
-          isDragging ? 'ring-2 ring-sage-500/50 bg-sage-500/5' : 'hover:border-sage-500/30'
+        className={`border border-dashed border-oatmeal-500 rounded-xs p-8 text-center cursor-pointer transition-all duration-200 ${
+          isDragging ? 'border-sage-700 bg-oatmeal-100' : 'hover:border-obsidian-800 hover:bg-oatmeal-50'
         } ${!isVerified ? 'opacity-50 cursor-not-allowed' : ''}`}
       >
         <input
@@ -208,14 +208,15 @@ export function SamplingDesignPanel({ status, error, onRun, isVerified }: Sampli
             </p>
           </div>
         )}
-        <TemplateDownloadLink templates={[{ tool: 'sampling_population' }]} className="mt-4" />
-        <FileProblemNotice message={fileProblem} className="mt-4" />
-        <UploadHandlingNotice className="mt-4" />
       </div>
+      {/* Sprint 968: outside the drop zone, which is a button (axe nested-interactive) */}
+      <TemplateDownloadLink templates={[{ tool: 'sampling_population' }]} className="mt-4" />
+      <FileProblemNotice message={fileProblem} className="mt-4" />
+      <UploadHandlingNotice className="mt-4" />
 
       {/* Validation/Error Messages */}
       {(validationError || error) && (
-        <div className="bg-clay-500/10 border border-clay-500/30 rounded-xl p-4" role="alert">
+        <div className="bg-clay-500/10 border border-clay-500/30 rounded-xs p-4" role="alert">
           <p className="font-sans text-sm text-theme-error-text">{validationError || error}</p>
         </div>
       )}

@@ -56,9 +56,9 @@ function getHealthClasses(band: 'upper_quartile' | 'mid_range' | 'lower_quartile
   switch (band) {
     case 'upper_quartile':
       return {
-        bg: 'bg-sage-500/20',
-        text: 'text-sage-400',
-        border: 'border-sage-500/30',
+        bg: 'bg-oatmeal-100',
+        text: 'text-sage-700',
+        border: 'border-oatmeal-300',
         glow: 'shadow-sage-500/20',
       }
     case 'mid_range':
@@ -71,7 +71,7 @@ function getHealthClasses(band: 'upper_quartile' | 'mid_range' | 'lower_quartile
     case 'lower_quartile':
       return {
         bg: 'bg-clay-500/20',
-        text: 'text-clay-400',
+        text: 'text-clay-700',
         border: 'border-clay-500/30',
         glow: 'shadow-clay-500/20',
       }
@@ -102,19 +102,19 @@ function BenchmarkSkeleton() {
       {/* Header skeleton */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-oatmeal-200 rounded-lg" />
+          <div className="w-8 h-8 bg-oatmeal-200 rounded-xs" />
           <div>
             <div className="h-5 w-48 bg-oatmeal-200 rounded-sm mb-1" />
             <div className="h-3 w-32 bg-oatmeal-200/50 rounded-sm" />
           </div>
         </div>
-        <div className="h-16 w-32 bg-oatmeal-200 rounded-xl" />
+        <div className="h-16 w-32 bg-oatmeal-200 rounded-xs" />
       </div>
 
       {/* Cards skeleton */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {[1, 2, 3, 4, 5, 6].map((i) => (
-          <div key={i} className="border border-theme rounded-xl p-4">
+          <div key={i} className="border border-theme rounded-xs p-4">
             <div className="flex justify-between mb-3">
               <div className="h-4 w-24 bg-oatmeal-200 rounded-sm" />
               <div className="h-4 w-16 bg-oatmeal-200 rounded-sm" />
@@ -134,7 +134,7 @@ function BenchmarkSkeleton() {
  */
 function EmptyState() {
   return (
-    <div className="text-center py-12 px-6 bg-surface-card rounded-xl border border-theme">
+    <div className="text-center py-12 px-6 bg-surface-card rounded-xs border border-theme">
       <div className="text-4xl mb-4">📊</div>
       <h4 className="font-serif text-lg text-content-primary mb-2">
         No Benchmark Comparison Available
@@ -209,7 +209,7 @@ export function BenchmarkSection({
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.2 }}
           className={`
-            flex items-center gap-4 px-5 py-3 rounded-xl border
+            flex items-center gap-4 px-5 py-3 rounded-xs border
             ${healthClasses.bg} ${healthClasses.border}
             shadow-lg ${healthClasses.glow}
           `}
@@ -223,7 +223,7 @@ export function BenchmarkSection({
             </div>
           </div>
           <div className={`
-            px-3 py-1.5 rounded-lg text-sm font-medium capitalize
+            px-3 py-1.5 rounded-xs text-sm font-medium capitalize
             ${healthClasses.bg} ${healthClasses.text} border ${healthClasses.border}
           `}>
             {data.overall_health.replace(/_/g, ' ')}
@@ -292,7 +292,7 @@ export function BenchmarkSection({
         </div>
 
         {/* Disclaimer */}
-        <div className="mt-3 p-3 rounded-lg bg-surface-card-secondary border border-theme">
+        <div className="mt-3 p-3 rounded-xs ledger-panel">
           <p className="text-[11px] text-content-tertiary leading-relaxed">
             <span className="font-medium text-content-secondary">Disclaimer:</span>{' '}
             {data.disclaimer}

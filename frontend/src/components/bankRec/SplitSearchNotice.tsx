@@ -11,7 +11,7 @@ export function SplitSearchNotice({ disclosure }: { disclosure: SplitSearchDiscl
   return (
     <div
       role="note"
-      className={`border rounded-xl p-4 mb-4 ${limited ? 'bg-clay-50 border-clay-200' : 'bg-oatmeal-100 border-theme'}`}
+      className={`border rounded-xs p-4 mb-4 ${limited ? 'bg-clay-50 border-clay-200' : 'bg-oatmeal-100 border-theme'}`}
     >
       <p className={`text-sm font-sans font-medium ${limited ? 'text-clay-700' : 'text-content-primary'}`}>
         {limited

@@ -19,8 +19,8 @@ export function CitationFooter({ standards }: CitationFooterProps) {
   if (citations.length === 0) return null
 
   return (
-    <div className="mt-8 pt-6 border-t border-theme">
-      <h3 className="font-serif text-xs text-content-secondary uppercase tracking-wider mb-3">
+    <div className="mt-8 pt-4 border-t-4 border-obsidian-800">
+      <h3 className="eyebrow mb-3">
         Standards Referenced
       </h3>
       <ul className="space-y-2">
@@ -39,7 +39,7 @@ export function CitationFooter({ standards }: CitationFooterProps) {
                 href={citation.officialUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-sans text-[11px] text-sage-600 hover:text-sage-700 underline"
+                className="font-sans text-[11px] text-sage-700 hover:text-obsidian-800 underline underline-offset-2"
               >
                 {citation.officialNote}
               </a>
@@ -48,7 +48,7 @@ export function CitationFooter({ standards }: CitationFooterProps) {
                   href={citation.freeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-sans text-[11px] text-sage-600 hover:text-sage-700 underline"
+                  className="font-sans text-[11px] text-sage-700 hover:text-obsidian-800 underline underline-offset-2"
                 >
                   {citation.freeNote}
                 </a>
@@ -58,10 +58,10 @@ export function CitationFooter({ standards }: CitationFooterProps) {
         ))}
       </ul>
       {/* Sprint 835: Paciolus cites authorities; it is not one. */}
-      <p className="mt-4 font-sans text-[11px] text-content-tertiary">
+      <p className="mt-4 font-sans text-[11px] text-content-secondary">
         Paciolus is not a standard-setter. Standards are cited so you can read the source; thresholds that no standard
         sets are Paciolus conventions.{' '}
-        <Link href="/sources" className="text-sage-600 hover:text-sage-700 underline">
+        <Link href="/sources" className="text-sage-700 hover:text-obsidian-800 underline underline-offset-2">
           See where each rule comes from
         </Link>
         .

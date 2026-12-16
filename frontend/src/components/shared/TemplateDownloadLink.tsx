@@ -33,7 +33,7 @@ export function templateUrl(tool: string, format: TemplateFormat = 'xlsx'): stri
   return `${API_URL}/templates/${encodeURIComponent(tool)}.${format}`
 }
 
-const LINK_CLASS = 'inline-flex items-center gap-1 text-sage-600 hover:text-sage-700 underline underline-offset-2 font-medium'
+const LINK_CLASS = 'inline-flex items-center gap-1 text-sage-700 hover:text-obsidian-800 underline underline-offset-2 font-bold'
 
 function DownloadIcon() {
   return (

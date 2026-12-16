@@ -25,8 +25,8 @@ export function MappingIndicator({ isManual, confidence, accountName }: MappingI
         <span
           className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px]
             font-sans font-medium rounded-full
-            bg-sage-500/20 text-sage-300
-            border border-sage-500/40"
+            bg-oatmeal-100 text-sage-700
+            border border-oatmeal-300"
         >
           <svg
             className="w-2.5 h-2.5"

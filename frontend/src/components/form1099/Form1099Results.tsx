@@ -22,7 +22,7 @@ function Counter({ label, value, tone = 'ok' }: CounterProps) {
   const toneClass =
     tone === 'bad' ? 'text-clay-700' : tone === 'warn' ? 'text-obsidian-700' : 'text-sage-700'
   return (
-    <div className="theme-card p-4">
+    <div className="ledger-panel p-4">
       <div className="text-xs font-sans uppercase tracking-wider text-content-tertiary mb-1">{label}</div>
       <div className={`font-mono text-2xl ${toneClass}`}>{value}</div>
     </div>
@@ -46,7 +46,7 @@ export function Form1099Results({ result }: Props) {
       {notices.length > 0 && (
         <section
           aria-label="Threshold notices"
-          className="p-4 rounded-lg border border-clay-200 bg-clay-50 space-y-2"
+          className="p-4 rounded-xs border border-clay-200 bg-clay-50 space-y-2"
         >
           {notices.map(notice => (
             <p key={notice} className="font-sans text-sm text-clay-700">
@@ -63,7 +63,7 @@ export function Form1099Results({ result }: Props) {
         <Counter label="W-9 to collect" value={w9_collection_list.length} tone={w9_collection_list.length > 0 ? 'bad' : 'ok'} />
       </div>
 
-      <section className="theme-card p-6">
+      <section className="ledger-panel p-6">
         <h3 className="font-serif text-lg text-content-primary mb-4">
           Filing Candidates <span className="font-sans text-sm text-content-tertiary">({candidates.length})</span>
         </h3>
@@ -111,7 +111,7 @@ export function Form1099Results({ result }: Props) {
       </section>
 
       {belowThreshold.length > 0 && (
-        <section className="theme-card p-6">
+        <section className="ledger-panel p-6">
           <h3 className="font-serif text-lg text-content-primary mb-1">
             Below the {tax_year} Reporting Threshold{' '}
             <span className="font-sans text-sm text-content-tertiary">({belowThreshold.length})</span>
@@ -147,7 +147,7 @@ export function Form1099Results({ result }: Props) {
         </section>
       )}
 
-      <section className="theme-card p-6">
+      <section className="ledger-panel p-6">
         <h3 className="font-serif text-lg text-content-primary mb-4">
           W-9 Collection Queue{' '}
           <span className="font-sans text-sm text-content-tertiary">({w9_collection_list.length})</span>
@@ -169,7 +169,7 @@ export function Form1099Results({ result }: Props) {
         )}
       </section>
 
-      <section className="theme-card p-6">
+      <section className="ledger-panel p-6">
         <h3 className="font-serif text-lg text-content-primary mb-4">
           Data Quality <span className="font-sans text-sm text-content-tertiary">({qualityIssues} with issues)</span>
         </h3>
@@ -193,7 +193,7 @@ export function Form1099Results({ result }: Props) {
       </section>
 
       {thresholds && (
-        <section className="theme-card p-6">
+        <section className="ledger-panel p-6">
           <h3 className="font-serif text-lg text-content-primary mb-1">Thresholds Applied</h3>
           <p className="font-sans text-xs text-content-tertiary mb-4">
             Tax year <span className="font-mono">{thresholds.tax_year}</span>, using the figures for{' '}

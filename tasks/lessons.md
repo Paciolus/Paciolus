@@ -462,3 +462,17 @@
   (a row with a name and no number is keyed by its name) ran before #439's subtotal rule, so header and subtotal rows
   gained a key and 11 subtotal tests failed only on the rebased branch. Run the other PR's tests after every rebase
   of stacked or neighbouring PRs, and put a data-filling step after the rules that look for missing data.
+- **2026-12-15 (E2 look, Sprint 968): an `sr-only` element inside a scroll box widens the page unless the box is
+  positioned.** History overflowed to 1091px at 390 although its table sat in `overflow-x-auto`: the hidden "Actions"
+  header is absolutely positioned, and an unpositioned scroller does not clip it. Give every scroll wrapper `relative`
+  (now in `LedgerTable`), and measure overflow per element with the scroller's descendants excluded.
+- **2026-12-15 (E2 look): local sweeps through many pages get signed out by the `/auth/refresh` rate limit.** Every
+  full `page.goto` refreshes the session; after ~8 pages the backend returns 429 and the page shows "Sign in to get
+  started", which an axe run happily scores as clean. Navigate with `window.next.router.push` and count signed-out
+  pages in the report.
+- **2026-12-15 (E2 look): a class sweep must skip inputs and overlays.** Mapping `bg-surface-card border border-theme`
+  to a ruled panel also matched form inputs (they lost their box). Skip files with dialogs, grep the result for
+  `focus:`/`placeholder` on the new class, and fix those by hand.
+- **2026-12-15 (process): the archival gate counts a sprint as completed the moment its status says COMPLETE.** The
+  fifth sprint of a multi-sprint branch is rejected by `commit-msg` until earlier ones are archived, and
+  `archive_sprints.sh` could not parse the `#### Sprint N:` blocks — archive by hand to `tasks/archive/` with a pointer.

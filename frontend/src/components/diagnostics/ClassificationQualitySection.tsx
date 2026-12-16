@@ -52,13 +52,13 @@ const SEVERITY_COLORS: Record<string, string> = {
 }
 
 function getScoreColor(score: number): string {
-  if (score >= 90) return 'text-sage-600'
+  if (score >= 90) return 'text-sage-700'
   if (score >= 70) return 'text-obsidian-500'
-  return 'text-clay-600'
+  return 'text-clay-700'
 }
 
 function getScoreBg(score: number): string {
-  if (score >= 90) return 'bg-sage-50 border-sage-200'
+  if (score >= 90) return 'bg-oatmeal-50 border-oatmeal-300'
   if (score >= 70) return 'bg-oatmeal-100 border-oatmeal-300'
   return 'bg-clay-50 border-clay-200'
 }
@@ -69,7 +69,7 @@ export function ClassificationQualitySection({ data }: ClassificationQualitySect
 
   if (data.total_issues === 0 && data.quality_score >= 100) {
     return (
- <div className="theme-card p-6">
+ <div className="ledger-panel p-6">
         <div className="flex items-center justify-between">
           <h3 className="font-serif text-sm text-content-primary">Chart of Accounts Quality</h3>
           <div className={`px-3 py-1 rounded-full border ${getScoreBg(data.quality_score)}`}>
@@ -98,7 +98,7 @@ export function ClassificationQualitySection({ data }: ClassificationQualitySect
   const displayIssues = displayType ? (issuesByType[displayType] || []) : []
 
   return (
- <div className="theme-card overflow-hidden">
+ <div className="ledger-panel overflow-hidden">
       {/* Header */}
       <button
         onClick={() => setExpanded(e => !e)}
@@ -133,10 +133,10 @@ export function ClassificationQualitySection({ data }: ClassificationQualitySect
               <button
                 key={type}
                 onClick={() => setActiveType(type)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-sans transition-colors ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xs text-xs font-sans transition-colors ${
                   displayType === type
-                    ? 'bg-sage-50 border border-sage-200 text-sage-700'
-                    : 'bg-surface-card-secondary border border-theme text-content-tertiary hover:text-content-secondary'
+                    ? 'bg-sage-700 border border-sage-700 text-oatmeal-50'
+                    : 'bg-transparent border border-oatmeal-300 text-content-secondary hover:text-content-primary'
                 }`}
               >
                 <span className="font-mono text-[10px] opacity-60">

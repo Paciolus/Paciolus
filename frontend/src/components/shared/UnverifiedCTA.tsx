@@ -20,7 +20,7 @@ export function UnverifiedCTA() {
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="max-w-lg mx-auto theme-card rounded-2xl p-10 text-center mb-10"
+      className="max-w-lg mx-auto border-t-4 border-b border-obsidian-800 py-10 text-center mb-10"
     >
       <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-clay-50 dark:bg-clay-500/10 border border-clay-500/20 flex items-center justify-center">
         <svg className="w-8 h-8 text-clay-600 dark:text-clay-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -33,7 +33,7 @@ export function UnverifiedCTA() {
       <p className="text-content-secondary font-sans mb-2">
         This tool requires a verified email address before it can be used.
       </p>
-      <p className="text-content-tertiary font-sans text-sm">
+      <p className="text-content-secondary font-sans text-sm">
         Check your inbox for a verification link, or use the banner above to resend.
       </p>
     </motion.div>

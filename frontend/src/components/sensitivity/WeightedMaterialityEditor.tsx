@@ -108,7 +108,7 @@ export function WeightedMaterialityEditor({
           onClick={handleToggle}
           disabled={disabled}
           className={`relative w-14 h-8 rounded-full transition-colors ${
-            config.enabled ? 'bg-sage-500' : 'bg-surface-card-secondary'
+            config.enabled ? 'bg-sage-700' : 'bg-surface-card-secondary'
           } disabled:opacity-50 disabled:cursor-not-allowed`}
         >
           <div
@@ -131,9 +131,9 @@ export function WeightedMaterialityEditor({
           >
             <div className="space-y-4 pt-4">
               {/* Explanation */}
-              <div className="p-3 bg-surface-card-secondary rounded-lg border border-theme">
+              <div className="p-3 bg-surface-card-secondary rounded-xs border border-theme">
                 <div className="flex items-start gap-2">
-                  <svg className="w-4 h-4 text-sage-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-4 h-4 text-sage-700 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                   <p className="text-content-secondary text-xs font-sans">
@@ -145,7 +145,7 @@ export function WeightedMaterialityEditor({
 
               {/* Statement Type Weights */}
               <div className="grid grid-cols-2 gap-4">
-                <div className="p-3 bg-surface-card rounded-lg border border-theme">
+                <div className="p-3 bg-surface-card rounded-xs border border-theme">
                   <label htmlFor="balance-sheet-weight" className="block text-content-primary text-xs font-sans font-medium mb-2">
                     Balance Sheet Weight
                   </label>
@@ -159,7 +159,7 @@ export function WeightedMaterialityEditor({
                       value={config.balance_sheet_weight}
                       onChange={(e) => handleStatementWeightChange('balance_sheet', parseFloat(e.target.value))}
                       disabled={disabled}
-                      className="flex-1 h-2 bg-surface-card-secondary rounded-lg appearance-none cursor-pointer accent-sage-500"
+                      className="flex-1 h-2 bg-surface-card-secondary rounded-xs appearance-none cursor-pointer accent-sage-500"
                     />
                     <span className="w-12 text-right font-mono text-sm text-content-primary">
                       {config.balance_sheet_weight.toFixed(1)}x
@@ -170,7 +170,7 @@ export function WeightedMaterialityEditor({
                   </p>
                 </div>
 
-                <div className="p-3 bg-surface-card rounded-lg border border-theme">
+                <div className="p-3 bg-surface-card rounded-xs border border-theme">
                   <label htmlFor="income-statement-weight" className="block text-content-primary text-xs font-sans font-medium mb-2">
                     Income Statement Weight
                   </label>
@@ -184,7 +184,7 @@ export function WeightedMaterialityEditor({
                       value={config.income_statement_weight}
                       onChange={(e) => handleStatementWeightChange('income_statement', parseFloat(e.target.value))}
                       disabled={disabled}
-                      className="flex-1 h-2 bg-surface-card-secondary rounded-lg appearance-none cursor-pointer accent-sage-500"
+                      className="flex-1 h-2 bg-surface-card-secondary rounded-xs appearance-none cursor-pointer accent-sage-500"
                     />
                     <span className="w-12 text-right font-mono text-sm text-content-primary">
                       {config.income_statement_weight.toFixed(1)}x
@@ -223,7 +223,7 @@ export function WeightedMaterialityEditor({
                         initial={{ opacity: 0, x: -10 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: index * 0.05 }}
-                        className="bg-surface-card rounded-lg border border-theme overflow-hidden"
+                        className="bg-surface-card rounded-xs border border-theme overflow-hidden"
                       >
                         <button
                           onClick={() => setExpandedCategory(isExpanded ? null : category)}
@@ -239,7 +239,7 @@ export function WeightedMaterialityEditor({
                             </span>
                           </div>
                           <div className="flex items-center gap-3">
-                            <span className="text-sage-400 font-mono text-sm">
+                            <span className="text-sage-700 font-mono text-sm">
                               ${effectiveThreshold.toLocaleString()}
                             </span>
                             <svg
@@ -276,7 +276,7 @@ export function WeightedMaterialityEditor({
                                     value={weight}
                                     onChange={(e) => handleWeightChange(category, parseFloat(e.target.value))}
                                     disabled={disabled}
-                                    className="flex-1 h-2 bg-surface-card-secondary rounded-lg appearance-none cursor-pointer accent-sage-500"
+                                    className="flex-1 h-2 bg-surface-card-secondary rounded-xs appearance-none cursor-pointer accent-sage-500"
                                   />
                                   <span className="text-content-tertiary text-xs">High</span>
                                   <input
@@ -287,7 +287,7 @@ export function WeightedMaterialityEditor({
                                     value={weight}
                                     onChange={(e) => handleWeightChange(category, parseFloat(e.target.value) || 1.0)}
                                     disabled={disabled}
-                                    className="w-16 px-2 py-1 bg-surface-card-secondary border border-theme rounded-sm text-content-primary font-mono text-sm text-center"
+                                    className="w-16 px-2 py-1 bg-surface-input border border-oatmeal-400 rounded-xs text-content-primary font-mono text-sm text-center"
                                   />
                                 </div>
                               </div>
@@ -301,10 +301,10 @@ export function WeightedMaterialityEditor({
               </div>
 
               {/* Effective Thresholds Preview */}
-              <div className="p-4 bg-surface-card-secondary rounded-lg border border-sage-500/20">
+              <div className="p-4 bg-surface-card-secondary rounded-xs border border-oatmeal-300">
                 <div className="flex items-center gap-2 mb-3">
                   <div className="w-2 h-2 bg-sage-400 rounded-full animate-pulse" />
-                  <span className="text-sage-400 text-sm font-sans font-medium">
+                  <span className="text-sage-700 text-sm font-sans font-medium">
                     Effective Thresholds (Base: ${baseThreshold.toLocaleString()})
                   </span>
                 </div>

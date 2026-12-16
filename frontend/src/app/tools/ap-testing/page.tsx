@@ -41,7 +41,7 @@ export default function APTestingPage() {
         iconClassName: 'w-8 h-8 text-content-secondary',
         needs: 'vendor name, payment amount, payment date',
       }}
-      spinnerClassName="w-5 h-5 border-2 border-sage-500/30 border-t-sage-500 rounded-full animate-spin"
+      spinnerClassName="w-5 h-5 border-2 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin"
       loadingText={name => <>Running {testCountFor('ap_testing')}-test battery on {name}...</>}
       exports={{
         memoEndpoint: '/export/ap-testing-memo',
@@ -96,21 +96,21 @@ export default function APTestingPage() {
       )}
       infoCards={
         <>
-          <div className="theme-card p-6">
+          <div className="ledger-panel p-6">
             <div className="text-2xl mb-3">5 Tests</div>
             <h3 className="font-serif text-content-primary text-sm mb-2">Structural Tests</h3>
             <p className="font-sans text-content-secondary text-xs">
               Exact duplicates, near-duplicates, missing fields, round amounts, unusual payment amounts
             </p>
           </div>
-          <div className="theme-card p-6">
+          <div className="ledger-panel p-6">
             <div className="text-2xl mb-3">5 Tests</div>
             <h3 className="font-serif text-content-primary text-sm mb-2">Statistical Tests</h3>
             <p className="font-sans text-content-secondary text-xs">
               Vendor concentration, payment timing, amount clustering, invoice sequence gaps, payment splitting
             </p>
           </div>
-          <div className="theme-card p-6">
+          <div className="ledger-panel p-6">
             <div className="text-2xl mb-3">3 Tests</div>
             <h3 className="font-serif text-content-primary text-sm mb-2">Fraud Indicators</h3>
             <p className="font-sans text-content-secondary text-xs">

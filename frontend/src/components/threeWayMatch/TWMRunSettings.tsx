@@ -131,7 +131,7 @@ export function TWMRunSettings({ baseline, fromSavedSettings, edits, onEditsChan
   const sourceText = fromSavedSettings ? 'your saved settings' : 'the Paciolus defaults'
 
   return (
-    <div className="border border-theme rounded-xl mb-4">
+    <div className="border border-theme rounded-xs mb-4">
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
@@ -175,13 +175,13 @@ export function TWMRunSettings({ baseline, fromSavedSettings, edits, onEditsChan
                       onChange={e => onEditsChange({ ...edits, [field.key]: e.target.value })}
                       aria-invalid={error ? true : undefined}
                       aria-describedby={`${id}-help`}
-                      className={`w-full ${field.prefix ? 'pl-7' : 'pl-3'} ${field.suffix ? 'pr-14' : 'pr-3'} py-2 bg-surface-input border rounded-lg font-mono text-sm text-content-primary focus:outline-hidden focus:border-sage-500/40 ${error ? 'border-clay-500' : 'border-theme'}`}
+                      className={`w-full ${field.prefix ? 'pl-7' : 'pl-3'} ${field.suffix ? 'pr-14' : 'pr-3'} py-2 bg-surface-input border rounded-xs font-mono text-sm text-content-primary focus:outline-hidden focus:border-oatmeal-300 ${error ? 'border-clay-500' : 'border-theme'}`}
                     />
                     {field.suffix && (
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 font-sans text-xs text-content-tertiary" aria-hidden="true">{field.suffix}</span>
                     )}
                   </div>
-                  <p id={`${id}-help`} className={`mt-1 text-xs font-sans ${error ? 'text-clay-600' : 'text-content-tertiary'}`}>
+                  <p id={`${id}-help`} className={`mt-1 text-xs font-sans ${error ? 'text-clay-700' : 'text-content-tertiary'}`}>
                     {error ?? field.help}
                   </p>
                 </div>
@@ -205,7 +205,7 @@ export function TWMRunSettings({ baseline, fromSavedSettings, edits, onEditsChan
               type="button"
               onClick={() => onEditsChange({})}
               disabled={Object.keys(edits).length === 0}
-              className="px-3 py-1.5 rounded-lg border border-theme bg-surface-card font-sans text-xs text-content-primary hover:bg-surface-card-secondary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="px-3 py-1.5 rounded-xs border border-theme bg-surface-card font-sans text-xs text-content-primary hover:bg-surface-card-secondary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               Reset to {fromSavedSettings ? 'saved settings' : 'defaults'}
             </button>
