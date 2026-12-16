@@ -318,7 +318,7 @@ dialog role/trap/Escape; 17 classes named shades the palette lacks (`bg-sage-900
   and the app's match table labels bank-only items "Outstanding Deposit/Check" — the same mislabel as A-01.
 
 #### Sprint 970: Before Stripe live (P2) — Complexity 4/10
-**Status:** PR OPEN (branch `sprint-970-before-stripe`) — awaiting CEO review.
+**Status:** MERGED 2026-12-16 (#460, `904fa3ec`; CEO OK). A Codex P2 thread (the dedup release could delete a newer run's row) was fixed in `21b39581`; Docker Hub 429s needed one CI rerun.
 - [x] C-07 dunning: mark CANCELED only after Stripe confirms; retry hourly; alert on `invoice.paid` for a dunning-canceled subscription
       — `_cancel_at_stripe` returns whether Stripe confirmed (already canceled / no such subscription count as confirmed);
       on failure the episode stays `THIRD_ATTEMPT_FAILED`, plan and tier unchanged, ERROR + Sentry alert, next hourly run
@@ -329,10 +329,32 @@ dialog role/trap/Escape; 17 classes named shades the palette lacks (`bg-sage-900
   dedup, audit-pipeline, batched-query, policy-guard tests — 105 passed; ruff clean; mypy no new errors.
 
 #### Sprint 971: Tax-table source and operations (P1/P2) — Complexity 3/10
-- [ ] O-10 re-cite the 2026 SS wage base to a versioned document (CEO sign-off, runbook `docs/runbooks/annual-tax-tables.md`); checker rejects unversioned web pages; close #454
-- [ ] O-11 backend CI: pytest-xdist, Py3.11 off the required set (weekly instead), coverage once; write down a hotfix fast path
-- [ ] O-12 re-enable the paciolus.com uptime monitor · O-13 5xx-rate alert · O-14 make "Backend Docker Image Boots" required
-- [ ] O-2 two parallel 100 MB uploads against production settings · O-17 DR drill `digest-mismatch` root cause
+**Status:** PR OPEN — CEO OK 2026-12-16 (branch `sprint-971-tax-source-ops`); branch protection changed, merging when CI is green. **Agents:** Scout (O-*), Accounting Expert (O-10), Critic.
+- [x] O-10 2026 SS wage base re-cited from IRS Tax Topic 751 (now states 2027's $192,300) to the archived
+      Publication 15 (2026), `irs-prior/p15--2026.pdf` — figure unchanged ($184,500). `fetch_tax_tables.py` fails a
+      yearly figure that cites a live page (`INDEXED_FROM`, `is_versioned`); runbook updated. Live
+      `--check-built-in` 2026-12-16: exit 0, both years. Closes #454 once merged. The figure is the one the CEO signed
+      off on 2026-12-05; only its citation moved (the docstring says so; it no longer claims a separate approval).
+- [x] O-11 `backend-tests` 3.12 only with `pytest -n auto` (coverage measured once, there); Postgres job xdist, no
+      coverage; 3.11 weekly (`backend-py311-weekly.yml`); conftest gives each xdist worker its own app DB and PG DB;
+      hotfix fast path in `emergency-playbook.md` §6. Branch protection: "Backend Tests (Python 3.11)" dropped 2026-12-16 (CEO OK).
+- [ ] O-12 homepage uptime monitor (Sentry 11126253): re-enable refused — no uptime-seat budget. **CEO: raise the
+      Sentry pay-as-you-go budget (an extra uptime monitor is $1/month), then enable it.**
+- [x] O-13 Sentry metric monitor 11297085 "API 5xx responses (production)": extrapolated span count of
+      `is_transaction:true http.response.status_code:>=500` > 10 in 10 min → the outage email alert (6437341).
+- [x] O-14 "Backend Docker Image Boots" made a required check 2026-12-16 (CEO OK). Docker Hub 429s → images now pulled
+      from AWS's mirror (#464).
+- [x] O-2 run 2026-12-16 (`scripts/load_test_parallel_uploads.py`, local, 2 uvicorn workers, 2 parse slots each):
+      **two parallel 10 MB TBs (~240k rows each): both 200 in ~530 s, server peak ~3.5 GB (one process 2.0 GB)**; 25 MB:
+      no answer in 900 s; 100 MB: no answer in 600 s, ~2.4 GB per worker. Render Standard has 2 GB, so a single
+      upload far below the 100 MB limit can exhaust a worker. Real TBs are a few thousand rows (< 1 MB), so customers
+      are not affected today, but the limit invites it. **Sprint 974 (P1, CEO-approved 2026-12-16):** cap TB rows / lower the
+      TB upload limit (recommend ~100k rows / 10 MB, with a clear message) and profile the per-row hot path (240k rows
+      should not take 9 minutes). The script now kills the whole server tree and defaults to 10 MB.
+- [x] O-17 not a digest problem: `digest-mismatch: error` is download-artifact's input echo (the digests matched).
+      The red runs were 11-01 the deleted Render DB, 11-14 Neon PITR 0.25 d (now 7 d), 12-02 a 29 h-old backup
+      (GitHub cron lateness; Render cron dispatch since Sprint 913). None remains. `dr-test-monthly.yml` now names
+      the failed integrity checks in the report, the issue and the error line.
 
 #### Sprint 972: Claims and memo wording (P2/P3; CEO approves wording) — Complexity 3/10
 - [ ] L-11 sample memo + `je-memo-proof-summary` with an invented client name; regenerate
@@ -345,6 +367,11 @@ dialog role/trap/Escape; 17 classes named shades the palette lacks (`bg-sage-900
 #### Sprint 973: E2 for the remaining pages (P2) — Complexity 4/10
 - [ ] D-14 `/flux`, `/recon`, composite risk, heatmap, loan amortization, multi-currency, engagement workspace, settings billing/profile
 - [ ] D-15 workspace tabs (tab roles, scroll on phones) · D-19 · axe + overflow sweep over these pages
+
+#### Sprint 974: Trial balance size cap and parse speed (P1; CEO-approved 2026-12-16) — Complexity 4/10
+- [ ] Profile the per-row hot path with the O-2 10 MB file (~240k rows took ~530 s and ~2 GB in one process)
+- [ ] Cap TB uploads (recommend ~100k rows / 10 MB) with a clear message before parsing starts
+- [ ] Rerun `scripts/load_test_parallel_uploads.py` at the cap: both uploads answer, memory well under Render's 2 GB
 
 #### Sprint 975: Figure currency (P1; CEO-approved 2026-12-16) — Complexity 5/10
 **Status:** IN PROGRESS (branch `sprint-975-figure-currency`). **Agents:** Scout (inventory), Accounting Expert (sources), Critic.
