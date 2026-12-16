@@ -126,8 +126,11 @@ P969_TEXT = (
     "year, your contribution limit is increased by $1,000."
 )
 
+P15_2026_TEXT = "Social security and Medicare tax for 2026. The social security wage base limit is $184,500."
+
 _DOCUMENT_OF_2026_URL = {
     "https://www.irs.gov/taxtopics/tc751": "tt751",
+    "https://www.irs.gov/pub/irs-prior/p15--2026.pdf": "p15",
     "https://www.irs.gov/pub/irs-drop/n-25-67.pdf": "notice",
     "https://www.irs.gov/pub/irs-drop/rp-25-19.pdf": "hsa",
     "https://www.irs.gov/publications/p969": "p969",
@@ -144,7 +147,7 @@ def _texts_by_cited_url() -> dict[str, str]:
     assert table.w2 is not None and table.form_1099 is not None
     urls = {f.source_url for f in table.w2.figures().values()} | {i.amount.source_url for i in table.form_1099}
     assert urls <= set(_DOCUMENT_OF_2026_URL), sorted(urls - set(_DOCUMENT_OF_2026_URL))
-    by_document = {**TEXTS, "p969": P969_TEXT}
+    by_document = {**TEXTS, "p969": P969_TEXT, "p15": P15_2026_TEXT}
     return {url: by_document[_DOCUMENT_OF_2026_URL[url]] for url in urls}
 
 
@@ -213,3 +216,73 @@ def test_2025_pdf_wording_is_read():
     for key in ("1099-MISC box 1", "1099-MISC box 3", "1099-MISC box 6", "1099-MISC box 10", "1099-NEC box 1"):
         assert values[key] == "600", key
     assert values["1099-MISC box 2"] == "10"
+
+
+# --- Sprint 971 (council O-10): yearly figures cite a versioned document --------
+
+
+def test_the_2026_wage_base_cites_the_archived_2026_publication_15():
+    import tax_tables
+
+    wage = tax_tables.TABLES[2026].w2.ss_wage_base  # type: ignore[union-attr]
+    assert wage.source_url == "https://www.irs.gov/pub/irs-prior/p15--2026.pdf"
+    assert wage.value == 184500
+
+
+def test_tax_topic_751_now_stating_2027_no_longer_breaks_the_2026_check():
+    """The #454 failure: the live page moved on to 2027; the 2026 base no longer depends on it."""
+    texts = _texts_by_cited_url()
+    texts["https://www.irs.gov/taxtopics/tc751"] = TT751.replace(
+        "For earnings in 2026, this base limit is $184,500.", "For earnings in 2027, this base limit is $192,300."
+    )
+    result = fetch.check_table(2026, texts)
+    assert result["missing"] == [] and result["differs"] == [] and result["unversioned"] == []
+    assert fetch.exit_code([result]) == 0
+
+
+def test_a_yearly_figure_citing_a_live_page_fails_even_while_it_matches(monkeypatch):
+    import dataclasses
+
+    import tax_tables
+
+    table = tax_tables.TABLES[2026]
+    assert table.w2 is not None
+    live = dataclasses.replace(table.w2.ss_wage_base, source_url="https://www.irs.gov/taxtopics/tc751")
+    patched = dataclasses.replace(table, w2=dataclasses.replace(table.w2, ss_wage_base=live))
+    monkeypatch.setitem(tax_tables.TABLES, 2026, patched)
+
+    result = fetch.check_table(2026, _texts_by_cited_url())
+    assert result["missing"] == [] and result["differs"] == []
+    assert len(result["unversioned"]) == 1 and result["unversioned"][0].startswith("ss_wage_base: cites")
+    assert fetch.exit_code([result]) == 1
+    assert "live web page for a yearly figure" in fetch.report_markdown(result)
+
+
+def test_what_counts_as_a_versioned_source():
+    assert fetch.is_versioned("https://www.irs.gov/pub/irs-prior/p15--2026.pdf", 2026)
+    assert fetch.is_versioned("https://www.irs.gov/pub/irs-drop/n-25-67.pdf", 2026)
+    assert fetch.is_versioned("https://www.irs.gov/pub/irs-drop/rp-25-19.pdf", 2026)
+    assert not fetch.is_versioned("https://www.irs.gov/taxtopics/tc751", 2026)
+    assert not fetch.is_versioned("https://www.irs.gov/publications/p969", 2026)
+    assert not fetch.is_versioned("https://www.irs.gov/pub/irs-pdf/p15.pdf", 2026)
+    assert not fetch.is_versioned("https://www.irs.gov/pub/irs-prior/p15--2025.pdf", 2026)
+
+
+def test_statutory_figures_may_cite_a_live_page_and_1099_thresholds_are_yearly_from_2027():
+    assert not fetch.needs_versioned_source("ss_rate", 2026)
+    assert not fetch.needs_versioned_source("additional_medicare_threshold", 2026)
+    assert not fetch.needs_versioned_source("1099-NEC box 1", 2026)
+    assert fetch.needs_versioned_source("1099-NEC box 1", 2027)
+    assert fetch.needs_versioned_source("ss_wage_base", 2025)
+    assert fetch.needs_versioned_source("hsa_family", 2026)
+
+
+def test_every_built_in_yearly_figure_cites_a_versioned_source():
+    import tax_tables
+
+    for year, table in tax_tables.TABLES.items():
+        cited = [(k, f.source_url) for k, f in (table.w2.figures().items() if table.w2 else [])]
+        cited += [(i.key, i.amount.source_url) for i in table.form_1099 or ()]
+        for key, url in cited:
+            if fetch.needs_versioned_source(key, year):
+                assert fetch.is_versioned(url, year), f"{year} {key}: {url}"

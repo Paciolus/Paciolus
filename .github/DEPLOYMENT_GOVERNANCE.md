@@ -10,9 +10,15 @@ The following rules are enforced on the `main` branch via GitHub repository sett
 
 All of the following CI jobs must pass before a PR can be merged to `main`:
 
+> Sprint 971 (2026-12-16): the authoritative list is the GATE MANIFEST at the top of
+> `.github/workflows/ci.yml` (checked by `backend/tests/test_ci_gate_manifest.py`). The table
+> below is a summary.
+
 | Job | Purpose |
 |-----|---------|
-| `backend-tests` | Python test suite (matrix: 3.11, 3.12) |
+| `backend-tests` | Python 3.12 test suite with pytest-xdist; the only job that measures coverage (Python 3.11 runs weekly in `backend-py311-weekly.yml`, not on PRs) |
+| `backend-tests-postgres` | The same suite against PostgreSQL 15, pytest-xdist, no coverage |
+| `e2e-smoke` | Playwright smoke tests (required since Sprint 901) |
 | `frontend-build` | Next.js build + ESLint |
 | `frontend-tests` | Jest test suite (1,400+ tests) |
 | `backend-lint` | Ruff linter |
@@ -22,7 +28,6 @@ All of the following CI jobs must pass before a PR can be merged to `main`:
 | `bandit` | Python SAST (HIGH severity) |
 | `secrets-scan` | TruffleHog secret detection |
 | `mypy-check` | Python type checking |
-| `openapi-drift-check` | OpenAPI schema consistency |
 
 ### Advisory Jobs (Do Not Block Merge)
 
@@ -31,7 +36,8 @@ All of the following CI jobs must pass before a PR can be merged to `main`:
 | `pip-audit-blocking` (advisory step) | Full Python vulnerability report — a non-failing step inside the blocking job since Sprint 822 |
 | `npm-audit-advisory` | Full Node vulnerability report |
 | `merge-revert-guard` | Detects silent reverts (PR-only) |
-| `e2e-smoke` | Playwright: every `frontend/e2e/*.spec.ts`, against a local backend with a seeded test account (no secrets) |
+| `openapi-drift-check`, `accounting-policy`, `doc-consistency`, `report-standards` | Should be required (see the ci.yml manifest) |
+| `docker-image-boot` | Builds the production image and boots it; should be required (Sprint 971, O-14) |
 
 ### Branch Protection Settings
 

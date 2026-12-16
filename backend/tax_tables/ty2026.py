@@ -2,8 +2,14 @@
 
 Every figure was read from an IRS page or document. The excerpt is the sentence
 it came from. ssa.gov refused automated reads (HTTP 403), so the Social Security
-wage base is quoted from IRS Tax Topic 751, which states the same base; a
-reviewer may also check it at https://www.ssa.gov/oact/cola/cbb.html.
+wage base was first quoted from IRS Tax Topic 751; a reviewer may also check it
+at https://www.ssa.gov/oact/cola/cbb.html.
+
+Re-cited 2026-12-16 (Sprint 971, council O-10, CEO-approved): Tax Topic 751 is
+a live page and now states the 2027 base ($192,300), so the 2026 base
+($184,500, unchanged) cites the archived IRS Publication 15 (2026), which
+cannot move on to another year. The rates and the $200,000 threshold still cite
+Tax Topic 751: they are fixed by statute, so next year's page states them too.
 
 Signed off by Collin McGee on 2026-12-05. The sources are final documents.
 Every figure was read again from its cited URL on 2026-12-05
@@ -33,6 +39,7 @@ from tax_tables._schema import Figure, SignOff, TaxYearTable, ThresholdFigure, W
 TAX_YEAR = 2026
 
 _TT751 = "https://www.irs.gov/taxtopics/tc751"
+_P15 = "https://www.irs.gov/pub/irs-prior/p15--2026.pdf"
 _N25_67 = "https://www.irs.gov/pub/irs-drop/n-25-67.pdf"
 _RP25_19 = "https://www.irs.gov/pub/irs-drop/rp-25-19.pdf"
 _P969 = "https://www.irs.gov/publications/p969"
@@ -48,9 +55,9 @@ _THRESHOLD_2000 = (
 W2 = W2Figures(
     ss_wage_base=Figure(
         Decimal("184500"),
-        "SSA 2026 contribution and benefit base, as stated in IRS Tax Topic 751",
-        _TT751,
-        "For earnings in 2026, this base limit is $184,500.",
+        "SSA 2026 contribution and benefit base, as stated in IRS Publication 15 (2026)",
+        _P15,
+        "The social security wage base limit is $184,500.",
     ),
     ss_rate=Figure(
         Decimal("0.062"),
@@ -137,7 +144,7 @@ W2 = W2Figures(
         "IRC §223(b)(3)(B) (HSA age-55 catch-up, $1,000, statutory); "
         f"IRC §414(v) and {_NOTICE} (SIMPLE catch-up $4,000; age 60-63 $5,250)"
     ),
-    source=f"{_NOTICE} (retirement limits); SSA 2026 wage base (IRS Tax Topic 751); Rev. Proc. 2025-19 (HSA)",
+    source=f"{_NOTICE} (retirement limits); SSA 2026 wage base (IRS Publication 15 (2026)); Rev. Proc. 2025-19 (HSA)",
     verified_by=(
         "Read from the IRS sources cited per figure on 2026-11-24 (Sprint 860). "
         "Practitioner sign-off: see the tax-year table's sign-off record."
