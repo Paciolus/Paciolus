@@ -200,6 +200,34 @@ schema no longer expects.
 
 ---
 
+## 6. Production hotfix fast path (Sprint 971, council O-11)
+
+**When:** production is broken and the fix is small. The aim is the shortest
+safe path to a merged, deployed fix — not skipping checks.
+
+1. **Can a rollback stop the harm now?** Do §5 first (Render → Rollback, or
+   Vercel → promote the previous deployment). That buys time; the fix below
+   can then take a normal CI run.
+2. **Branch off an up-to-date `main`:** `git checkout main && git pull &&
+   git checkout -b hotfix-<what>`. Keep the diff to the fix plus its test.
+   Commit with the `fix:` prefix and add one line to `## Hotfixes` in
+   `tasks/todo.md` (no sprint number needed).
+3. **Run the narrow checks locally while CI starts:** the tests next to the fix
+   (`pytest tests/test_<area>*.py -n auto -p no:cacheprovider`), `ruff check`,
+   and for frontend `npx tsc --noEmit` + the affected jest files.
+4. **Push and open the PR.** The required backend jobs run with pytest-xdist
+   since Sprint 971 (about a quarter of the old ~50 minutes; the Python 3.11
+   job no longer runs on PRs). Branch protection is strict, so if `main` moved,
+   update the branch once and let CI re-run.
+5. **Merge when the required checks are green**, then verify the deploy (Render
+   live SHA = the merge commit if it touched `backend/`; Vercel production SHA =
+   `main`) and watch Sentry for the release.
+6. **Bypassing branch protection** is only for CI itself being broken (owner
+   only, `.github/DEPLOYMENT_GOVERNANCE.md` → Override Authorization). A slow
+   CI run is not a reason: roll back (step 1) and wait.
+
+---
+
 ## Index of break-glass env vars
 
 | Variable | Purpose | Max expiry | Used in §|
