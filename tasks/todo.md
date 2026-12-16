@@ -282,7 +282,7 @@
 > the site, memos or policies wait for the CEO (copy/claims rule).
 
 #### Sprint 969: Launch blockers in the code (P1) — Complexity 5/10
-**Status:** PR OPEN — awaiting CEO review (branch `sprint-969-launch-blockers`, commit `ecaed6b6`). **Agents:** Accounting Expert (A-01),
+**Status:** MERGED 2026-12-16 (#461, `8d1b8c1e`; CEO OK). CI caught the bank-rec render snapshot (fixed in `10b595cf`). **Agents:** Accounting Expert (A-01),
 Guardian (G-05), Designer (D-11/12/17), Critic. Re-check: D-12 and D-17 (*reported*) confirmed — four overlays had no
 dialog role/trap/Escape; 17 classes named shades the palette lacks (`bg-sage-900/30`, `text-sage-800`, …).
 - [x] A-01 bank-rec memo bridge rebuilt (`compute_ending_balance_bridge`): adjusted bank = bank + deposits in transit
