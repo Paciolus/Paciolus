@@ -132,7 +132,8 @@ def health_check(
 # ---------------------------------------------------------------------------
 
 
-@router.get("/health/live", response_model=LivenessResponse)
+# HEAD too: free uptime monitors (UptimeRobot) send HEAD and cannot switch to GET.
+@router.api_route("/health/live", methods=["GET", "HEAD"], response_model=LivenessResponse)
 @limiter.limit(RATE_LIMIT_HEALTH)
 def liveness_probe(request: Request) -> LivenessResponse:
     """Liveness probe — orchestrator should use this for restart decisions.
@@ -157,7 +158,8 @@ def liveness_probe(request: Request) -> LivenessResponse:
 # ---------------------------------------------------------------------------
 
 
-@router.get("/health/ready", response_model=ReadinessResponse)
+# HEAD too: free uptime monitors (UptimeRobot) send HEAD and cannot switch to GET.
+@router.api_route("/health/ready", methods=["GET", "HEAD"], response_model=ReadinessResponse)
 @limiter.limit(RATE_LIMIT_HEALTH)
 def readiness_probe(request: Request) -> ReadinessResponse:
     """Readiness probe — load balancer should use this for traffic routing.

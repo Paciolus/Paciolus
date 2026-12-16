@@ -20,6 +20,7 @@
 > [`archive/hotfix-log-2026-10-to-2026-11.md`](archive/hotfix-log-2026-10-to-2026-11.md); older entries: [`archive/hotfix-log-2026-04-to-2026-10.md`](archive/hotfix-log-2026-04-to-2026-10.md);
 > 2026-11-30 → 2026-12-04 in [`archive/todo-cleanup-2026-12-05.md`](archive/todo-cleanup-2026-12-05.md).
 >
+> - [2026-12-16] (this PR): `/health/live` and `/health/ready` answer HEAD as well as GET: UptimeRobot's free plan (the homepage + API monitors replacing Sentry uptime O-12, CEO 2026-12-16) sends HEAD and got 405 (routes/health.py, tests/test_health_api.py).
 > - [2026-12-15] (this PR): records — Sprints 962–968 (E2 app look) merged as #458 (`241cf017`) and live on the CEO's OK; plan + 967–968 archived to `archive/sprints-962-966-details.md`; Digital Excellence Council report `reports/council-audit-2026-12-15.md`.
 > - [2026-12-15] `fe801265` (#458): E2 review fixes — PDF export button and formula tooltip contrast (Codex), flagged-accounts alt text says four (FinancialStatementsPreview.tsx, MetricCard.tsx, marketing-images.ts).
 > - [2026-12-15] (branch app-annual-report-look): Sprints 962–967 built, 968 checks done; PR open for the CEO preview.
