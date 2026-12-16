@@ -6,9 +6,10 @@ import { useWorkspaceContext } from '@/contexts/WorkspaceContext';
 import { CreateEngagementModal } from '@/components/engagement';
 import { ClientCard, CreateClientModal, EditClientModal } from '@/components/portfolio';
 import { PageMasthead } from '@/components/ui/ledger';
+import { ModalShell } from '@/components/ui/ModalShell';
 import { useClients } from '@/hooks/useClients';
 import type { Client, ClientCreateInput, ClientWithSummary, ClientEngagementSummary } from '@/types/client';
-import { staggerContainerTight, fadeUp, fadeScale } from '@/lib/motion';
+import { staggerContainerTight, fadeUp } from '@/lib/motion';
 
 /**
  * Portfolio Page — Sprint 385: Phase LII Refactor
@@ -313,22 +314,14 @@ export default function PortfolioPage() {
 
       {/* Delete Confirmation Modal */}
       {deleteConfirmClient && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-obsidian-900/50 backdrop-blur-xs"
-            onClick={() => setDeleteConfirmClient(null)}
-          />
-
-          <motion.div
-            variants={fadeScale}
-            initial="hidden"
-            animate="visible"
-            exit="exit"
-            className="relative bg-surface-card rounded-xs border border-obsidian-800 shadow-theme-elevated w-full max-w-sm p-6"
-          >
+        // Sprint 969 (council D-12): dialog role, focus trap and Escape via the shared ModalShell.
+        <ModalShell
+          onClose={() => setDeleteConfirmClient(null)}
+          labelledBy="delete-client-title"
+          describedBy="delete-client-description"
+          role="alertdialog"
+          panelClassName="max-w-sm p-6"
+        >
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-full bg-clay-50 flex items-center justify-center">
                 <svg className="w-5 h-5 text-clay-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -336,7 +329,7 @@ export default function PortfolioPage() {
                 </svg>
               </div>
               <div>
-                <h3 className="text-lg font-serif font-semibold text-content-primary">
+                <h3 id="delete-client-title" className="text-lg font-serif font-semibold text-content-primary">
                   Delete Client
                 </h3>
                 <p className="text-content-tertiary text-sm font-sans">
@@ -345,7 +338,7 @@ export default function PortfolioPage() {
               </div>
             </div>
 
-            <p className="text-content-secondary font-sans mb-6">
+            <p id="delete-client-description" className="text-content-secondary font-sans mb-6">
               Are you sure you want to delete <span className="font-semibold text-content-primary">{deleteConfirmClient.name}</span>?
             </p>
             {/* Sprint 920: say what happens to the records (Data Handling §Deletion). */}
@@ -355,16 +348,18 @@ export default function PortfolioPage() {
 
             <div className="flex gap-3">
               <button
+                type="button"
                 onClick={() => setDeleteConfirmClient(null)}
                 disabled={isDeleting}
-                className="flex-1 px-4 py-2.5 bg-surface-card-secondary hover:bg-surface-card border border-theme text-content-primary font-sans font-medium rounded-lg transition-colors"
+                className="btn-secondary flex-1"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={confirmDelete}
                 disabled={isDeleting}
-                className="flex-1 px-4 py-2.5 bg-clay-600 hover:bg-clay-700 disabled:bg-clay-600/50 text-oatmeal-50 font-sans font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
+                className="flex-1 px-4 py-2.5 bg-clay-700 hover:bg-clay-800 disabled:opacity-60 text-oatmeal-50 font-sans font-bold rounded-xs transition-colors flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay-700"
               >
                 {isDeleting ? (
                   <>
@@ -378,8 +373,7 @@ export default function PortfolioPage() {
                 )}
               </button>
             </div>
-          </motion.div>
-        </div>
+        </ModalShell>
       )}
       {/* Create Workspace Modal (Sprint 580) */}
       <CreateEngagementModal

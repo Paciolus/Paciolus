@@ -2182,9 +2182,19 @@ def gen_bank_rec() -> None:
             "matched_amount": 4_782_340.00,
             "bank_only_amount": 45_670.00,
             "ledger_only_amount": 38_920.00,
-            "reconciling_difference": 6_750.00,
+            # Sprint 969 (A-01): signed, as the engine computes them — the 12
+            # outstanding checks are payments (negative), so ledger activity is
+            # 4,782,340 - 38,920 and the difference is 45,670 + 38,920.
+            "reconciling_difference": 84_590.00,
             "total_bank": 4_828_010.00,
-            "total_ledger": 4_821_260.00,
+            "total_ledger": 4_743_420.00,
+            # Unmatched items split by sign, for the ending-balance bridge: the
+            # 18 bank-only items are credits not yet in the books, the 12
+            # ledger-only items are outstanding checks.
+            "deposits_in_transit": 0.00,
+            "outstanding_checks": -38_920.00,
+            "bank_credits_not_in_books": 45_670.00,
+            "bank_charges_not_in_books": 0.00,
         },
         "bank_column_detection": {"overall_confidence": 0.95},
         "ledger_column_detection": {"overall_confidence": 0.91},
@@ -2201,7 +2211,9 @@ def gen_bank_rec() -> None:
         "outstanding_aging": outstanding_aging,
         "active_thresholds": active_thresholds,
         "ending_balance_reconciliation": {
-            "bank_ending_balance": 1_251_750.00,
+            # GL cash agrees to the sample balance sheet (1,245,000).
+            # Bridge: 1,329,590 - 38,920 = 1,290,670 = 1,245,000 + 45,670 (reconciles).
+            "bank_ending_balance": 1_329_590.00,
             "gl_ending_balance": 1_245_000.00,
         },
         "ar_cross_reference": {

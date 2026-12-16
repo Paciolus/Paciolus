@@ -273,7 +273,7 @@ function CheckoutContent() {
               <button
                 onClick={handleApplyPromo}
                 disabled={!promoCode.trim()}
-                className="px-4 py-2 border border-sage-400 text-sage-400 rounded-sm font-sans text-sm font-medium hover:bg-sage-900/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                className="px-4 py-2 border border-sage-400 text-sage-400 rounded-sm font-sans text-sm font-medium hover:bg-sage-700/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Apply
               </button>
@@ -332,7 +332,7 @@ function CheckoutContent() {
 
         {/* API Error */}
         {error && (
-          <div className="bg-clay-900/30 border border-clay-800 text-clay-300 rounded-lg p-3 mb-4 text-sm" role="alert">
+          <div className="bg-clay-800/30 border border-clay-800 text-clay-300 rounded-lg p-3 mb-4 text-sm" role="alert">
             {error}
           </div>
         )}

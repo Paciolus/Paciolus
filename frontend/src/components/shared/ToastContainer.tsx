@@ -16,7 +16,7 @@ const TOAST_STYLES: Record<ToastType, { bg: string; border: string; icon: string
     bg: 'bg-sage-50',
     border: 'border-sage-200',
     icon: 'text-sage-600',
-    text: 'text-sage-800',
+    text: 'text-content-primary',
   },
   error: {
     bg: 'bg-clay-50',

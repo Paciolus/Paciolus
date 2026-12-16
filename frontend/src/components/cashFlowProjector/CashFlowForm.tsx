@@ -191,7 +191,7 @@ export function CashFlowForm({ onProject, onExport, loading }: Props) {
           type="button"
           onClick={addFlow}
           disabled={loading}
-          className="text-xs font-sans text-sage-700 hover:text-sage-800 disabled:opacity-50"
+          className="text-xs font-sans text-sage-700 hover:text-obsidian-800 disabled:opacity-50"
         >
           + Add recurring flow
         </button>
