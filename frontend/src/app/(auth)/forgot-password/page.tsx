@@ -56,7 +56,7 @@ export default function ForgotPasswordPage() {
       >
         {/* Success Icon */}
         <div className="flex justify-center mb-6">
-          <div className="w-16 h-16 rounded-full bg-sage-900/30 flex items-center justify-center">
+          <div className="w-16 h-16 rounded-full bg-sage-700/30 flex items-center justify-center">
             <svg className="w-8 h-8 text-sage-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
             </svg>
@@ -114,7 +114,7 @@ export default function ForgotPasswordPage() {
 
       <form method="post" onSubmit={handleSubmit} className="space-y-6">
         {error && (
-          <div className="p-3 rounded-lg bg-clay-900/30 border border-clay-800 text-clay-400 text-sm font-sans">
+          <div className="p-3 rounded-lg bg-clay-800/30 border border-clay-800 text-clay-400 text-sm font-sans">
             {error}
           </div>
         )}

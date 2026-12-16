@@ -88,7 +88,7 @@ export function IntercompanyFileUpload({ onAnalyze, onExport, loading }: Interco
       </div>
 
       {parsed && (
-        <div className="mt-3 p-3 rounded-xs border border-oatmeal-300 bg-oatmeal-50 text-sage-800 text-xs font-sans">
+        <div className="mt-3 p-3 rounded-xs border border-oatmeal-300 bg-oatmeal-50 text-content-primary text-xs font-sans">
           <div>
             <span className="font-medium">{parsed.entities.length}</span> entities,{' '}
             <span className="font-medium">{parsed.totalRows.toLocaleString()}</span> total rows,{' '}

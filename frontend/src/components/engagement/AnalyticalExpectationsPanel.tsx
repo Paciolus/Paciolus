@@ -13,6 +13,7 @@
 
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ModalShell } from '@/components/ui/ModalShell';
 import type {
   AnalyticalExpectation,
   AnalyticalExpectationCreateInput,
@@ -414,13 +415,16 @@ function CreateExpectationModal({ engagementId, onClose, onCreate }: ModalProps)
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-obsidian-deep/50 px-4">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="bg-surface-card rounded-xl border border-theme shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6"
-      >
-        <h4 className="text-lg font-serif font-semibold text-content-primary mb-4">
+    // Sprint 969 (council D-12): dialog role, focus trap and Escape via the shared
+    // ModalShell. The backdrop does not close it, as before, so a click outside
+    // never loses what was typed.
+    <ModalShell
+      onClose={onClose}
+      labelledBy="new-expectation-title"
+      closeOnBackdrop={false}
+      panelClassName="max-w-2xl max-h-[90vh] overflow-y-auto p-6"
+    >
+        <h4 id="new-expectation-title" className="text-lg font-serif font-semibold text-content-primary mb-4">
           New Analytical Expectation
         </h4>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -477,6 +481,7 @@ function CreateExpectationModal({ engagementId, onClose, onCreate }: ModalProps)
                 type="number"
                 step="0.01"
                 required
+                aria-label="Expected value"
                 value={expectedValue}
                 onChange={e => setExpectedValue(e.target.value)}
                 className="w-full font-mono text-sm border border-theme rounded px-2 py-1.5"
@@ -488,6 +493,7 @@ function CreateExpectationModal({ engagementId, onClose, onCreate }: ModalProps)
                   step="0.01"
                   required
                   placeholder="Low"
+                  aria-label="Expected range low"
                   value={rangeLow}
                   onChange={e => setRangeLow(e.target.value)}
                   className="font-mono text-sm border border-theme rounded px-2 py-1.5"
@@ -497,6 +503,7 @@ function CreateExpectationModal({ engagementId, onClose, onCreate }: ModalProps)
                   step="0.01"
                   required
                   placeholder="High"
+                  aria-label="Expected range high"
                   value={rangeHigh}
                   onChange={e => setRangeHigh(e.target.value)}
                   className="font-mono text-sm border border-theme rounded px-2 py-1.5"
@@ -530,6 +537,7 @@ function CreateExpectationModal({ engagementId, onClose, onCreate }: ModalProps)
                 type="number"
                 step="0.01"
                 required
+                aria-label="Precision threshold amount"
                 value={thresholdAmount}
                 onChange={e => setThresholdAmount(e.target.value)}
                 className="w-full font-mono text-sm border border-theme rounded px-2 py-1.5"
@@ -540,6 +548,7 @@ function CreateExpectationModal({ engagementId, onClose, onCreate }: ModalProps)
                 step="0.01"
                 required
                 placeholder="e.g., 5.0 for 5%"
+                aria-label="Precision threshold percent"
                 value={thresholdPercent}
                 onChange={e => setThresholdPercent(e.target.value)}
                 className="w-full font-mono text-sm border border-theme rounded px-2 py-1.5"
@@ -592,7 +601,7 @@ function CreateExpectationModal({ engagementId, onClose, onCreate }: ModalProps)
           {/* Storage notice — the expectation and its comparison result ARE
               persisted, unlike the flux/ratio inputs behind the actual. Stated at
               the point of entry. See docs/04-compliance (data-handling architecture) §2.2. */}
-          <div className="text-xs font-sans text-content-disabled">
+          <div className="text-xs font-sans text-content-secondary">
             Saved to this engagement. Your expectation and the comparison result are
             stored; the underlying trial balance rows are not. Removing an expectation
             hides it but does not erase it; it stays in this engagement’s change history.
@@ -602,20 +611,19 @@ function CreateExpectationModal({ engagementId, onClose, onCreate }: ModalProps)
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 text-sm font-sans text-content-secondary hover:text-content-primary border border-theme rounded-lg"
+              className="btn-secondary"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-1.5 text-sm font-sans bg-sage-500 text-white rounded-lg hover:bg-sage-600 transition-colors disabled:opacity-40"
+              className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {submitting ? 'Creating…' : 'Create'}
             </button>
           </div>
         </form>
-      </motion.div>
-    </div>
+    </ModalShell>
   );
 }

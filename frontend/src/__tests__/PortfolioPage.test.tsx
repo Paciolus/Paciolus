@@ -197,6 +197,22 @@ describe('PortfolioPage', () => {
     expect(screen.getAllByText('Acme Corp').length).toBeGreaterThanOrEqual(2)
   })
 
+  it('delete confirmation is a named alert dialog that Escape dismisses (Sprint 969, D-12)', async () => {
+    mockUseWorkspaceContext.mockReturnValue({
+      ...defaultContext,
+      clients: sampleClients,
+      clientsTotalCount: 2,
+    })
+    const user = userEvent.setup()
+    render(<PortfolioPage />)
+    await user.click(screen.getAllByText('Delete')[0])
+
+    expect(screen.getByRole('alertdialog', { name: 'Delete Client' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(mockDeleteClient).not.toHaveBeenCalled()
+  })
+
   it('calls deleteClient on confirm and closes modal on success', async () => {
     mockDeleteClient.mockResolvedValue(true)
     mockUseWorkspaceContext.mockReturnValue({

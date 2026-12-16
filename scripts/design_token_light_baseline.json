@@ -1,0 +1,22 @@
+{
+  "note": "Sprint 969 (D-17): light-route contrast findings that predate the rule, per file. A ceiling that may only fall; Sprint 973 burns it down.",
+  "files": {
+    "frontend/src/app/(diagnostic)/error.tsx": 2,
+    "frontend/src/app/error.tsx": 2,
+    "frontend/src/app/not-found.tsx": 1,
+    "frontend/src/components/ErrorBoundary.tsx": 3,
+    "frontend/src/components/adjustments/AdjustmentEntryForm.tsx": 6,
+    "frontend/src/components/adjustments/AdjustmentList.tsx": 4,
+    "frontend/src/components/auth/ProfileDropdown.tsx": 4,
+    "frontend/src/components/batch/BatchDropZone.tsx": 3,
+    "frontend/src/components/batch/BatchProgressBar.tsx": 3,
+    "frontend/src/components/batch/BatchUploadControls.tsx": 1,
+    "frontend/src/components/batch/FileQueueItem.tsx": 5,
+    "frontend/src/components/batch/FileQueueList.tsx": 2,
+    "frontend/src/components/engagement/ToolLinkToast.tsx": 1,
+    "frontend/src/components/portfolio/CreateClientModal.tsx": 3,
+    "frontend/src/components/portfolio/EditClientModal.tsx": 2,
+    "frontend/src/components/shared/CommandPalette/CommandRow.tsx": 4,
+    "frontend/src/components/shared/UsageMeter.tsx": 1
+  }
+}

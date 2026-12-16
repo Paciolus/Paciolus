@@ -226,7 +226,7 @@ export function BookToTaxForm({ onAnalyze, onExport, loading, standardAdjustment
           type="button"
           onClick={addRow}
           disabled={loading}
-          className="text-xs font-sans text-sage-700 hover:text-sage-800 disabled:opacity-50"
+          className="text-xs font-sans text-sage-700 hover:text-obsidian-800 disabled:opacity-50"
         >
           + Add adjustment row
         </button>

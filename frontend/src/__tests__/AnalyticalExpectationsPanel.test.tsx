@@ -177,4 +177,13 @@ describe('AnalyticalExpectationsPanel', () => {
     await user.click(screen.getByRole('button', { name: /\+ add expectation/i }));
     expect(screen.getByText(/new analytical expectation/i)).toBeInTheDocument();
   });
+
+  it('create form is a named dialog that Escape closes (Sprint 969, D-12)', async () => {
+    const user = userEvent.setup();
+    render(<AnalyticalExpectationsPanel {...defaultProps} />);
+    await user.click(screen.getByRole('button', { name: /\+ add expectation/i }));
+    expect(screen.getByRole('dialog', { name: 'New Analytical Expectation' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 });

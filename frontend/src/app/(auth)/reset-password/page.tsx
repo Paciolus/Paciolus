@@ -48,7 +48,7 @@ function ResetPasswordContent() {
         className="bg-obsidian-800 border border-obsidian-700 rounded-2xl p-8 shadow-vault text-center"
       >
         <div className="flex justify-center mb-6">
-          <div className="w-16 h-16 rounded-full bg-clay-900/30 flex items-center justify-center">
+          <div className="w-16 h-16 rounded-full bg-clay-800/30 flex items-center justify-center">
             <svg className="w-8 h-8 text-clay-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z" />
             </svg>
@@ -122,7 +122,7 @@ function ResetPasswordContent() {
         className="bg-obsidian-800 border border-obsidian-700 rounded-2xl p-8 shadow-vault text-center"
       >
         <div className="flex justify-center mb-6">
-          <div className="w-16 h-16 rounded-full bg-sage-900/30 flex items-center justify-center">
+          <div className="w-16 h-16 rounded-full bg-sage-700/30 flex items-center justify-center">
             <svg className="w-8 h-8 text-sage-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
@@ -152,7 +152,7 @@ function ResetPasswordContent() {
         className="bg-obsidian-800 border border-obsidian-700 rounded-2xl p-8 shadow-vault text-center"
       >
         <div className="flex justify-center mb-6">
-          <div className="w-16 h-16 rounded-full bg-clay-900/30 flex items-center justify-center">
+          <div className="w-16 h-16 rounded-full bg-clay-800/30 flex items-center justify-center">
             <svg className="w-8 h-8 text-clay-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -194,7 +194,7 @@ function ResetPasswordContent() {
 
       <form method="post" onSubmit={handleSubmit} className="space-y-5">
         {errorMessage && (
-          <div className="p-3 rounded-lg bg-clay-900/30 border border-clay-800 text-clay-400 text-sm font-sans">
+          <div className="p-3 rounded-lg bg-clay-800/30 border border-clay-800 text-clay-400 text-sm font-sans">
             {errorMessage}
           </div>
         )}

@@ -276,17 +276,46 @@
 > Sprints 956–960 (tool reference guides and step cards) archived to `tasks/archive/sprints-956-960-details.md` —
 > merged 2026-12-15 (`fd417e89`, #456) and live. Sprint 961 below holds what the guide review found.
 
-### Council 2026-12-15: Sprints 969–973 (PLANNED — waiting for the CEO's go-ahead)
+### Council 2026-12-15: Sprints 969–973 (969–971 IN PROGRESS — CEO go-ahead 2026-12-16; 972–973 planned)
 > Report: [`reports/council-audit-2026-12-15.md`](../reports/council-audit-2026-12-15.md). 7 of 7 members: "Ready with
 > conditions"; 0 P0, 5 P1. Each sprint starts by re-checking its *reported* (not ✔ verified) items. Wording changes on
 > the site, memos or policies wait for the CEO (copy/claims rule).
 
 #### Sprint 969: Launch blockers in the code (P1) — Complexity 5/10
-- [ ] A-01 bank-rec memo ending-balance bridge: split ledger-only items by sign, adjust the book side for bank-only items (or drop the verdict)
-- [ ] G-05 account data export: firm clients → only records the user authored, whole engagements only while `can_access_client`; removed-member test
-- [ ] D-11 TB column-mapping + sheet-picker modals in E2 (sage-700/clay-700, `btn-primary`, 2px); axe with modals open
-- [ ] D-12 dialog role + focus trap + Escape on the four overlays (shared `ModalShell`)
-- [ ] D-17 contrast lint route-aware (light-only routes reject shades below 500) + undefined palette shades
+**Status:** PR OPEN — awaiting CEO review (branch `sprint-969-launch-blockers`). **Agents:** Accounting Expert (A-01),
+Guardian (G-05), Designer (D-11/12/17), Critic. Re-check: D-12 and D-17 (*reported*) confirmed — four overlays had no
+dialog role/trap/Escape; 17 classes named shades the palette lacks (`bg-sage-900/30`, `text-sage-800`, …).
+- [x] A-01 bank-rec memo bridge rebuilt (`compute_ending_balance_bridge`): adjusted bank = bank + deposits in transit
+      + outstanding checks (signed); adjusted book = GL + bank credits not in books + bank charges not in books. The
+      signed items come from `summary.matches` (or four explicit totals); with neither, or a balance missing, the memo
+      prints the balances and **no verdict**. Labels fixed ("Bank-Only (not yet in the books)"). The live memo export
+      sends neither matches nor ending balances, so today the section appears only in the sample memo, whose
+      figures were made consistent (signed ledger total 4,743,420; difference 84,590; bank 1,329,590 so GL stays the
+      balance-sheet 1,245,000) and `sample-reports/10_bank_reconciliation.pdf` regenerated. Hand-worked test:
+      `test_sprint969_bank_rec_bridge.py` (bank 10,000 + DIT 1,200 − checks 1,150 = 10,050 = GL 10,040 + 25 − 15).
+- [x] G-05 `_export_scope`: whole client trees only for personal clients and for firm clients the user created in
+      the firm they belong to now, while active; elsewhere only authored rows (client rows, engagements, expectations,
+      misstatements by `created_by`; comments etc. by `user_id`). Tool runs and follow-up items carry no author, so a
+      removed member no longer receives them. `test_sprint969_export_scope.py` (5; 3 fail on the old code).
+- [x] D-11 `ColumnMappingModal` + `WorkbookInspector` in E2 (sage-700 / clay-700 text, `btn-primary`/`btn-secondary`,
+      2px corners, amounts/counts `font-mono`); sheet rows are now keyboard checkboxes (`role="checkbox"`). Mapping
+      toolbar Export/Clear text → sage-700 / clay-700. All labels, ids, aria-* and behaviour kept.
+- [x] D-12 shared `components/ui/ModalShell.tsx` (dialog/alertdialog role, `aria-modal`, labelled by its heading,
+      focus trap, Escape, backdrop) on the workbook inspector, new-expectation form (backdrop stays inert, as before),
+      delete-client and clear-mappings confirmations (alertdialog), and the column-mapping modal.
+- [x] D-17 `lint_design_tokens.py` route-aware: files under `app/(marketing)`, `app/(auth)` and the marketing-only
+      component folders are dark; every other UI file is light and its `text-sage-*`/`text-clay-*` must pass 4.5:1 on
+      the light surface (dark fills and `dark:` variants excepted). 47 older findings in 17 files are held by
+      `scripts/design_token_light_baseline.json` (a ceiling that may only fall — Sprint 973). Undefined palette shades
+      are now a finding; the 17 found were replaced with real tokens.
+- Verification: axe-core WCAG 2.0/2.1 A+AA with each overlay **open** (column mapping with the uniqueness warning,
+  workbook inspector, mapping toolbar, clear-mappings, new expectation) on the production CSS, light theme, 1440 and
+  390 px: 0 violations, no sideways overflow (fixed on the way: two unlabelled number inputs and a disabled-grey
+  storage notice in the new-expectation form). The delete-client confirmation is covered by jest (role, name,
+  Escape), not this harness. tsc, eslint, full jest, `npm run build`, `lint_design_tokens.py`, ruff, mypy (no new
+  errors), pytest: bank rec (88), erasure/export (34+14), design-token lint (80).
+- For the CEO (Sprint 972, wording): the bank-rec CSV still heads bank-only items "OUTSTANDING DEPOSITS (BANK ONLY)"
+  and the app's match table labels bank-only items "Outstanding Deposit/Check" — the same mislabel as A-01.
 
 #### Sprint 970: Before Stripe live (P2) — Complexity 4/10
 - [ ] C-07 dunning: mark CANCELED only after Stripe confirms; retry hourly; alert on `invoice.paid` for a dunning-canceled subscription
