@@ -20,6 +20,8 @@
 > [`archive/hotfix-log-2026-10-to-2026-11.md`](archive/hotfix-log-2026-10-to-2026-11.md); older entries: [`archive/hotfix-log-2026-04-to-2026-10.md`](archive/hotfix-log-2026-04-to-2026-10.md);
 > 2026-11-30 → 2026-12-04 in [`archive/todo-cleanup-2026-12-05.md`](archive/todo-cleanup-2026-12-05.md).
 >
+> - [2026-12-15] (this PR): records — Sprints 962–968 (E2 app look) merged as #458 (`241cf017`) and live on the CEO's OK; plan + 967–968 archived to `archive/sprints-962-966-details.md`; Digital Excellence Council report `reports/council-audit-2026-12-15.md`.
+> - [2026-12-15] `fe801265` (#458): E2 review fixes — PDF export button and formula tooltip contrast (Codex), flagged-accounts alt text says four (FinancialStatementsPreview.tsx, MetricCard.tsx, marketing-images.ts).
 > - [2026-12-15] (branch app-annual-report-look): Sprints 962–967 built, 968 checks done; PR open for the CEO preview.
 > - [2026-12-15] (branch app-annual-report-look): plan for the app in the Annual Report look (Sprints 962–968, CEO picked E2); Sprints 956–960 archived to `archive/sprints-956-960-details.md`; #457 (Sprint 961 AR as-of date) merged as `0d29903e`.
 > - [2026-12-15] (this PR): records — Sprints 950–955 (Product Stage marketing site) merged as #453 and live on the CEO's OK.
@@ -267,72 +269,9 @@
 > workbook with 1000 Cash / 1000 Rent Expense → two accounts), 945 (two TBs where one account changes type → one row,
 > tagged; an unmapped account under Z). 946: verified 2026-12-14 — Render live on `47d39461`, "Starting gunicorn 27.0.1" + 2 workers in the boot log, `/health/ready` healthy; PR 351 closed.
 
-### The app in the "Annual Report" look (Sprints 962–968) — IN PROGRESS 2026-12-15 (962–966 done)
-**CEO 2026-12-15:** dashboard and tool pages feel "clean but a little flat because of the lack of contrast"; should feel
-like "financial software that is clean, professional, and… classical accounting for professionals." Picked direction
-**E** ("feels like the Wall Street Journal, which is a good thing") with "(very subtle) uses of our darker greens to
-make something like the buttons more distinctive" → **E2**, approved: "I like the updated version of E… so we can build
-this tonight." Canvas (all five directions + E2): https://claude.ai/artifact/Afir8i6M4uBjMSdwSfgMAi — E2 is the target.
-Changes made to the app carry over to the marketing screenshots (Sprint 967).
-**Agents:** Designer (look), Executor (build), Guardian (contrast, claims, Zero-Storage unchanged), Critic.
-**Tension:** Executor wants one global token swap (fast, every page changes at once); Critic insists on new primitives
-adopted page by page (a global swap of `.theme-card` — 218 uses — also restyles modals, dropdowns and drawers that must
-stay boxed). **Resolution:** both, in order — tokens and buttons change globally in 962 (safe: colours and type only);
-the boxless "ruled" layout comes in through new primitives that each page adopts (963–966). `.theme-card` stays for
-overlays. **Complexity score:** 7/10 (wide surface, little logic; risk is visual regressions, caught by 968's sweep).
-**How it runs:** one branch `app-annual-report-look`, one commit per sprint, one PR. Vercel preview for the CEO before
-merge (big visual change on production). Frontend only: no backend, API, copy, claim, price or data-handling change.
-Light theme only (app routes are light; marketing routes stay dark and unchanged apart from new screenshots).
-
-**The E2 rules (every sprint):**
-- Ground: warm white page (`#FCFBF8`, new token), no boxed cards on app pages — sections are separated by a **4px
-  obsidian rule** above a serif heading, rows by 1px hairlines (`oatmeal-300`); the top bar sits on a 1px obsidian rule.
-- Type: page titles Merriweather 900; section headings Merriweather 700; eyebrows Lato 700 uppercase tracked. Headline
-  counts on the dashboard and the risk tier use large serif (approved with E); **every amount stays `font-mono`**.
-- Tables: 1px obsidian rule under the header, hairline rows, totals with a single rule above and a **double underline**.
-- Green, **only** `sage-700` (#30503A): primary buttons (filled, 2px corners), secondary buttons (outline + text),
-  the active nav underline, the current step, links, and "no flags / balanced" text. Nothing else turns green.
-- Clay stays for flagged items and the risk tier only. No new colours beyond the `paper` ground.
-- Contrast: body text obsidian; secondary text no lighter than `#4A463F`; every text pair ≥ 4.5:1 (lint + axe in 968).
-
-> Sprints 962–966 (foundation, dashboard/portfolio/history/settings, the shared tool frame, the Core Analysis tools,
-> the Testing + Advanced tools and the guide pages) are COMPLETE on the branch — details and notes in
-> [`archive/sprints-962-966-details.md`](archive/sprints-962-966-details.md).
-
-#### Sprint 967: Marketing screenshots retaken from the restyled app
-**Status:** COMPLETE 2026-12-15 (commit on branch `app-annual-report-look`).
-- [x] A repeatable capture script in the repo (`frontend/scripts/capture-marketing-frames.mjs`): local production
-      build + local backend, synthetic sample trial balance, a local test account (never production, never a real
-      password) → the frames `content/marketing-images.ts` lists: b3 preflight, c1 results, c2 findings, d1/d1b cards,
-      e1 classification quality, tb-flagged-accounts, tb-upload-columns. Same sizes; WebP + PNG.
-- [x] Memo PDF frames (f3 memo p4, je-memo-proof-summary) stay — the PDFs are not restyled.
-- [x] Captions and alt text unchanged ("sample data", no company named); `ProductFrame` crops still frame the right
-      part; `ProductStage.test.tsx` passes.
-- Notes: `frontend/scripts/capture-marketing-frames.mjs` refuses a non-local base URL, signs in with CAPTURE_USER /
-  CAPTURE_PASS (a local seeded account), sets materiality 25,000 as the published frames had, and logs where the key
-  blocks sit in each frame. Taken from a local production build + local backend on a scratch SQLite DB with the
-  synthetic `sample_tb_demo.xlsx`. All 8 frames at their listed sizes, PNG + WebP. The finding cards and
-  tb-flagged-accounts are taken at viewports where the ruled rows are exactly the frame width; tb-upload-columns needs
-  the 3-column grid (1024px), so that panel is taken at the frame's aspect and scaled (only scaled) to 845×395.
-  ProductFrame offsets refit for the new layout on home, demo, approach and about (view sizes unchanged, so page
-  layout is unchanged); captions and alt text unchanged. For the CEO: the alt text of the unused `tb-flagged-accounts`
-  entry says "Two accounts flagged"; the sample shows four (the image is not on any page).
-
-#### Sprint 968: Verification and the PR
-**Status:** IN PROGRESS 2026-12-15 — checks done, PR open, waiting for the CEO to look at the Vercel preview.
-- [x] `npm run build`, tsc, eslint, `lint_design_tokens.py`, full jest; backend guard tests that scan the frontend
-      (`test_marketing_claims`, `test_storage_claims`, `test_citation_consistency`, `test_catalog_consistency`).
-- [x] axe-core WCAG 2 A/AA + no sideways overflow on dashboard, portfolio, history, settings, all 18 tool pages and
-      18 guides at 1440 and 390 (production build); screenshots compared with E2 on the canvas.
-- [ ] PR → Vercel preview → **CEO looks at the preview** → merge on the CEO's OK → Vercel production SHA = merge
-      commit; live pages spot-checked; Gmail checked for failure alerts; records + memory updated.
-- Results: production build, tsc, eslint, `lint_design_tokens.py`, full jest 2,569/2,569; the four frontend guard
-  tests + design-token lint tests (131) + state-docs check + todo readers (16) + every tree-walking backend guard
-  (75; `test_sprint_879_xlsx_no_disk` trips only on a stale ignored local `backend/_pytest_tmp`, clean in CI).
-  axe WCAG 2.0/2.1 A+AA and sideways overflow on dashboard, portfolio, history, settings, 18 tool pages and 18 guides
-  at 1440 and 390 (production build, signed in throughout): 0 violations, 0 overflow after the fixes —
-  `LedgerTable` scroll box `relative` (History overflowed to 1091px) and focusable only while it scrolls; Book-to-Tax
-  adjustment selects named; sampling template link + notices moved out of the button-role drop zone.
+### The app in the "Annual Report" look (Sprints 962–968) — MERGED 2026-12-15 (#458, `241cf017`, live)
+> Plan, E2 rules and Sprints 967–968 archived to [`archive/sprints-962-966-details.md`](archive/sprints-962-966-details.md)
+> (962–966 were already there). CEO OK after the Vercel preview; Vercel production on the merge commit.
 
 > Sprints 956–960 (tool reference guides and step cards) archived to `tasks/archive/sprints-956-960-details.md` —
 > merged 2026-12-15 (`fd417e89`, #456) and live. Sprint 961 below holds what the guide review found.
