@@ -255,3 +255,44 @@ class TestDedupReleasedOnFailure:
             # A successful run still holds the key: the identical request is a duplicate.
             again = await _post(client)
         assert again.status_code == 409
+
+
+class TestDedupReleaseOwnsItsRow:
+    """Codex review on #460: a failed run must not release a later force_resubmit run's row."""
+
+    KEY = "970:0:abcdef0123456789:trial_balance"
+
+    def _reserve(self, db_session, created_at):
+        from sqlalchemy import text
+
+        db_session.execute(text("DELETE FROM upload_dedup WHERE dedup_key = :key"), {"key": self.KEY})
+        db_session.execute(
+            text("INSERT INTO upload_dedup (dedup_key, created_at, expires_at) VALUES (:key, :now, :exp)"),
+            {"key": self.KEY, "now": created_at, "exp": created_at + timedelta(minutes=5)},
+        )
+        db_session.commit()
+
+    def _held(self, db_session) -> bool:
+        from sqlalchemy import text
+
+        row = db_session.execute(text("SELECT 1 FROM upload_dedup WHERE dedup_key = :key"), {"key": self.KEY})
+        return row.first() is not None
+
+    def test_a_later_reservation_survives_the_earlier_runs_failure(self, db_session):
+        from routes.audit_pipeline import _release_dedup_key
+
+        first_run = datetime.now(UTC)
+        second_run = first_run + timedelta(seconds=2)
+        self._reserve(db_session, second_run)  # force_resubmit replaced the first run's row
+
+        _release_dedup_key(db_session, self.KEY, reserved_at=first_run)
+        assert self._held(db_session)
+
+    def test_the_failed_runs_own_reservation_is_released(self, db_session):
+        from routes.audit_pipeline import _release_dedup_key
+
+        run = datetime.now(UTC)
+        self._reserve(db_session, run)
+
+        _release_dedup_key(db_session, self.KEY, reserved_at=run)
+        assert not self._held(db_session)

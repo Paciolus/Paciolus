@@ -278,15 +278,23 @@ async def audit_trial_balance(
     try:
         return await _run()  # type: ignore[return-value]
     except Exception:
-        _release_dedup_key(db, dedup_key)
+        _release_dedup_key(db, dedup_key, reserved_at=now)
         raise
 
 
-def _release_dedup_key(db: Session, dedup_key: str) -> None:
-    """Delete the dedup row of a run that failed. Never raises (the original error wins)."""
+def _release_dedup_key(db: Session, dedup_key: str, *, reserved_at: datetime) -> None:
+    """Delete the dedup row of a run that failed. Never raises (the original error wins).
+
+    Only the row this run wrote is removed: ``created_at`` must still be this run's
+    timestamp. A ``force_resubmit=true`` request made while this run was going
+    replaces the row, and that later run's reservation must stay.
+    """
     try:
         db.rollback()
-        db.execute(text("DELETE FROM upload_dedup WHERE dedup_key = :key"), {"key": dedup_key})
+        db.execute(
+            text("DELETE FROM upload_dedup WHERE dedup_key = :key AND created_at = :reserved_at"),
+            {"key": dedup_key, "reserved_at": reserved_at},
+        )
         db.commit()
     except Exception:  # noqa: BLE001
         logger.warning("Could not release the dedup key of a failed trial balance run")
