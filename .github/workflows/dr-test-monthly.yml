@@ -101,6 +101,17 @@ jobs:
           # Empty = the job was skipped or crashed before reporting: never a pass.
           INTEGRITY="${INTEGRITY:-UNVERIFIED}"
           DRILL="${DRILL:-UNVERIFIED}"
+          # Sprint 971 (council O-17): name what failed. The integrity job stays green
+          # (its script's exit code is mapped here), so a reader searching the log for
+          # the cause found download-artifact's `digest-mismatch: error` input echo
+          # and took it for the failure; the three red runs in Nov-Dec 2026 were a
+          # deleted Render database, a 0.25-day Neon PITR window and a late backup.
+          FAILED_CHECKS=""
+          if [ -s integrity-report.txt ]; then
+            FAILED_CHECKS=$(awk '/^### /{name=""} /^### ❌ /{name=$0; sub(/^### [^ ]+ /, "", name); next}
+              name != "" && /^ *Details:/{d=$0; sub(/^ *Details: */, "", d); print name ": " d; name=""}' \
+              integrity-report.txt | paste -sd ';' - | sed 's/;/; /g')
+          fi
           OVERALL=PASS
           for R in "$INTEGRITY" "$DRILL"; do
             case "$R" in
@@ -118,6 +129,10 @@ jobs:
             echo "| Backup + PITR integrity (R2 freshness/sha256, Neon PITR window, Neon branch) | $INTEGRITY |"
             echo "| Restore drill (R2 dump → scratch Postgres, parity vs manifest) | $DRILL |"
             echo ""
+            if [ -n "$FAILED_CHECKS" ]; then
+              echo "**Failed integrity checks:** $FAILED_CHECKS"
+              echo ""
+            fi
             if [ -n "$MISSING" ]; then
               echo "**UNVERIFIED — missing secret ${MISSING//,/, }**"
               echo ""
@@ -146,6 +161,7 @@ jobs:
           } > report.md
           cat report.md >> "$GITHUB_STEP_SUMMARY"
           echo "overall=$OVERALL" >> "$GITHUB_OUTPUT"
+          echo "failed_checks=$FAILED_CHECKS" >> "$GITHUB_OUTPUT"
           echo "stamp=$(date -u +%Y%m)" >> "$GITHUB_OUTPUT"
 
       - name: Upload report artifact
@@ -178,6 +194,7 @@ jobs:
         if: steps.final.outputs.overall != 'PASS'
         env:
           OVERALL: ${{ steps.final.outputs.overall }}
+          FAILED_CHECKS: ${{ steps.final.outputs.failed_checks }}
         run: |
-          echo "::error::DR Test verdict: $OVERALL — see the report artifact and the filed issue."
+          echo "::error::DR Test verdict: $OVERALL${FAILED_CHECKS:+ — $FAILED_CHECKS} — see the report artifact and the filed issue."
           exit 1

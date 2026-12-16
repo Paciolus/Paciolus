@@ -476,3 +476,11 @@
 - **2026-12-15 (process): the archival gate counts a sprint as completed the moment its status says COMPLETE.** The
   fifth sprint of a multi-sprint branch is rejected by `commit-msg` until earlier ones are archived, and
   `archive_sprints.sh` could not parse the `#### Sprint N:` blocks — archive by hand to `tasks/archive/` with a pointer.
+- **2026-12-16 (Sprint 969): a memo wording change also changes the pinned render snapshot.** #461's local checks ran
+  the bank-rec tests but not `test_memo_render_equivalence.py`, which pins every memo's text; CI failed 50 minutes
+  later. After touching any `*_memo_generator.py`, run that test; if the change is meant, regenerate with
+  `MEMO_SNAPSHOT_UPDATE=1` and keep only the memos you changed (the extractor's whitespace can differ by machine —
+  the test compares glyphs, so restore untouched entries from `HEAD` rather than committing that noise).
+- **2026-12-16 (Sprint 971, O-17): a log line that names the symptom is not the cause.** "`digest-mismatch: error`"
+  in the DR logs was `download-artifact` echoing its input; the digests matched. The real failures sat in a job that
+  stays green by design. Read the verdict inputs, not a grep hit — and make the verdict name what failed.
