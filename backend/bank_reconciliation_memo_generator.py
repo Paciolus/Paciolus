@@ -18,6 +18,7 @@ Sections:
 8. Conclusion
 """
 
+from decimal import Decimal
 from typing import Any, Optional
 from xml.sax.saxutils import escape as xml_escape
 
@@ -53,6 +54,7 @@ from shared.memo_base import (
     source_line,
     wrap_table_strings,
 )
+from shared.parsing_helpers import safe_decimal
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 from shared.scope_methodology import (
@@ -170,6 +172,136 @@ def _build_methodology_table(
     story.append(Spacer(1, 8))
 
 
+# Sprint 969 (A-01): the four signed reconciling-item totals. Items in the books
+# but not yet at the bank (deposits in transit, outstanding checks) adjust the
+# bank side; items at the bank but not yet in the books (interest, direct
+# credits, fees, returned items) adjust the book side. Same method as the
+# app's ReconciliationBridge (Sprint 829).
+_BRIDGE_KEYS = (
+    "deposits_in_transit",
+    "outstanding_checks",
+    "bank_credits_not_in_books",
+    "bank_charges_not_in_books",
+)
+
+
+def _bridge_items(summary: dict) -> Optional[dict[str, Decimal]]:
+    """Signed reconciling-item totals, or None when they cannot be split by sign.
+
+    Reads ``summary["matches"]`` (signed amounts, the engine's convention:
+    receipts positive, payments negative on both sides). A caller without the
+    matches may pass the four totals in the summary under ``_BRIDGE_KEYS``.
+    The unsigned ``bank_only_amount`` / ``ledger_only_amount`` aggregates are
+    never used: they cannot tell a deposit in transit from an outstanding check.
+    """
+    matches = summary.get("matches")
+    if matches:
+        items = dict.fromkeys(_BRIDGE_KEYS, Decimal("0"))
+        for m in matches:
+            match_type = str(m.get("match_type", "")).lower()
+            if match_type == "ledger_only" and m.get("ledger_txn"):
+                amount = safe_decimal(m["ledger_txn"].get("amount"))
+                key = "deposits_in_transit" if amount > 0 else "outstanding_checks"
+                items[key] += amount
+            elif match_type == "bank_only" and m.get("bank_txn"):
+                amount = safe_decimal(m["bank_txn"].get("amount"))
+                key = "bank_credits_not_in_books" if amount > 0 else "bank_charges_not_in_books"
+                items[key] += amount
+        return items
+    if all(summary.get(k) is not None for k in _BRIDGE_KEYS):
+        return {k: safe_decimal(summary[k]) for k in _BRIDGE_KEYS}
+    return None
+
+
+def compute_ending_balance_bridge(summary: dict, ending_balance: dict) -> Optional[dict[str, Any]]:
+    """Adjusted bank and adjusted book balances and the residual between them.
+
+    adjusted bank = bank ending + deposits in transit + outstanding checks (negative)
+    adjusted book = GL ending + bank credits not in books + bank charges not in books (negative)
+
+    Returns None (and the memo gives no verdict) when either ending balance is
+    missing or the reconciling items cannot be split by sign.
+    """
+    bank_raw = ending_balance.get("bank_ending_balance")
+    gl_raw = ending_balance.get("gl_ending_balance")
+    items = _bridge_items(summary)
+    if bank_raw is None or gl_raw is None or items is None:
+        return None
+    bank_ending = safe_decimal(bank_raw)
+    gl_ending = safe_decimal(gl_raw)
+    adjusted_bank = bank_ending + items["deposits_in_transit"] + items["outstanding_checks"]
+    adjusted_book = gl_ending + items["bank_credits_not_in_books"] + items["bank_charges_not_in_books"]
+    residual = adjusted_bank - adjusted_book
+    return {
+        "bank_ending_balance": bank_ending,
+        "gl_ending_balance": gl_ending,
+        **items,
+        "adjusted_bank_balance": adjusted_bank,
+        "adjusted_book_balance": adjusted_book,
+        "residual": residual,
+        "reconciled": abs(residual) < Decimal("0.01"),
+    }
+
+
+def _money_text(value: Decimal) -> str:
+    """$1,234.56 / ($1,234.56) — negatives in parentheses, as on a working paper."""
+    return f"(${abs(value):,.2f})" if value < 0 else f"${value:,.2f}"
+
+
+def _build_ending_balance_bridge(story: list, styles: dict, summary: dict, ending_balance: dict) -> None:
+    story.append(Paragraph("Ending Balance Reconciliation", styles["MemoSection"]))
+    story.append(Spacer(1, 4))
+
+    def leader(label: str, value: Decimal) -> None:
+        story.append(Paragraph(create_leader_dots(label, _money_text(value)), styles["MemoLeader"]))
+
+    bridge = compute_ending_balance_bridge(summary, ending_balance)
+    if bridge is None:
+        bank_raw = ending_balance.get("bank_ending_balance")
+        gl_raw = ending_balance.get("gl_ending_balance")
+        if bank_raw is not None:
+            leader("Balance per bank statement", safe_decimal(bank_raw))
+        if gl_raw is not None:
+            leader("Balance per general ledger", safe_decimal(gl_raw))
+        story.append(
+            Paragraph(
+                "<i>No reconciliation verdict is given: both ending balances and the unmatched items "
+                "split by sign (receipts and payments) are needed to adjust each side.</i>",
+                styles["MemoBodySmall"],
+            )
+        )
+        story.append(Spacer(1, 8))
+        return
+
+    leader("Balance per bank statement", bridge["bank_ending_balance"])
+    leader("Add: deposits in transit (in books, not at bank)", bridge["deposits_in_transit"])
+    leader("Less: outstanding checks (in books, not at bank)", bridge["outstanding_checks"])
+    leader("Adjusted bank balance", bridge["adjusted_bank_balance"])
+    story.append(Spacer(1, 4))
+    leader("Balance per general ledger", bridge["gl_ending_balance"])
+    leader("Add: bank credits not in books (e.g. interest)", bridge["bank_credits_not_in_books"])
+    leader("Less: bank charges not in books (e.g. fees)", bridge["bank_charges_not_in_books"])
+    leader("Adjusted book balance", bridge["adjusted_book_balance"])
+    story.append(Spacer(1, 4))
+
+    if bridge["reconciled"]:
+        story.append(
+            Paragraph(
+                "&#x2713; Reconciled — adjusted bank balance agrees to adjusted book balance.",
+                styles["MemoBody"],
+            )
+        )
+    else:
+        story.append(
+            Paragraph(
+                f"&#x26A0; Adjusted balances do not reconcile — investigate residual difference of "
+                f"${abs(bridge['residual']):,.2f}",
+                styles["MemoBody"],
+            )
+        )
+    story.append(Spacer(1, 8))
+
+
 def _build_reconciliation_results(
     story: list,
     styles: dict,
@@ -186,8 +318,6 @@ def _build_reconciliation_results(
     ledger_only = summary.get("ledger_only_count", 0)
     total_txns = matched + bank_only + ledger_only
     matched_amount = summary.get("matched_amount", 0)
-    bank_only_amount = summary.get("bank_only_amount", 0)
-    ledger_only_amount = summary.get("ledger_only_amount", 0)
     rec_diff = summary.get("reconciling_difference", 0)
     total_bank = summary.get("total_bank", 0)
     total_ledger = summary.get("total_ledger", 0)
@@ -196,8 +326,8 @@ def _build_reconciliation_results(
     result_lines = [
         create_leader_dots("Matched Transactions", f"{matched:,} ({match_rate:.1%})"),
         create_leader_dots("Matched Amount", f"${abs(matched_amount):,.2f}"),
-        create_leader_dots("Bank-Only (Outstanding Deposits)", f"{bank_only:,}"),
-        create_leader_dots("Ledger-Only (Outstanding Checks)", f"{ledger_only:,}"),
+        create_leader_dots("Bank-Only (not yet in the books)", f"{bank_only:,}"),
+        create_leader_dots("Ledger-Only (not yet at the bank)", f"{ledger_only:,}"),
         create_leader_dots("Reconciling Difference", f"${abs(rec_diff):,.2f}"),
     ]
 
@@ -226,91 +356,10 @@ def _build_reconciliation_results(
     )
     story.append(Spacer(1, 8))
 
-    # IMPROVEMENT-02: Ending Balance Reconciliation
+    # IMPROVEMENT-02 / Sprint 969 (A-01): Ending Balance Reconciliation
     ending_balance = rec_result.get("ending_balance_reconciliation")
     if ending_balance:
-        story.append(Paragraph("Ending Balance Reconciliation", styles["MemoSection"]))
-        story.append(Spacer(1, 4))
-
-        bank_ending = ending_balance.get("bank_ending_balance")
-        gl_ending = ending_balance.get("gl_ending_balance")
-
-        if bank_ending is not None:
-            adjusted_bank = bank_ending - bank_only_amount + ledger_only_amount
-            story.append(
-                Paragraph(
-                    create_leader_dots("Bank Balance (per statement)", f"${bank_ending:,.2f}"),
-                    styles["MemoLeader"],
-                )
-            )
-            story.append(
-                Paragraph(
-                    create_leader_dots("Less: Outstanding Deposits (in transit)", f"${bank_only_amount:,.2f}"),
-                    styles["MemoLeader"],
-                )
-            )
-            story.append(
-                Paragraph(
-                    create_leader_dots("Plus: Outstanding Checks", f"+ ${ledger_only_amount:,.2f}"),
-                    styles["MemoLeader"],
-                )
-            )
-            story.append(
-                Paragraph(
-                    create_leader_dots("Adjusted Bank Balance", f"= ${adjusted_bank:,.2f}"),
-                    styles["MemoLeader"],
-                )
-            )
-            story.append(Spacer(1, 4))
-        else:
-            story.append(
-                Paragraph(
-                    "<i>Ending balance not determinable from transaction data — obtain from bank statement.</i>",
-                    styles["MemoBodySmall"],
-                )
-            )
-
-        if gl_ending is not None:
-            story.append(
-                Paragraph(
-                    create_leader_dots("Book Balance (per GL)", f"${gl_ending:,.2f}"),
-                    styles["MemoLeader"],
-                )
-            )
-            story.append(
-                Paragraph(
-                    create_leader_dots("Adjusted Book Balance", f"${gl_ending:,.2f}"),
-                    styles["MemoLeader"],
-                )
-            )
-            story.append(Spacer(1, 4))
-
-            if bank_ending is not None:
-                variance = adjusted_bank - gl_ending
-                if abs(variance) < 0.01:
-                    story.append(
-                        Paragraph(
-                            "&#x2713; Reconciled — adjusted bank balance agrees to book balance.",
-                            styles["MemoBody"],
-                        )
-                    )
-                else:
-                    story.append(
-                        Paragraph(
-                            f"&#x26A0; Adjusted balances do not reconcile — "
-                            f"investigate residual difference of ${abs(variance):,.2f}",
-                            styles["MemoBody"],
-                        )
-                    )
-        else:
-            story.append(
-                Paragraph(
-                    "<i>Upload trial balance to complete ending balance reconciliation.</i>",
-                    styles["MemoBodySmall"],
-                )
-            )
-
-        story.append(Spacer(1, 8))
+        _build_ending_balance_bridge(story, styles, summary, ending_balance)
 
     # IMPROVEMENT-03: Reconciling Difference Characterization
     if abs(rec_diff) > 0.01:

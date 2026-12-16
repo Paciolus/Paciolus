@@ -12,6 +12,7 @@
 
 import React, { useRef, useState } from 'react';
 import { useMappings } from '@/contexts/MappingContext';
+import { ModalShell } from '@/components/ui/ModalShell';
 import { MappingConfig } from '@/types/mapping';
 
 interface MappingToolbarProps {
@@ -151,7 +152,7 @@ export function MappingToolbar({ onRerunAudit, disabled = false }: MappingToolba
           disabled={disabled || manualMappingCount === 0}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs
             bg-sage-500/20 hover:bg-sage-500/30
-            text-sage-300 font-sans font-medium rounded-md
+            text-sage-700 font-sans font-medium rounded-md
             border border-sage-500/40
             transition-colors
             focus:outline-hidden focus:ring-2 focus:ring-sage-500 focus:ring-offset-2 focus:ring-offset-surface-page
@@ -180,7 +181,7 @@ export function MappingToolbar({ onRerunAudit, disabled = false }: MappingToolba
           disabled={disabled || manualMappingCount === 0}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs
             bg-clay-500/10 hover:bg-clay-500/20
-            text-clay-400 font-sans font-medium rounded-md
+            text-clay-700 font-sans font-medium rounded-md
             border border-clay-500/30
             transition-colors
             focus:outline-hidden focus:ring-2 focus:ring-clay-500 focus:ring-offset-2 focus:ring-offset-surface-page
@@ -205,45 +206,45 @@ export function MappingToolbar({ onRerunAudit, disabled = false }: MappingToolba
       </div>
 
       {showClearConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            role="button"
-            tabIndex={-1}
-            className="absolute inset-0 bg-obsidian-900/50 backdrop-blur-xs"
-            onClick={() => setShowClearConfirm(false)}
-            onKeyDown={(e) => { if (e.key === 'Escape') setShowClearConfirm(false); }}
-          />
-          <div className="relative bg-surface-card rounded-2xl border border-theme shadow-theme-elevated w-full max-w-sm p-6">
+        // Sprint 969 (council D-12): dialog role, focus trap and Escape via the shared ModalShell.
+        <ModalShell
+          onClose={() => setShowClearConfirm(false)}
+          labelledBy="clear-mappings-title"
+          describedBy="clear-mappings-description"
+          role="alertdialog"
+          panelClassName="max-w-sm p-6"
+        >
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-full bg-clay-50 flex items-center justify-center">
-                <svg className="w-5 h-5 text-clay-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-5 h-5 text-clay-600" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                 </svg>
               </div>
               <div>
-                <h3 className="text-lg font-serif font-semibold text-content-primary">Clear Mappings</h3>
-                <p className="text-content-tertiary text-sm font-sans">This action cannot be undone</p>
+                <h3 id="clear-mappings-title" className="text-lg font-serif font-semibold text-content-primary">Clear Mappings</h3>
+                <p className="text-content-secondary text-sm font-sans">This action cannot be undone</p>
               </div>
             </div>
-            <p className="text-content-secondary font-sans mb-6">
+            <p id="clear-mappings-description" className="text-content-secondary font-sans mb-6">
               Clear all <span className="font-semibold font-mono text-content-primary">{manualMappingCount}</span> manual mapping{manualMappingCount === 1 ? '' : 's'}? The audit will re-run with auto-detected mappings.
             </p>
             <div className="flex gap-3">
               <button
+                type="button"
                 onClick={() => setShowClearConfirm(false)}
-                className="flex-1 px-4 py-2.5 bg-surface-card-secondary hover:bg-surface-card border border-theme text-content-primary font-sans font-medium rounded-lg transition-colors"
+                className="btn-secondary flex-1"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={confirmClear}
-                className="flex-1 px-4 py-2.5 bg-clay-600 hover:bg-clay-700 text-oatmeal-50 font-sans font-medium rounded-lg transition-colors"
+                className="flex-1 px-4 py-2.5 bg-clay-700 hover:bg-clay-800 text-oatmeal-50 font-sans font-bold rounded-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay-700"
               >
                 Clear All
               </button>
             </div>
-          </div>
-        </div>
+        </ModalShell>
       )}
     </div>
   );

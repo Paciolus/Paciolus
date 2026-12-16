@@ -10,6 +10,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from audit_engine import (
@@ -72,7 +73,6 @@ async def audit_trial_balance(
     cached_entry = preflight_cache.take(preflight_token, current_user.id) if preflight_token else None
 
     # AUDIT-06 FIX 4: Dedup check — prevent rapid double-submissions
-    from sqlalchemy import text
 
     # Read file bytes early for both dedup hash and analysis
     input_filename: str | None
@@ -157,115 +157,144 @@ async def audit_trial_balance(
             },
         )
 
-    overrides_dict: Optional[dict[str, str]] = None
-    if account_type_overrides:
-        try:
-            overrides_dict = json.loads(account_type_overrides)
-            log_secure_operation("audit_overrides", f"Received {len(overrides_dict)} account type overrides")
-        except json.JSONDecodeError:
-            log_secure_operation("audit_overrides_error", "Invalid JSON in overrides, ignoring")
+    # Council 2026-12-15 C-08: the dedup row marks a request that ran. If this run
+    # fails (400, 403, 500 or a busy-server 503), remove it, so retrying the same
+    # request is not answered "you ran this file in the last 5 minutes".
+    async def _run() -> dict[str, Any]:
+        nonlocal materiality_threshold
+        overrides_dict: Optional[dict[str, str]] = None
+        if account_type_overrides:
+            try:
+                overrides_dict = json.loads(account_type_overrides)
+                log_secure_operation("audit_overrides", f"Received {len(overrides_dict)} account type overrides")
+            except json.JSONDecodeError:
+                log_secure_operation("audit_overrides_error", "Invalid JSON in overrides, ignoring")
 
-    column_mapping_dict = parse_json_mapping(column_mapping, "audit_column")
-    selected_sheets_list = parse_json_list(
-        selected_sheets, "audit_selected_sheets", field="selected_sheets", item_type=str
-    )
+        column_mapping_dict = parse_json_mapping(column_mapping, "audit_column")
+        selected_sheets_list = parse_json_list(
+            selected_sheets, "audit_selected_sheets", field="selected_sheets", item_type=str
+        )
 
-    # Sprint 310: Resolve materiality from engagement cascade if not explicitly set
-    # Sprint 886 (OUT-16): amount, purpose and real origin (was "manual" for any amount).
-    materiality_basis = resolve_materiality_basis(
-        materiality_threshold,
-        engagement_id,
-        current_user,
-        db,
-        claimed_origin=materiality_origin,
-    )
-    materiality_threshold = materiality_basis.amount
-    materiality_source = materiality_basis.origin
+        # Sprint 310: Resolve materiality from engagement cascade if not explicitly set
+        # Sprint 886 (OUT-16): amount, purpose and real origin (was "manual" for any amount).
+        materiality_basis = resolve_materiality_basis(
+            materiality_threshold,
+            engagement_id,
+            current_user,
+            db,
+            claimed_origin=materiality_origin,
+        )
+        materiality_threshold = materiality_basis.amount
+        materiality_source = materiality_basis.origin
 
-    log_secure_operation(
-        "audit_upload_streaming",
-        f"Processing file: {file.filename} (threshold: ${materiality_threshold:,.2f}, source: {materiality_source}, chunk_size: {DEFAULT_CHUNK_SIZE})",
-    )
+        log_secure_operation(
+            "audit_upload_streaming",
+            f"Processing file: {file.filename} (threshold: ${materiality_threshold:,.2f}, source: {materiality_source}, chunk_size: {DEFAULT_CHUNK_SIZE})",
+        )
 
-    with memory_cleanup():
-        try:
-            if cached_entry:
-                # File bytes already validated during preview/inspect
-                file_bytes = cached_entry.file_bytes
-                filename = cached_entry.filename
-            else:
-                file_bytes = await validate_upload_contents(file, raw_bytes)
-                filename = file.filename or ""
-
-            def _analyze() -> dict[str, Any]:
-                if selected_sheets_list and len(selected_sheets_list) > 0:
-                    result = audit_trial_balance_multi_sheet(
-                        file_bytes=file_bytes,
-                        filename=filename,
-                        selected_sheets=selected_sheets_list,
-                        materiality_threshold=materiality_threshold,
-                        chunk_size=DEFAULT_CHUNK_SIZE,
-                        account_type_overrides=overrides_dict,
-                        column_mapping=column_mapping_dict,
-                    )
+        with memory_cleanup():
+            try:
+                if cached_entry:
+                    # File bytes already validated during preview/inspect
+                    file_bytes = cached_entry.file_bytes
+                    filename = cached_entry.filename
                 else:
-                    result = audit_trial_balance_streaming(
-                        file_bytes=file_bytes,
-                        filename=filename,
-                        materiality_threshold=materiality_threshold,
-                        chunk_size=DEFAULT_CHUNK_SIZE,
-                        account_type_overrides=overrides_dict,
-                        column_mapping=column_mapping_dict,
-                    )
+                    file_bytes = await validate_upload_contents(file, raw_bytes)
+                    filename = file.filename or ""
 
-                apply_section_density(result, materiality_threshold)
+                def _analyze() -> dict[str, Any]:
+                    if selected_sheets_list and len(selected_sheets_list) > 0:
+                        result = audit_trial_balance_multi_sheet(
+                            file_bytes=file_bytes,
+                            filename=filename,
+                            selected_sheets=selected_sheets_list,
+                            materiality_threshold=materiality_threshold,
+                            chunk_size=DEFAULT_CHUNK_SIZE,
+                            account_type_overrides=overrides_dict,
+                            column_mapping=column_mapping_dict,
+                        )
+                    else:
+                        result = audit_trial_balance_streaming(
+                            file_bytes=file_bytes,
+                            filename=filename,
+                            materiality_threshold=materiality_threshold,
+                            chunk_size=DEFAULT_CHUNK_SIZE,
+                            account_type_overrides=overrides_dict,
+                            column_mapping=column_mapping_dict,
+                        )
 
-                return result
+                    apply_section_density(result, materiality_threshold)
 
-            analysis_result: dict[str, Any] = await asyncio.to_thread(_analyze)
+                    return result
 
-            # Sprint 258: Auto-convert if user has rate table in session
-            apply_currency_conversion(analysis_result, current_user.id, db)
+                analysis_result: dict[str, Any] = await asyncio.to_thread(_analyze)
 
-            # Sprint 310: Include materiality source in response
-            analysis_result["materiality_source"] = materiality_source
-            analysis_result["materiality_basis"] = materiality_basis.to_dict()
+                # Sprint 258: Auto-convert if user has rate table in session
+                apply_currency_conversion(analysis_result, current_user.id, db)
 
-            # Sprint 884 (TQ-12): the lead-sheet grouping is a free-form dict in the
-            # response model, where a Decimal would go out as a string; send its
-            # amounts as exact JSON numbers instead.
-            if analysis_result.get("lead_sheet_grouping") is not None:
-                analysis_result["lead_sheet_grouping"] = exact_numbers(analysis_result["lead_sheet_grouping"])
+                # Sprint 310: Include materiality source in response
+                analysis_result["materiality_source"] = materiality_source
+                analysis_result["materiality_basis"] = materiality_basis.to_dict()
 
-            flagged = extract_tb_accounts(analysis_result)
-            tb_filename = file.filename or ""
-            tb_record_count = analysis_result.get("record_count")
-            tb_summary = {
-                "was_balanced": analysis_result.get("was_balanced"),
-                "anomaly_count": analysis_result.get("anomaly_count", 0),
-            }
-            maybe_record_tool_run(
-                db,
-                engagement_id,
-                current_user.id,
-                "trial_balance",
-                True,
-                None,
-                flagged,
-                tb_filename,
-                tb_record_count,
-                tb_summary,
-                consumes_upload=True,
-                # Sprint 887 (OUT-20): the analysis's flagged-account count.
-                flag_count=analysis_result.get("anomaly_count"),
-            )
+                # Sprint 884 (TQ-12): the lead-sheet grouping is a free-form dict in the
+                # response model, where a Decimal would go out as a string; send its
+                # amounts as exact JSON numbers instead.
+                if analysis_result.get("lead_sheet_grouping") is not None:
+                    analysis_result["lead_sheet_grouping"] = exact_numbers(analysis_result["lead_sheet_grouping"])
 
-            return analysis_result  # type: ignore[return-value]
+                flagged = extract_tb_accounts(analysis_result)
+                tb_filename = file.filename or ""
+                tb_record_count = analysis_result.get("record_count")
+                tb_summary = {
+                    "was_balanced": analysis_result.get("was_balanced"),
+                    "anomaly_count": analysis_result.get("anomaly_count", 0),
+                }
+                maybe_record_tool_run(
+                    db,
+                    engagement_id,
+                    current_user.id,
+                    "trial_balance",
+                    True,
+                    None,
+                    flagged,
+                    tb_filename,
+                    tb_record_count,
+                    tb_summary,
+                    consumes_upload=True,
+                    # Sprint 887 (OUT-20): the analysis's flagged-account count.
+                    flag_count=analysis_result.get("anomaly_count"),
+                )
 
-        except (ValueError, KeyError, TypeError) as e:
-            # Sprint 713: these map to user-facing HTTP 400 (malformed upload),
-            # so WARNING, not an ERROR event. Sprint 879 (DH-03): the message
-            # quotes the upload, so only the type is logged.
-            logger.warning("Trial balance analysis rejected [%s]", type(e).__name__)
-            maybe_record_tool_run(db, engagement_id, current_user.id, "trial_balance", False)
-            raise HTTPException(status_code=400, detail=sanitize_error(e, "upload", "audit_error"))
+                return analysis_result
+
+            except (ValueError, KeyError, TypeError) as e:
+                # Sprint 713: these map to user-facing HTTP 400 (malformed upload),
+                # so WARNING, not an ERROR event. Sprint 879 (DH-03): the message
+                # quotes the upload, so only the type is logged.
+                logger.warning("Trial balance analysis rejected [%s]", type(e).__name__)
+                maybe_record_tool_run(db, engagement_id, current_user.id, "trial_balance", False)
+                raise HTTPException(status_code=400, detail=sanitize_error(e, "upload", "audit_error"))
+
+    try:
+        return await _run()  # type: ignore[return-value]
+    except Exception:
+        _release_dedup_key(db, dedup_key, reserved_at=now)
+        raise
+
+
+def _release_dedup_key(db: Session, dedup_key: str, *, reserved_at: datetime) -> None:
+    """Delete the dedup row of a run that failed. Never raises (the original error wins).
+
+    Only the row this run wrote is removed: ``created_at`` must still be this run's
+    timestamp. A ``force_resubmit=true`` request made while this run was going
+    replaces the row, and that later run's reservation must stay.
+    """
+    try:
+        db.rollback()
+        db.execute(
+            text("DELETE FROM upload_dedup WHERE dedup_key = :key AND created_at = :reserved_at"),
+            {"key": dedup_key, "reserved_at": reserved_at},
+        )
+        db.commit()
+    except Exception:  # noqa: BLE001
+        logger.warning("Could not release the dedup key of a failed trial balance run")

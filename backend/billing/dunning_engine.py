@@ -141,19 +141,62 @@ def handle_payment_recovered(db: Session, sub: Subscription) -> DunningEpisode |
 STRIPE_CANCEL_ON_EXPIRY = True
 
 
-def _cancel_at_stripe(sub: Subscription) -> None:
-    """Best-effort Stripe cancellation when the dunning grace expires. Never raises."""
+def report_billing_alert(message: str) -> None:
+    """Log at ERROR and send to Sentry: a billing state that needs a person to look at it."""
+    logger.error(message)
+    try:
+        import sentry_sdk
+
+        sentry_sdk.capture_message(message, level="error")
+    except Exception:  # noqa: BLE001 — alerting must never break billing
+        pass
+
+
+def _stripe_says_canceled(stripe: object, stripe_sub_id: str) -> bool:
+    """After a failed cancel call: is the subscription already canceled (or gone) at Stripe?"""
+    try:
+        remote = stripe.Subscription.retrieve(stripe_sub_id)  # type: ignore[attr-defined]
+    except Exception as exc:  # noqa: BLE001
+        # A subscription Stripe no longer has cannot be charged again.
+        return getattr(exc, "code", None) == "resource_missing"
+    status = remote.get("status") if hasattr(remote, "get") else getattr(remote, "status", None)
+    return status == "canceled"
+
+
+def _cancel_at_stripe(sub: Subscription) -> bool:
+    """Cancel at Stripe when the dunning grace expires. Never raises.
+
+    Returns True when Stripe confirms the subscription is canceled (or there is nothing at
+    Stripe to cancel), False when the cancel failed — the caller then leaves the plan as it is
+    so the next hourly run retries (Council 2026-12-15 C-07: marking it canceled locally while
+    Stripe keeps retrying the card would charge the customer and leave them on Free).
+    """
     from config import STRIPE_ENABLED
 
     stripe_sub_id = getattr(sub, "stripe_subscription_id", None)
     if not STRIPE_CANCEL_ON_EXPIRY or not STRIPE_ENABLED or not stripe_sub_id:
-        return
+        return True
     try:
         from billing.stripe_client import get_stripe
 
-        get_stripe().Subscription.cancel(stripe_sub_id)
-    except Exception as exc:  # noqa: BLE001 — the local cancel must still happen
-        logger.error("Dunning grace expired but Stripe cancel failed for sub %d: %s", sub.id, type(exc).__name__)
+        stripe = get_stripe()
+    except Exception as exc:  # noqa: BLE001
+        report_billing_alert(
+            f"Dunning grace expired but Stripe is unavailable for sub {sub.id} ({type(exc).__name__}); will retry"
+        )
+        return False
+    try:
+        stripe.Subscription.cancel(stripe_sub_id)
+        return True
+    except Exception as exc:  # noqa: BLE001
+        if _stripe_says_canceled(stripe, stripe_sub_id):
+            logger.info("Dunning grace expired: sub %d was already canceled at Stripe", sub.id)
+            return True
+        report_billing_alert(
+            f"Dunning grace expired but Stripe cancel failed for sub {sub.id} ({type(exc).__name__}); "
+            "plan left unchanged, will retry next hourly run"
+        )
+        return False
 
 
 def process_grace_period_expirations(db: Session) -> int:
@@ -162,7 +205,8 @@ def process_grace_period_expirations(db: Session) -> int:
     Called hourly by the scheduler. Queries episodes in
     THIRD_ATTEMPT_FAILED state where last_failed_at + 7 days < now.
 
-    Returns count of episodes canceled.
+    Returns count of episodes canceled. An episode whose Stripe cancel fails is
+    left untouched and counted on a later run.
     """
     now = datetime.now(UTC)
     cutoff = now - timedelta(days=GRACE_PERIOD_DAYS)
@@ -189,9 +233,11 @@ def process_grace_period_expirations(db: Session) -> int:
         if not sub:
             continue
 
-        # Cancel the subscription — at Stripe too (QP-1, PR #370 review): otherwise
-        # Stripe keeps retrying the card and later updates arrive for a plan we ended.
-        _cancel_at_stripe(sub)
+        # Cancel the subscription — at Stripe first (QP-1, PR #370 review; C-07): only once
+        # Stripe confirms. Otherwise Stripe keeps retrying the card while we show Free; the
+        # episode stays THIRD_ATTEMPT_FAILED so the next hourly run tries again.
+        if not _cancel_at_stripe(sub):
+            continue
         sub.status = SubscriptionStatus.CANCELED
         user = users_by_id.get(sub.user_id)
         if user:

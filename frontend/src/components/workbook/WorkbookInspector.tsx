@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import type { WorkbookInfo, SheetInfo } from '@/types/mapping'
+import { motion } from 'framer-motion'
+import { ModalShell } from '@/components/ui/ModalShell'
+import type { WorkbookInfo } from '@/types/mapping'
 
 interface WorkbookInspectorProps {
   isOpen: boolean
@@ -24,6 +25,11 @@ interface WorkbookInspectorProps {
  * - Subtle hover effects
  *
  * See: skills/theme-factory/themes/oat-and-obsidian.md
+ *
+ * Sprint 969 (council D-11/D-12): E2 look in the shared ModalShell (dialog role,
+ * focus trap, Escape). Each sheet row is a real checkbox button, so the list can
+ * be used from the keyboard inside the trap; sage-700 for the selected state and
+ * links, 2px corners, btn-primary / btn-secondary.
  */
 export function WorkbookInspector({
   isOpen,
@@ -74,23 +80,6 @@ export function WorkbookInspector({
       .reduce((sum, s) => sum + s.row_count, 0)
   }, [workbookInfo.sheets, selectedSheets])
 
-  // Animation variants
-  const overlayVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1 },
-  } as const
-
-  const modalVariants = {
-    hidden: { opacity: 0, scale: 0.95, y: 20 },
-    visible: {
-      opacity: 1,
-      scale: 1,
-      y: 0,
-      transition: { type: 'spring' as const, damping: 25, stiffness: 300 },
-    },
-    exit: { opacity: 0, scale: 0.95, y: 20 },
-  } as const
-
   const listItemVariants = {
     hidden: { opacity: 0, x: -10 },
     visible: (i: number) => ({
@@ -103,37 +92,14 @@ export function WorkbookInspector({
   if (!isOpen) return null
 
   return (
-    <AnimatePresence>
-      <motion.div
-        className="fixed inset-0 z-50 flex items-center justify-center p-4"
-        variants={overlayVariants}
-        initial="hidden"
-        animate="visible"
-        exit="hidden"
-      >
-        {/* Backdrop */}
-        <motion.div
-          className="absolute inset-0 bg-obsidian-900/80 backdrop-blur-xs"
-          onClick={onClose}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-        />
-
-        {/* Modal */}
-        <motion.div
-          className="relative w-full max-w-lg bg-surface-card border border-theme rounded-2xl shadow-2xl overflow-hidden"
-          variants={modalVariants}
-          initial="hidden"
-          animate="visible"
-          exit="exit"
-        >
+    <ModalShell onClose={onClose} labelledBy="workbook-inspector-title" panelClassName="max-w-lg overflow-hidden">
           {/* Header */}
           <div className="px-6 py-5 border-b border-theme">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-sage-500/20 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xs bg-oatmeal-100 border border-oatmeal-300 flex items-center justify-center">
                 <svg
-                  className="w-5 h-5 text-sage-400"
+                  className="w-5 h-5 text-content-secondary"
+                  aria-hidden="true"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -147,10 +113,10 @@ export function WorkbookInspector({
                 </svg>
               </div>
               <div>
-                <h2 className="text-xl font-serif font-bold text-content-primary">
+                <h2 id="workbook-inspector-title" className="text-xl font-serif font-bold text-content-primary">
                   Workbook Inspector
                 </h2>
-                <p className="text-sm text-content-tertiary font-sans">
+                <p className="text-sm text-content-secondary font-mono">
                   {workbookInfo.filename}
                 </p>
               </div>
@@ -163,7 +129,7 @@ export function WorkbookInspector({
               <span className="text-content-secondary">
                 {workbookInfo.sheet_count} sheet{workbookInfo.sheet_count !== 1 ? 's' : ''} found
               </span>
-              <span className="text-content-tertiary">
+              <span className="text-content-secondary font-mono">
                 {workbookInfo.total_rows.toLocaleString()} total rows
               </span>
             </div>
@@ -179,18 +145,20 @@ export function WorkbookInspector({
           {/* Select All Toggle */}
           <div className="px-6 py-3 border-b border-theme">
             <button
+              type="button"
               onClick={toggleAll}
-              className="flex items-center gap-2 text-sm font-sans text-sage-400 hover:text-sage-300 transition-colors"
+              className="flex items-center gap-2 text-sm font-sans font-bold text-sage-700 hover:text-obsidian-800 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700"
             >
               <div
-                className={`w-5 h-5 rounded-sm border-2 flex items-center justify-center transition-all ${
+                aria-hidden="true"
+                className={`w-5 h-5 rounded-xs border-2 flex items-center justify-center transition-all ${
                   allSelected
-                    ? 'bg-sage-500 border-sage-500'
-                    : 'border-oatmeal-500/50 hover:border-oatmeal-400'
+                    ? 'bg-sage-700 border-sage-700'
+                    : 'border-obsidian-500'
                 }`}
               >
                 {allSelected && (
-                  <svg className="w-3 h-3 text-obsidian-900" fill="currentColor" viewBox="0 0 20 20">
+                  <svg className="w-3 h-3 text-oatmeal-50" fill="currentColor" viewBox="0 0 20 20">
                     <path
                       fillRule="evenodd"
                       d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
@@ -213,27 +181,36 @@ export function WorkbookInspector({
                   variants={listItemVariants}
                   initial="hidden"
                   animate="visible"
+                  className="mb-2"
+                >
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={selectedSheets.has(sheet.name)}
+                  disabled={!sheet.has_data}
                   className={`
-                    flex items-center gap-3 p-3 rounded-lg mb-2 cursor-pointer
-                    transition-all duration-150
+                    w-full text-left flex items-center gap-3 p-3 rounded-xs cursor-pointer
+                    transition-colors duration-150
+                    focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700
                     ${selectedSheets.has(sheet.name)
-                      ? 'bg-sage-500/10 border border-sage-500/30'
-                      : 'bg-surface-card-secondary border border-transparent hover:bg-surface-card hover:border-theme'
+                      ? 'bg-sage-50 border border-sage-700'
+                      : 'bg-surface-card border border-oatmeal-300 hover:border-obsidian-500'
                     }
-                    ${!sheet.has_data ? 'opacity-50 cursor-not-allowed' : ''}
+                    ${!sheet.has_data ? 'opacity-60 cursor-not-allowed' : ''}
                   `}
                   onClick={() => sheet.has_data && toggleSheet(sheet.name)}
                 >
                   {/* Checkbox */}
                   <div
-                    className={`w-5 h-5 rounded-sm border-2 flex items-center justify-center flex-shrink-0 transition-all ${
+                    aria-hidden="true"
+                    className={`w-5 h-5 rounded-xs border-2 flex items-center justify-center flex-shrink-0 transition-all ${
                       selectedSheets.has(sheet.name)
-                        ? 'bg-sage-500 border-sage-500'
-                        : 'border-oatmeal-500/50'
+                        ? 'bg-sage-700 border-sage-700'
+                        : 'border-obsidian-500'
                     }`}
                   >
                     {selectedSheets.has(sheet.name) && (
-                      <svg className="w-3 h-3 text-obsidian-900" fill="currentColor" viewBox="0 0 20 20">
+                      <svg className="w-3 h-3 text-oatmeal-50" fill="currentColor" viewBox="0 0 20 20">
                         <path
                           fillRule="evenodd"
                           d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
@@ -250,22 +227,23 @@ export function WorkbookInspector({
                         {sheet.name}
                       </span>
                       {!sheet.has_data && (
-                        <span className="text-xs bg-oatmeal-500/20 text-content-secondary px-2 py-0.5 rounded-sm font-sans">
+                        <span className="text-xs bg-oatmeal-100 border border-oatmeal-300 text-content-secondary px-2 py-0.5 rounded-xs font-sans">
                           Empty
                         </span>
                       )}
                     </div>
-                    <div className="flex items-center gap-3 mt-1 text-xs text-content-tertiary font-sans">
-                      <span>{sheet.row_count.toLocaleString()} rows</span>
-                      <span>{sheet.column_count} columns</span>
+                    <div className="flex items-center gap-3 mt-1 text-xs text-content-secondary font-sans">
+                      <span className="font-mono">{sheet.row_count.toLocaleString()} rows</span>
+                      <span className="font-mono">{sheet.column_count} columns</span>
                     </div>
                     {sheet.columns.length > 0 && (
-                      <div className="mt-1 text-xs text-content-tertiary font-mono truncate">
+                      <div className="mt-1 text-xs text-content-secondary font-mono truncate">
                         {sheet.columns.slice(0, 4).join(', ')}
                         {sheet.columns.length > 4 && ` +${sheet.columns.length - 4} more`}
                       </div>
                     )}
                   </div>
+                </button>
                 </motion.div>
               ))}
             </div>
@@ -277,34 +255,30 @@ export function WorkbookInspector({
               <span className="text-sm text-content-secondary font-sans">
                 {selectedSheets.size} sheet{selectedSheets.size !== 1 ? 's' : ''} selected
               </span>
-              <span className="text-sm text-content-tertiary font-mono">
+              <span className="text-sm text-content-secondary font-mono">
                 {totalSelectedRows.toLocaleString()} rows to audit
               </span>
             </div>
 
             <div className="flex gap-3">
               <button
+                type="button"
                 onClick={onClose}
-                className="flex-1 px-4 py-2.5 rounded-lg border border-theme text-content-primary font-sans font-medium hover:bg-surface-card-secondary transition-colors"
+                className="btn-secondary flex-1"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleConfirm}
                 disabled={noneSelected}
-                className={`flex-1 px-4 py-2.5 rounded-lg font-sans font-medium transition-all ${
-                  noneSelected
-                    ? 'bg-surface-card-secondary text-content-tertiary cursor-not-allowed'
-                    : 'bg-sage-500 text-obsidian-900 hover:bg-sage-400'
-                }`}
+                className="btn-primary flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {selectedSheets.size > 1 ? 'Consolidate & Audit' : 'Audit Selected'}
               </button>
             </div>
           </div>
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>
+    </ModalShell>
   )
 }
 

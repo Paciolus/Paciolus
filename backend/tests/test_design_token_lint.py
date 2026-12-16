@@ -420,3 +420,104 @@ def test_the_report_distinguishes_the_three_kinds(tmp_path: Path):
     assert "generic colour class" in report
     assert "undefined brand token" in report
     assert "illegible text shade" in report
+
+
+# ---------------------------------------------------------------------------
+# Sprint 969 (council 2026-12-15, D-17): route-aware light check, undefined shades
+# ---------------------------------------------------------------------------
+
+
+def _ui_file(tmp_path: Path, route_dir: str, content: str) -> Path:
+    """A file whose path places it where the lint classes routes (frontend/src/...)."""
+    return _write(tmp_path, f"frontend/src/{route_dir}/Thing.tsx", content)
+
+
+def test_route_theme_classes_files_by_where_they_render():
+    assert linter.route_theme("frontend/src/app/(marketing)/about/page.tsx") == "dark"
+    assert linter.route_theme("frontend/src/app/(auth)/login/page.tsx") == "dark"
+    assert linter.route_theme("frontend/src/components/marketing/Hero.tsx") == "dark"
+    assert linter.route_theme("frontend/src/components/mapping/ColumnMappingModal.tsx") == "light"
+    assert linter.route_theme("frontend/src/app/tools/trial-balance/page.tsx") == "light"
+    assert linter.route_theme("frontend/src/lib/motion.ts") is None
+
+
+def test_the_d11_shades_are_caught_on_a_light_route(tmp_path: Path):
+    """clay-300 (2.0:1) and sage-400 (2.5:1) on white passed the both-surfaces rule: the D-11 root cause."""
+    path = _ui_file(
+        tmp_path, "components/mapping", '<span className="text-clay-300">x</span><b className="text-sage-400">y</b>'
+    )
+    kinds = [(f.match, f.kind) for f in linter.scan_file(path, [])]
+    assert kinds == [("text-clay-300", "light_route_shade"), ("text-sage-400", "light_route_shade")]
+
+
+def test_the_same_shades_pass_on_a_dark_route(tmp_path: Path):
+    path = _ui_file(tmp_path, "app/(marketing)/about", '<span className="text-clay-300">x</span>')
+    assert linter.scan_file(path, []) == []
+
+
+def test_sage_700_and_clay_700_pass_on_a_light_route(tmp_path: Path):
+    path = _ui_file(tmp_path, "components/mapping", '<span className="text-sage-700 text-clay-700">x</span>')
+    assert linter.scan_file(path, []) == []
+
+
+def test_a_shade_on_a_dark_fill_is_not_flagged(tmp_path: Path):
+    path = _ui_file(tmp_path, "components/mapping", '<button className="bg-sage-700 text-sage-200">Go</button>')
+    assert linter.scan_file(path, []) == []
+
+
+def test_a_dark_variant_is_not_flagged_on_a_light_route(tmp_path: Path):
+    path = _ui_file(tmp_path, "components/mapping", '<span className="text-sage-700 dark:text-sage-300">x</span>')
+    assert linter.scan_file(path, []) == []
+
+
+def test_an_undefined_palette_shade_is_flagged(tmp_path: Path):
+    """`bg-sage-900/30` and `text-sage-800` emit no CSS: sage stops at 700."""
+    path = _write(tmp_path, "Card.tsx", '<div className="hover:bg-sage-900/30 text-sage-800">x</div>')
+    findings = [f for f in linter.scan_file(path, []) if f.kind == "undefined_token"]
+    assert [f.match for f in findings] == ["hover:bg-sage-900/30", "text-sage-800"]
+    assert "no shade 900" in findings[0].detail
+
+
+def test_a_defined_palette_shade_is_not_flagged_as_undefined(tmp_path: Path):
+    path = _write(tmp_path, "Card.tsx", '<div className="bg-clay-800/30 text-obsidian-900">x</div>')
+    assert [f for f in linter.scan_file(path, []) if f.kind == "undefined_token"] == []
+
+
+def _light_finding(path: str) -> object:
+    return linter.Finding(path=path, line=1, match="text-sage-400", text="", kind="light_route_shade")
+
+
+def test_the_baseline_holds_older_findings_up_to_its_ceiling():
+    held = linter.apply_light_baseline([_light_finding("a.tsx"), _light_finding("a.tsx")], {"a.tsx": 2})
+    assert held == []
+
+
+def test_a_file_over_its_ceiling_reports_every_finding():
+    kept = linter.apply_light_baseline([_light_finding("a.tsx"), _light_finding("a.tsx")], {"a.tsx": 1})
+    assert [f.kind for f in kept] == ["light_route_shade", "light_route_shade"]
+
+
+def test_a_new_file_has_no_allowance():
+    kept = linter.apply_light_baseline([_light_finding("new.tsx")], {})
+    assert len(kept) == 1
+
+
+def test_a_baseline_that_can_fall_is_reported():
+    kept = linter.apply_light_baseline([_light_finding("a.tsx")], {"a.tsx": 3})
+    assert [f.kind for f in kept] == ["light_baseline_stale"]
+
+
+def test_the_frontend_passes_the_route_aware_check():
+    """The repo gate: no light-route finding beyond the baseline, no stale entry, no undefined shade."""
+    findings = [f for f in linter.scan() if f.kind in ("light_route_shade", "light_baseline_stale", "undefined_token")]
+    assert findings == [], linter.format_report(findings)
+
+
+def test_the_d11_modals_are_not_in_the_baseline():
+    baseline = linter.load_light_baseline()
+    for path in (
+        "frontend/src/components/mapping/ColumnMappingModal.tsx",
+        "frontend/src/components/workbook/WorkbookInspector.tsx",
+        "frontend/src/components/mapping/MappingToolbar.tsx",
+    ):
+        assert path not in baseline

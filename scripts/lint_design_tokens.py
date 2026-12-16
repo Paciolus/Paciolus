@@ -76,6 +76,20 @@ correct on the light pages where it is in fact used. The rule is narrow on purpo
 two other guards in this repo shipped first drafts that fired mostly false
 positives, and a gate nobody trusts gets switched off.
 
+**Sprint 969 (council 2026-12-15, D-17) — route-aware.** The both-surfaces rule
+let `text-clay-300` (2.0:1 on white) and `text-sage-400` (2.5:1) through on the TB
+column-mapping and sheet-picker modals (D-11), because both read fine on the dark
+marketing pages. The route map now exists (`frontend/src/lib/theme-routes.ts`), so
+files are classed by where they render: `app/(marketing)`, `app/(auth)` and the
+marketing-only component folders are dark; every other file under `app/` and
+`components/` renders on a light route (shared components included). In a light file a
+`text-sage-*` / `text-clay-*` shade that fails 4.5:1 on the light surface is a finding,
+unless the same line puts it on a dark fill (`bg-sage-700` and the like) or it is a
+`dark:` variant. Usages that predate the rule are held in
+`design_token_light_baseline.json` (per file, a ceiling that may only fall); Sprint 973
+burns it down. A class naming a shade the palette does not have (`bg-sage-900/30`,
+`text-sage-800`) emits no CSS and is reported as an undefined token.
+
 Note on WCAG scope: 4.5:1 (SC 1.4.3) governs *text*; icons and graphical objects
 need 3:1 (SC 1.4.11), which `sage-500` does meet. The check only looks at `text-`
 utilities for that reason.
@@ -336,6 +350,84 @@ def illegible_text_shades(config_path: Path = TAILWIND_CONFIG) -> dict[str, floa
     return results
 
 
+
+# Sprint 969 (D-17): route-aware light check.
+LIGHT_BASELINE_PATH = Path(__file__).resolve().parent / "design_token_light_baseline.json"
+DARK_ONLY_PATH_FRAGMENTS = (
+    "frontend/src/app/(marketing)/",
+    "frontend/src/app/(auth)/",
+    "frontend/src/components/marketing/",
+    "frontend/src/components/pricing/",
+    "frontend/src/components/trust/",
+    "frontend/src/components/policy/",
+)
+RENDERED_PATH_FRAGMENTS = ("frontend/src/app/", "frontend/src/components/")
+LIGHT_CHECKED_PALETTES = ("sage", "clay")
+# A text shade on the same line as one of these fills sits on a dark background.
+_DARK_FILL_RE = re.compile(r"(?<![\w:-])bg-(?:sage|clay|obsidian)-(?:600|700|800|900)(?![\w/-])")
+
+
+def route_theme(rel_path: str) -> str | None:
+    """'dark' / 'light' for a file that renders on those routes; None for non-UI files."""
+    path = rel_path.replace("\\", "/")
+    if any(fragment in path for fragment in DARK_ONLY_PATH_FRAGMENTS):
+        return "dark"
+    if any(fragment in path for fragment in RENDERED_PATH_FRAGMENTS):
+        return "light"
+    return None
+
+
+@lru_cache(maxsize=4)
+def light_illegible_text_shades(config_path: Path = TAILWIND_CONFIG) -> dict[str, float]:
+    """sage/clay shades that fail AA for normal text on the light page surface."""
+    surface = PAGE_SURFACES["light"]
+    results: dict[str, float] = {}
+    for palette, shades in _parse_palette(config_path).items():
+        if palette not in LIGHT_CHECKED_PALETTES:
+            continue
+        for shade, hex_colour in shades.items():
+            ratio = contrast_ratio(hex_colour, surface)
+            if ratio < AA_TEXT_RATIO:
+                results[f"{palette}-{shade}"] = ratio
+    return results
+
+
+def load_light_baseline(path: Path = LIGHT_BASELINE_PATH) -> dict[str, int]:
+    if not path.exists():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return {str(k): int(v) for k, v in data.get("files", {}).items()}
+
+
+def apply_light_baseline(findings: list[Finding], baseline: dict[str, int]) -> list[Finding]:
+    """Drop light-route findings a file had before the rule; flag a baseline that can fall.
+
+    Per file, the baseline is a ceiling: at or under it the file's light-route
+    findings are held (Sprint 973 fixes them); over it, all of them are reported.
+    Under it, the entry is stale and must be lowered, so the ceiling only falls.
+    """
+    counts: dict[str, int] = {}
+    for f in findings:
+        if f.kind == "light_route_shade":
+            counts[f.path] = counts.get(f.path, 0) + 1
+    kept = [f for f in findings if f.kind != "light_route_shade" or counts[f.path] > baseline.get(f.path, 0)]
+    for path, allowed in sorted(baseline.items()):
+        if counts.get(path, 0) < allowed:
+            kept.append(
+                Finding(
+                    path=path,
+                    line=0,
+                    match=f"baseline {allowed}",
+                    text=f"{counts.get(path, 0)} light-route finding(s) now",
+                    kind="light_baseline_stale",
+                    detail=(
+                        "fewer light-route contrast findings than the baseline allows; run "
+                        "`python scripts/lint_design_tokens.py --write-light-baseline` to lower it"
+                    ),
+                )
+            )
+    return kept
+
 _UNDEFINED_TOKEN_RE = re.compile(
     r"(?<![\w-])"
     + _VARIANT
@@ -350,6 +442,19 @@ _UNDEFINED_TOKEN_RE = re.compile(
 
 _TEXT_SHADE_RE = re.compile(
     r"(?<![\w-])" + _VARIANT + r"text-(" + "|".join(CONTRAST_CHECKED_PALETTES) + r")-(\d{2,3})" + _OPACITY + r"(?![\w-])"
+)
+
+# Sprint 969 (D-17): any colour utility naming a brand shade the palette lacks.
+_PALETTE_SHADE_RE = re.compile(
+    r"(?<![\w-])"
+    + _VARIANT
+    + r"(?:"
+    + "|".join(COLOUR_UTILITIES)
+    + r")-("
+    + "|".join(CONTRAST_CHECKED_PALETTES)
+    + r")-(\d{2,3})"
+    + _OPACITY
+    + r"(?![\w-])"
 )
 
 
@@ -410,6 +515,9 @@ def scan_file(path: Path, allowlist: list[tuple[str, str | None]]) -> list[Findi
 
     token_groups = _parse_token_groups()
     illegible = illegible_text_shades()
+    palette = _parse_palette()
+    light_illegible = light_illegible_text_shades()
+    theme = route_theme(rel)
 
     for lineno, line in enumerate(text.splitlines(), 1):
         for m in VIOLATION_RE.finditer(line):
@@ -459,10 +567,53 @@ def scan_file(path: Path, allowlist: list[tuple[str, str | None]]) -> list[Findi
                     ),
                 )
             )
+
+        # Sprint 969 (D-17): a shade the palette does not define emits no CSS.
+        for m in _PALETTE_SHADE_RE.finditer(line):
+            palette_name, shade = m.group(1), m.group(2)
+            defined = palette.get(palette_name)
+            if not defined or shade in defined:
+                continue
+            if _is_allowed(rel, m.group(0), allowlist):
+                continue
+            findings.append(
+                Finding(
+                    path=rel,
+                    line=lineno,
+                    match=m.group(0),
+                    text=line.strip()[:160],
+                    kind="undefined_token",
+                    detail=f"`{palette_name}` has no shade {shade}. Defined: {', '.join(sorted(defined, key=int))}",
+                )
+            )
+
+        # Sprint 969 (D-17): on a light route, a sage/clay text shade must pass on the light surface.
+        if theme != "light" or _DARK_FILL_RE.search(line):
+            continue
+        for m in _TEXT_SHADE_RE.finditer(line):
+            shade_key = f"{m.group(1)}-{m.group(2)}"
+            if shade_key not in light_illegible or shade_key in illegible or "dark:" in m.group(0):
+                continue
+            if _is_allowed(rel, m.group(0), allowlist):
+                continue
+            findings.append(
+                Finding(
+                    path=rel,
+                    line=lineno,
+                    match=m.group(0),
+                    text=line.strip()[:160],
+                    kind="light_route_shade",
+                    detail=(
+                        f"{shade_key} reaches only {light_illegible[shade_key]:.2f}:1 on the light page "
+                        f"surface, where this file renders; WCAG 2.1 AA needs {AA_TEXT_RATIO}:1 — "
+                        "use sage-700 / clay-700 (or clay-600)"
+                    ),
+                )
+            )
     return findings
 
 
-def scan(root: Path = FRONTEND_SRC) -> list[Finding]:
+def scan(root: Path = FRONTEND_SRC, apply_baseline: bool = True) -> list[Finding]:
     """Scan every supported file under `root`."""
     allowlist = load_allowlist()
     findings: list[Finding] = []
@@ -471,7 +622,7 @@ def scan(root: Path = FRONTEND_SRC) -> list[Finding]:
     for path in sorted(root.rglob("*")):
         if path.is_file() and path.suffix in SCANNED_SUFFIXES:
             findings.extend(scan_file(path, allowlist))
-    return findings
+    return apply_light_baseline(findings, load_light_baseline()) if apply_baseline else findings
 
 
 SUGGESTIONS = {
@@ -502,6 +653,8 @@ _KIND_LABELS = {
     "generic_palette": "generic colour class",
     "undefined_token": "undefined brand token",
     "illegible_shade": "illegible text shade",
+    "light_route_shade": "light-route contrast failure",
+    "light_baseline_stale": "stale light-route baseline",
 }
 
 
@@ -562,7 +715,34 @@ def format_report(findings: list[Finding]) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Lint for generic Tailwind colour classes.")
     parser.add_argument("--json", action="store_true", help="emit findings as JSON")
+    parser.add_argument(
+        "--write-light-baseline",
+        action="store_true",
+        help="record today's light-route contrast findings per file in design_token_light_baseline.json",
+    )
     args = parser.parse_args(argv)
+
+    if args.write_light_baseline:
+        counts: dict[str, int] = {}
+        for f in scan(apply_baseline=False):
+            if f.kind == "light_route_shade":
+                counts[f.path] = counts.get(f.path, 0) + 1
+        LIGHT_BASELINE_PATH.write_text(
+            json.dumps(
+                {
+                    "note": (
+                        "Sprint 969 (D-17): light-route contrast findings that predate the rule, per file. "
+                        "A ceiling that may only fall; Sprint 973 burns it down."
+                    ),
+                    "files": dict(sorted(counts.items())),
+                },
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        print(f"Wrote {len(counts)} file(s), {sum(counts.values())} finding(s) to {LIGHT_BASELINE_PATH.name}")
+        return 0
 
     findings = scan()
 
@@ -574,6 +754,12 @@ def main(argv: list[str] | None = None) -> int:
         if findings:
             print()
         print(format_report(findings))
+        held = load_light_baseline()
+        if held:
+            print(
+                f"\nLight-route contrast: {sum(held.values())} older finding(s) in {len(held)} file(s) are held by "
+                "scripts/design_token_light_baseline.json (Sprint 973 burns it down; the ceiling may only fall)."
+            )
 
     return 1 if findings else 0
 
