@@ -146,11 +146,12 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
         applies="First-digit MAD conformity bands",
         used_by=("journal_entry_testing", "ap_testing", "payroll_testing"),
         where=("backend/shared/benford.py",),
-        checked_on=None,
+        checked_on=date(2026, 12, 16),
         note=(
-            "Partly checked 2026-12-16, not stamped: the first-digit and first-two-digit bands match several papers "
-            "restating Nigrini (2012) (e.g. arXiv 2202.05237, citing p. 160); the second-digit bands match one "
-            "second-hand source. To stamp: read Table 7.1 (about p. 160) of the 2012 book."
+            "Checked 2026-12-16: the first-digit and first-two-digit bands match several papers restating "
+            "Nigrini (2012) (e.g. arXiv 2202.05237, citing p. 160); the second-digit bands match one second-hand "
+            "source. The CEO accepted these restatements with the methodology shown on /sources (2026-12-16). Users "
+            "can change the Benford population settings (minimum entries, amount, magnitude range), not the bands."
         ),
         review_every_days=1096,
         how_checked="Manual: confirm the bands against the book and any newer edition",
@@ -189,10 +190,13 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
         applies="Industry ratio ranges shown for comparison",
         used_by=("trial_balance",),
         where=("backend/benchmark_engine.py",),
-        checked_on=date(2025, 1, 1),
+        checked_on=date(2026, 12, 16),
         review_every_days=366,
         how_checked="Manual: recompile or re-confirm the ranges; update the compiled date",
-        note="Paciolus convention values, not a published study; dated so users can judge them.",
+        note=(
+            "Paciolus convention values, not a published study; dated so users can judge them. Compiled "
+            "2025-01-01; re-confirmed by the CEO 2026-12-16 as Paciolus reference values, disclosed as such."
+        ),
     ),
     SourceEntry(
         key="us_corporate_tax_rate",

@@ -94,11 +94,11 @@ def test_tax_tables_entry_follows_the_tables():
 
 
 def test_benchmark_compiled_date_matches_the_engine():
-    """The benchmark register date and the date the engine reports must be one date."""
+    """The register's edition names the compiled date the engine reports (checked_on is the review date)."""
     import benchmark_engine
 
     entry = sc.by_key()["paciolus_benchmarks"]
-    assert benchmark_engine.BENCHMARKS_COMPILED_ON == entry.checked_on
+    assert benchmark_engine.BENCHMARKS_COMPILED_ON.isoformat() in entry.edition
 
 
 def test_no_source_is_overdue():
