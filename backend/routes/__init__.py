@@ -4,7 +4,6 @@ Paciolus API — Route Registration
 
 from routes.account_risk_heatmap import router as account_risk_heatmap_router
 from routes.activity import router as activity_router
-from routes.adjustments import router as adjustments_router
 from routes.admin_dashboard import router as admin_dashboard_router
 from routes.analytical_expectations import router as analytical_expectations_router
 from routes.ap_testing import router as ap_testing_router
@@ -69,7 +68,6 @@ all_routers = [
     trends_router,
     prior_period_router,
     multi_period_router,
-    adjustments_router,
     je_testing_router,
     loan_amortization_router,
     cash_flow_projector_router,

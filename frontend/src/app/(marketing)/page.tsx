@@ -92,7 +92,7 @@ function Hero() {
         <FloatingCard image={MARKETING_IMAGES.relatedPartyCard} className="ps-home-f1" />
         <div className="ps-home-fade" aria-hidden="true" />
         <figcaption className="ps-home-caption">
-          Trial Balance Diagnostics on a sample trial balance: two accounts flagged for review.
+          Trial Balance Diagnostics on a sample trial balance: accounts flagged for review.
         </figcaption>
       </figure>
     </DotGridHero>
@@ -116,8 +116,8 @@ function HowItWorks() {
             </div>
             <h3 className="font-serif">Upload raw trial balance data.</h3>
             <p>
-              Ten formats: CSV, Excel (.xlsx/.xls), TSV, TXT, QBO, OFX, IIF, PDF and Word (.docx). Multi-sheet
-              workbooks supported.
+              Ten formats: CSV, Excel (.xlsx/.xls), TSV, TXT, QBO, OFX, IIF, PDF and Word (.docx). The Free plan reads
+              CSV, Excel, TSV and TXT. Multi-sheet workbooks supported.
             </p>
             <ul className="ps-ticks">
               <li>Before analysis: a data-readiness check and column detection on the uploaded file.</li>

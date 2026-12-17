@@ -76,9 +76,7 @@ Per analysis: category totals (assets, liabilities, revenue, expenses …), rati
 
 #### Tool Sessions Table
 
-Adjusting entries you save: reference, description, type, status, notes, preparer, reviewer and approver names and
-the number of accounts — the account and amount on each line are removed before saving. Currency rate
-tables you load: each rate (date, currencies, rate). For 1–2 hours.
+Currency rate tables you load: each rate (date, currencies, rate). For 1–2 hours.
 
 #### Engagements Table
 
@@ -131,7 +129,7 @@ database, cancels your subscription with Stripe and removes your shared files fr
 kept with your identity removed. You can download everything first from the same page.
 
 **Backups.** Copies of the database made before the deletion still contain your data until those backups
-age out under the retention in §2.1 (up to 12 months for the oldest monthly copy). Backups are used only
+age out under the retention in §2.1 (within about 90 days). Backups are used only
 to restore the service and to test, once a month, that a restore works.
 
 ## Why it matters, accurately stated

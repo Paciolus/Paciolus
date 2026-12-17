@@ -375,6 +375,8 @@ def impersonate_customer(
         admin_user_id=admin.id,
         tier=target_user.tier.value if target_user.tier else "free",
         password_changed_at=target_user.password_changed_at,
+        db=db,
+        ip_address=get_client_ip(request),
     )
 
     _create_audit_entry(

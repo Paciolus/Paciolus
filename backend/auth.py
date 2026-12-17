@@ -210,6 +210,9 @@ def create_impersonation_token(
     tier: str = "free",
     ttl_minutes: int = 15,
     password_changed_at: Optional[datetime] = None,
+    *,
+    db: Optional[Session] = None,
+    ip_address: Optional[str] = None,
 ) -> tuple[str, datetime]:
     """Create a time-boxed read-only impersonation JWT.
 
@@ -222,6 +225,10 @@ def create_impersonation_token(
         admin_user_id: The superadmin performing impersonation.
         tier: Target user's subscription tier.
         ttl_minutes: Token lifetime (default 15 minutes).
+        db: Session used to persist the ``impersonation_token_created`` security
+            event to ``security_events`` (it is in PERSISTED_EVENTS; without a
+            session the event is only logged).
+        ip_address: Client IP of the admin; stored only as a hash.
 
     Returns:
         Tuple of (token_string, expiration_datetime).
@@ -251,6 +258,9 @@ def create_impersonation_token(
     log_secure_operation(
         "impersonation_token_created",
         f"Admin user_id={admin_user_id} impersonating user_id={target_user_id}",
+        db=db,
+        user_id=admin_user_id,
+        ip_address=ip_address,
     )
 
     return token, expire

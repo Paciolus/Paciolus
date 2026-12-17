@@ -10,7 +10,7 @@ details, and a persistence failure never breaks the request.
 import logging
 from datetime import UTC, datetime, timedelta
 
-from auth import authenticate_user, hash_password
+from auth import authenticate_user, create_impersonation_token, hash_password
 from retention_cleanup import purge_old_security_events
 from security_event_model import SECURITY_EVENT_RETENTION_DAYS, SecurityEvent
 from security_middleware import MAX_FAILED_ATTEMPTS, record_failed_login
@@ -44,6 +44,17 @@ class TestPersistence:
         assert len(_events(db_session, "login_failed")) == MAX_FAILED_ATTEMPTS - 1
         (locked,) = _events(db_session, "account_locked")
         assert locked.user_id == user.id
+
+    def test_impersonation_token_is_persisted(self, db_session, make_user):
+        # Sprint 972 (L-22): create_impersonation_token used to log without db,
+        # so this PERSISTED_EVENTS entry never reached security_events.
+        admin = make_user(email="sec_evt_imp_admin@example.com")
+        target = make_user(email="sec_evt_imp_target@example.com")
+        create_impersonation_token(target.id, target.email, admin.id, db=db_session, ip_address="198.51.100.7")
+        (event,) = _events(db_session, "impersonation_token_created")
+        assert event.user_id == admin.id
+        assert f"impersonating user_id={target.id}" in event.details
+        assert event.ip_hash and "198.51.100.7" not in event.ip_hash
 
     def test_ip_is_hashed_never_stored_raw(self, db_session):
         log_secure_operation("ip_blocked", "Threshold exceeded", db=db_session, ip_address="203.0.113.9")

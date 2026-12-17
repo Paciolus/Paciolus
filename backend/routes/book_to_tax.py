@@ -173,8 +173,14 @@ def export_book_to_tax_csv(
 
     writer.writerow(["Schedule M-1"])
     writer.writerow(["Line", "Description", "Amount"])
-    writer.writerow(["1", "Net Income per Books", number_cell(result.schedule_m1.net_income_per_books)])
-    writer.writerow(["2", "Federal Income Tax per Books", number_cell(result.schedule_m1.federal_income_tax_per_books)])
+    writer.writerow(["1", "Book pretax income (lines 1 + 2)", number_cell(result.schedule_m1.net_income_per_books)])
+    writer.writerow(
+        [
+            "2",
+            "Federal income tax per books (included in line 1)",
+            number_cell(result.schedule_m1.federal_income_tax_per_books),
+        ]
+    )
     writer.writerow([])
     writer.writerow(["Permanent Additions"])
     for a in result.schedule_m1.permanent_additions:
