@@ -47,7 +47,7 @@ export default function ReconPage() {
                 <PageMasthead
                     compact
                     className="mb-8"
-                    title="Reconciliation Intelligence"
+                    title="Reconciliation Scoring"
                     actions={
                         <Link href="/flux" className="ledger-link">
                             ← Back to Flux

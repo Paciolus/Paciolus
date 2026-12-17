@@ -389,12 +389,15 @@ https://claude.ai/artifact/XkKnMhaSWeNVCCEssohZ6p). **Agents:** Executor ×3 (me
 - [x] D-15 workspace tabs: tablist/tab/tabpanel roles, aria-selected/controls, arrow + Home/End keys, roving tabindex,
       underline + weight for the active tab, sideways scroll on phones (`WorkspaceDetailTabs.test.tsx`).
 - [x] D-19 `aria-current="page"` on the active toolbar / drawer / mega-menu link; profile dropdown pulse removed.
-      **CEO wording:** delete-client confirmation says "cannot be undone" (`portfolio/page.tsx:336`) and "archived …
-      not erased" (`:346`) — unchanged.
-- [ ] axe + overflow sweep over these pages at 1440/390 on the preview (needs a signed-in production build).
+- [x] CEO wording (decisions doc items 20–22, approved 2026-12-17): delete-client confirmation now "You can't undo this
+      in the app." + "The client, its workspaces and saved history are archived, not erased; deleting your account
+      removes them."; Recon page title "Reconciliation Scoring" (was "Reconciliation Intelligence"); composite risk
+      overall tier kept as a badge.
+- [x] axe (WCAG 2.1 A/AA) + overflow sweep, signed in, local production build with the CI E2E seed account: all 10 pages
+      at 1440 and 390 — 0 violations, 0 sideways overflow. Found outside scope: `/login` has two serious axe findings
+      (`aria-toggle-field-name`, `color-contrast`) — follow-up.
 - Checks: tsc, eslint, `npm run build`, jest 2,584/265, design-token lint (light baseline 47 → 46), frontend guard
-  tests 145. CEO wording notes: Flux/Recon naming ("Reconciliation Intelligence" vs "Reconciliation Scoring");
-  composite risk overall tier kept as a badge (a HeadlineFigure would drop the colon).
+  tests 145.
 
 #### Sprint 974: Trial balance size cap and parse speed (P1; CEO-approved 2026-12-16) — Complexity 4/10
 - [ ] Profile the per-row hot path with the O-2 10 MB file (~240k rows took ~530 s and ~2 GB in one process)
