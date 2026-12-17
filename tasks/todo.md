@@ -387,8 +387,8 @@ Standard: automation finds changes, a person approves them, users see sources an
       (XCG and ZWG were missing → added), 21% corporate rate (§11(b)), M-3 $10M threshold (Rev. 06/2025); PCAOB and IAASB
       (AS 2310 retitled "The Auditor's Use of Confirmation" for FY ending ≥ 15 Jun 2025; ISA 600 (Revised) full title —
       both registry titles corrected, **CEO to confirm in the PR**); FASB/IASB (titles unchanged; IFRS 18 replaces IAS 1
-      from 2027, going concern → IAS 8; ASU 2025-05 AR expedient); COSO (2013 framework stands). **Still due (5):** ACFE
-      (2026 edition out; needs the PDF + CEO OK on citation wording), Pub 946 MACRS (IRS table is an image — read the
+      from 2027, going concern → IAS 8; ASU 2025-05 AR expedient); COSO (2013 framework stands). **ACFE (CEO OK 2026-12-16):** the 2026
+      edition still describes billing schemes and ghost employees (pp. 13, 106) → citations now "ACFE 2026". **Still due (4):** Pub 946 MACRS (IRS table is an image — read the
       PDF), Benford/Nigrini (needs the book), benchmarks (CEO judgement), AICPA AU-C (titles not confirmed from a source).
 - [ ] **CEO decision:** ISA 240 (Revised) and ISA 570 (Revised 2024) apply to periods beginning on or after 15 Dec 2026.
       Recommendation: cite "ISA 240 (Revised)" / "ISA 570 (Revised 2024)" in memos, with one line that the earlier

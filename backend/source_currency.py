@@ -119,7 +119,7 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
         key="acfe_report_to_the_nations",
         title="ACFE Occupational Fraud: A Report to the Nations",
         publisher="Association of Certified Fraud Examiners",
-        edition="2024",
+        edition="2026 (14th edition)",
         applies="Fraud-scheme prevalence cited as the rationale for AP and payroll tests",
         used_by=("ap_testing", "payroll_testing"),
         where=(
@@ -128,11 +128,15 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
             "backend/services/audit/payroll_testing/analysis.py",
             "backend/ap_testing_memo_generator.py",
         ),
-        checked_on=None,
+        checked_on=date(2026, 12, 16),
         review_every_days=366,
         how_checked="Manual: check acfe.com for a newer edition and whether the cited figures still hold",
-        next_edition_expected=date(2026, 4, 1),
-        note="Published every two years (2018, 2020, 2022, 2024); the 2026 edition is due.",
+        next_edition_expected=date(2028, 4, 1),
+        note=(
+            "Checked 2026-12-16 against the 2026 PDF (acfe.com/RTTN, 108 pp.): billing schemes (p.13 fraud tree; "
+            "p.106 glossary, fictitious or inflated invoices) and ghost employees (p.13; p.106 payroll scheme) are "
+            "described as before, so the citations moved from 2024 to 2026. Published every two years."
+        ),
     ),
     SourceEntry(
         key="nigrini_benford",

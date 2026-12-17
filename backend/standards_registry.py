@@ -448,8 +448,8 @@ STANDARDS: Final[tuple[Standard, ...]] = (
     ),
     Standard(
         body="ACFE",
-        code="ACFE 2024",
-        title="Report to the Nations on Occupational Fraud",
+        code="ACFE 2026",
+        title="Occupational Fraud 2026: A Report to the Nations",
         usage=("AP testing engine — fraud-pattern coverage rationale",),
     ),
     Standard(
