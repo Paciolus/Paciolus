@@ -398,7 +398,7 @@ Standard: automation finds changes, a person approves them, users see sources an
       Original plan: one commit per source. **ACFE first** (2026 edition expected; "ACFE 2024" is
       in engine text and memos), then IAASB (revised ISA 240 / ISA 570 effective for periods from 2026-12-15), PCAOB,
       21% rate, M-3 threshold, Pub 946, holidays, ISO 4217, Benford, benchmarks, FASB/IASB, COSO.
-- [ ] Step 1d: standards_registry gains edition / effective date per standard (from the IAASB/PCAOB review).
+- [x] Step 1d: `Standard` gains `edition` and `revision_note`; filled for AS 1105, 1215, 2310, ISA 240, 315, 540, 570, 600 and IAS 1.
 - [ ] Step 3 (wording, **CEO approves**): a "Sources and dates" line on every tool page, memo and export (pages without
       a Sources link today: Book-to-Tax, Cash Flow (empty CitationFooter), Depreciation, Loan Amortization, Multi-Period);
       benchmark section shows "reference values compiled 2025-01-01"; sampling page shows the Guide edition; dated
