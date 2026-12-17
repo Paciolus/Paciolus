@@ -42,7 +42,7 @@ export const REVENUE_TESTING_GUIDE: ToolGuide = {
     'Tool framing: presumed fraud risk in revenue recognition': 'Why the tool exists: the standards presume a fraud risk in revenue, and these tests help you respond to it.',
     'RT-01 Large Manual Revenue Entries': 'Large revenue entries that were keyed in by hand rather than posted by the billing system.',
     'RT-02 Year-End Revenue Concentration': 'Whether an unusually large share of the period\'s revenue falls in its last week.',
-    'RT-03 Round Amount Revenue Entries': 'Revenue entries of $10,000 or more that are exact multiples of $10,000, which are often estimates.',
+    'RT-03 Round Amount Revenue Entries': 'Revenue entries of $10,000 or more that are exact multiples of $100,000, $50,000, $25,000 or $10,000, which are often estimates.',
     'RT-04 Revenue Sign Anomalies': 'Entries with the opposite sign to normal revenue that are not labelled as returns, refunds, discounts or similar.',
     'RT-05 Unclassified Revenue Entries': 'Entries with no account name and no account number.',
     'RT-06 Revenue Z-Score Outliers': 'Entries far larger or smaller than the typical entry in the file.',

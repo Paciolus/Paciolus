@@ -46,7 +46,7 @@ def submit_contact_form(
     if form.honeypot:
         # Return success to not tip off bots, but don't actually send
         return ContactFormResponse(
-            success=True, message="Message received. We\u2019ll respond within 1\u20132 business days."
+            success=True, message="Message received. We aim to reply within 1\u20132 business days."
         )
 
     from email_service import send_contact_form_and_acknowledgment
@@ -62,6 +62,4 @@ def submit_contact_form(
         message=form.message,
     )
 
-    return ContactFormResponse(
-        success=True, message="Message received. We\u2019ll respond within 1\u20132 business days."
-    )
+    return ContactFormResponse(success=True, message="Message received. We aim to reply within 1\u20132 business days.")

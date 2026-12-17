@@ -39,7 +39,7 @@ export const AP_TESTING_GUIDE: ToolGuide = {
     'AP-T1 Exact Duplicate Payments': 'Payments that repeat another payment exactly: same vendor, invoice number, amount and date.',
     'AP-T2 Missing Critical Fields': 'Payments with no vendor name, no date, or a zero amount.',
     'AP-T3 Check Number Gaps': 'Missing numbers in the check sequence, when the file has check numbers.',
-    'AP-T4 Round Dollar Amounts': 'Payments of $10,000 or more that are exact multiples of $10,000, which are often estimates rather than invoiced amounts.',
+    'AP-T4 Round Dollar Amounts': 'Payments of $10,000 or more that are exact multiples of $100,000, $50,000, $25,000 or $10,000, which are often estimates rather than invoiced amounts.',
     'AP-T5 Payment Before Invoice': 'Payments dated before the invoice they pay.',
     'AP-T6 Fuzzy Duplicate Payments': 'Two payments to the same vendor for the same amount a few weeks apart. Regular fixed payments such as rent are left out.',
     'AP-T7 Invoice Number Reuse': 'The same invoice number paid to two or more different vendors.',

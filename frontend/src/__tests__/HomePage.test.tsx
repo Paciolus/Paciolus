@@ -65,7 +65,7 @@ describe('Home page — hero', () => {
     render(<HomePage />)
     expect(screen.getByRole('link', { name: /Intro offer/ })).toHaveAttribute('href', '/pricing')
     expect(screen.getAllByText(/sample data/i).length).toBeGreaterThanOrEqual(2)
-    expect(screen.getByText('Trial Balance Diagnostics on a sample trial balance: two accounts flagged for review.')).toBeInTheDocument()
+    expect(screen.getByText('Trial Balance Diagnostics on a sample trial balance: accounts flagged for review.')).toBeInTheDocument()
   })
 
   it('links the sample memo', () => {

@@ -2,11 +2,11 @@ Thank you for contacting us
 
 Hello,
 
-This confirms that we received your message through the Paciolus website. A member of our team will review it and reply to this email address within two business days.
+This confirms that we received your message through the Paciolus website. We aim to reply to this email address within two business days.
 
 Inquiry type: {inquiry_type}
 
-If you have anything to add, simply reply to this email and it will reach the same team.
+If you have anything to add, simply reply to this email and it will reach us.
 
 Kind regards,
 The Paciolus Team
