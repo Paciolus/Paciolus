@@ -15,7 +15,8 @@ import io
 import json
 import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
+import urllib.error
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -953,3 +954,51 @@ def test_dr_combine_step(tmp_path, integrity, drill, expected):
     report = (tmp_path / "report.md").read_text(encoding="utf-8")
     if integrity == "UNVERIFIED":
         assert "UNVERIFIED — missing secret NEON_API_KEY" in report
+
+
+# Sprint 975: the Render trigger also starts the tax-figure check on its days.
+
+
+@pytest.mark.parametrize(
+    "day, due",
+    [
+        (date(2026, 12, 14), True),  # Monday in December
+        (date(2026, 12, 15), False),  # Tuesday in December
+        (date(2027, 1, 4), True),  # Monday in January
+        (date(2027, 3, 1), True),  # the 1st, March
+        (date(2027, 3, 8), False),  # a Monday in March is not enough
+        (date(2027, 10, 1), False),  # the 1st in October is not a Monday (Friday)
+    ],
+)
+def test_tax_check_due_matches_the_workflow_cron(day, due):
+    assert db.tax_check_due(day) is due
+
+
+def test_main_dispatches_the_tax_check_on_its_days_only():
+    urls: list[tuple[str, dict]] = []
+
+    def opener(req, timeout):
+        urls.append((req.full_url.rsplit("/workflows/", 1)[1], json.loads(req.data)))
+        return _Resp(204)
+
+    env = {"GITHUB_DISPATCH_TOKEN": "s3cr3t-value"}
+    assert db.main(now=datetime(2026, 12, 15, 2, 17), env=env, opener=opener) == 0
+    assert [u for u, _ in urls] == ["backup-pg-dump.yml/dispatches"]
+    urls.clear()
+    assert db.main(now=datetime(2026, 12, 14, 8, 17), env=env, opener=opener) == 0  # a later slot: backup only
+    assert [u for u, _ in urls] == ["backup-pg-dump.yml/dispatches"]
+    urls.clear()
+    assert db.main(now=datetime(2026, 12, 14, 2, 17), env=env, opener=opener) == 0
+    assert urls == [
+        ("backup-pg-dump.yml/dispatches", {"ref": "main", "inputs": {"gate": "true"}}),
+        ("tax-tables-fetch.yml/dispatches", {"ref": "main", "inputs": {}}),
+    ]
+
+
+def test_a_failed_tax_dispatch_fails_the_run():
+    def opener(req, timeout):
+        if "tax-tables-fetch" in req.full_url:
+            raise urllib.error.URLError("down")
+        return _Resp(204)
+
+    assert db.main(now=datetime(2026, 12, 14, 2, 17), env={"GITHUB_DISPATCH_TOKEN": "x"}, opener=opener) == 1

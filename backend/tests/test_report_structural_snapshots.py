@@ -244,13 +244,13 @@ class TestDisclaimerSection:
 
     def test_disclaimer_produces_paragraph(self, styles):
         story = []
-        build_disclaimer(story, styles, "journal_entry_testing", "ISA 240")
+        build_disclaimer(story, styles, "journal_entry_testing", "ISA 240", sources_tool=None)
         paragraphs = [f for f in story if isinstance(f, Paragraph)]
         assert len(paragraphs) >= 1, "Disclaimer must produce at least 1 paragraph"
 
     def test_disclaimer_text_content(self, styles):
         story = []
-        build_disclaimer(story, styles, "journal_entry_testing", "ISA 240")
+        build_disclaimer(story, styles, "journal_entry_testing", "ISA 240", sources_tool=None)
         paragraphs = [f for f in story if isinstance(f, Paragraph)]
         combined_text = " ".join(p.text for p in paragraphs).lower()
         # Sprint 843: the standard memo footer ("It is not audit evidence ...").
@@ -261,7 +261,7 @@ class TestDisclaimerSection:
     def test_disclaimer_references_domain(self, styles):
         """Disclaimer should reference the tool domain or ISA citation."""
         story = []
-        build_disclaimer(story, styles, "revenue_testing", "ISA 240")
+        build_disclaimer(story, styles, "revenue_testing", "ISA 240", sources_tool=None)
         paragraphs = [f for f in story if isinstance(f, Paragraph)]
         combined_text = " ".join(p.text for p in paragraphs).lower()
         # Should mention either the domain or standard

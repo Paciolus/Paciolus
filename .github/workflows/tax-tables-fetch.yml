@@ -27,6 +27,10 @@ name: Tax tables fetch and check
 on:
   schedule:
     - cron: "17 14 * 10-12,1 1"  # Mondays, Oct–Jan
+    # Sprint 975: the rest of the year too (an IRS correction or the May HSA
+    # revenue procedure does not wait for October). The 1st of Feb–Sep; those
+    # runs check the built-in years only (the next-year read is skipped).
+    - cron: "17 14 1 2-9 *"
   workflow_dispatch:
     inputs:
       year:
@@ -60,8 +64,17 @@ jobs:
           set +e
           python scripts/fetch_tax_tables.py --check-built-in --report check.md
           echo "exit=$?" >> "$GITHUB_OUTPUT"
+      - name: Compare the MACRS tables with the current Publication 946
+        id: pub946
+        # Sprint 975: the depreciation tables are an outside source too
+        # (backend/source_currency.py irs_pub_946_macrs). Read-only.
+        run: |
+          set +e
+          python scripts/check_pub946.py --report pub946.md
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+          cat pub946.md >> check.md
       - name: Post a failed check to its issue
-        if: steps.check.outputs.exit != '0'
+        if: steps.check.outputs.exit != '0' || steps.pub946.outputs.exit != '0'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EXIT: ${{ steps.check.outputs.exit }}
@@ -88,6 +101,12 @@ jobs:
           NOTICE_URL: ${{ inputs.notice_url }}
           HSA_URL: ${{ inputs.hsa_url }}
         run: |
+          month="$(date -u +%m)"
+          if [ -z "$INPUT_YEAR" ] && [ "$month" -ge 2 ] && [ "$month" -le 9 ]; then
+            echo "Feb–Sep: next year's figures are not published yet; built-in check only."
+            echo "exit=skipped" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [ -n "$INPUT_YEAR" ]; then year="$INPUT_YEAR"
           elif [ "$(date -u +%m)" = "01" ]; then year="$(date -u +%Y)"
           else year="$(( $(date -u +%Y) + 1 ))"; fi
@@ -99,6 +118,7 @@ jobs:
           python scripts/fetch_tax_tables.py "${args[@]}"
           echo "exit=$?" >> "$GITHUB_OUTPUT"
       - name: Post to the year's issue
+        if: steps.fetch.outputs.exit != 'skipped'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           YEAR: ${{ steps.fetch.outputs.year }}
@@ -118,13 +138,17 @@ jobs:
             gh issue create --title "$title" --body-file body.md
           fi
       - name: Fail on a built-in mismatch or an unread figure
-        if: steps.check.outputs.exit != '0' || steps.fetch.outputs.exit == '1'
+        if: steps.check.outputs.exit != '0' || steps.pub946.outputs.exit != '0' || steps.fetch.outputs.exit == '1'
         env:
+          PUB946: ${{ steps.pub946.outputs.exit }}
           CHECK: ${{ steps.check.outputs.exit }}
           FETCH: ${{ steps.fetch.outputs.exit }}
         run: |
           if [ "$CHECK" != "0" ]; then
             echo "::error::A built-in tax figure does not match its cited source (exit $CHECK) — see the issue \"Tax tables check\"."
+          fi
+          if [ "$PUB946" != "0" ]; then
+            echo "::error::The MACRS tables differ from Publication 946 or it could not be read (exit $PUB946) — see the issue \"Tax tables check\"."
           fi
           if [ "$FETCH" = "1" ]; then
             echo "::warning::Some next-year figures could not be read — see the issue. Supply notice_url / hsa_url once published."

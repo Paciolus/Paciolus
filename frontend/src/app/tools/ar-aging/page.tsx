@@ -393,7 +393,7 @@ export default function ARAgingPage() {
                 </div>
 
                 {/* Disclaimer */}
-                <DisclaimerBox>
+                <DisclaimerBox sourcesFor="ar_aging">
                   This automated AR aging analysis
                   tool provides analytical procedures to assist professional auditors in evaluating receivables
                   anomaly indicators per <Citation code="ISA 500" /> and <Citation code="ISA 540" />.

@@ -415,7 +415,7 @@ export default function MultiPeriodPage() {
                   </section>
 
                   {/* Disclaimer */}
-                  <DisclaimerBox>
+                  <DisclaimerBox sourcesFor="multi_period">
                     This automated multi-period
                     comparison tool provides analytical procedures to assist professional auditors. Period-over-period
                     movements should be interpreted in the context of the specific engagement and are not a substitute

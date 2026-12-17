@@ -1139,7 +1139,7 @@ def render_going_concern_indicators(story: list, styles: dict, audit_result: dic
     """Render the Going Concern Indicators section.
 
     Data source: audit_result["going_concern"] — produced by going_concern_engine.py.
-    ISA 570 (Going Concern), IAS 1.25-26.
+    ISA 570 (Revised 2024) (Going Concern), IAS 1.25–26 (IAS 8 from 2027).
 
     Each triggered indicator is rendered as a bullet point showing the indicator
     name, current value, and assessment.  When no indicators are triggered the
@@ -1260,7 +1260,7 @@ def _render_gc_disclaimer(story: list, styles: dict, gc_data: dict) -> None:
         disclaimer = (
             "These indicators are analytical observations only. The assessment of "
             "an entity\u2019s ability to continue as a going concern is the responsibility "
-            "of the auditor under ISA 570 / AU-C 570."
+            "of the auditor under ISA 570 (Revised 2024) / AU-C 570. For periods beginning before 15 December 2026, the earlier versions apply."
         )
     story.append(Spacer(1, 4))
     story.append(
@@ -1308,6 +1308,12 @@ def render_limitations(story: list, styles: dict) -> None:
 
     zero_storage = "Data handling: Your uploaded files are processed in memory and not kept after analysis. We save your account, client list, analysis summaries and anything you enter in an engagement. See paciolus.com/data-handling."
     story.append(Paragraph(f"<i>{user_text(zero_storage)}</i>", styles["BodyText"]))
+    story.append(Spacer(1, 6))
+
+    # Sprint 975: the register-driven "Sources and dates" line (industry reference values).
+    from source_currency import sources_line
+
+    story.append(Paragraph(f"<i>{user_text(sources_line('trial_balance', memo=True))}</i>", styles["BodyText"]))
     story.append(Spacer(1, 8))
 
 

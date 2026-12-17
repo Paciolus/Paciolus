@@ -23,7 +23,9 @@ from shared.column_detector import ColumnFieldConfig, ColumnPattern, detect_colu
 from shared.monetary import quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal
 
-# ISO 4217 currency codes (common subset for validation)
+# ISO 4217 currency codes (common subset for validation). Sprint 975: reviewed
+# 2026-12-16 against the SIX amendment archive; XCG and ZWG added. Withdrawn codes
+# (ANG, ZWL, HRK, BGN) stay so historical rates still validate.
 ISO_4217_CODES: set[str] = {
     "AED",
     "AFN",
@@ -175,12 +177,14 @@ ISO_4217_CODES: set[str] = {
     "WST",
     "XAF",
     "XCD",
+    "XCG",  # Caribbean guilder, replaced ANG 2025-03-31 (ANG kept for historical rates)
     "XOF",
     "XPF",
     "YER",
     "ZAR",
     "ZMW",
     "ZWL",
+    "ZWG",  # Zimbabwe Gold, replaced ZWL 2024-06-25 (ZWL kept for historical rates)
 }
 
 # Maximum rows in a rate table upload

@@ -415,6 +415,41 @@ https://claude.ai/artifact/XkKnMhaSWeNVCCEssohZ6p). **Agents:** Executor ×3 (me
 - Tests: `tests/test_sprint974_tb_size_cap.py` (memo equivalence, no aliasing, overrides, once-per-run; cap at/over,
       streaming refusal).
 
+#### Sprint 975: Figure currency (P1; CEO-approved 2026-12-16) — Complexity 5/10
+**Status:** IN PROGRESS (branch `sprint-975-figure-currency`). **Agents:** Scout (inventory), Accounting Expert (sources), Critic.
+Standard: automation finds changes, a person approves them, users see sources and dates (`docs/runbooks/figure-currency.md`).
+- [x] Step 1a: source currency register `backend/source_currency.py` (14 sources) + `tests/test_source_currency.py`:
+      structure always enforced; overdue sources warn until `FAIL_FROM` 2027-02-01, then fail CI.
+- [x] Step 1b: benchmark data date — `BENCHMARKS_COMPILED_ON` (2025-01-01) is the one date for engine, API and register;
+      the dataclass default no longer stamps the request time.
+- [x] Step 2a: `tax-tables-fetch.yml` runs year-round (monthly Feb–Sep, built-in check only; weekly Oct–Jan as before).
+- [x] Step 2b: the Render backup trigger (`dispatch_backup.py`) also dispatches `tax-tables-fetch.yml` on its cron days
+      (Mondays Oct–Jan, the 1st Feb–Sep; the 02:17 UTC slot only); no new Render service. A failed tax dispatch fails the Render run.
+- [~] Step 1c: first review. **Done 2026-12-16:** US federal holidays (matches 5 U.S.C. §6103, 11 holidays), ISO 4217
+      (XCG and ZWG were missing → added), 21% corporate rate (§11(b)), M-3 $10M threshold (Rev. 06/2025); PCAOB and IAASB
+      (AS 2310 retitled "The Auditor's Use of Confirmation" for FY ending ≥ 15 Jun 2025; ISA 600 (Revised) full title —
+      both registry titles corrected, CEO-confirmed 2026-12-17); FASB/IASB (titles unchanged; IFRS 18 replaces IAS 1
+      from 2027, going concern → IAS 8; ASU 2025-05 AR expedient); COSO (2013 framework stands). **ACFE (CEO OK 2026-12-16):** the 2026
+      edition still describes billing schemes and ghost employees (pp. 13, 106) → citations now "ACFE 2026". **Pub 946:** every MACRS table matches the 2025
+      PDF; `scripts/check_pub946.py` re-checks it on the tax-check schedule. **AICPA AU-C:** all six titles match the AICPA's August 2026 PDF. **Benford + benchmarks:** accepted by the CEO 2026-12-16 (published
+      restatements of Nigrini 2012; benchmark values disclosed as Paciolus reference values). **All 15 sources checked.**
+- [x] ISA 240 / ISA 570 (decisions doc item 1, CEO-approved 2026-12-17): memos cite "ISA 240 (Revised): The Auditor's
+      Responsibilities Relating to Fraud in an Audit of Financial Statements" (JE, payroll, revenue, AP methodology intro +
+      disclaimer reference) with the line "For periods beginning before 15 December 2026, the earlier versions apply."
+      (`TestingMemoConfig.standards_note`); going concern disclaimer cites "ISA 570 (Revised 2024)" with the same line;
+      registry editions + `citations.ts` updated.
+- [x] IAS 1.25–26 (item 2): no rendered PDF text cited it (docstrings only); docstrings and the registry note now read
+      "IAS 1.25–26 (IAS 8 from 2027)".
+- [x] Step 1d: `Standard` gains `edition` and `revision_note`; filled for AS 1105, 1215, 2310, ISA 240, 315, 540, 570, 600 and IAS 1.
+- [x] Step 3 (pattern CEO-approved 2026-12-17, item 23): `source_currency.sources_line()` builds "Sources and dates: …,
+      checked D. Figures and standards can change; each one is listed on Sources." from each entry's `line_label`
+      (standards and the W-2/1099 tax figures stay out of the line). Shown on 22 tool pages (`DisclaimerBox sourcesFor`,
+      a test checks every page but W-2/1099), at the foot of all 18 memos (`build_disclaimer(sources_tool=…)`, keyword
+      required), in the TB report's Limitations and the TB Excel summary. Memos and Excel say "Sources
+      (paciolus.com/sources)" since they are read off the site. CSV exports are left alone (an extra row breaks re-import).
+      `/sources` gains a dated change log (`CHANGE_LOG`, five entries). The frontend reads
+      `content/source-dates.generated.ts` (`scripts/generate_source_dates.py`; a test fails if it is stale).
+
 Later (P3): A-02, A-03 (or disclose in 972), A-05, A-08, C-05, C-06, C-09, G-04, G-06, D-8, D-10, O-15, O-16, L-2 remainder; C-04 held by the freeze.
 CEO go-to-market (not sprints): M-1 pipeline + M-2 practitioner sessions (Sprint 781 / SC-4), M-3 pick cookieless analytics, M-4 Stripe live keys, founder bio check.
 

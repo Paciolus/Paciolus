@@ -51,7 +51,9 @@ Why: in December 2026 Tax Topic 751 changed to "For earnings in 2027 … $192,30
 ## The weekly check (a checker, not a feeder)
 
 `scripts/fetch_tax_tables.py` never writes a figure into code; a person writes `ty<year>.py` and a
-practitioner signs off. `.github/workflows/tax-tables-fetch.yml` runs weekly, October to January:
+practitioner signs off. `.github/workflows/tax-tables-fetch.yml` runs weekly October to January and on the 1st
+of February to September (Sprint 975; those runs do step 1 only). The Render cron job that starts the daily
+backup (`scripts/dispatch_backup.py`) also starts it on those days (its 02:17 UTC slot), because GitHub's scheduler runs late:
 
 1. `--check-built-in`: for **every** year in `tax_tables.TABLES` (2025 and 2026 today, not only the
    newest), it reads each figure from the URL its table cites and compares it with the table. A

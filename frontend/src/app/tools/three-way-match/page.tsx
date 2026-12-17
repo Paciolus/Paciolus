@@ -302,7 +302,7 @@ export default function ThreeWayMatchPage() {
                   />
                 </div>
 
-                <DisclaimerBox>
+                <DisclaimerBox sourcesFor="three_way_match">
                   This automated three-way match validator
                   provides analytical procedures to assist professional auditors. Results should be interpreted in the context
                   of the specific engagement and are not a substitute for professional judgment. Matching uses configurable

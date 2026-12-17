@@ -121,7 +121,7 @@ By 2029, Paciolus will be the go-to diagnostic platform for 50,000+ financial pr
 | **Bank Reconciliation** | Bank-to-book matching surfacing reconciling items and unexplained discrepancies (ISA 505, ISA 500) |
 | **Three-Way Match** | PO / receiving report / vendor invoice reconciliation (ISA 500) |
 | **Journal Entry Testing** | 19-test battery — Benford's Law, structural validation, weekend/holiday posting, round-dollar, reversal window (ISA 240, PCAOB AS 2401; sampling per AS 2315) |
-| **AP Payment Testing** | 14-test battery — duplicate payments, vendor anomalies, ghost vendors, invoice-without-PO (ISA 240, ISA 500, ACFE 2024) |
+| **AP Payment Testing** | 14-test battery — duplicate payments, vendor anomalies, ghost vendors, invoice-without-PO (ISA 240, ISA 500, ACFE 2026) |
 | **Revenue Testing** | 18-test contract-aware battery — cut-off, prior-period timing, contract validity (ASC 606, IFRS 15, ISA 240) |
 | **AR Aging** | 12-test battery — collectibility risk, concentration, sign anomalies (ISA 540, ISA 500, AS 2310) |
 | **Payroll Testing** | 13-test battery — ghost employees, rate anomalies, overtime spikes, gross-to-net reconciliation (ISA 240) |

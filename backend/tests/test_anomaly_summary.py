@@ -562,7 +562,7 @@ class TestDisclaimerUpdates:
 
         styles = create_memo_styles()
         story = []
-        build_disclaimer(story, styles, domain="journal entry")
+        build_disclaimer(story, styles, domain="journal entry", sources_tool=None)
         # Verify it produced content
         assert len(story) >= 2  # Spacer + Paragraph
 
@@ -572,7 +572,7 @@ class TestDisclaimerUpdates:
 
         styles = create_memo_styles()
         story = []
-        build_disclaimer(story, styles, domain="AP payment", isa_reference="ISA 240/500")
+        build_disclaimer(story, styles, domain="AP payment", isa_reference="ISA 240/500", sources_tool=None)
         assert len(story) >= 2
 
     def test_disclaimer_backward_compatible(self):
@@ -581,7 +581,7 @@ class TestDisclaimerUpdates:
 
         styles = create_memo_styles()
         story = []
-        build_disclaimer(story, styles)
+        build_disclaimer(story, styles, sources_tool=None)
         assert len(story) >= 2
 
     def test_disclaimer_does_not_claim_sufficiency(self):
@@ -592,7 +592,7 @@ class TestDisclaimerUpdates:
 
         styles = create_memo_styles()
         story = []
-        build_disclaimer(story, styles, domain="testing")
+        build_disclaimer(story, styles, domain="testing", sources_tool=None)
         # Find the Paragraph element
         paragraphs = [e for e in story if isinstance(e, RParagraph)]
         assert len(paragraphs) > 0
@@ -607,7 +607,7 @@ class TestDisclaimerUpdates:
 
         styles = create_memo_styles()
         story = []
-        build_disclaimer(story, styles, domain="payroll")
+        build_disclaimer(story, styles, domain="payroll", sources_tool=None)
         paragraphs = [e for e in story if isinstance(e, RParagraph)]
         text = paragraphs[0].text
         assert "professional standards" in text

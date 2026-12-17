@@ -44,7 +44,7 @@ AP_TEST_DESCRIPTIONS = {
     "invoice_without_po": (
         "Flags payments at or above the round-amount threshold (the AP-T04 setting; Paciolus "
         "default $10,000) that carry no PO Number. Payments without PO linkage are a screen "
-        "for billing-scheme risk, which the ACFE 2024 Report to the Nations discusses as a "
+        "for billing-scheme risk, which the ACFE 2026 Report to the Nations discusses as a "
         "common occupational fraud scheme; a flag is not evidence of fraud. Skipped when no "
         "PO Number column is detected."
     ),
@@ -61,9 +61,10 @@ _AP_CONFIG = TestingMemoConfig(
     test_descriptions=AP_TEST_DESCRIPTIONS,
     methodology_intro=(
         "The following automated tests were applied to the AP payment register "
-        "with reference to professional auditing standards (ISA 240, ISA 500, PCAOB AS 2401):"
+        "with reference to professional auditing standards (ISA 240 (Revised), ISA 500, PCAOB AS 2401):"
     ),
-    isa_reference="ISA 240 (Fraud), ISA 500 (Audit Evidence), and PCAOB AS 2401",
+    isa_reference="ISA 240 (Revised, Fraud), ISA 500 (Audit Evidence), and PCAOB AS 2401",
+    standards_note="For periods beginning before 15 December 2026, the earlier versions apply.",
     tool_domain="ap_payment_testing",
     tool="ap_testing",  # Sprint 887 (OUT-17): procedure library key
 )

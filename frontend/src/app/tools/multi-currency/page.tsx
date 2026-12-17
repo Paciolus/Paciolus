@@ -80,7 +80,7 @@ export default function MultiCurrencyPage() {
                 </div>
               </div>
 
-              <DisclaimerBox>
+              <DisclaimerBox sourcesFor="currency_rates">
                 Multi-Currency Conversion applies closing-rate translation to account balances and
                 surfaces unconverted items &mdash; missing rates, unknown currencies, zero/negative
                 rates, and stale cohort rates &mdash; for auditor review. Historical-rate and

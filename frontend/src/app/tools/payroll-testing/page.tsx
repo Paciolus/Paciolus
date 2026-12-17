@@ -90,7 +90,7 @@ export default function PayrollTestingPage() {
             <FlaggedEmployeeTable results={result.test_results} />
           </div>
 
-          <DisclaimerBox>
+          <DisclaimerBox sourcesFor="payroll_testing">
             This automated payroll testing
             tool provides analytical procedures to assist professional auditors. Results should be interpreted in
             the context of the specific engagement and are not a substitute for professional judgment. Ghost employee

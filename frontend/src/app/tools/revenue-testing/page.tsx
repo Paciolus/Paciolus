@@ -260,7 +260,7 @@ export default function RevenueTestingPage() {
                 </div>
 
                 {/* Disclaimer */}
-                <DisclaimerBox>
+                <DisclaimerBox sourcesFor="revenue_testing">
                   This automated revenue testing
                   tool provides analytical procedures to assist professional auditors in evaluating revenue recognition
                   anomaly indicators per <Citation code="ISA 240" /> (presumed fraud risk in revenue recognition).

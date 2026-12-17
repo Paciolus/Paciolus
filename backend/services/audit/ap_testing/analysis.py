@@ -1805,7 +1805,7 @@ def test_invoice_without_po(
                 issue=(
                     f"Payment ${abs(p.amount):,.2f} to {p.vendor_name or '(no vendor)'} "
                     "has no PO Number. Payments without PO linkage may warrant review "
-                    "for billing-scheme risk (ACFE 2024 Report to the Nations)."
+                    "for billing-scheme risk (ACFE 2026 Report to the Nations)."
                 ),
                 confidence=0.85,
                 details={
@@ -1828,7 +1828,7 @@ def test_invoice_without_po(
         severity=Severity.HIGH,
         description=(
             f"Flags payments ≥ ${threshold:,.0f} with no PO Number. "
-            "ACFE 2024 Report to the Nations — billing-scheme indicator."
+            "ACFE 2026 Report to the Nations — billing-scheme indicator."
         ),
         flagged_entries=flagged,
     )

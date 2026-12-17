@@ -476,6 +476,7 @@ def generate_flux_expectations_memo(
         build_disclaimer(
             story,
             styles,
+            sources_tool=None,
             domain="Flux & Variance Intelligence",
             isa_reference="ISA 520 (Analytical Procedures) and ISA 330 (Auditor's Responses to Assessed Risks)",
         )

@@ -499,7 +499,7 @@ const HeatmapResults = memo(function HeatmapResults({ result }: { result: import
         )}
       </RuledSection>
 
-      <DisclaimerBox>
+      <DisclaimerBox sourcesFor="conventions">
         The heatmap is an analytical triage aid, not a substitute for professional
         judgment. Priority tiers reflect the distribution of the supplied signals —
         high-priority accounts warrant earlier substantive procedures, but all

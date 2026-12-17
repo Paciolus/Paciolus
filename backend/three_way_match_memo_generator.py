@@ -704,6 +704,7 @@ def generate_three_way_match_memo(
         build_disclaimer(
             story,
             styles,
+            sources_tool="three_way_match",
             domain="three-way match validation",
             isa_reference="ISA 500 (Audit Evidence) and PCAOB AS 1105 (Audit Evidence)",
         )

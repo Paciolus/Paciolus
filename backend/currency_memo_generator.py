@@ -473,6 +473,7 @@ def generate_currency_conversion_memo(
         build_disclaimer(
             story,
             styles,
+            sources_tool="currency_rates",
             domain="multi-currency conversion",
             isa_reference="IAS 21 (Effects of Changes in Foreign Exchange Rates)",
         )

@@ -437,7 +437,7 @@ export default function LoanAmortizationPage() {
           </Reveal>
         )}
         {/* Sprint 843 (claims review M8): the standard tax-tool disclaimer */}
-        <DisclaimerBox tax />
+        <DisclaimerBox sourcesFor="loan_amortization" tax />
       </div>
     </main>
   )

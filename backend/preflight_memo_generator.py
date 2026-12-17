@@ -381,6 +381,7 @@ def generate_preflight_memo(
         build_disclaimer(
             story,
             styles,
+            sources_tool=None,
             domain="data quality assessment",
             isa_reference="ISA 500 (Audit Evidence), ISA 330 (Auditor's Responses), and ISA 315 (Risk Assessment)",
         )

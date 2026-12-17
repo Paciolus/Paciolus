@@ -35,6 +35,11 @@ class Standard:
     code: str  # 'AS 2401' / 'ISA 240' / 'ASC 606' / etc.
     title: str  # short human-readable title
     usage: tuple[str, ...] = field(default_factory=tuple)  # where the platform uses it
+    # Sprint 975 (figure currency): the version cited and anything the next review
+    # must know — a revision already in force, or one taking effect on a known date.
+    # Reviewed with the standards' entries in backend/source_currency.py.
+    edition: str = ""
+    revision_note: str = ""
 
 
 # ───────────────────────── Registry ─────────────────────────
@@ -46,6 +51,7 @@ STANDARDS: Final[tuple[Standard, ...]] = (
         code="AS 1215",
         title="Audit Documentation",
         usage=("Workpaper retention guidance only — not currently a primary citation on any tool.",),
+        revision_note="Amended with QC 1000: documentation assembly 45 -> 14 days, postponed to 15 December 2026.",
     ),
     Standard(
         body="PCAOB",
@@ -56,8 +62,12 @@ STANDARDS: Final[tuple[Standard, ...]] = (
     Standard(
         body="PCAOB",
         code="AS 2310",
-        title="The Confirmation Process",
+        # Sprint 975: the 2024 standard replaced "The Confirmation Process" for audits of
+        # fiscal years ending on or after 15 June 2025 (pcaobus.org, AS 2310).
+        title="The Auditor's Use of Confirmation",
         usage=("AR aging memo", "bank reconciliation memo — named as a separate procedure, not what the tool does"),
+        edition="2024 standard (replaced 'The Confirmation Process')",
+        revision_note="Effective for audits of fiscal years ending on or after 15 June 2025.",
     ),
     Standard(
         body="PCAOB",
@@ -89,6 +99,8 @@ STANDARDS: Final[tuple[Standard, ...]] = (
         code="AS 1105",
         title="Audit Evidence",
         usage=("three-way match memo",),
+        edition="As amended 2024 (technology-assisted analysis)",
+        revision_note="Amendments effective for fiscal years beginning on or after 15 December 2025.",
     ),
     Standard(
         body="PCAOB",
@@ -106,8 +118,10 @@ STANDARDS: Final[tuple[Standard, ...]] = (
     Standard(
         body="ISA",
         code="ISA 240",
-        title="The Auditor's Responsibilities Relating to Fraud",
+        title="The Auditor's Responsibilities Relating to Fraud in an Audit of Financial Statements",
         usage=("JE testing", "AP testing", "payroll testing", "revenue testing"),
+        edition="ISA 240 (Revised, July 2025)",
+        revision_note="Applies to periods beginning on or after 15 December 2026. For periods beginning before 15 December 2026, the earlier versions apply.",
     ),
     Standard(
         body="ISA",
@@ -120,6 +134,7 @@ STANDARDS: Final[tuple[Standard, ...]] = (
         code="ISA 315",
         title="Identifying and Assessing the Risks of Material Misstatement",
         usage=("composite risk engine (separate IR/CR assessment; the combination table is a Paciolus convention)",),
+        edition="ISA 315 (Revised 2019)",
     ),
     Standard(
         body="ISA",
@@ -167,14 +182,26 @@ STANDARDS: Final[tuple[Standard, ...]] = (
         code="ISA 540",
         title="Auditing Accounting Estimates and Related Disclosures",
         usage=("AR aging memo", "fixed asset depreciation memo"),
+        edition="ISA 540 (Revised)",
     ),
-    Standard(body="ISA", code="ISA 570", title="Going Concern", usage=("going concern engine + PDF section",)),
+    Standard(
+        body="ISA",
+        code="ISA 570",
+        title="Going Concern",
+        usage=("going concern engine + PDF section",),
+        edition="ISA 570 (Revised 2024)",
+        revision_note="Applies to periods beginning on or after 15 December 2026. For periods beginning before 15 December 2026, the earlier versions apply.",
+    ),
     Standard(body="ISA", code="ISA 580", title="Written Representations", usage=("memo retention guidance",)),
     Standard(
         body="ISA",
         code="ISA 600",
-        title="Special Considerations — Audits of Group Financial Statements",
+        # Sprint 975: ISA 600 (Revised), in force for periods beginning on or after
+        # 15 December 2023, carries the longer title.
+        title="Special Considerations — Audits of Group Financial Statements (Including the Work of Component Auditors)",
         usage=("intercompany elimination tool",),
+        edition="ISA 600 (Revised)",
+        revision_note="In force for periods beginning on or after 15 December 2023.",
     ),
     # ── ASC (FASB Codification) ───────────────────────────────
     Standard(
@@ -262,8 +289,17 @@ STANDARDS: Final[tuple[Standard, ...]] = (
             "financial statement generator — disclosure framing",
             "ratio engine — equity-basis disclosure (unclosed current-period earnings)",
         ),
+        revision_note="Replaced by IFRS 18 for periods beginning on or after 1 January 2027; going concern is cited as IAS 1.25–26 (IAS 8 from 2027).",
     ),
     Standard(body="IAS", code="IAS 2", title="Inventories", usage=("inventory testing memo",)),
+    Standard(
+        body="IAS",
+        code="IAS 8",
+        title="Basis of Preparation of Financial Statements",
+        usage=("going concern PDF section (IAS 1.25-26 citation, IAS 8 from 2027)",),
+        edition="IAS 8 as amended by IFRS 18 (periods beginning on or after 1 January 2027)",
+        revision_note="Takes over IAS 1's going concern paragraphs from 1 January 2027; earlier title 'Accounting Policies, Changes in Accounting Estimates and Errors'.",
+    ),
     Standard(
         body="IAS",
         code="IAS 7",
@@ -420,8 +456,8 @@ STANDARDS: Final[tuple[Standard, ...]] = (
     ),
     Standard(
         body="ACFE",
-        code="ACFE 2024",
-        title="Report to the Nations on Occupational Fraud",
+        code="ACFE 2026",
+        title="Occupational Fraud 2026: A Report to the Nations",
         usage=("AP testing engine — fraud-pattern coverage rationale",),
     ),
     Standard(

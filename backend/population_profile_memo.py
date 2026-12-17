@@ -746,6 +746,7 @@ def generate_population_profile_memo(
         build_disclaimer(
             story,
             styles,
+            sources_tool=None,
             domain="population profile analysis",
             isa_reference="AU-C Section 520 (Analytical Procedures), AU-C Section 530 (Audit Sampling), and AS 2305 (Substantive Analytical Procedures)",
         )

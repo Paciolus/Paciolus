@@ -16,9 +16,11 @@ export interface CitationData {
 export const CITATIONS: Record<string, CitationData> = {
   'ISA 240': {
     code: 'ISA 240',
-    fullName: 'International Standard on Auditing 240 — The Auditor\u2019s Responsibilities Relating to Fraud in an Audit of Financial Statements',
-    officialUrl: 'https://www.ifac.org/system/files/publications/files/ISA-240-Revised_0.pdf',
-    officialNote: 'IFAC (free PDF)',
+    // Sprint 975 (CEO 2026-12-17): the revised standard applies to periods beginning on or after
+    // 15 December 2026; for earlier periods, the earlier version applies.
+    fullName: 'International Standard on Auditing 240 (Revised) — The Auditor\u2019s Responsibilities Relating to Fraud in an Audit of Financial Statements',
+    officialUrl: 'https://www.iaasb.org/publications/isa-240-revised-auditor-s-responsibilities-relating-fraud-audit-financial-statements',
+    officialNote: 'IAASB',
     freeUrl: 'https://pcaobus.org/oversight/standards/auditing-standards/details/AS2401',
     freeNote: 'PCAOB AS 2401 (US equivalent, free)',
   },

@@ -390,7 +390,7 @@ class TestAPTestDescriptions:
 
     def test_invoice_without_po_description_matches_engine(self):
         desc = AP_TEST_DESCRIPTIONS["invoice_without_po"]
-        assert "PO Number" in desc and "ACFE 2024" in desc
+        assert "PO Number" in desc and "ACFE 2026" in desc
         assert "$10,000" in desc  # APTestingConfig.round_amount_threshold default
         assert "%" not in desc  # Sprint 837: no unverified ACFE statistics
 

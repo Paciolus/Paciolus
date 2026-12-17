@@ -1325,6 +1325,7 @@ def _generate_sampling_memo(
         build_disclaimer(
             story,
             styles,
+            sources_tool="statistical_sampling",
             domain="statistical sampling",
             isa_reference="ISA 530 (Audit Sampling) and PCAOB AS 2315",
         )

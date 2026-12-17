@@ -293,7 +293,11 @@ class PaciolusWorkpaperGenerator:
             "internal evaluation and professional judgment. It does not constitute an audit, review,",
         )
         put_ref(ws, f"A{disclaimer_start + 2}", "or attestation engagement and provides no assurance.")
-        for row in [disclaimer_start, disclaimer_start + 1, disclaimer_start + 2]:
+        # Sprint 975: the register-driven "Sources and dates" line (industry reference values).
+        from source_currency import sources_line
+
+        put_ref(ws, f"A{disclaimer_start + 3}", sources_line("trial_balance", memo=True))
+        for row in [disclaimer_start, disclaimer_start + 1, disclaimer_start + 2, disclaimer_start + 3]:
             ws[f"A{row}"].font = Font(color=ExcelColors.OBSIDIAN_500, size=8, italic=True)
 
         # Column widths

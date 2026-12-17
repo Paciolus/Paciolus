@@ -39,7 +39,7 @@ conclusions. This analysis does NOT constitute an audit opinion on
 going concern. All computation is ephemeral (zero-storage compliance).
 
 ISA 570 (Going Concern) application material (examples of events or conditions;
-Sprint 837 removed unconfirmed paragraph numbers), IAS 1.25-26.
+Sprint 837 removed unconfirmed paragraph numbers), IAS 1.25–26 (IAS 8 from 2027).
 The 3.0 leverage and 10% revenue-decline thresholds are Paciolus conventions.
 """
 
@@ -70,7 +70,7 @@ DISCLAIMER = (
     "litigation, non-compliance with capital requirements, and inability to "
     "obtain essential financing. Auditors must evaluate those categories "
     "independently. No automated analysis replaces the auditor's professional "
-    "judgment under ISA 570."
+    "judgment under ISA 570 (Revised 2024). For periods beginning before 15 December 2026, the earlier versions apply."
 )
 
 

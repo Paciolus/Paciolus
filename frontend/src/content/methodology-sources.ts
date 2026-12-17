@@ -350,9 +350,9 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         test: 'AP-T14 Invoice Without PO',
         rule: 'When a PO-number column is present, flags payments of $10,000 or more with a blank PO number. HIGH above $50,000 (5 times the floor), otherwise MEDIUM. Skipped when there is no PO column.',
         kind: 'convention',
-        sources: ['ACFE 2024'],
+        sources: ['ACFE 2026'],
         configurable: false,
-        note: 'The ACFE 2024 Report to the Nations describes billing schemes (fictitious invoices) as a category of occupational fraud. It is a fraud survey and does not prescribe a PO-matching test. The $10K floor (reused from AP-T4) and the 5x severity line are Paciolus defaults. A billing-scheme percentage quoted in the code has not been verified and is not repeated here.',
+        note: 'The ACFE 2026 Report to the Nations describes billing schemes (fictitious invoices) as a category of occupational fraud. It is a fraud survey and does not prescribe a PO-matching test. The $10K floor (reused from AP-T4) and the 5x severity line are Paciolus defaults. A billing-scheme percentage quoted in the code has not been verified and is not repeated here.',
       },
       {
         test: 'Composite score',
@@ -460,9 +460,9 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         test: 'PR-T12 Duplicate Employee Names',
         rule: 'Flags every entry for an employee name (case and spacing ignored) that appears under two or more distinct employee IDs. Always HIGH severity.',
         kind: 'convention',
-        sources: ['ACFE 2024'],
+        sources: ['ACFE 2026'],
         configurable: false,
-        note: 'The ACFE 2024 Report to the Nations describes ghost-employee payroll schemes. It is a fraud survey and does not prescribe this name-matching screen. A ghost-employee percentage quoted in the code has not been verified and is not repeated here. Two employees can genuinely share a name.',
+        note: 'The ACFE 2026 Report to the Nations describes ghost-employee payroll schemes. It is a fraud survey and does not prescribe this name-matching screen. A ghost-employee percentage quoted in the code has not been verified and is not repeated here. Two employees can genuinely share a name.',
       },
       {
         test: 'PR-T13 Gross-to-Net Reconciliation',

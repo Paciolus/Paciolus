@@ -1019,7 +1019,7 @@ def _test_duplicate_employee_names(
                         issue=(
                             f"Employee name '{display_name}' appears under "
                             f"{len(ids)} distinct employee IDs — potential "
-                            "ghost-employee scheme (ACFE Report to the Nations 2024)."
+                            "ghost-employee scheme (ACFE Report to the Nations 2026)."
                         ),
                         confidence=0.90,
                         details={
@@ -1041,7 +1041,7 @@ def _test_duplicate_employee_names(
         severity=Severity.HIGH.value,
         description=(
             "Flag distinct employee IDs that share the same employee name "
-            "(canonical ghost-employee scheme indicator — ACFE 2024)."
+            "(canonical ghost-employee scheme indicator — ACFE 2026)."
         ),
         flagged_entries=flagged,
     )
