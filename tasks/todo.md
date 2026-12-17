@@ -389,7 +389,7 @@ Standard: automation finds changes, a person approves them, users see sources an
       both registry titles corrected, **CEO to confirm in the PR**); FASB/IASB (titles unchanged; IFRS 18 replaces IAS 1
       from 2027, going concern → IAS 8; ASU 2025-05 AR expedient); COSO (2013 framework stands). **ACFE (CEO OK 2026-12-16):** the 2026
       edition still describes billing schemes and ghost employees (pp. 13, 106) → citations now "ACFE 2026". **Pub 946:** every MACRS table matches the 2025
-      PDF; `scripts/check_pub946.py` re-checks it on the tax-check schedule. **Still due (3):** Benford/Nigrini (needs the book), benchmarks (CEO judgement), AICPA AU-C (titles not confirmed from a source).
+      PDF; `scripts/check_pub946.py` re-checks it on the tax-check schedule. **AICPA AU-C:** all six titles match the AICPA's August 2026 PDF. **Still due (2):** Benford/Nigrini (needs the book), benchmarks (CEO judgement).
 - [ ] **CEO decision:** ISA 240 (Revised) and ISA 570 (Revised 2024) apply to periods beginning on or after 15 Dec 2026.
       Recommendation: cite "ISA 240 (Revised)" / "ISA 570 (Revised 2024)" in memos, with one line that the earlier
       versions apply to periods beginning before that date (memo text: JE, payroll, revenue, AP, going concern).

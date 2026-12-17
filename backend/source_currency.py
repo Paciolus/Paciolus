@@ -147,6 +147,11 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
         used_by=("journal_entry_testing", "ap_testing", "payroll_testing"),
         where=("backend/shared/benford.py",),
         checked_on=None,
+        note=(
+            "Partly checked 2026-12-16, not stamped: the first-digit and first-two-digit bands match several papers "
+            "restating Nigrini (2012) (e.g. arXiv 2202.05237, citing p. 160); the second-digit bands match one "
+            "second-hand source. To stamp: read Table 7.1 (about p. 160) of the 2012 book."
+        ),
         review_every_days=1096,
         how_checked="Manual: confirm the bands against the book and any newer edition",
     ),
@@ -279,7 +284,13 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
         applies="Section numbers, titles and the procedures memos attribute to them",
         used_by=("trial_balance", "multi_period", "sod_checker"),
         where=("backend/standards_registry.py",),
-        checked_on=None,
+        checked_on=date(2026, 12, 16),
+        note=(
+            "Checked 2026-12-16 against the AICPA's AU-C sections PDF (current as of August 2026, linked from "
+            "aicpa-cima.com 'Statements on Auditing Standards currently effective'): all six titles match. SAS 150 "
+            "(July 2026) makes conforming changes to 330 and 570 for periods ending on or after 15 Dec 2028, titles "
+            "unchanged. Watch: an ASB project may align AU-C 570 with ISA 570 (Revised 2024)."
+        ),
         review_every_days=183,
         how_checked="Manual: check the AICPA for new SASs amending these sections and their effective dates",
     ),
