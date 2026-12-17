@@ -10,7 +10,8 @@ export function WorkspaceFooter() {
     <footer className="py-6 px-6 border-t border-theme">
       <div className="max-w-[1440px] mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
         <div className="text-content-tertiary text-sm font-sans">
-          2025 Paciolus. Built for Financial Professionals.
+          {/* Sprint 976: the year was fixed at 2025; same form as the marketing footer. */}
+          &copy; {new Date().getFullYear()} Paciolus LLC. Built for Financial Professionals.
         </div>
         <div className="text-content-tertiary text-sm font-sans">
           Uploaded files are not kept after analysis.
