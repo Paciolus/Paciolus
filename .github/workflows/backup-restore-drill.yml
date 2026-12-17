@@ -78,7 +78,7 @@ jobs:
     services:
       postgres:
         # Same major as the source server, read from the manifest by `locate`.
-        image: postgres:${{ needs.locate.outputs.pg_major }}
+        image: public.ecr.aws/docker/library/postgres:${{ needs.locate.outputs.pg_major }}  # AWS mirror (Docker Hub throttles runner IPs)
         env:
           POSTGRES_PASSWORD: drill
           POSTGRES_DB: drill
