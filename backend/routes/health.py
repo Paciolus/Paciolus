@@ -132,6 +132,9 @@ def health_check(
 # ---------------------------------------------------------------------------
 
 
+# HEAD too: free uptime monitors (UptimeRobot) send HEAD and cannot switch to GET.
+# Kept out of the OpenAPI schema (same handler; a second operation would duplicate its id).
+@router.head("/health/live", include_in_schema=False)
 @router.get("/health/live", response_model=LivenessResponse)
 @limiter.limit(RATE_LIMIT_HEALTH)
 def liveness_probe(request: Request) -> LivenessResponse:
@@ -157,6 +160,9 @@ def liveness_probe(request: Request) -> LivenessResponse:
 # ---------------------------------------------------------------------------
 
 
+# HEAD too: free uptime monitors (UptimeRobot) send HEAD and cannot switch to GET.
+# Kept out of the OpenAPI schema (same handler; a second operation would duplicate its id).
+@router.head("/health/ready", include_in_schema=False)
 @router.get("/health/ready", response_model=ReadinessResponse)
 @limiter.limit(RATE_LIMIT_HEALTH)
 def readiness_probe(request: Request) -> ReadinessResponse:

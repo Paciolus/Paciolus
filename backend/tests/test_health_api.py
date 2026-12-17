@@ -379,3 +379,19 @@ class TestReadinessRateLimitStorage:
                 assert response.status_code == 200
                 assert response.json()["status"] == "healthy"
                 assert response.json()["dependencies"]["rate_limit_storage"]["status"] == "healthy"
+
+
+# =============================================================================
+# HEAD on the probes — free uptime monitors (UptimeRobot) send HEAD and
+# cannot switch to GET; a 405 there reads as an outage.
+# =============================================================================
+
+
+class TestProbesAnswerHead:
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("path", ["/health/live", "/health/ready"])
+    async def test_head_returns_200_without_body(self, path):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.head(path)
+            assert response.status_code == 200
+            assert response.content == b""
