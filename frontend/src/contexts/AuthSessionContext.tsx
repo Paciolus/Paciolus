@@ -61,6 +61,16 @@ import { clearSessionMarker, markRefreshed, markSignedIn, recordSessionEnded } f
 const COOKIE_AUTH_SENTINEL = 'cookie'
 
 /**
+ * Sprint 976: how long to wait before the one retry after a 429 from /auth/refresh — the
+ * server's Retry-After (seconds) when present, else 2 s; never more than 10 s.
+ */
+export function refreshRetryDelayMs(response: Pick<Response, 'headers'>): number {
+  const seconds = Number(response.headers.get('Retry-After'))
+  const ms = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 2000
+  return Math.min(ms, 10_000)
+}
+
+/**
  * Clear session data on logout, auth failure and account deletion: empties
  * the private API cache and in-flight requests, and moves to a new session
  * generation so `SessionBoundary` remounts data-holding contexts. User PII
@@ -120,17 +130,38 @@ export function AuthSessionProvider({ children }: { children: ReactNode }): Reac
 
     const promise = (async () => {
       try {
-        const csrfToken = getCsrfToken()
-        const response = await fetch(`${API_URL}/auth/refresh`, {
-          method: 'POST',
-          credentials: 'include',  // Sends HttpOnly refresh cookie automatically
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
-          },
-          // No body — cookie is sent automatically by the browser
-        })
+        const postRefresh = () => {
+          const csrfToken = getCsrfToken()
+          return fetch(`${API_URL}/auth/refresh`, {
+            method: 'POST',
+            credentials: 'include',  // Sends HttpOnly refresh cookie automatically
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Requested-With': 'XMLHttpRequest',
+              ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
+            },
+            // No body — cookie is sent automatically by the browser
+          })
+        }
+        let response = await postRefresh()
+
+        // Sprint 976: a 429 means "too many refreshes for now", not "session over". Wait as the
+        // server asks (Retry-After, capped) and try once more before treating it as signed out.
+        // Concurrent callers share this one promise, so they wait too instead of retrying.
+        if (response.status === 429) {
+          await new Promise(resolve => setTimeout(resolve, refreshRetryDelayMs(response)))
+          response = await postRefresh()
+        }
+
+        // Still rate-limited: the refresh cookie may well be valid, so do not end the session. A
+        // signed-in user keeps their state (this one request fails); on a page load the user is not
+        // signed in yet, so stop loading without the "session ended" notice or clearing anything.
+        // (PR #471 review: Retry-After is not readable cross-origin, and the auth window is a minute.)
+        if (response.status === 429) {
+          if (tokenRef.current) return false
+          setState(prev => ({ ...prev, isLoading: false }))
+          return false
+        }
 
         if (!response.ok) {
           // Refresh failed — cookie expired or revoked

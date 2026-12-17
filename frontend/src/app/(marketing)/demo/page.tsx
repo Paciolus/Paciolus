@@ -77,8 +77,8 @@ interface SampleMemo {
 }
 
 const SAMPLE_MEMOS: SampleMemo[] = [
-  { title: 'Trial Balance Diagnostic', href: '/samples/paciolus-sample-trial-balance-diagnostic.pdf', pages: 7 },
-  { title: 'Journal Entry Testing', href: '/samples/paciolus-sample-je-testing-memo.pdf', pages: 8 },
+  { title: 'Trial Balance Diagnostic', href: '/samples/paciolus-sample-trial-balance-diagnostic.pdf', pages: 8 },
+  { title: 'Journal Entry Testing', href: '/samples/paciolus-sample-je-testing-memo.pdf', pages: 6 },
   { title: 'AP Payment Testing', href: '/samples/paciolus-sample-ap-payment-testing.pdf', pages: 6 },
   { title: 'Revenue Testing', href: '/samples/paciolus-sample-revenue-testing.pdf', pages: 7 },
   { title: 'Bank Reconciliation', href: '/samples/paciolus-sample-bank-reconciliation.pdf', pages: 6 },

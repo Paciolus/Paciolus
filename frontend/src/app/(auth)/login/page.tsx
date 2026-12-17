@@ -284,17 +284,20 @@ export default function LoginPage() {
             {/* Remember Me & Forgot Password Row */}
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 cursor-pointer">
-                <div
-                  className={`w-5 h-5 rounded-sm border-2 flex items-center justify-center transition-all ${
+                {/* Sprint 976: a real checkbox, so the label text names it and toggles it. */}
+                <input
+                  type="checkbox"
+                  className="sr-only peer"
+                  checked={values.rememberMe}
+                  onChange={(e) => setValue('rememberMe', e.target.checked)}
+                />
+                <span
+                  aria-hidden="true"
+                  className={`w-5 h-5 rounded-sm border-2 flex items-center justify-center transition-all peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-sage-400 ${
                     values.rememberMe
                       ? 'bg-sage-500 border-sage-500'
                       : 'border-oatmeal-500/50 hover:border-oatmeal-400'
                   }`}
-                  onClick={() => setValue('rememberMe', !values.rememberMe)}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setValue('rememberMe', !values.rememberMe) } }}
-                  role="checkbox"
-                  aria-checked={values.rememberMe}
-                  tabIndex={0}
                 >
                   {values.rememberMe && (
                     <svg className="w-3 h-3 text-obsidian-900" fill="currentColor" viewBox="0 0 20 20">
@@ -305,7 +308,7 @@ export default function LoginPage() {
                       />
                     </svg>
                   )}
-                </div>
+                </span>
                 <span className="text-sm text-oatmeal-400 font-sans">Remember me</span>
               </label>
 
@@ -324,7 +327,7 @@ export default function LoginPage() {
               className={`w-full py-3 rounded-xl font-sans font-bold transition-all transform ${
                 isSubmitting
                   ? 'bg-obsidian-600 text-oatmeal-500 cursor-not-allowed'
-                  : 'bg-sage-500 hover:bg-sage-400 text-obsidian-900 hover:scale-[1.02] active:scale-[0.98]'
+                  : 'bg-sage-700 hover:bg-sage-600 text-oatmeal-50 hover:scale-[1.02] active:scale-[0.98]'
               }`}
             >
               {isSubmitting ? (

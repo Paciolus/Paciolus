@@ -484,3 +484,7 @@
 - **2026-12-16 (Sprint 971, O-17): a log line that names the symptom is not the cause.** "`digest-mismatch: error`"
   in the DR logs was `download-artifact` echoing its input; the digests matched. The real failures sat in a job that
   stays green by design. Read the verdict inputs, not a grep hit — and make the verdict name what failed.
+- **2026-12-17 (Sprint 976): check a follow-up against the code and the logs before calling it a bug.** Two of six
+  follow-ups listed after Sprints 973–975 were wrong: the "refresh retries every 1.5 s" matched the sweep script's own
+  page-load pace, and the JE/TB guides were right not to name a $25,000 tier (those engines use three tiers). Before
+  writing a finding, find the line of code that produces it, and for a timing pattern rule out the test's own cadence.

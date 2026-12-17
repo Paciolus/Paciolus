@@ -134,8 +134,9 @@ _NEXT_STEPS_AR: list[dict[str, str]] = [
         "title": "Step 3 — Test Each Selected Item",
         "body": (
             "For each selected item, confirm: (a) the recorded amount agrees to the "
-            "supporting invoice; (b) the transaction date falls within the period under "
-            "examination; (c) goods or services were delivered prior to period end "
+            "supporting invoice; (b) the transaction date falls within the period tested; "
+            # Sprint 976: "the period under examination" (attest language, L-12) -> "the period tested".
+            "(c) goods or services were delivered prior to period end "
             "(cut-off assertion); (d) the customer has been billed and the receivable "
             "is valid (existence assertion); (e) the balance is collectible at the "
             "recorded amount (valuation assertion)."
