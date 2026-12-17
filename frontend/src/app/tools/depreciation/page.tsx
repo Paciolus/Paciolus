@@ -497,7 +497,7 @@ export default function DepreciationPage() {
           </Reveal>
         )}
         {/* Sprint 843 (claims review M8): the standard tax-tool disclaimer */}
-        <DisclaimerBox tax />
+        <DisclaimerBox sourcesFor="depreciation" tax />
       </div>
     </div>
   )

@@ -269,7 +269,7 @@ function HomeContent() {
             {/* Disclaimer — shown after results */}
             {auditStatus === 'success' && auditResult && (
               <div className="mt-8 space-y-0">
-                <DisclaimerBox>
+                <DisclaimerBox sourcesFor="trial_balance">
                   This automated trial balance diagnostic tool provides analytical procedures to assist
                   professional auditors per <Citation code="ISA 520" />. Results represent data anomalies
                   and ratio analysis and are not audit conclusions. They are not a substitute for professional

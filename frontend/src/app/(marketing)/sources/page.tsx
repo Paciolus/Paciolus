@@ -11,6 +11,7 @@ import {
   type SourceKind,
   type ToolMethodology,
 } from '@/content/methodology-sources'
+import { SOURCE_CHANGE_LOG } from '@/content/source-dates.generated'
 import { TOOL_IO } from '@/content/tool-io'
 import { TOOL_LEDGER } from '@/content/tool-ledger'
 import { OpenOnJump } from './OpenOnJump'
@@ -378,6 +379,20 @@ export default function SourcesPage() {
           </Link>{' '}
           and we will check it against the source and correct it.
         </p>
+      </StageSection>
+
+      {/* Sprint 975: one dated line per change users can see, from backend/source_currency.py CHANGE_LOG. */}
+      <StageSection id="changes" title="Change log" lede="One dated line per change you can see, newest first." alt>
+        <ol className="ps-card ps-sources-log" data-testid="source-change-log">
+          {SOURCE_CHANGE_LOG.map(entry => (
+            <li key={`${entry.on}-${entry.text}`}>
+              <time dateTime={entry.on} className="font-mono">
+                {entry.on}
+              </time>
+              <span>{entry.text}</span>
+            </li>
+          ))}
+        </ol>
       </StageSection>
     </main>
   )

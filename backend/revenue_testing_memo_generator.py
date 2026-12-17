@@ -120,14 +120,15 @@ _REVENUE_CONFIG = TestingMemoConfig(
     methodology_intro=(
         "The following automated tests were applied to the revenue GL extract "
         "with reference to professional auditing standards "
-        "(ISA 240: Auditor's Responsibilities Relating to Fraud \u2014 "
+        "(ISA 240 (Revised): The Auditor's Responsibilities Relating to Fraud in an Audit of Financial Statements \u2014 "
         "presumed fraud risk in revenue recognition, "
         "ISA 500: Audit Evidence, PCAOB AS 2401: Consideration of Fraud). "
         "Where contract data columns were detected, additional contract-aware tests "
         "were applied per ASC 606 / IFRS 15 revenue recognition standards. "
         "Results represent revenue anomaly indicators, not fraud detection conclusions:"
     ),
-    isa_reference="ISA 240 (presumed fraud risk in revenue recognition) and ISA 500",
+    isa_reference="ISA 240 (Revised; presumed fraud risk in revenue recognition) and ISA 500",
+    standards_note="For periods beginning before 15 December 2026, the earlier versions apply.",
     tool_domain="revenue_testing",
     tool="revenue_testing",  # Sprint 887 (OUT-17): procedure library key
 )

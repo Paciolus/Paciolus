@@ -304,7 +304,7 @@ export default function BankRecPage() {
                 </div>
 
                 {/* Disclaimer */}
-                <DisclaimerBox>
+                <DisclaimerBox sourcesFor="bank_reconciliation">
                   This automated bank reconciliation
                   tool assists professional auditors by matching bank statement transactions against general ledger entries.
                   Results should be reviewed in the context of the specific engagement. Column auto-detection may require

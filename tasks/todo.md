@@ -403,24 +403,27 @@ Standard: automation finds changes, a person approves them, users see sources an
 - [~] Step 1c: first review. **Done 2026-12-16:** US federal holidays (matches 5 U.S.C. §6103, 11 holidays), ISO 4217
       (XCG and ZWG were missing → added), 21% corporate rate (§11(b)), M-3 $10M threshold (Rev. 06/2025); PCAOB and IAASB
       (AS 2310 retitled "The Auditor's Use of Confirmation" for FY ending ≥ 15 Jun 2025; ISA 600 (Revised) full title —
-      both registry titles corrected, **CEO to confirm in the PR**); FASB/IASB (titles unchanged; IFRS 18 replaces IAS 1
+      both registry titles corrected, CEO-confirmed 2026-12-17); FASB/IASB (titles unchanged; IFRS 18 replaces IAS 1
       from 2027, going concern → IAS 8; ASU 2025-05 AR expedient); COSO (2013 framework stands). **ACFE (CEO OK 2026-12-16):** the 2026
       edition still describes billing schemes and ghost employees (pp. 13, 106) → citations now "ACFE 2026". **Pub 946:** every MACRS table matches the 2025
       PDF; `scripts/check_pub946.py` re-checks it on the tax-check schedule. **AICPA AU-C:** all six titles match the AICPA's August 2026 PDF. **Benford + benchmarks:** accepted by the CEO 2026-12-16 (published
       restatements of Nigrini 2012; benchmark values disclosed as Paciolus reference values). **All 15 sources checked.**
-- [ ] **CEO decision:** ISA 240 (Revised) and ISA 570 (Revised 2024) apply to periods beginning on or after 15 Dec 2026.
-      Recommendation: cite "ISA 240 (Revised)" / "ISA 570 (Revised 2024)" in memos, with one line that the earlier
-      versions apply to periods beginning before that date (memo text: JE, payroll, revenue, AP, going concern).
-- [ ] **CEO decision:** the diagnostic PDF cites "IAS 1.25-26" for going concern. From periods beginning 1 Jan 2027 IFRS 18
-      replaces IAS 1 and those paragraphs move unchanged to IAS 8. Recommendation: "IAS 1.25-26 (IAS 8 from 2027)".
-      Original plan: one commit per source. **ACFE first** (2026 edition expected; "ACFE 2024" is
-      in engine text and memos), then IAASB (revised ISA 240 / ISA 570 effective for periods from 2026-12-15), PCAOB,
-      21% rate, M-3 threshold, Pub 946, holidays, ISO 4217, Benford, benchmarks, FASB/IASB, COSO.
+- [x] ISA 240 / ISA 570 (decisions doc item 1, CEO-approved 2026-12-17): memos cite "ISA 240 (Revised): The Auditor's
+      Responsibilities Relating to Fraud in an Audit of Financial Statements" (JE, payroll, revenue, AP methodology intro +
+      disclaimer reference) with the line "For periods beginning before 15 December 2026, the earlier versions apply."
+      (`TestingMemoConfig.standards_note`); going concern disclaimer cites "ISA 570 (Revised 2024)" with the same line;
+      registry editions + `citations.ts` updated.
+- [x] IAS 1.25–26 (item 2): no rendered PDF text cited it (docstrings only); docstrings and the registry note now read
+      "IAS 1.25–26 (IAS 8 from 2027)".
 - [x] Step 1d: `Standard` gains `edition` and `revision_note`; filled for AS 1105, 1215, 2310, ISA 240, 315, 540, 570, 600 and IAS 1.
-- [ ] Step 3 (wording, **CEO approves**): a "Sources and dates" line on every tool page, memo and export (pages without
-      a Sources link today: Book-to-Tax, Cash Flow (empty CitationFooter), Depreciation, Loan Amortization, Multi-Period);
-      benchmark section shows "reference values compiled 2025-01-01"; sampling page shows the Guide edition; dated
-      change log on `/sources`.
+- [x] Step 3 (pattern CEO-approved 2026-12-17, item 23): `source_currency.sources_line()` builds "Sources and dates: …,
+      checked D. Figures and standards can change; each one is listed on Sources." from each entry's `line_label`
+      (standards and the W-2/1099 tax figures stay out of the line). Shown on 22 tool pages (`DisclaimerBox sourcesFor`,
+      a test checks every page but W-2/1099), at the foot of all 18 memos (`build_disclaimer(sources_tool=…)`, keyword
+      required), in the TB report's Limitations and the TB Excel summary. Memos and Excel say "Sources
+      (paciolus.com/sources)" since they are read off the site. CSV exports are left alone (an extra row breaks re-import).
+      `/sources` gains a dated change log (`CHANGE_LOG`, five entries). The frontend reads
+      `content/source-dates.generated.ts` (`scripts/generate_source_dates.py`; a test fails if it is stale).
 
 Later (P3): A-02, A-03 (or disclose in 972), A-05, A-08, C-05, C-06, C-09, G-04, G-06, D-8, D-10, O-15, O-16, L-2 remainder; C-04 held by the freeze.
 CEO go-to-market (not sprints): M-1 pipeline + M-2 practitioner sessions (Sprint 781 / SC-4), M-3 pick cookieless analytics, M-4 Stripe live keys, founder bio check.

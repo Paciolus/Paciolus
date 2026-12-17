@@ -949,6 +949,7 @@ def generate_bank_rec_memo(
         build_disclaimer(
             story,
             styles,
+            sources_tool="bank_reconciliation",
             domain="bank reconciliation analysis testing procedures",
             isa_reference=(
                 "ISA 500 (Audit Evidence). It reconciles the client's own records and is not a bank "

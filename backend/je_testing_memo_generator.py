@@ -65,9 +65,10 @@ _JE_CONFIG = TestingMemoConfig(
         "The following automated tests were applied to the General Ledger extract "
         "with reference to professional auditing standards "
         "(PCAOB AS 2401: Consideration of Fraud in a Financial Statement Audit, "
-        "ISA 240: The Auditor's Responsibilities Relating to Fraud):"
+        "ISA 240 (Revised): The Auditor's Responsibilities Relating to Fraud in an Audit of Financial Statements):"
     ),
-    isa_reference="PCAOB AS 2401 (Fraud) and ISA 240 (Fraud)",
+    isa_reference="PCAOB AS 2401 (Fraud) and ISA 240 (Revised, Fraud)",
+    standards_note="For periods beginning before 15 December 2026, the earlier versions apply.",
     tool_domain="journal_entry_testing",
     tool="journal_entry_testing",  # Sprint 887 (OUT-17): procedure library key
 )

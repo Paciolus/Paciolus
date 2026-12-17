@@ -436,7 +436,7 @@ const CompositeRiskResults = memo(function CompositeRiskResults({ data }: { data
         </div>
       </section>
 
-      <DisclaimerBox>
+      <DisclaimerBox sourcesFor="composite_risk">
         {data.disclaimer}
       </DisclaimerBox>
       <CitationFooter standards={['ISA 315', 'ISA 330']} />

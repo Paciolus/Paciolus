@@ -118,10 +118,10 @@ STANDARDS: Final[tuple[Standard, ...]] = (
     Standard(
         body="ISA",
         code="ISA 240",
-        title="The Auditor's Responsibilities Relating to Fraud",
+        title="The Auditor's Responsibilities Relating to Fraud in an Audit of Financial Statements",
         usage=("JE testing", "AP testing", "payroll testing", "revenue testing"),
-        edition="ISA 240 (pre-2025 version)",
-        revision_note="ISA 240 (Revised, July 2025) applies to periods beginning on or after 15 December 2026; citation wording pending a CEO decision.",
+        edition="ISA 240 (Revised, July 2025)",
+        revision_note="Applies to periods beginning on or after 15 December 2026. For periods beginning before 15 December 2026, the earlier versions apply.",
     ),
     Standard(
         body="ISA",
@@ -189,8 +189,8 @@ STANDARDS: Final[tuple[Standard, ...]] = (
         code="ISA 570",
         title="Going Concern",
         usage=("going concern engine + PDF section",),
-        edition="ISA 570 (Revised)",
-        revision_note="ISA 570 (Revised 2024) applies to periods beginning on or after 15 December 2026; citation wording pending a CEO decision.",
+        edition="ISA 570 (Revised 2024)",
+        revision_note="Applies to periods beginning on or after 15 December 2026. For periods beginning before 15 December 2026, the earlier versions apply.",
     ),
     Standard(body="ISA", code="ISA 580", title="Written Representations", usage=("memo retention guidance",)),
     Standard(
@@ -289,9 +289,17 @@ STANDARDS: Final[tuple[Standard, ...]] = (
             "financial statement generator — disclosure framing",
             "ratio engine — equity-basis disclosure (unclosed current-period earnings)",
         ),
-        revision_note="Replaced by IFRS 18 for periods beginning on or after 1 January 2027; going concern paragraphs move to IAS 8.",
+        revision_note="Replaced by IFRS 18 for periods beginning on or after 1 January 2027; going concern is cited as IAS 1.25–26 (IAS 8 from 2027).",
     ),
     Standard(body="IAS", code="IAS 2", title="Inventories", usage=("inventory testing memo",)),
+    Standard(
+        body="IAS",
+        code="IAS 8",
+        title="Basis of Preparation of Financial Statements",
+        usage=("going concern PDF section (IAS 1.25-26 citation, IAS 8 from 2027)",),
+        edition="IAS 8 as amended by IFRS 18 (periods beginning on or after 1 January 2027)",
+        revision_note="Takes over IAS 1's going concern paragraphs from 1 January 2027; earlier title 'Accounting Policies, Changes in Accounting Estimates and Errors'.",
+    ),
     Standard(
         body="IAS",
         code="IAS 7",

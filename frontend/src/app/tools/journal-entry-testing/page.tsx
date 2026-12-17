@@ -277,7 +277,7 @@ export default function JournalEntryTestingPage() {
             </div>
 
             {/* Disclaimer */}
-            <DisclaimerBox>
+            <DisclaimerBox sourcesFor="journal_entry_testing">
               This automated journal entry testing
               tool provides analytical procedures to assist professional auditors per <Citation code="ISA 240" /> and <Citation code="ISA 530" />.
               Results should be interpreted in the context of the specific engagement and are not a substitute for

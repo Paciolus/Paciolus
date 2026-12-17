@@ -68,6 +68,8 @@ class TestingMemoConfig:
     flag_unit: str = "entry"
     # Sprint 887 (OUT-17): the engagement ToolName value — the procedure library's first key.
     tool: str = ""
+    # Sprint 975: a line under the methodology intro about which edition of a cited standard applies.
+    standards_note: str = ""
 
 
 # Type alias for optional callback hooks
@@ -242,6 +244,9 @@ def generate_testing_memo(
             config.test_descriptions,
             config.methodology_intro,
         )
+        if config.standards_note:
+            story.append(Paragraph(config.standards_note, styles["MemoBody"]))
+            story.append(Spacer(1, 4))
 
         # 3b-pre. Sprint 836: thresholds that differed from the Paciolus defaults.
         build_saved_settings_disclosure(
@@ -358,7 +363,13 @@ def generate_testing_memo(
         build_limitations_section(story, styles, doc_width)
 
         # DISCLAIMER
-        build_disclaimer(story, styles, domain=config.domain, isa_reference=config.isa_reference)
+        build_disclaimer(
+            story,
+            styles,
+            domain=config.domain,
+            isa_reference=config.isa_reference,
+            sources_tool=config.tool or None,
+        )
 
     # Sprint 679 / 813: ``render_memo`` resolves the branding (explicit
     # kwarg wins — test injection — else the route-scoped ContextVar) and

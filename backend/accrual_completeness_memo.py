@@ -589,6 +589,7 @@ def generate_accrual_completeness_memo(
         build_disclaimer(
             story,
             styles,
+            sources_tool=None,
             domain="accrual completeness estimation",
             isa_reference="ISA 520 (Analytical Procedures)",
         )

@@ -30,6 +30,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Final, Literal
 
+from benchmark_engine import BENCHMARKS_COMPILED_ON
 from shared import audit_figure_registry
 from tax_tables import TABLES as TAX_TABLES
 
@@ -58,6 +59,12 @@ class SourceEntry:
     how_checked: str
     next_edition_expected: date | None = None
     note: str = ""
+    # Sprint 975 step 3: how the source reads in the "Sources and dates" line on tool pages and memos
+    # (CEO-approved pattern, 2026-12-17). None = not in the line: standards are listed on /sources, and the
+    # W-2 / 1099 pages carry their own tax-figure banner and Sources panel.
+    line_label: str | None = None
+    # False when the label carries its own date (the benchmark compilation date), so no "checked" date is added.
+    line_shows_checked: bool = True
 
 
 def _tax_tables_read_on() -> date | None:
@@ -105,6 +112,7 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
     ),
     SourceEntry(
         key="aicpa_audit_sampling_guide",
+        line_label="AICPA Audit Sampling Guide (2019 edition, values unchanged in 2023)",
         title="AICPA Audit Sampling Guide — Poisson reliability and expansion factors",
         publisher="AICPA",
         edition="2019 edition (values unchanged in the 2023 revision)",
@@ -117,6 +125,7 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
     ),
     SourceEntry(
         key="acfe_report_to_the_nations",
+        line_label="ACFE Report to the Nations (2026)",
         title="ACFE Occupational Fraud: A Report to the Nations",
         publisher="Association of Certified Fraud Examiners",
         edition="2026 (14th edition)",
@@ -140,6 +149,7 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
     ),
     SourceEntry(
         key="nigrini_benford",
+        line_label="Benford's Law conformity bands (Nigrini, 2012)",
         title="Nigrini, Benford's Law (MAD conformity bands)",
         publisher="Wiley (Mark J. Nigrini)",
         edition="2012",
@@ -158,6 +168,7 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
     ),
     SourceEntry(
         key="us_federal_holidays",
+        line_label="US federal holidays (5 U.S.C. §6103)",
         title="US federal holidays (5 U.S.C. §6103)",
         publisher="US Code",
         edition="5 U.S.C. §6103(a): 11 holidays, Juneteenth the latest (Pub. L. 117-17, 2021)",
@@ -171,6 +182,7 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
     ),
     SourceEntry(
         key="iso_4217",
+        line_label="ISO 4217 currency codes",
         title="ISO 4217 currency codes",
         publisher="ISO (SIX maintenance agency)",
         edition="Common subset; XCG and ZWG added 2026-12-16",
@@ -184,6 +196,11 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
     ),
     SourceEntry(
         key="paciolus_benchmarks",
+        line_label=(
+            f"industry reference values compiled {BENCHMARKS_COMPILED_ON.isoformat()} "
+            "(Paciolus values, not a published study)"
+        ),
+        line_shows_checked=False,
         title="Paciolus industry reference values (benchmark ranges)",
         publisher="Paciolus",
         edition="Compiled 2025-01-01 (fiscal 2025)",
@@ -200,6 +217,7 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
     ),
     SourceEntry(
         key="us_corporate_tax_rate",
+        line_label="21% federal rate (IRC §11(b))",
         title="US federal corporate income tax rate (IRC §11(b))",
         publisher="US Code",
         edition="21% (tax years beginning after 2017)",
@@ -217,6 +235,7 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
     ),
     SourceEntry(
         key="schedule_m3_threshold",
+        line_label="the $10 million Schedule M-3 threshold (instructions Rev. 06/2025)",
         title="Schedule M-3 filing threshold ($10 million total assets)",
         publisher="IRS (Instructions for Schedule M-3, Form 1120)",
         edition="Instructions for Schedule M-3 (Form 1120), Rev. 06/2025: total assets equal or exceed $10 million",
@@ -230,6 +249,7 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
     ),
     SourceEntry(
         key="irs_pub_946_macrs",
+        line_label="IRS Publication 946 MACRS tables (2025)",
         title="IRS Publication 946 — MACRS percentage tables",
         publisher="IRS",
         edition="Publication 946 (2025): Table A-1 (half-year, 3-20 year) and Tables A-2 to A-5 (mid-quarter, 5-year)",
@@ -355,3 +375,97 @@ def due_entries(today: date) -> list[tuple[SourceEntry, Status]]:
 
 def by_key() -> dict[str, SourceEntry]:
     return {e.key: e for e in SOURCES}
+
+
+# ---------------------------------------------------------------------------
+# "Sources and dates" line (Sprint 975 step 3; pattern CEO-approved 2026-12-17)
+# ---------------------------------------------------------------------------
+
+LINE_PREFIX: Final = "Sources and dates: "
+LINE_SUFFIX: Final = "Figures and standards can change; each one is listed on Sources."
+CONVENTIONS_LINE: Final = "Sources and dates: this tool applies Paciolus conventions only, listed on Sources."
+# Memos are read away from the site, so "Sources" carries the address there.
+MEMO_SUFFIX: Final = "Figures and standards can change; each one is listed on Sources (paciolus.com/sources)."
+MEMO_CONVENTIONS_LINE: Final = (
+    "Sources and dates: this tool applies Paciolus conventions only, listed on Sources (paciolus.com/sources)."
+)
+
+
+def _join(labels: list[str]) -> str:
+    if len(labels) <= 2:
+        return " and ".join(labels)
+    return ", ".join(labels[:-1]) + " and " + labels[-1]
+
+
+def line_sources(tool: str) -> list[SourceEntry]:
+    """The register entries a tool's line names, in register order."""
+    return [e for e in SOURCES if tool in e.used_by and e.line_label]
+
+
+def sources_body(tool: str) -> str | None:
+    """The middle of the line ("A and B, checked D"), or None when the tool uses no outside figure.
+
+    Consecutive sources with the same checked date share it: "A and B, checked D; C, checked E".
+    """
+    entries = line_sources(tool)
+    if not entries:
+        return None
+    groups: list[tuple[object, list[str]]] = []
+    for e in entries:
+        stamp: object = e.checked_on if e.line_shows_checked else ("own", e.key)
+        if groups and groups[-1][0] == stamp:
+            groups[-1][1].append(e.line_label or "")
+        else:
+            groups.append((stamp, [e.line_label or ""]))
+    parts = []
+    for stamp, labels in groups:
+        text = _join(labels)
+        if isinstance(stamp, date):
+            text += f", checked {stamp.isoformat()}"
+        elif stamp is None:
+            text += ", not yet checked"
+        parts.append(text)
+    return "; ".join(parts)
+
+
+def sources_line(tool: str | None, *, memo: bool = False) -> str:
+    """The whole line for a tool page (``memo=False``) or a memo PDF (``memo=True``).
+
+    ``tool`` is a tools_registry slug or an EXTRA_PAGES key; None means the page or memo applies
+    Paciolus conventions only.
+    """
+    body = sources_body(tool) if tool else None
+    if body is None:
+        return MEMO_CONVENTIONS_LINE if memo else CONVENTIONS_LINE
+    return f"{LINE_PREFIX}{body}. {MEMO_SUFFIX if memo else LINE_SUFFIX}"
+
+
+@dataclass(frozen=True)
+class ChangeLogEntry:
+    on: date
+    text: str
+
+
+# One dated line per change users can see, newest first; shown on /sources. Add a line whenever a
+# source's figure, edition or citation changes in a way that shows on a page, memo or export.
+CHANGE_LOG: Final[tuple[ChangeLogEntry, ...]] = (
+    ChangeLogEntry(
+        date(2026, 12, 17),
+        "Fraud and going concern citations now name ISA 240 (Revised) and ISA 570 (Revised 2024), which apply to "
+        "periods beginning on or after 15 December 2026; for earlier periods, the earlier versions apply.",
+    ),
+    ChangeLogEntry(
+        date(2026, 12, 17),
+        "AS 2310 cited by its current title, The Auditor's Use of Confirmation; ISA 600 (Revised) cited by its full title.",
+    ),
+    ChangeLogEntry(
+        date(2026, 12, 17),
+        "AP and payroll fraud-scheme citations moved from the ACFE 2024 report to the 2026 edition; the points cited did "
+        "not change.",
+    ),
+    ChangeLogEntry(
+        date(2026, 12, 16),
+        "Social Security wage base citation moved to IRS Publication 15 (2026); the figure ($184,500) did not change.",
+    ),
+    ChangeLogEntry(date(2026, 12, 16), "Currency codes XCG and ZWG added."),
+)

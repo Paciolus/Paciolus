@@ -924,8 +924,15 @@ def build_disclaimer(
     styles: dict,
     domain: str = "testing",
     isa_reference: str = "applicable professional standards",
+    *,
+    sources_tool: str | None,
 ) -> None:
-    """Build the strengthened disclaimer footer (Sprint 101)."""
+    """Build the strengthened disclaimer footer (Sprint 101).
+
+    ``sources_tool`` (Sprint 975): the tools_registry slug whose "Sources and dates" line closes the
+    footer, from backend/source_currency.py; None for a memo that applies Paciolus conventions only.
+    Required, so a new memo has to say which it is.
+    """
     story.append(Spacer(1, 12))
     domain_clause = f"{domain} testing" if not domain.endswith("testing") else domain
     story.append(
@@ -945,6 +952,10 @@ def build_disclaimer(
             styles["MemoDisclaimer"],
         )
     )
+    from source_currency import sources_line
+
+    story.append(Spacer(1, 4))
+    story.append(Paragraph(sources_line(sources_tool, memo=True), styles["MemoDisclaimer"]))
 
 
 def build_limitations_section(

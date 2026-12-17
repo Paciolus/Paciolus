@@ -110,7 +110,7 @@ export default function SODPage() {
                 </div>
               </div>
 
-              <DisclaimerBox>
+              <DisclaimerBox sourcesFor="sod_checker">
                 The SoD Checker evaluates permission combinations against a Paciolus rule library informed by
                 general segregation-of-incompatible-duties guidance and <Citation code="COSO 2013" /> Principle 10
                 (selects and develops control activities). The analysis can support <Citation code="SOC 1" /> or

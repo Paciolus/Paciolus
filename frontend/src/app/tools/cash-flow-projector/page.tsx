@@ -93,7 +93,7 @@ export default function CashFlowProjectorPage() {
                 </div>
               </div>
 
-              <DisclaimerBox>
+              <DisclaimerBox sourcesFor="cash_flow_projector">
                 Projections here use mechanical AR collection and AP payment curves derived from the
                 supplied aging buckets. Business-judgment overrides (customer-specific risk, vendor
                 negotiations, revolver availability) are not modelled; treat the output as a liquidity

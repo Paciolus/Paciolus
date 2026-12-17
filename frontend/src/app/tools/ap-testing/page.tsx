@@ -84,7 +84,7 @@ export default function APTestingPage() {
             <FlaggedPaymentTable results={result.test_results} />
           </div>
 
-          <DisclaimerBox>
+          <DisclaimerBox sourcesFor="ap_testing">
             This automated AP payment testing
             tool provides analytical procedures to assist professional auditors. Results should be interpreted in
             the context of the specific engagement and are not a substitute for professional judgment. Duplicate

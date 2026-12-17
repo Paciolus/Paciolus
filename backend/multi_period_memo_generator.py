@@ -1297,6 +1297,7 @@ def generate_multi_period_memo(
         build_disclaimer(
             story,
             styles,
+            sources_tool="multi_period",
             domain="analytical procedures and trend analysis",
             isa_reference="ISA 520 (Analytical Procedures) and PCAOB AS 2305 (Substantive Analytical Procedures)",
         )

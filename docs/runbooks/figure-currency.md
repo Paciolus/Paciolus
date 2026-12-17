@@ -27,10 +27,12 @@ is the standard for keeping them current. CEO decision 2026-12-16.
    lists every source that was never checked, is past its review interval, or has a new edition
    expected. It warns until `FAIL_FROM` and fails CI from that date. For tax years the tools
    already refuse an unsigned year (`annual-tax-tables.md`).
-5. **Users see sources and dates** on each tool page, memo and export. The wording is the CEO's
-   to approve (Sprint 975, step 3).
+5. **Users see sources and dates** on each tool page, memo and the TB Excel workbook: one line built
+   by `source_currency.sources_line()` from the entry's `line_label` and `checked_on` (wording
+   CEO-approved 2026-12-17). After editing the register, run `python scripts/generate_source_dates.py`
+   so the site matches; `test_source_currency.py` fails if it does not.
 6. **Every change is dated**: the commit that updates a source also updates `checked_on`, and a
-   change users can see is listed on `/sources` (Sprint 975, step 3).
+   change users can see gets a line in `CHANGE_LOG`, shown newest first on `/sources`.
 
 ## Clearing a due source
 

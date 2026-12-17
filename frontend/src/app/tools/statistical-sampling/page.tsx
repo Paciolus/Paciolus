@@ -325,7 +325,7 @@ export default function StatisticalSamplingPage() {
 
             {/* Disclaimer */}
             <div className="mt-12">
-              <DisclaimerBox>
+              <DisclaimerBox sourcesFor="statistical_sampling">
                 This statistical sampling tool provides sample design and evaluation
                 calculations to assist professional auditors in substantive testing per <Citation code="ISA 530" /> and <Citation code="PCAOB AS 2315" />.
                 Monetary Unit Sampling uses Poisson-based confidence factors

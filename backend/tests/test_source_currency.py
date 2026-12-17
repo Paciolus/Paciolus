@@ -115,3 +115,95 @@ def test_no_source_is_overdue():
     if today >= sc.FAIL_FROM:
         pytest.fail(message)
     warnings.warn(message, stacklevel=1)
+
+
+# ---------------------------------------------------------------------------
+# Step 3: the "Sources and dates" line and the change log (CEO-approved 2026-12-17)
+# ---------------------------------------------------------------------------
+
+
+def test_line_matches_the_approved_pattern():
+    entries = sc.line_sources("book_to_tax")
+    assert [e.key for e in entries] == ["us_corporate_tax_rate", "schedule_m3_threshold"]
+    checked = entries[0].checked_on.isoformat()
+    assert sc.sources_line("book_to_tax") == (
+        "Sources and dates: 21% federal rate (IRC §11(b)) and the $10 million Schedule M-3 threshold "
+        f"(instructions Rev. 06/2025), checked {checked}. Figures and standards can change; each one is listed on Sources."
+    )
+
+
+def test_benchmark_line_carries_its_compiled_date_and_no_checked_date():
+    import benchmark_engine
+
+    line = sc.sources_line("trial_balance")
+    assert f"compiled {benchmark_engine.BENCHMARKS_COMPILED_ON.isoformat()}" in line
+    assert "Paciolus values, not a published study" in line
+    assert "checked" not in line
+
+
+def test_conventions_line_for_tools_without_outside_figures():
+    assert sc.sources_line("loan_amortization") == sc.CONVENTIONS_LINE
+    assert sc.sources_line(None) == sc.CONVENTIONS_LINE
+    assert sc.sources_line(None, memo=True) == sc.MEMO_CONVENTIONS_LINE
+    assert "paciolus.com/sources" in sc.sources_line("ap_testing", memo=True)
+
+
+def test_standards_and_tax_figures_stay_out_of_the_line():
+    for key in ("pcaob_auditing_standards", "iaasb_isas", "aicpa_au_c", "fasb_iasb_frameworks", "coso_soc"):
+        assert sc.by_key()[key].line_label is None, key
+    # W-2 and 1099 keep their own tax-figure banner and Sources panel.
+    assert sc.by_key()["irs_ssa_tax_figures"].line_label is None
+
+
+def test_unchecked_source_says_so():
+    from dataclasses import replace
+
+    entry = replace(sc.by_key()["iso_4217"], checked_on=None, used_by=("zz_tool",))
+    original = sc.SOURCES
+    try:
+        sc.SOURCES = (*original, entry)  # type: ignore[misc]
+        assert sc.sources_body("zz_tool") == "ISO 4217 currency codes, not yet checked"
+    finally:
+        sc.SOURCES = original  # type: ignore[misc]
+
+
+def test_change_log_is_newest_first_and_dated():
+    days = [e.on for e in sc.CHANGE_LOG]
+    assert days == sorted(days, reverse=True)
+    assert all(e.text.strip().endswith(".") for e in sc.CHANGE_LOG)
+
+
+def test_generated_frontend_module_is_current():
+    """frontend/src/content/source-dates.generated.ts must match the register."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("gen_source_dates", REPO / "scripts" / "generate_source_dates.py")
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.main(["--check"]) == 0, "run: python scripts/generate_source_dates.py"
+
+
+def test_every_tool_page_shows_the_line():
+    """Each tool page's DisclaimerBox names its tool, except W-2 and 1099 (own banner and Sources panel)."""
+    app = REPO / "frontend" / "src" / "app"
+    exempt = {"w2-reconciliation", "form-1099"}
+    missing = []
+    for page in app.rglob("page.tsx"):
+        text = page.read_text(encoding="utf-8")
+        if "<DisclaimerBox" not in text or page.parent.name in exempt:
+            continue
+        if "<DisclaimerBox sourcesFor=" not in text:
+            missing.append(str(page.relative_to(app)))
+    assert not missing, f"DisclaimerBox without sourcesFor: {missing}"
+
+
+def test_every_memo_names_its_sources_tool():
+    """build_disclaimer's sources_tool is keyword-only and required, so every caller states it."""
+    import inspect
+
+    from shared.memo_base import build_disclaimer
+
+    param = inspect.signature(build_disclaimer).parameters["sources_tool"]
+    assert param.kind is inspect.Parameter.KEYWORD_ONLY
+    assert param.default is inspect.Parameter.empty

@@ -74,7 +74,7 @@ export default function FixedAssetTestingPage() {
             <FlaggedFixedAssetTable results={result.test_results} />
           </div>
 
-          <DisclaimerBox>
+          <DisclaimerBox sourcesFor="fixed_asset_testing">
             This automated fixed asset testing
             tool provides analytical procedures to assist professional auditors in evaluating PP&amp;E register
             anomaly indicators per <Citation code="IAS 16" /> and <Citation code="ISA 540" />.

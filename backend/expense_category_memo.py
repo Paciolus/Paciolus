@@ -827,6 +827,7 @@ def generate_expense_category_memo(
         build_disclaimer(
             story,
             styles,
+            sources_tool=None,
             domain="expense category analytical procedures",
             isa_reference="AU-C § 520 (Analytical Procedures) / AS 2305 (Substantive Analytical Procedures)",
         )

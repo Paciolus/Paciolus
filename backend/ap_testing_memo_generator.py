@@ -61,9 +61,10 @@ _AP_CONFIG = TestingMemoConfig(
     test_descriptions=AP_TEST_DESCRIPTIONS,
     methodology_intro=(
         "The following automated tests were applied to the AP payment register "
-        "with reference to professional auditing standards (ISA 240, ISA 500, PCAOB AS 2401):"
+        "with reference to professional auditing standards (ISA 240 (Revised), ISA 500, PCAOB AS 2401):"
     ),
-    isa_reference="ISA 240 (Fraud), ISA 500 (Audit Evidence), and PCAOB AS 2401",
+    isa_reference="ISA 240 (Revised, Fraud), ISA 500 (Audit Evidence), and PCAOB AS 2401",
+    standards_note="For periods beginning before 15 December 2026, the earlier versions apply.",
     tool_domain="ap_payment_testing",
     tool="ap_testing",  # Sprint 887 (OUT-17): procedure library key
 )

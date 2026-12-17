@@ -209,3 +209,10 @@
 .ps-sources-col-test { width: 220px; }
 .ps-sources-col-basis { width: 250px; }
 @media (max-width: 1100px) { .ps-sources-col-test { width: 180px; } .ps-sources-col-basis { width: 215px; } }
+
+/* Sprint 975: change log */
+.ps-sources-log { list-style: none; margin: 0; padding: 8px 32px; }
+.ps-sources-log li { display: grid; grid-template-columns: 7.5rem 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--ps-line-2); }
+.ps-sources-log li:last-child { border-bottom: 0; }
+.ps-sources-log time { font-size: 13px; padding-top: 2px; }
+@media (max-width: 640px) { .ps-sources-log { padding: 4px 20px; } .ps-sources-log li { grid-template-columns: 1fr; gap: 4px; } }

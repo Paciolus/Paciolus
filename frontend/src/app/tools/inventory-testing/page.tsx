@@ -74,7 +74,7 @@ export default function InventoryTestingPage() {
             <FlaggedInventoryTable results={result.test_results} />
           </div>
 
-          <DisclaimerBox>
+          <DisclaimerBox sourcesFor="inventory_testing">
             This automated inventory testing
             tool provides analytical procedures to assist professional auditors in evaluating inventory register
             anomaly indicators per <Citation code="IAS 2" /> and <Citation code="ISA 540" />. It analyses

@@ -233,6 +233,7 @@ def generate_engagement_dashboard_memo(
         build_disclaimer(
             story,
             styles,
+            sources_tool=None,
             domain="engagement risk assessment",
             isa_reference="ISA 315 (Risk Assessment) and ISA 330 (Auditor's Responses)",
         )

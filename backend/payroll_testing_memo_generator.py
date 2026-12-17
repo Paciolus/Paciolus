@@ -53,10 +53,11 @@ _PAYROLL_CONFIG = TestingMemoConfig(
     methodology_intro=(
         "The following automated tests were applied to the payroll register "
         "with reference to professional auditing standards "
-        "(ISA 240: Auditor's Responsibilities Relating to Fraud, "
+        "(ISA 240 (Revised): The Auditor's Responsibilities Relating to Fraud in an Audit of Financial Statements, "
         "ISA 500: Audit Evidence, PCAOB AS 2401: Consideration of Fraud):"
     ),
-    isa_reference="ISA 240 (Fraud), ISA 500 (Audit Evidence), and PCAOB AS 2401",
+    isa_reference="ISA 240 (Revised, Fraud), ISA 500 (Audit Evidence), and PCAOB AS 2401",
+    standards_note="For periods beginning before 15 December 2026, the earlier versions apply.",
     tool_domain="payroll_testing",
     tool="payroll_testing",  # Sprint 887 (OUT-17): procedure library key
 )
