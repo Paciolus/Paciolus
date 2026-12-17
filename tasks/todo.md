@@ -369,9 +369,20 @@ dialog role/trap/Escape; 17 classes named shades the palette lacks (`bg-sage-900
 - [ ] D-15 workspace tabs (tab roles, scroll on phones) · D-19 · axe + overflow sweep over these pages
 
 #### Sprint 974: Trial balance size cap and parse speed (P1; CEO-approved 2026-12-16) — Complexity 4/10
-- [ ] Profile the per-row hot path with the O-2 10 MB file (~240k rows took ~530 s and ~2 GB in one process)
-- [ ] Cap TB uploads (recommend ~100k rows / 10 MB) with a clear message before parsing starts
-- [ ] Rerun `scripts/load_test_parallel_uploads.py` at the cap: both uploads answer, memory well under Render's 2 GB
+**Status:** PR OPEN (branch `sprint-974-tb-size-cap`). **Agents:** Executor, Critic.
+- [x] Profiled in process (cProfile, generated TBs; no server, so the machine stays responsive): **80% of a TB run was
+      account classification** — each account classified ~8 times (abnormal balances, concentration ×3, equity, rounding,
+      lead sheets, classified list), each ~220 regex searches. `AccountClassifier.classify` now memoises per run on
+      (name, balance), cleared when overrides change, returning a copy. 5k rows 8.2 s → 2.2 s; 10k 16.0 s → 4.2 s.
+- [x] Cap: `TB_MAX_ROW_COUNT = 100_000` (`shared/upload_pipeline.py`), enforced during ingestion (single- and
+      multi-sheet) before classification runs: a 400 naming the limit and pointing a ledger to Journal Entry Testing.
+      Ledger tools keep the 500k limit. **Wording for CEO review in the PR.**
+- [x] Measured at the cap (in process): 99k rows 57 s, peak 441 MB; 50k rows with the response built: 30 s, 382 MB, a
+      40 MB JSON body (the generated file is 25% abnormal accounts, a worst case). One upload at the cap fits Render's
+      2 GB; four at the cap at once (2 workers × 2 parse slots) could still exceed it. Follow-up if it matters: one TB
+      parse slot per worker. The server load test was not rerun (it froze this machine before).
+- Tests: `tests/test_sprint974_tb_size_cap.py` (memo equivalence, no aliasing, overrides, once-per-run; cap at/over,
+      streaming refusal).
 
 Later (P3): A-02, A-03 (or disclose in 972), A-05, A-08, C-05, C-06, C-09, G-04, G-06, D-8, D-10, O-15, O-16, L-2 remainder; C-04 held by the freeze.
 CEO go-to-market (not sprints): M-1 pipeline + M-2 practitioner sessions (Sprint 781 / SC-4), M-3 pick cookieless analytics, M-4 Stripe live keys, founder bio check.
