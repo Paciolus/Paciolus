@@ -223,13 +223,16 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
         key="irs_pub_946_macrs",
         title="IRS Publication 946 — MACRS percentage tables",
         publisher="IRS",
-        edition="Table A-1 and related tables as typed into the engine",
+        edition="Publication 946 (2025): Table A-1 (half-year, 3-20 year) and Tables A-2 to A-5 (mid-quarter, 5-year)",
         applies="Tax depreciation percentages",
         used_by=("depreciation",),
         where=("backend/depreciation_engine.py",),
-        checked_on=None,
+        checked_on=date(2026, 12, 16),
         review_every_days=366,
-        how_checked="Manual: compare with the current Publication 946 (tables rarely change; bonus rules do)",
+        how_checked=(
+            "Automated: scripts/check_pub946.py downloads the current Publication 946 and compares every table "
+            "(tax-tables-fetch.yml); a difference opens the 'Tax tables check' issue for a person to review"
+        ),
     ),
     SourceEntry(
         key="pcaob_auditing_standards",
