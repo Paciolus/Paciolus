@@ -359,12 +359,24 @@ dialog role/trap/Escape; 17 classes named shades the palette lacks (`bg-sage-900
       the failed integrity checks in the report, the issue and the error line.
 
 #### Sprint 972: Claims and memo wording (P2/P3; CEO approves wording) — Complexity 3/10
-- [ ] L-11 sample memo + `je-memo-proof-summary` with an invented client name; regenerate
-- [ ] L-12 memo scope: "uploaded by the user for the period selected"; drop "provided by management", "under examination"
-- [ ] L-13 materiality "Rec:" marker removed or labelled a Paciolus convention and listed on `/sources`
-- [ ] D-13/L-20 one backup-retention figure (about 90 days) on Data Handling, storage statement, trust
-- [ ] L-16, L-17, L-18, L-21, L-22, D-16, D-18; A-04, A-06, A-07 labels and guide wording; M-5 `/demo` sample memos + annual prices
-- [ ] L-14, L-15, L-19 and the Terms part of L-1 added to the counsel package (Sprint 863)
+**Status:** PR OPEN (branch `sprint-972-claims-wording`). Wording approved by the CEO 2026-12-16 (review doc
+https://claude.ai/artifact/XkKnMhaSWeNVCCEssohZ6p). **Agents:** Executor ×3 (memos, copy, code), Critic.
+- [x] L-11 sample client "Example Company, Inc.", preparer/reviewer "Preparer Name (sample)" / "Reviewer Name (sample)",
+      other "Meridian" names generic; 21 sample PDFs regenerated; the public JE sample PDF patched in place (its Sprint 865
+      source file is not in the repo; pixel diff = names and scope line only); `je-memo-proof-summary` re-rendered.
+- [x] L-12 memo scope "uploaded by the user for the period the user selected" (FASB + GASB templates, fallback, sampling
+      "Period (entered by user)"); memo render snapshot regenerated (suggested-procedure picks are hashed on the client
+      name, so some procedure wording rotates with the new name).
+- [x] L-13 materiality "Rec" marker removed. D-13/L-20 one retention sentence ("within about 90 days").
+- [x] L-16 "we aim to reply"; L-17 caption without a count; L-18 "Paciolus conventions"; L-21 Free formats on homepage +
+      pricing chip; L-22 security-log list = what is persisted, and the impersonation event now actually persists
+      (`auth.py` passes `db`; 2 tests); D-16 unused `/audit/adjustments` routes, schemas, components and tests removed,
+      then the disclosure lines (OpenAPI −7 paths); D-18 "Checkout Complete" + trial text; A-04 "Book pretax income
+      (lines 1 + 2)"; A-06 four round-amount tiers in the AP/payroll/revenue guides; A-07 three-way match tolerance.
+- [ ] M-5 `/demo` sample memos + annual prices (not in the approved list — next pass).
+- [ ] L-14, L-15, L-19 and the Terms part of L-1 added to the counsel package (Sprint 863) — counsel.
+- Left for a follow-up: the JE and TB guides list round-amount tiers without $25,000; sample 13 says "within the period
+  under examination" in a procedure step; the Data Handling v3.2 history note mentions adjusting entries.
 
 #### Sprint 973: E2 for the remaining pages (P2) — Complexity 4/10
 - [ ] D-14 `/flux`, `/recon`, composite risk, heatmap, loan amortization, multi-currency, engagement workspace, settings billing/profile

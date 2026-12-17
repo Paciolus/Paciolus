@@ -49,7 +49,8 @@ class TestAcknowledgmentContent:
         assert "Walkthrough Request" in payload["text"]
         assert "https://paciolus.com/PaciolusLogo_DarkBG.png" in payload["html"]
         assert "https://paciolus.com/privacy" in payload["html"]
-        assert "within two business days" in payload["text"]
+        assert "We aim to reply to this email address within two business days." in payload["text"]
+        assert "it will reach us." in payload["text"]
         # Every placeholder was filled
         assert "{" not in payload["html"] and "{" not in payload["text"]
 

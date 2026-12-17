@@ -1387,7 +1387,7 @@ def _build_scope_section(
         "ISA 530 (Audit Sampling) and PCAOB AS 2315 (Audit Sampling). "
     )
     if period_tested:
-        scope_text += f"Period under examination: {user_text(period_tested)}. "
+        scope_text += f"Period (entered by user): {user_text(period_tested)}. "
     scope_text += f"Sampling method: {method}."
     story.append(Paragraph(scope_text, styles["MemoBody"]))
     story.append(Spacer(1, 8))

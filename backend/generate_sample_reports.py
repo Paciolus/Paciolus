@@ -17,12 +17,12 @@ OUTPUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sam
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 # Shared fictional company metadata
-CLIENT = "Meridian Capital Group, LLC"
+CLIENT = "Example Company, Inc."
 PERIOD = "FY 2025 (January 1 – December 31, 2025)"
-PREPARED = "Sarah M. Chen, CPA"
-REVIEWED = "James R. Whitfield, CPA, CIA"
+PREPARED = "Preparer Name (sample)"
+REVIEWED = "Reviewer Name (sample)"
 WP_DATE = "2026-02-15"
-ERP_NOTE = "Exported from Meridian ERP (QuickBooks Enterprise) on Jan 15, 2026"
+ERP_NOTE = "Exported from the example company's accounting system on Jan 15, 2026"
 
 
 def save_pdf(name: str, pdf_bytes: bytes) -> None:
@@ -1136,7 +1136,7 @@ def gen_revenue_testing() -> None:
                 "amount": -185000.00,
                 "account_name": "Product Revenue",
                 "account_number": "4000",
-                "description": "Meridian Enterprise Q4 license",
+                "description": "Example Enterprise Q4 license",
                 "reference": "RV-2025-0812",
                 "posted_by": "admin",
                 "row_number": 801,
@@ -1372,7 +1372,7 @@ def gen_revenue_testing() -> None:
                 "amount": -2603000.00,
                 "account_name": "Product Revenue",
                 "account_number": "4000",
-                "description": "Meridian Enterprise — master agreement",
+                "description": "Example Enterprise — master agreement",
                 "reference": "RV-2025-0788",
                 "posted_by": "admin",
                 "row_number": 788,
@@ -1942,7 +1942,7 @@ def gen_bank_rec() -> None:
             "amount": 750.00,
         },
         {"date": "2025-12-24", "days_outstanding": 7, "description": "Check deposit #4519", "amount": 2300.00},
-        {"date": "2025-12-22", "days_outstanding": 9, "description": "Wire - Meridian Sub LLC", "amount": 1450.00},
+        {"date": "2025-12-22", "days_outstanding": 9, "description": "Wire - Example Sub LLC", "amount": 1450.00},
         {"date": "2025-12-20", "days_outstanding": 11, "description": "ACH deposit - Tenant rent", "amount": 3800.00},
         {"date": "2025-12-18", "days_outstanding": 13, "description": "Check deposit #4515", "amount": 920.00},
         {"date": "2025-12-15", "days_outstanding": 16, "description": "Wire - Consulting fee", "amount": 2700.00},
@@ -2265,7 +2265,7 @@ def gen_three_way_match() -> None:
                 "invoice_value": 47500.00,
                 "variance_amount": 2500.00,
                 "severity": "high",
-                "vendor": "Meridian Supply Co.",
+                "vendor": "Example Supply Co.",
                 "po_number": "PO-2025-0812",
                 "invoice_number": "INV-47832",
             },
@@ -2481,7 +2481,7 @@ def gen_three_way_match() -> None:
             },
             {
                 "invoice_number": "INV-49038",
-                "vendor": "Meridian Supply Co.",
+                "vendor": "Example Supply Co.",
                 "invoice_date": "2025-12-22",
                 "amount": 1850.00,
             },
@@ -2523,7 +2523,7 @@ def gen_three_way_match() -> None:
         reviewed_by=REVIEWED,
         workpaper_date=WP_DATE,
         source_document_title="Procurement Documents — FY2025 Export",
-        source_context_note="PO register, invoice log, and receiving log from Meridian ERP",
+        source_context_note="PO register, invoice log, and receiving log from the example company's accounting system",
     )
     save_pdf("11_three_way_match.pdf", pdf)
 
@@ -2879,7 +2879,7 @@ def gen_sampling_design() -> None:
         "selected_items": [
             {
                 "item_id": "INV-0012",
-                "description": "Meridian Holdings — Q1 Retainer",
+                "description": "Example Holdings — Q1 Retainer",
                 "recorded_amount": 85_000.00,
                 "stratum": "high_value",
                 "selection_method": "high_value_100pct",

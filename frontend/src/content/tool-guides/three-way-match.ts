@@ -41,7 +41,7 @@ export const THREE_WAY_MATCH_GUIDE: ToolGuide = {
   checks: {
     'Phase 1: PO-number match': 'Links each PO line to the invoices and receipts that carry the same PO number. Several receipts against one line are treated as partial deliveries.',
     'Phase 2: Fuzzy fallback match': 'For POs still unlinked, finds the closest invoice and receipt by vendor name, amount, dates and quantity. A close vendor name and a high combined score are both required.',
-    'Amount variance (PO vs invoice)': 'Differences between the PO total and the invoice total.',
+    'Amount variance (PO vs invoice)': 'Differences between the PO total and the invoice total of more than $0.01, whatever their size. Severity depends on the difference as a share of the PO total: high above 10%, medium above 5%, otherwise low. Raise the amount tolerance in the run settings to ignore small differences.',
     'Quantity variance (PO vs receipt)': 'Differences between the quantity ordered and the quantity received.',
     'Billed quantity variance (invoice vs receipt)': 'Differences between the quantity invoiced and the quantity received. Billing for more than was received is rated more severely than billing for less.',
     'Price variance (PO vs invoice unit price)': 'Invoice unit prices more than 5% away from the PO unit price.',

@@ -63,7 +63,7 @@ describe('CheckoutSuccessPage', () => {
     })
     await flush()
     await flush()
-    expect(screen.getByTestId('checkout-status')).toHaveTextContent(/new plan is active/)
+    expect(screen.getByTestId('checkout-status')).toHaveTextContent("Your free trial has started. All of the plan's features are now available.")
     expect(mockRefreshUser).toHaveBeenCalled()
     expect(screen.getByRole('link', { name: 'Start Using Your Tools' })).toBeInTheDocument()
   })

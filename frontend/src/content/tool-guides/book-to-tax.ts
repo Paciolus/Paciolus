@@ -46,14 +46,14 @@ export const BOOK_TO_TAX_GUIDE: ToolGuide = {
   },
   reading: {
     quick: [
-      'Start with the Schedule M-1 bridge: net income per books, the four groups of adjustments, and taxable income.',
+      'Start with the Schedule M-1 bridge: book pretax income, the four groups of adjustments, and taxable income.',
       'Then read the deferred tax roll-forward and the provision. A provision marked "not complete" lists what is missing.',
       'The output is a working-paper draft built from your entries. Whether each item and its treatment are right is your judgment.',
     ],
     sections: [
       {
         heading: 'The Schedule M-1 bridge',
-        body: 'The bridge starts from book pretax income. The line for federal income tax per books is left at zero for you to complete. Adjustments are grouped as permanent additions, temporary additions, permanent subtractions and temporary subtractions, and the result is taxable income. The Presentation figure above it says whether the entity is an M-1 or an M-3 filer.',
+        body: 'The bridge starts from book pretax income, which combines M-1 lines 1 and 2, so the federal income tax line shows zero. On the return, split it into net income and federal income tax per books. Adjustments are grouped as permanent additions, temporary additions, permanent subtractions and temporary subtractions, and the result is taxable income. The Presentation figure above it says whether the entity is an M-1 or an M-3 filer.',
       },
       {
         heading: 'The deferred tax roll-forward and the provision',

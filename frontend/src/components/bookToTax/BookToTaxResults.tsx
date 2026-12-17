@@ -42,8 +42,8 @@ export function BookToTaxResults({ result }: Props) {
         <div className="overflow-x-auto">
           <table className="w-full text-sm font-sans">
             <tbody>
-              <Row label="Net income per books" value={schedule_m1.net_income_per_books} />
-              <Row label="Federal income tax per books" value={schedule_m1.federal_income_tax_per_books} />
+              <Row label="Book pretax income (lines 1 + 2)" value={schedule_m1.net_income_per_books} />
+              <Row label="Federal income tax per books (included in line 1)" value={schedule_m1.federal_income_tax_per_books} />
               <AdjSection title="Permanent additions" entries={schedule_m1.permanent_additions} />
               <AdjSection title="Temporary additions" entries={schedule_m1.temporary_additions} />
               <AdjSection title="Permanent subtractions" entries={schedule_m1.permanent_subtractions} negative />

@@ -90,7 +90,7 @@ export default function SODPage() {
                 <div className="ledger-panel p-6">
                   <h3 className="font-serif text-content-primary text-sm mb-2">Hardcoded Rule Library</h3>
                   <p className="font-sans text-content-tertiary text-xs">
-                    Eleven standards-backed SoD rules spanning AP, journal entry, payroll, revenue, inventory,
+                    Eleven built-in SoD rules (Paciolus conventions) spanning AP, journal entry, payroll, revenue, inventory,
                     and system administration. Custom rules supplied at request time are additive.
                   </p>
                 </div>
