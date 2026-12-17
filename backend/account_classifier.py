@@ -8,6 +8,7 @@ Sprint 31: Classification Intelligence
 """
 
 import re
+from dataclasses import replace
 from typing import Optional
 
 from classification_rules import (
@@ -116,6 +117,14 @@ class AccountClassifier:
                 except ValueError:
                     pass  # Silently ignore invalid categories
 
+        # Sprint 974: one TB run asks for each account's classification about eight
+        # times (abnormal balances, concentration, equity, rounding, lead sheets...),
+        # and each answer runs ~220 regex searches: 80% of a TB run's time. The
+        # answer depends only on the name, the balance and the overrides, so it is
+        # memoised per classifier (one classifier per run) and cleared when the
+        # overrides change. Callers get a copy, so none can alter another's result.
+        self._memo: dict[tuple[str, float], ClassificationResult] = {}
+
         # Pre-compile phrase patterns for efficiency
         self._phrase_patterns: list[tuple[re.Pattern, ClassificationRule]] = []
         self._keyword_rules: list[ClassificationRule] = []
@@ -175,7 +184,15 @@ class AccountClassifier:
         return scores, matched_keywords
 
     def classify(self, account_name: str, net_balance: float = 0.0) -> ClassificationResult:
-        """Classify an account using weighted heuristics."""
+        """Classify an account using weighted heuristics (memoised; see ``__init__``)."""
+        key = (account_name, net_balance)
+        cached = self._memo.get(key)
+        if cached is None:
+            cached = self._memo[key] = self._classify_uncached(account_name, net_balance)
+        # Fresh lists: a caller appending to one result must not change the memo.
+        return replace(cached, matched_keywords=list(cached.matched_keywords), suggestions=list(cached.suggestions))
+
+    def _classify_uncached(self, account_name: str, net_balance: float) -> ClassificationResult:
         account_key = account_name.lower().strip()
 
         # 1. Check user overrides first (highest priority)
@@ -442,10 +459,12 @@ class AccountClassifier:
     def add_override(self, account_name: str, category: AccountCategory) -> None:
         """Add a session-level user override mapping."""
         self._user_overrides[account_name.lower().strip()] = category
+        self._memo.clear()
 
     def clear_overrides(self) -> None:
         """Clear all user overrides (for session end)."""
         self._user_overrides.clear()
+        self._memo.clear()
 
 
 def create_classifier(overrides: Optional[dict[str, str]] = None) -> AccountClassifier:

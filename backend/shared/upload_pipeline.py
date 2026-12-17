@@ -62,6 +62,11 @@ logger = logging.getLogger(__name__)
 MAX_FILE_SIZE_BYTES = 100 * 1024 * 1024
 MAX_FILE_SIZE_MB = 100
 MAX_ROW_COUNT = 500_000
+# Sprint 974 (CEO 2026-12-16): a trial balance lists each account once. Measured
+# 2026-12-16, a 240k-row TB took ~9 minutes and ~2 GB per process on the server,
+# and Render has 2 GB. Real TBs are a few thousand rows; 100k leaves wide room.
+# Ledger-shaped tools (JE, AP, payroll) keep MAX_ROW_COUNT.
+TB_MAX_ROW_COUNT = 100_000
 MAX_COL_COUNT = 1_000
 MAX_CELL_LENGTH = 100_000
 
@@ -867,3 +872,20 @@ def parse_uploaded_file(
     that never supply a content-type.
     """
     return parse_uploaded_file_by_format(file_bytes, filename, max_rows=max_rows)
+
+
+def enforce_tb_row_cap(rows_read: int) -> None:
+    """Refuse a trial balance past TB_MAX_ROW_COUNT rows, during ingestion (Sprint 974).
+
+    Raised before classification and the anomaly rules run, which is where the time and
+    memory go, so an oversized file fails in seconds instead of exhausting the worker.
+    """
+    if rows_read > TB_MAX_ROW_COUNT:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"The file has more than {TB_MAX_ROW_COUNT:,} rows, the limit for a trial balance. "
+                "A trial balance lists each account once; if this is a general ledger or journal "
+                "export, use Journal Entry Testing, or summarize it to account balances first."
+            ),
+        )
