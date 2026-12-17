@@ -136,7 +136,7 @@ def get_tool_content(
     tool_data = data.get("tools", {}).get(tool_domain, {})
 
     domain = domain_label or tool_domain.replace("_", " ")
-    data_desc = tool_data.get("data_description", "data provided by management")
+    data_desc = tool_data.get("data_description", "uploaded data")
 
     scope = data["scope_template"].format(
         domain=domain,

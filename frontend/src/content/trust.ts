@@ -218,7 +218,7 @@ export const trustFaq: { question: string; answer: string }[] = [
   },
   {
     question: 'If I delete my account, is everything gone?',
-    answer: 'Deleting your account deletes your data from our database and removes your shared reports. Copies in our database backups are deleted as those backups age out, within 12 months.',
+    answer: 'Deleting your account deletes your data from our database and removes your shared reports. Copies in our database backups are deleted as those backups age out, within about 90 days.',
   },
 ]
 

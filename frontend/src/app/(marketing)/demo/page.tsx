@@ -67,6 +67,23 @@ interface TourStep {
   crop: Crop
 }
 
+// M-5 (Council 2026-12-15; CEO 2026-12-16): five headline memos to download, all made by
+// Paciolus from synthetic data for the fictional Example Company, Inc. (Sprint 972 L-11).
+// The page counts are checked against the files by backend/tests/test_demo_sample_memos.py.
+interface SampleMemo {
+  title: string
+  href: string
+  pages: number
+}
+
+const SAMPLE_MEMOS: SampleMemo[] = [
+  { title: 'Trial Balance Diagnostic', href: '/samples/paciolus-sample-trial-balance-diagnostic.pdf', pages: 7 },
+  { title: 'Journal Entry Testing', href: '/samples/paciolus-sample-je-testing-memo.pdf', pages: 8 },
+  { title: 'AP Payment Testing', href: '/samples/paciolus-sample-ap-payment-testing.pdf', pages: 6 },
+  { title: 'Revenue Testing', href: '/samples/paciolus-sample-revenue-testing.pdf', pages: 7 },
+  { title: 'Bank Reconciliation', href: '/samples/paciolus-sample-bank-reconciliation.pdf', pages: 6 },
+]
+
 // Crops: 397 x 300 viewports (d2-product/src/demo.html); the screenshot offsets were refit in Sprint 967
 // for the frames retaken in the E2 app look (scripts/capture-marketing-frames.mjs logs the block positions).
 const TOUR: TourStep[] = [
@@ -137,6 +154,30 @@ export default function DemoPage() {
             </li>
           ))}
         </ol>
+
+        {/* ── Sample memos (M-5), between the tour and the free trial ── */}
+        <div className="ps-wrap">
+          <section className="ps-demo-samples" aria-labelledby="demo-samples-title">
+            <span className="ps-eyebrow">Sample memos</span>
+            <h2 id="demo-samples-title" className="font-serif">
+              Download the memos the tools produce.
+            </h2>
+            <p className="ps-body-l">
+              Each PDF was made by Paciolus from synthetic data for a fictional company, Example Company, Inc.
+              Names, figures and findings are invented.
+            </p>
+            <ul className="ps-demo-sample-list">
+              {SAMPLE_MEMOS.map(memo => (
+                <li key={memo.href} data-testid="demo-sample-memo">
+                  <a href={memo.href} className="ps-link">
+                    {memo.title}
+                  </a>
+                  <span className="ps-small"> — PDF, {memo.pages} pages</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
 
         {/* ── Free trial, right under the tour ──────────────────── */}
         <div className="ps-wrap">

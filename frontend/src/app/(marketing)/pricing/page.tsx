@@ -101,6 +101,7 @@ export default function PricingPage() {
                 <span className="font-mono">{uploadsPerMonth('free')}</span> uploads a month
               </span>
               <span className="ps-chip">Trial Balance + Flux</span>
+              <span className="ps-chip">CSV, Excel, TSV, TXT</span>
               <span className="ps-chip">
                 <span className="font-mono">{clientsLimit('free')}</span> clients
               </span>

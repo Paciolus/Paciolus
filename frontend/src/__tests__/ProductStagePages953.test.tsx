@@ -174,6 +174,20 @@ describe('Demo page (Sprint 953)', () => {
     })
   })
 
+  it('offers the five headline sample memos as PDFs (M-5)', () => {
+    render(<DemoPage />)
+    expect(screen.getByRole('heading', { level: 2, name: 'Download the memos the tools produce.' })).toBeInTheDocument()
+    expect(screen.getByText(/fictional company, Example Company, Inc\./)).toBeInTheDocument()
+    const items = screen.getAllByTestId('demo-sample-memo')
+    expect(items).toHaveLength(5)
+    const links = items.map(li => li.querySelector('a'))
+    expect(links.map(a => a?.textContent)).toEqual([
+      'Trial Balance Diagnostic', 'Journal Entry Testing', 'AP Payment Testing', 'Revenue Testing', 'Bank Reconciliation',
+    ])
+    links.forEach(a => expect(a?.getAttribute('href')).toMatch(/^\/samples\/paciolus-sample-[a-z-]+\.pdf$/))
+    items.forEach(li => expect(li.textContent).toMatch(/PDF, \d+ pages$/))
+  })
+
   it('the mock tab explorer is gone', () => {
     render(<DemoPage />)
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument()

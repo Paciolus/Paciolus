@@ -40,7 +40,7 @@ export const PAYROLL_TESTING_GUIDE: ToolGuide = {
   checks: {
     'PR-T1 Duplicate Employee IDs': 'One employee ID that appears with two or more different names.',
     'PR-T2 Missing Critical Fields': 'Entries with no employee name, no pay date, or zero gross pay.',
-    'PR-T3 Round Salary Amounts': 'Gross pay of $10,000 or more that is an exact multiple of $10,000, which can be an estimate or placeholder.',
+    'PR-T3 Round Salary Amounts': 'Gross pay of $10,000 or more that is an exact multiple of $100,000, $50,000, $25,000 or $10,000, which can be an estimate or placeholder.',
     'PR-T4 Pay After Termination': 'Payments dated after the employee\'s termination date.',
     'PR-T5 Check Number Gaps': 'Missing numbers in the payroll check sequence.',
     'PR-T6 Unusual Pay Amounts': 'Pay far above or below what others in the same department receive.',

@@ -17,12 +17,12 @@ OUTPUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sam
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 # Shared fictional company metadata
-CLIENT = "Meridian Capital Group, LLC"
+CLIENT = "Example Company, Inc."
 PERIOD = "FY 2025 (January 1 – December 31, 2025)"
-PREPARED = "Sarah M. Chen, CPA"
-REVIEWED = "James R. Whitfield, CPA, CIA"
+PREPARED = "Preparer Name (sample)"
+REVIEWED = "Reviewer Name (sample)"
 WP_DATE = "2026-02-15"
-ERP_NOTE = "Exported from Meridian ERP (QuickBooks Enterprise) on Jan 15, 2026"
+ERP_NOTE = "Exported from the example company's accounting system on Jan 15, 2026"
 
 
 def save_pdf(name: str, pdf_bytes: bytes) -> None:
@@ -212,7 +212,7 @@ def gen_tb_diagnostic() -> None:
 
     pdf = generate_audit_report(
         audit_result,
-        "meridian_tb_fy2025.csv",
+        "example_company_tb_fy2025.csv",
         prepared_by=PREPARED,
         reviewed_by=REVIEWED,
         workpaper_date=WP_DATE,
@@ -613,7 +613,7 @@ def gen_je_testing() -> None:
 
     pdf = generate_je_testing_memo(
         result,
-        "meridian_gl_fy2025.csv",
+        "example_company_gl_fy2025.csv",
         client_name=CLIENT,
         period_tested=PERIOD,
         prepared_by=PREPARED,
@@ -894,7 +894,7 @@ def gen_ap_testing() -> None:
 
     pdf = generate_ap_testing_memo(
         result,
-        "meridian_ap_fy2025.csv",
+        "example_company_ap_fy2025.csv",
         client_name=CLIENT,
         period_tested=PERIOD,
         prepared_by=PREPARED,
@@ -1110,7 +1110,7 @@ def gen_payroll_testing() -> None:
 
     pdf = generate_payroll_testing_memo(
         result,
-        "meridian_payroll_fy2025.csv",
+        "example_company_payroll_fy2025.csv",
         client_name=CLIENT,
         period_tested=PERIOD,
         prepared_by=PREPARED,
@@ -1136,7 +1136,7 @@ def gen_revenue_testing() -> None:
                 "amount": -185000.00,
                 "account_name": "Product Revenue",
                 "account_number": "4000",
-                "description": "Meridian Enterprise Q4 license",
+                "description": "Example Enterprise Q4 license",
                 "reference": "RV-2025-0812",
                 "posted_by": "admin",
                 "row_number": 801,
@@ -1372,15 +1372,15 @@ def gen_revenue_testing() -> None:
                 "amount": -2603000.00,
                 "account_name": "Product Revenue",
                 "account_number": "4000",
-                "description": "Meridian Enterprise — master agreement",
+                "description": "Example Enterprise — master agreement",
                 "reference": "RV-2025-0788",
                 "posted_by": "admin",
                 "row_number": 788,
             },
             "severity": "high",
-            "issue": "Account 'meridian enterprise' represents 38.0% of total revenue ($2,603,000.00/$6,850,000.00)",
+            "issue": "Account 'example enterprise' represents 38.0% of total revenue ($2,603,000.00/$6,850,000.00)",
             "details": {
-                "account": "meridian enterprise",
+                "account": "example enterprise",
                 "account_total": 2_603_000.00,
                 "total_revenue": 6_850_000.00,
                 "concentration_pct": 0.38,
@@ -1541,7 +1541,7 @@ def gen_revenue_testing() -> None:
 
     pdf = generate_revenue_testing_memo(
         result,
-        "meridian_revenue_fy2025.csv",
+        "example_company_revenue_fy2025.csv",
         client_name=CLIENT,
         period_tested=PERIOD,
         prepared_by=PREPARED,
@@ -1616,7 +1616,7 @@ def gen_ar_aging() -> None:
 
     pdf = generate_ar_aging_memo(
         result,
-        "meridian_ar_fy2025.csv",
+        "example_company_ar_fy2025.csv",
         client_name=CLIENT,
         period_tested=PERIOD,
         prepared_by=PREPARED,
@@ -1841,7 +1841,7 @@ def gen_fixed_asset_testing() -> None:
 
     pdf = generate_fixed_asset_testing_memo(
         result,
-        "meridian_fixed_assets_fy2025.csv",
+        "example_company_fixed_assets_fy2025.csv",
         client_name=CLIENT,
         period_tested=PERIOD,
         prepared_by=PREPARED,
@@ -1906,7 +1906,7 @@ def gen_inventory_testing() -> None:
 
     pdf = generate_inventory_testing_memo(
         result,
-        "meridian_inventory_fy2025.csv",
+        "example_company_inventory_fy2025.csv",
         client_name=CLIENT,
         period_tested=PERIOD,
         prepared_by=PREPARED,
@@ -1942,7 +1942,7 @@ def gen_bank_rec() -> None:
             "amount": 750.00,
         },
         {"date": "2025-12-24", "days_outstanding": 7, "description": "Check deposit #4519", "amount": 2300.00},
-        {"date": "2025-12-22", "days_outstanding": 9, "description": "Wire - Meridian Sub LLC", "amount": 1450.00},
+        {"date": "2025-12-22", "days_outstanding": 9, "description": "Wire - Example Sub LLC", "amount": 1450.00},
         {"date": "2025-12-20", "days_outstanding": 11, "description": "ACH deposit - Tenant rent", "amount": 3800.00},
         {"date": "2025-12-18", "days_outstanding": 13, "description": "Check deposit #4515", "amount": 920.00},
         {"date": "2025-12-15", "days_outstanding": 16, "description": "Wire - Consulting fee", "amount": 2700.00},
@@ -2224,7 +2224,7 @@ def gen_bank_rec() -> None:
 
     pdf = generate_bank_rec_memo(
         rec_result,
-        "meridian_bank_rec_dec2025.csv",
+        "example_company_bank_rec_dec2025.csv",
         client_name=CLIENT,
         period_tested="December 2025",
         prepared_by=PREPARED,
@@ -2265,7 +2265,7 @@ def gen_three_way_match() -> None:
                 "invoice_value": 47500.00,
                 "variance_amount": 2500.00,
                 "severity": "high",
-                "vendor": "Meridian Supply Co.",
+                "vendor": "Example Supply Co.",
                 "po_number": "PO-2025-0812",
                 "invoice_number": "INV-47832",
             },
@@ -2481,7 +2481,7 @@ def gen_three_way_match() -> None:
             },
             {
                 "invoice_number": "INV-49038",
-                "vendor": "Meridian Supply Co.",
+                "vendor": "Example Supply Co.",
                 "invoice_date": "2025-12-22",
                 "amount": 1850.00,
             },
@@ -2516,14 +2516,14 @@ def gen_three_way_match() -> None:
 
     pdf = generate_three_way_match_memo(
         twm_result,
-        "meridian_procurement_fy2025.csv",
+        "example_company_procurement_fy2025.csv",
         client_name=CLIENT,
         period_tested=PERIOD,
         prepared_by=PREPARED,
         reviewed_by=REVIEWED,
         workpaper_date=WP_DATE,
         source_document_title="Procurement Documents — FY2025 Export",
-        source_context_note="PO register, invoice log, and receiving log from Meridian ERP",
+        source_context_note="PO register, invoice log, and receiving log from the example company's accounting system",
     )
     save_pdf("11_three_way_match.pdf", pdf)
 
@@ -2817,7 +2817,7 @@ def gen_multi_period() -> None:
 
     pdf = generate_multi_period_memo(
         comparison_result,
-        "meridian_multi_period.csv",
+        "example_company_multi_period.csv",
         client_name=CLIENT,
         period_tested="FY 2024 vs. FY 2025",
         prepared_by=PREPARED,
@@ -2879,7 +2879,7 @@ def gen_sampling_design() -> None:
         "selected_items": [
             {
                 "item_id": "INV-0012",
-                "description": "Meridian Holdings — Q1 Retainer",
+                "description": "Example Holdings — Q1 Retainer",
                 "recorded_amount": 85_000.00,
                 "stratum": "high_value",
                 "selection_method": "high_value_100pct",
@@ -2966,7 +2966,7 @@ def gen_sampling_design() -> None:
 
     pdf = generate_sampling_design_memo(
         design_result,
-        "meridian_ar_subledger.csv",
+        "example_company_ar_subledger.csv",
         client_name=CLIENT,
         period_tested=PERIOD,
         prepared_by=PREPARED,
@@ -3094,7 +3094,7 @@ def gen_sampling_evaluation() -> None:
     pdf = generate_sampling_evaluation_memo(
         evaluation_result,
         design_result,
-        "meridian_ar_subledger.csv",
+        "example_company_ar_subledger.csv",
         client_name=CLIENT,
         period_tested=PERIOD,
         prepared_by=PREPARED,
@@ -3202,7 +3202,7 @@ def gen_currency_conversion() -> None:
 
     pdf = generate_currency_conversion_memo(
         conversion_result,
-        "meridian_tb_multicurrency.csv",
+        "example_company_tb_multicurrency.csv",
         client_name=CLIENT,
         period_tested=PERIOD,
         prepared_by=PREPARED,
@@ -3325,7 +3325,7 @@ def gen_preflight() -> None:
 
     pdf = generate_preflight_memo(
         preflight_result,
-        "meridian_tb_fy2025.xlsx",
+        "example_company_tb_fy2025.xlsx",
         client_name=CLIENT,
         period_tested=PERIOD,
         prepared_by=PREPARED,
@@ -3676,7 +3676,7 @@ def gen_population_profile() -> None:
 
     pdf = generate_population_profile_memo(
         profile_result,
-        "meridian_tb_fy2025.csv",
+        "example_company_tb_fy2025.csv",
         client_name=CLIENT,
         period_tested=PERIOD,
         prepared_by=PREPARED,
@@ -3766,7 +3766,7 @@ def gen_expense_category() -> None:
 
     pdf = generate_expense_category_memo(
         report_result,
-        "meridian_tb_fy2025.csv",
+        "example_company_tb_fy2025.csv",
         client_name=CLIENT,
         period_tested=PERIOD,
         prepared_by=PREPARED,
@@ -4068,7 +4068,7 @@ def gen_accrual_completeness() -> None:
 
     pdf = generate_accrual_completeness_memo(
         report_result,
-        "meridian_tb_fy2025.csv",
+        "example_company_tb_fy2025.csv",
         client_name=CLIENT,
         period_tested=PERIOD,
         prepared_by=PREPARED,
@@ -4226,7 +4226,7 @@ def gen_flux_expectations() -> None:
     pdf = generate_flux_expectations_memo(
         flux_result,
         expectations,
-        "meridian_flux_analysis.csv",
+        "example_company_flux_analysis.csv",
         client_name=CLIENT,
         period_tested="FY 2024 vs. FY 2025",
         prepared_by=PREPARED,

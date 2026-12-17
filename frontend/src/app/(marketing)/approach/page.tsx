@@ -39,7 +39,6 @@ const STORE_GROUPS: { title: string; items: string[] }[][] = [
         'Names of accounts a tool flagged',
         'Counts of which tools you run',
         'The first characters of an uploaded file',
-        'Adjusting entries you are drafting',
         'A currency rate table you load',
         'Reports you share by link',
       ),

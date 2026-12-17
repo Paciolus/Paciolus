@@ -50,7 +50,7 @@ export const PREVIEW_CACHE =
 
 /** How long what we keep is kept. */
 export const RETENTION_STATEMENT =
-  'Analysis summaries and engagement entries are kept while your account is open. Deleting your account deletes them from our database; copies in our database backups are deleted as those backups age out, within 12 months.'
+  'Analysis summaries and engagement entries are kept while your account is open. Deleting your account deletes them from our database; copies in our database backups are deleted as those backups age out, within about 90 days.'
 
 /** Division of responsibility — CEO-approved wording. */
 export const RESPONSIBILITY_STATEMENT =
@@ -71,10 +71,9 @@ export const WE_KEEP: readonly string[] = [
   'Counts of which tools you run and how many uploads you make (for your upload allowance)',
   // Council 2026-11-25 L-6: the list claims to be exact, so it names every kind of record the database holds.
   'The first characters of an uploaded file’s name, shown in your history (the file itself is not kept)',
-  'Adjusting entries you are drafting, without their lines or amounts, for up to 1 hour so a reload does not lose them',
   'A currency rate table you load, for up to 2 hours so the conversion can be re-run',
   'Your signed-in sessions: when each was last used, the browser’s user-agent and the IP address',
-  'A security log of actions on your account — sign-ins and failed sign-ins, tools run, exports and settings changes — without file contents or amounts, kept for up to 365 days',
+  'A security log of actions on your account — failed sign-ins, lockouts, password and email changes, signing out of all sessions, Paciolus staff opening your account read-only for support, and downloading or deleting your account data — with a hash of the IP address, without file contents or amounts, kept for up to 365 days',
   'Billing records: plan changes, checkout attempts and promo codes used (card details are held by Stripe)',
   'For firms: members, invitations, team activity (tool used and a hash of the file name) and the logo and header and footer text used on PDF memos',
   'A daily backup of everything above except shared reports, kept with a separate storage provider as 30 daily and 3 monthly copies',
