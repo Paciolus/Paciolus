@@ -235,9 +235,16 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
         applies="Standard numbers, titles and the procedures memos attribute to them",
         used_by=_ALL_AUDIT_TOOLS,
         where=("backend/standards_registry.py", "frontend/src/lib/citations.ts"),
-        checked_on=None,
+        checked_on=date(2026, 12, 16),
         review_every_days=183,
         how_checked="Manual: check pcaobus.org for amended, renumbered or superseded standards",
+        note=(
+            "Reviewed 2026-12-16 (pcaobus.org pages partly refused automated reads; some points from the SEC release and "
+            "summaries). AS 2310 replaced by 'The Auditor's Use of Confirmation' (FY ending on/after 15 Jun 2025): title "
+            "corrected. AS 1105 technology-assisted analysis amendments effective FY beginning on/after 15 Dec 2025. AS "
+            "1215 assembly period 45 -> 14 days with QC 1000, postponed to 15 Dec 2026. AS 2305 replacement proposed "
+            "(2024), not adopted; AS 2401 fraud project on the agenda. Next review: watch AS 2305 and AS 2401."
+        ),
     ),
     SourceEntry(
         key="iaasb_isas",
@@ -247,13 +254,27 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
         applies="Standard numbers, titles and the procedures memos attribute to them",
         used_by=(*_ALL_AUDIT_TOOLS, "composite_risk"),
         where=("backend/standards_registry.py", "frontend/src/lib/citations.ts"),
-        checked_on=None,
+        checked_on=date(2026, 12, 16),
         review_every_days=183,
         how_checked="Manual: check iaasb.org for revised standards and their effective dates",
         note=(
-            "First review: confirm how the revised ISA 240 and ISA 570 (effective for periods beginning on "
-            "or after 15 December 2026, per the IAASB) affect the wording cited for them."
+            "Reviewed 2026-12-16 (iaasb.org). ISA 240 (Revised, July 2025) and ISA 570 (Revised 2024) apply to periods "
+            "beginning on or after 15 Dec 2026: how memos cite them is a CEO wording decision (Sprint 975 todo). ISA 600 "
+            "(Revised, in force Dec 2023): full title corrected. ISA 330, 500 and 520 revisions are an August 2026 "
+            "exposure draft only — cite them unrevised."
         ),
+    ),
+    SourceEntry(
+        key="aicpa_au_c",
+        title="AICPA auditing standards (AU-C sections) cited in memos and guides",
+        publisher="AICPA Auditing Standards Board",
+        edition="As listed in backend/standards_registry.py (AU-C 265, 320, 330, 450, 520, 570)",
+        applies="Section numbers, titles and the procedures memos attribute to them",
+        used_by=("trial_balance", "multi_period", "sod_checker"),
+        where=("backend/standards_registry.py",),
+        checked_on=None,
+        review_every_days=183,
+        how_checked="Manual: check the AICPA for new SASs amending these sections and their effective dates",
     ),
     SourceEntry(
         key="fasb_iasb_frameworks",

@@ -56,7 +56,9 @@ STANDARDS: Final[tuple[Standard, ...]] = (
     Standard(
         body="PCAOB",
         code="AS 2310",
-        title="The Confirmation Process",
+        # Sprint 975: the 2024 standard replaced "The Confirmation Process" for audits of
+        # fiscal years ending on or after 15 June 2025 (pcaobus.org, AS 2310).
+        title="The Auditor's Use of Confirmation",
         usage=("AR aging memo", "bank reconciliation memo — named as a separate procedure, not what the tool does"),
     ),
     Standard(
@@ -173,7 +175,9 @@ STANDARDS: Final[tuple[Standard, ...]] = (
     Standard(
         body="ISA",
         code="ISA 600",
-        title="Special Considerations — Audits of Group Financial Statements",
+        # Sprint 975: ISA 600 (Revised), in force for periods beginning on or after
+        # 15 December 2023, carries the longer title.
+        title="Special Considerations — Audits of Group Financial Statements (Including the Work of Component Auditors)",
         usage=("intercompany elimination tool",),
     ),
     # ── ASC (FASB Codification) ───────────────────────────────
