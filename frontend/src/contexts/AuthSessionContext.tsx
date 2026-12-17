@@ -153,6 +153,16 @@ export function AuthSessionProvider({ children }: { children: ReactNode }): Reac
           response = await postRefresh()
         }
 
+        // Still rate-limited: the refresh cookie may well be valid, so do not end the session. A
+        // signed-in user keeps their state (this one request fails); on a page load the user is not
+        // signed in yet, so stop loading without the "session ended" notice or clearing anything.
+        // (PR #471 review: Retry-After is not readable cross-origin, and the auth window is a minute.)
+        if (response.status === 429) {
+          if (tokenRef.current) return false
+          setState(prev => ({ ...prev, isLoading: false }))
+          return false
+        }
+
         if (!response.ok) {
           // Refresh failed — cookie expired or revoked
           // Sprint 906 (UX-2 / A1): if a session was active, say so once.

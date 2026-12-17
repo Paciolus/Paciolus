@@ -287,11 +287,12 @@
 **Status:** IN PROGRESS (branch `sprint-976-followups`; CEO go-ahead 2026-12-17). **Agents:** Executor, Designer, Critic.
 - [x] `/login` and `/register` accessibility: the "Remember me" and terms boxes were `div role="checkbox"` with no
       name, and clicking their text did nothing → native checkboxes (`sr-only peer`) inside the label; submit buttons
-      obsidian-900 on sage-500 (failed contrast) → white on sage-700. axe at 1440/390: 0 violations; label click toggles.
+      obsidian-900 on sage-500 (failed contrast) → oatmeal-50 on sage-700 (palette tokens only, per review). axe at 1440/390: 0 violations; label click toggles.
 - [x] Token refresh on a 429. **Correction:** the "retry every ~1.5 s" was the sweep's own page loads (one refresh per
       full load), not an app loop. The real issue: one 429 signed the user out with a "session ended" notice.
-      `refreshAccessToken` now waits (Retry-After, else 2 s, max 10 s) and retries once before signing out
-      (`authRefresh429.test.tsx`).
+      `refreshAccessToken` now waits (Retry-After, else 2 s, max 10 s) and retries once; a second 429 never ends the
+      session — a signed-in user stays signed in, a page load just stops loading (PR #471 Codex review: Retry-After is
+      not readable cross-origin and the auth window is a minute). `authRefresh429.test.tsx`.
 - [x] Workspace footer year: "2025 Paciolus." → "© {current year} Paciolus LLC." (as the marketing footer).
 - [x] JE and TB guides: **no change** — both engines use three tiers ($100k / $50k / $10k; `ROUND_AMOUNT_PATTERNS_3TIER`,
       `classification_rules.ROUNDING_PATTERNS`); only AP, payroll and revenue use the $25k tier. The guides were right.

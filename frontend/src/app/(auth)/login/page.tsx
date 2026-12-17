@@ -327,7 +327,7 @@ export default function LoginPage() {
               className={`w-full py-3 rounded-xl font-sans font-bold transition-all transform ${
                 isSubmitting
                   ? 'bg-obsidian-600 text-oatmeal-500 cursor-not-allowed'
-                  : 'bg-sage-700 hover:bg-sage-600 text-white hover:scale-[1.02] active:scale-[0.98]'
+                  : 'bg-sage-700 hover:bg-sage-600 text-oatmeal-50 hover:scale-[1.02] active:scale-[0.98]'
               }`}
             >
               {isSubmitting ? (

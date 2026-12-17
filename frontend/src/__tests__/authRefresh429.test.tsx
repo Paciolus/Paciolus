@@ -1,11 +1,12 @@
 /**
  * Sprint 976: a 429 from /auth/refresh is "too many refreshes for now", not "session over".
- * The provider waits and tries once more before treating the user as signed out.
+ * The provider waits and tries once more; a second 429 never ends the session.
  */
 import { ReactNode } from 'react'
 import { renderHook, waitFor } from '@testing-library/react'
 import { AuthProvider, useAuth } from '@/contexts/AuthContext'
 import { refreshRetryDelayMs } from '@/contexts/AuthSessionContext'
+import { setTokenRefreshCallback } from '@/utils'
 
 jest.mock('next/navigation', () => ({
   useRouter: jest.fn(() => ({ push: jest.fn(), replace: jest.fn() })),
@@ -65,7 +66,7 @@ describe('silent refresh after a 429', () => {
     expect(global.fetch).toHaveBeenCalledTimes(2)
   })
 
-  it('signs out after a second 429 and does not keep retrying', async () => {
+  it('on a page load, a second 429 stops loading without retrying again or ending the session', async () => {
     jest.useFakeTimers()
     global.fetch = jest.fn().mockResolvedValue(tooMany())
 
@@ -76,5 +77,24 @@ describe('silent refresh after a 429', () => {
 
     await jest.advanceTimersByTimeAsync(30_000)
     expect(global.fetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps a signed-in user signed in when a later refresh is rate-limited', async () => {
+    jest.useFakeTimers()
+    global.fetch = jest.fn().mockResolvedValueOnce(okRefresh()).mockResolvedValue(tooMany())
+
+    const { result } = renderHook(() => useAuth(), { wrapper })
+    await waitFor(() => expect(result.current.isAuthenticated).toBe(true))
+
+    // The apiClient's 401 path calls the registered refresh callback.
+    const calls = (setTokenRefreshCallback as jest.Mock).mock.calls
+    const refresh = calls.map(c => c[0]).filter(Boolean).pop() as () => Promise<string | null>
+    const pending = refresh()
+    await jest.advanceTimersByTimeAsync(2000)
+    expect(await pending).toBeNull()
+
+    expect(result.current.isAuthenticated).toBe(true)
+    expect(result.current.user?.email).toBe('test@example.com')
+    expect(global.fetch).toHaveBeenCalledTimes(3)
   })
 })
