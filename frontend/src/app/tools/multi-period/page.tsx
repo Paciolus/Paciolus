@@ -208,7 +208,7 @@ export default function MultiPeriodPage() {
                     value={clientName}
                     onChange={(e) => setClientName(e.target.value)}
                     className="w-full px-3 py-2 bg-surface-input border border-theme rounded-xs text-sm font-sans text-content-primary placeholder-content-tertiary focus:outline-hidden focus:border-sage-700"
-                    placeholder="e.g. Meridian Capital Group"
+                    placeholder="e.g. Example Company, Inc."
                   />
                 </div>
                 <div>

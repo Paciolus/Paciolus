@@ -582,16 +582,6 @@ class TestUpsertBehavior:
 class TestRouteRegistration:
     """Verify routes still registered after refactoring."""
 
-    def test_adjustment_routes_registered(self):
-        from main import app
-
-        paths = [r.path for r in all_routes(app) if hasattr(r, "path")]
-        assert "/audit/adjustments" in paths
-        assert "/audit/adjustments/types" in paths
-        assert "/audit/adjustments/statuses" in paths
-        assert "/audit/adjustments/reference/next" in paths
-        assert "/audit/adjustments/apply" in paths
-
     def test_currency_routes_registered(self):
         from main import app
 

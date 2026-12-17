@@ -13,8 +13,8 @@ codification_system: "GASB Statements and Concepts Statements"
 
 scope_template: >-
   The automated {domain} procedures documented in this workpaper were
-  performed on the {data_description} provided by management for the
-  period under examination. These procedures are designed to identify
+  performed on the {data_description} uploaded by the user for the
+  period the user selected. These procedures are designed to identify
   potential data anomalies that may warrant further investigation by the
   engagement team. The analysis was performed with reference to applicable
   GASB Statements and professional auditing standards.

@@ -409,20 +409,6 @@
     "notes": null
   },
   {
-    "id": "adjusting-entries",
-    "category": "audit-report",
-    "description": "A user can create, approve, and apply multi-line adjusting journal entries with approval gating",
-    "verification_steps": [
-      "POST /audit/adjustments to create entry",
-      "Verify multi-line validation (debits = credits)",
-      "Verify approval workflow and status transitions",
-      "POST /audit/adjustments/apply to apply entries to TB"
-    ],
-    "status": "complete",
-    "last_verified": "2026-03-18",
-    "notes": "Approval-gated: entries require approval before application"
-  },
-  {
     "id": "financial-ratios",
     "category": "audit-report",
     "description": "A user receives 17 core financial ratios + 8 industry-specific ratios with DuPont decomposition and trend analysis",

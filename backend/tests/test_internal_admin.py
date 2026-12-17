@@ -471,6 +471,22 @@ class TestImpersonation:
             assert entry is not None
 
     @pytest.mark.asyncio
+    async def test_impersonation_writes_a_security_event(self, override_superadmin, customer_with_org, db_session):
+        """Sprint 972 (L-22): the persisted impersonation event reaches security_events."""
+        from security_event_model import SecurityEvent
+
+        org_id = customer_with_org["org"].id
+        target_id = customer_with_org["owner"].id
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post(
+                f"/internal/admin/customers/{org_id}/impersonate",
+                json={"target_user_id": target_id},
+            )
+        assert response.status_code == 200
+        (event,) = db_session.query(SecurityEvent).filter_by(event_type="impersonation_token_created").all()
+        assert f"impersonating user_id={target_id}" in (event.details or "")
+
+    @pytest.mark.asyncio
     async def test_impersonation_not_found(self, override_superadmin):
         """Non-existent org returns 404."""
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:

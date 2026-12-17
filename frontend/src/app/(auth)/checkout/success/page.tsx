@@ -28,6 +28,7 @@ export default function CheckoutSuccessPage() {
   const { fetchSubscription } = useBilling()
   const [phase, setPhase] = useState<Phase>('checking')
   const [attemptRound, setAttemptRound] = useState(0)
+  const [isTrial, setIsTrial] = useState(false)
   const cancelled = useRef(false)
 
   useEffect(() => {
@@ -47,7 +48,10 @@ export default function CheckoutSuccessPage() {
       if (cancelled.current) return
       if (sub && sub.tier !== 'free' && ACTIVE_STATUSES.has(sub.status)) {
         await refreshUser()
-        if (!cancelled.current) setPhase('confirmed')
+        if (!cancelled.current) {
+          setIsTrial(sub.status === 'trialing')
+          setPhase('confirmed')
+        }
         return
       }
       if (attempts >= MAX_POLL_ATTEMPTS) {
@@ -65,7 +69,7 @@ export default function CheckoutSuccessPage() {
   }, [authLoading, token, fetchSubscription, refreshUser, attemptRound])
 
   const heading =
-    phase === 'confirmed' ? 'Welcome to Your New Plan' : phase === 'checking' ? 'Activating Your Subscription' : 'Payment Received'
+    phase === 'confirmed' ? 'Welcome to Your New Plan' : phase === 'checking' ? 'Activating Your Subscription' : 'Checkout Complete'
 
   return (
     <div className="min-h-screen bg-surface-page flex items-center justify-center px-6">
@@ -81,10 +85,13 @@ export default function CheckoutSuccessPage() {
         <h1 className="font-serif text-2xl text-content-primary mb-3">{heading}</h1>
         <p className="text-content-secondary mb-6" role="status" aria-live="polite" data-testid="checkout-status">
           {phase === 'checking' && 'Confirming your subscription with our payment provider…'}
-          {phase === 'confirmed' && 'Your new plan is active. All of its features are now available.'}
+          {phase === 'confirmed' &&
+            (isTrial
+              ? "Your free trial has started. All of the plan's features are now available."
+              : 'Your new plan is active. All of its features are now available.')}
           {phase === 'pending' &&
             'Stripe has not confirmed your subscription yet. This usually takes a minute — check again shortly.'}
-          {phase === 'signed-out' && 'Sign in to see your subscription. Your payment is not affected.'}
+          {phase === 'signed-out' && 'Sign in to see your subscription. Your checkout is not affected.'}
         </p>
 
         {phase === 'confirmed' && (

@@ -21,14 +21,13 @@ interface MaterialityControlProps {
  * MaterialityControl - Reusable materiality threshold input component.
  *
  * Sprint 25: Extracted from page.tsx to eliminate duplicate code
- * Sprint 525: Dynamic range based on TB population (0.5% recommended, 2% max)
+ * Sprint 525: Dynamic range based on TB population (2% max)
  *
  * Features:
  * - Numerical input with dollar prefix
  * - Dynamic range slider based on TB population
  * - Tooltip explaining materiality concept
  * - Optional live update indicator
- * - Recommended materiality marker (0.5% of total TB value)
  */
 export function MaterialityControl({
   idPrefix = 'materiality',
@@ -42,9 +41,8 @@ export function MaterialityControl({
   const descriptionId = `${idPrefix}-threshold-description`;
 
   // Dynamic range calculation based on TB population
-  const { sliderMax, sliderStep, recommended, midLabel } = useMemo(() => {
+  const { sliderMax, sliderStep, midLabel } = useMemo(() => {
     if (totalPopulation && totalPopulation > 0) {
-      const rec = Math.round((totalPopulation * 0.005) / 1000) * 1000; // 0.5%, rounded to nearest $1,000
       const max = Math.round((totalPopulation * 0.02) / 1000) * 1000;  // 2% of TB
       const safeMax = Math.max(max, 10000); // Ensure a reasonable minimum range
       const step = safeMax <= 50000 ? 500 : safeMax <= 500000 ? 1000 : 5000;
@@ -52,7 +50,6 @@ export function MaterialityControl({
       return {
         sliderMax: safeMax,
         sliderStep: step,
-        recommended: Math.max(rec, 500), // Floor at $500
         midLabel: `$${mid.toLocaleString()}`,
       };
     }
@@ -60,7 +57,6 @@ export function MaterialityControl({
     return {
       sliderMax: 500000,
       sliderStep: 1000,
-      recommended: 0,
       midLabel: '$250,000',
     };
   }, [totalPopulation]);
@@ -126,20 +122,8 @@ export function MaterialityControl({
               aria-label={`Materiality threshold slider, current value $${value.toLocaleString()}`}
               className="w-full h-2 bg-surface-card-secondary rounded-xs appearance-none cursor-pointer accent-sage-500"
             />
-            {/* Recommended materiality marker */}
-            {recommended > 0 && (
-              <div
-                className="absolute top-full mt-0.5 -translate-x-1/2 pointer-events-none"
-                style={{ left: `${(recommended / sliderMax) * 100}%` }}
-              >
-                <div className="w-0.5 h-2 bg-sage-700 mx-auto" />
-                <span className="text-sage-700 text-[10px] font-sans whitespace-nowrap">
-                  Rec: ${recommended.toLocaleString()}
-                </span>
-              </div>
-            )}
           </div>
-          <div className={`flex justify-between text-xs text-content-tertiary font-sans ${recommended > 0 ? 'mt-5' : 'mt-1'}`}>
+          <div className="flex justify-between text-xs text-content-tertiary font-sans mt-1">
             <span>$0</span>
             <span>{midLabel}</span>
             <span>${sliderMax.toLocaleString()}</span>
