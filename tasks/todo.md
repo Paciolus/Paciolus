@@ -382,13 +382,38 @@ https://claude.ai/artifact/XkKnMhaSWeNVCCEssohZ6p). **Agents:** Executor ×3 (me
   under examination" in a procedure step; the Data Handling v3.2 history note mentions adjusting entries.
 
 #### Sprint 973: E2 for the remaining pages (P2) — Complexity 4/10
-- [ ] D-14 `/flux`, `/recon`, composite risk, heatmap, loan amortization, multi-currency, engagement workspace, settings billing/profile
-- [ ] D-15 workspace tabs (tab roles, scroll on phones) · D-19 · axe + overflow sweep over these pages
+**Status:** PR OPEN (branch `sprint-973-e2-remaining`) — Vercel preview for the CEO before merge (visual change).
+- [x] D-14 `/flux`, `/recon`, composite risk, heatmap, loan amortization, multi-currency, engagement workspace (+ its
+      panels), settings billing/profile: PageMasthead, ruled sections, LedgerTable, HeadlineFigure; no gradients or
+      pulse; green only sage-700 on buttons/links/active; clay-700 only on flagged/high. `/engagements` only redirects.
+- [x] D-15 workspace tabs: tablist/tab/tabpanel roles, aria-selected/controls, arrow + Home/End keys, roving tabindex,
+      underline + weight for the active tab, sideways scroll on phones (`WorkspaceDetailTabs.test.tsx`).
+- [x] D-19 `aria-current="page"` on the active toolbar / drawer / mega-menu link; profile dropdown pulse removed.
+- [x] CEO wording (decisions doc items 20–22, approved 2026-12-17): delete-client confirmation now "You can't undo this
+      in the app." + "The client, its workspaces and saved history are archived, not erased; deleting your account
+      removes them."; Recon page title "Reconciliation Scoring" (was "Reconciliation Intelligence"); composite risk
+      overall tier kept as a badge.
+- [x] axe (WCAG 2.1 A/AA) + overflow sweep, signed in, local production build with the CI E2E seed account: all 10 pages
+      at 1440 and 390 — 0 violations, 0 sideways overflow. Found outside scope: `/login` has two serious axe findings
+      (`aria-toggle-field-name`, `color-contrast`) — follow-up.
+- Checks: tsc, eslint, `npm run build`, jest 2,584/265, design-token lint (light baseline 47 → 46), frontend guard
+  tests 145.
 
 #### Sprint 974: Trial balance size cap and parse speed (P1; CEO-approved 2026-12-16) — Complexity 4/10
-- [ ] Profile the per-row hot path with the O-2 10 MB file (~240k rows took ~530 s and ~2 GB in one process)
-- [ ] Cap TB uploads (recommend ~100k rows / 10 MB) with a clear message before parsing starts
-- [ ] Rerun `scripts/load_test_parallel_uploads.py` at the cap: both uploads answer, memory well under Render's 2 GB
+**Status:** PR OPEN (branch `sprint-974-tb-size-cap`). **Agents:** Executor, Critic.
+- [x] Profiled in process (cProfile, generated TBs; no server, so the machine stays responsive): **80% of a TB run was
+      account classification** — each account classified ~8 times (abnormal balances, concentration ×3, equity, rounding,
+      lead sheets, classified list), each ~220 regex searches. `AccountClassifier.classify` now memoises per run on
+      (name, balance), cleared when overrides change, returning a copy. 5k rows 8.2 s → 2.2 s; 10k 16.0 s → 4.2 s.
+- [x] Cap: `TB_MAX_ROW_COUNT = 100_000` (`shared/upload_pipeline.py`), enforced during ingestion (single- and
+      multi-sheet) before classification runs: a 400 naming the limit and pointing a ledger to Journal Entry Testing.
+      Ledger tools keep the 500k limit. Wording CEO-approved 2026-12-17 (decisions doc item 5).
+- [x] Measured at the cap (in process): 99k rows 57 s, peak 441 MB; 50k rows with the response built: 30 s, 382 MB, a
+      40 MB JSON body (the generated file is 25% abnormal accounts, a worst case). One upload at the cap fits Render's
+      2 GB; four at the cap at once (2 workers × 2 parse slots) could still exceed it. Follow-up if it matters: one TB
+      parse slot per worker. The server load test was not rerun (it froze this machine before).
+- Tests: `tests/test_sprint974_tb_size_cap.py` (memo equivalence, no aliasing, overrides, once-per-run; cap at/over,
+      streaming refusal).
 
 #### Sprint 975: Figure currency (P1; CEO-approved 2026-12-16) — Complexity 5/10
 **Status:** IN PROGRESS (branch `sprint-975-figure-currency`). **Agents:** Scout (inventory), Accounting Expert (sources), Critic.

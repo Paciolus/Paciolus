@@ -117,29 +117,29 @@ export function AnalyticalExpectationsPanel({
 
   return (
     <div className="space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-4">
+      {/* Header — Sprint 973 (E2): heading on a 4px rule */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b-4 border-obsidian-800 pb-2.5">
         <div>
-          <h3 className="text-lg font-serif font-semibold text-content-primary">
+          <h2 className="text-xl font-serif font-bold text-content-primary">
             Analytical Expectations
-          </h3>
-          <p className="text-xs font-sans text-content-tertiary mt-0.5">
+          </h2>
+          <p className="text-xs font-sans text-content-secondary mt-0.5">
             ISA 520 / AU-C 520 workpaper. Document the expected value, precision, basis, and conclusion for each analytical procedure.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={onDownload}
             disabled={items.length === 0}
-            className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-sans text-content-secondary hover:text-content-primary border border-theme rounded-lg hover:border-sage-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="btn-secondary inline-flex items-center gap-2 px-3 py-1.5 text-sm disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Download workpaper
           </button>
           <button
             type="button"
             onClick={() => setShowCreate(true)}
-            className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-sans bg-sage-500 text-white rounded-lg hover:bg-sage-600 transition-colors"
+            className="btn-primary inline-flex items-center gap-2 px-3 py-1.5 text-sm"
           >
             + Add Expectation
           </button>
@@ -147,20 +147,20 @@ export function AnalyticalExpectationsPanel({
       </div>
 
       {/* Status counts */}
-      <div className="grid grid-cols-4 gap-3">
-        <div className="bg-surface-card border border-theme rounded-lg px-3 py-2">
-          <p className="text-xs font-sans text-content-tertiary">Total</p>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-3">
+        <div className="border-t border-obsidian-800 pt-2">
+          <p className="text-xs font-sans text-content-secondary">Total</p>
           <p className="text-lg font-mono text-content-primary">{counts.total}</p>
         </div>
-        <div className="bg-surface-card border border-theme rounded-lg px-3 py-2">
-          <p className="text-xs font-sans text-content-tertiary">Not Evaluated</p>
+        <div className="border-t border-obsidian-800 pt-2">
+          <p className="text-xs font-sans text-content-secondary">Not Evaluated</p>
           <p className="text-lg font-mono text-content-primary">{counts.not_evaluated}</p>
         </div>
-        <div className="bg-surface-card border border-sage-200 rounded-lg px-3 py-2">
+        <div className="border-t border-obsidian-800 pt-2">
           <p className="text-xs font-sans text-sage-700">Within</p>
           <p className="text-lg font-mono text-sage-700">{counts.within}</p>
         </div>
-        <div className="bg-surface-card border border-clay-200 rounded-lg px-3 py-2">
+        <div className="border-t border-obsidian-800 pt-2">
           <p className="text-xs font-sans text-clay-700">Exceeds</p>
           <p className="text-lg font-mono text-clay-700">{counts.exceeds}</p>
         </div>
@@ -172,16 +172,16 @@ export function AnalyticalExpectationsPanel({
           <div className="w-6 h-6 border-2 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin" />
         </div>
       ) : items.length === 0 ? (
-        <div className="bg-oatmeal-50 border border-theme rounded-lg p-6 text-center">
+        <div className="ledger-panel py-6 text-center">
           <p className="text-sm font-sans text-content-secondary">
             No analytical expectations recorded yet.
           </p>
-          <p className="text-xs font-sans text-content-tertiary mt-1">
+          <p className="text-xs font-sans text-content-secondary mt-1">
             Add an expectation before running flux, ratio, or multi-period TB procedures.
           </p>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div>
           <AnimatePresence>
             {items.map(item => (
               <motion.div
@@ -190,35 +190,35 @@ export function AnalyticalExpectationsPanel({
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
-                className="bg-surface-card border border-theme rounded-lg p-4"
+                className="border-b border-oatmeal-300 py-4 first:border-t first:border-t-obsidian-800"
                 data-testid={`expectation-row-${item.id}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-sans bg-oatmeal-100 text-content-secondary border border-theme">
+                    <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-xs text-[10px] font-sans bg-oatmeal-100 text-content-secondary border border-oatmeal-300">
                         {EXPECTATION_TARGET_LABELS[item.procedure_target_type]}
                       </span>
                       <span className="font-mono text-sm text-content-primary">
                         {item.procedure_target_label}
                       </span>
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-sans border ${EXPECTATION_STATUS_COLORS[item.result_status]}`}
+                        className={`inline-flex items-center px-2 py-0.5 rounded-xs text-[10px] font-sans border ${EXPECTATION_STATUS_COLORS[item.result_status]}`}
                       >
                         {EXPECTATION_STATUS_LABELS[item.result_status]}
                       </span>
                     </div>
-                    <div className="grid grid-cols-3 gap-3 text-xs">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                       <div>
-                        <p className="font-sans text-content-tertiary">Expected</p>
+                        <p className="font-sans text-content-secondary">Expected</p>
                         <p className="font-mono text-content-primary">{formatExpected(item)}</p>
                       </div>
                       <div>
-                        <p className="font-sans text-content-tertiary">Threshold</p>
+                        <p className="font-sans text-content-secondary">Threshold</p>
                         <p className="font-mono text-content-primary">{formatThreshold(item)}</p>
                       </div>
                       <div>
-                        <p className="font-sans text-content-tertiary">Variance</p>
+                        <p className="font-sans text-content-secondary">Variance</p>
                         <p className="font-mono text-content-primary">
                           {item.result_variance_amount === null
                             ? '—'
@@ -234,7 +234,7 @@ export function AnalyticalExpectationsPanel({
                         {item.corroboration_tags.map(tag => (
                           <span
                             key={tag}
-                            className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-sans bg-oatmeal-100 text-content-secondary"
+                            className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-[10px] font-sans bg-oatmeal-100 text-content-secondary"
                           >
                             {EXPECTATION_TAG_LABELS[tag as ExpectationCorroborationTag] ?? tag}
                           </span>
@@ -245,7 +245,7 @@ export function AnalyticalExpectationsPanel({
                   <button
                     type="button"
                     onClick={() => onArchive(item.id)}
-                    className="text-xs font-sans text-content-tertiary hover:text-clay-600 transition-colors"
+                    className="text-xs font-sans text-content-secondary hover:text-clay-700 underline underline-offset-2 transition-colors rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700"
                     aria-label={`Remove expectation ${item.procedure_target_label}`}
                   >
                     Remove
@@ -253,10 +253,10 @@ export function AnalyticalExpectationsPanel({
                 </div>
 
                 {/* Capture-actual inline */}
-                <div className="mt-3 pt-3 border-t border-theme-divider flex items-center gap-2">
+                <div className="mt-3 pt-3 border-t border-oatmeal-300 flex flex-wrap items-center gap-2">
                   {item.result_status === 'not_evaluated' ? (
                     <>
-                      <label className="text-xs font-sans text-content-tertiary" htmlFor={`actual-${item.id}`}>
+                      <label className="text-xs font-sans text-content-secondary" htmlFor={`actual-${item.id}`}>
                         Actual:
                       </label>
                       <input
@@ -267,20 +267,20 @@ export function AnalyticalExpectationsPanel({
                         onChange={e =>
                           setActualInput(prev => ({ ...prev, [item.id]: e.target.value }))
                         }
-                        className="font-mono text-sm border border-theme rounded px-2 py-1 w-32 focus:outline-none focus:border-sage-500"
+                        className="font-mono text-sm border border-oatmeal-400 rounded-xs px-2 py-1 w-32 focus:outline-none focus:border-obsidian-800"
                       />
                       <button
                         type="button"
                         onClick={() => handleCaptureActual(item.id)}
                         disabled={savingId === item.id || !actualInput[item.id]}
-                        className="px-3 py-1 text-xs font-sans bg-sage-500 text-white rounded hover:bg-sage-600 transition-colors disabled:opacity-40"
+                        className="btn-primary px-3 py-1 text-xs disabled:opacity-40"
                       >
                         Capture
                       </button>
                     </>
                   ) : (
                     <>
-                      <span className="text-xs font-sans text-content-tertiary">Actual:</span>
+                      <span className="text-xs font-sans text-content-secondary">Actual:</span>
                       <span className="font-mono text-sm text-content-primary">
                         {item.result_actual_value === null ? 'not captured' : formatCurrency(item.result_actual_value)}
                       </span>
@@ -288,7 +288,7 @@ export function AnalyticalExpectationsPanel({
                         type="button"
                         onClick={() => handleClearResult(item.id)}
                         disabled={savingId === item.id}
-                        className="text-xs font-sans text-content-tertiary hover:text-clay-600 transition-colors ml-auto"
+                        className="text-xs font-sans text-content-secondary hover:text-obsidian-800 underline underline-offset-2 transition-colors ml-auto rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700"
                       >
                         Re-evaluate
                       </button>
@@ -434,7 +434,7 @@ function CreateExpectationModal({ engagementId, onClose, onCreate }: ModalProps)
               <select
                 value={targetType}
                 onChange={e => setTargetType(e.target.value as ExpectationTargetType)}
-                className="mt-1 w-full font-mono text-sm border border-theme rounded px-2 py-1.5"
+                className="mt-1 w-full font-mono text-sm border border-oatmeal-400 rounded-xs px-2 py-1.5"
               >
                 {TARGET_TYPES.map(t => (
                   <option key={t} value={t}>
@@ -451,12 +451,12 @@ function CreateExpectationModal({ engagementId, onClose, onCreate }: ModalProps)
                 value={label}
                 onChange={e => setLabel(e.target.value)}
                 placeholder="e.g., Revenue, Current Ratio"
-                className="mt-1 w-full font-mono text-sm border border-theme rounded px-2 py-1.5"
+                className="mt-1 w-full font-mono text-sm border border-oatmeal-400 rounded-xs px-2 py-1.5"
               />
             </label>
           </div>
 
-          <fieldset className="border border-theme rounded p-3">
+          <fieldset className="border border-oatmeal-400 rounded-xs p-3">
             <legend className="text-xs font-sans text-content-secondary px-1">Expected</legend>
             <div className="flex gap-3 mb-2">
               <label className="text-xs font-sans">
@@ -484,7 +484,7 @@ function CreateExpectationModal({ engagementId, onClose, onCreate }: ModalProps)
                 aria-label="Expected value"
                 value={expectedValue}
                 onChange={e => setExpectedValue(e.target.value)}
-                className="w-full font-mono text-sm border border-theme rounded px-2 py-1.5"
+                className="w-full font-mono text-sm border border-oatmeal-400 rounded-xs px-2 py-1.5"
               />
             ) : (
               <div className="grid grid-cols-2 gap-2">
@@ -496,7 +496,7 @@ function CreateExpectationModal({ engagementId, onClose, onCreate }: ModalProps)
                   aria-label="Expected range low"
                   value={rangeLow}
                   onChange={e => setRangeLow(e.target.value)}
-                  className="font-mono text-sm border border-theme rounded px-2 py-1.5"
+                  className="font-mono text-sm border border-oatmeal-400 rounded-xs px-2 py-1.5"
                 />
                 <input
                   type="number"
@@ -506,13 +506,13 @@ function CreateExpectationModal({ engagementId, onClose, onCreate }: ModalProps)
                   aria-label="Expected range high"
                   value={rangeHigh}
                   onChange={e => setRangeHigh(e.target.value)}
-                  className="font-mono text-sm border border-theme rounded px-2 py-1.5"
+                  className="font-mono text-sm border border-oatmeal-400 rounded-xs px-2 py-1.5"
                 />
               </div>
             )}
           </fieldset>
 
-          <fieldset className="border border-theme rounded p-3">
+          <fieldset className="border border-oatmeal-400 rounded-xs p-3">
             <legend className="text-xs font-sans text-content-secondary px-1">Precision threshold</legend>
             <div className="flex gap-3 mb-2">
               <label className="text-xs font-sans">
@@ -540,7 +540,7 @@ function CreateExpectationModal({ engagementId, onClose, onCreate }: ModalProps)
                 aria-label="Precision threshold amount"
                 value={thresholdAmount}
                 onChange={e => setThresholdAmount(e.target.value)}
-                className="w-full font-mono text-sm border border-theme rounded px-2 py-1.5"
+                className="w-full font-mono text-sm border border-oatmeal-400 rounded-xs px-2 py-1.5"
               />
             ) : (
               <input
@@ -551,12 +551,12 @@ function CreateExpectationModal({ engagementId, onClose, onCreate }: ModalProps)
                 aria-label="Precision threshold percent"
                 value={thresholdPercent}
                 onChange={e => setThresholdPercent(e.target.value)}
-                className="w-full font-mono text-sm border border-theme rounded px-2 py-1.5"
+                className="w-full font-mono text-sm border border-oatmeal-400 rounded-xs px-2 py-1.5"
               />
             )}
           </fieldset>
 
-          <fieldset className="border border-theme rounded p-3">
+          <fieldset className="border border-oatmeal-400 rounded-xs p-3">
             <legend className="text-xs font-sans text-content-secondary px-1">Corroboration basis</legend>
             <div className="flex flex-wrap gap-2 mb-2">
               {TAG_OPTIONS.map(tag => (
@@ -564,10 +564,11 @@ function CreateExpectationModal({ engagementId, onClose, onCreate }: ModalProps)
                   key={tag}
                   type="button"
                   onClick={() => toggleTag(tag)}
-                  className={`text-xs font-sans px-2 py-1 rounded border transition-colors ${
+                  aria-pressed={tags.includes(tag)}
+                  className={`text-xs font-sans px-2 py-1 rounded-xs border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700 ${
                     tags.includes(tag)
-                      ? 'bg-sage-500 text-white border-sage-500'
-                      : 'bg-oatmeal-50 text-content-secondary border-theme hover:border-sage-200'
+                      ? 'bg-sage-700 text-oatmeal-50 border-sage-700 font-bold'
+                      : 'bg-oatmeal-50 text-content-secondary border-oatmeal-400 hover:border-obsidian-800'
                   }`}
                 >
                   {EXPECTATION_TAG_LABELS[tag]}
@@ -579,7 +580,7 @@ function CreateExpectationModal({ engagementId, onClose, onCreate }: ModalProps)
               value={basis}
               onChange={e => setBasis(e.target.value)}
               placeholder="Describe the source data and rationale (ISA 520 §A12-A13)"
-              className="w-full font-sans text-sm border border-theme rounded px-2 py-1.5 mt-1"
+              className="w-full font-sans text-sm border border-oatmeal-400 rounded-xs px-2 py-1.5 mt-1"
               rows={3}
             />
           </fieldset>
@@ -589,13 +590,13 @@ function CreateExpectationModal({ engagementId, onClose, onCreate }: ModalProps)
             <textarea
               value={notes}
               onChange={e => setNotes(e.target.value)}
-              className="mt-1 w-full font-sans text-sm border border-theme rounded px-2 py-1.5"
+              className="mt-1 w-full font-sans text-sm border border-oatmeal-400 rounded-xs px-2 py-1.5"
               rows={2}
             />
           </label>
 
           {submitError && (
-            <p className="text-xs font-sans text-clay-600">{submitError}</p>
+            <p className="text-xs font-sans text-clay-700" role="alert">{submitError}</p>
           )}
 
           {/* Storage notice — the expectation and its comparison result ARE

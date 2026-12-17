@@ -6,10 +6,11 @@ import { useAuthSession } from '@/contexts/AuthSessionContext';
 import { useDiagnostic } from '@/contexts/DiagnosticContext';
 import { useOptionalEngagementContext } from '@/contexts/EngagementContext';
 import { GuestCTA } from '@/components/shared';
+import { HeadlineFigure, LedgerTable, PageMasthead } from '@/components/ui/ledger';
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities';
 import type { FluxItem, FluxSummary, ReconScore, ReconStats } from '@/types/diagnostic';
 import { withLinkedEngagement } from '@/utils/linkedEngagement';
-import { getRiskLevelClasses, type ThresholdRiskLevel } from '@/utils/themeUtils';
+import { RISK_LEVEL_CLASSES, type ThresholdRiskLevel } from '@/utils/themeUtils';
 import { formatCurrency, downloadBlob, apiDownload, apiPost } from '@/utils';
 
 /** Browser-only expectation state for ISA 520 documentation */
@@ -151,16 +152,16 @@ export default function FluxPage() {
     ) ?? [];
 
     return (
-        <div className="min-h-screen bg-surface-page text-content-primary p-8">
+        <div className="min-h-screen bg-surface-page text-content-primary">
             <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="max-w-7xl mx-auto"
+                className="page-container"
             >
-                <header className="mb-8">
-                    <h1 className="text-3xl font-serif font-bold text-content-primary">Flux & Variance Analysis</h1>
-                    <p className="text-content-secondary mt-2 font-sans">Compare period-over-period changes and identify risks.</p>
-                </header>
+                {/* E2: shared page masthead */}
+                <PageMasthead compact className="mb-8" title="Flux & Variance Analysis">
+                    <p className="m-0 max-w-3xl text-base text-content-secondary">Compare period-over-period changes and identify risks.</p>
+                </PageMasthead>
 
                 {!isAuthenticated && (
                     <GuestCTA description="Flux & Variance Analysis requires a verified account. Sign in or create an account to continue." />
@@ -168,11 +169,11 @@ export default function FluxPage() {
 
                 {isAuthenticated && (<>
                 {/* Input Section */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
- <div className="theme-card p-6">
-                        <h3 className="font-serif font-semibold mb-4 text-sage-600">1. Current Period</h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-6 mb-8">
+                    <div className="ledger-panel pt-4">
+                        <h3 className="font-serif font-bold mb-4 text-obsidian-800">1. Current Period</h3>
                         <div
-                            className="border-2 border-dashed border-theme rounded-lg p-8 text-center cursor-pointer hover:border-sage-500 transition-colors"
+                            className="border border-dashed border-oatmeal-400 rounded-xs p-8 text-center cursor-pointer hover:border-sage-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700"
                             onClick={() => currentInputRef.current?.click()}
                             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); currentInputRef.current?.click() } }}
                             role="button"
@@ -189,10 +190,10 @@ export default function FluxPage() {
                         </div>
                     </div>
 
- <div className="theme-card p-6">
-                        <h3 className="font-serif font-semibold mb-4 text-content-secondary">2. Prior Period</h3>
+                    <div className="ledger-panel pt-4">
+                        <h3 className="font-serif font-bold mb-4 text-obsidian-800">2. Prior Period</h3>
                         <div
-                            className="border-2 border-dashed border-theme rounded-lg p-8 text-center cursor-pointer hover:border-sage-500 transition-colors"
+                            className="border border-dashed border-oatmeal-400 rounded-xs p-8 text-center cursor-pointer hover:border-sage-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700"
                             onClick={() => priorInputRef.current?.click()}
                             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); priorInputRef.current?.click() } }}
                             role="button"
@@ -209,14 +210,14 @@ export default function FluxPage() {
                         </div>
                     </div>
 
- <div className="theme-card p-6 flex flex-col justify-between">
+                    <div className="ledger-panel pt-4 flex flex-col justify-between">
                         <div>
-                            <h3 className="font-serif font-semibold mb-4 text-content-secondary">3. Parameters</h3>
+                            <h3 className="font-serif font-bold mb-4 text-obsidian-800">3. Parameters</h3>
                             <label htmlFor="flux-materiality-threshold" className="block text-sm mb-2 text-content-secondary font-sans">Materiality Threshold ($)</label>
                             <input
                                 id="flux-materiality-threshold"
                                 type="number"
-                                className="w-full bg-surface-input border border-theme rounded-lg p-3 text-content-primary font-mono focus:outline-hidden focus:ring-2 focus:ring-sage-500 focus:border-transparent transition-all"
+                                className="w-full bg-surface-input border border-theme rounded-xs p-3 text-content-primary font-mono focus:outline-hidden focus:ring-2 focus:ring-sage-700 focus:border-transparent transition-all"
                                 value={threshold}
                                 onChange={(e) => setThreshold(parseFloat(e.target.value) || 0)}
                             />
@@ -224,9 +225,9 @@ export default function FluxPage() {
                         <button
                             onClick={handleRunAnalysis}
                             disabled={isLoading}
-                            className={`w-full py-3 rounded-xl font-sans font-bold mt-6 transition-colors ${isLoading
-                                    ? "bg-surface-card-secondary cursor-not-allowed text-content-tertiary"
-                                    : "bg-sage-600 hover:bg-sage-700 text-oatmeal-50"
+                            className={`w-full py-3 rounded-xs font-sans font-bold mt-6 transition-colors ${isLoading
+                                    ? "bg-oatmeal-200 cursor-not-allowed text-content-secondary"
+                                    : "btn-primary"
                                 }`}
                         >
                             {isLoading ? "Processing..." : "Run Analysis"}
@@ -235,7 +236,7 @@ export default function FluxPage() {
                 </div>
 
                 {error && (
-                    <div className="bg-clay-50 border border-clay-200 text-clay-600 p-4 rounded-xl mb-8 font-sans">
+                    <div className="bg-clay-50 border border-clay-200 text-clay-700 p-4 rounded-xs mb-8 font-sans text-sm">
                         {error}
                     </div>
                 )}
@@ -244,74 +245,70 @@ export default function FluxPage() {
                 {result && (
                     <div className="space-y-8">
                         {/* Summary Cards */}
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div className="ledger-panel grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-4 pt-5">
                             <SummaryCard label="Total Items" value={result.flux.summary.total_items} />
                             <SummaryCard label="High Risk Items" value={result.flux.summary.high_risk_count} variant="danger" />
                             <SummaryCard label="New Accounts" value={result.flux.summary.new_accounts} />
                             <SummaryCard label="Recon High Risk" value={result.recon.stats.high} variant="warning" />
                         </div>
 
-                        <div className="flex justify-between items-center">
-                            <h2 className="text-2xl font-serif font-bold text-content-primary">Flux Analysis</h2>
+                        <div className="flex flex-wrap justify-between items-end gap-3 border-b-4 border-obsidian-800 pb-2.5">
+                            <h2 className="m-0 text-xl font-serif font-bold text-obsidian-800">Flux Analysis</h2>
                             <button
                                 onClick={handleExport}
-                                className="bg-surface-card hover:bg-surface-card-secondary px-4 py-2 rounded-lg text-sm font-sans text-content-primary border border-theme transition-colors"
+                                className="btn-secondary px-4 py-2"
                             >
                                 Export Lead Sheets (Excel)
                             </button>
                         </div>
 
- <div className="theme-card overflow-hidden max-h-[600px] overflow-y-auto">
-                            <div className="overflow-x-auto">
-                            <table className="w-full text-left text-sm font-sans">
-                                <thead className="bg-surface-card-secondary text-content-secondary sticky top-0">
+                        <LedgerTable wrapperClassName="-mt-6 max-h-[600px] overflow-y-auto">
+                                <thead className="sticky top-0 bg-surface-page">
                                     <tr>
-                                        <th className="p-4">Account</th>
-                                        <th className="p-4 text-right">Prior</th>
-                                        <th className="p-4 text-right">Current</th>
-                                        <th className="p-4 text-right">Delta</th>
-                                        <th className="p-4 text-right">%</th>
-                                        <th className="p-4 text-center">Risk</th>
-                                        <th className="p-4">Reason</th>
+                                        <th>Account</th>
+                                        <th className="ledger-num">Prior</th>
+                                        <th className="ledger-num">Current</th>
+                                        <th className="ledger-num">Delta</th>
+                                        <th className="ledger-num">%</th>
+                                        <th className="text-center">Risk</th>
+                                        <th>Reason</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-theme-divider">
+                                <tbody>
                                     {result.flux.items.map((item) => (
-                                        <tr key={`${item.account}-${item.type || 'flux'}`} className="hover:bg-surface-card-secondary">
-                                            <td className="p-4 font-medium text-content-primary">{item.account}</td>
-                                            <td className="p-4 text-right text-content-secondary font-mono">{formatCurrency(item.prior, true)}</td>
-                                            <td className="p-4 text-right font-mono">{formatCurrency(item.current, true)}</td>
-                                            <td className={`p-4 text-right font-mono ${item.delta_amount < 0 ? 'text-clay-600' : 'text-sage-600'}`}>
+                                        <tr key={`${item.account}-${item.type || 'flux'}`} className="hover:bg-oatmeal-100/70">
+                                            <td className="font-medium text-content-primary">{item.account}</td>
+                                            <td className="ledger-num text-content-secondary">{formatCurrency(item.prior, true)}</td>
+                                            <td className="ledger-num">{formatCurrency(item.current, true)}</td>
+                                            <td className="ledger-num text-content-primary">
                                                 {formatCurrency(item.delta_amount, true)}
                                             </td>
-                                            <td className="p-4 text-right font-mono">{item.display_percent}</td>
-                                            <td className="p-4 text-center">
+                                            <td className="ledger-num">{item.display_percent}</td>
+                                            <td className="text-center">
                                                 <RiskBadge level={item.risk_level as ThresholdRiskLevel} />
                                             </td>
-                                            <td className="p-4 text-content-tertiary text-xs">
+                                            <td className="text-content-secondary text-xs">
                                                 {item.variance_indicators.join(", ")}
                                             </td>
                                         </tr>
                                     ))}
                                 </tbody>
-                            </table>
-                            </div>
-                        </div>
+                        </LedgerTable>
                         {/* ISA 520 Expectation Documentation */}
                         {flaggedItems.length > 0 && (
-                            <div className="theme-card overflow-hidden">
+                            <div className="ledger-panel">
                                 <button
                                     onClick={() => setShowExpectations(e => !e)}
-                                    className="w-full flex items-center justify-between px-6 py-4 hover:bg-surface-card-secondary transition-colors"
+                                    className="w-full flex items-center justify-between py-4 hover:bg-oatmeal-100/70 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700"
                                 >
                                     <div className="flex items-center gap-3">
-                                        <h3 className="font-serif text-sm text-content-primary">ISA 520 Expectation Documentation</h3>
-                                        <span className="px-2 py-0.5 rounded-full bg-oatmeal-50 border border-oatmeal-200 text-xs font-mono text-content-secondary">
+                                        <h3 className="font-serif font-bold text-base text-obsidian-800">ISA 520 Expectation Documentation</h3>
+                                        <span className="px-2 py-0.5 rounded-xs bg-oatmeal-50 border border-oatmeal-300 text-xs font-mono text-content-secondary">
                                             {flaggedItems.length} flagged items
                                         </span>
                                     </div>
                                     <svg
-                                        className={`w-5 h-5 text-content-tertiary transform transition-transform ${showExpectations ? 'rotate-180' : ''}`}
+                                        className={`w-5 h-5 text-content-secondary transform transition-transform ${showExpectations ? 'rotate-180' : ''}`}
                                         fill="none" stroke="currentColor" viewBox="0 0 24 24"
                                     >
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -321,7 +318,7 @@ export default function FluxPage() {
                                 {showExpectations && (
                                     <div className="border-t border-theme">
                                         {/* Disclaimer */}
-                                        <div className="px-6 py-3 bg-oatmeal-50 border-b border-theme">
+                                        <div className="px-4 py-3 bg-oatmeal-50 border-b border-theme">
                                             <p className="text-xs font-sans text-content-secondary">
                                                 Practitioner-documented expectations — not generated by Paciolus. ISA 520 requires the auditor to develop expectations before comparing to recorded amounts.
                                             </p>
@@ -332,11 +329,11 @@ export default function FluxPage() {
                                             {flaggedItems.map((item) => {
                                                 const exp = expectations[item.account] ?? { auditor_expectation: '', auditor_explanation: '' };
                                                 return (
-                                                    <div key={item.account} className="px-6 py-4">
+                                                    <div key={item.account} className="py-4">
                                                         <div className="flex items-center gap-2 mb-2">
                                                             <span className="font-sans text-sm font-medium text-content-primary">{item.account}</span>
                                                             <RiskBadge level={item.risk_level as ThresholdRiskLevel} />
-                                                            <span className="font-mono text-xs text-content-tertiary">
+                                                            <span className="font-mono text-xs text-content-secondary">
                                                                 {formatCurrency(item.delta_amount, true)} ({item.display_percent})
                                                             </span>
                                                         </div>
@@ -348,7 +345,7 @@ export default function FluxPage() {
                                                                 <textarea
                                                                     id={`flux-expectation-${item.account}`}
                                                                     rows={2}
-                                                                    className="w-full bg-surface-input border border-theme rounded-lg p-2 text-xs font-sans text-content-primary focus:outline-hidden focus:ring-2 focus:ring-sage-500 focus:border-transparent placeholder:text-content-tertiary"
+                                                                    className="w-full bg-surface-input border border-theme rounded-xs p-2 text-xs font-sans text-content-primary focus:outline-hidden focus:ring-2 focus:ring-sage-700 focus:border-transparent placeholder:text-content-tertiary"
                                                                     placeholder="What did you expect for this account?"
                                                                     value={exp.auditor_expectation}
                                                                     onChange={(e) => updateExpectation(item.account, 'auditor_expectation', e.target.value)}
@@ -361,7 +358,7 @@ export default function FluxPage() {
                                                                 <textarea
                                                                     id={`flux-explanation-${item.account}`}
                                                                     rows={2}
-                                                                    className="w-full bg-surface-input border border-theme rounded-lg p-2 text-xs font-sans text-content-primary focus:outline-hidden focus:ring-2 focus:ring-sage-500 focus:border-transparent placeholder:text-content-tertiary"
+                                                                    className="w-full bg-surface-input border border-theme rounded-xs p-2 text-xs font-sans text-content-primary focus:outline-hidden focus:ring-2 focus:ring-sage-700 focus:border-transparent placeholder:text-content-tertiary"
                                                                     placeholder="Why does the recorded amount differ from expectation?"
                                                                     value={exp.auditor_explanation}
                                                                     onChange={(e) => updateExpectation(item.account, 'auditor_explanation', e.target.value)}
@@ -374,10 +371,10 @@ export default function FluxPage() {
                                         </div>
 
                                         {/* Export button */}
-                                        <div className="px-6 py-3 border-t border-theme">
+                                        <div className="py-3 border-t border-theme">
                                             <button
                                                 onClick={handleExportExpectationsMemo}
-                                                className="px-4 py-2 text-xs font-sans rounded-lg border border-theme bg-surface-card-secondary text-content-secondary hover:bg-oatmeal-100 transition-colors"
+                                                className="btn-secondary px-4 py-2 text-xs"
                                             >
                                                 Export Expectations Memo (PDF)
                                             </button>
@@ -395,23 +392,25 @@ export default function FluxPage() {
 }
 
 function SummaryCard({ label, value, variant = "default" }: { label: string, value: string | number, variant?: "default" | "danger" | "warning" }) {
-    const colorClass = variant === "danger" ? "text-clay-600"
+    // E2: boxed summary cards become headline figures; clay-700 only for the high-risk count.
+    const colorClass = variant === "danger" ? "text-clay-700"
         : variant === "warning" ? "text-content-secondary"
-        : "text-content-primary";
+        : "text-obsidian-800";
 
-    return (
- <div className="theme-card p-4">
-            <div className="text-content-tertiary text-sm mb-1 font-sans">{label}</div>
-            <div className={`text-2xl font-mono font-bold ${colorClass}`}>{value}</div>
-        </div>
-    );
+    return <HeadlineFigure value={value} label={label} valueClassName={colorClass} />;
 }
 
 function RiskBadge({ level }: { level: ThresholdRiskLevel }) {
-    const classes = getRiskLevelClasses(level);
+    const classes = RISK_BADGE_CLASSES[level] ?? RISK_BADGE_CLASSES.none;
     return (
-        <span className={`px-2 py-1 rounded-sm text-xs font-sans font-medium border ${classes}`}>
+        <span className={`px-2 py-1 rounded-xs text-xs font-sans font-medium border ${classes}`}>
             {level.toUpperCase()}
         </span>
     );
 }
+
+/** E2: the shared risk-badge classes, except "low" is neutral (green is reserved for buttons, links and "no flags"). */
+const RISK_BADGE_CLASSES: Record<ThresholdRiskLevel, string> = {
+    ...RISK_LEVEL_CLASSES,
+    low: RISK_LEVEL_CLASSES.none,
+};

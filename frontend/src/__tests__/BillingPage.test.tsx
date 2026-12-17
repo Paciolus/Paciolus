@@ -176,7 +176,7 @@ describe('BillingSettingsPage', () => {
       usage: usageResponse('professional', 500, 12),
     })
     render(<BillingSettingsPage />)
-    expect(screen.getByText('500 / 500')).toHaveClass('text-clay-600')
+    expect(screen.getByText('500 / 500')).toHaveClass('text-clay-700', 'font-bold')
   })
 
   it('renders error banner when billing fetch fails', () => {

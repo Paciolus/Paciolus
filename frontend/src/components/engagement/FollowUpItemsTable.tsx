@@ -179,12 +179,12 @@ export function FollowUpItemsTable({
           placeholder="Search descriptions..."
           value={searchQuery}
           onChange={(e) => { setSearchQuery(e.target.value); setPage(0); }}
-          className="px-3 py-1.5 bg-surface-input border border-theme rounded-lg text-sm text-content-primary placeholder-content-tertiary font-sans focus:border-sage-500 focus:outline-hidden transition-colors w-48"
+          className="px-3 py-1.5 bg-surface-input border border-oatmeal-400 rounded-xs text-sm text-content-primary placeholder-content-tertiary font-sans focus:border-obsidian-800 focus:outline-hidden transition-colors w-48"
         />
         <select
           value={filterSeverity}
           onChange={(e) => { setFilterSeverity(e.target.value); setPage(0); }}
-          className="px-3 py-1.5 bg-surface-input border border-theme rounded-lg text-sm text-content-primary font-sans focus:border-sage-500 focus:outline-hidden transition-colors appearance-none cursor-pointer"
+          className="px-3 py-1.5 bg-surface-input border border-oatmeal-400 rounded-xs text-sm text-content-primary font-sans focus:border-obsidian-800 focus:outline-hidden transition-colors appearance-none cursor-pointer"
         >
           <option value="all">All Severities</option>
           <option value="high">High</option>
@@ -195,7 +195,7 @@ export function FollowUpItemsTable({
         <select
           value={filterDisposition}
           onChange={(e) => { setFilterDisposition(e.target.value); setPage(0); }}
-          className="px-3 py-1.5 bg-surface-input border border-theme rounded-lg text-sm text-content-primary font-sans focus:border-sage-500 focus:outline-hidden transition-colors appearance-none cursor-pointer"
+          className="px-3 py-1.5 bg-surface-input border border-oatmeal-400 rounded-xs text-sm text-content-primary font-sans focus:border-obsidian-800 focus:outline-hidden transition-colors appearance-none cursor-pointer"
         >
           <option value="all">All Dispositions</option>
           <option value="not_reviewed">Not Reviewed</option>
@@ -207,7 +207,7 @@ export function FollowUpItemsTable({
         <select
           value={filterToolSource}
           onChange={(e) => { setFilterToolSource(e.target.value); setPage(0); }}
-          className="px-3 py-1.5 bg-surface-input border border-theme rounded-lg text-sm text-content-primary font-sans focus:border-sage-500 focus:outline-hidden transition-colors appearance-none cursor-pointer"
+          className="px-3 py-1.5 bg-surface-input border border-oatmeal-400 rounded-xs text-sm text-content-primary font-sans focus:border-obsidian-800 focus:outline-hidden transition-colors appearance-none cursor-pointer"
         >
           <option value="all">All Tools</option>
           {toolSources.map(src => (
@@ -222,10 +222,12 @@ export function FollowUpItemsTable({
             <button
               key={preset}
               onClick={() => { setFilterAssignment(preset); setPage(0); }}
-              className={`px-2.5 py-1 text-xs font-sans rounded-lg border transition-colors ${
+              type="button"
+              aria-pressed={filterAssignment === preset}
+              className={`px-2.5 py-1 text-xs font-sans rounded-xs border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700 ${
                 filterAssignment === preset
-                  ? 'bg-sage-50 text-sage-700 border-sage-200'
-                  : 'text-content-tertiary border-theme hover:border-oatmeal-300 hover:text-content-secondary'
+                  ? 'text-sage-700 font-bold border-sage-700'
+                  : 'text-content-secondary border-oatmeal-400 hover:border-obsidian-800 hover:text-obsidian-800'
               }`}
             >
               {preset === 'all' ? 'All' : preset === 'my_items' ? 'My Items' : 'Unassigned'}
@@ -235,46 +237,46 @@ export function FollowUpItemsTable({
       </div>
 
       {/* Results count */}
-      <p className="text-xs font-sans text-content-tertiary mb-3">
+      <p className="text-xs font-sans text-content-secondary mb-3">
         {filteredItems.length} item{filteredItems.length === 1 ? '' : 's'}
         {filteredItems.length !== items.length && ` (filtered from ${items.length})`}
       </p>
 
       {/* Table */}
       {filteredItems.length === 0 ? (
-        <div className="text-center py-12 bg-surface-card-secondary rounded-xl border border-theme">
-          <svg className="w-12 h-12 mx-auto text-content-tertiary mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="ledger-panel text-center py-12">
+          <svg className="w-12 h-12 mx-auto text-content-secondary mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
           </svg>
-          <p className="text-content-tertiary font-sans text-sm">No follow-up items found</p>
+          <p className="text-content-secondary font-sans text-sm">No follow-up items found</p>
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm font-sans">
+          <table className="ledger-table">
             <thead>
-              <tr className="border-b border-theme">
+              <tr>
                 <th
                   onClick={() => toggleSort('severity')}
-                  className="text-left py-2 px-3 text-content-tertiary font-medium cursor-pointer hover:text-content-secondary transition-colors"
+                  className="cursor-pointer hover:text-obsidian-800 transition-colors"
                 >
                   Severity{sortIndicator('severity')}
                 </th>
-                <th className="text-left py-2 px-3 text-content-tertiary font-medium">Description</th>
+                <th>Description</th>
                 <th
                   onClick={() => toggleSort('tool_source')}
-                  className="text-left py-2 px-3 text-content-tertiary font-medium cursor-pointer hover:text-content-secondary transition-colors"
+                  className="cursor-pointer hover:text-obsidian-800 transition-colors"
                 >
                   Source{sortIndicator('tool_source')}
                 </th>
                 <th
                   onClick={() => toggleSort('disposition')}
-                  className="text-left py-2 px-3 text-content-tertiary font-medium cursor-pointer hover:text-content-secondary transition-colors"
+                  className="cursor-pointer hover:text-obsidian-800 transition-colors"
                 >
                   Disposition{sortIndicator('disposition')}
                 </th>
                 <th
                   onClick={() => toggleSort('created_at')}
-                  className="text-left py-2 px-3 text-content-tertiary font-medium cursor-pointer hover:text-content-secondary transition-colors"
+                  className="cursor-pointer hover:text-obsidian-800 transition-colors"
                 >
                   Date{sortIndicator('created_at')}
                 </th>
@@ -290,15 +292,15 @@ export function FollowUpItemsTable({
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     className={`
-                      border-b border-theme-divider cursor-pointer transition-colors
-                      ${expandedId === item.id ? 'bg-sage-50/30' : 'even:bg-oatmeal-50/50 hover:bg-sage-50/40'}
+                      cursor-pointer transition-colors
+                      ${expandedId === item.id ? 'bg-oatmeal-100' : 'hover:bg-oatmeal-50'}
                     `}
                     onClick={() => setExpandedId(expandedId === item.id ? null : item.id)}
                   >
-                    <td className="py-2.5 px-3">
+                    <td>
                       <StatusBadge label={item.severity.charAt(0).toUpperCase() + item.severity.slice(1)} colors={SEVERITY_COLORS[item.severity]} />
                     </td>
-                    <td className="py-2.5 px-3 text-content-secondary max-w-md">
+                    <td className="text-content-secondary max-w-md">
                       <p className="truncate">{item.description}</p>
                       {/* Expanded detail */}
                       <AnimatePresence>
@@ -316,20 +318,20 @@ export function FollowUpItemsTable({
 
                               {/* Auditor notes */}
                               <div>
-                                <label htmlFor={`auditor-notes-${item.id}`} className="block text-xs text-content-tertiary mb-1">Auditor Notes</label>
+                                <label htmlFor={`auditor-notes-${item.id}`} className="block text-xs text-content-secondary mb-1">Auditor Notes</label>
                                 <textarea
                                   id={`auditor-notes-${item.id}`}
                                   value={editingNotes[item.id] ?? item.auditor_notes ?? ''}
                                   onChange={(e) => setEditingNotes(prev => ({ ...prev, [item.id]: e.target.value }))}
                                   placeholder="Add investigation notes..."
-                                  className="w-full px-3 py-2 bg-surface-input border border-theme rounded-lg text-sm text-content-primary placeholder-content-tertiary font-sans focus:border-sage-500 focus:outline-hidden transition-colors resize-y min-h-[60px]"
+                                  className="w-full px-3 py-2 bg-surface-input border border-oatmeal-400 rounded-xs text-sm text-content-primary placeholder-content-tertiary font-sans focus:border-obsidian-800 focus:outline-hidden transition-colors resize-y min-h-[60px]"
                                   rows={2}
                                 />
                                 {editingNotes[item.id] !== undefined && editingNotes[item.id] !== (item.auditor_notes ?? '') && (
                                   <button
                                     onClick={() => handleSaveNotes(item.id)}
                                     disabled={savingId === item.id}
-                                    className="mt-1.5 px-3 py-1 text-xs font-sans bg-sage-50 text-sage-700 border border-sage-200 rounded-lg hover:bg-sage-100 transition-colors disabled:opacity-50"
+                                    className="btn-secondary mt-1.5 px-3 py-1 text-xs disabled:opacity-50"
                                   >
                                     {savingId === item.id ? 'Saving...' : 'Save Notes'}
                                   </button>
@@ -338,7 +340,7 @@ export function FollowUpItemsTable({
 
                               {/* Inline disposition */}
                               <div className="flex items-center gap-3">
-                                <label htmlFor={`disposition-${item.id}`} className="text-xs text-content-tertiary">Disposition:</label>
+                                <label htmlFor={`disposition-${item.id}`} className="text-xs text-content-secondary">Disposition:</label>
                                 <DispositionSelect
                                   id={`disposition-${item.id}`}
                                   value={item.disposition}
@@ -349,16 +351,16 @@ export function FollowUpItemsTable({
 
                               {/* Assignment */}
                               <div className="flex items-center gap-3">
-                                <span className="text-xs text-content-tertiary">Assigned:</span>
+                                <span className="text-xs text-content-secondary">Assigned:</span>
                                 {item.assigned_to ? (
                                   <div className="flex items-center gap-2">
-                                    <span className="text-xs font-sans text-sage-600">
+                                    <span className="text-xs font-sans font-bold text-content-primary">
                                       {item.assigned_to === currentUserId ? 'You' : `User #${item.assigned_to}`}
                                     </span>
                                     <button
                                       onClick={() => onUpdateItem(item.id, { assigned_to: null })}
                                       disabled={savingId === item.id}
-                                      className="text-xs font-sans text-content-tertiary hover:text-content-secondary transition-colors"
+                                      className="text-xs font-sans text-content-secondary hover:text-obsidian-800 underline underline-offset-2 transition-colors"
                                     >
                                       Unassign
                                     </button>
@@ -367,7 +369,7 @@ export function FollowUpItemsTable({
                                   <button
                                     onClick={() => currentUserId && onUpdateItem(item.id, { assigned_to: currentUserId })}
                                     disabled={savingId === item.id || !currentUserId}
-                                    className="text-xs font-sans text-content-secondary hover:text-sage-600 transition-colors disabled:opacity-50"
+                                    className="ledger-link text-xs disabled:opacity-50"
                                   >
                                     Assign to me
                                   </button>
@@ -381,7 +383,7 @@ export function FollowUpItemsTable({
                               <button
                                 onClick={() => handleDelete(item.id)}
                                 disabled={savingId === item.id}
-                                className="text-xs font-sans text-clay-600 hover:text-clay-700 transition-colors disabled:opacity-50"
+                                className="text-xs font-sans font-bold text-clay-700 hover:text-obsidian-800 underline underline-offset-2 transition-colors disabled:opacity-50"
                               >
                                 {savingId === item.id ? 'Deleting...' : 'Delete Item'}
                               </button>
@@ -390,13 +392,13 @@ export function FollowUpItemsTable({
                         )}
                       </AnimatePresence>
                     </td>
-                    <td className="py-2.5 px-3">
+                    <td>
                       <StatusBadge label={TOOL_NAME_LABELS[item.tool_source as ToolName] || item.tool_source} colors={TOOL_SOURCE_COLORS} />
                     </td>
-                    <td className="py-2.5 px-3">
+                    <td>
                       <StatusBadge label={DISPOSITION_LABELS[item.disposition]} colors={DISPOSITION_COLORS[item.disposition]} />
                     </td>
-                    <td className="py-2.5 px-3 text-content-tertiary font-mono text-xs whitespace-nowrap">
+                    <td className="text-content-secondary font-mono text-xs whitespace-nowrap">
                       {new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     </td>
                   </motion.tr>
@@ -409,21 +411,21 @@ export function FollowUpItemsTable({
 
       {/* Pagination */}
       {pageCount > 1 && (
-        <div className="flex items-center justify-between mt-4 pt-3 border-t border-theme-divider">
+        <div className="flex items-center justify-between mt-4 pt-3">
           <button
             onClick={() => setPage(p => Math.max(0, p - 1))}
             disabled={page === 0}
-            className="px-3 py-1.5 text-xs font-sans text-content-secondary border border-theme rounded-lg hover:border-oatmeal-300 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            className="px-3 py-1.5 text-xs font-sans text-content-secondary border border-oatmeal-400 rounded-xs hover:border-obsidian-800 transition-colors disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700"
           >
             Previous
           </button>
-          <span className="text-xs font-sans text-content-tertiary">
+          <span className="text-xs font-sans text-content-secondary">
             Page {page + 1} of {pageCount}
           </span>
           <button
             onClick={() => setPage(p => Math.min(pageCount - 1, p + 1))}
             disabled={page >= pageCount - 1}
-            className="px-3 py-1.5 text-xs font-sans text-content-secondary border border-theme rounded-lg hover:border-oatmeal-300 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            className="px-3 py-1.5 text-xs font-sans text-content-secondary border border-oatmeal-400 rounded-xs hover:border-obsidian-800 transition-colors disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700"
           >
             Next
           </button>

@@ -49,7 +49,7 @@ export function AccountDataSection() {
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="font-serif text-base text-content-primary mb-1">Download your data</h3>
+        <h3 className="font-serif font-bold text-base text-content-primary mb-1">Download your data</h3>
         <p className="text-sm font-sans text-content-secondary mb-3">
           A JSON file with everything Paciolus stores about your account: profile, clients, engagements,
           analysis summaries, activity history and sessions. Uploaded files are not kept, so none are included.
@@ -57,15 +57,15 @@ export function AccountDataSection() {
         <button
           onClick={() => { void handleExport() }}
           disabled={exporting}
-          className="px-4 py-2 border border-theme rounded-lg font-sans text-sm text-content-primary hover:bg-surface-card-secondary disabled:opacity-50"
+          className="btn-secondary px-4 py-2 text-sm disabled:opacity-50"
         >
           {exporting ? 'Preparing...' : 'Download my data'}
         </button>
-        {exportError && <p role="alert" className="text-sm text-clay-600 mt-2">{exportError}</p>}
+        {exportError && <p role="alert" className="text-sm text-clay-700 mt-2">{exportError}</p>}
       </div>
 
       <div className="border-t border-theme pt-6">
-        <h3 className="font-serif text-base text-clay-700 mb-1">Delete your account</h3>
+        <h3 className="font-serif font-bold text-base text-clay-700 mb-1">Delete your account</h3>
         <p className="text-sm font-sans text-content-secondary mb-3">
           Permanently deletes your account, clients, engagements, analysis summaries, activity history and shared
           links, and cancels your subscription. This cannot be undone. Stripe keeps the invoice and payment records the
@@ -79,7 +79,7 @@ export function AccountDataSection() {
               autoComplete="current-password"
               value={password}
               onChange={e => setPassword(e.target.value)}
-              className="mt-1 w-full px-3 py-2 bg-surface-card border border-theme rounded-lg text-sm"
+              className="mt-1 w-full px-3 py-2 bg-surface-card border border-oatmeal-400 rounded-xs text-sm outline-hidden focus:border-obsidian-800 focus-visible:ring-1 focus-visible:ring-sage-700"
             />
           </label>
           <label className="text-xs font-sans text-content-secondary">
@@ -88,18 +88,18 @@ export function AccountDataSection() {
               type="text"
               value={confirmWord}
               onChange={e => setConfirmWord(e.target.value)}
-              className="mt-1 w-full px-3 py-2 bg-surface-card border border-theme rounded-lg text-sm font-mono"
+              className="mt-1 w-full px-3 py-2 bg-surface-card border border-oatmeal-400 rounded-xs text-sm font-mono outline-hidden focus:border-obsidian-800 focus-visible:ring-1 focus-visible:ring-sage-700"
             />
           </label>
         </div>
         <button
           onClick={() => { void handleDelete() }}
           disabled={deleting || !password || confirmWord !== 'DELETE'}
-          className="px-4 py-2 bg-clay-600 text-oatmeal-50 rounded-lg font-sans text-sm font-medium hover:bg-clay-700 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-4 py-2 bg-clay-700 text-oatmeal-50 rounded-xs font-sans text-sm font-bold hover:bg-clay-800 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay-700"
         >
           {deleting ? 'Deleting...' : 'Delete my account'}
         </button>
-        {deleteError && <p role="alert" className="text-sm text-clay-600 mt-2">{deleteError}</p>}
+        {deleteError && <p role="alert" className="text-sm text-clay-700 mt-2">{deleteError}</p>}
       </div>
     </div>
   )

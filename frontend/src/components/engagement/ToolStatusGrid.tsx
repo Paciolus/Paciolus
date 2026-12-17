@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { motion } from 'framer-motion';
+import { RuledSection } from '@/components/ui/ledger';
 import type { ToolRun, ToolRunTrend, ToolName } from '@/types/engagement';
 import { TOOL_NAME_LABELS, TOOL_SLUGS } from '@/types/engagement';
 import { staggerContainerTight, fadeUp } from '@/lib/motion';
@@ -86,9 +87,9 @@ function TrendIndicator({ trend }: { trend: ToolRunTrend | undefined }) {
   if (!trend || trend.direction === null) return null;
 
   const config = {
-    improving: { arrow: '\u2193', label: 'Improving', color: 'text-sage-600' },
+    improving: { arrow: '\u2193', label: 'Improving', color: 'text-content-primary' },
     stable: { arrow: '\u2194', label: 'Stable', color: 'text-content-tertiary' },
-    degrading: { arrow: '\u2191', label: 'Degrading', color: 'text-clay-600' },
+    degrading: { arrow: '\u2191', label: 'Degrading', color: 'text-clay-700' },
   } as const;
 
   const { arrow, label, color } = config[trend.direction];
@@ -133,15 +134,13 @@ export function ToolStatusGrid({ toolRuns, trends }: ToolStatusGridProps) {
   }
 
   return (
-    <div>
-      <h3 className="font-serif font-semibold text-content-primary mb-4">
-        Diagnostic Status
-      </h3>
+    // Sprint 973 (E2): ruled section + ruled entries, no boxed tiles.
+    <RuledSection title="Diagnostic Status">
       <motion.div
         variants={staggerContainerTight}
         initial="hidden"
         animate="visible"
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-8 gap-y-2 mt-4"
       >
         {ALL_TOOLS.map((tool, index) => {
           const data = latestByTool.get(tool);
@@ -150,26 +149,23 @@ export function ToolStatusGrid({ toolRuns, trends }: ToolStatusGridProps) {
               <Link
                 href={`/tools/${TOOL_SLUGS[tool]}`}
                 className={`
-                  group block p-4 rounded-xl border transition-all duration-200
-                  ${data
-                    ? 'bg-surface-card border-sage-200 hover:border-sage-300 shadow-theme-card hover:shadow-theme-card-hover hover:-translate-y-0.5'
-                    : 'bg-surface-card-secondary border-theme hover:border-oatmeal-300 hover:shadow-theme-card hover:-translate-y-0.5'
-                  }
+                  group block py-3 border-b transition-colors rounded-xs
+                  focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700
+                  ${data ? 'border-obsidian-800' : 'border-oatmeal-300'}
                 `}
               >
                 {/* Tool header */}
                 <div className="flex items-center gap-3 mb-3">
-                  <div className={`
-                    w-9 h-9 rounded-lg flex items-center justify-center transition-transform duration-200
-                    group-hover:scale-110 group-hover:rotate-3
-                    ${data ? 'bg-sage-50 text-sage-600' : 'bg-oatmeal-100 text-content-tertiary'}
+                  <div aria-hidden="true" className={`
+                    w-6 h-6 flex items-center justify-center
+                    ${data ? 'text-obsidian-800' : 'text-content-secondary'}
                   `}>
                     <ToolIcon tool={tool} />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h4 className="font-sans font-medium text-content-primary text-sm truncate">
+                    <h3 className="font-serif font-bold text-content-primary text-sm truncate group-hover:underline underline-offset-2">
                       {TOOL_NAME_LABELS[tool]}
-                    </h4>
+                    </h3>
                   </div>
                 </div>
 
@@ -177,7 +173,7 @@ export function ToolStatusGrid({ toolRuns, trends }: ToolStatusGridProps) {
                 {data ? (
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-sans bg-sage-50 text-sage-700 border border-sage-200">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-xs text-xs font-sans font-bold text-obsidian-800 border border-obsidian-800">
                         Completed
                       </span>
                       <span className="text-xs font-sans text-content-tertiary">
@@ -196,7 +192,7 @@ export function ToolStatusGrid({ toolRuns, trends }: ToolStatusGridProps) {
                   </div>
                 ) : (
                   <div>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-sans bg-oatmeal-100 text-content-tertiary border border-theme">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-xs text-xs font-sans text-content-secondary border border-oatmeal-400">
                       Not Started
                     </span>
                   </div>
@@ -206,6 +202,6 @@ export function ToolStatusGrid({ toolRuns, trends }: ToolStatusGridProps) {
           );
         })}
       </motion.div>
-    </div>
+    </RuledSection>
   );
 }

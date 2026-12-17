@@ -45,6 +45,7 @@ from security_utils import (
 from shared.intake_utils import SUBTOTAL_ROWS_REPORTED
 from shared.monetary import BALANCE_TOLERANCE, quantize_monetary
 from shared.parse_concurrency import limit_parse_concurrency
+from shared.upload_pipeline import enforce_tb_row_cap
 
 
 @limit_parse_concurrency  # Sprint 897 (O-2): bounded concurrent parses per process
@@ -86,6 +87,7 @@ def audit_trial_balance_streaming(
         rows_read = 0
         for chunk, rows_processed in process_tb_chunked(file_bytes, filename, chunk_size):
             rows_read += len(chunk)
+            enforce_tb_row_cap(rows_read)  # Sprint 974
             auditor.process_chunk(chunk, rows_processed)
             del chunk
         # Sprint 883: decide the totals row now the whole file is known.
@@ -675,6 +677,7 @@ def audit_trial_balance_multi_sheet(
     consolidated_subtotal_rows_excluded = 0
     consolidated_subtotal_rows: list[dict[str, str]] = []
 
+    rows_read = 0  # Sprint 974: the cap counts every selected sheet
     try:
         for sheet_name in selected_sheets:
             log_secure_operation("multi_sheet_processing", f"Processing sheet: {sheet_name}")
@@ -691,6 +694,8 @@ def audit_trial_balance_multi_sheet(
             for chunk, rows_processed, current_sheet in read_excel_multi_sheet_chunked(
                 file_bytes, [sheet_name], chunk_size
             ):
+                rows_read += len(chunk)
+                enforce_tb_row_cap(rows_read)
                 auditor.process_chunk(chunk, rows_processed)
                 del chunk
             auditor.finish_ingestion()  # Sprint 883: decide the sheet's totals row

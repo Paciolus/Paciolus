@@ -13,6 +13,7 @@ import { useRouter } from 'next/navigation'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { useUserProfile } from '@/contexts/UserProfileContext'
 import { AccountDataSection } from '@/components/settings/AccountDataSection'
+import { PageMasthead } from '@/components/ui/ledger'
 import { Reveal } from '@/components/ui/Reveal'
 import type { ProfileUpdate } from '@/types/auth'
 
@@ -122,7 +123,7 @@ export default function ProfileSettingsPage() {
   // Input styling
   const emailChanged = !!user && profileEmail !== user.email
 
-  const inputClasses = 'w-full px-4 py-3 bg-surface-input border-2 border-theme rounded-lg text-content-primary font-sans transition-all duration-200 outline-hidden focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20'
+  const inputClasses = 'w-full px-4 py-3 bg-surface-input border border-oatmeal-400 rounded-xs text-content-primary font-sans transition-colors duration-200 outline-hidden focus:border-obsidian-800 focus:ring-1 focus:ring-sage-700'
 
   if (authLoading) {
     return (
@@ -136,35 +137,35 @@ export default function ProfileSettingsPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       {/* Main Content */}
-      <div className="pt-8 pb-16 px-6">
+      <div className="pt-10 pb-16 px-5 sm:px-10">
         <div className="max-w-2xl mx-auto">
-          {/* Header */}
-          <div className="mb-8">
-            <div className="flex items-center gap-2 text-content-tertiary text-sm font-sans mb-4">
-              <Link href="/" className="hover:text-content-secondary transition-colors">Home</Link>
-              <span>/</span>
-              <span className="text-content-secondary">Profile Settings</span>
-            </div>
-            <h1 className="text-3xl font-serif font-bold text-content-primary mb-2">
-              Profile Settings
-            </h1>
-            <p className="text-content-secondary font-sans">
-              Manage your personal account information and security settings.
-            </p>
-          </div>
+          {/* Header — Sprint 973 (E2): masthead */}
+          <PageMasthead
+            className="mb-8"
+            eyebrow={
+              <span className="inline-flex flex-wrap items-center gap-2">
+                <Link href="/" className="hover:text-obsidian-800 hover:underline transition-colors">Home</Link>
+                <span aria-hidden="true">/</span>
+                <span className="text-content-secondary" aria-current="page">Profile Settings</span>
+              </span>
+            }
+            title="Profile Settings"
+          >
+            <span className="text-base">Manage your personal account information and security settings.</span>
+          </PageMasthead>
 
           {/* Profile Information Section */}
-          <Reveal className="theme-card p-6 mb-6">
-            <h2 className="text-xl font-serif font-semibold text-content-primary mb-4">
+          <Reveal className="mb-10">
+            <h2 className="text-xl font-serif font-bold text-content-primary border-b-4 border-obsidian-800 pb-2.5 mb-4">
               Profile Information
             </h2>
-            <p className="text-content-tertiary text-sm font-sans mb-6">
+            <p className="text-content-secondary text-sm font-sans mb-6">
               Update your display name and email address.
             </p>
 
             {/* Sprint 203: Pending Email Change Banner */}
             {user?.pending_email && (
-              <div className="mb-4 p-3 bg-clay-50 border border-clay-200 rounded-lg">
+              <div className="mb-4 bg-oatmeal-100 border-l-2 border-clay-700 px-3 py-2.5">
                 <p className="text-content-primary text-sm font-sans font-medium mb-1">
                   Email Change Pending Verification
                 </p>
@@ -177,16 +178,16 @@ export default function ProfileSettingsPage() {
 
             {/* Profile Messages */}
             {profileError && (
-              <div className="mb-4 p-3 bg-theme-error-bg border border-theme-error-border rounded-lg flex items-start justify-between gap-2" role="alert">
-                <p className="text-theme-error-text text-sm font-sans">{profileError}</p>
-                <button onClick={() => setProfileError('')} className="text-theme-error-text hover:opacity-70 shrink-0" aria-label="Dismiss error">
+              <div className="mb-4 py-2.5 border-y border-clay-700 flex items-start justify-between gap-2" role="alert">
+                <p className="text-clay-700 text-sm font-sans">{profileError}</p>
+                <button onClick={() => setProfileError('')} className="text-clay-700 hover:text-obsidian-800 shrink-0 rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700" aria-label="Dismiss error">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
               </div>
             )}
             {profileSuccess && (
-              <div className="mb-4 p-3 bg-sage-50 border border-sage-200 rounded-lg">
-                <p className="text-sage-600 text-sm font-sans">Profile updated successfully!</p>
+              <div className="mb-4 py-2.5 border-y border-oatmeal-300" role="status">
+                <p className="text-sage-700 text-sm font-sans font-bold">Profile updated successfully!</p>
               </div>
             )}
 
@@ -203,7 +204,7 @@ export default function ProfileSettingsPage() {
                 placeholder="Enter your name"
                 className={inputClasses}
               />
-              <p className="text-content-tertiary text-xs mt-1">
+              <p className="text-content-secondary text-xs mt-1">
                 This name will be shown in your workspace greeting.
               </p>
             </div>
@@ -238,7 +239,7 @@ export default function ProfileSettingsPage() {
                   placeholder="Enter your current password"
                   className={inputClasses}
                 />
-                <p className="text-content-tertiary text-xs mt-1">
+                <p className="text-content-secondary text-xs mt-1">
                   Password resets go to your email address, so changing it needs your current password.
                 </p>
               </div>
@@ -248,33 +249,33 @@ export default function ProfileSettingsPage() {
             <button
               onClick={handleProfileSave}
               disabled={profileSaving || (emailChanged && !emailPassword)}
-              className="px-6 py-2.5 bg-sage-600 text-oatmeal-50 rounded-lg font-sans font-medium hover:bg-sage-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="btn-primary px-6 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {profileSaving ? 'Saving...' : 'Save Profile'}
             </button>
           </Reveal>
 
           {/* Change Password Section */}
-          <Reveal delay={0.08} className="theme-card p-6 mb-6">
-            <h2 className="text-xl font-serif font-semibold text-content-primary mb-4">
+          <Reveal delay={0.08} className="mb-10">
+            <h2 className="text-xl font-serif font-bold text-content-primary border-b-4 border-obsidian-800 pb-2.5 mb-4">
               Change Password
             </h2>
-            <p className="text-content-tertiary text-sm font-sans mb-6">
+            <p className="text-content-secondary text-sm font-sans mb-6">
               Update your account password. You'll need to enter your current password to confirm.
             </p>
 
             {/* Password Messages */}
             {passwordError && (
-              <div className="mb-4 p-3 bg-theme-error-bg border border-theme-error-border rounded-lg flex items-start justify-between gap-2" role="alert">
-                <p className="text-theme-error-text text-sm font-sans">{passwordError}</p>
-                <button onClick={() => setPasswordError('')} className="text-theme-error-text hover:opacity-70 shrink-0" aria-label="Dismiss error">
+              <div className="mb-4 py-2.5 border-y border-clay-700 flex items-start justify-between gap-2" role="alert">
+                <p className="text-clay-700 text-sm font-sans">{passwordError}</p>
+                <button onClick={() => setPasswordError('')} className="text-clay-700 hover:text-obsidian-800 shrink-0 rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700" aria-label="Dismiss error">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
               </div>
             )}
             {passwordSuccess && (
-              <div className="mb-4 p-3 bg-sage-50 border border-sage-200 rounded-lg">
-                <p className="text-sage-600 text-sm font-sans">Password changed successfully!</p>
+              <div className="mb-4 py-2.5 border-y border-oatmeal-300" role="status">
+                <p className="text-sage-700 text-sm font-sans font-bold">Password changed successfully!</p>
               </div>
             )}
 
@@ -306,7 +307,7 @@ export default function ProfileSettingsPage() {
                 placeholder="Enter new password"
                 className={inputClasses}
               />
-              <p className="text-content-tertiary text-xs mt-1">
+              <p className="text-content-secondary text-xs mt-1">
                 Must be at least 8 characters with uppercase, lowercase, number, and special character.
               </p>
             </div>
@@ -324,12 +325,12 @@ export default function ProfileSettingsPage() {
                 placeholder="Confirm new password"
                 className={`${inputClasses} ${
                   confirmPassword && newPassword !== confirmPassword
-                    ? 'border-clay-500 focus:border-clay-400'
+                    ? 'border-clay-700 focus:border-clay-700'
                     : ''
                 }`}
               />
               {confirmPassword && newPassword !== confirmPassword && (
-                <p className="text-clay-600 text-xs mt-1">Passwords do not match</p>
+                <p className="text-clay-700 text-xs mt-1">Passwords do not match</p>
               )}
             </div>
 
@@ -337,26 +338,26 @@ export default function ProfileSettingsPage() {
             <button
               onClick={handlePasswordChange}
               disabled={passwordSaving || !currentPassword || !newPassword || newPassword !== confirmPassword}
-              className="px-6 py-2.5 bg-sage-600 text-oatmeal-50 rounded-lg font-sans font-medium hover:bg-sage-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="btn-primary px-6 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {passwordSaving ? 'Changing...' : 'Change Password'}
             </button>
           </Reveal>
 
           {/* Account Info */}
-          <Reveal delay={0.16} className="theme-card p-6">
-            <h2 className="text-xl font-serif font-semibold text-content-primary mb-4">
+          <Reveal delay={0.16} className="mb-10">
+            <h2 className="text-xl font-serif font-bold text-content-primary border-b-4 border-obsidian-800 pb-2.5 mb-4">
               Account Information
             </h2>
             <div className="space-y-3 text-sm font-sans">
               <div className="flex justify-between">
-                <span className="text-content-tertiary">Account Status</span>
-                <span className={user?.is_active ? 'text-sage-600' : 'text-clay-600'}>
+                <span className="text-content-secondary">Account Status</span>
+                <span className={`font-bold ${user?.is_active ? 'text-sage-700' : 'text-clay-700'}`}>
                   {user?.is_active ? 'Active' : 'Inactive'}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-content-tertiary">Member Since</span>
+                <span className="text-content-secondary">Member Since</span>
                 <span className="text-content-secondary">
                   {user?.created_at ? new Date(user.created_at).toLocaleDateString('en-US', {
                     year: 'numeric',
@@ -369,8 +370,8 @@ export default function ProfileSettingsPage() {
           </Reveal>
 
           {/* Your data — Sprint 844 */}
-          <Reveal delay={0.2} className="theme-card p-6">
-            <h2 id="your-data" className="text-xl font-serif font-semibold text-content-primary mb-4">
+          <Reveal delay={0.2}>
+            <h2 id="your-data" className="text-xl font-serif font-bold text-content-primary border-b-4 border-obsidian-800 pb-2.5 mb-4">
               Your Data
             </h2>
             <AccountDataSection />

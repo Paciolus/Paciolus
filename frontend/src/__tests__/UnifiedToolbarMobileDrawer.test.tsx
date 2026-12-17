@@ -83,6 +83,19 @@ describe('UnifiedToolbar mobile drawer (Sprint 919)', () => {
     expect(drawer).toHaveTextContent('Sign Out')
   })
 
+  it('marks only the current page link with aria-current (Sprint 973, D-19)', () => {
+    render(<UnifiedToolbar />)
+    const primary = screen.getByRole('navigation', { name: 'Primary navigation' })
+    for (const link of primary.querySelectorAll('a')) {
+      expect(link).not.toHaveAttribute('aria-current')
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }))
+    const drawer = screen.getByRole('navigation', { name: 'Mobile navigation' })
+    const current = drawer.querySelectorAll('a[aria-current="page"]')
+    expect(current).toHaveLength(1)
+    expect(current[0]).toHaveAttribute('href', '/tools/trial-balance')
+  })
+
   it('closes again from the same button', () => {
     render(<UnifiedToolbar />)
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }))
