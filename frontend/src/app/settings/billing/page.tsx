@@ -15,6 +15,7 @@ import { CancelModal } from '@/components/billing/CancelModal'
 import { PlanCard } from '@/components/billing/PlanCard'
 import { UpgradeModal } from '@/components/billing/UpgradeModal'
 import { UsageMeter } from '@/components/shared/UsageMeter'
+import { PageMasthead } from '@/components/ui/ledger'
 import { Reveal } from '@/components/ui/Reveal'
 import { useBilling } from '@/hooks/useBilling'
 import { isSelfServePlan, SALES_CONTACT_HREF, SALES_CONTACT_LABEL } from '@/domain/pricing'
@@ -88,39 +89,39 @@ export default function BillingSettingsPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       {/* Main Content */}
-      <div className="pt-8 pb-16 px-6">
+      <div className="pt-10 pb-16 px-5 sm:px-10">
         <div className="max-w-2xl mx-auto">
-          {/* Breadcrumb + Header */}
-          <div className="mb-8">
-            <div className="flex items-center gap-2 text-content-tertiary text-sm font-sans mb-4">
-              <Link href="/" className="hover:text-content-secondary transition-colors">Home</Link>
-              <span>/</span>
-              <Link href="/settings" className="hover:text-content-secondary transition-colors">Settings</Link>
-              <span>/</span>
-              <span className="text-content-secondary">Billing</span>
-            </div>
-            <h1 className="text-3xl font-serif font-bold text-content-primary mb-2">
-              Billing & Subscription
-            </h1>
-            <p className="text-content-secondary font-sans">
-              Manage your plan, view usage, and update payment details.
-            </p>
-          </div>
+          {/* Breadcrumb + Header — Sprint 973 (E2): masthead */}
+          <PageMasthead
+            className="mb-8"
+            eyebrow={
+              <span className="inline-flex flex-wrap items-center gap-2">
+                <Link href="/" className="hover:text-obsidian-800 hover:underline transition-colors">Home</Link>
+                <span aria-hidden="true">/</span>
+                <Link href="/settings" className="hover:text-obsidian-800 hover:underline transition-colors">Settings</Link>
+                <span aria-hidden="true">/</span>
+                <span className="text-content-secondary" aria-current="page">Billing</span>
+              </span>
+            }
+            title="Billing & Subscription"
+          >
+            <span className="text-base">Manage your plan, view usage, and update payment details.</span>
+          </PageMasthead>
 
           {/* Error Banner */}
           {error && (
-            <div className="bg-clay-50 border border-clay-200 text-clay-700 rounded-lg p-3 mb-6 text-sm font-sans" role="alert">
+            <div className="border-y border-clay-700 text-clay-700 py-3 mb-6 text-sm font-sans" role="alert">
               {error}
             </div>
           )}
 
           {/* Current Plan */}
-          <Reveal className="mb-6">
-            <h2 className="text-xl font-serif font-semibold text-content-primary mb-4">
+          <Reveal className="mb-10">
+            <h2 className="text-xl font-serif font-bold text-content-primary border-b-4 border-obsidian-800 pb-2.5 mb-4">
               Current Plan
             </h2>
             {isLoading ? (
-              <div className="bg-surface-card border border-theme rounded-lg p-6">
+              <div className="ledger-panel pt-4">
                 <div className="animate-pulse space-y-3">
                   <div className="h-6 bg-oatmeal-200 rounded-sm w-1/3" />
                   <div className="h-4 bg-oatmeal-200 rounded-sm w-1/2" />
@@ -141,7 +142,7 @@ export default function BillingSettingsPage() {
               {isFree && (
                 <button
                   onClick={() => setShowUpgradeModal(true)}
-                  className="px-5 py-2.5 bg-sage-600 text-oatmeal-50 rounded-lg font-sans font-medium hover:bg-sage-700 transition-colors"
+                  className="btn-primary px-5 py-2.5"
                 >
                   Start Free Trial
                 </button>
@@ -151,14 +152,14 @@ export default function BillingSettingsPage() {
                   {!isTrialing && (
                     <button
                       onClick={() => setShowUpgradeModal(true)}
-                      className="px-5 py-2.5 bg-sage-600 text-oatmeal-50 rounded-lg font-sans font-medium hover:bg-sage-700 transition-colors"
+                      className="btn-primary px-5 py-2.5"
                     >
                       Change Plan
                     </button>
                   )}
                   <button
                     onClick={() => setShowCancelModal(true)}
-                    className="px-5 py-2.5 border border-theme rounded-lg font-sans font-medium text-content-secondary hover:bg-surface-input transition-colors"
+                    className="px-5 py-2.5 border border-oatmeal-400 rounded-xs font-sans font-bold text-sm text-content-secondary hover:border-obsidian-800 hover:text-obsidian-800 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700"
                   >
                     {isTrialing ? 'Cancel Trial' : 'Cancel Subscription'}
                   </button>
@@ -168,7 +169,7 @@ export default function BillingSettingsPage() {
                 <button
                   onClick={handleReactivate}
                   disabled={reactivateLoading}
-                  className="px-5 py-2.5 bg-sage-600 text-oatmeal-50 rounded-lg font-sans font-medium hover:bg-sage-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="btn-primary px-5 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {reactivateLoading ? 'Reactivating...' : 'Reactivate Subscription'}
                 </button>
@@ -177,8 +178,8 @@ export default function BillingSettingsPage() {
           </Reveal>
 
           {/* Usage */}
-          <Reveal delay={0.08} className="theme-card p-6 mb-6">
-            <h2 className="text-xl font-serif font-semibold text-content-primary mb-4">
+          <Reveal delay={0.08} className="mb-10">
+            <h2 className="text-xl font-serif font-bold text-content-primary border-b-4 border-obsidian-800 pb-2.5 mb-4">
               Usage
             </h2>
             {isLoading ? (
@@ -200,14 +201,14 @@ export default function BillingSettingsPage() {
                 />
               </div>
             ) : (
-              <p className="text-sm text-content-tertiary font-sans">Usage data unavailable.</p>
+              <p className="text-sm text-content-secondary font-sans">Usage data unavailable.</p>
             )}
           </Reveal>
 
           {/* Seat Management — only for multi-seat plans */}
           {isPaid && subscription && subscription.total_seats > 1 && (
-            <Reveal delay={0.12} className="theme-card p-6 mb-6">
-              <h2 className="text-xl font-serif font-semibold text-content-primary mb-4">
+            <Reveal delay={0.12} className="mb-10">
+              <h2 className="text-xl font-serif font-bold text-content-primary border-b-4 border-obsidian-800 pb-2.5 mb-4">
                 Seats
               </h2>
               <div className="flex items-baseline gap-2 mb-1">
@@ -218,7 +219,7 @@ export default function BillingSettingsPage() {
                   total seats
                 </span>
               </div>
-              <p className="text-sm text-content-tertiary font-sans mb-4">
+              <p className="text-sm text-content-secondary font-sans mb-4">
                 {subscription.seat_count} included &middot; {subscription.additional_seats} additional
               </p>
               {!subscription.cancel_at_period_end && (
@@ -227,7 +228,7 @@ export default function BillingSettingsPage() {
                   {!isSelfServePlan(tier) ? (
                     <Link
                       href={SALES_CONTACT_HREF}
-                      className="px-4 py-2 bg-sage-600 text-oatmeal-50 rounded-lg font-sans text-sm font-medium hover:bg-sage-700 transition-colors"
+                      className="btn-primary px-4 py-2 text-sm"
                     >
                       {SALES_CONTACT_LABEL} to add seats
                     </Link>
@@ -240,7 +241,7 @@ export default function BillingSettingsPage() {
                       setSeatLoading(false)
                     }}
                     disabled={seatLoading}
-                    className="px-4 py-2 bg-sage-600 text-oatmeal-50 rounded-lg font-sans text-sm font-medium hover:bg-sage-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="btn-primary px-4 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {seatLoading ? 'Updating...' : 'Add Seat'}
                   </button>
@@ -254,7 +255,7 @@ export default function BillingSettingsPage() {
                         setSeatLoading(false)
                       }}
                       disabled={seatLoading}
-                      className="px-4 py-2 border border-theme rounded-lg font-sans text-sm font-medium text-content-secondary hover:bg-surface-input transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="px-4 py-2 border border-oatmeal-400 rounded-xs font-sans text-sm font-bold text-content-secondary hover:border-obsidian-800 hover:text-obsidian-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700"
                     >
                       Remove Seat
                     </button>
@@ -266,13 +267,13 @@ export default function BillingSettingsPage() {
 
           {/* DPA Acceptance — Professional + Enterprise */}
           {isPaid && (tier === 'professional' || tier === 'enterprise') && (
-            <Reveal delay={0.16} className="theme-card p-6 mb-6">
-              <h2 className="text-xl font-serif font-semibold text-content-primary mb-4">
+            <Reveal delay={0.16} className="mb-10">
+              <h2 className="text-xl font-serif font-bold text-content-primary border-b-4 border-obsidian-800 pb-2.5 mb-4">
                 Data Processing Addendum
               </h2>
               {subscription?.dpa_accepted_at ? (
                 <div className="space-y-1">
-                  <p className="text-sm text-sage-600 font-sans font-medium">
+                  <p className="text-sm text-sage-700 font-sans font-bold">
                     ✓ DPA accepted
                   </p>
                   <p className="text-sm text-content-secondary font-sans">
@@ -285,7 +286,7 @@ export default function BillingSettingsPage() {
                   </p>
                 </div>
               ) : (
-                <p className="text-sm text-content-tertiary font-sans">
+                <p className="text-sm text-content-secondary font-sans">
                   No Data Processing Addendum is on record for this account. Contact us to request one for your organization.
                 </p>
               )}
@@ -294,8 +295,8 @@ export default function BillingSettingsPage() {
 
           {/* Payment Method */}
           {isPaid && (
-            <Reveal delay={0.2} className="theme-card p-6">
-              <h2 className="text-xl font-serif font-semibold text-content-primary mb-4">
+            <Reveal delay={0.2}>
+              <h2 className="text-xl font-serif font-bold text-content-primary border-b-4 border-obsidian-800 pb-2.5 mb-4">
                 Payment Method
               </h2>
               <p className="text-content-secondary font-sans text-sm mb-4">
@@ -304,7 +305,7 @@ export default function BillingSettingsPage() {
               <button
                 onClick={handlePortalClick}
                 disabled={portalLoading}
-                className="px-5 py-2.5 bg-sage-600 text-oatmeal-50 rounded-lg font-sans font-medium hover:bg-sage-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="btn-primary px-5 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {portalLoading ? 'Opening...' : 'Manage Payment Details'}
               </button>

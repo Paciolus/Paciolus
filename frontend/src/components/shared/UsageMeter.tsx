@@ -27,19 +27,20 @@ export function UsageMeter({ used, limit, label }: UsageMeterProps) {
         <span className="text-sm font-sans text-content-secondary">{label}</span>
         <span className="type-num-sm text-content-primary">
           {isUnlimited ? (
-            <>{used} / <span className="text-sage-600">Unlimited</span></>
+            <>{used} / <span className="text-sage-700 font-bold">Unlimited</span></>
           ) : (
-            <span className={isAtLimit ? 'text-clay-600' : isNearLimit ? 'text-clay-400' : ''}>
+            <span className={isAtLimit ? 'text-clay-700 font-bold' : isNearLimit ? 'text-clay-700' : ''}>
               {used} / {limit}
             </span>
           )}
         </span>
       </div>
       {!isUnlimited && (
-        <div className="h-2 bg-oatmeal-200 rounded-full overflow-hidden">
+        <div className="h-2 bg-oatmeal-200 rounded-xs overflow-hidden">
+          {/* Sprint 973 (E2): obsidian fill; clay-700 when at/near the limit. */}
           <div
-            className={`h-full rounded-full transition-all duration-300 ${
-              isAtLimit ? 'bg-clay-500' : isNearLimit ? 'bg-clay-400' : 'bg-sage-500'
+            className={`h-full rounded-xs transition-all duration-300 ${
+              isAtLimit || isNearLimit ? 'bg-clay-700' : 'bg-obsidian-800'
             }`}
             style={{ width: `${percentage}%` }}
           />

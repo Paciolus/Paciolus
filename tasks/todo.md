@@ -365,8 +365,19 @@ dialog role/trap/Escape; 17 classes named shades the palette lacks (`bg-sage-900
 - [ ] L-14, L-15, L-19 and the Terms part of L-1 added to the counsel package (Sprint 863)
 
 #### Sprint 973: E2 for the remaining pages (P2) — Complexity 4/10
-- [ ] D-14 `/flux`, `/recon`, composite risk, heatmap, loan amortization, multi-currency, engagement workspace, settings billing/profile
-- [ ] D-15 workspace tabs (tab roles, scroll on phones) · D-19 · axe + overflow sweep over these pages
+**Status:** PR OPEN (branch `sprint-973-e2-remaining`) — Vercel preview for the CEO before merge (visual change).
+- [x] D-14 `/flux`, `/recon`, composite risk, heatmap, loan amortization, multi-currency, engagement workspace (+ its
+      panels), settings billing/profile: PageMasthead, ruled sections, LedgerTable, HeadlineFigure; no gradients or
+      pulse; green only sage-700 on buttons/links/active; clay-700 only on flagged/high. `/engagements` only redirects.
+- [x] D-15 workspace tabs: tablist/tab/tabpanel roles, aria-selected/controls, arrow + Home/End keys, roving tabindex,
+      underline + weight for the active tab, sideways scroll on phones (`WorkspaceDetailTabs.test.tsx`).
+- [x] D-19 `aria-current="page"` on the active toolbar / drawer / mega-menu link; profile dropdown pulse removed.
+      **CEO wording:** delete-client confirmation says "cannot be undone" (`portfolio/page.tsx:336`) and "archived …
+      not erased" (`:346`) — unchanged.
+- [ ] axe + overflow sweep over these pages at 1440/390 on the preview (needs a signed-in production build).
+- Checks: tsc, eslint, `npm run build`, jest 2,584/265, design-token lint (light baseline 47 → 46), frontend guard
+  tests 145. CEO wording notes: Flux/Recon naming ("Reconciliation Intelligence" vs "Reconciliation Scoring");
+  composite risk overall tier kept as a badge (a HeadlineFigure would drop the colon).
 
 #### Sprint 974: Trial balance size cap and parse speed (P1; CEO-approved 2026-12-16) — Complexity 4/10
 - [ ] Profile the per-row hot path with the O-2 10 MB file (~240k rows took ~530 s and ~2 GB in one process)

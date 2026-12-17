@@ -25,8 +25,8 @@ describe('UsageMeter', () => {
 
   it('does not render progress bar when unlimited', () => {
     const { container } = render(<UsageMeter used={5} limit={0} label="Test" />)
-    expect(container.querySelector('.bg-sage-500')).toBeNull()
-    expect(container.querySelector('.bg-clay-500')).toBeNull()
+    expect(container.querySelector('.bg-obsidian-800')).toBeNull()
+    expect(container.querySelector('.bg-clay-700')).toBeNull()
   })
 
   it('renders progress bar when not unlimited', () => {
@@ -38,13 +38,15 @@ describe('UsageMeter', () => {
   it('shows warning color near limit (80%+)', () => {
     const { container } = render(<UsageMeter used={8} limit={10} label="Test" />)
     const counter = screen.getByText('8 / 10')
-    // Near limit should have clay-400 color
-    expect(counter.className).toContain('text-clay-400')
+    // Near limit: clay-700 text (Sprint 973 — clay-400 failed contrast)
+    expect(counter.className).toContain('text-clay-700')
+    expect(counter.className).not.toContain('font-bold')
   })
 
   it('shows error color at limit', () => {
     const { container } = render(<UsageMeter used={10} limit={10} label="Test" />)
     const counter = screen.getByText('10 / 10')
-    expect(counter.className).toContain('text-clay-600')
+    expect(counter.className).toContain('text-clay-700')
+    expect(counter.className).toContain('font-bold')
   })
 })

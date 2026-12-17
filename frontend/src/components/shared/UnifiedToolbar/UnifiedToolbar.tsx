@@ -106,7 +106,11 @@ export function UnifiedToolbar() {
         {/* ═══ Zone 2 — Center: Primary Nav ═══ */}
         <div className="hidden md:flex flex-1 items-center justify-center h-full gap-1 min-w-0 overflow-hidden">
           {/* Dashboard — first (highest frequency) */}
-          <Link href="/dashboard" className={navItemClass(isActive('/dashboard'))}>
+          <Link
+            href="/dashboard"
+            aria-current={isActive('/dashboard') ? 'page' : undefined}
+            className={navItemClass(isActive('/dashboard'))}
+          >
             <span>Dashboard</span>
           </Link>
 
@@ -132,6 +136,7 @@ export function UnifiedToolbar() {
             <Link
               key={item.href}
               href={item.href}
+              aria-current={isActive(item.href) ? 'page' : undefined}
               className={navItemClass(isActive(item.href))}
             >
               <span>{item.label}</span>
@@ -234,6 +239,7 @@ export function UnifiedToolbar() {
                       key={item.href}
                       href={item.href}
                       onClick={closeMobile}
+                      aria-current={isActive(item.href) ? 'page' : undefined}
                       className={drawerItemClass(isActive(item.href), 'flex items-center gap-3 px-3 py-2.5')}
                     >
                       {item.icon && <BrandIcon name={item.icon} className="w-4 h-4" />}
@@ -255,6 +261,7 @@ export function UnifiedToolbar() {
                         key={item.href}
                         href={item.href}
                         onClick={closeMobile}
+                        aria-current={isActive(item.href) ? 'page' : undefined}
                         className={drawerItemClass(isActive(item.href), 'flex items-center justify-between px-3 py-2.5')}
                       >
                         <span>{item.label}</span>
@@ -278,6 +285,7 @@ export function UnifiedToolbar() {
                       <Link
                         href={item.href}
                         onClick={closeMobile}
+                        aria-current={isActive(item.href) ? 'page' : undefined}
                         className={drawerItemClass(isActive(item.href), 'block px-3 py-2.5')}
                       >
                         {item.label}

@@ -17,9 +17,9 @@ export type PriorityTier = 'high' | 'moderate' | 'low'
 export type HeatmapSeverity = 'high' | 'medium' | 'low'
 
 export const PRIORITY_TIER_STYLES: Record<PriorityTier, string> = {
-  high: 'bg-clay-100 text-clay-800 border-clay-300',
+  high: 'bg-clay-50 text-clay-700 border-clay-200',
   moderate: 'bg-oatmeal-200 text-obsidian-700 border-oatmeal-400',
-  low: 'bg-sage-50 text-sage-700 border-sage-200',
+  low: 'bg-oatmeal-50 text-content-secondary border-oatmeal-300',
 }
 
 export const PRIORITY_TIER_LABELS: Record<PriorityTier, string> = {

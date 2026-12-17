@@ -16,7 +16,6 @@
     "frontend/src/components/engagement/ToolLinkToast.tsx": 1,
     "frontend/src/components/portfolio/CreateClientModal.tsx": 3,
     "frontend/src/components/portfolio/EditClientModal.tsx": 2,
-    "frontend/src/components/shared/CommandPalette/CommandRow.tsx": 4,
-    "frontend/src/components/shared/UsageMeter.tsx": 1
+    "frontend/src/components/shared/CommandPalette/CommandRow.tsx": 4
   }
 }

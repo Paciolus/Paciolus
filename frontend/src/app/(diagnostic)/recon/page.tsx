@@ -5,7 +5,8 @@ import { motion } from 'framer-motion';
 import { useAuthSession } from '@/contexts/AuthSessionContext';
 import { useDiagnostic } from '@/contexts/DiagnosticContext';
 import { GuestCTA , DisclaimerBox, CitationFooter } from '@/components/shared';
-import { getRiskLevelClasses, type ThresholdRiskLevel } from '@/utils/themeUtils';
+import { HeadlineFigure, LedgerTable, PageMasthead } from '@/components/ui/ledger';
+import { RISK_LEVEL_CLASSES, type ThresholdRiskLevel } from '@/utils/themeUtils';
 
 export default function ReconPage() {
     const { isAuthenticated } = useAuthSession();
@@ -25,7 +26,7 @@ export default function ReconPage() {
             <div className="min-h-screen bg-surface-page text-content-primary p-8 flex flex-col items-center justify-center">
                 <h2 className="text-xl font-serif font-bold text-content-secondary mb-4">No Analysis Data Found</h2>
                 <p className="mb-6 font-sans text-content-secondary">Please run a Flux Analysis first to generate reconciliation scores.</p>
-                <Link href="/flux" className="bg-sage-600 hover:bg-sage-700 text-oatmeal-50 px-6 py-3 rounded-xl font-sans font-bold transition-colors">
+                <Link href="/flux" className="btn-primary no-underline">
                     Go to Flux Analysis
                 </Link>
             </div>
@@ -36,80 +37,77 @@ export default function ReconPage() {
     const scores = [...result.recon.scores].sort((a, b) => b.score - a.score);
 
     return (
-        <div className="min-h-screen bg-surface-page text-content-primary p-8">
+        <div className="min-h-screen bg-surface-page text-content-primary">
             <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="max-w-7xl mx-auto"
+                className="page-container"
             >
-                <header className="mb-8 flex justify-between items-center">
-                    <div>
-                        <h1 className="text-3xl font-serif font-bold text-content-primary">Reconciliation Intelligence</h1>
-                        <p className="text-content-secondary mt-2 font-sans">Prioritize account reconciliations based on risk factors.</p>
-                    </div>
-                    <Link href="/flux" className="text-sage-600 hover:text-sage-700 font-sans transition-colors">
-                        ← Back to Flux
-                    </Link>
-                </header>
+                {/* E2: shared page masthead; the back link sits in the actions slot */}
+                <PageMasthead
+                    compact
+                    className="mb-8"
+                    title="Reconciliation Intelligence"
+                    actions={
+                        <Link href="/flux" className="ledger-link">
+                            ← Back to Flux
+                        </Link>
+                    }
+                >
+                    <p className="m-0 max-w-3xl text-base text-content-secondary">Prioritize account reconciliations based on risk factors.</p>
+                </PageMasthead>
 
-                {/* Stats */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                    <div className="bg-surface-card p-6 rounded-xl border-l-4 border-clay-500 shadow-theme-card">
-                        <h3 className="text-content-secondary text-sm font-serif">High Risk Accounts</h3>
-                        <div className="text-3xl font-mono font-bold text-content-primary mt-2">{result.recon.stats.high}</div>
-                        <p className="text-xs text-content-tertiary mt-1 font-sans">Require detailed evidence</p>
+                {/* Stats — E2: boxed cards become headline figures under a 1px rule */}
+                <div className="ledger-panel grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 pt-5 mb-10">
+                    <div>
+                        <HeadlineFigure value={result.recon.stats.high} label="High Risk Accounts" valueClassName="text-clay-700" />
+                        <p className="text-xs text-content-secondary mt-1 font-sans">Require detailed evidence</p>
                     </div>
-                    <div className="bg-surface-card p-6 rounded-xl border-l-4 border-oatmeal-400 shadow-theme-card">
-                        <h3 className="text-content-secondary text-sm font-serif">Medium Risk Accounts</h3>
-                        <div className="text-3xl font-mono font-bold text-content-primary mt-2">{result.recon.stats.medium}</div>
-                        <p className="text-xs text-content-tertiary mt-1 font-sans">Standard review needed</p>
+                    <div className="md:border-l md:border-oatmeal-300 md:pl-6">
+                        <HeadlineFigure value={result.recon.stats.medium} label="Medium Risk Accounts" />
+                        <p className="text-xs text-content-secondary mt-1 font-sans">Standard review needed</p>
                     </div>
-                    <div className="bg-surface-card p-6 rounded-xl border-l-4 border-sage-500 shadow-theme-card">
-                        <h3 className="text-content-secondary text-sm font-serif">Low Risk Accounts</h3>
-                        <div className="text-3xl font-mono font-bold text-content-primary mt-2">{result.recon.stats.low}</div>
-                        <p className="text-xs text-content-tertiary mt-1 font-sans">Automated/Batch approval</p>
+                    <div className="md:border-l md:border-oatmeal-300 md:pl-6">
+                        <HeadlineFigure value={result.recon.stats.low} label="Low Risk Accounts" />
+                        <p className="text-xs text-content-secondary mt-1 font-sans">Automated/Batch approval</p>
                     </div>
                 </div>
 
                 {/* Grid */}
- <div className="theme-card overflow-hidden">
-                    <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm font-sans">
-                        <thead className="bg-surface-card-secondary text-content-secondary">
+                <LedgerTable className="mb-8">
+                        <thead>
                             <tr>
-                                <th className="p-4">Account</th>
-                                <th className="p-4 text-center">Score</th>
-                                <th className="p-4 text-center">Band</th>
-                                <th className="p-4">Risk Factors</th>
-                                <th className="p-4">Suggested Action</th>
+                                <th>Account</th>
+                                <th className="text-center">Score</th>
+                                <th className="text-center">Band</th>
+                                <th>Risk Factors</th>
+                                <th>Suggested Action</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-theme-divider">
+                        <tbody>
                             {scores.map((item) => (
-                                <tr key={item.account} className="hover:bg-surface-card-secondary">
-                                    <td className="p-4 font-medium text-content-primary">{item.account}</td>
-                                    <td className="p-4 text-center font-mono font-bold text-content-primary">{item.score}</td>
-                                    <td className="p-4 text-center">
+                                <tr key={item.account} className="hover:bg-oatmeal-100/70">
+                                    <td className="font-medium text-content-primary">{item.account}</td>
+                                    <td className="text-center font-mono font-bold text-content-primary">{item.score}</td>
+                                    <td className="text-center">
                                         <RiskBadge level={item.band as ThresholdRiskLevel} />
                                     </td>
-                                    <td className="p-4">
+                                    <td>
                                         <div className="flex flex-wrap gap-2">
                                             {item.factors.map((f, i) => (
-                                                <span key={`${item.account}-factor-${i}`} className="px-2 py-0.5 bg-surface-card-secondary text-content-secondary text-xs rounded-sm border border-theme font-sans">
+                                                <span key={`${item.account}-factor-${i}`} className="px-2 py-0.5 bg-oatmeal-100 text-content-secondary text-xs rounded-xs border border-oatmeal-300 font-sans">
                                                     {f}
                                                 </span>
                                             ))}
                                         </div>
                                     </td>
-                                    <td className="p-4 text-content-secondary">
+                                    <td className="text-content-secondary">
                                         {item.action}
                                     </td>
                                 </tr>
                             ))}
                         </tbody>
-                    </table>
-                    </div>
-                </div>
+                </LedgerTable>
 
                 <DisclaimerBox>
                     Reconciliation diagnostic scores are analytical indicators to assist professional auditors in
@@ -124,10 +122,16 @@ export default function ReconPage() {
 }
 
 function RiskBadge({ level }: { level: ThresholdRiskLevel }) {
-    const classes = getRiskLevelClasses(level);
+    const classes = RISK_BADGE_CLASSES[level] ?? RISK_BADGE_CLASSES.none;
     return (
-        <span className={`px-2 py-1 rounded-sm text-xs font-sans font-medium border ${classes}`}>
+        <span className={`px-2 py-1 rounded-xs text-xs font-sans font-medium border ${classes}`}>
             {level.toUpperCase()}
         </span>
     );
 }
+
+/** E2: the shared risk-badge classes, except "low" is neutral (green is reserved for buttons, links and "no flags"). */
+const RISK_BADGE_CLASSES: Record<ThresholdRiskLevel, string> = {
+    ...RISK_LEVEL_CLASSES,
+    low: RISK_LEVEL_CLASSES.none,
+};

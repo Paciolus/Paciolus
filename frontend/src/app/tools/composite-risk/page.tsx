@@ -15,6 +15,7 @@ import { memo, useCallback, useMemo, useState } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { DisclaimerBox, GuestCTA, UnverifiedCTA, CitationFooter, PrimaryActionButton } from '@/components/shared'
 import { UpgradeGate } from '@/components/shared/UpgradeGate'
+import { LedgerTable, PageMasthead, RuledSection } from '@/components/ui/ledger'
 import { Reveal } from '@/components/ui/Reveal'
 import { useCompositeRisk } from '@/hooks/useCompositeRisk'
 import {
@@ -100,26 +101,22 @@ export default function CompositeRiskPage() {
 
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
-      <div className="h-[2px] bg-gradient-to-r from-transparent via-sage-500/20 to-transparent" />
       <div className="max-w-6xl mx-auto px-6 pt-8 pb-16">
         <Reveal>
-          <header className="mb-8">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-theme-success-bg border border-theme-success-border mb-4">
-              <div className="w-2 h-2 bg-sage-500 rounded-full animate-pulse" />
-              <span className="text-theme-success-text text-xs font-sans font-medium">
-                References ISA 315 (Revised 2019)
-              </span>
-            </div>
-            <h1 className="text-3xl md:text-4xl font-serif font-bold text-content-primary">
-              Composite Risk Scoring
-            </h1>
-            <p className="text-sm font-sans text-content-secondary mt-1.5 max-w-3xl">
+          {/* E2: shared page masthead (not a catalog tool, so no guide link) */}
+          <PageMasthead
+            compact
+            className="mb-8"
+            eyebrow="References ISA 315 (Revised 2019)"
+            title="Composite Risk Scoring"
+          >
+            <p className="m-0 max-w-3xl text-base text-content-secondary">
               Record auditor-assessed inherent and control risk per account/assertion pair.
               The composite profile combines your judgments with a Paciolus 4×4 convention (ISA 315 requires separate inherent and control risk assessments but prescribes no matrix) and
               optionally integrates automated diagnostic data. Auditor inputs drive the
               overall risk tier — this tool structures your judgments, it does not replace them.
             </p>
-          </header>
+          </PageMasthead>
         </Reveal>
 
         {!authLoading && !isAuthenticated && (
@@ -131,50 +128,49 @@ export default function CompositeRiskPage() {
         {isAuthenticated && isVerified && (
           <UpgradeGate toolName="composite_risk">
             <Reveal delay={0.1}>
-              <section className="theme-card p-6 mb-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="font-serif text-lg font-bold text-content-primary">
-                    Account / Assertion Risk Assessments
-                  </h2>
+              <RuledSection
+                title="Account / Assertion Risk Assessments"
+                className="mb-10"
+                action={
                   <button
                     type="button"
                     onClick={addRow}
-                    className="px-3 py-1.5 bg-sage-600 text-oatmeal-50 rounded-lg font-sans text-sm hover:bg-sage-700 transition-colors"
+                    className="btn-secondary px-3 py-1.5 text-sm"
                   >
                     + Add Row
                   </button>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                }
+              >
+                  <LedgerTable wrapperClassName="mt-2">
                     <thead>
-                      <tr className="text-left text-xs font-sans text-content-tertiary uppercase tracking-wider border-b border-theme">
-                        <th className="py-2 pr-3">Account</th>
-                        <th className="py-2 pr-3">Assertion</th>
-                        <th className="py-2 pr-3">Inherent</th>
-                        <th className="py-2 pr-3">Control</th>
-                        <th className="py-2 pr-3">Fraud</th>
-                        <th className="py-2 pr-3">Notes</th>
-                        <th className="py-2" />
+                      <tr>
+                        <th>Account</th>
+                        <th>Assertion</th>
+                        <th>Inherent</th>
+                        <th>Control</th>
+                        <th>Fraud</th>
+                        <th>Notes</th>
+                        <th />
                       </tr>
                     </thead>
                     <tbody>
                       {rows.map((row, idx) => (
-                        <tr key={idx} className="border-b border-theme last:border-b-0">
-                          <td className="py-2 pr-3">
+                        <tr key={idx}>
+                          <td>
                             <input
                               type="text"
                               value={row.account_name}
                               onChange={e => updateRow(idx, 'account_name', e.target.value)}
                               placeholder="e.g. Revenue"
-                              className="w-full px-2 py-1.5 rounded-md bg-surface-input border border-theme text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500"
+                              className="w-full px-2 py-1.5 rounded-xs bg-surface-input border border-theme text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-700"
                               aria-label={`Account name row ${idx + 1}`}
                             />
                           </td>
-                          <td className="py-2 pr-3">
+                          <td>
                             <select
                               value={row.assertion}
                               onChange={e => updateRow(idx, 'assertion', e.target.value as Assertion)}
-                              className="w-full px-2 py-1.5 rounded-md bg-surface-input border border-theme text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500"
+                              className="w-full px-2 py-1.5 rounded-xs bg-surface-input border border-theme text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-700"
                               aria-label={`Assertion row ${idx + 1}`}
                             >
                               {ASSERTIONS.map(a => (
@@ -184,11 +180,11 @@ export default function CompositeRiskPage() {
                               ))}
                             </select>
                           </td>
-                          <td className="py-2 pr-3">
+                          <td>
                             <select
                               value={row.inherent_risk}
                               onChange={e => updateRow(idx, 'inherent_risk', e.target.value as CompositeRiskLevel)}
-                              className="w-full px-2 py-1.5 rounded-md bg-surface-input border border-theme text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500"
+                              className="w-full px-2 py-1.5 rounded-xs bg-surface-input border border-theme text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-700"
                               aria-label={`Inherent risk row ${idx + 1}`}
                             >
                               {RISK_LEVELS.map(r => (
@@ -198,11 +194,11 @@ export default function CompositeRiskPage() {
                               ))}
                             </select>
                           </td>
-                          <td className="py-2 pr-3">
+                          <td>
                             <select
                               value={row.control_risk}
                               onChange={e => updateRow(idx, 'control_risk', e.target.value as CompositeRiskLevel)}
-                              className="w-full px-2 py-1.5 rounded-md bg-surface-input border border-theme text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500"
+                              className="w-full px-2 py-1.5 rounded-xs bg-surface-input border border-theme text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-700"
                               aria-label={`Control risk row ${idx + 1}`}
                             >
                               {RISK_LEVELS.map(r => (
@@ -212,31 +208,31 @@ export default function CompositeRiskPage() {
                               ))}
                             </select>
                           </td>
-                          <td className="py-2 pr-3 text-center">
+                          <td className="text-center">
                             <input
                               type="checkbox"
                               checked={row.fraud_risk_factor}
                               onChange={e => updateRow(idx, 'fraud_risk_factor', e.target.checked)}
-                              className="w-4 h-4 text-sage-600 focus:ring-sage-500 rounded"
+                              className="w-4 h-4 accent-sage-700 focus:ring-sage-700 rounded-xs"
                               aria-label={`Fraud risk factor row ${idx + 1}`}
                             />
                           </td>
-                          <td className="py-2 pr-3">
+                          <td>
                             <input
                               type="text"
                               value={row.auditor_notes}
                               onChange={e => updateRow(idx, 'auditor_notes', e.target.value)}
                               placeholder="Optional"
-                              className="w-full px-2 py-1.5 rounded-md bg-surface-input border border-theme text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500"
+                              className="w-full px-2 py-1.5 rounded-xs bg-surface-input border border-theme text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-700"
                               aria-label={`Auditor notes row ${idx + 1}`}
                             />
                           </td>
-                          <td className="py-2">
+                          <td>
                             <button
                               type="button"
                               onClick={() => removeRow(idx)}
                               disabled={rows.length === 1}
-                              className="px-2 py-1 text-xs text-clay-600 hover:text-clay-800 disabled:opacity-30 disabled:cursor-not-allowed"
+                              className="px-2 py-1 text-xs font-sans font-bold text-content-secondary underline underline-offset-2 hover:text-obsidian-800 disabled:opacity-50 disabled:no-underline disabled:cursor-not-allowed"
                               aria-label={`Remove row ${idx + 1}`}
                             >
                               Remove
@@ -245,17 +241,13 @@ export default function CompositeRiskPage() {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
-                </div>
-              </section>
+                  </LedgerTable>
+              </RuledSection>
             </Reveal>
 
             <Reveal delay={0.15}>
-              <section className="theme-card p-6 mb-6">
-                <h2 className="font-serif text-lg font-bold text-content-primary mb-4">
-                  Optional Diagnostic Integration
-                </h2>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <RuledSection title="Optional Diagnostic Integration" className="mb-10">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
                   <label className="block">
                     <span className="block text-xs font-sans font-medium text-content-secondary mb-1">
                       TB Anomaly Score (0–100)
@@ -267,7 +259,7 @@ export default function CompositeRiskPage() {
                       value={tbScore}
                       onChange={e => setTbScore(e.target.value)}
                       placeholder="e.g. 42"
-                      className="w-full px-3 py-2 rounded-lg bg-surface-input border border-theme text-content-primary font-mono focus:outline-hidden focus:ring-2 focus:ring-sage-500"
+                      className="w-full px-3 py-2 rounded-xs bg-surface-input border border-theme text-content-primary font-mono focus:outline-hidden focus:ring-2 focus:ring-sage-700"
                     />
                   </label>
                   <label className="block">
@@ -280,7 +272,7 @@ export default function CompositeRiskPage() {
                       onChange={e => setTbTier(e.target.value)}
                       placeholder="e.g. elevated"
                       maxLength={50}
-                      className="w-full px-3 py-2 rounded-lg bg-surface-input border border-theme text-content-primary font-sans focus:outline-hidden focus:ring-2 focus:ring-sage-500"
+                      className="w-full px-3 py-2 rounded-xs bg-surface-input border border-theme text-content-primary font-sans focus:outline-hidden focus:ring-2 focus:ring-sage-700"
                     />
                   </label>
                   <label className="block">
@@ -293,11 +285,11 @@ export default function CompositeRiskPage() {
                       max="20"
                       value={gcCount}
                       onChange={e => setGcCount(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-surface-input border border-theme text-content-primary font-mono focus:outline-hidden focus:ring-2 focus:ring-sage-500"
+                      className="w-full px-3 py-2 rounded-xs bg-surface-input border border-theme text-content-primary font-mono focus:outline-hidden focus:ring-2 focus:ring-sage-700"
                     />
                   </label>
                 </div>
-              </section>
+              </RuledSection>
             </Reveal>
 
             <Reveal delay={0.2}>
@@ -313,7 +305,7 @@ export default function CompositeRiskPage() {
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="px-4 py-3 bg-surface-card border border-oatmeal-300 rounded-lg text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
+                  className="btn-secondary px-4 py-3"
                 >
                   Reset
                 </button>
@@ -323,9 +315,9 @@ export default function CompositeRiskPage() {
             {status === 'error' && (
               <div
                 role="alert"
-                className="bg-theme-error-bg border border-theme-error-border border-l-4 border-l-clay-500 rounded-xl p-6 mb-6"
+                className="rounded-xs border border-clay-200 border-l-4 border-l-clay-700 bg-clay-50 p-6 mb-6"
               >
-                <h3 className="font-serif text-sm text-theme-error-text mb-1">
+                <h3 className="font-serif text-sm text-clay-700 mb-1">
                   Profile build failed
                 </h3>
                 <p className="font-sans text-sm text-content-secondary">{error}</p>
@@ -349,92 +341,80 @@ export default function CompositeRiskPage() {
 const CompositeRiskResults = memo(function CompositeRiskResults({ data }: { data: import('@/types/compositeRisk').CompositeRiskProfileResponse }) {
   const overall = data.overall_risk_tier ?? 'low'
   return (
-    <div className="space-y-6">
-      <section className="theme-card p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h2 className="font-serif text-lg font-bold text-content-primary">
-            Composite Risk Profile
-          </h2>
+    <div className="space-y-10">
+      <RuledSection
+        title="Composite Risk Profile"
+        action={
           <span
-            className={`inline-flex items-center px-3 py-1 rounded-full border text-xs font-sans font-semibold uppercase tracking-wider ${RISK_BADGE_STYLES[overall as CompositeRiskLevel]}`}
+            className={`inline-flex items-center px-3 py-1 rounded-xs border text-xs font-sans font-bold uppercase tracking-wider ${RISK_BADGE_STYLES[overall as CompositeRiskLevel]}`}
           >
             Overall Tier: {RISK_LEVEL_LABELS[overall as CompositeRiskLevel]}
           </span>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+        }
+      >
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-4">
           <Stat label="Total Assessments" value={data.total_assessments} />
           <Stat label="High-Risk Accounts" value={data.high_risk_accounts} tone="clay" />
           <Stat label="Fraud Risk Factors" value={data.fraud_risk_accounts} tone="clay" />
           <Stat label="Going Concern Flags" value={data.going_concern_indicators_triggered} />
         </div>
-      </section>
+      </RuledSection>
 
-      <section className="theme-card p-6">
-        <h3 className="font-serif text-base font-bold text-content-primary mb-3">
-          Risk Distribution (combined inherent × control)
-        </h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <RuledSection as="h3" minor title="Risk Distribution (combined inherent × control)">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-4">
           {RISK_LEVELS.map(level => (
-            <div
-              key={level}
-              className={`border rounded-lg p-3 text-center ${RISK_BADGE_STYLES[level]}`}
-            >
-              <div className="font-mono text-2xl font-bold">
+            <div key={level}>
+              <div className={`font-mono text-2xl font-bold ${RISK_DISTRIBUTION_TEXT[level]}`}>
                 {data.risk_distribution[level] ?? 0}
               </div>
-              <div className="text-xs font-sans uppercase tracking-wider mt-1">
+              <div className="eyebrow mt-1">
                 {RISK_LEVEL_LABELS[level]}
               </div>
             </div>
           ))}
         </div>
-      </section>
+      </RuledSection>
 
-      <section className="theme-card p-6">
-        <h3 className="font-serif text-base font-bold text-content-primary mb-3">
-          Account / Assertion Matrix
-        </h3>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+      <RuledSection as="h3" minor title="Account / Assertion Matrix">
+          <LedgerTable wrapperClassName="mt-2">
             <thead>
-              <tr className="text-left text-xs font-sans text-content-tertiary uppercase tracking-wider border-b border-theme">
-                <th className="py-2 pr-3">Account</th>
-                <th className="py-2 pr-3">Assertion</th>
-                <th className="py-2 pr-3">Inherent</th>
-                <th className="py-2 pr-3">Control</th>
-                <th className="py-2 pr-3">Combined (RMM)</th>
-                <th className="py-2 pr-3">Fraud</th>
-                <th className="py-2 pr-3">Notes</th>
+              <tr>
+                <th>Account</th>
+                <th>Assertion</th>
+                <th>Inherent</th>
+                <th>Control</th>
+                <th>Combined (RMM)</th>
+                <th>Fraud</th>
+                <th>Notes</th>
               </tr>
             </thead>
             <tbody>
               {data.account_assessments.map((a, idx) => (
-                <tr key={idx} className="border-b border-theme last:border-b-0">
-                  <td className="py-2 pr-3 font-sans text-content-primary">{a.account_name}</td>
-                  <td className="py-2 pr-3 font-sans text-content-secondary capitalize">
+                <tr key={idx}>
+                  <td className="font-sans text-content-primary">{a.account_name}</td>
+                  <td className="font-sans text-content-secondary capitalize">
                     {ASSERTION_LABELS[a.assertion]}
                   </td>
-                  <td className="py-2 pr-3">
+                  <td>
                     <RiskPill level={a.inherent_risk} />
                   </td>
-                  <td className="py-2 pr-3">
+                  <td>
                     <RiskPill level={a.control_risk} />
                   </td>
-                  <td className="py-2 pr-3">
+                  <td>
                     <RiskPill level={a.combined_risk} />
                   </td>
-                  <td className="py-2 pr-3 text-center font-mono">
+                  <td className={`text-center font-mono ${a.fraud_risk_factor ? 'text-clay-700' : ''}`}>
                     {a.fraud_risk_factor ? 'Yes' : '—'}
                   </td>
-                  <td className="py-2 pr-3 font-sans text-xs text-content-tertiary">
+                  <td className="font-sans text-xs text-content-secondary">
                     {a.auditor_notes || '—'}
                   </td>
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
-      </section>
+          </LedgerTable>
+      </RuledSection>
 
       <DisclaimerBox>
         {data.disclaimer}
@@ -444,10 +424,18 @@ const CompositeRiskResults = memo(function CompositeRiskResults({ data }: { data
   )
 })
 
+/** E2: clay-700 text only for the elevated and high tiers; no green. */
+const RISK_DISTRIBUTION_TEXT: Record<CompositeRiskLevel, string> = {
+  low: 'text-content-primary',
+  moderate: 'text-content-primary',
+  elevated: 'text-clay-700',
+  high: 'text-clay-700',
+}
+
 function RiskPill({ level }: { level: CompositeRiskLevel }) {
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-md border text-xs font-sans font-medium ${RISK_BADGE_STYLES[level]}`}
+      className={`inline-flex items-center px-2 py-0.5 rounded-xs border text-xs font-sans font-bold ${RISK_BADGE_STYLES[level]}`}
     >
       {RISK_LEVEL_LABELS[level]}
     </span>
@@ -470,9 +458,9 @@ function Stat({
         ? 'text-sage-700'
         : 'text-content-primary'
   return (
-    <div className="p-3 rounded-lg border border-theme bg-surface-card-secondary">
+    <div>
       <div className={`font-mono text-2xl font-bold ${color}`}>{value}</div>
-      <div className="text-xs font-sans text-content-tertiary uppercase tracking-wider mt-1">
+      <div className="eyebrow mt-1">
         {label}
       </div>
     </div>

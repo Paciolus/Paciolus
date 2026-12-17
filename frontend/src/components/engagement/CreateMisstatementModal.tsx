@@ -145,7 +145,7 @@ export function CreateMisstatementModal({
         aria-labelledby="create-misstatement-title"
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="bg-surface-card rounded-xl border border-theme shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6"
+        className="bg-surface-card rounded-xs border border-theme shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6"
       >
         <h4 id="create-misstatement-title" className="text-lg font-serif font-semibold text-content-primary mb-4">
           New Misstatement
@@ -280,7 +280,7 @@ export function CreateMisstatementModal({
           </label>
 
           {submitError && (
-            <p className="text-xs font-sans text-clay-600">{submitError}</p>
+            <p className="text-xs font-sans text-clay-700">{submitError}</p>
           )}
 
           {/* Storage notice — this workpaper IS persisted, unlike uploaded
@@ -296,14 +296,14 @@ export function CreateMisstatementModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 text-sm font-sans text-content-secondary hover:text-content-primary border border-theme rounded-lg"
+              className="btn-secondary px-3 py-1.5 text-sm"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-1.5 text-sm font-sans bg-sage-500 text-white rounded-lg hover:bg-sage-600 transition-colors disabled:opacity-40"
+              className="btn-primary px-4 py-1.5 text-sm disabled:opacity-40"
             >
               {submitting ? 'Creating…' : 'Create'}
             </button>
