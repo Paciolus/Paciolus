@@ -359,7 +359,7 @@ dialog role/trap/Escape; 17 classes named shades the palette lacks (`bg-sage-900
       the failed integrity checks in the report, the issue and the error line.
 
 #### Sprint 972: Claims and memo wording (P2/P3; CEO approves wording) — Complexity 3/10
-**Status:** PR OPEN (branch `sprint-972-claims-wording`). Wording approved by the CEO 2026-12-16 (review doc
+**Status:** MERGED 2026-12-17 (#469, `bf27170e`); M-5 follow-up PR open. Wording approved by the CEO 2026-12-16 (review doc
 https://claude.ai/artifact/XkKnMhaSWeNVCCEssohZ6p). **Agents:** Executor ×3 (memos, copy, code), Critic.
 - [x] L-11 sample client "Example Company, Inc.", preparer/reviewer "Preparer Name (sample)" / "Reviewer Name (sample)",
       other "Meridian" names generic; 21 sample PDFs regenerated; the public JE sample PDF patched in place (its Sprint 865
@@ -373,7 +373,10 @@ https://claude.ai/artifact/XkKnMhaSWeNVCCEssohZ6p). **Agents:** Executor ×3 (me
       (`auth.py` passes `db`; 2 tests); D-16 unused `/audit/adjustments` routes, schemas, components and tests removed,
       then the disclosure lines (OpenAPI −7 paths); D-18 "Checkout Complete" + trial text; A-04 "Book pretax income
       (lines 1 + 2)"; A-06 four round-amount tiers in the AP/payroll/revenue guides; A-07 three-way match tolerance.
-- [ ] M-5 `/demo` sample memos + annual prices (not in the approved list — next pass).
+- [x] M-5 (CEO 2026-12-16, option A): `/demo` offers the five headline sample memos (TB diagnostic, JE, AP, revenue, bank
+      rec) under the tour; annual prices were already on `/pricing` (monthly/annual switch). The L-11 rename also covered
+      the sample file names (`meridian_*.csv` → `example_company_*`); `test_demo_sample_memos.py` checks files, page
+      counts and names.
 - [ ] L-14, L-15, L-19 and the Terms part of L-1 added to the counsel package (Sprint 863) — counsel.
 - Left for a follow-up: the JE and TB guides list round-amount tiers without $25,000; sample 13 says "within the period
   under examination" in a procedure step; the Data Handling v3.2 history note mentions adjusting entries.

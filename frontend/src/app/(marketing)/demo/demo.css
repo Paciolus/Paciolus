@@ -40,6 +40,13 @@
 .ps-demo-trial .ps-body-l { margin-top: 16px; }
 .ps-demo-trial-side { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 
+/* M-5: sample memos to download */
+.ps-demo-samples { margin-top: 88px; text-align: left; max-width: 760px; }
+.ps-demo-samples h2 { font-size: 36px; line-height: 1.15; letter-spacing: -0.02em; margin-top: 18px; }
+.ps-demo-samples .ps-body-l { margin-top: 16px; }
+.ps-demo-sample-list { list-style: none; margin-top: 24px; display: grid; gap: 12px; }
+.ps-demo-sample-list li { font-size: 17px; }
+
 /* The complete tool suite */
 .ps-demo-suite { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; list-style: none; }
 .ps-demo-tool { padding: 24px 26px 22px; display: flex; flex-direction: column; min-height: 222px; height: 100%; }
@@ -67,6 +74,8 @@
 @media (max-width: 1023px) {
   .ps-demo-tour { grid-template-columns: 1fr; max-width: 640px; gap: 44px; }
   .ps-demo-trial { grid-template-columns: 1fr; gap: 28px; padding: 44px 40px; }
+  .ps-demo-samples { margin-top: 56px; }
+  .ps-demo-samples h2 { font-size: 30px; }
   .ps-demo-suite { grid-template-columns: repeat(2, 1fr); }
 }
 
