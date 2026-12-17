@@ -393,7 +393,7 @@ https://claude.ai/artifact/XkKnMhaSWeNVCCEssohZ6p). **Agents:** Executor ×3 (me
       (name, balance), cleared when overrides change, returning a copy. 5k rows 8.2 s → 2.2 s; 10k 16.0 s → 4.2 s.
 - [x] Cap: `TB_MAX_ROW_COUNT = 100_000` (`shared/upload_pipeline.py`), enforced during ingestion (single- and
       multi-sheet) before classification runs: a 400 naming the limit and pointing a ledger to Journal Entry Testing.
-      Ledger tools keep the 500k limit. **Wording for CEO review in the PR.**
+      Ledger tools keep the 500k limit. Wording CEO-approved 2026-12-17 (decisions doc item 5).
 - [x] Measured at the cap (in process): 99k rows 57 s, peak 441 MB; 50k rows with the response built: 30 s, 382 MB, a
       40 MB JSON body (the generated file is 25% abnormal accounts, a worst case). One upload at the cap fits Render's
       2 GB; four at the cap at once (2 workers × 2 parse slots) could still exceed it. Follow-up if it matters: one TB
