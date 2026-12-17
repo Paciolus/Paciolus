@@ -59,13 +59,15 @@ const DISPOSITIONS: MisstatementDisposition[] = [
 
 function bucketBoxClasses(bucket: MaterialityBucket): string {
   const tone = BUCKET_TONE[bucket];
+  // Sprint 973 (E2): ruled band, no tinted box. sage-700 = below the line,
+  // clay-700 = flagged; the material bucket keeps an oatmeal fill.
   if (tone === 'sage') {
-    return 'bg-sage-50 border-sage-300 text-sage-700';
+    return 'border-obsidian-800 text-sage-700';
   }
   if (tone === 'clay-soft') {
-    return 'bg-clay-50/50 border-clay-200 text-clay-700';
+    return 'border-clay-700 text-clay-700';
   }
-  return 'bg-clay-50 border-clay-300 text-clay-700';
+  return 'bg-oatmeal-100 border-clay-700 text-clay-700';
 }
 
 function formatSigned(value: number): string {
@@ -99,28 +101,29 @@ export function SumSchedulePanel({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
+      {/* Header — Sprint 973 (E2): heading on a 4px rule */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b-4 border-obsidian-800 pb-2.5">
         <div>
-          <h3 className="text-lg font-serif font-semibold text-content-primary">
+          <h2 className="text-xl font-serif font-bold text-content-primary">
             Summary of Uncorrected Misstatements
-          </h3>
-          <p className="text-xs font-sans text-content-tertiary mt-0.5">
+          </h2>
+          <p className="text-xs font-sans text-content-secondary mt-0.5">
             ISA 450 / AU-C 450 workpaper. Capture each identified misstatement, classify it, and record your disposition.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={onDownload}
             disabled={items.length === 0}
-            className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-sans text-content-secondary hover:text-content-primary border border-theme rounded-lg hover:border-sage-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="btn-secondary inline-flex items-center gap-2 px-3 py-1.5 text-sm disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Download workpaper
           </button>
           <button
             type="button"
             onClick={() => setShowCreate(true)}
-            className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-sans bg-sage-500 text-white rounded-lg hover:bg-sage-600 transition-colors"
+            className="btn-primary inline-flex items-center gap-2 px-3 py-1.5 text-sm"
           >
             + Add Misstatement
           </button>
@@ -131,18 +134,18 @@ export function SumSchedulePanel({
       {schedule && (
         <div
           data-testid="sum-bucket-box"
-          className={`border-2 rounded-lg p-4 ${bucketBoxClasses(schedule.bucket)}`}
+          className={`border-y-2 px-0 py-4 ${bucketBoxClasses(schedule.bucket)}`}
         >
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <p className="text-xs font-sans uppercase tracking-wide opacity-80">
+              <p className="text-xs font-sans font-bold uppercase tracking-wide">
                 Materiality bucket
               </p>
-              <p className="text-2xl font-serif font-semibold mt-0.5">
+              <p className="text-2xl font-serif font-bold mt-0.5">
                 {BUCKET_LABELS[schedule.bucket]}
               </p>
               {schedule.bucket === 'material' && (
-                <p className="text-xs font-sans mt-2 opacity-90">
+                <p className="text-xs font-sans mt-2">
                   Aggregate exceeds overall materiality. ISA 450 §11 requires
                   documented disposition (override) before engagement completion.
                 </p>
@@ -150,13 +153,13 @@ export function SumSchedulePanel({
             </div>
             <div className="grid grid-cols-2 gap-3 text-right">
               <div>
-                <p className="text-xs font-sans opacity-70">Net Income</p>
+                <p className="text-xs font-sans">Net Income</p>
                 <p className="text-lg font-mono">
                   {formatSigned(schedule.aggregate.net_income)}
                 </p>
               </div>
               <div>
-                <p className="text-xs font-sans opacity-70">Net Assets</p>
+                <p className="text-xs font-sans">Net Assets</p>
                 <p className="text-lg font-mono">
                   {formatSigned(schedule.aggregate.net_assets)}
                 </p>
@@ -168,21 +171,21 @@ export function SumSchedulePanel({
 
       {/* Materiality cascade reference */}
       {schedule && (
-        <div className="grid grid-cols-3 gap-3 text-xs">
-          <div className="bg-surface-card border border-theme rounded p-2.5">
-            <p className="font-sans text-content-tertiary">Overall</p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-3 text-xs">
+          <div className="border-t border-obsidian-800 pt-2">
+            <p className="font-sans text-content-secondary">Overall</p>
             <p className="font-mono text-content-primary">
               {formatCurrency(schedule.materiality.overall)}
             </p>
           </div>
-          <div className="bg-surface-card border border-theme rounded p-2.5">
-            <p className="font-sans text-content-tertiary">Performance</p>
+          <div className="border-t border-obsidian-800 pt-2">
+            <p className="font-sans text-content-secondary">Performance</p>
             <p className="font-mono text-content-primary">
               {formatCurrency(schedule.materiality.performance)}
             </p>
           </div>
-          <div className="bg-surface-card border border-theme rounded p-2.5">
-            <p className="font-sans text-content-tertiary">Trivial</p>
+          <div className="border-t border-obsidian-800 pt-2">
+            <p className="font-sans text-content-secondary">Trivial</p>
             <p className="font-mono text-content-primary">
               {formatCurrency(schedule.materiality.trivial)}
             </p>
@@ -196,13 +199,13 @@ export function SumSchedulePanel({
           <div className="w-6 h-6 border-2 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin" />
         </div>
       ) : items.length === 0 ? (
-        <div className="bg-oatmeal-50 border border-theme rounded-lg p-6 text-center">
+        <div className="ledger-panel py-6 text-center">
           <p className="text-sm font-sans text-content-secondary">
             No uncorrected misstatements recorded yet.
           </p>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div>
           <AnimatePresence>
             {items.map(item => (
               <motion.div
@@ -211,34 +214,34 @@ export function SumSchedulePanel({
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
-                className="bg-surface-card border border-theme rounded-lg p-4"
+                className="border-b border-oatmeal-300 py-4 first:border-t first:border-t-obsidian-800"
                 data-testid={`sum-row-${item.id}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-sans bg-oatmeal-100 text-content-secondary border border-theme">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-xs text-[10px] font-sans bg-oatmeal-100 text-content-secondary border border-oatmeal-300">
                         {CLASSIFICATION_LABELS[item.classification]}
                       </span>
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-sans bg-oatmeal-50 text-content-tertiary border border-theme">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-xs text-[10px] font-sans bg-oatmeal-50 text-content-secondary border border-oatmeal-300">
                         {SOURCE_TYPE_LABELS[item.source_type]}
                       </span>
                     </div>
                     <p className="text-sm font-sans text-content-primary">
                       {item.description}
                     </p>
-                    <p className="text-xs font-sans text-content-tertiary mt-1 italic">
+                    <p className="text-xs font-sans text-content-secondary mt-1 italic">
                       {item.source_reference}
                     </p>
                     <div className="grid grid-cols-2 gap-3 mt-2 text-xs">
                       <div>
-                        <p className="font-sans text-content-tertiary">Net Income Δ</p>
+                        <p className="font-sans text-content-secondary">Net Income Δ</p>
                         <p className="font-mono text-content-primary">
                           {formatSigned(item.fs_impact_net_income)}
                         </p>
                       </div>
                       <div>
-                        <p className="font-sans text-content-tertiary">Net Assets Δ</p>
+                        <p className="font-sans text-content-secondary">Net Assets Δ</p>
                         <p className="font-mono text-content-primary">
                           {formatSigned(item.fs_impact_net_assets)}
                         </p>
@@ -248,16 +251,16 @@ export function SumSchedulePanel({
                   <button
                     type="button"
                     onClick={() => onArchive(item.id)}
-                    className="text-xs font-sans text-content-tertiary hover:text-clay-600 transition-colors"
+                    className="text-xs font-sans text-content-secondary hover:text-clay-700 underline underline-offset-2 transition-colors rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700"
                     aria-label={`Remove misstatement ${item.id}`}
                   >
                     Remove
                   </button>
                 </div>
 
-                <div className="mt-3 pt-3 border-t border-theme-divider flex items-center gap-2">
+                <div className="mt-3 pt-3 border-t border-oatmeal-300 flex flex-wrap items-center gap-2">
                   <label
-                    className="text-xs font-sans text-content-tertiary"
+                    className="text-xs font-sans text-content-secondary"
                     htmlFor={`disposition-${item.id}`}
                   >
                     Disposition:
@@ -272,7 +275,7 @@ export function SumSchedulePanel({
                         e.target.value as MisstatementDisposition,
                       )
                     }
-                    className="font-sans text-xs border border-theme rounded px-2 py-1"
+                    className="font-sans text-xs border border-oatmeal-400 rounded-xs px-2 py-1 focus:outline-none focus:border-obsidian-800"
                   >
                     {DISPOSITIONS.map(d => (
                       <option key={d} value={d}>
@@ -281,7 +284,7 @@ export function SumSchedulePanel({
                     ))}
                   </select>
                   {item.cpa_notes && (
-                    <span className="text-[10px] font-sans text-content-tertiary italic ml-2 truncate">
+                    <span className="text-[10px] font-sans text-content-secondary italic ml-2 truncate">
                       Note: {item.cpa_notes.slice(0, 60)}
                       {item.cpa_notes.length > 60 ? '…' : ''}
                     </span>

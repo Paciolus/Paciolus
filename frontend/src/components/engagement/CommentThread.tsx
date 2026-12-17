@@ -65,7 +65,7 @@ function CommentBubble({
             {currentUserId === comment.user_id && (
               <button
                 onClick={() => onDelete(comment.id)}
-                className="text-xs font-sans text-theme-error-text/70 hover:text-clay-600 transition-colors"
+                className="text-xs font-sans text-clay-700 hover:text-obsidian-800 transition-colors"
               >
                 Delete
               </button>
@@ -160,7 +160,7 @@ export function CommentThread({ itemId }: CommentThreadProps) {
       )}
 
       {error && (
-        <p className="text-xs font-sans text-clay-600 mb-2">{error}</p>
+        <p className="text-xs font-sans text-clay-700 mb-2" role="alert">{error}</p>
       )}
 
       {/* Comment list */}
@@ -216,13 +216,13 @@ export function CommentThread({ itemId }: CommentThreadProps) {
           onChange={(e) => setNewText(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSubmit(); } }}
           placeholder={replyingTo ? 'Write a reply...' : 'Add a comment...'}
-          className="flex-1 px-3 py-1.5 bg-surface-input border border-theme rounded-lg text-sm text-content-primary placeholder-content-tertiary font-sans focus:border-sage-500 focus:outline-hidden transition-colors"
+          className="flex-1 px-3 py-1.5 bg-surface-input border border-oatmeal-400 rounded-xs text-sm text-content-primary placeholder-content-tertiary font-sans focus:border-obsidian-800 focus:outline-hidden transition-colors"
           disabled={submitting}
         />
         <button
           onClick={handleSubmit}
           disabled={submitting || !newText.trim()}
-          className="px-3 py-1.5 text-xs font-sans bg-sage-50 text-sage-700 border border-sage-200 rounded-lg hover:bg-sage-100 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          className="btn-secondary px-3 py-1.5 text-xs disabled:opacity-30 disabled:cursor-not-allowed"
         >
           {submitting ? '...' : 'Send'}
         </button>

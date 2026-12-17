@@ -112,6 +112,7 @@ export function MegaDropdown({ isOpen, onClose }: MegaDropdownProps) {
         key={item.href}
         href={item.href}
         role="menuitem"
+        aria-current={active ? 'page' : undefined}
         onClick={onClose}
         className={`flex items-center gap-2.5 px-3 py-2 rounded-xs text-sm font-sans transition-colors underline-offset-4 decoration-2 ${
           active
@@ -135,6 +136,7 @@ export function MegaDropdown({ isOpen, onClose }: MegaDropdownProps) {
         <Link
           href={item.href}
           role="menuitem"
+          aria-current={active ? 'page' : undefined}
           onClick={onClose}
           className={`block px-3 py-2 rounded-xs text-sm font-sans transition-colors underline-offset-4 decoration-2 ${
             active

@@ -26,7 +26,7 @@ export function DispositionSelect({ value, onChange, disabled = false, id }: Dis
       value={value}
       onChange={(e) => onChange(e.target.value as FollowUpDisposition)}
       disabled={disabled}
-      className={`${getSelectClasses(disabled)} !py-1.5 !px-2.5 !text-xs !rounded-lg`}
+      className={`${getSelectClasses(disabled)} !py-1.5 !px-2.5 !text-xs !rounded-xs`}
     >
       {DISPOSITION_OPTIONS.map((disp) => (
         <option key={disp} value={disp}>

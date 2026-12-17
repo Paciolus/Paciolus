@@ -382,8 +382,22 @@ https://claude.ai/artifact/XkKnMhaSWeNVCCEssohZ6p). **Agents:** Executor ×3 (me
   under examination" in a procedure step; the Data Handling v3.2 history note mentions adjusting entries.
 
 #### Sprint 973: E2 for the remaining pages (P2) — Complexity 4/10
-- [ ] D-14 `/flux`, `/recon`, composite risk, heatmap, loan amortization, multi-currency, engagement workspace, settings billing/profile
-- [ ] D-15 workspace tabs (tab roles, scroll on phones) · D-19 · axe + overflow sweep over these pages
+**Status:** PR OPEN (branch `sprint-973-e2-remaining`) — Vercel preview for the CEO before merge (visual change).
+- [x] D-14 `/flux`, `/recon`, composite risk, heatmap, loan amortization, multi-currency, engagement workspace (+ its
+      panels), settings billing/profile: PageMasthead, ruled sections, LedgerTable, HeadlineFigure; no gradients or
+      pulse; green only sage-700 on buttons/links/active; clay-700 only on flagged/high. `/engagements` only redirects.
+- [x] D-15 workspace tabs: tablist/tab/tabpanel roles, aria-selected/controls, arrow + Home/End keys, roving tabindex,
+      underline + weight for the active tab, sideways scroll on phones (`WorkspaceDetailTabs.test.tsx`).
+- [x] D-19 `aria-current="page"` on the active toolbar / drawer / mega-menu link; profile dropdown pulse removed.
+- [x] CEO wording (decisions doc items 20–22, approved 2026-12-17): delete-client confirmation now "You can't undo this
+      in the app." + "The client, its workspaces and saved history are archived, not erased; deleting your account
+      removes them."; Recon page title "Reconciliation Scoring" (was "Reconciliation Intelligence"); composite risk
+      overall tier kept as a badge.
+- [x] axe (WCAG 2.1 A/AA) + overflow sweep, signed in, local production build with the CI E2E seed account: all 10 pages
+      at 1440 and 390 — 0 violations, 0 sideways overflow. Found outside scope: `/login` has two serious axe findings
+      (`aria-toggle-field-name`, `color-contrast`) — follow-up.
+- Checks: tsc, eslint, `npm run build`, jest 2,584/265, design-token lint (light baseline 47 → 46), frontend guard
+  tests 145.
 
 #### Sprint 974: Trial balance size cap and parse speed (P1; CEO-approved 2026-12-16) — Complexity 4/10
 **Status:** PR OPEN (branch `sprint-974-tb-size-cap`). **Agents:** Executor, Critic.

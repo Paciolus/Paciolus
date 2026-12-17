@@ -12,13 +12,13 @@ interface WorkpaperIndexProps {
 function StatusBadge({ status }: { status: 'completed' | 'not_started' }) {
   if (status === 'completed') {
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-sans bg-sage-50 text-sage-700 border border-sage-200">
+      <span className="inline-flex items-center px-2 py-0.5 rounded-xs text-xs font-sans font-bold text-obsidian-800 border border-obsidian-800">
         Completed
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-sans bg-oatmeal-100 text-content-tertiary border border-theme">
+    <span className="inline-flex items-center px-2 py-0.5 rounded-xs text-xs font-sans text-content-secondary border border-oatmeal-400">
       Not Started
     </span>
   );
@@ -30,14 +30,14 @@ export function WorkpaperIndex({ index }: WorkpaperIndexProps) {
 
   return (
     <div className="space-y-8">
-      {/* Header */}
- <div className="theme-card p-6">
+      {/* Header — Sprint 973 (E2): ruled panel, not a boxed card */}
+      <div className="border-t-4 border-obsidian-800 pt-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           <div>
-            <h3 className="font-serif font-semibold text-content-primary text-lg">
+            <h2 className="font-serif font-bold text-content-primary text-xl">
               Workpaper Index
-            </h3>
-            <p className="text-xs font-sans text-content-tertiary mt-1">
+            </h2>
+            <p className="text-xs font-sans text-content-secondary mt-1">
               {index.client_name} &mdash;{' '}
               <span className="font-mono">
                 {new Date(index.period_start).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
@@ -47,30 +47,30 @@ export function WorkpaperIndex({ index }: WorkpaperIndexProps) {
             </p>
           </div>
           <div className="text-right">
-            <p className="text-xs font-sans text-content-tertiary">Tools Completed</p>
+            <p className="text-xs font-sans text-content-secondary">Tools Completed</p>
             <p className="type-num font-semibold text-content-primary">
               {completedTools} / {totalTools}
             </p>
           </div>
         </div>
 
-        <p className="text-xs font-sans text-content-tertiary">
+        <p className="text-xs font-sans text-content-secondary">
           Generated: {new Date(index.generated_at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}
         </p>
       </div>
 
       {/* Document Register */}
       <div>
-        <h4 className="font-serif font-semibold text-content-primary mb-4">Document Register</h4>
+        <h3 className="font-serif font-bold text-content-primary mb-2">Document Register</h3>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm font-sans">
+          <table className="ledger-table">
             <thead>
-              <tr className="border-b border-theme">
-                <th className="text-left py-2 px-3 text-content-tertiary font-medium">Tool</th>
-                <th className="text-left py-2 px-3 text-content-tertiary font-medium">Status</th>
-                <th className="text-left py-2 px-3 text-content-tertiary font-medium">Runs</th>
-                <th className="text-left py-2 px-3 text-content-tertiary font-medium">Last Run</th>
-                <th className="text-left py-2 px-3 text-content-tertiary font-medium">Lead Sheet Ref</th>
+              <tr>
+                <th>Tool</th>
+                <th>Status</th>
+                <th className="ledger-num">Runs</th>
+                <th>Last Run</th>
+                <th>Lead Sheet Ref</th>
               </tr>
             </thead>
             <tbody>
@@ -80,17 +80,16 @@ export function WorkpaperIndex({ index }: WorkpaperIndexProps) {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.04 }}
-                  className="border-b border-theme-divider"
                 >
-                  <td className="py-2.5 px-3 text-content-secondary font-medium">{entry.tool_label}</td>
-                  <td className="py-2.5 px-3"><StatusBadge status={entry.status} /></td>
-                  <td className="py-2.5 px-3 text-content-secondary type-num-xs">{entry.run_count}</td>
-                  <td className="py-2.5 px-3 text-content-tertiary font-mono text-xs">
+                  <td className="text-content-primary font-medium">{entry.tool_label}</td>
+                  <td><StatusBadge status={entry.status} /></td>
+                  <td className="ledger-num type-num-xs">{entry.run_count}</td>
+                  <td className="text-content-secondary font-mono text-xs">
                     {entry.last_run_date
                       ? new Date(entry.last_run_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
                       : '\u2014'}
                   </td>
-                  <td className="py-2.5 px-3 text-content-tertiary text-xs">
+                  <td className="text-content-secondary text-xs">
                     {entry.lead_sheet_refs.join(', ')}
                   </td>
                 </motion.tr>
@@ -103,11 +102,11 @@ export function WorkpaperIndex({ index }: WorkpaperIndexProps) {
       {/* Follow-Up Summary */}
       {index.follow_up_summary.total_count > 0 && (
         <div>
-          <h4 className="font-serif font-semibold text-content-primary mb-4">Follow-Up Summary</h4>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <h3 className="font-serif font-bold text-content-primary mb-4">Follow-Up Summary</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-8 gap-y-6">
             {/* By Severity */}
-            <div className="bg-surface-card-secondary rounded-xl border border-theme p-4">
-              <p className="text-xs font-sans text-content-tertiary mb-2">By Severity</p>
+            <div className="border-t border-obsidian-800 pt-3">
+              <p className="text-xs font-sans font-bold uppercase tracking-[0.1em] text-content-secondary mb-2">By Severity</p>
               <div className="space-y-1.5">
                 {Object.entries(index.follow_up_summary.by_severity).map(([sev, count]) => (
                   <div key={sev} className="flex justify-between items-center">
@@ -119,8 +118,8 @@ export function WorkpaperIndex({ index }: WorkpaperIndexProps) {
             </div>
 
             {/* By Disposition */}
-            <div className="bg-surface-card-secondary rounded-xl border border-theme p-4">
-              <p className="text-xs font-sans text-content-tertiary mb-2">By Disposition</p>
+            <div className="border-t border-obsidian-800 pt-3">
+              <p className="text-xs font-sans font-bold uppercase tracking-[0.1em] text-content-secondary mb-2">By Disposition</p>
               <div className="space-y-1.5">
                 {Object.entries(index.follow_up_summary.by_disposition).map(([disp, count]) => (
                   <div key={disp} className="flex justify-between items-center">
@@ -134,8 +133,8 @@ export function WorkpaperIndex({ index }: WorkpaperIndexProps) {
             </div>
 
             {/* By Tool Source */}
-            <div className="bg-surface-card-secondary rounded-xl border border-theme p-4">
-              <p className="text-xs font-sans text-content-tertiary mb-2">By Tool</p>
+            <div className="border-t border-obsidian-800 pt-3">
+              <p className="text-xs font-sans font-bold uppercase tracking-[0.1em] text-content-secondary mb-2">By Tool</p>
               <div className="space-y-1.5">
                 {Object.entries(index.follow_up_summary.by_tool_source).map(([src, count]) => (
                   <div key={src} className="flex justify-between items-center">
@@ -150,20 +149,20 @@ export function WorkpaperIndex({ index }: WorkpaperIndexProps) {
       )}
 
       {/* Auditor Sign-Off (BLANK by design) */}
-      <div className="bg-surface-card-secondary rounded-xl border border-theme p-6">
-        <h4 className="font-serif font-semibold text-content-primary mb-4">Sign-Off</h4>
+      <div className="ledger-panel pt-4">
+        <h3 className="font-serif font-bold text-content-primary mb-4">Sign-Off</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
           <div>
-            <span className="block text-xs font-sans text-content-tertiary mb-1">Prepared By</span>
-            <div className="h-8 border-b border-theme" />
+            <span className="block text-xs font-sans text-content-secondary mb-1">Prepared By</span>
+            <div className="h-8 border-b border-obsidian-800" />
           </div>
           <div>
-            <span className="block text-xs font-sans text-content-tertiary mb-1">Reviewed By</span>
-            <div className="h-8 border-b border-theme" />
+            <span className="block text-xs font-sans text-content-secondary mb-1">Reviewed By</span>
+            <div className="h-8 border-b border-obsidian-800" />
           </div>
           <div>
-            <span className="block text-xs font-sans text-content-tertiary mb-1">Date</span>
-            <div className="h-8 border-b border-theme" />
+            <span className="block text-xs font-sans text-content-secondary mb-1">Date</span>
+            <div className="h-8 border-b border-obsidian-800" />
           </div>
         </div>
       </div>

@@ -15,6 +15,7 @@ import { memo, useCallback, useMemo, useState } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { DisclaimerBox, GuestCTA, UnverifiedCTA, CitationFooter, PrimaryActionButton } from '@/components/shared'
 import { UpgradeGate } from '@/components/shared/UpgradeGate'
+import { HeadlineFigure, LedgerTable, PageMasthead, RuledSection } from '@/components/ui/ledger'
 import { Reveal } from '@/components/ui/Reveal'
 import { useAccountRiskHeatmap } from '@/hooks/useAccountRiskHeatmap'
 import {
@@ -137,25 +138,16 @@ export default function AccountRiskHeatmapPage() {
 
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
-      <div className="h-[2px] bg-gradient-to-r from-transparent via-sage-500/20 to-transparent" />
-      <div className="max-w-6xl mx-auto px-6 pt-8 pb-16">
+      <div className="page-container">
         <Reveal>
-          <header className="mb-8">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-theme-success-bg border border-theme-success-border mb-4">
-              <div className="w-2 h-2 bg-sage-500 rounded-full animate-pulse" />
-              <span className="text-theme-success-text text-xs font-sans font-medium">
-                Cross-Engine Triage
-              </span>
-            </div>
-            <h1 className="text-3xl md:text-4xl font-serif font-bold text-content-primary">
-              Account Risk Heatmap
-            </h1>
-            <p className="text-sm font-sans text-content-secondary mt-1.5 max-w-3xl">
+          {/* E2: shared page masthead (gradient strip + pulsing pill removed) */}
+          <PageMasthead compact className="mb-8" eyebrow="Cross-Engine Triage" title="Account Risk Heatmap">
+            <p className="m-0 max-w-3xl text-base text-content-secondary">
               Aggregate per-account audit signals across diagnostic engines into a single
               triage-density view. Pre-normalized signals go in the raw signal form;
               upstream engine outputs can be pasted as JSON and translated automatically.
             </p>
-          </header>
+          </PageMasthead>
         </Reveal>
 
         {!authLoading && !isAuthenticated && (
@@ -167,71 +159,70 @@ export default function AccountRiskHeatmapPage() {
         {isAuthenticated && isVerified && (
           <UpgradeGate toolName="account_risk_heatmap">
             <Reveal delay={0.1}>
-              <section className="theme-card p-6 mb-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="font-serif text-lg font-bold text-content-primary">
-                    Raw Signals
-                  </h2>
+              <RuledSection
+                className="mb-8"
+                title="Raw Signals"
+                action={
                   <button
                     type="button"
                     onClick={addSignal}
-                    className="px-3 py-1.5 bg-sage-600 text-oatmeal-50 rounded-lg font-sans text-sm hover:bg-sage-700 transition-colors"
+                    className="btn-secondary px-3 py-1.5"
                   >
                     + Add Signal
                   </button>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                }
+              >
+                <LedgerTable wrapperClassName="mt-2">
                     <thead>
-                      <tr className="text-left text-xs font-sans text-content-tertiary uppercase tracking-wider border-b border-theme">
-                        <th className="py-2 pr-3">Acct #</th>
-                        <th className="py-2 pr-3">Account Name</th>
-                        <th className="py-2 pr-3">Source</th>
-                        <th className="py-2 pr-3">Severity</th>
-                        <th className="py-2 pr-3">Issue</th>
-                        <th className="py-2 pr-3">Materiality</th>
-                        <th className="py-2 pr-3">Confidence</th>
-                        <th className="py-2" />
+                      <tr>
+                        <th>Acct #</th>
+                        <th>Account Name</th>
+                        <th>Source</th>
+                        <th>Severity</th>
+                        <th>Issue</th>
+                        <th>Materiality</th>
+                        <th>Confidence</th>
+                        <th />
                       </tr>
                     </thead>
                     <tbody>
                       {signals.map((s, idx) => (
-                        <tr key={idx} className="border-b border-theme last:border-b-0">
-                          <td className="py-2 pr-3">
+                        <tr key={idx}>
+                          <td className="py-2">
                             <input
                               type="text"
                               value={s.account_number ?? ''}
                               onChange={e => updateSignal(idx, 'account_number', e.target.value)}
                               placeholder="4000"
-                              className="w-24 px-2 py-1.5 rounded-md bg-surface-input border border-theme text-content-primary font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500"
+                              className="w-24 px-2 py-1.5 rounded-xs bg-surface-input border border-theme text-content-primary font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-700"
                               aria-label={`Account number signal ${idx + 1}`}
                             />
                           </td>
-                          <td className="py-2 pr-3">
+                          <td className="py-2">
                             <input
                               type="text"
                               value={s.account_name}
                               onChange={e => updateSignal(idx, 'account_name', e.target.value)}
                               placeholder="Revenue"
-                              className="w-full px-2 py-1.5 rounded-md bg-surface-input border border-theme text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500"
+                              className="w-full px-2 py-1.5 rounded-xs bg-surface-input border border-theme text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-700"
                               aria-label={`Account name signal ${idx + 1}`}
                             />
                           </td>
-                          <td className="py-2 pr-3">
+                          <td className="py-2">
                             <input
                               type="text"
                               value={s.source}
                               onChange={e => updateSignal(idx, 'source', e.target.value)}
                               placeholder="audit_engine"
-                              className="w-full px-2 py-1.5 rounded-md bg-surface-input border border-theme text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500"
+                              className="w-full px-2 py-1.5 rounded-xs bg-surface-input border border-theme text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-700"
                               aria-label={`Source signal ${idx + 1}`}
                             />
                           </td>
-                          <td className="py-2 pr-3">
+                          <td className="py-2">
                             <select
                               value={s.severity as HeatmapSeverity}
                               onChange={e => updateSignal(idx, 'severity', e.target.value as HeatmapSeverity)}
-                              className="px-2 py-1.5 rounded-md bg-surface-input border border-theme text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500"
+                              className="px-2 py-1.5 rounded-xs bg-surface-input border border-theme text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-700"
                               aria-label={`Severity signal ${idx + 1}`}
                             >
                               {SEVERITIES.map(sev => (
@@ -241,27 +232,27 @@ export default function AccountRiskHeatmapPage() {
                               ))}
                             </select>
                           </td>
-                          <td className="py-2 pr-3">
+                          <td className="py-2">
                             <input
                               type="text"
                               value={s.issue}
                               onChange={e => updateSignal(idx, 'issue', e.target.value)}
                               placeholder="Rounding anomaly"
-                              className="w-full px-2 py-1.5 rounded-md bg-surface-input border border-theme text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500"
+                              className="w-full px-2 py-1.5 rounded-xs bg-surface-input border border-theme text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-700"
                               aria-label={`Issue signal ${idx + 1}`}
                             />
                           </td>
-                          <td className="py-2 pr-3">
+                          <td className="py-2">
                             <input
                               type="text"
                               value={s.materiality ?? '0'}
                               onChange={e => updateSignal(idx, 'materiality', e.target.value)}
                               placeholder="0"
-                              className="w-28 px-2 py-1.5 rounded-md bg-surface-input border border-theme text-content-primary font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500"
+                              className="w-28 px-2 py-1.5 rounded-xs bg-surface-input border border-theme text-content-primary font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-700"
                               aria-label={`Materiality signal ${idx + 1}`}
                             />
                           </td>
-                          <td className="py-2 pr-3">
+                          <td className="py-2">
                             <input
                               type="number"
                               min="0"
@@ -271,7 +262,7 @@ export default function AccountRiskHeatmapPage() {
                               onChange={e =>
                                 updateSignal(idx, 'confidence', Number(e.target.value))
                               }
-                              className="w-20 px-2 py-1.5 rounded-md bg-surface-input border border-theme text-content-primary font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500"
+                              className="w-20 px-2 py-1.5 rounded-xs bg-surface-input border border-theme text-content-primary font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-700"
                               aria-label={`Confidence signal ${idx + 1}`}
                             />
                           </td>
@@ -280,7 +271,7 @@ export default function AccountRiskHeatmapPage() {
                               type="button"
                               onClick={() => removeSignal(idx)}
                               disabled={signals.length === 1}
-                              className="px-2 py-1 text-xs text-clay-600 hover:text-clay-800 disabled:opacity-30 disabled:cursor-not-allowed"
+                              className="px-2 py-1 text-xs font-sans text-clay-700 hover:text-obsidian-800 disabled:opacity-30 disabled:cursor-not-allowed"
                               aria-label={`Remove signal ${idx + 1}`}
                             >
                               Remove
@@ -289,38 +280,34 @@ export default function AccountRiskHeatmapPage() {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
-                </div>
-                <p className="text-[11px] font-sans text-content-tertiary mt-3">
+                </LedgerTable>
+                <p className="text-xs font-sans text-content-secondary mt-3">
                   Empty rows (no account name / source / issue) are ignored on submit.
                 </p>
-              </section>
+              </RuledSection>
             </Reveal>
 
             <Reveal delay={0.15}>
-              <section className="theme-card p-6 mb-6">
-                <h2 className="font-serif text-lg font-bold text-content-primary mb-3">
-                  Upstream Engine JSON (optional)
-                </h2>
-                <p className="text-xs font-sans text-content-secondary mb-3">
+              <RuledSection className="mb-8" title="Upstream Engine JSON (optional)">
+                <p className="text-xs font-sans text-content-secondary mt-3 mb-3">
                   Paste a JSON object with any of:{' '}
-                  <code className="font-mono text-xs bg-surface-card-secondary px-1 py-0.5 rounded">
+                  <code className="font-mono text-xs bg-oatmeal-100 px-1 py-0.5 rounded-xs">
                     audit_anomalies
                   </code>
                   ,{' '}
-                  <code className="font-mono text-xs bg-surface-card-secondary px-1 py-0.5 rounded">
+                  <code className="font-mono text-xs bg-oatmeal-100 px-1 py-0.5 rounded-xs">
                     classification_issues
                   </code>
                   ,{' '}
-                  <code className="font-mono text-xs bg-surface-card-secondary px-1 py-0.5 rounded">
+                  <code className="font-mono text-xs bg-oatmeal-100 px-1 py-0.5 rounded-xs">
                     cutoff_flags
                   </code>
                   ,{' '}
-                  <code className="font-mono text-xs bg-surface-card-secondary px-1 py-0.5 rounded">
+                  <code className="font-mono text-xs bg-oatmeal-100 px-1 py-0.5 rounded-xs">
                     accrual_findings
                   </code>
                   ,{' '}
-                  <code className="font-mono text-xs bg-surface-card-secondary px-1 py-0.5 rounded">
+                  <code className="font-mono text-xs bg-oatmeal-100 px-1 py-0.5 rounded-xs">
                     composite_risk_profile
                   </code>
                   . The backend adapter translates each into RiskSignals.
@@ -330,14 +317,14 @@ export default function AccountRiskHeatmapPage() {
                   onChange={e => setUpstreamJson(e.target.value)}
                   rows={6}
                   placeholder='{"audit_anomalies": [...], "classification_issues": [...]}'
-                  className="w-full px-3 py-2 rounded-lg bg-surface-input border border-theme text-content-primary font-mono text-xs focus:outline-hidden focus:ring-2 focus:ring-sage-500"
+                  className="w-full px-3 py-2 rounded-xs bg-surface-input border border-theme text-content-primary font-mono text-xs focus:outline-hidden focus:ring-2 focus:ring-sage-700"
                 />
                 {jsonError && (
                   <p className="text-xs font-sans text-clay-700 mt-2" role="alert">
                     {jsonError}
                   </p>
                 )}
-              </section>
+              </RuledSection>
             </Reveal>
 
             <Reveal delay={0.2}>
@@ -354,14 +341,14 @@ export default function AccountRiskHeatmapPage() {
                   type="button"
                   onClick={handleExport}
                   disabled={!hasSomeInput || exporting}
-                  className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-lg text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="btn-secondary px-4 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {exporting ? 'Exporting…' : 'Export CSV'}
                 </button>
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-lg text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
+                  className="btn-secondary px-4 py-2"
                 >
                   Reset
                 </button>
@@ -371,9 +358,9 @@ export default function AccountRiskHeatmapPage() {
             {status === 'error' && (
               <div
                 role="alert"
-                className="bg-theme-error-bg border border-theme-error-border border-l-4 border-l-clay-500 rounded-xl p-6 mb-6"
+                className="p-4 rounded-xs border border-clay-200 bg-clay-50 mb-6"
               >
-                <h3 className="font-serif text-sm text-theme-error-text mb-1">
+                <h3 className="font-serif text-sm text-clay-700 mb-1">
                   Heatmap build failed
                 </h3>
                 <p className="font-sans text-sm text-content-secondary">{error}</p>
@@ -396,27 +383,26 @@ export default function AccountRiskHeatmapPage() {
 
 const HeatmapResults = memo(function HeatmapResults({ result }: { result: import('@/types/accountRiskHeatmap').HeatmapResponse }) {
   return (
-    <div className="space-y-6">
-      <section className="theme-card p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h2 className="font-serif text-lg font-bold text-content-primary">
-            Heatmap Summary
-          </h2>
-          <div className="flex flex-wrap gap-2 text-[11px] font-sans text-content-tertiary">
+    <div className="space-y-8">
+      <RuledSection
+        title="Heatmap Summary"
+        action={
+          <div className="flex flex-wrap gap-2 text-xs font-sans text-content-secondary">
             Sources active:{' '}
             {result.sources_active.length > 0
               ? result.sources_active.map(src => (
                   <span
                     key={src}
-                    className="font-mono bg-surface-card-secondary border border-theme rounded px-1.5 py-0.5"
+                    className="font-mono bg-oatmeal-100 border border-oatmeal-300 rounded-xs px-1.5 py-0.5"
                   >
                     {src}
                   </span>
                 ))
               : '—'}
           </div>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+        }
+      >
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-x-6 gap-y-4 pt-5">
           <StatBox label="Accounts Flagged" value={result.total_accounts_with_signals} />
           <StatBox label="Total Signals" value={result.total_signals} />
           <StatBox
@@ -431,92 +417,87 @@ const HeatmapResults = memo(function HeatmapResults({ result }: { result: import
           />
           <StatBox label="Low" value={result.low_priority_count} tier="low" />
         </div>
-      </section>
+      </RuledSection>
 
-      <section className="theme-card p-6">
-        <h3 className="font-serif text-base font-bold text-content-primary mb-3">
-          Ranked Accounts
-        </h3>
+      <RuledSection title="Ranked Accounts" as="h3">
         {result.rows.length === 0 ? (
-          <p className="font-sans text-sm text-content-tertiary italic">
+          <p className="font-sans text-sm text-content-secondary italic mt-3">
             No accounts flagged by the supplied signals.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <LedgerTable wrapperClassName="mt-2">
               <thead>
-                <tr className="text-left text-xs font-sans text-content-tertiary uppercase tracking-wider border-b border-theme">
-                  <th className="py-2 pr-3">Rank</th>
-                  <th className="py-2 pr-3">Account</th>
-                  <th className="py-2 pr-3">Tier</th>
-                  <th className="py-2 pr-3">Signals</th>
-                  <th className="py-2 pr-3">Severities</th>
-                  <th className="py-2 pr-3">Sources</th>
-                  <th className="py-2 pr-3">Materiality</th>
-                  <th className="py-2 pr-3 text-right">Weighted</th>
+                <tr>
+                  <th>Rank</th>
+                  <th>Account</th>
+                  <th>Tier</th>
+                  <th className="ledger-num">Signals</th>
+                  <th>Severities</th>
+                  <th>Sources</th>
+                  <th className="ledger-num">Materiality</th>
+                  <th className="ledger-num">Weighted</th>
                 </tr>
               </thead>
               <tbody>
                 {result.rows.map(row => (
-                  <tr key={`${row.rank}-${row.account_name}`} className="border-b border-theme last:border-b-0 align-top">
-                    <td className="py-2 pr-3 font-mono text-content-secondary">{row.rank}</td>
-                    <td className="py-2 pr-3">
+                  <tr key={`${row.rank}-${row.account_name}`}>
+                    <td className="font-mono text-content-secondary">{row.rank}</td>
+                    <td>
                       <div className="font-sans text-content-primary">{row.account_name}</div>
                       {row.account_number && (
-                        <div className="font-mono text-xs text-content-tertiary">
+                        <div className="font-mono text-xs text-content-secondary">
                           {row.account_number}
                         </div>
                       )}
                       <ul className="mt-1 space-y-0.5">
                         {row.issues.slice(0, 3).map((issue, i) => (
-                          <li key={i} className="text-[11px] font-sans text-content-tertiary">
+                          <li key={i} className="text-xs font-sans text-content-secondary">
                             • {issue}
                           </li>
                         ))}
                         {row.issues.length > 3 && (
-                          <li className="text-[11px] font-sans text-content-tertiary italic">
+                          <li className="text-xs font-sans text-content-secondary italic">
                             … +{row.issues.length - 3} more
                           </li>
                         )}
                       </ul>
                     </td>
-                    <td className="py-2 pr-3">
+                    <td>
                       <TierPill tier={row.priority_tier} />
                     </td>
-                    <td className="py-2 pr-3 font-mono">{row.signal_count}</td>
-                    <td className="py-2 pr-3 text-xs font-sans">
+                    <td className="ledger-num">{row.signal_count}</td>
+                    <td className="text-xs font-sans">
                       {Object.entries(row.severities).map(([sev, n]) => (
                         <span
                           key={sev}
-                          className="inline-block mr-1 px-1.5 py-0.5 rounded border border-theme bg-surface-card-secondary font-mono"
+                          className="inline-block mr-1 px-1.5 py-0.5 rounded-xs border border-oatmeal-300 bg-oatmeal-100 font-mono"
                         >
                           {sev}: {n}
                         </span>
                       ))}
                     </td>
-                    <td className="py-2 pr-3 text-xs font-sans">
+                    <td className="text-xs font-sans">
                       {row.sources.map(src => (
                         <span
                           key={src}
-                          className="inline-block mr-1 px-1.5 py-0.5 rounded border border-theme bg-surface-card-secondary font-mono"
+                          className="inline-block mr-1 px-1.5 py-0.5 rounded-xs border border-oatmeal-300 bg-oatmeal-100 font-mono"
                         >
                           {src}
                         </span>
                       ))}
                     </td>
-                    <td className="py-2 pr-3 font-mono text-content-secondary">
+                    <td className="ledger-num text-content-secondary">
                       {row.total_materiality}
                     </td>
-                    <td className="py-2 pr-3 font-mono text-right text-content-primary">
+                    <td className="ledger-num text-content-primary">
                       {row.weighted_score.toFixed(3)}
                     </td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+          </LedgerTable>
         )}
-      </section>
+      </RuledSection>
 
       <DisclaimerBox>
         The heatmap is an analytical triage aid, not a substitute for professional
@@ -532,7 +513,7 @@ const HeatmapResults = memo(function HeatmapResults({ result }: { result: import
 function TierPill({ tier }: { tier: PriorityTier }) {
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-md border text-xs font-sans font-medium ${PRIORITY_TIER_STYLES[tier]}`}
+      className={`inline-flex items-center px-2 py-0.5 rounded-xs border text-xs font-sans font-medium ${PRIORITY_TIER_STYLES[tier]}`}
     >
       {PRIORITY_TIER_LABELS[tier]}
     </span>
@@ -548,13 +529,13 @@ function StatBox({
   value: number
   tier?: PriorityTier
 }) {
-  const classes = tier
-    ? `${PRIORITY_TIER_STYLES[tier]} border rounded-lg p-3 text-center`
-    : 'border border-theme bg-surface-card-secondary rounded-lg p-3 text-center'
+  // E2: boxed stat tiles become headline figures; clay-700 only for the
+  // high-priority (risk tier) count.
   return (
-    <div className={classes}>
-      <div className="font-mono text-2xl font-bold">{value}</div>
-      <div className="text-xs font-sans uppercase tracking-wider mt-1">{label}</div>
-    </div>
+    <HeadlineFigure
+      value={value}
+      label={label}
+      valueClassName={tier === 'high' ? 'text-clay-700' : 'text-obsidian-800'}
+    />
   )
 }

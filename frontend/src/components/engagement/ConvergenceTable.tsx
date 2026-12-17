@@ -27,11 +27,11 @@ export function ConvergenceTable({ data, onExportCsv, isExporting = false }: Con
     return (
       <div className="space-y-4">
         <ConvergenceDisclaimer />
-        <div className="text-center py-12 bg-surface-card-secondary rounded-xl border border-theme">
-          <svg className="w-12 h-12 mx-auto text-content-tertiary mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="ledger-panel text-center py-12">
+          <svg className="w-12 h-12 mx-auto text-content-secondary mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
           </svg>
-          <p className="text-content-tertiary font-sans text-sm">
+          <p className="text-content-secondary font-sans text-sm">
             No convergence data available. Run diagnostic tools within this workspace to see cross-tool account convergence.
           </p>
         </div>
@@ -51,9 +51,9 @@ export function ConvergenceTable({ data, onExportCsv, isExporting = false }: Con
         <button
           onClick={onExportCsv}
           disabled={isExporting}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-sans text-content-secondary hover:text-content-primary border border-theme hover:border-sage-200 rounded-lg transition-colors disabled:opacity-50"
+          className="btn-secondary inline-flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-50"
         >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
           </svg>
           {isExporting ? 'Exporting...' : 'Export CSV'}
@@ -65,41 +65,31 @@ export function ConvergenceTable({ data, onExportCsv, isExporting = false }: Con
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2, type: 'tween' as const }}
-        className="bg-surface-card rounded-xl border border-theme overflow-hidden shadow-theme-card"
       >
         <div className="overflow-x-auto">
-          <table className="w-full text-left" role="table">
+          <table className="ledger-table" role="table">
             <thead>
-              <tr className="border-b border-theme bg-surface-card-secondary">
-                <th className="px-4 py-3 text-xs font-sans font-semibold text-content-tertiary uppercase tracking-wider">
-                  Account
-                </th>
-                <th className="px-4 py-3 text-xs font-sans font-semibold text-content-tertiary uppercase tracking-wider text-center w-32">
-                  Convergence Count
-                </th>
-                <th className="px-4 py-3 text-xs font-sans font-semibold text-content-tertiary uppercase tracking-wider">
-                  Tools
-                </th>
+              <tr>
+                <th>Account</th>
+                <th className="text-center w-32">Convergence Count</th>
+                <th>Tools</th>
               </tr>
             </thead>
             <tbody>
-              {data.items.map((item, i) => (
-                <tr
-                  key={item.account}
-                  className={`border-b border-theme last:border-b-0 ${i % 2 === 0 ? '' : 'bg-surface-card-secondary/50'}`}
-                >
-                  <td className="px-4 py-3 font-mono text-sm text-content-primary">
+              {data.items.map((item) => (
+                <tr key={item.account}>
+                  <td className="font-mono text-sm">
                     {item.account}
                   </td>
-                  <td className="px-4 py-3 text-center">
+                  <td className="text-center">
                     <ConvergenceCountBadge count={item.convergence_count} />
                   </td>
-                  <td className="px-4 py-3">
+                  <td>
                     <div className="flex flex-wrap gap-1.5">
                       {item.tools_flagging_it.map((tool) => (
                         <span
                           key={tool}
-                          className="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-sans bg-oatmeal-100 text-obsidian-500 border border-oatmeal-200"
+                          className="inline-flex items-center px-2 py-0.5 rounded-xs text-xs font-sans bg-oatmeal-100 text-content-secondary border border-oatmeal-300"
                         >
                           {TOOL_NAME_LABELS[tool as ToolName] ?? tool}
                         </span>
@@ -120,15 +110,15 @@ function ConvergenceCountBadge({ count }: { count: number }) {
   let colorClasses: string;
 
   if (count >= 3) {
-    colorClasses = 'bg-clay-50 text-clay-700 border-clay-200';
+    colorClasses = 'text-clay-700 border-clay-700';
   } else if (count === 2) {
-    colorClasses = 'bg-oatmeal-100 text-obsidian-500 border-oatmeal-300';
+    colorClasses = 'text-content-primary border-obsidian-800';
   } else {
-    colorClasses = 'bg-surface-card-secondary text-content-secondary border-theme';
+    colorClasses = 'text-content-secondary border-oatmeal-400';
   }
 
   return (
-    <span className={`inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 rounded-full type-num-xs font-semibold border ${colorClasses}`}>
+    <span className={`inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 rounded-xs type-num-xs font-semibold border ${colorClasses}`}>
       {count}
     </span>
   );
@@ -136,8 +126,8 @@ function ConvergenceCountBadge({ count }: { count: number }) {
 
 function ConvergenceDisclaimer() {
   return (
-    <div className="p-3 bg-oatmeal-100 border border-oatmeal-300 rounded-xl">
-      <p className="text-xs font-sans text-obsidian-500 leading-relaxed">
+    <div className="py-3 border-y border-oatmeal-300">
+      <p className="text-xs font-sans text-content-secondary leading-relaxed">
         <span className="font-semibold">Cross-Tool Convergence Index &mdash; Informational Only.</span>{' '}
         Convergence counts indicate how many diagnostic tools flagged an account.
         This is NOT an audit risk assessment or risk classification. The practitioner is solely

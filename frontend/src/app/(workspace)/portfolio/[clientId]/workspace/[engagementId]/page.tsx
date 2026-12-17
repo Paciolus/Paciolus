@@ -4,16 +4,19 @@
  * Workspace Detail Page — Sprint 580
  *
  * Extracted from engagements/page.tsx detail view.
- * Shows the 4-tab engagement detail: Status, Follow-Up, Workpapers, Convergence.
+ * Shows the tabbed engagement detail: Status, Follow-Up, Expectations, SUM,
+ * Workpapers, Convergence.
+ *
+ * Sprint 973 (E2 + D-15): masthead and ruled panels; the tab strip is a
+ * WAI-ARIA tablist with arrow-key movement.
  * Accessed from Portfolio ClientCard → engagement row click.
  *
  * DATA HANDLING: Displays engagement metadata only, no financial data.
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef, type KeyboardEvent } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { motion } from 'framer-motion';
 import { useAuthSession } from '@/contexts/AuthSessionContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useWorkspaceContext } from '@/contexts/WorkspaceContext';
@@ -25,6 +28,7 @@ import {
   AnalyticalExpectationsPanel,
   SumSchedulePanel,
 } from '@/components/engagement';
+import { PageMasthead } from '@/components/ui/ledger';
 import { useAnalyticalExpectations } from '@/hooks/useAnalyticalExpectations';
 import { useFollowUpItems } from '@/hooks/useFollowUpItems';
 import { useUncorrectedMisstatements } from '@/hooks/useUncorrectedMisstatements';
@@ -34,13 +38,24 @@ import { deliverDownload } from '@/utils/deliverDownload';
 import { formatCurrency } from '@/utils/formatting';
 import { completedMarketedToolCount } from '@/utils/toolCoverage'
 import { apiDownload, apiGet } from '@/utils';
-import { fadeUp } from '@/lib/motion';
 
 const DISCLAIMER_TEXT =
   'DIAGNOSTIC WORKSPACE \u2014 NOT AN AUDIT ENGAGEMENT. ' +
   'This workspace organizes data analytics procedures. It does not track audit ' +
   'procedures, assurance engagements, or compliance with ISA/PCAOB standards. ' +
   'The practitioner is solely responsible for all audit planning, execution, and conclusions.';
+
+const WORKSPACE_TABS = ['tools', 'follow-up', 'expectations', 'sum', 'workpaper', 'convergence'] as const;
+type WorkspaceTab = (typeof WORKSPACE_TABS)[number];
+
+const WORKSPACE_TAB_LABELS: Record<WorkspaceTab, string> = {
+  tools: 'Status',
+  'follow-up': 'Follow-Up',
+  expectations: 'Expectations',
+  sum: 'SUM',
+  workpaper: 'Workpapers',
+  convergence: 'Convergence',
+};
 
 export default function WorkspaceDetailPage() {
   const params = useParams();
@@ -92,9 +107,23 @@ export default function WorkspaceDetailPage() {
   const [convergenceData, setConvergenceData] = useState<ConvergenceResponse | null>(null);
   const [convergenceExporting, setConvergenceExporting] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<
-    'tools' | 'follow-up' | 'workpaper' | 'convergence' | 'expectations' | 'sum'
-  >('tools');
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('tools');
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  // Sprint 973 (D-15): Left/Right (and Home/End) move between tabs and select
+  // the new tab; the roving tabindex keeps a single tab stop in the strip.
+  const handleTabKeyDown = useCallback((e: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const last = WORKSPACE_TABS.length - 1;
+    let next: number;
+    if (e.key === 'ArrowRight') next = index === last ? 0 : index + 1;
+    else if (e.key === 'ArrowLeft') next = index === 0 ? last : index - 1;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = last;
+    else return;
+    e.preventDefault();
+    setActiveTab(WORKSPACE_TABS[next]!);
+    tabRefs.current[next]?.focus();
+  }, []);
 
   // Load engagement data
   useEffect(() => {
@@ -162,152 +191,23 @@ export default function WorkspaceDetailPage() {
     return (
       <div className="max-w-6xl mx-auto px-6 pt-8">
         <p className="text-content-secondary font-sans">Workspace not found.</p>
-        <Link href="/portfolio" className="text-sage-600 hover:text-sage-700 font-sans text-sm mt-2 inline-block">
+        <Link href="/portfolio" className="ledger-link text-sm mt-2 inline-block">
           Back to Portfolio
         </Link>
       </div>
     );
   }
 
-  return (
-    <div className="pb-16 px-6">
-      {/* Accent strip */}
-      <div className="h-[2px] bg-gradient-to-r from-transparent via-sage-500/20 to-transparent -mx-6 mb-0" />
+  const renderPanel = (tab: WorkspaceTab) => {
+    switch (tab) {
+      case 'tools':
+        return <ToolStatusGrid toolRuns={toolRuns} />;
 
-      {/* Disclaimer (Guardrail 5) */}
-      <div className="bg-oatmeal-50 border-b border-oatmeal-200">
-        <p className="text-[11px] font-sans text-content-secondary text-center py-1.5 px-4 leading-relaxed">
-          {DISCLAIMER_TEXT}
-        </p>
-      </div>
-
-      <div className="max-w-6xl mx-auto pt-6 space-y-8">
-        {/* Back link */}
-        <Link
-          href="/portfolio"
-          className="inline-flex items-center gap-2 text-sm font-sans text-content-secondary hover:text-content-primary transition-colors"
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
-          Back to Portfolio
-        </Link>
-
-        {/* Engagement header */}
-        <motion.div
-          variants={fadeUp}
-          initial="hidden"
-          animate="visible"
-          className="bg-surface-card rounded-xl border border-sage-200 p-6 shadow-theme-card"
-        >
-          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
-            <div>
-              <h2 className="text-2xl font-serif font-semibold text-content-primary">
-                {clientName}
-              </h2>
-              <div className="flex items-center gap-3 mt-2">
-                <span className="text-sm font-mono text-content-secondary">
-                  {new Date(engagement.period_start).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                  {' \u2013 '}
-                  {new Date(engagement.period_end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                </span>
-                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-sans ${
-                  engagement.status === 'active'
-                    ? 'bg-sage-50 text-sage-700 border border-sage-200'
-                    : 'bg-oatmeal-100 text-obsidian-500 border border-oatmeal-300'
-                }`}>
-                  {engagement.status === 'active' ? 'Active' : 'Archived'}
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-xs font-mono text-content-secondary">
-                  <svg className="w-3.5 h-3.5 text-theme-success-text" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                  </svg>
-                  {completedMarketedToolCount(toolRuns)}/{MARKETING_AUDIT_TOOL_COUNT} tools
-                </span>
-              </div>
-            </div>
-
-            {engagement.status === 'active' && (
-              <button
-                onClick={handleArchive}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-sans text-content-secondary hover:text-clay-600 border border-theme hover:border-clay-200 rounded-lg transition-colors"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
-                </svg>
-                Archive
-              </button>
-            )}
-          </div>
-
-          {/* Materiality cascade */}
-          {materiality && (
-            <div className="grid grid-cols-3 gap-4 pt-4 border-t border-theme-divider">
-              <div>
-                <p className="text-xs font-sans text-content-tertiary mb-1">Overall Materiality</p>
-                <p className="text-lg font-mono font-semibold text-content-primary">
-                  {formatCurrency(materiality.overall_materiality)}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs font-sans text-content-tertiary mb-1">Performance Materiality</p>
-                <p className="text-lg font-mono font-semibold text-content-primary">
-                  {formatCurrency(materiality.performance_materiality)}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs font-sans text-content-tertiary mb-1">Trivial Threshold</p>
-                <p className="text-lg font-mono font-semibold text-content-primary">
-                  {formatCurrency(materiality.trivial_threshold)}
-                </p>
-              </div>
-            </div>
-          )}
-        </motion.div>
-
-        {/* Tab navigation */}
-        <div className="flex gap-1 border-b border-theme">
-          {(['tools', 'follow-up', 'expectations', 'sum', 'workpaper', 'convergence'] as const).map(
-            tab => {
-              const labels = {
-                tools: 'Status',
-                'follow-up': 'Follow-Up',
-                expectations: 'Expectations',
-                sum: 'SUM',
-                workpaper: 'Workpapers',
-                convergence: 'Convergence',
-              };
-            const isActive = activeTab === tab;
-            return (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                className={`px-4 py-2.5 text-sm font-sans transition-colors border-b-2 -mb-[1px] ${
-                  isActive
-                    ? 'text-sage-600 border-sage-500'
-                    : 'text-content-tertiary border-transparent hover:text-content-secondary'
-                }`}
-              >
-                {labels[tab]}
-                {tab === 'follow-up' && followUpItems.length > 0 && (
-                  <span className="ml-1.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-mono bg-oatmeal-100 text-obsidian-500">
-                    {followUpItems.length}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Tab content */}
-        {activeTab === 'tools' && (
-          <ToolStatusGrid toolRuns={toolRuns} />
-        )}
-
-        {activeTab === 'follow-up' && (
+      case 'follow-up':
+        return (
           <div>
-            <div className="mb-4 p-3 bg-oatmeal-100 border border-oatmeal-300 rounded-xl">
-              <p className="text-xs font-sans text-obsidian-500 leading-relaxed">
+            <div className="mb-4 py-3 border-y border-oatmeal-300">
+              <p className="text-xs font-sans text-content-secondary leading-relaxed">
                 <span className="font-semibold">Follow-Up Items Tracker &mdash; Data Anomalies Only.</span>{' '}
                 This tracker documents data anomalies requiring investigation. Items listed
                 here are NOT findings or control deficiencies until the practitioner completes
@@ -322,9 +222,10 @@ export default function WorkspaceDetailPage() {
               currentUserId={user?.id ?? null}
             />
           </div>
-        )}
+        );
 
-        {activeTab === 'expectations' && (
+      case 'expectations':
+        return (
           <AnalyticalExpectationsPanel
             engagementId={engagementId}
             items={expectations}
@@ -342,9 +243,10 @@ export default function WorkspaceDetailPage() {
               deliverDownload(res, 'analytical_expectations.pdf', 'expectations PDF', toast);
             }}
           />
-        )}
+        );
 
-        {activeTab === 'sum' && (
+      case 'sum':
+        return (
           <SumSchedulePanel
             engagementId={engagementId}
             schedule={sumSchedule}
@@ -362,18 +264,19 @@ export default function WorkspaceDetailPage() {
               deliverDownload(res, 'sum_schedule.pdf', 'SUM schedule PDF', toast);
             }}
           />
-        )}
+        );
 
-        {activeTab === 'workpaper' && workpaperIndex && (
+      case 'workpaper':
+        return workpaperIndex ? (
           <WorkpaperIndex index={workpaperIndex} />
-        )}
-        {activeTab === 'workpaper' && !workpaperIndex && (
-          <div className="text-center py-12 bg-surface-card-secondary rounded-xl border border-theme">
-            <p className="text-content-tertiary font-sans text-sm">Loading workpaper index...</p>
+        ) : (
+          <div className="ledger-panel text-center py-12">
+            <p className="text-content-secondary font-sans text-sm">Loading workpaper index...</p>
           </div>
-        )}
+        );
 
-        {activeTab === 'convergence' && convergenceData && (
+      case 'convergence':
+        return convergenceData ? (
           <ConvergenceTable
             data={convergenceData}
             onExportCsv={async () => {
@@ -383,12 +286,155 @@ export default function WorkspaceDetailPage() {
             }}
             isExporting={convergenceExporting}
           />
-        )}
-        {activeTab === 'convergence' && !convergenceData && (
-          <div className="text-center py-12 bg-surface-card-secondary rounded-xl border border-theme">
-            <p className="text-content-tertiary font-sans text-sm">Loading convergence index...</p>
+        ) : (
+          <div className="ledger-panel text-center py-12">
+            <p className="text-content-secondary font-sans text-sm">Loading convergence index...</p>
           </div>
-        )}
+        );
+    }
+  };
+
+  const activeTabIndex = WORKSPACE_TABS.indexOf(activeTab);
+
+  return (
+    <div className="pb-16 px-6">
+      {/* Disclaimer (Guardrail 5) */}
+      <div className="bg-oatmeal-50 border-b border-oatmeal-300 -mx-6">
+        <p className="text-[11px] font-sans text-content-secondary text-center py-1.5 px-4 leading-relaxed">
+          {DISCLAIMER_TEXT}
+        </p>
+      </div>
+
+      <div className="max-w-6xl mx-auto pt-6 space-y-8">
+        {/* Back link */}
+        <Link
+          href="/portfolio"
+          className="inline-flex items-center gap-2 text-sm font-sans text-content-secondary hover:text-obsidian-800 transition-colors rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700"
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+          </svg>
+          Back to Portfolio
+        </Link>
+
+        {/* Engagement header — Sprint 973 (E2): masthead, no boxed card */}
+        <div>
+          <PageMasthead
+            title={clientName}
+            actions={
+              engagement.status === 'active' ? (
+                <button
+                  type="button"
+                  onClick={handleArchive}
+                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-sans font-bold text-content-secondary hover:text-clay-700 border border-oatmeal-400 hover:border-clay-700 rounded-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+                  </svg>
+                  Archive
+                </button>
+              ) : undefined
+            }
+          >
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span className="text-sm font-mono text-content-secondary">
+                {new Date(engagement.period_start).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                {' \u2013 '}
+                {new Date(engagement.period_end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+              </span>
+              <span className={`inline-flex items-center px-2 py-0.5 rounded-xs border border-oatmeal-400 text-xs font-sans font-bold ${
+                engagement.status === 'active' ? 'text-sage-700' : 'text-content-secondary'
+              }`}>
+                {engagement.status === 'active' ? 'Active' : 'Archived'}
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-xs font-mono text-content-secondary">
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                </svg>
+                {completedMarketedToolCount(toolRuns)}/{MARKETING_AUDIT_TOOL_COUNT} tools
+              </span>
+            </div>
+          </PageMasthead>
+
+          {/* Materiality cascade */}
+          {materiality && (
+            <div className="ledger-panel mt-6 pt-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <p className="text-xs font-sans text-content-secondary mb-1">Overall Materiality</p>
+                <p className="text-lg font-mono font-semibold text-content-primary">
+                  {formatCurrency(materiality.overall_materiality)}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-sans text-content-secondary mb-1">Performance Materiality</p>
+                <p className="text-lg font-mono font-semibold text-content-primary">
+                  {formatCurrency(materiality.performance_materiality)}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-sans text-content-secondary mb-1">Trivial Threshold</p>
+                <p className="text-lg font-mono font-semibold text-content-primary">
+                  {formatCurrency(materiality.trivial_threshold)}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Tab navigation — Sprint 973 (D-15): WAI-ARIA tabs, roving tabindex,
+            arrow-key movement, underline + weight for the active tab, and
+            horizontal scroll on narrow screens. */}
+        <div
+          role="tablist"
+          aria-label="Workspace sections"
+          className="flex overflow-x-auto border-b border-oatmeal-300"
+          data-testid="workspace-tablist"
+        >
+          {WORKSPACE_TABS.map((tab, index) => {
+            const isActive = activeTab === tab;
+            return (
+              <button
+                key={tab}
+                ref={el => { tabRefs.current[index] = el; }}
+                type="button"
+                role="tab"
+                id={`workspace-tab-${tab}`}
+                aria-selected={isActive}
+                aria-controls={`workspace-panel-${tab}`}
+                tabIndex={isActive ? 0 : -1}
+                onClick={() => setActiveTab(tab)}
+                onKeyDown={e => handleTabKeyDown(e, activeTabIndex)}
+                className={`shrink-0 whitespace-nowrap px-4 py-2.5 text-sm font-sans transition-colors border-b-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sage-700 ${
+                  isActive
+                    ? 'text-sage-700 font-bold border-sage-700'
+                    : 'text-content-secondary font-normal border-transparent hover:text-obsidian-800'
+                }`}
+              >
+                {WORKSPACE_TAB_LABELS[tab]}
+                {tab === 'follow-up' && followUpItems.length > 0 && (
+                  <span className="ml-1.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-xs text-[10px] font-mono bg-oatmeal-100 text-content-secondary">
+                    {followUpItems.length}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Tab panels — only the active one renders its content */}
+        {WORKSPACE_TABS.map(tab => (
+          <div
+            key={tab}
+            role="tabpanel"
+            id={`workspace-panel-${tab}`}
+            aria-labelledby={`workspace-tab-${tab}`}
+            hidden={activeTab !== tab}
+            tabIndex={activeTab === tab ? 0 : -1}
+            className="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sage-700"
+          >
+            {activeTab === tab && renderPanel(tab)}
+          </div>
+        ))}
       </div>
     </div>
   );

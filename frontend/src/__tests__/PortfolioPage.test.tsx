@@ -192,7 +192,7 @@ describe('PortfolioPage', () => {
     await user.click(deleteButtons[0])
 
     expect(screen.getByText('Delete Client')).toBeInTheDocument()
-    expect(screen.getByText('This action cannot be undone')).toBeInTheDocument()
+    expect(screen.getByText('You can’t undo this in the app.')).toBeInTheDocument()
     expect(screen.getByText(/Are you sure you want to delete/)).toBeInTheDocument()
     expect(screen.getAllByText('Acme Corp').length).toBeGreaterThanOrEqual(2)
   })

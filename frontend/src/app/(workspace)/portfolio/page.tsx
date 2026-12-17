@@ -333,7 +333,7 @@ export default function PortfolioPage() {
                   Delete Client
                 </h3>
                 <p className="text-content-tertiary text-sm font-sans">
-                  This action cannot be undone
+                  You can’t undo this in the app.
                 </p>
               </div>
             </div>
@@ -343,7 +343,7 @@ export default function PortfolioPage() {
             </p>
             {/* Sprint 920: say what happens to the records (Data Handling §Deletion). */}
             <p className="text-content-tertiary text-sm font-sans mb-6 -mt-3">
-              Its workspaces and saved history are archived with it, not erased. Deleting your account removes them.
+              The client, its workspaces and saved history are archived, not erased; deleting your account removes them.
             </p>
 
             <div className="flex gap-3">

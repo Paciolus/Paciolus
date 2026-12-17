@@ -46,11 +46,15 @@ export const ASSERTION_LABELS: Record<Assertion, string> = {
   presentation: 'Presentation',
 }
 
+/**
+ * E2 "Annual Report" look: no green on a risk tier; clay-700 text marks the
+ * elevated and high tiers only.
+ */
 export const RISK_BADGE_STYLES: Record<CompositeRiskLevel, string> = {
-  low: 'bg-sage-50 text-sage-700 border-sage-200',
-  moderate: 'bg-oatmeal-100 text-obsidian-700 border-oatmeal-300',
-  elevated: 'bg-clay-50 text-clay-700 border-clay-200',
-  high: 'bg-clay-100 text-clay-800 border-clay-300',
+  low: 'bg-transparent text-obsidian-800 border-oatmeal-400',
+  moderate: 'bg-oatmeal-100 text-obsidian-800 border-oatmeal-400',
+  elevated: 'bg-transparent text-clay-700 border-clay-700',
+  high: 'bg-clay-50 text-clay-700 border-clay-700',
 }
 
 export interface AccountRiskAssessmentInput {

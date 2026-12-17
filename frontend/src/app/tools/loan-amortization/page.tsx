@@ -11,6 +11,7 @@ import { useState, useCallback, useMemo } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { DisclaimerBox } from '@/components/shared/DisclaimerBox'
 import { PrimaryActionButton } from '@/components/shared/PrimaryActionButton'
+import { LedgerTable, PageMasthead, RuledSection } from '@/components/ui/ledger'
 import { Reveal } from '@/components/ui/Reveal'
 import { apiDownload, apiPost, downloadBlob } from '@/utils/apiClient'
 
@@ -156,24 +157,20 @@ export default function LoanAmortizationPage() {
 
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
-      <div className="h-[2px] bg-gradient-to-r from-transparent via-sage-500/20 to-transparent" />
       <div className="max-w-5xl mx-auto px-6 pt-8 pb-16">
         <Reveal>
-          <header className="mb-8">
-            <h1 className="text-3xl md:text-4xl font-serif font-bold text-content-primary">
-              Loan Amortization
-            </h1>
-            <p className="text-sm font-sans text-content-secondary mt-1.5">
+          {/* E2: shared page masthead (not a catalog tool, so no guide link) */}
+          <PageMasthead compact className="mb-8" title="Loan Amortization">
+            <p className="m-0 max-w-3xl text-base text-content-secondary">
               Generate a period-by-period schedule with annual roll-ups and book journal entry templates.
               Form input only — no file upload, no data persisted.
             </p>
-          </header>
+          </PageMasthead>
         </Reveal>
 
         <Reveal delay={0.1}>
-          <section className="theme-card p-6 mb-6">
-            <h2 className="font-serif text-lg font-bold text-content-primary mb-4">Loan Inputs</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <RuledSection title="Loan Inputs" className="mb-10">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
               <label className="block">
                 <span className="block text-xs font-sans font-medium text-content-secondary mb-1">Principal ($)</span>
                 <input
@@ -182,7 +179,7 @@ export default function LoanAmortizationPage() {
                   step="0.01"
                   value={principal}
                   onChange={e => setPrincipal(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-surface-input border border-theme text-content-primary font-mono focus:outline-hidden focus:ring-2 focus:ring-sage-500 transition"
+                  className="w-full px-3 py-2 rounded-xs bg-surface-input border border-theme text-content-primary font-mono focus:outline-hidden focus:ring-2 focus:ring-sage-700 transition"
                 />
               </label>
               <label className="block">
@@ -193,7 +190,7 @@ export default function LoanAmortizationPage() {
                   step="0.001"
                   value={annualRatePct}
                   onChange={e => setAnnualRatePct(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-surface-input border border-theme text-content-primary font-mono focus:outline-hidden focus:ring-2 focus:ring-sage-500 transition"
+                  className="w-full px-3 py-2 rounded-xs bg-surface-input border border-theme text-content-primary font-mono focus:outline-hidden focus:ring-2 focus:ring-sage-700 transition"
                 />
               </label>
               <label className="block">
@@ -204,7 +201,7 @@ export default function LoanAmortizationPage() {
                   step="1"
                   value={termPeriods}
                   onChange={e => setTermPeriods(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-surface-input border border-theme text-content-primary font-mono focus:outline-hidden focus:ring-2 focus:ring-sage-500 transition"
+                  className="w-full px-3 py-2 rounded-xs bg-surface-input border border-theme text-content-primary font-mono focus:outline-hidden focus:ring-2 focus:ring-sage-700 transition"
                 />
               </label>
               <label className="block">
@@ -212,7 +209,7 @@ export default function LoanAmortizationPage() {
                 <select
                   value={frequency}
                   onChange={e => setFrequency(e.target.value as Frequency)}
-                  className="w-full px-3 py-2 rounded-lg bg-surface-input border border-theme text-content-primary font-sans focus:outline-hidden focus:ring-2 focus:ring-sage-500 transition"
+                  className="w-full px-3 py-2 rounded-xs bg-surface-input border border-theme text-content-primary font-sans focus:outline-hidden focus:ring-2 focus:ring-sage-700 transition"
                 >
                   <option value="monthly">Monthly</option>
                   <option value="quarterly">Quarterly</option>
@@ -225,7 +222,7 @@ export default function LoanAmortizationPage() {
                 <select
                   value={method}
                   onChange={e => setMethod(e.target.value as Method)}
-                  className="w-full px-3 py-2 rounded-lg bg-surface-input border border-theme text-content-primary font-sans focus:outline-hidden focus:ring-2 focus:ring-sage-500 transition"
+                  className="w-full px-3 py-2 rounded-xs bg-surface-input border border-theme text-content-primary font-sans focus:outline-hidden focus:ring-2 focus:ring-sage-700 transition"
                 >
                   <option value="standard">Standard (level payment)</option>
                   <option value="interest_only">Interest Only</option>
@@ -238,7 +235,7 @@ export default function LoanAmortizationPage() {
                   type="date"
                   value={startDate}
                   onChange={e => setStartDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-surface-input border border-theme text-content-primary font-sans focus:outline-hidden focus:ring-2 focus:ring-sage-500 transition"
+                  className="w-full px-3 py-2 rounded-xs bg-surface-input border border-theme text-content-primary font-sans focus:outline-hidden focus:ring-2 focus:ring-sage-700 transition"
                 />
               </label>
               {method === 'balloon' && (
@@ -250,7 +247,7 @@ export default function LoanAmortizationPage() {
                     step="0.01"
                     value={balloonAmount}
                     onChange={e => setBalloonAmount(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-surface-input border border-theme text-content-primary font-mono focus:outline-hidden focus:ring-2 focus:ring-sage-500 transition"
+                    className="w-full px-3 py-2 rounded-xs bg-surface-input border border-theme text-content-primary font-mono focus:outline-hidden focus:ring-2 focus:ring-sage-700 transition"
                   />
                 </label>
               )}
@@ -263,7 +260,7 @@ export default function LoanAmortizationPage() {
                   placeholder="e.g. 12"
                   value={extraPaymentPeriod}
                   onChange={e => setExtraPaymentPeriod(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-surface-input border border-theme text-content-primary font-mono focus:outline-hidden focus:ring-2 focus:ring-sage-500 transition"
+                  className="w-full px-3 py-2 rounded-xs bg-surface-input border border-theme text-content-primary font-mono focus:outline-hidden focus:ring-2 focus:ring-sage-700 transition"
                 />
               </label>
               <label className="block">
@@ -275,7 +272,7 @@ export default function LoanAmortizationPage() {
                   placeholder="e.g. 5000"
                   value={extraPaymentAmount}
                   onChange={e => setExtraPaymentAmount(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-surface-input border border-theme text-content-primary font-mono focus:outline-hidden focus:ring-2 focus:ring-sage-500 transition"
+                  className="w-full px-3 py-2 rounded-xs bg-surface-input border border-theme text-content-primary font-mono focus:outline-hidden focus:ring-2 focus:ring-sage-700 transition"
                 />
               </label>
             </div>
@@ -294,21 +291,21 @@ export default function LoanAmortizationPage() {
                   <button
                     type="button"
                     onClick={() => downloadExport('csv')}
-                    className="px-5 py-2.5 rounded-xl bg-surface-card border border-oatmeal-300 text-content-primary font-sans text-sm font-medium hover:bg-surface-card-secondary transition-colors"
+                    className="btn-secondary px-5 py-2.5"
                   >
                     Download CSV
                   </button>
                   <button
                     type="button"
                     onClick={() => downloadExport('xlsx')}
-                    className="px-5 py-2.5 rounded-xl bg-surface-card border border-oatmeal-300 text-content-primary font-sans text-sm font-medium hover:bg-surface-card-secondary transition-colors"
+                    className="btn-secondary px-5 py-2.5"
                   >
                     Download XLSX
                   </button>
                   <button
                     type="button"
                     onClick={() => downloadExport('pdf')}
-                    className="px-5 py-2.5 rounded-xl bg-surface-card border border-oatmeal-300 text-content-primary font-sans text-sm font-medium hover:bg-surface-card-secondary transition-colors"
+                    className="btn-secondary px-5 py-2.5"
                   >
                     Download PDF
                   </button>
@@ -317,124 +314,117 @@ export default function LoanAmortizationPage() {
             </div>
 
             {error && (
-              <p className="mt-4 text-sm font-sans text-clay-600" role="alert">
+              <p className="mt-4 text-sm font-sans text-clay-700" role="alert">
                 {error}
               </p>
             )}
-          </section>
+          </RuledSection>
         </Reveal>
 
         {result && (
           <Reveal delay={0.15}>
-            <section className="theme-card p-6 mb-6">
-              <h2 className="font-serif text-lg font-bold text-content-primary mb-4">Summary</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <RuledSection title="Summary" className="mb-10">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-4">
                 <div>
-                  <p className="text-xs font-sans text-content-tertiary uppercase tracking-wider">Period Payment</p>
-                  <p className="font-mono text-2xl text-content-primary mt-1">
+                  <p className="eyebrow m-0">Period Payment</p>
+                  <p className="font-mono text-2xl text-content-primary mt-1 mb-0">
                     {monthlyPayment ? formatCurrency(monthlyPayment) : '—'}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs font-sans text-content-tertiary uppercase tracking-wider">Total Interest</p>
-                  <p className="font-mono text-2xl text-clay-600 mt-1">{formatCurrency(result.total_interest)}</p>
+                  <p className="eyebrow m-0">Total Interest</p>
+                  <p className="font-mono text-2xl text-content-primary mt-1 mb-0">{formatCurrency(result.total_interest)}</p>
                 </div>
                 <div>
-                  <p className="text-xs font-sans text-content-tertiary uppercase tracking-wider">Payoff</p>
-                  <p className="font-mono text-2xl text-content-primary mt-1">
+                  <p className="eyebrow m-0">Payoff</p>
+                  <p className="font-mono text-2xl text-content-primary mt-1 mb-0">
                     {result.payoff_date || `${result.schedule.length} periods`}
                   </p>
                 </div>
               </div>
-            </section>
+            </RuledSection>
 
-            <section className="theme-card p-6 mb-6">
-              <h2 className="font-serif text-lg font-bold text-content-primary mb-4">Annual Summary</h2>
-              <div className="overflow-x-auto">
-                <table className="min-w-full text-sm">
-                  <thead>
-                    <tr className="text-left border-b border-theme">
-                      <th className="py-2 pr-4 font-sans font-medium text-content-secondary">Year</th>
-                      <th className="py-2 pr-4 font-sans font-medium text-content-secondary text-right">Payments</th>
-                      <th className="py-2 pr-4 font-sans font-medium text-content-secondary text-right">Interest</th>
-                      <th className="py-2 pr-4 font-sans font-medium text-content-secondary text-right">Principal</th>
-                      <th className="py-2 font-sans font-medium text-content-secondary text-right">Ending Balance</th>
+            <RuledSection title="Annual Summary" className="mb-10">
+              <LedgerTable wrapperClassName="mt-2">
+                <thead>
+                  <tr>
+                    <th>Year</th>
+                    <th className="ledger-num">Payments</th>
+                    <th className="ledger-num">Interest</th>
+                    <th className="ledger-num">Principal</th>
+                    <th className="ledger-num">Ending Balance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {result.annual_summary.map(row => (
+                    <tr key={row.year_index}>
+                      <td className="font-mono">
+                        {row.calendar_year ?? `Year ${row.year_index}`}
+                      </td>
+                      <td className="ledger-num">{formatCurrency(row.total_payments)}</td>
+                      <td className="ledger-num">{formatCurrency(row.total_interest)}</td>
+                      <td className="ledger-num">{formatCurrency(row.total_principal)}</td>
+                      <td className="ledger-num">{formatCurrency(row.ending_balance)}</td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {result.annual_summary.map(row => (
-                      <tr key={row.year_index} className="border-b border-theme/50">
-                        <td className="py-2 pr-4 font-mono text-content-primary">
-                          {row.calendar_year ?? `Year ${row.year_index}`}
-                        </td>
-                        <td className="py-2 pr-4 font-mono text-content-primary text-right">{formatCurrency(row.total_payments)}</td>
-                        <td className="py-2 pr-4 font-mono text-clay-600 text-right">{formatCurrency(row.total_interest)}</td>
-                        <td className="py-2 pr-4 font-mono text-sage-600 text-right">{formatCurrency(row.total_principal)}</td>
-                        <td className="py-2 font-mono text-content-primary text-right">{formatCurrency(row.ending_balance)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
+                  ))}
+                </tbody>
+              </LedgerTable>
+            </RuledSection>
 
-            <section className="theme-card p-6 mb-6">
-              <h2 className="font-serif text-lg font-bold text-content-primary mb-4">
-                Period-by-Period Schedule ({result.schedule.length} entries)
-              </h2>
-              <div className="overflow-x-auto max-h-[500px] overflow-y-auto">
-                <table className="min-w-full text-xs">
-                  <thead className="bg-surface-card-secondary sticky top-0">
-                    <tr className="text-left border-b border-theme">
-                      <th className="py-2 px-2 font-sans font-medium text-content-secondary">#</th>
-                      <th className="py-2 px-2 font-sans font-medium text-content-secondary">Date</th>
-                      <th className="py-2 px-2 font-sans font-medium text-content-secondary text-right">Payment</th>
-                      <th className="py-2 px-2 font-sans font-medium text-content-secondary text-right">Interest</th>
-                      <th className="py-2 px-2 font-sans font-medium text-content-secondary text-right">Principal</th>
-                      <th className="py-2 px-2 font-sans font-medium text-content-secondary text-right">Extra</th>
-                      <th className="py-2 px-2 font-sans font-medium text-content-secondary text-right">Balance</th>
+            <RuledSection
+              title={<>Period-by-Period Schedule ({result.schedule.length} entries)</>}
+              className="mb-10"
+            >
+              <LedgerTable wrapperClassName="mt-2 max-h-[500px] overflow-y-auto">
+                <thead className="sticky top-0 bg-surface-page">
+                  <tr>
+                    <th>#</th>
+                    <th>Date</th>
+                    <th className="ledger-num">Payment</th>
+                    <th className="ledger-num">Interest</th>
+                    <th className="ledger-num">Principal</th>
+                    <th className="ledger-num">Extra</th>
+                    <th className="ledger-num">Balance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {result.schedule.map(row => (
+                    <tr key={row.period_number}>
+                      <td className="font-mono">{row.period_number}</td>
+                      <td className="font-mono text-content-secondary">{row.payment_date || '—'}</td>
+                      <td className="ledger-num">{formatCurrency(row.scheduled_payment)}</td>
+                      <td className="ledger-num">{formatCurrency(row.interest)}</td>
+                      <td className="ledger-num">{formatCurrency(row.principal)}</td>
+                      <td className="ledger-num">
+                        {row.extra_principal !== '0.00' ? formatCurrency(row.extra_principal) : '—'}
+                      </td>
+                      <td className="ledger-num">{formatCurrency(row.ending_balance)}</td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {result.schedule.map(row => (
-                      <tr key={row.period_number} className="border-b border-theme/30">
-                        <td className="py-1.5 px-2 font-mono text-content-primary">{row.period_number}</td>
-                        <td className="py-1.5 px-2 font-mono text-content-tertiary">{row.payment_date || '—'}</td>
-                        <td className="py-1.5 px-2 font-mono text-content-primary text-right">{formatCurrency(row.scheduled_payment)}</td>
-                        <td className="py-1.5 px-2 font-mono text-clay-600 text-right">{formatCurrency(row.interest)}</td>
-                        <td className="py-1.5 px-2 font-mono text-sage-600 text-right">{formatCurrency(row.principal)}</td>
-                        <td className="py-1.5 px-2 font-mono text-sage-700 text-right">
-                          {row.extra_principal !== '0.00' ? formatCurrency(row.extra_principal) : '—'}
-                        </td>
-                        <td className="py-1.5 px-2 font-mono text-content-primary text-right">{formatCurrency(row.ending_balance)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
+                  ))}
+                </tbody>
+              </LedgerTable>
+            </RuledSection>
 
-            <section className="theme-card p-6">
-              <h2 className="font-serif text-lg font-bold text-content-primary mb-4">Suggested Journal Entries</h2>
-              <div className="space-y-4">
+            <RuledSection title="Suggested Journal Entries" className="mb-10">
+              <div className="mt-4 space-y-6">
                 {result.journal_entry_templates.map((tmpl, idx) => (
-                  <div key={idx} className="border border-theme rounded-lg p-4">
-                    <p className="font-sans font-medium text-content-primary mb-2">{tmpl.description}</p>
+                  <div key={idx} className="ledger-panel pt-3">
+                    <p className="font-sans font-bold text-content-primary mt-0 mb-2">{tmpl.description}</p>
                     <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <tbody>
                         {tmpl.debits.map((d, i) => (
-                          <tr key={`dr-${i}`}>
-                            <td className="py-1 pr-3 font-sans text-content-secondary w-24">DR</td>
-                            <td className="py-1 pr-3 font-sans text-content-primary">{d.account}</td>
-                            <td className="py-1 font-mono text-content-primary text-right">{formatCurrency(d.amount)}</td>
+                          <tr key={`dr-${i}`} className="border-b border-oatmeal-300">
+                            <td className="py-1.5 pr-3 font-sans text-content-secondary w-24">DR</td>
+                            <td className="py-1.5 pr-3 font-sans text-content-primary">{d.account}</td>
+                            <td className="py-1.5 ledger-num text-content-primary">{formatCurrency(d.amount)}</td>
                           </tr>
                         ))}
                         {tmpl.credits.map((c, i) => (
-                          <tr key={`cr-${i}`}>
-                            <td className="py-1 pr-3 font-sans text-content-secondary w-24 pl-6">CR</td>
-                            <td className="py-1 pr-3 font-sans text-content-primary pl-6">{c.account}</td>
-                            <td className="py-1 font-mono text-content-primary text-right">{formatCurrency(c.amount)}</td>
+                          <tr key={`cr-${i}`} className="border-b border-oatmeal-300 last:border-b-0">
+                            <td className="py-1.5 pr-3 font-sans text-content-secondary w-24 pl-6">CR</td>
+                            <td className="py-1.5 pr-3 font-sans text-content-primary pl-6">{c.account}</td>
+                            <td className="py-1.5 ledger-num text-content-primary">{formatCurrency(c.amount)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -443,7 +433,7 @@ export default function LoanAmortizationPage() {
                   </div>
                 ))}
               </div>
-            </section>
+            </RuledSection>
           </Reveal>
         )}
         {/* Sprint 843 (claims review M8): the standard tax-tool disclaimer */}

@@ -96,9 +96,10 @@ export const EXPECTATION_STATUS_LABELS: Record<ExpectationResultStatus, string> 
 };
 
 export const EXPECTATION_STATUS_COLORS: Record<ExpectationResultStatus, string> = {
-  not_evaluated: 'bg-oatmeal-100 text-content-secondary border-theme',
-  within_threshold: 'bg-sage-50 text-sage-700 border-sage-200',
-  exceeds_threshold: 'bg-clay-50 text-clay-700 border-clay-200',
+  // Sprint 973 (E2): outline + text only; sage-700 = no flag, clay-700 = flagged.
+  not_evaluated: 'text-content-secondary border-oatmeal-400',
+  within_threshold: 'font-bold text-sage-700 border-sage-700',
+  exceeds_threshold: 'font-bold text-clay-700 border-clay-700',
 };
 
 /**
