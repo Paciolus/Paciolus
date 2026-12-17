@@ -535,7 +535,9 @@ PG_DUMP_SCRIPT = (
 def pg_dump_command(mode: str, major: int, outdir: Path, filename: str) -> tuple[list[str], str]:
     """Return ``(argv, in-container output path)``. The URL travels in env, not argv.
 
-    ``docker`` mode runs the official ``postgres:<major>`` image so the client
+    ``docker`` mode runs the official ``postgres:<major>`` image (pulled from AWS's
+    mirror, public.ecr.aws/docker/library: Docker Hub throttles anonymous pulls
+    from GitHub's shared runner IPs) so the client
     major always equals the server's — a pg_dump older than the server
     refuses to run, and the runner's preinstalled client is not guaranteed.
     """
@@ -555,7 +557,7 @@ def pg_dump_command(mode: str, major: int, outdir: Path, filename: str) -> tuple
                 "PGDUMP_FILE",
                 "-v",
                 f"{outdir.resolve()}:/out",
-                f"postgres:{major}",
+                f"public.ecr.aws/docker/library/postgres:{major}",
                 "sh",
                 "-c",
                 PG_DUMP_SCRIPT,

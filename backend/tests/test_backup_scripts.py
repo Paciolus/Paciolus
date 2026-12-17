@@ -212,7 +212,7 @@ def test_key_roundtrip():
 
 def test_pg_dump_command_keeps_the_url_out_of_argv(tmp_path):
     argv, target = pb.pg_dump_command("docker", 17, tmp_path, "x.dump")
-    assert "postgres:17" in argv
+    assert "public.ecr.aws/docker/library/postgres:17" in argv
     assert target == "/out/x.dump"
     assert all("postgresql://" not in a for a in argv)
     assert "PGDUMP_URL" in argv  # passed by name only
@@ -897,7 +897,10 @@ def test_runbook_lists_every_secret():
 def test_verdict_jobs_always_run():
     _, drill = _wf("backup-restore-drill.yml")
     assert drill["jobs"]["verdict"]["if"] == "always()"
-    assert drill["jobs"]["restore"]["services"]["postgres"]["image"] == "postgres:${{ needs.locate.outputs.pg_major }}"
+    assert (
+        drill["jobs"]["restore"]["services"]["postgres"]["image"]
+        == "public.ecr.aws/docker/library/postgres:${{ needs.locate.outputs.pg_major }}"
+    )
     _, dr = _wf("dr-test-monthly.yml")
     assert dr["jobs"]["verdict"]["if"] == "always()"
     assert dr["jobs"]["restore-drill"]["uses"] == "./.github/workflows/backup-restore-drill.yml"

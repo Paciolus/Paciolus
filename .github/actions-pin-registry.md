@@ -40,12 +40,12 @@ Last updated: 2026-03-20 (AUDIT-09 — dependency compliance gate)
 
 | Image | Manifest Digest | Tag | Date Pinned |
 |-------|----------------|-----|-------------|
-| `python:3.12-slim-bookworm` | `sha256:31c0807da611e2e377a2e9b566ad4eb038ac5a5838cbbbe6f2262259b5dc77a0` | 3.12-slim-bookworm | 2026-03-18 |
+| `python:3.12-slim-bookworm` | `sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64` | 3.12-slim-bookworm | 2026-03-18 |
 | `node:22-alpine` | `sha256:8094c002d08262dba12645a3b4a15cd6cd627d30bc782f53229a2ec13ee22a00` | 22-alpine | 2026-03-18 |
 
 ### Where Used
 
-- `python:3.12-slim-bookworm` — `backend/Dockerfile` (builder + production stages)
+- `python:3.12-slim-bookworm` — `backend/Dockerfile` (builder + production stages), pulled from `public.ecr.aws/docker/library` (AWS's mirror of the official image, same digest) since 2026-12-16: Docker Hub throttles anonymous pulls from GitHub's shared runner IPs. CI's `postgres` images and `scripts/pg_backup.py` use the same mirror.
 - `node:22-alpine` — `frontend/Dockerfile` (deps + builder + runner stages)
 
 ## Rotation Procedure
