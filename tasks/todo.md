@@ -359,7 +359,7 @@ CEO go-to-market (not sprints): M-1 pipeline + M-2 practitioner sessions (Sprint
       TB results show "Download PDF" under the totals.
 
 ### Sprint 978: Workers give memory back after a large parse (load-test finding, CEO OK 2026-12-18)
-**Status:** COMPLETE pending merge — backend suite 13,282 passed, 8 skipped. **Agents:** Executor, Guardian.
+**Status:** COMPLETE — merged 2026-12-18 (#473, `16e4afdb`), live on Render. **Agents:** Executor, Guardian.
 
 - [x] `shared/parse_concurrency.py`: when the last parse slot in a process is released, `gc.collect()` +
       glibc `malloc_trim(0)` (skipped where there is no glibc; never raises). Not run while another parse still holds
@@ -368,8 +368,12 @@ CEO go-to-market (not sprints): M-1 pipeline + M-2 practitioner sessions (Sprint
       a Render env var still overrides it).
 - [x] Tests: trim once when the last slot frees, only at the outermost nested slot, also after a failed parse;
       no-glibc path; the Dockerfile setting.
-- [ ] After deploy: re-run the two-file 100 MB load test; expect memory to fall back toward the ~465 MB baseline
-      between runs. Results go under Sprint 897.
+- [x] Re-run 2026-12-18 18:19–18:30 UTC on `16e4afdb` (two different 96.9 MiB TBs, both tabs at once): all four
+      requests 200, one instance, no restart. Memory: baseline 429 MB → pre-flight peak 1.29 GB, **fell back to
+      ~810 MB** → full-run peak **1.58 GB** (was 1.73) → **settled at ~913 MB** (was 1.71 GB and held). Request times
+      (67 s pre-flight, 161 s full) include the browser upload — CPU sat near zero while the bodies arrived — so they
+      are not comparable with the earlier run. A 161 s request returned 200: with UvicornWorker the 120 s
+      `GUNICORN_TIMEOUT` is a worker-heartbeat limit, not a request limit, so finding (2) below is not a cutoff.
 
 ### Sprint 897: Launch operations (council 2026-11-25, Scout)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
@@ -386,7 +390,7 @@ CEO go-to-market (not sprints): M-1 pipeline + M-2 practitioner sessions (Sprint
       **Findings:** (1) memory is not returned after a big run — baseline 465 MB → 1.02 GB → 1.71 GB and held, so a
       worker that has parsed a 100 MB file starts the next one ~600 MB higher; a third parallel pair could hit 2 GB.
       Workers recycle only every ~1,000 requests. (2) 100 s in parallel is close to the 120 s `GUNICORN_TIMEOUT`.
-      **Sprint 978 (CEO OK 2026-12-18):** `MALLOC_ARENA_MAX=2` on the service and a
+      **Sprint 978 (CEO OK 2026-12-18; done, re-run passed — see Sprint 978):** `MALLOC_ARENA_MAX=2` on the service and a
       `malloc_trim(0)` after each parse slot is released; re-run this test. Keep one instance until then.
       Note: the duplicate-run guard refused the first attempt's second tab (identical bytes) — use different files.
 - [ ] O-3 (CEO 2026-11-30: yes, a free keyword monitor): external monitor on `/health/ready` with a body match on
