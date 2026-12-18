@@ -100,6 +100,7 @@ export default function SODPage() {
                     Risk score = <code className="font-mono">3&times;high + 2&times;medium + 1&times;low</code>;
                     tier thresholds: <code className="font-mono">&ge;6 high</code>,{' '}
                     <code className="font-mono">&ge;3 moderate</code>, otherwise <code className="font-mono">low</code>.
+                    Any high-severity conflict makes the user high, whatever the score.
                   </p>
                 </div>
                 <div className="ledger-panel p-6">

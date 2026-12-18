@@ -130,7 +130,7 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "category": "Testing Suite",
     "isMarketingAuditTool": true,
     "dashboard": {
-      "description": "Depreciation, impairment, disposals",
+      "description": "Depreciation, disposals, lease flags",
       "icon": "building"
     }
   },

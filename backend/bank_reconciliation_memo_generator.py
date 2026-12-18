@@ -108,7 +108,7 @@ _TEST_DESCRIPTIONS: dict[str, str] = {
         "accounts to artificially inflate balances, a fraud risk the auditor considers under ISA 240."
     ),
     "high_value_transactions": (
-        "Flags individual transactions exceeding performance materiality. High-value "
+        "Flags individual transactions at or above overall materiality. High-value "
         "items warrant individual verification per ISA 500 to confirm proper "
         "authorization and recording."
     ),

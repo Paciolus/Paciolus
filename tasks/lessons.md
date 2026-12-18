@@ -488,3 +488,7 @@
   follow-ups listed after Sprints 973–975 were wrong: the "refresh retries every 1.5 s" matched the sweep script's own
   page-load pace, and the JE/TB guides were right not to name a $25,000 tier (those engines use three tiers). Before
   writing a finding, find the line of code that produces it, and for a timing pattern rule out the test's own cadence.
+- **2026-12-18 (Sprint 977): a parallel load test needs files that differ.** The first two-tab 100 MB run sent
+  byte-identical files, and the duplicate-run guard (same file + settings within 5 minutes) answered the second tab
+  409 — so only one full analysis ran. Give each concurrent upload its own content, and read the server's status codes
+  per request before calling a run "parallel".
