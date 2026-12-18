@@ -16,11 +16,23 @@ The slot is re-entrant per thread: a parse that already holds a slot and
 calls another guarded function (for example a TB analysis that parses its
 file through the shared pipeline) does not take a second slot, so it can
 never deadlock against itself.
+
+Memory return (Sprint 978): glibc keeps memory freed by a large parse in its
+arenas instead of giving it back to the OS, so a worker that parsed a 100 MB
+file stayed near its peak (the 2026-12-18 load test saw 465 MB grow to
+1.71 GB and stay there). When the last slot in a process is released we run
+``gc.collect()`` and ``malloc_trim(0)`` so the next large upload starts from
+a low baseline. The Dockerfile also sets ``MALLOC_ARENA_MAX=2`` so threads
+do not each grow their own arena. On systems without glibc the trim is
+skipped.
 """
 
 from __future__ import annotations
 
+import ctypes
+import ctypes.util
 import functools
+import gc
 import logging
 import os
 import threading
@@ -68,6 +80,46 @@ PARSE_WAIT_SECONDS = _read_float("UPLOAD_PARSE_WAIT_SECONDS", DEFAULT_PARSE_WAIT
 
 _semaphore = threading.BoundedSemaphore(PARSE_CONCURRENCY)
 _held = threading.local()
+_active_lock = threading.Lock()
+_active = 0
+
+_UNSET = object()
+_malloc_trim: object = _UNSET
+
+
+def _load_malloc_trim() -> Callable[[int], int] | None:
+    """Return glibc's ``malloc_trim`` or ``None`` where it does not exist."""
+    global _malloc_trim
+    if _malloc_trim is _UNSET:
+        fn = None
+        try:
+            name = ctypes.util.find_library("c")
+            if name:
+                fn = getattr(ctypes.CDLL(name), "malloc_trim", None)
+                if fn is not None:
+                    fn.argtypes = [ctypes.c_size_t]
+                    fn.restype = ctypes.c_int
+        except OSError:
+            fn = None
+        _malloc_trim = fn
+    return _malloc_trim  # type: ignore[return-value]
+
+
+def release_memory() -> bool:
+    """Collect garbage and hand freed heap back to the OS. Never raises.
+
+    Returns True when ``malloc_trim`` ran (glibc only).
+    """
+    try:
+        gc.collect()
+        trim = _load_malloc_trim()
+        if trim is None:
+            return False
+        trim(0)
+        return True
+    except Exception:  # pragma: no cover - defensive; memory return is best effort
+        logger.debug("upload.parse.release_memory_failed", exc_info=True)
+        return False
 
 
 class ParseCapacityExceeded(HTTPException):
@@ -93,6 +145,7 @@ def configure(concurrency: int, wait_seconds: float | None = None) -> None:
 @contextmanager
 def parse_slot() -> Iterator[None]:
     """Hold one parse slot for the duration of the block (re-entrant per thread)."""
+    global _active
     depth = getattr(_held, "depth", 0)
     if depth:
         _held.depth = depth + 1
@@ -109,11 +162,18 @@ def parse_slot() -> Iterator[None]:
         )
         raise ParseCapacityExceeded()
     _held.depth = 1
+    with _active_lock:
+        _active += 1
     try:
         yield
     finally:
         _held.depth = 0
         sem.release()
+        with _active_lock:
+            _active -= 1
+            last_out = _active == 0
+        if last_out:
+            release_memory()
 
 
 def limit_parse_concurrency(func: Callable[P, R]) -> Callable[P, R]:
