@@ -358,6 +358,19 @@ CEO go-to-market (not sprints): M-1 pipeline + M-2 practitioner sessions (Sprint
       production: drop a `.png` on the TB and on AP testing → the message, no upload; Tab to the TB drop zone → ring;
       TB results show "Download PDF" under the totals.
 
+### Sprint 978: Workers give memory back after a large parse (load-test finding, CEO OK 2026-12-18)
+**Status:** COMPLETE pending merge — backend suite 13,282 passed, 8 skipped. **Agents:** Executor, Guardian.
+
+- [x] `shared/parse_concurrency.py`: when the last parse slot in a process is released, `gc.collect()` +
+      glibc `malloc_trim(0)` (skipped where there is no glibc; never raises). Not run while another parse still holds
+      a slot, so a busy worker is not slowed.
+- [x] `backend/Dockerfile`: `MALLOC_ARENA_MAX=2` as an image default (versioned instead of a dashboard-only env var;
+      a Render env var still overrides it).
+- [x] Tests: trim once when the last slot frees, only at the outermost nested slot, also after a failed parse;
+      no-glibc path; the Dockerfile setting.
+- [ ] After deploy: re-run the two-file 100 MB load test; expect memory to fall back toward the ~465 MB baseline
+      between runs. Results go under Sprint 897.
+
 ### Sprint 897: Launch operations (council 2026-11-25, Scout)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
@@ -373,7 +386,7 @@ CEO go-to-market (not sprints): M-1 pipeline + M-2 practitioner sessions (Sprint
       **Findings:** (1) memory is not returned after a big run — baseline 465 MB → 1.02 GB → 1.71 GB and held, so a
       worker that has parsed a 100 MB file starts the next one ~600 MB higher; a third parallel pair could hit 2 GB.
       Workers recycle only every ~1,000 requests. (2) 100 s in parallel is close to the 120 s `GUNICORN_TIMEOUT`.
-      **Recommended (Sprint 978, CEO OK needed for the Render env change):** `MALLOC_ARENA_MAX=2` on the service and a
+      **Sprint 978 (CEO OK 2026-12-18):** `MALLOC_ARENA_MAX=2` on the service and a
       `malloc_trim(0)` after each parse slot is released; re-run this test. Keep one instance until then.
       Note: the duplicate-run guard refused the first attempt's second tab (identical bytes) — use different files.
 - [ ] O-3 (CEO 2026-11-30: yes, a free keyword monitor): external monitor on `/health/ready` with a body match on

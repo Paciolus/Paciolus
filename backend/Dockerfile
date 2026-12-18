@@ -34,9 +34,12 @@ RUN pip install --no-cache-dir --prefix=/install -r requirements.txt \
 # pinned 2026-03-18
 FROM public.ecr.aws/docker/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS production
 
+# MALLOC_ARENA_MAX=2 (Sprint 978): stop glibc giving every thread its own heap arena, so memory
+# freed after a large parse can be returned instead of held per arena. A Render env var overrides it.
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PYTHONFAULTHANDLER=1
+    PYTHONFAULTHANDLER=1 \
+    MALLOC_ARENA_MAX=2
 
 WORKDIR /app
 

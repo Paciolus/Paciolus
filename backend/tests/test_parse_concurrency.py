@@ -114,3 +114,76 @@ def test_concurrency_env_parsing(monkeypatch, raw, expected):
     else:
         monkeypatch.setenv("UPLOAD_PARSE_CONCURRENCY", raw)
     assert pc._read_int("UPLOAD_PARSE_CONCURRENCY", pc.DEFAULT_PARSE_CONCURRENCY) == expected
+
+
+# --- Sprint 978: memory goes back to the OS when the last slot frees ---------
+
+
+def test_memory_released_once_when_last_slot_frees(monkeypatch):
+    pc.configure(2, wait_seconds=5)
+    calls = []
+    monkeypatch.setattr(pc, "release_memory", lambda: calls.append(1) or True)
+    inside = threading.Event()
+    go = threading.Event()
+
+    def long_parse() -> None:
+        with pc.parse_slot():
+            inside.set()
+            go.wait(5)
+
+    t = threading.Thread(target=long_parse)
+    t.start()
+    inside.wait(5)
+    with pc.parse_slot():  # a second parse finishes while the first still runs
+        pass
+    assert calls == []  # another parse is still running: no trim yet
+    go.set()
+    t.join()
+    assert calls == [1]
+
+
+def test_nested_slot_releases_memory_only_at_outermost(monkeypatch):
+    pc.configure(1, wait_seconds=5)
+    calls = []
+    monkeypatch.setattr(pc, "release_memory", lambda: calls.append(1) or True)
+    with pc.parse_slot():
+        with pc.parse_slot():
+            pass
+        assert calls == []
+    assert calls == [1]
+
+
+def test_memory_released_even_when_parse_raises(monkeypatch):
+    pc.configure(1, wait_seconds=5)
+    calls = []
+    monkeypatch.setattr(pc, "release_memory", lambda: calls.append(1) or True)
+    with pytest.raises(ValueError):
+        with pc.parse_slot():
+            raise ValueError("bad file")
+    assert calls == [1]
+    with pc.parse_slot():  # the slot was returned
+        pass
+
+
+def test_release_memory_never_raises():
+    result = pc.release_memory()
+    assert isinstance(result, bool)
+
+
+def test_release_memory_skips_trim_without_glibc(monkeypatch):
+    monkeypatch.setattr(pc, "_malloc_trim", None)
+    assert pc.release_memory() is False
+
+
+def test_release_memory_calls_trim_when_available(monkeypatch):
+    seen = []
+    monkeypatch.setattr(pc, "_malloc_trim", lambda pad: seen.append(pad) or 1)
+    assert pc.release_memory() is True
+    assert seen == [0]
+
+
+def test_dockerfile_caps_malloc_arenas():
+    from pathlib import Path
+
+    dockerfile = (Path(__file__).resolve().parents[1] / "Dockerfile").read_text(encoding="utf-8")
+    assert "MALLOC_ARENA_MAX=2" in dockerfile
