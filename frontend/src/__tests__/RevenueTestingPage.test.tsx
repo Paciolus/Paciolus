@@ -7,7 +7,7 @@ import RevenueTestingPage from '@/app/tools/revenue-testing/page'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { useFileUpload } from '@/hooks/useFileUpload'
 import { useRevenueTesting } from '@/hooks/useRevenueTesting'
-import { render, screen } from '@/test-utils'
+import { fireEvent, render, screen } from '@/test-utils'
 import { runStandardToolPageScenarios } from './helpers/toolPageScenarios'
 
 jest.mock('@/contexts/AuthSessionContext', () => ({
@@ -103,5 +103,44 @@ describe('RevenueTestingPage: refused files', () => {
     })
     expect(screen.queryByTestId('file-problem')).toBeNull()
     expect(runTests).toHaveBeenCalledTimes(1)
+  })
+})
+
+/* Sprint 977: the route accepted a prior-period total and period dates; the page now sends them. */
+describe('RevenueTestingPage: run details', () => {
+  const lastUploadHandler = () =>
+    (useFileUpload as jest.Mock).mock.calls.at(-1)![0] as (file: File) => Promise<void>
+
+  beforeEach(() => {
+    ;(useAuthSession as jest.Mock).mockReturnValue({
+      user: { is_verified: true, tier: 'solo' }, isAuthenticated: true, isLoading: false, logout: jest.fn(), token: 'test-token',
+    })
+  })
+
+  it('sends the prior-period total and period dates entered before the upload', async () => {
+    const runTests = jest.fn()
+    ;(useRevenueTesting as jest.Mock).mockReturnValue({ status: 'idle', result: null, error: '', runTests, reset: jest.fn() })
+    render(<RevenueTestingPage />)
+    fireEvent.change(screen.getByLabelText(/Prior-period revenue/), { target: { value: '1250000' } })
+    fireEvent.change(screen.getByLabelText(/Period start/), { target: { value: '2026-01-01' } })
+    fireEvent.change(screen.getByLabelText(/Period end/), { target: { value: '2026-12-31' } })
+    await act(async () => {
+      await lastUploadHandler()(new File(['a'], 'ledger.csv'))
+    })
+    expect(runTests).toHaveBeenCalledWith(expect.any(File), {
+      priorPeriodTotal: 1250000, periodStart: '2026-01-01', periodEnd: '2026-12-31',
+    })
+  })
+
+  it('sends nothing extra when the run details are left blank', async () => {
+    const runTests = jest.fn()
+    ;(useRevenueTesting as jest.Mock).mockReturnValue({ status: 'idle', result: null, error: '', runTests, reset: jest.fn() })
+    render(<RevenueTestingPage />)
+    await act(async () => {
+      await lastUploadHandler()(new File(['a'], 'ledger.csv'))
+    })
+    expect(runTests).toHaveBeenCalledWith(expect.any(File), {
+      priorPeriodTotal: undefined, periodStart: undefined, periodEnd: undefined,
+    })
   })
 })

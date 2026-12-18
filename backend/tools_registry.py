@@ -182,7 +182,7 @@ TOOLS: Final[tuple[Tool, ...]] = (
         slug="fixed_asset_testing",
         href="/tools/fixed-assets",
         short_label="Fixed Assets",
-        dashboard_description="Depreciation, impairment, disposals",
+        dashboard_description="Depreciation, disposals, lease flags",
         dashboard_icon="building",
         display_name="Fixed Assets",
         category="Testing Suite",
@@ -190,7 +190,7 @@ TOOLS: Final[tuple[Tool, ...]] = (
         standards=("ISA 500", "IAS 16", "ASC 360"),
         is_marketing_audit_tool=True,
         has_dedicated_page=True,
-        summary="Depreciation recalc, impairment indicators, disposals, and lease-classification flags against the FA register.",
+        summary="Depreciation recalc, disposals, and lease-classification flags against the FA register.",
     ),
     Tool(
         slug="inventory_testing",

@@ -138,7 +138,7 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     name: 'Fixed Assets',
     testCount: 11,
     standards: ['ISA 500', 'IAS 16', 'ASC 360'],
-    summary: 'Depreciation recalc, impairment indicators, disposals, and lease-classification flags against the FA register.',
+    summary: 'Depreciation recalc, disposals, and lease-classification flags against the FA register.',
     href: '/tools/fixed-assets',
   },
   {

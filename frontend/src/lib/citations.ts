@@ -128,9 +128,61 @@ export const CITATIONS: Record<string, CitationData> = {
     freeUrl: 'https://www.iasplus.com/en-us/standards/fasb/broad-transactions/asc230',
     freeNote: 'Deloitte IAS Plus summary (free)',
   },
+  // Sprint 977: standards the tool guides cite that had no entry (guides fell back to the authority name).
+  'PCAOB AS 1105': {
+    code: 'PCAOB AS 1105',
+    fullName: 'PCAOB Auditing Standard 1105 — Audit Evidence',
+    officialUrl: 'https://pcaobus.org/oversight/standards/auditing-standards/details/AS1105',
+    officialNote: 'PCAOB (free)',
+  },
+  'PCAOB AS 2305': {
+    code: 'PCAOB AS 2305',
+    fullName: 'PCAOB Auditing Standard 2305 — Substantive Analytical Procedures',
+    officialUrl: 'https://pcaobus.org/oversight/standards/auditing-standards/details/AS2305',
+    officialNote: 'PCAOB (free)',
+  },
+  'PCAOB AS 2310': {
+    code: 'PCAOB AS 2310',
+    fullName: 'PCAOB Auditing Standard 2310 — The Auditor\u2019s Use of Confirmation',
+    officialUrl: 'https://pcaobus.org/oversight/standards/auditing-standards/details/AS2310',
+    officialNote: 'PCAOB (free)',
+  },
+  'PCAOB AS 2501': {
+    code: 'PCAOB AS 2501',
+    fullName: 'PCAOB Auditing Standard 2501 — Auditing Accounting Estimates, Including Fair Value Measurements',
+    officialUrl: 'https://pcaobus.org/oversight/standards/auditing-standards/details/AS2501',
+    officialNote: 'PCAOB (free)',
+  },
+  'ASC 330': {
+    code: 'ASC 330',
+    fullName: 'FASB Accounting Standards Codification Topic 330 — Inventory',
+    officialUrl: 'https://asc.fasb.org/330',
+    officialNote: 'FASB (registration required)',
+  },
+  'ASC 360': {
+    code: 'ASC 360',
+    fullName: 'FASB Accounting Standards Codification Topic 360 — Property, Plant, and Equipment',
+    officialUrl: 'https://asc.fasb.org/360',
+    officialNote: 'FASB (registration required)',
+  },
+  'ASC 740': {
+    code: 'ASC 740',
+    fullName: 'FASB Accounting Standards Codification Topic 740 — Income Taxes',
+    officialUrl: 'https://asc.fasb.org/740',
+    officialNote: 'FASB (registration required)',
+  },
+  'ASC 810': {
+    code: 'ASC 810',
+    fullName: 'FASB Accounting Standards Codification Topic 810 — Consolidation',
+    officialUrl: 'https://asc.fasb.org/810',
+    officialNote: 'FASB (registration required)',
+  },
 }
 
-/** Look up a citation by code. Returns undefined if not found. */
+/**
+ * Look up a citation by code. Returns undefined if not found.
+ * PCAOB standards are keyed "PCAOB AS nnnn"; the guides cite them as "AS nnnn", so that form resolves too.
+ */
 export function getCitation(code: string): CitationData | undefined {
-  return CITATIONS[code]
+  return CITATIONS[code] ?? (code.startsWith('AS ') ? CITATIONS[`PCAOB ${code}`] : undefined)
 }

@@ -434,7 +434,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'PR-T9 Ghost Employee Indicators',
-        rule: 'Counts indicators per employee: no department on any entry; a single pay entry (only when the register covers several pay dates and fewer than half of employees were paid once); pay only in the first and/or last month of the period. With an HR master file it adds: absent from the HR master, paid after the HR termination date, and address matching an executive\'s. One indicator is MEDIUM, two or more HIGH.',
+        rule: 'Counts indicators per employee: no department on any entry; a single pay entry (only when the register covers several pay dates and fewer than half of employees were paid once); pay only in the first and/or last month of the period. The engine can also check against an HR master file (absent from the HR master, paid after the HR termination date, address matching an executive\'s), but the page does not yet take one, so those three checks do not run. One indicator is MEDIUM, two or more HIGH.',
         kind: 'convention',
         sources: [],
         configurable: true,
@@ -548,7 +548,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: ['ISA 520'],
         configurable: true,
-        note: 'Comparing periods is an analytical procedure (ISA 520). The user enters the prior-period total. The 30% / 50% bands are fixed Paciolus defaults. The memo describes a month-by-month trend line, but the code compares one total with another.',
+        note: 'Comparing periods is an analytical procedure (ISA 520). The user enters the prior-period total under Run details. The 30% / 50% bands are fixed Paciolus defaults. The memo describes a month-by-month trend line, but the code compares one total with another.',
       },
       {
         test: 'RT-08 Revenue Concentration Risk',
@@ -856,7 +856,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: ['ASC 360', 'IAS 16'],
         configurable: false,
-        note: 'Straight-line and declining-balance are depreciation methods accepted under ASC 360 and IAS 16. The 5% and 15% tolerances, the 25% HIGH band, the 1.5x-life skip and the 365.25-day year are Paciolus defaults. Partial-year conventions (half-year, mid-quarter) are not modelled, and the wider declining-balance tolerance is meant to absorb that. Elapsed time runs to the engagement period end or as-of date when one is set, otherwise to the processing date.',
+        note: 'Straight-line and declining-balance are depreciation methods accepted under ASC 360 and IAS 16. The 5% and 15% tolerances, the 25% HIGH band, the 1.5x-life skip and the 365.25-day year are Paciolus defaults. Elapsed time is measured two ways, from the acquisition date and under the half-year convention, and the closer result is used. Mid-quarter and mid-month conventions are not modelled, so assets depreciated under them can still be flagged. Elapsed time runs to the engagement period end or as-of date when one is set, otherwise to the processing date.',
       },
       {
         test: 'Composite score',

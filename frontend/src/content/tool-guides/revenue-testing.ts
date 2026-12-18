@@ -33,8 +33,8 @@ export const REVENUE_TESTING_GUIDE: ToolGuide = {
       { column: 'Recognition method', usedFor: 'exempts over-time revenue from the satisfaction-date test' },
     ],
     notes: [
-      'The period is read from the file: it starts on the first day of the month of the earliest entry and ends on the last day of the month of the latest entry. The year-end and cut-off tests measure from those dates.',
-      'The trend test (RT-07) compares with a prior-period revenue total. The page does not yet ask for one, so RT-07 shows as skipped.',
+      'You can enter the period start and end under Run details. Otherwise the period is read from the file: it starts on the first day of the month of the earliest entry and ends on the last day of the month of the latest entry. The year-end and cut-off tests measure from those dates.',
+      'The trend test (RT-07) compares with a prior-period revenue total you enter under Run details. Without one, RT-07 shows as skipped.',
       'Benford\'s Law needs at least 50 amounts spanning two orders of magnitude. That minimum is a Paciolus convention, and results on small files are less reliable.',
     ],
   },

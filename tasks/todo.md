@@ -284,7 +284,7 @@
 > https://claude.ai/artifact/XkKnMhaSWeNVCCEssohZ6p
 
 #### Sprint 976: Follow-ups from Sprints 969–975 (P2) — Complexity 3/10
-**Status:** IN PROGRESS (branch `sprint-976-followups`; CEO go-ahead 2026-12-17). **Agents:** Executor, Designer, Critic.
+**Status:** COMPLETE — merged 2026-12-17 (#471, `4ea2f16d`), live on Render and Vercel. **Agents:** Executor, Designer, Critic.
 - [x] `/login` and `/register` accessibility: the "Remember me" and terms boxes were `div role="checkbox"` with no
       name, and clicking their text did nothing → native checkboxes (`sr-only peer`) inside the label; submit buttons
       obsidian-900 on sage-500 (failed contrast) → oatmeal-50 on sage-700 (palette tokens only, per review). axe at 1440/390: 0 violations; label click toggles.
@@ -307,22 +307,29 @@ Later (P3): A-02, A-03 (or disclose in 972), A-05, A-08, C-05, C-06, C-09, G-04,
 CEO go-to-market (not sprints): M-1 pipeline + M-2 practitioner sessions (Sprint 781 / SC-4), M-3 pick cookieless analytics, M-4 Stripe live keys, founder bio check.
 
 ### Sprint 961: Issues the guide review found (pre-existing; not in the guides PR)
-**Status:** IN PROGRESS (first item MERGED 2026-12-15 as `0d29903e`, #457, live on Vercel). **Priority:** P1 for the first item (a live failure), P3 for the rest.
+**Status:** IN PROGRESS — first item MERGED 2026-12-15 (`0d29903e`, #457); the rest done in **Sprint 977** (branch
+`sprint-977-guide-alignment`, CEO go-ahead 2026-12-17; wording awaits CEO approval before merge). **Agents:** Executor, Critic. **Priority:** P1 for the first item (a live failure), P3 for the rest.
 - [x] **AR aging with a sub-ledger fails from the page** — `routes/ar_aging.py` returns 400 without `as_of_date` when a
       sub-ledger is sent; `hooks/useARAging.ts` never sent one. Fixed on branch `ar-aging-as-of-date`: a "Run details"
       box on the AR page — as-of date (required with a sub-ledger; Run disabled until set) plus optional prior DSO,
       beginning AR and collections, which the route already accepted (AR-09 / AR-10 can now run). AR guide updated.
       Tests: `ARAgingRunInputs.test.tsx` (3). Merged on the CEO's OK (#457, `0d29903e`).
-- [ ] Inputs the methodology says "the user enters" but no page asks for: revenue prior-period total + period dates
-      (RT-07); payroll HR master file (PR-T9 HR indicators). (AR-09/AR-10 inputs added with the as-of date fix.)
-      Add the inputs, or reword the methodology to say they are not yet collected.
-- [ ] SoD page card says High is "≥3 moderate"; the engine scores a single medium conflict 2 (Low). Align the copy.
-- [ ] FA-T11 methodology note says partial-year conventions are not modelled; the engine tries actual days and
-      half-year and keeps the closer (`fixed_asset_testing/analysis.py` ~1530). Registry summary says "impairment
-      indicators" — there is no impairment test.
-- [ ] `lib/citations.ts` has no entry for AS 2501, AS 2310, ASC 360, ASC 330 (guides fall back to the authority name).
-- [ ] Bank rec high-value test: methodology note says the code compares to materiality, the memo says performance
-      materiality — make them agree.
+- [x] Inputs no page asked for. **Revenue (Sprint 977):** the route already took `prior_period_total`,
+      `period_start`, `period_end`; the page now has an optional "Run details" box (prior-period revenue, period start,
+      period end) and `useRevenueTesting` sends them — RT-07 can run from the page. Guide notes updated.
+      **Payroll:** the route takes no HR master file, so the PR-T9 methodology now says those three checks do not run.
+- [x] SoD page card: the score bands were right; the card left out the floor (any high-severity conflict → High,
+      Sprint 833). Added: "Any high-severity conflict makes the user high, whatever the score."
+- [x] FA-T11 methodology note now says elapsed time is measured from acquisition and under the half-year convention,
+      closer kept; mid-quarter / mid-month not modelled. "Impairment" dropped from the registry summary and dashboard
+      line (no impairment test; the FA guide already said so). Catalog regenerated.
+- [x] `lib/citations.ts`: entries for PCAOB AS 1105 / 2305 / 2310 / 2501 and ASC 330 / 360 / 740 / 810 (PCAOB links
+      checked 200; FASB links follow the ASC 230/606 pattern). `getCitation('AS nnnn')` resolves the `PCAOB AS nnnn`
+      key, so AS 2401 and AS 2315 in the guides link too. Still no entry (guides show the name): ISA 320/330/450/265/
+      570/600, IFRS 10, IRC / IRS forms, COSO, SOC 1, AICPA guide.
+- [x] Bank rec: the code flags items **at or above overall materiality**; the memo said "exceeding performance
+      materiality" → now "at or above overall materiality" (methodology and guide already right).
+- Tests: `revenueFormFields.test.ts` (citations + form fields), 2 new cases in `RevenueTestingPage.test.tsx`.
 
 > Sprints 950–955 (marketing site in the Product Stage look) archived to `tasks/archive/sprints-950-955-details.md` —
 > merged 2026-12-15 (`f2a22a65`, #453) and live on the CEO's OK. Borrow slots (Sources bar, Trust tiles, Approach track,
@@ -358,7 +365,17 @@ CEO go-to-market (not sprints): M-1 pipeline + M-2 practitioner sessions (Sprint
       instance until the load test below (CEO 2026-11-30).
       **Done 2026-11-30:** `WEB_CONCURRENCY=2` set on the service (was overriding the image default); the redeploy
       boots two workers (`Booting worker` ×2, log 23:47 UTC).
-- [ ] Load test: two parallel 100 MB uploads against the 2-worker, 2-parse-slot setting (O-2 follow-up).
+- [x] Load test: two parallel 100 MB uploads against the 2-worker, 2-parse-slot setting (O-2 follow-up). **Run
+      2026-12-18 01:59–02:12 UTC (Sprint 977)** from the CEO's signed-in browser: two different synthetic TBs, 96.9 MiB /
+      99,000 rows each, pre-flight then full analysis in both tabs at once. **All four requests 200, no restart, one
+      instance.** Pre-flight 38–42 s each; full TB 100 s each in parallel (48 s alone). Peak memory 1.73 GB of 2.0 GB
+      (87%); CPU at the 1.0 limit; `/health/live` 3 ms → 60–95 ms during the runs, never failed.
+      **Findings:** (1) memory is not returned after a big run — baseline 465 MB → 1.02 GB → 1.71 GB and held, so a
+      worker that has parsed a 100 MB file starts the next one ~600 MB higher; a third parallel pair could hit 2 GB.
+      Workers recycle only every ~1,000 requests. (2) 100 s in parallel is close to the 120 s `GUNICORN_TIMEOUT`.
+      **Recommended (Sprint 978, CEO OK needed for the Render env change):** `MALLOC_ARENA_MAX=2` on the service and a
+      `malloc_trim(0)` after each parse slot is released; re-run this test. Keep one instance until then.
+      Note: the duplicate-run guard refused the first attempt's second tab (identical bytes) — use different files.
 - [ ] O-3 (CEO 2026-11-30: yes, a free keyword monitor): external monitor on `/health/ready` with a body match on
       `"status":"healthy"` (CEO: account); Sentry 5xx alert.
 - [ ] O-5 (CEO 2026-11-30: no paid Key Value): move impersonation revocations into Postgres — after the freeze.

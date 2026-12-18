@@ -65,6 +65,10 @@ export default function RevenueTestingPage() {
   const { status, result, error, runTests, reset } = useRevenueTesting()
   useCanvasAccentSync(status)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  // Sprint 977: optional run details the route accepts (RT-07 trend; cut-off period dates).
+  const [priorTotal, setPriorTotal] = useState('')
+  const [periodStart, setPeriodStart] = useState('')
+  const [periodEnd, setPeriodEnd] = useState('')
   const { exporting, handleExportMemo, handleExportCSV } = useTestingExport(
     '/export/revenue-testing-memo', '/export/csv/revenue-testing',
     'RevenueTesting_Memo.pdf', 'RevenueTesting_Flagged.csv',
@@ -84,8 +88,13 @@ export default function RevenueTestingPage() {
   const handleFileUpload = useCallback(async (file: File) => {
     if (!checkFile(file)) return
     setSelectedFile(file)
-    await runTests(file)
-  }, [runTests, checkFile])
+    const prior = priorTotal.trim() === '' || Number.isNaN(Number(priorTotal)) ? undefined : Number(priorTotal)
+    await runTests(file, {
+      priorPeriodTotal: prior,
+      periodStart: periodStart || undefined,
+      periodEnd: periodEnd || undefined,
+    })
+  }, [runTests, checkFile, priorTotal, periodStart, periodEnd])
 
   const { isDragging, fileInputRef, handleDrop, handleDragOver, handleDragLeave, handleFileSelect } = useFileUpload(handleFileUpload)
 
@@ -128,6 +137,26 @@ export default function RevenueTestingPage() {
             {/* Upload Zone */}
             {status === 'idle' && (
               <div>
+                {/* Sprint 977: optional run details, set before the file is dropped */}
+                <fieldset className="mb-6 p-5 rounded-xs ledger-panel" data-testid="revenue-run-inputs">
+                  <legend className="px-1 font-serif text-base text-content-primary">Run details (optional)</legend>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <label className="font-sans text-sm text-content-secondary">
+                      <span className="block font-bold text-content-primary mb-1">Prior-period revenue</span>
+                      <input type="number" inputMode="decimal" step="any" value={priorTotal} onChange={e => setPriorTotal(e.target.value)} className="w-full min-h-[44px] px-3 rounded-xs bg-surface-input border border-theme text-content-primary font-mono" />
+                      <span className="block text-xs mt-1">Lets the trend test (RT-07) run.</span>
+                    </label>
+                    <label className="font-sans text-sm text-content-secondary">
+                      <span className="block font-bold text-content-primary mb-1">Period start</span>
+                      <input type="date" value={periodStart} onChange={e => setPeriodStart(e.target.value)} className="w-full min-h-[44px] px-3 rounded-xs bg-surface-input border border-theme text-content-primary font-mono" />
+                    </label>
+                    <label className="font-sans text-sm text-content-secondary">
+                      <span className="block font-bold text-content-primary mb-1">Period end</span>
+                      <input type="date" value={periodEnd} onChange={e => setPeriodEnd(e.target.value)} className="w-full min-h-[44px] px-3 rounded-xs bg-surface-input border border-theme text-content-primary font-mono" />
+                      <span className="block text-xs mt-1">Cut-off tests use it; otherwise the month-end of the last entry.</span>
+                    </label>
+                  </div>
+                </fieldset>
                 <div
                   onDrop={handleDrop}
                   onDragOver={handleDragOver}
