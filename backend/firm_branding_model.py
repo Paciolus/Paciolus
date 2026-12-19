@@ -22,7 +22,7 @@ class FirmBranding(Base):
 
     __tablename__ = "firm_branding"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     organization_id: Mapped[int] = mapped_column(
         Integer,

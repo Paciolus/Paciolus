@@ -32,9 +32,10 @@ class TeamActivityLog(Base):
 
     __tablename__ = "team_activity_logs"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
-    organization_id: Mapped[int] = mapped_column(Integer, ForeignKey("organizations.id"), nullable=False, index=True)
+    # Sprint 987: no index=True: ix_team_activity_org_created (organization_id, created_at) serves it.
+    organization_id: Mapped[int] = mapped_column(Integer, ForeignKey("organizations.id"), nullable=False)
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False, index=True)
 
     action_type: Mapped[TeamActionType] = mapped_column(Enum(TeamActionType), nullable=False)

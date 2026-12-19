@@ -106,7 +106,7 @@ class Subscription(Base):
 
     __tablename__ = "subscriptions"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # One subscription per user
     user_id: Mapped[int] = mapped_column(
@@ -234,7 +234,7 @@ class CheckoutAttempt(Base):
 
     __tablename__ = "checkout_attempts"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
@@ -267,10 +267,9 @@ class PromoRedemption(Base):
     __tablename__ = "promo_redemptions"
     __table_args__ = (UniqueConstraint("user_id", "promo_code", name="uq_promo_redemptions_user_code"),)
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
-    user_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
-    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # Sprint 987: no index=True: uq_promo_redemptions_user_code (user_id, promo_code) serves it.
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     promo_code: Mapped[str] = mapped_column(String(32), nullable=False)
     stripe_subscription_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     redeemed_at: Mapped[datetime] = mapped_column(
@@ -315,7 +314,7 @@ class BillingEvent(Base):
 
     __tablename__ = "billing_events"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # Who (nullable — webhook events may lack user context)
     user_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id"), nullable=True, index=True)

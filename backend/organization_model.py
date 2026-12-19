@@ -49,7 +49,7 @@ class Organization(Base):
 
     __tablename__ = "organizations"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     slug: Mapped[str] = mapped_column(String(100), unique=True, index=True, nullable=False)
 
@@ -73,8 +73,12 @@ class Organization(Base):
     )
 
     # Relationships
-    members: Mapped[list["OrganizationMember"]] = relationship("OrganizationMember", back_populates="organization", cascade="all, delete-orphan")
-    invites: Mapped[list["OrganizationInvite"]] = relationship("OrganizationInvite", back_populates="organization", cascade="all, delete-orphan")
+    members: Mapped[list["OrganizationMember"]] = relationship(
+        "OrganizationMember", back_populates="organization", cascade="all, delete-orphan"
+    )
+    invites: Mapped[list["OrganizationInvite"]] = relationship(
+        "OrganizationInvite", back_populates="organization", cascade="all, delete-orphan"
+    )
 
     def __repr__(self) -> str:
         return f"<Organization(id={self.id}, name={self.name}, slug={self.slug})>"
@@ -100,9 +104,11 @@ class OrganizationMember(Base):
 
     __tablename__ = "organization_members"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
-    organization_id: Mapped[int] = mapped_column(Integer, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    organization_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
     organization: Mapped["Organization"] = relationship("Organization", back_populates="members")
 
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), unique=True, nullable=False, index=True)
@@ -141,9 +147,11 @@ class OrganizationInvite(Base):
 
     __tablename__ = "organization_invites"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
-    organization_id: Mapped[int] = mapped_column(Integer, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    organization_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
     organization: Mapped["Organization"] = relationship("Organization", back_populates="invites")
 
     # Token stored as SHA-256 hash
