@@ -6,7 +6,7 @@ _Format rule (Sprint 857, enforced in CI by `scripts/check_state_docs.py`): keep
 ``**Main SHA:** `<short sha>` `` naming the current `origin/main` commit (`git rev-parse --short origin/main`). It
 must be an ancestor of HEAD. Refresh it after every merge._
 
-**Main SHA:** `dfd7373e`
+**Main SHA:** `736c363e`
 
 ## START HERE — what the next session should pick up
 
@@ -17,8 +17,7 @@ items, the bank account step and counsel). CEO-only items: `tasks/ceo-actions.md
 Vercel production on `dfd7373e`. At the start of a session, confirm Render live SHA == the latest `main` commit touching
 `backend/` and Vercel == `main`.
 
-**3. Open PRs:** #478 (Sprint 981 — financial statements on the light theme, frontend only; merge when CI is green,
-then do its production check). Held: #350 stripe 17 (Sprint 947, before Stripe live), #343 eslint 10 (upstream).
+**3. Open PRs:** none from this session. Held: #350 stripe 17 (Sprint 947, before Stripe live), #343 eslint 10 (upstream).
 Branch `counsel-redline-863` never merges before counsel signs off.
 
 **4. Open engineering (no CEO needed):** Sprint 949 leftovers (each finding shows its rule/threshold/source; lead-sheet
@@ -38,7 +37,7 @@ migration and O-5 want a session with the CEO awake (production migrations).
 - Sprint 924 post-merge checks on production **PASS** (focus ring on the TB drop zone; PDF button under the totals).
 - **Sprint 979** (#476, `c2e54c5d`): a materiality default no longer starts the TB audit when a file is picked.
 - **Sprint 980** (#477, `dfd7373e`, live on Render): export filenames drop the upload's extension.
-- **Sprint 981** (#478, open): financial statements readable on the light theme.
+- **Sprint 981** (#478, `736c363e`, live on Vercel, production check passed): financial statements readable on the light theme.
 - Sprints 924, 976, 978 archived to `tasks/archive/sprints-924-976-978-details.md`.
 
 ## Verification
