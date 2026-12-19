@@ -386,6 +386,22 @@ the Northwind Supply sample file, 2026-12-13.
   message — fine for users, a nuisance while recording).
 - Measured: analysis of the sample file takes about 2 s on a local build, so "moments later" in the scripts can stay.
 
+### Sprint 981: Financial statements readable on the light theme (Sprint 949 item, P2)
+**Status:** IN PROGRESS — PR open. **Agents:** Designer, Executor. Frontend only. Closes the Sprint 949 light-theme
+      contrast item (tick it there at merge).
+- [x] `StatementTable.tsx` and `CashFlowTable.tsx` sit on a theme-aware card (`bg-surface-card`) but used fixed
+      dark-theme text (`oatmeal-100/200/300`, headers `oatmeal-500/600`) and `obsidian-500/600` rules. Now the theme's
+      tokens: totals and subtotals `content-primary`, line items `content-secondary`, headers and lead-sheet refs
+      `content-tertiary`, rules `border-theme` / `border-theme-hover`. Same classes the rest of the app uses on both
+      themes; no generic Tailwind colours.
+- [x] Each amount cell has one text colour: a negative line item carried both `text-oatmeal-300` and `text-clay-700`
+      (CSS order decided). Negatives and the UNRECONCILED badge use `text-theme-error-text`, as the preview's other
+      error text does.
+- [x] Test `FinancialStatementsThemeColors.test.tsx` (3; all fail on the old components).
+- [x] tsc, eslint, jest 2,586/2,586, `npm run build`; full backend suite 13,282 passed.
+- [ ] After merge (production): a TB run → Financial Statements preview → Balance Sheet, Income Statement and Cash
+      Flow readable on the light theme (subtotals not faint).
+
 ### Sprint 898: Sampling and ratio methodology (council 2026-11-25, Accounting Expert)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
