@@ -386,7 +386,7 @@ Sprint 924 by #475).
       and write, cleanup deletes only expired rows, scheduler registration, no query on ordinary requests and exactly
       one on impersonated ones, stop endpoint row + 503 on commit failure, migration up/down/up on SQLite and on
       PostgreSQL in CI). `test_sprint_877_impersonation_revocation.py` deleted (Redis-only behaviour, replaced);
-      Sprint 914/840/848 tests moved to the DB store.
+      Sprint 914/840/848 tests moved to the DB store. mypy: no new errors in the touched modules.
 - [ ] Before merge: if Sprint 987 (#480, also a migration off `a920c7e1d5b3`) merges first, re-point this
       revision's `down_revision` to `b987c4d2e1f0` (or add a merge revision).
 - [ ] After merge (production): Render deploy log shows the upgrade to `c988e5a7f3b1`; `/health/ready` 200. Don't end

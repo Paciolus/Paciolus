@@ -52,15 +52,19 @@ def _insert_ignoring_duplicates(db: Session, values: dict) -> None:
     """Insert one row; a second stop of the same token is a no-op, not an error."""
     dialect = db.get_bind().dialect.name
     if dialect == "postgresql":
-        from sqlalchemy.dialects.postgresql import insert as dialect_insert
+        from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+        db.execute(pg_insert(ImpersonationRevocation).values(**values).on_conflict_do_nothing(index_elements=["jti"]))
     elif dialect == "sqlite":
-        from sqlalchemy.dialects.sqlite import insert as dialect_insert
+        from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+
+        db.execute(
+            sqlite_insert(ImpersonationRevocation).values(**values).on_conflict_do_nothing(index_elements=["jti"])
+        )
     else:  # pragma: no cover - only PostgreSQL and SQLite are supported
         if db.get(ImpersonationRevocation, values["jti"]) is None:
             db.add(ImpersonationRevocation(**values))
             db.flush()
-        return
-    db.execute(dialect_insert(ImpersonationRevocation).values(**values).on_conflict_do_nothing(index_elements=["jti"]))
 
 
 def revoke(db: Session, jti: str, token_expires_at: datetime, revoked_by_user_id: Optional[int] = None) -> None:
@@ -119,7 +123,7 @@ def is_revoked(db: Session, jti: Optional[str]) -> bool:
 def cleanup_expired_impersonation_revocations(db: Session) -> int:
     """Delete revocations whose token has expired. Returns the number deleted."""
     result = db.execute(delete(ImpersonationRevocation).where(ImpersonationRevocation.expires_at < _utcnow_naive()))
-    count = int(result.rowcount or 0)
+    count = int(getattr(result, "rowcount", 0) or 0)
     if count:
         db.commit()
     return count
