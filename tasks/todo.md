@@ -680,14 +680,14 @@ Full history: [`archive/open-sprint-history-2026-11.md`](archive/open-sprint-his
 ### Sprint 821: Database and event-loop efficiency
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
-- [ ] → Sprint 987 (PR #TBD). One Alembic migration dropping the 26 `primary_key=True, index=True` duplicate indexes and
+- [ ] → Sprint 987 (PR #480). One Alembic migration dropping the 26 `primary_key=True, index=True` duplicate indexes and
       the single-column indexes covered by composites (`ToolActivity.user_id`, `TeamActivityLog.organization_id`).
       Mind Sprint 741c/797 chain-vs-ORM guards.
 - [ ] Convert `RequestId`, `SecurityHeaders`, `Impersonation` middleware from `BaseHTTPMiddleware`
       to pure ASGI — **benchmark first**; impact unmeasured.
 
 ### Sprint 987: Drop duplicate indexes (Sprint 821 item 1)
-**Status:** PR OPEN #TBD — awaiting CEO review (2026-12-19). **Agents:** Executor, Guardian, Critic. **Priority:** P3
+**Status:** PR OPEN #480 — awaiting CEO review (2026-12-19). **Agents:** Executor, Guardian, Critic. **Priority:** P3
 (write cost and disk; no behaviour change). Backend + one Alembic migration (`b987c4d2e1f0`, runs on production at deploy).
 - [x] Re-count against the chain at head (`a920c7e1d5b3`): **28** (not 26) `primary_key=True, index=True` columns, each
       a non-unique `ix_<table>_id` beside the primary key's own unique index; all 28 exist in the baseline.
