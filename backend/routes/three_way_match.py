@@ -11,10 +11,9 @@ from typing import Any, Optional
 logger = logging.getLogger(__name__)
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from sqlalchemy.orm import Session
 
 from auth import require_verified_user
-from database import get_db
+from database import SessionScope, get_session_scope
 from models import User
 from security_utils import log_secure_operation
 from shared.error_messages import sanitize_error
@@ -27,7 +26,7 @@ from shared.saved_testing_config import (
     supersede_with_run_overrides,
 )
 from shared.testing_response_schemas import ThreeWayMatchResponse
-from shared.tool_run_recorder import maybe_record_tool_run
+from shared.tool_run_recorder import maybe_record_tool_run, record_failed_run
 from shared.upload_pipeline import (
     memory_cleanup,
     parse_uploaded_file,
@@ -159,15 +158,25 @@ async def audit_three_way_match(
     enable_fuzzy_matching: Optional[bool] = Form(default=None),
     fuzzy_composite_threshold: Optional[float] = Form(default=None),
     current_user: User = Depends(require_verified_user),
-    db: Session = Depends(get_db),
+    session_scope: SessionScope = Depends(get_session_scope),
 ) -> dict[str, Any]:
-    """Run three-way match validation across PO, Invoice, and Receipt files."""
+    """Run three-way match validation across PO, Invoice, and Receipt files.
+
+    Sprint 986 (council C-04): the tier/quota gate and the run recording run in the thread
+    pool, each in a session of its own (``database.get_session_scope``).
+    """
     from shared.entitlement_checks import check_upload_limit
     from shared.testing_route import enforce_tool_access
 
-    enforce_tool_access(current_user, "three_way_match", db)
-    # Sprint 678: count three-way-match uploads toward the monthly quota.
-    check_upload_limit(current_user, db)
+    user_id = current_user.id
+
+    def _gate() -> None:
+        with session_scope() as db:
+            enforce_tool_access(current_user, "three_way_match", db)
+            # Sprint 678: count three-way-match uploads toward the monthly quota.
+            check_upload_limit(current_user, db)
+
+    await asyncio.to_thread(_gate)
 
     # Sprint 839: manual column mappings are applied to detection (they were
     # parsed and then ignored before). Field names are checked here, before
@@ -247,11 +256,12 @@ async def audit_three_way_match(
                     "receipt": rec_detection.to_dict(),
                 }
 
+                with session_scope() as db:
+                    maybe_record_tool_run(db, engagement_id, user_id, "three_way_match", True, consumes_upload=True)
+
                 return result
 
             result = await asyncio.to_thread(_analyze)
-
-            maybe_record_tool_run(db, engagement_id, current_user.id, "three_way_match", True, consumes_upload=True)
 
             response: dict[str, Any] = result.to_dict()
             # Sprint 886: an unmatched document is a free-form dict in the response
@@ -276,5 +286,5 @@ async def audit_three_way_match(
             raise
         except (ValueError, KeyError, TypeError) as e:
             logger.exception("Three-way match analysis failed")
-            maybe_record_tool_run(db, engagement_id, current_user.id, "three_way_match", False)
+            await asyncio.to_thread(record_failed_run, session_scope, engagement_id, user_id, "three_way_match")
             raise HTTPException(status_code=400, detail=sanitize_error(e, "analysis", "three_way_match_error"))

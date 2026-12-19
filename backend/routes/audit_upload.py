@@ -8,10 +8,9 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from pydantic import BaseModel
-from sqlalchemy.orm import Session
 
 from auth import require_verified_user
-from database import get_db
+from database import SessionScope, get_session_scope
 from models import User
 from security_utils import log_secure_operation
 from shared.entitlement_checks import enforce_format_access
@@ -53,12 +52,20 @@ async def inspect_workbook_endpoint(
     request: Request,
     file: UploadFile = File(...),
     current_user: User = Depends(require_verified_user),
-    db: Session = Depends(get_db),
+    session_scope: SessionScope = Depends(get_session_scope),
 ) -> WorkbookInspectResponse:
-    """Inspect an Excel workbook to retrieve sheet metadata."""
+    """Inspect an Excel workbook to retrieve sheet metadata.
+
+    Sprint 986 (council C-04): the format gate runs in the thread pool, in a session of its own.
+    """
     log_secure_operation("inspect_workbook_upload", f"Inspecting workbook: {file.filename}")
-    # Sprint 678: reject premium formats (ofx/qbo/iif/pdf/ods) on Free tier
-    enforce_format_access(current_user, db, file.filename)
+
+    def _gate() -> None:
+        with session_scope() as db:
+            # Sprint 678: reject premium formats (ofx/qbo/iif/pdf/ods) on Free tier
+            enforce_format_access(current_user, db, file.filename)
+
+    await asyncio.to_thread(_gate)
 
     with memory_cleanup():
         try:

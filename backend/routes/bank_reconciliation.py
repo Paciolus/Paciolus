@@ -13,7 +13,6 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import Response
-from sqlalchemy.orm import Session
 
 from auth import require_verified_user
 from bank_reconciliation import (
@@ -27,7 +26,7 @@ from bank_reconciliation import (
     export_reconciliation_results_csv,
     reconcile_bank_statement,
 )
-from database import get_db
+from database import SessionScope, get_session_scope
 from models import User
 from security_utils import log_secure_operation
 from shared.entitlement_checks import check_export_access
@@ -38,7 +37,7 @@ from shared.filenames import safe_download_filename
 from shared.helpers import parse_json_mapping
 from shared.rate_limits import RATE_LIMIT_AUDIT, RATE_LIMIT_EXPORT, limiter
 from shared.testing_response_schemas import BankRecResponse
-from shared.tool_run_recorder import maybe_record_tool_run
+from shared.tool_run_recorder import maybe_record_tool_run, record_failed_run
 from shared.upload_pipeline import (
     memory_cleanup,
     parse_uploaded_file,
@@ -60,15 +59,25 @@ async def audit_bank_reconciliation(
     performance_materiality: Optional[float] = Form(default=None),
     engagement_id: Optional[int] = Form(default=None),
     current_user: User = Depends(require_verified_user),
-    db: Session = Depends(get_db),
+    session_scope: SessionScope = Depends(get_session_scope),
 ) -> dict[str, Any]:
-    """Reconcile bank statement against general ledger."""
+    """Reconcile bank statement against general ledger.
+
+    Sprint 986 (council C-04): the tier/quota gate and the run recording run in the thread
+    pool, each in a session of its own (``database.get_session_scope``).
+    """
     from shared.entitlement_checks import check_upload_limit
     from shared.testing_route import enforce_tool_access
 
-    enforce_tool_access(current_user, "bank_reconciliation", db)
-    # Sprint 678: count bank rec uploads toward the monthly quota.
-    check_upload_limit(current_user, db)
+    user_id = current_user.id
+
+    def _gate() -> None:
+        with session_scope() as db:
+            enforce_tool_access(current_user, "bank_reconciliation", db)
+            # Sprint 678: count bank rec uploads toward the monthly quota.
+            check_upload_limit(current_user, db)
+
+    await asyncio.to_thread(_gate)
 
     # Sprint 839: the app now sends these. Refuse unusable values with a clear
     # message instead of letting BankRecConfig's ValueError reach the generic
@@ -135,21 +144,26 @@ async def audit_bank_reconciliation(
 
             # Sprint 887 (OUT-20): the run's flagged-item count, for the anomaly summary.
             bank_flags = (result.composite_score or {}).get("total_flagged")
-            maybe_record_tool_run(
-                db,
-                engagement_id,
-                current_user.id,
-                "bank_reconciliation",
-                True,
-                consumes_upload=True,
-                flag_count=bank_flags if isinstance(bank_flags, int) else None,
-            )
+
+            def _record() -> None:
+                with session_scope() as db:
+                    maybe_record_tool_run(
+                        db,
+                        engagement_id,
+                        user_id,
+                        "bank_reconciliation",
+                        True,
+                        consumes_upload=True,
+                        flag_count=bank_flags if isinstance(bank_flags, int) else None,
+                    )
+
+            await asyncio.to_thread(_record)
 
             return result.to_dict()  # type: ignore[no-any-return]
 
         except (ValueError, KeyError, TypeError) as e:
             logger.exception("Bank reconciliation failed")
-            maybe_record_tool_run(db, engagement_id, current_user.id, "bank_reconciliation", False)
+            await asyncio.to_thread(record_failed_run, session_scope, engagement_id, user_id, "bank_reconciliation")
             raise HTTPException(status_code=400, detail=sanitize_error(e, "analysis", "bank_rec_error"))
 
 
