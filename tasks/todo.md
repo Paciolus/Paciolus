@@ -416,7 +416,7 @@ Designer, Executor. Frontend only. Closes the Sprint 949 light-theme contrast it
 - [ ] Counsel package: L-3 (rate-table rows kept 2 h), L-4 (security events kept unlinked), L-8 (GDPR Art. 12(3)).
 - [ ] P3 later: G-04 (IP counter reset on own login), C-05, C-06, D-7…D-10.
 - [ ] C-04 (P2, performance — needs the freeze lifted): TB and six routes do blocking DB work in `async def`.
-      → Sprint 986 (PR #TBD)
+      → Sprint 986 (PR #482)
 
 ### Sprint 922: Dashboard stat boxes open the page behind the number; two portfolio/TB small fixes
 **Status:** MERGED 2026-12-10 (`9481b983`). **Priority:** P3 (usability, not a launch blocker). **When:** before
@@ -449,7 +449,7 @@ Designer, Executor. Frontend only. Closes the Sprint 949 light-theme contrast it
 - [ ] CEO merges; post-merge on production: the checks named in each item.
 
 ### Sprint 986: No blocking database work on the event loop (council 2026-11-25 C-04)
-**Status:** PR OPEN #TBD — awaiting CEO review (2026-12-19). **Agents:** Executor, Guardian (a session is never
+**Status:** PR OPEN #482 — awaiting CEO review (2026-12-19). **Agents:** Executor, Guardian (a session is never
 shared across threads), Critic (no behaviour change). **Priority:** P2 (performance; CEO lifted the hold).
 Finishes Sprint 890 (15E): same pattern — `session_scope: SessionScope = Depends(get_session_scope)` and each
 database unit a synchronous function with its own session, run through `asyncio.to_thread`.
