@@ -367,7 +367,7 @@ Sprint 924 by #475).
 ### Sprint 947: stripe 16 → 17 before Stripe live (planned)
 - [ ] stripe 16 → 17 before Stripe live, tested in Stripe test mode (CEO 2026-12-13 — moved ahead of Stripe live,
       replaces the 'after Stripe live' hold on #350).
-- Later: sentry-sdk 3 review (PII defaults) → Sprint 989 (PR #TBD), framer-motion 15, jest-dom 8; TypeScript 7 and eslint 10 wait on upstream.
+- Later: sentry-sdk 3 review (PII defaults) → Sprint 989 (PR #486), framer-motion 15, jest-dom 8; TypeScript 7 and eslint 10 wait on upstream.
 
 ### Sprint 949: Demo-video readiness — what the recording will show (PARKED — CEO 2026-12-14)
 **Status:** PARKED until the app is closer to launch-ready (the video waits; review document https://claude.ai/artifact/EY2DWggPxfTuTgQNHQ2WxZ). The four fixes below are worth doing for users anyway. **Priority:** P2 (blocks the demo video; the CEO reviews the plan first). **Agents:** Designer,
@@ -455,7 +455,7 @@ Designer, Executor. Frontend only. Closes the Sprint 949 light-theme contrast it
       `charge.dispute.closed` 200 → ACTIVE, SOLO, `DISPUTE_RESOLVED_WON`. #273 closed.
 
 ### Sprint 989: sentry-sdk 2 → 3 with the PII defaults reviewed (supersedes Dependabot #444)
-**Status:** PR OPEN #TBD — awaiting CEO review (2026-12-19). **Agents:** Guardian (no new PII), Executor.
+**Status:** PR OPEN #486 — awaiting CEO review (2026-12-19). **Agents:** Guardian (no new PII), Executor.
 **Priority:** P2 (#444 alone would crash the backend at startup: 3.x rejects four of our `init` options).
 - [x] `sentry-sdk==3.1.0` (cherry-picked #444; `[fastapi]` extra dropped — 3.x has no per-integration extras).
 - [x] `shared/sentry_scrubber.py`: `send_default_pii` / `include_local_variables` / `include_source_context` →
