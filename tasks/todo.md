@@ -377,8 +377,8 @@ the Northwind Supply sample file, 2026-12-13.
 - [ ] Each finding shows the rule it applies, the threshold and its source (or "Paciolus convention"), and opens to
       show the detail. Today no finding does, which the About page's "every test names the rule it applies" promises.
 - [ ] Lead-sheet cards: colour by section (not grey), amounts not truncated, expanded lists not clipped.
-- [ ] Financial statements on the light theme: Balance Sheet and Cash Flow text is near-invisible; Income Statement
-      subtotals are faint. Contrast to AA.
+- [x] Financial statements on the light theme: Balance Sheet and Cash Flow text is near-invisible; Income Statement
+      subtotals are faint. Contrast to AA. Done in Sprint 981.
 - [ ] Engagement details (client, prepared by, reviewer) reach the PDF cover (today "—"). (The PDF filename half —
       `sample_tb_demo.xlsx_Diagnostic_….pdf` — is fixed in Sprint 980.)
 - Smaller: results render inside the dashed drop-zone border; drop zone copy lists "CSV, TSV, TXT, or Excel" (ten
@@ -387,8 +387,8 @@ the Northwind Supply sample file, 2026-12-13.
 - Measured: analysis of the sample file takes about 2 s on a local build, so "moments later" in the scripts can stay.
 
 ### Sprint 981: Financial statements readable on the light theme (Sprint 949 item, P2)
-**Status:** IN PROGRESS — PR open. **Agents:** Designer, Executor. Frontend only. Closes the Sprint 949 light-theme
-      contrast item (tick it there at merge).
+**Status:** COMPLETE — merged 2026-12-19 (#478, `736c363e`), live on Vercel; production check passed. **Agents:**
+Designer, Executor. Frontend only. Closes the Sprint 949 light-theme contrast item.
 - [x] `StatementTable.tsx` and `CashFlowTable.tsx` sit on a theme-aware card (`bg-surface-card`) but used fixed
       dark-theme text (`oatmeal-100/200/300`, headers `oatmeal-500/600`) and `obsidian-500/600` rules. Now the theme's
       tokens: totals and subtotals `content-primary`, line items `content-secondary`, headers and lead-sheet refs
@@ -399,8 +399,8 @@ the Northwind Supply sample file, 2026-12-13.
       error text does.
 - [x] Test `FinancialStatementsThemeColors.test.tsx` (3; all fail on the old components).
 - [x] tsc, eslint, jest 2,586/2,586, `npm run build`; full backend suite 13,282 passed.
-- [ ] After merge (production): a TB run → Financial Statements preview → Balance Sheet, Income Statement and Cash
-      Flow readable on the light theme (subtotals not faint).
+- [x] After merge (production): a TB run → Financial Statements preview → Balance Sheet, Income Statement and Cash
+      Flow readable on the light theme (subtotals not faint). **PASS 2026-12-19** (session, `tests/qa/paciolus_test_tb_fy2025.csv`).
 
 ### Sprint 898: Sampling and ratio methodology (council 2026-11-25, Accounting Expert)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
