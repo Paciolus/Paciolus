@@ -6,27 +6,27 @@ export function CashFlowTable({ cashFlow }: { cashFlow: CashFlowStatement }) {
     <div className="overflow-x-auto space-y-4">
       {[cashFlow.operating, cashFlow.investing, cashFlow.financing].map(section => (
         <div key={section.label}>
-          <div className="font-serif text-oatmeal-200 text-sm font-medium mb-2 pt-2">{section.label}</div>
+          <div className="font-serif text-content-primary text-sm font-medium mb-2 pt-2">{section.label}</div>
           <table className="w-full text-sm mb-1">
             <tbody>
               {section.items.map((item, idx) => (
                 <tr key={`${item.label}-${idx}`}>
-                  <td className="py-1 px-3 pl-8 text-oatmeal-300 font-sans">
+                  <td className="py-1 px-3 pl-8 text-content-secondary font-sans">
                     {item.label}
                     {item.source && (
-                      <span className="ml-2 text-[10px] text-oatmeal-600 font-mono">[{item.source}]</span>
+                      <span className="ml-2 text-[10px] text-content-tertiary font-mono">[{item.source}]</span>
                     )}
                   </td>
-                  <td className={`py-1 px-3 text-right font-mono w-40 ${item.amount < 0 ? 'text-clay-700' : 'text-oatmeal-300'}`}>
+                  <td className={`py-1 px-3 text-right font-mono w-40 ${item.amount < 0 ? 'text-theme-error-text' : 'text-content-secondary'}`}>
                     {formatCurrency(item.amount)}
                   </td>
                 </tr>
               ))}
-              <tr className="border-t border-obsidian-600">
-                <td className="py-1.5 px-3 pl-8 font-sans font-medium text-oatmeal-200">
+              <tr className="border-t border-theme">
+                <td className="py-1.5 px-3 pl-8 font-sans font-medium text-content-primary">
                   Net {section.label.replace('Cash Flows from ', '')}
                 </td>
-                <td className={`py-1.5 px-3 text-right font-mono font-medium w-40 ${section.subtotal < 0 ? 'text-clay-700' : 'text-oatmeal-200'}`}>
+                <td className={`py-1.5 px-3 text-right font-mono font-medium w-40 ${section.subtotal < 0 ? 'text-theme-error-text' : 'text-content-primary'}`}>
                   {formatCurrency(section.subtotal)}
                 </td>
               </tr>
@@ -36,13 +36,13 @@ export function CashFlowTable({ cashFlow }: { cashFlow: CashFlowStatement }) {
       ))}
 
       {/* Net Change */}
-      <div className="border-t-2 border-double border-obsidian-500 pt-2">
+      <div className="border-t-2 border-double border-theme-hover pt-2">
         <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <tbody>
             <tr>
-              <td className="py-1.5 px-3 font-serif font-bold text-oatmeal-100">NET CHANGE IN CASH</td>
-              <td className={`py-1.5 px-3 text-right font-mono font-bold w-40 ${cashFlow.netChange < 0 ? 'text-clay-700' : 'text-oatmeal-100'}`}>
+              <td className="py-1.5 px-3 font-serif font-bold text-content-primary">NET CHANGE IN CASH</td>
+              <td className={`py-1.5 px-3 text-right font-mono font-bold w-40 ${cashFlow.netChange < 0 ? 'text-theme-error-text' : 'text-content-primary'}`}>
                 {formatCurrency(cashFlow.netChange)}
               </td>
             </tr>
@@ -58,16 +58,16 @@ export function CashFlowTable({ cashFlow }: { cashFlow: CashFlowStatement }) {
           <table className="w-full text-sm">
             <tbody>
               <tr>
-                <td className="py-1 px-3 text-oatmeal-300 font-sans">Beginning Cash</td>
-                <td className="py-1 px-3 text-right font-mono text-oatmeal-300 w-40">{formatCurrency(cashFlow.beginningCash)}</td>
+                <td className="py-1 px-3 text-content-secondary font-sans">Beginning Cash</td>
+                <td className="py-1 px-3 text-right font-mono text-content-secondary w-40">{formatCurrency(cashFlow.beginningCash)}</td>
               </tr>
               <tr>
-                <td className="py-1 px-3 text-oatmeal-300 font-sans">Net Change in Cash</td>
-                <td className="py-1 px-3 text-right font-mono text-oatmeal-300 w-40">{formatCurrency(cashFlow.netChange)}</td>
+                <td className="py-1 px-3 text-content-secondary font-sans">Net Change in Cash</td>
+                <td className="py-1 px-3 text-right font-mono text-content-secondary w-40">{formatCurrency(cashFlow.netChange)}</td>
               </tr>
-              <tr className="border-t-2 border-double border-obsidian-500">
-                <td className="py-1.5 px-3 font-serif font-bold text-oatmeal-100">Ending Cash</td>
-                <td className="py-1.5 px-3 text-right font-mono font-bold text-oatmeal-100 w-40">{formatCurrency(cashFlow.endingCash)}</td>
+              <tr className="border-t-2 border-double border-theme-hover">
+                <td className="py-1.5 px-3 font-serif font-bold text-content-primary">Ending Cash</td>
+                <td className="py-1.5 px-3 text-right font-mono font-bold text-content-primary w-40">{formatCurrency(cashFlow.endingCash)}</td>
               </tr>
             </tbody>
           </table>
@@ -79,7 +79,7 @@ export function CashFlowTable({ cashFlow }: { cashFlow: CashFlowStatement }) {
                 RECONCILED
               </span>
             ) : (
-              <span className="text-xs font-mono px-3 py-1 rounded-full bg-clay-500/20 text-clay-700 border border-clay-500/30">
+              <span className="text-xs font-mono px-3 py-1 rounded-full bg-clay-500/20 text-theme-error-text border border-clay-500/30">
                 UNRECONCILED ({formatCurrency(cashFlow.reconciliationDifference)})
               </span>
             )}
@@ -91,7 +91,7 @@ export function CashFlowTable({ cashFlow }: { cashFlow: CashFlowStatement }) {
       {cashFlow.notes.length > 0 && (
         <div className="pt-2 space-y-1">
           {cashFlow.notes.map((note, idx) => (
-            <p key={idx} className="text-xs text-oatmeal-500 font-sans italic">
+            <p key={idx} className="text-xs text-content-tertiary font-sans italic">
               Note: {note}
             </p>
           ))}

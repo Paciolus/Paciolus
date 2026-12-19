@@ -492,3 +492,14 @@
   byte-identical files, and the duplicate-run guard (same file + settings within 5 minutes) answered the second tab
   409 — so only one full analysis ran. Give each concurrent upload its own content, and read the server's status codes
   per request before calling a run "parallel".
+- **2026-12-19 (Sprint 979): fix the condition, not the one path the note names.** The note proposed recording the
+  threshold in the effect's early return; that leaves a default arriving after the file pick, and a slider move before
+  the first run, still racing pre-flight. Guarding on "a run of this file exists" closes all three. Write the test for
+  each way the state can arrive before choosing the fix.
+- **2026-12-19 (overnight): a worktree folder that will not delete is usually held by a process.** Two `next start`
+  servers from earlier sessions still ran from `Paciolus-973`/`-976` after git dropped the worktrees. Look for processes
+  whose command line names the folder before forcing a delete. Also: one heavy job at a time — an `npm ci` that ran out
+  of memory beside pytest + jest + build left a truncated jsdom file ("Invalid or unexpected token"); re-run `npm ci`.
+- **2026-12-19: anchor a scripted edit on the line, not the first match.** Replacing from the first `**Main SHA:**`
+  hit the format-rule sentence above the real line and deleted both; `check_state_docs.py` caught it. Match the full
+  line (`^\*\*Main SHA:\*\*`) and run the docs guards before every docs push.
