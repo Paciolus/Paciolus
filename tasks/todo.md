@@ -380,7 +380,7 @@ the Northwind Supply sample file, 2026-12-13.
 - [x] Financial statements on the light theme: Balance Sheet and Cash Flow text is near-invisible; Income Statement
       subtotals are faint. Contrast to AA. Done in Sprint 981.
 - [x] Engagement details (client, prepared by, reviewer) reach the PDF cover (today "—"). (The PDF filename half —
-      `sample_tb_demo.xlsx_Diagnostic_….pdf` — is fixed in Sprint 980.) → Sprint 983 (PR #n)
+      `sample_tb_demo.xlsx_Diagnostic_….pdf` — is fixed in Sprint 980.) → Sprint 983 (PR #483)
 - Smaller: results render inside the dashed drop-zone border; drop zone copy lists "CSV, TSV, TXT, or Excel" (ten
   formats are accepted); PDF page 6 nearly empty; an identical re-upload within 5 minutes is refused (Sprint 895
   message — fine for users, a nuisance while recording).
@@ -403,7 +403,7 @@ Designer, Executor. Frontend only. Closes the Sprint 949 light-theme contrast it
       Flow readable on the light theme (subtotals not faint). **PASS 2026-12-19** (session, `tests/qa/paciolus_test_tb_fy2025.csv`).
 
 ### Sprint 983: Engagement details reach the PDF cover (Sprint 949 item, P2)
-**Status:** PR OPEN #n — awaiting CEO review (2026-12-19). **Agents:** Executor, Critic. **Priority:** P2. Backend +
+**Status:** PR OPEN #483 — awaiting CEO review (2026-12-19). **Agents:** Executor, Critic. **Priority:** P2. Backend +
 frontend, no migration.
 - [x] Cause: the TB page kept the Engagement Details panel in page state and never sent it. `AuditResultInput`
       declared only `prepared_by`/`reviewed_by`, so even a sent client name would have been dropped; the cover read "—".
