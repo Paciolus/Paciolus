@@ -519,11 +519,40 @@ Branch `sprint-925-backend-small-fixes`. Backend only, no migration, no frontend
 ### Sprint 884: Rounding, precision loss and totals that disagree with their detail
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
-- [ ] **Currency conversion never reaches the user.** `apply_currency_conversion` computes `currency_conversion`, but
+- [x] **Currency conversion never reaches the user.** `apply_currency_conversion` computes `currency_conversion`, but
       `TrialBalanceResponse` has no such field (`extra="ignore"` drops it) and no frontend code calls the currency
       memo route. **CEO 2026-11-30:** not during the freeze; revisit if a CPA asks for multi-currency.
+      → Sprint 985 (PR #n) (the field and a per-account table had already shipped in Sprint 890; 985 adds the summary,
+      tests, and documents why the memo button is not added).
 - **Browser display above ~70 trillion** (decided 2026-11-30: no change): a JavaScript number shows amounts above
   ~2^46 one cent off; that range does not matter for this product.
+
+### Sprint 985: Currency conversion reaches the user (Sprint 884 item, P3)
+**Status:** PR OPEN #n — awaiting CEO review (2026-12-19). **Agents:** Executor, Critic, Accounting Expert.
+**Priority:** P3. CEO authorised 2026-12-19. Frontend + backend tests, no migration.
+- [x] Found already done in Sprint 890 (15D): `TrialBalanceResponse.currency_conversion` is typed
+      (`TBCurrencyConversionResponse`), the TS type exists, and `CurrencyConversionSection` shows a per-account table
+      (rate, rate date, source, reason when not converted) under the engine's "convenience conversion" label. The
+      Sprint 884 item was out of date on that half.
+- [x] Added: a summary above the table in `CurrencyConversionSection` — accounts converted ("N of M", the engine's
+      counts), accounts not converted (count in clay, then one line per reason using the existing reason texts), and
+      rates used (one line per foreign currency: code, rate, rate date; the source once when all share it; "None
+      applied" when no foreign rate was used). Read from the response only; nothing computed that the engine did not
+      produce. `font-mono` for numbers, theme tokens only.
+- [x] **No memo button (decision).** `/export/currency-conversion-memo` takes the standalone Multi-Currency engine's
+      result (`total_accounts`, `rates_applied`, `unconverted_items` with `missing_currency_code`/`invalid_currency`
+      issue codes and severities, `currency_exposure`). The page could fill the counts, but the memo's fixed text
+      would then misdescribe the TB conversion: it states "banker's rounding (round half to even) with 4 decimal
+      places internally" (the TB conversion rounds half-up to cents), and it filters unconverted items by issue codes
+      the TB conversion does not use (`no_currency`, `mixed_currency` would be dropped, so it would print fewer
+      unconverted accounts than there are). A TB-specific memo is a separate piece of work if wanted.
+- [x] Tests: `test_sprint985_tb_currency_conversion_response.py` (4: field present with counts that match the rows;
+      null with a rate table but no currency column; null with a currency column but no rate table; field declared
+      typed) and 4 new cases in `CurrencyConversionSection.test.tsx`.
+- [x] Backend: every test file mentioning currency, 2,359 passed, 1 skipped; marketing-claims, banned-phrase and
+      state-doc guard tests. Frontend: tsc, eslint, jest 2,595/2,595 (268 suites), `npm run build`.
+- [ ] After merge (production, optional): with a saved rate table, run a TB that has a currency column → the
+      conversion section shows the summary (counts, reasons, rates used) above the table.
 
 ### Sprint 887: Generated wording states no audit conclusions, matches the results, cites correctly
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
