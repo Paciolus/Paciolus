@@ -121,7 +121,7 @@ class TestGcCollectRuns:
 
 
 class _FakeScope:
-    """Minimal stand-in for ``sentry_sdk.push_scope()`` used by the probe."""
+    """Minimal stand-in for ``sentry_sdk.new_scope()`` used by the probe (``push_scope`` before Sprint 989)."""
 
     def __init__(self, sink: dict[str, object]):
         self._sink = sink
@@ -142,7 +142,7 @@ class _FakeSentry:
     def add_breadcrumb(self, **kwargs):
         self.breadcrumbs.append(kwargs)
 
-    def push_scope(self):
+    def new_scope(self):
         scope = _FakeScope(self.scope_state)
 
         class _Ctx:

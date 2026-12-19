@@ -122,7 +122,8 @@ def captured_logs(monkeypatch, request):  # noqa: ANN001, ANN201
         dsn="https://public@sentry.invalid/1",
         transport=_Transport,
         before_send=before_send,
-        integrations=[LoggingIntegration(level=logging.DEBUG, event_level=logging.DEBUG)],
+        # Sprint 989 (sentry-sdk 3.x): ``level`` now means Sentry Logs; breadcrumbs are ``breadcrumb_level``.
+        integrations=[LoggingIntegration(level=None, event_level=logging.DEBUG, breadcrumb_level=logging.DEBUG)],
         default_integrations=False,
         **SENTRY_INIT_OPTIONS,
     )

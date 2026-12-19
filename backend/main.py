@@ -96,10 +96,12 @@ MultiPartParser.spool_max_size = MAX_REQUEST_BODY_BYTES
 if SENTRY_DSN:
     import sentry_sdk
 
-    from shared.sentry_scrubber import SENTRY_INIT_OPTIONS, before_send, before_send_transaction
+    from shared.sentry_scrubber import SENTRY_INIT_OPTIONS, before_send, before_send_span, sentry_integrations
 
     # Sprint 840 (S2): no frame locals, exception text or breadcrumbs leave the
     # process — see shared/sentry_scrubber.py for what is kept and why.
+    # Sprint 989 (sentry-sdk 3.x): data_collection keeps PII off; spans are
+    # scrubbed by before_send_span; ERROR logs still become events.
     # Sprint 905 (QP-2): tag events with the deploy's commit (Render sets
     # RENDER_GIT_COMMIT), so an error shows the release that introduced it.
     sentry_sdk.init(
@@ -108,7 +110,8 @@ if SENTRY_DSN:
         release=os.environ.get("RENDER_GIT_COMMIT") or None,
         traces_sample_rate=SENTRY_TRACES_SAMPLE_RATE,
         before_send=before_send,  # type: ignore[arg-type]
-        before_send_transaction=before_send_transaction,  # type: ignore[arg-type]
+        before_send_span=before_send_span,  # type: ignore[arg-type]
+        integrations=sentry_integrations(),
         **SENTRY_INIT_OPTIONS,
     )
     logger.info("Sentry APM initialized (env=%s, traces=%.0f%%)", ENV_MODE, SENTRY_TRACES_SAMPLE_RATE * 100)

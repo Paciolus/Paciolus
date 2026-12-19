@@ -679,7 +679,7 @@ bodies, no session replays.
 
 **Backend** (`backend/main.py`):
 
-- `sentry-sdk[fastapi]` — auto-instruments FastAPI routes
+- `sentry-sdk` (3.x; FastAPI is auto-instrumented without an extra) — auto-instruments FastAPI routes
 - `SENTRY_DSN` env var (empty = disabled)
 - `SENTRY_TRACES_SAMPLE_RATE` env var (default 0.1 = 10%)
 - `send_default_pii=False`, `before_send` strips request bodies

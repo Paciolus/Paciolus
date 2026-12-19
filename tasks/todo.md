@@ -367,7 +367,7 @@ Sprint 924 by #475).
 ### Sprint 947: stripe 16 → 17 before Stripe live (planned)
 - [ ] stripe 16 → 17 before Stripe live, tested in Stripe test mode (CEO 2026-12-13 — moved ahead of Stripe live,
       replaces the 'after Stripe live' hold on #350).
-- Later: sentry-sdk 3 review (PII defaults), framer-motion 15, jest-dom 8; TypeScript 7 and eslint 10 wait on upstream.
+- Later: sentry-sdk 3 review (PII defaults) → Sprint 989 (PR #TBD), framer-motion 15, jest-dom 8; TypeScript 7 and eslint 10 wait on upstream.
 
 ### Sprint 949: Demo-video readiness — what the recording will show (PARKED — CEO 2026-12-14)
 **Status:** PARKED until the app is closer to launch-ready (the video waits; review document https://claude.ai/artifact/EY2DWggPxfTuTgQNHQ2WxZ). The four fixes below are worth doing for users anyway. **Priority:** P2 (blocks the demo video; the CEO reviews the plan first). **Agents:** Designer,
@@ -453,6 +453,30 @@ Designer, Executor. Frontend only. Closes the Sprint 949 light-theme contrast it
 - [x] Verified 2026-12-08 in the Stripe sandbox (local API + `stripe listen`): a disputed test payment on a Solo
       customer → `charge.dispute.created` 200 → subscription PAUSED, tier FREE, `DISPUTE_CREATED` recorded; dispute won →
       `charge.dispute.closed` 200 → ACTIVE, SOLO, `DISPUTE_RESOLVED_WON`. #273 closed.
+
+### Sprint 989: sentry-sdk 2 → 3 with the PII defaults reviewed (supersedes Dependabot #444)
+**Status:** PR OPEN #TBD — awaiting CEO review (2026-12-19). **Agents:** Guardian (no new PII), Executor.
+**Priority:** P2 (#444 alone would crash the backend at startup: 3.x rejects four of our `init` options).
+- [x] `sentry-sdk==3.1.0` (cherry-picked #444; `[fastapi]` extra dropped — 3.x has no per-integration extras).
+- [x] `shared/sentry_scrubber.py`: `send_default_pii` / `include_local_variables` / `include_source_context` →
+      `data_collection` with **every** category set explicitly (no user/IP, cookies off, headers allow-listed to the
+      five safe ones, no bodies, no query strings, no SQL params, no frame locals or source lines, GraphQL/GenAI/MCP
+      off); `attach_stacktrace=False` (3.x default flipped to True); `max_request_body_size="never"`; Sentry Logs
+      dropped (`before_send_log`). `before_send` also drops `request.env` and `user`.
+- [x] `before_send_transaction` → `before_send_span` (3.x sends spans): strips query strings, client address,
+      `user.*`, cookie attributes and non-allow-listed header attributes.
+- [x] Logging integration is no longer on by default in 3.x: `sentry_integrations()` adds it back for ERROR
+      events only (`level=None` = no Sentry Logs, no breadcrumbs), so logged errors still reach Sentry as before.
+- [x] `shared/memory_budget.py`: `push_scope` (removed in 3.x) → `new_scope`.
+- [x] Tests: `test_sprint_989_sentry_pii_defaults.py` (5) — resolved options keep PII off; every `data_collection`
+      category named; 2.x-equivalent options; logging integration events-only; a real FastAPI request with cookie,
+      auth, IP, X-Forwarded-For, referer, query string and JSON body → none of it in the captured envelopes, and the
+      error + ERROR log still arrive. Updated: `test_sentry_integration.py`, `test_memo_memory_budget.py`,
+      `test_sprint_879_log_redaction.py`. Docs: SDK version/PII lines in two internal docs.
+- [ ] After merge (production): Render deploy live with the merge SHA (a bad option would fail startup); check the
+      next real error event in Sentry — exception type kept, message
+      `[redacted]`, no user/IP/cookies; performance view shows spans (3.x streams spans instead of transactions,
+      so dashboards built on transaction names may need a look).
 
 ### Sprint 895: Re-running a trial balance with new settings answered "duplicate"
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
