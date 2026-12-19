@@ -6,7 +6,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 # An amount as it arrives in an export request: a JSON number stays the Python
 # type it parsed as (int, float, or Decimal where the route parses Decimals).
@@ -200,9 +200,16 @@ class AuditResultInput(BaseModel):
     balance_sheet_validation: Optional[dict[str, Any]] = None
     materiality_source: Optional[str] = None
     materiality_basis: Optional[MaterialityBasisInput] = None
-    # Workpaper signoff fields (deprecated Sprint 7 — ignored unless include_signoff=True)
-    prepared_by: Optional[str] = None
-    reviewed_by: Optional[str] = None
+    # Sprint 983: the TB page's Engagement Details, printed on the PDF cover
+    # ("—" when blank). They were never sent or declared, so every cover read "—".
+    client_name: Optional[str] = Field(default=None, max_length=200)
+    fiscal_year_end: Optional[str] = Field(default=None, max_length=200)
+    engagement_period: Optional[str] = Field(default=None, max_length=200)
+    report_status: Optional[Literal["Draft", "Final"]] = None
+    # The cover prints these too (Sprint 983); the signoff block still needs
+    # include_signoff=True (deprecated Sprint 7).
+    prepared_by: Optional[str] = Field(default=None, max_length=200)
+    reviewed_by: Optional[str] = Field(default=None, max_length=200)
     # Sprint 885 (OUT-02): a date (YYYY-MM-DD), never free text written into a cell.
     workpaper_date: Optional[date] = None
     include_signoff: bool = False

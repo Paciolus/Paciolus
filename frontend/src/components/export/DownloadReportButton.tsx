@@ -2,8 +2,10 @@
 
 import { useState, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import type { EngagementMetadata } from '@/components/diagnostic/EngagementDetailsPanel'
 import type { AuditResult } from '@/types/diagnostic'
 import { apiDownload, downloadBlob } from '@/utils/apiClient'
+import { diagnosticCoverFields } from '@/utils/engagementCoverFields'
 import { buildExportFilename } from '@/utils/exportFilenames'
 import { RESOLVE_ENTER } from '@/utils/motionTokens'
 
@@ -16,6 +18,8 @@ interface DownloadReportButtonProps {
   toolName?: string
   /** Sprint 649: optional client name appended to the filename. */
   clientName?: string | null
+  /** Sprint 983: Engagement Details printed on the PDF cover (blank → "—"). */
+  engagementMetadata?: EngagementMetadata | null
 }
 
 
@@ -39,6 +43,7 @@ export function DownloadReportButton({
   token,
   toolName = 'TB_Diagnostic',
   clientName = null,
+  engagementMetadata = null,
 }: DownloadReportButtonProps) {
   const [isGenerating, setIsGenerating] = useState(false)
   const [isComplete, setIsComplete] = useState(false)
@@ -64,6 +69,7 @@ export function DownloadReportButton({
       // Prepare the request body
       const requestBody = {
         ...auditResult,
+        ...diagnosticCoverFields(engagementMetadata),
         filename,
       }
 

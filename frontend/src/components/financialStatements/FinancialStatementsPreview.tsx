@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { motion, AnimatePresence, type Variants } from 'framer-motion'
 import { INDEPENDENCE_NOTE } from '@/content/disclaimers'
 import { apiDownload, downloadBlob } from '@/utils/apiClient'
+import { financialStatementsCoverFields } from '@/utils/engagementCoverFields'
 import { formatCurrency } from '@/utils'
 import { CashFlowTable } from './CashFlowTable'
 import { MappingTraceTable } from './MappingTraceTable'
@@ -31,6 +32,7 @@ export function FinancialStatementsPreview({
   filename,
   token,
   disabled = false,
+  engagementMetadata = null,
 }: FinancialStatementsPreviewProps) {
   const [isExpanded, setIsExpanded] = useState(false)
   const [activeTab, setActiveTab] = useState<StatementTab>('balance-sheet')
@@ -77,6 +79,7 @@ export function FinancialStatementsPreview({
           body: {
             lead_sheet_grouping: leadSheetGrouping,
             ...(priorLeadSheetGrouping ? { prior_lead_sheet_grouping: priorLeadSheetGrouping } : {}),
+            ...financialStatementsCoverFields(engagementMetadata),
             filename,
           } as Record<string, unknown>,
         }

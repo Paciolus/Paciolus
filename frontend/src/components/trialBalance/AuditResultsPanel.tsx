@@ -3,6 +3,7 @@
 import { useMappings } from '@/contexts/MappingContext'
 import { KeyMetricsSection } from '@/components/analytics'
 import { BenchmarkSection } from '@/components/benchmark'
+import type { EngagementMetadata } from '@/components/diagnostic/EngagementDetailsPanel'
 import { ClassificationQualitySection } from '@/components/diagnostics/ClassificationQualitySection'
 import { DownloadReportButton } from '@/components/export'
 import { FinancialStatementsPreview } from '@/components/financialStatements'
@@ -26,6 +27,8 @@ interface AuditResultsPanelProps {
   isRecalculating: boolean
   filename: string
   token: string | null
+  /** Sprint 983: Engagement Details for the PDF covers. */
+  engagementMetadata?: EngagementMetadata | null
   materialityThreshold: number
   setMaterialityThreshold: (v: number) => void
   displayMode: DisplayMode
@@ -50,6 +53,7 @@ export function AuditResultsPanel({
   isRecalculating,
   filename,
   token,
+  engagementMetadata = null,
   materialityThreshold,
   setMaterialityThreshold,
   displayMode,
@@ -173,6 +177,7 @@ export function AuditResultsPanel({
             filename={filename}
             disabled={isRecalculating}
             token={token}
+            engagementMetadata={engagementMetadata}
           />
         </div>
 
@@ -319,6 +324,7 @@ export function AuditResultsPanel({
             leadSheetGrouping={result.lead_sheet_grouping}
             filename={filename}
             token={token}
+            engagementMetadata={engagementMetadata}
             disabled={isRecalculating}
           />
         )}

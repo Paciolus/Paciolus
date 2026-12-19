@@ -379,8 +379,8 @@ the Northwind Supply sample file, 2026-12-13.
 - [ ] Lead-sheet cards: colour by section (not grey), amounts not truncated, expanded lists not clipped.
 - [x] Financial statements on the light theme: Balance Sheet and Cash Flow text is near-invisible; Income Statement
       subtotals are faint. Contrast to AA. Done in Sprint 981.
-- [ ] Engagement details (client, prepared by, reviewer) reach the PDF cover (today "—"). (The PDF filename half —
-      `sample_tb_demo.xlsx_Diagnostic_….pdf` — is fixed in Sprint 980.)
+- [x] Engagement details (client, prepared by, reviewer) reach the PDF cover (today "—"). (The PDF filename half —
+      `sample_tb_demo.xlsx_Diagnostic_….pdf` — is fixed in Sprint 980.) → Sprint 983 (PR #n)
 - Smaller: results render inside the dashed drop-zone border; drop zone copy lists "CSV, TSV, TXT, or Excel" (ten
   formats are accepted); PDF page 6 nearly empty; an identical re-upload within 5 minutes is refused (Sprint 895
   message — fine for users, a nuisance while recording).
@@ -401,6 +401,33 @@ Designer, Executor. Frontend only. Closes the Sprint 949 light-theme contrast it
 - [x] tsc, eslint, jest 2,586/2,586, `npm run build`; full backend suite 13,282 passed.
 - [x] After merge (production): a TB run → Financial Statements preview → Balance Sheet, Income Statement and Cash
       Flow readable on the light theme (subtotals not faint). **PASS 2026-12-19** (session, `tests/qa/paciolus_test_tb_fy2025.csv`).
+
+### Sprint 983: Engagement details reach the PDF cover (Sprint 949 item, P2)
+**Status:** PR OPEN #n — awaiting CEO review (2026-12-19). **Agents:** Executor, Critic. **Priority:** P2. Backend +
+frontend, no migration.
+- [x] Cause: the TB page kept the Engagement Details panel in page state and never sent it. `AuditResultInput`
+      declared only `prepared_by`/`reviewed_by`, so even a sent client name would have been dropped; the cover read "—".
+- [x] TB Diagnostic Summary (`/export/pdf`): `AuditResultInput` gains `client_name`, `fiscal_year_end`,
+      `engagement_period` (max 200 each) and `report_status` (`Draft`|`Final`); `prepared_by`/`reviewed_by` capped at
+      200. `generate_audit_report` puts them on the cover. The signoff block still needs `include_signoff` (unchanged).
+- [x] Same gap on the other TB-page PDFs, fixed: financial statements PDF (`entity_name`, `period_end`, `prepared_by`,
+      `reviewed_by`, new `report_status`; cover printed "—" for preparer/reviewer and "Financial Statements" as the
+      client when blank — now "—"); pre-flight, population profile, expense category and accrual completeness memos
+      (requests now carry client/FYE/period/preparer/reviewer; their covers now print preparer and reviewer, as the
+      testing memos already do).
+- [x] Frontend: `utils/engagementCoverFields.ts` maps the panel to each request (trimmed, blanks left out → "—");
+      `DownloadReportButton`, `FinancialStatementsPreview`, `useTrialBalanceExports` (via `useTrialBalanceAudit`)
+      send them. Panel inputs get `maxLength=200`.
+- [x] Not changed: `/export/excel` has no caller on the TB page. Memo covers still always read "Status: Draft" — the
+      memo request model has no status field (adding one touches all 18 memo generators; left for a follow-up).
+- [x] Tests: `test_sprint983_pdf_cover_details.py` (24; cover text read back with pypdf: TB PDF incl. a route round
+      trip, FS PDF, the four memos, 200-char caps, status values) and `EngagementCoverFields.test.tsx` (8; request
+      bodies, blanks left out, `maxLength`). Re-recorded, cover-only changes: `memo_render_snapshot.json` (5 cases ×
+      2 brandings, page 1 now prints preparer/reviewer) and sprint819 `route_export_pipeline` (FS cover "Client —").
+- [x] Backend: the new file + 25 PDF/memo/export test files (915 passed) + 28 files touching these models or the
+      sprint819 snapshots (689 passed); ruff. Frontend: tsc, eslint, jest 2,599/2,599 (269 suites), `npm run build`.
+- [ ] After merge (production, optional): fill Engagement Details on the TB page, run a TB, download the Diagnostic
+      Summary PDF → the cover shows the client, FYE, period, preparer, reviewer and status entered.
 
 ### Sprint 898: Sampling and ratio methodology (council 2026-11-25, Accounting Expert)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
