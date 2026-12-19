@@ -686,6 +686,20 @@ class AbnormalBalanceSuggestionResponse(BaseModel):
     matched_keywords: list[str]
 
 
+class AbnormalBalanceRuleParameterResponse(BaseModel):
+    """Sprint 984: one threshold a TB rule ran with, as labelled text."""
+
+    label: str
+    value: str
+
+
+class AbnormalBalanceRuleResponse(BaseModel):
+    """Sprint 984: a methodology-catalog rule a TB finding applied."""
+
+    rule: str
+    parameters: list[AbnormalBalanceRuleParameterResponse] = []
+
+
 class AbnormalBalanceResponse(BaseModel):
     """Individual anomaly detected in trial balance.
 
@@ -733,6 +747,9 @@ class AbnormalBalanceResponse(BaseModel):
     # Sprint 873: emitted by the equity / intercompany rules and rendered by the
     # TB PDF (pdf/sections/diagnostic.py), but stripped here like coverage_analysis.
     cross_reference_note: Optional[str] = None
+    # Sprint 984: the methodology rules that flagged this account, each with the
+    # thresholds it ran with (shared/rule_basis.py).
+    rules: list[AbnormalBalanceRuleResponse] = []
 
     # Optional: multi-sheet only
     sheet_name: Optional[str] = None

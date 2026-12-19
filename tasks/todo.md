@@ -376,6 +376,7 @@ Accounting Expert, Executor, Critic. Plan: [`reports/demo-video-storyboard-2026-
 the Northwind Supply sample file, 2026-12-13.
 - [ ] Each finding shows the rule it applies, the threshold and its source (or "Paciolus convention"), and opens to
       show the detail. Today no finding does, which the About page's "every test names the rule it applies" promises.
+      → Sprint 984 (PR #TBD, wording awaits CEO).
 - [ ] Lead-sheet cards: colour by section (not grey), amounts not truncated, expanded lists not clipped.
 - [x] Financial statements on the light theme: Balance Sheet and Cash Flow text is near-invisible; Income Statement
       subtotals are faint. Contrast to AA. Done in Sprint 981.
@@ -416,6 +417,35 @@ Designer, Executor. Frontend only. Closes the Sprint 949 light-theme contrast it
 - [ ] Counsel package: L-3 (rate-table rows kept 2 h), L-4 (security events kept unlinked), L-8 (GDPR Art. 12(3)).
 - [ ] P3 later: G-04 (IP counter reset on own login), C-05, C-06, D-7…D-10.
 - [ ] C-04 (P2, performance — needs the freeze lifted): TB and six routes do blocking DB work in `async def`.
+
+### Sprint 984: Each finding names its rule, threshold and source (Sprint 949 item, P2) — DRAFT, CEO wording review
+**Status:** PR OPEN #TBD — awaiting CEO review (2026-12-19); **not merge-ready until the CEO approves the wording**
+(every new string is listed in the PR under "Wording for CEO review"). **Agents:** Executor, Critic, Accounting
+Expert. **Priority:** P2 (Sprint 949; the About page and proof band say "every test names the rule it applies").
+- [x] The rule text, its kind of basis, sources and note are the **existing** Sources & Methodology catalog
+      (`content/methodology-sources.ts`, already contract-tested against `standards_registry.py`); no rule or
+      citation was written. `content/rule-refs.ts` maps each engine `test_key` to its catalog rule(s) for JE, AP,
+      Payroll, Revenue, AR Aging, Fixed Assets and Inventory (97 tests; JE month-end clustering names two rules).
+- [x] `components/shared/RuleBasis.tsx`: closed, the basis badge ("Paciolus convention", "Described by a standard",
+      …) and a "Rule, threshold and source" disclosure button (`aria-expanded`/`aria-controls`, native button, so
+      Enter/Space work); open, Rule / Threshold this run / Source / Note and a link to `/sources#tool-…`. Used by the
+      shared `TestResultGrid` (all 7 tools pass `toolKey`) and by `AnomalyCard` (TB findings).
+      `SOURCE_KIND_LABELS` moved unchanged from the Sources page into `methodology-sources.ts` so both share them.
+- [x] Thresholds come from the run, not copy: `backend/shared/rule_basis.py`. JE: each test result carries
+      `parameters` read from the run's `JETestingConfig` (saved settings included). TB: each detector tags its finding
+      with `rules: [{rule, parameters}]` (materiality entered for the run, suspense cut-off, concentration bands,
+      rounding floor/multiples, balance tolerance — the engine constants); the merger keeps every rule when it folds
+      findings for one account into one row. Response models declare the new fields.
+- [x] Tests: `test_sprint984_rule_basis.py` (11 — catalog names exist; each JE parameter reads a config field its test
+      reads; changed config changes the text; response models keep the fields; merged rows keep both rules; out-of-
+      balance row), `RuleBasis.test.tsx` (7 — map resolves, closed/open, keyboard, two-rule test, TB card).
+- [ ] Remaining: run thresholds (`parameters`) for AP, Payroll, Revenue, AR Aging, Fixed Assets and Inventory —
+      their rows show the catalog rule (default thresholds in its prose) and source, but not "Threshold this run".
+      Other tools (bank rec, three-way match, sampling, the promoted tools) do not use the shared grid; not covered.
+- [ ] Catalog nit for the CEO: "Revenue and expense concentration" says "above 30% / 40%"; the code flags at 30% /
+      40% **or more** (`>=`). The run threshold shows "30% or more" (the code). Catalog prose unchanged here.
+- [ ] After merge (production): a TB run with a suspense or abnormal-balance account → open "Rule, threshold and
+      source" → rule, materiality, source shown; a JE run → each test row shows the same with its thresholds.
 
 ### Sprint 922: Dashboard stat boxes open the page behind the number; two portfolio/TB small fixes
 **Status:** MERGED 2026-12-10 (`9481b983`). **Priority:** P3 (usability, not a launch blocker). **When:** before

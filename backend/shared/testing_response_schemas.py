@@ -28,6 +28,13 @@ from shared.exact_json import ExactMoney
 # ═══════════════════════════════════════════════════════════════
 
 
+class RuleParameterResponse(BaseModel):
+    """Sprint 984: one threshold a test or rule ran with, as labelled text."""
+
+    label: str
+    value: str
+
+
 class TopFlagResponse(BaseModel):
     """Sprint 887 (OUT-17): one listed flag with explicit tool and test identifiers."""
 
@@ -126,6 +133,8 @@ class JETestResultResponse(BaseModel):
     severity: Literal["high", "medium", "low"]
     description: str
     flagged_entries: list[JEFlaggedEntryResponse]
+    # Sprint 984: the thresholds this test ran with (shared/rule_basis.py).
+    parameters: list[RuleParameterResponse] = []
 
 
 class GLColumnDetectionResponse(BaseModel):

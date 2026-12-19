@@ -17,6 +17,7 @@ export function PayrollTestResultGrid({ results }: PayrollTestResultGridProps) {
   return (
     <TestResultGrid<FlaggedPayrollEntry, PayrollTestResult>
       results={results}
+      toolKey="payroll_testing"
       expandedLabel="employees"
       tierSections={TIER_SECTIONS}
       tierLabelOverrides={{ advanced: 'Fraud Indicators' }}

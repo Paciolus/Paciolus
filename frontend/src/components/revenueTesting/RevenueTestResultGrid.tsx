@@ -18,6 +18,7 @@ export function RevenueTestResultGrid({ results }: RevenueTestResultGridProps) {
   return (
     <TestResultGrid<FlaggedRevenueEntry, RevenueTestResult>
       results={results}
+      toolKey="revenue_testing"
       expandedLabel="entries"
       tierSections={TIER_SECTIONS}
       entryRenderer={(fe) => (

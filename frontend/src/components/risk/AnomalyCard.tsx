@@ -3,6 +3,8 @@
 import { useState, useCallback, memo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { AccountTypeDropdown, MappingIndicator } from '@/components/mapping'
+import { RuleBasis, type RuleBasisItem } from '@/components/shared/RuleBasis'
+import { methodologyRule } from '@/content/rule-refs'
 import type { AbnormalBalanceExtended, AccountType, ClassificationSuggestion } from '@/types/mapping'
 import { ACCOUNT_TYPE_LABELS } from '@/types/mapping'
 import { formatCurrency } from '@/utils/formatting'
@@ -46,6 +48,12 @@ export const AnomalyCard = memo(function AnomalyCard({
   // Sprint 31: Check if we should show suggestions
   const hasSuggestions = anomaly.suggestions && anomaly.suggestions.length > 0
   const isLowConfidence = (anomaly.confidence ?? 1) < SUGGESTION_DISPLAY_THRESHOLD
+
+  // Sprint 984: the catalog rules that flagged this account, with this run's thresholds.
+  const ruleItems: RuleBasisItem[] = (anomaly.rules ?? []).flatMap(ref => {
+    const rule = methodologyRule('trial_balance', ref.rule)
+    return rule ? [{ rule, parameters: ref.parameters }] : []
+  })
 
   // Memoized handler to prevent AccountTypeDropdown re-renders
   const handleTypeChange = useCallback(
@@ -181,6 +189,12 @@ export const AnomalyCard = memo(function AnomalyCard({
         <p className="text-content-tertiary text-xs font-sans mt-2 ml-8">
           {anomaly.issue}
         </p>
+
+        {ruleItems.length > 0 && (
+          <div className="ml-8">
+            <RuleBasis toolKey="trial_balance" items={ruleItems} />
+          </div>
+        )}
 
         {/* Balance Detail (expandable info) */}
         <div className="mt-2 ml-8 flex items-center gap-4 text-xs font-mono text-content-tertiary">

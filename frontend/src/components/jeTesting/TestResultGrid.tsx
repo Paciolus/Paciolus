@@ -17,6 +17,7 @@ export function TestResultGrid({ results }: TestResultGridProps) {
   return (
     <SharedTestResultGrid<FlaggedJournalEntry, JETestResult>
       results={results}
+      toolKey="journal_entry_testing"
       expandedLabel="entries"
       tierSections={TIER_SECTIONS}
       entryRenderer={(fe) => (

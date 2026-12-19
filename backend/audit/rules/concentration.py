@@ -19,6 +19,7 @@ from classification_rules import (
 )
 from security_utils import log_secure_operation
 from shared.monetary import BALANCE_TOLERANCE
+from shared.rule_basis import materiality_param, money, param, percent, rule_ref
 
 _CREDIT_NATURAL = (AccountCategory.LIABILITY, AccountCategory.EQUITY, AccountCategory.REVENUE)
 
@@ -122,6 +123,14 @@ def detect_concentration_risk(
                         "matched_keywords": [],
                         "requires_review": False,
                         "anomaly_type": f"{category.value}_concentration",
+                        "rules": [
+                            rule_ref(
+                                "Category concentration",
+                                param("HIGH at", f"{percent(CONCENTRATION_THRESHOLD_HIGH)} of the category"),
+                                param("MEDIUM at", f"{percent(CONCENTRATION_THRESHOLD_MEDIUM)} of the category"),
+                                param("Smallest category total", money(CONCENTRATION_MIN_CATEGORY_TOTAL)),
+                            )
+                        ],
                         "concentration_percent": round(concentration_pct * 100, 1),
                         "category_total": round(float(total_dec), 2),
                         "severity": severity,
@@ -200,6 +209,16 @@ def detect_revenue_concentration(
                     "matched_keywords": [],
                     "requires_review": False,
                     "anomaly_type": "concentration_risk",
+                    "rules": [
+                        rule_ref(
+                            "Revenue and expense concentration",
+                            param(
+                                "Share of total revenue flagged", f"{percent(REVENUE_CONCENTRATION_THRESHOLD)} or more"
+                            ),
+                            param("Smallest revenue total", money(CONCENTRATION_MIN_CATEGORY_TOTAL)),
+                            materiality_param(materiality_threshold),
+                        )
+                    ],
                     "concentration_percent": round(pct * 100, 1),
                     "category_total": round(float(total_revenue), 2),
                     "severity": "high" if is_material and pct >= REVENUE_CONCENTRATION_THRESHOLD else "medium",
@@ -264,6 +283,16 @@ def detect_expense_concentration(
                     "matched_keywords": [],
                     "requires_review": False,
                     "anomaly_type": "concentration_risk",
+                    "rules": [
+                        rule_ref(
+                            "Revenue and expense concentration",
+                            param(
+                                "Share of total expenses flagged", f"{percent(EXPENSE_CONCENTRATION_THRESHOLD)} or more"
+                            ),
+                            param("Smallest expense total", money(CONCENTRATION_MIN_CATEGORY_TOTAL)),
+                            materiality_param(materiality_threshold),
+                        )
+                    ],
                     "concentration_percent": round(pct * 100, 1),
                     "category_total": round(float(total_expense), 2),
                     "severity": "high" if is_material else "medium",

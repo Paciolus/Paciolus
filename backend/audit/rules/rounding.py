@@ -17,6 +17,7 @@ from classification_rules import (
 )
 from security_utils import log_secure_operation
 from shared.monetary import BALANCE_TOLERANCE
+from shared.rule_basis import materiality_param, money, param, rule_ref
 
 
 def detect_rounding_anomalies(
@@ -141,6 +142,14 @@ def detect_rounding_anomalies(
             "matched_keywords": [],
             "requires_review": True,
             "anomaly_type": "rounding_anomaly",
+            "rules": [
+                rule_ref(
+                    "Round-number balances",
+                    param("Smallest balance checked", money(ROUNDING_MIN_AMOUNT)),
+                    param("Multiples", ", ".join(money(d) for d, _n, _s in ROUNDING_PATTERNS)),
+                    materiality_param(materiality_threshold),
+                )
+            ],
             "rounding_pattern": pattern_name,
             "rounding_divisor": divisor,
             "severity": effective_severity,
