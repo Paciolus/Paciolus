@@ -261,8 +261,8 @@
 >       and whether the anomaly summary gets a download button. Engineering follow-ups are listed under the sprint.
 > Completed sprints: `tasks/archive/sprints-918-921-details.md` (2026-12-07), `tasks/archive/todo-cleanup-2026-12-07.md` (done items shortened 2026-12-07), `tasks/archive/sprints-860-914-916-917-details.md` (2026-12-06), `tasks/archive/todo-cleanup-2026-12-05.md` (902, 909–911, 913 and the parked stubs), `tasks/archive/sprints-903-908-details.md`, `tasks/archive/sprints-870-896-details.md` and `tasks/archive/todo-cleanup-2026-11-25.md`.
 > Sprints 923–933 archived to `tasks/archive/sprints-923-933-details.md`.
-> **Post-merge checks still open (CEO, signed in on production):** Sprint 924 (~~drop a `.png` on TB and AP testing → message,
-> no upload~~ — passed 2026-12-13; Tab to the TB drop zone → focus ring; TB results show "Download PDF" under the totals); Sprint 922 (the
+> **Post-merge checks still open (CEO, signed in on production):** ~~Sprint 924~~ (all passed 2026-12-19; archived to
+> `tasks/archive/sprints-924-976-978-details.md` with Sprints 976 and 978); Sprint 922 (the
 > checks under the sprint); Sprint 895 (materiality slider re-run; identical re-upload → the new message and button).
 > Sprints 934–938 archived to `tasks/archive/sprints-934-938-details.md`.
 > Sprints 939–946 and 948 archived to `tasks/archive/sprints-939-948-details.md` (all merged 2026-12-13/14; `main` at
@@ -282,26 +282,6 @@
 > Details archived to [`archive/sprints-969-975-details.md`](archive/sprints-969-975-details.md). Report:
 > [`reports/council-audit-2026-12-15.md`](../reports/council-audit-2026-12-15.md). Decisions doc (all 23 items approved):
 > https://claude.ai/artifact/XkKnMhaSWeNVCCEssohZ6p
-
-#### Sprint 976: Follow-ups from Sprints 969–975 (P2) — Complexity 3/10
-**Status:** COMPLETE — merged 2026-12-17 (#471, `4ea2f16d`), live on Render and Vercel. **Agents:** Executor, Designer, Critic.
-- [x] `/login` and `/register` accessibility: the "Remember me" and terms boxes were `div role="checkbox"` with no
-      name, and clicking their text did nothing → native checkboxes (`sr-only peer`) inside the label; submit buttons
-      obsidian-900 on sage-500 (failed contrast) → oatmeal-50 on sage-700 (palette tokens only, per review). axe at 1440/390: 0 violations; label click toggles.
-- [x] Token refresh on a 429. **Correction:** the "retry every ~1.5 s" was the sweep's own page loads (one refresh per
-      full load), not an app loop. The real issue: one 429 signed the user out with a "session ended" notice.
-      `refreshAccessToken` now waits (Retry-After, else 2 s, max 10 s) and retries once; a second 429 never ends the
-      session — a signed-in user stays signed in, a page load just stops loading (PR #471 Codex review: Retry-After is
-      not readable cross-origin and the auth window is a minute). `authRefresh429.test.tsx`.
-- [x] Workspace footer year: "2025 Paciolus." → "© {current year} Paciolus LLC." (as the marketing footer).
-- [x] JE and TB guides: **no change** — both engines use three tiers ($100k / $50k / $10k; `ROUND_AMOUNT_PATTERNS_3TIER`,
-      `classification_rules.ROUNDING_PATTERNS`); only AP, payroll and revenue use the $25k tier. The guides were right.
-- [x] Sampling memo step 3: "the period under examination" → "the period tested" (L-12).
-- [x] Samples regenerated (all 21 in `sample-reports/`); the five /demo PDFs copied from them, so each carries the
-      Sources and dates line. The old JE public sample (no source left to regenerate it) is replaced by the generated
-      one (8 → 6 pages; TB 7 → 8); /demo page counts updated.
-- Not code: L-14, L-15, L-19 stay with counsel (Sprint 863). The Data Handling v3.2 history note is a dated record of
-  that version and stays as written.
 
 Later (P3): A-02, A-03 (or disclose in 972), A-05, A-08, C-05, C-06, C-09, G-04, G-06, D-8, D-10, O-15, O-16, L-2 remainder; C-04 held by the freeze.
 CEO go-to-market (not sprints): M-1 pipeline + M-2 practitioner sessions (Sprint 781 / SC-4), M-3 pick cookieless analytics, M-4 Stripe live keys, founder bio check.
@@ -335,52 +315,21 @@ CEO go-to-market (not sprints): M-1 pipeline + M-2 practitioner sessions (Sprint
 > merged 2026-12-15 (`f2a22a65`, #453) and live on the CEO's OK. Borrow slots (Sources bar, Trust tiles, Approach track,
 > sign-off block, light legal page) remain available as follow-up PRs.
 
-### Sprint 924: Trial balance and upload error messages (launch review quick wins)
-**Status:** MERGED 2026-12-09 (`62427cbb`, #414; frontend only, live on Vercel) — the post-merge production check below is open. **Priority:** P3 (QE-2, QE-3, QE-4, QE-11, QA-8 from the 2026-11-30 review).
-**Agents:** Executor, Designer. Branch `sprint-924-tb-upload-errors`. Frontend only, no backend or API change.
-- [x] **QE-2** — TB "Download PDF" sits right under the totals (was below the lead sheets and the FS preview);
-      `AuditResultsPanel.tsx`. Test: `AuditResultsPanel` "puts the report download right under the totals…".
-- [x] **QE-3** — a file of the wrong type, or over the size limit, is refused before upload with a message under the
-      drop zone, on the 8 tools that ignored it silently (AP, payroll, fixed assets, inventory via the shared shell; JE,
-      revenue, AR aging, statistical sampling) and on the TB (pre-flight no longer uploads it). New
-      `uploadFileProblem` (`utils/fileFormats.ts`), `useUploadFileCheck`, `FileProblemNotice`. Tests:
-      `UploadFileCheck.test.tsx`, `useTrialBalanceFileCheck.test.ts`, the AP/JE/revenue page tests.
-- [x] **QE-4** — TB upload failures 413/415/429/5xx/network use the testing tools' copy (`getActionableError`, moved to
-      `utils/uploadErrors.ts`) instead of "Failed to analyze file (500)". Test: `trialBalanceUpload.test.ts`.
-- [x] **QE-11** — TB drop zone shows a sage focus ring when its file input has keyboard focus (WCAG 2.4.7); the input is
-      named "Upload a trial balance file". Test: `TrialBalancePage` "shows keyboard focus on the drop zone…".
-- [x] **QA-8** — dashboard says "Welcome" (not "Welcome back") until the account has a client or a tool run; the
-      activity list says "Summary only — re-upload to see detail." and the rows no longer have a hover lift that looked
-      clickable. Test: `DashboardWelcome.test.tsx` (separate from `DashboardPage.test.tsx`, which #413 edits).
-- Checks: all 25 new behaviour tests fail with the source changes reverted; tsc, eslint, jest 2,342/2,342 and
-  `npm run build` pass.
-- [ ] CEO merges (after #413 — both touch `dashboard/page.tsx` in different places; merge checked clean); post-merge on
-      production: drop a `.png` on the TB and on AP testing → the message, no upload; Tab to the TB drop zone → ring;
-      TB results show "Download PDF" under the totals.
-- [ ] P3 (found 2026-12-08; note only, not fixed; still present 2026-12-18): a firm or engagement **materiality default
-      can start the TB audit ~300 ms after a file is picked**, alongside pre-flight. `useTrialBalanceUpload.ts`, the
-      debounced recalculation effect (~line 313) returns early while no file is selected, so `prevThresholdRef` keeps
-      the initial threshold when the default (`practiceSettings.default_materiality`) is applied. Picking a file then
-      reads as a threshold change and schedules `runAudit` 300 ms later, racing pre-flight. Likely fix: record the
-      threshold in the early-return path (or skip recalculation until a first run exists); test: set a default, pick a
-      file → only pre-flight runs.
-
-### Sprint 978: Workers give memory back after a large parse (load-test finding, CEO OK 2026-12-18)
-**Status:** COMPLETE — merged 2026-12-18 (#473, `16e4afdb`), live on Render. **Agents:** Executor, Guardian.
-
-- [x] `shared/parse_concurrency.py`: when the last parse slot in a process is released, `gc.collect()` +
-      glibc `malloc_trim(0)` (skipped where there is no glibc; never raises). Not run while another parse still holds
-      a slot, so a busy worker is not slowed.
-- [x] `backend/Dockerfile`: `MALLOC_ARENA_MAX=2` as an image default (versioned instead of a dashboard-only env var;
-      a Render env var still overrides it).
-- [x] Tests: trim once when the last slot frees, only at the outermost nested slot, also after a failed parse;
-      no-glibc path; the Dockerfile setting.
-- [x] Re-run 2026-12-18 18:19–18:30 UTC on `16e4afdb` (two different 96.9 MiB TBs, both tabs at once): all four
-      requests 200, one instance, no restart. Memory: baseline 429 MB → pre-flight peak 1.29 GB, **fell back to
-      ~810 MB** → full-run peak **1.58 GB** (was 1.73) → **settled at ~913 MB** (was 1.71 GB and held). Request times
-      (67 s pre-flight, 161 s full) include the browser upload — CPU sat near zero while the bodies arrived — so they
-      are not comparable with the earlier run. A 161 s request returned 200: with UvicornWorker the 120 s
-      `GUNICORN_TIMEOUT` is a worker-heartbeat limit, not a request limit, so finding (2) below is not a cutoff.
+### Sprint 979: A materiality default no longer starts the TB audit when a file is picked (P3)
+**Status:** IN PROGRESS — PR open. **Agents:** Executor, Critic. Frontend only. Found 2026-12-08 (note kept under
+Sprint 924 by #475).
+- [x] `useTrialBalanceUpload.ts`: the debounced recalculation re-runs a file only after a run of that file exists
+      (`lastRunRef.current?.file === selectedFile`). Before, the effect returned early while no file was picked, so its
+      previous threshold stayed at 500; a firm default (`default_materiality`) or engagement performance materiality
+      applied before the pick then read as a change, and `runAudit` started 300 ms after the pick, racing pre-flight.
+      Chosen over "record the threshold in the early return" because that leaves two cases open: a default that
+      arrives after the pick, and a slider move before the first run.
+- [x] Test `useTrialBalanceUploadDefaultRace.test.ts` (5): firm default + pick → no upload; engagement PM + pick → no
+      upload; slider before the first run → no upload; slider after a run → one re-run at 300 ms with the new
+      threshold; a new file does not re-run on the old file's run. 4 of 5 fail with the fix reverted.
+- [x] tsc, eslint, jest 2,588/2,588, `npm run build`; full backend suite.
+- [ ] After merge (production, optional): with a firm default set, pick a TB → only pre-flight runs (Network: one
+      `/audit/preflight`, no `/audit/trial-balance` until "Proceed").
 
 ### Sprint 897: Launch operations (council 2026-11-25, Scout)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
