@@ -376,7 +376,7 @@ Accounting Expert, Executor, Critic. Plan: [`reports/demo-video-storyboard-2026-
 the Northwind Supply sample file, 2026-12-13.
 - [ ] Each finding shows the rule it applies, the threshold and its source (or "Paciolus convention"), and opens to
       show the detail. Today no finding does, which the About page's "every test names the rule it applies" promises.
-      → Sprint 984 (PR #TBD, wording awaits CEO).
+      → Sprint 984 (PR #481, wording awaits CEO).
 - [ ] Lead-sheet cards: colour by section (not grey), amounts not truncated, expanded lists not clipped.
 - [x] Financial statements on the light theme: Balance Sheet and Cash Flow text is near-invisible; Income Statement
       subtotals are faint. Contrast to AA. Done in Sprint 981.
@@ -419,7 +419,7 @@ Designer, Executor. Frontend only. Closes the Sprint 949 light-theme contrast it
 - [ ] C-04 (P2, performance — needs the freeze lifted): TB and six routes do blocking DB work in `async def`.
 
 ### Sprint 984: Each finding names its rule, threshold and source (Sprint 949 item, P2) — DRAFT, CEO wording review
-**Status:** PR OPEN #TBD — awaiting CEO review (2026-12-19); **not merge-ready until the CEO approves the wording**
+**Status:** PR OPEN #481 — awaiting CEO review (2026-12-19); **not merge-ready until the CEO approves the wording**
 (every new string is listed in the PR under "Wording for CEO review"). **Agents:** Executor, Critic, Accounting
 Expert. **Priority:** P2 (Sprint 949; the About page and proof band say "every test names the rule it applies").
 - [x] The rule text, its kind of basis, sources and note are the **existing** Sources & Methodology catalog
