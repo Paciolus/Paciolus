@@ -332,7 +332,7 @@ Sprint 924 by #475).
       `/audit/preflight`, no `/audit/trial-balance` until "Proceed").
 
 ### Sprint 980: Export filenames drop the uploaded file's extension (Sprint 949 item, P3)
-**Status:** IN PROGRESS — PR open. **Agents:** Executor, Critic. Backend only, no migration.
+**Status:** COMPLETE — merged 2026-12-19 (#477, `dfd7373e`). **Agents:** Executor, Critic. Backend only, no migration.
 - [x] `shared/filenames.safe_download_filename` removes one trailing upload extension (every extension in
       `file_formats.FORMAT_PROFILES`, any case) before building the name: `sample_tb_demo.xlsx` →
       `sample_tb_demo_Diagnostic_<timestamp>.pdf` (was `sample_tb_demo.xlsx_Diagnostic_…`). Every export that names
