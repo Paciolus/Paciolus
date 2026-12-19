@@ -63,12 +63,10 @@ async def audit_trial_balance(
     _verified: User = Depends(require_verified_user),
     session_scope: SessionScope = Depends(get_session_scope),
 ) -> TrialBalanceResponse:
-    """Analyze a trial balance file for balance validation using streaming processing.
-
-    Sprint 986 (council C-04): the database work runs in the thread pool, in sessions of its own
-    (``database.get_session_scope``), as Sprint 890 did for the testing tools: the format gate and
-    dedup reservation, the materiality lookup, the conversion + run recording, and the dedup release.
-    """
+    """Analyze a trial balance file for balance validation using streaming processing."""
+    # Sprint 986 (council C-04): the database work runs in the thread pool, in sessions of its own
+    # (``database.get_session_scope``), as Sprint 890 did for the testing tools: the format gate and
+    # dedup reservation, the materiality lookup, the conversion + run recording, and the dedup release.
 
     # Check preflight cache — reuse file bytes from a prior preview/inspect call
     from shared.preflight_cache import preflight_cache

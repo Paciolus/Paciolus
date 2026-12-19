@@ -112,10 +112,9 @@ async def upload_rate_table(
     """Upload a CSV rate table for multi-currency conversion.
 
     Expected CSV columns: effective_date, from_currency, to_currency, rate
-
-    Sprint 986 (council C-04): the tier gate and the save run in the thread pool, each in a
-    session of its own (``database.get_session_scope``).
     """
+    # Sprint 986 (council C-04): the tier gate and the save run in the thread pool, each in a
+    # session of its own (``database.get_session_scope``).
     user_id = current_user.id
 
     def _gate() -> None:

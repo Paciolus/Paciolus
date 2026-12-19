@@ -219,10 +219,9 @@ async def sampling_design(
 
     Phase 1 of 2: Upload population data + configure parameters.
     Returns selected sample items for the auditor to test.
-
-    Sprint 986 (council C-04): the tier/quota gate and the run recording run in the thread
-    pool, each in a session of its own (``database.get_session_scope``).
     """
+    # Sprint 986 (council C-04): the tier/quota gate and the run recording run in the thread
+    # pool, each in a session of its own (``database.get_session_scope``).
     from shared.entitlement_checks import check_upload_limit
     from shared.testing_route import enforce_tool_access
 
@@ -329,9 +328,8 @@ async def sampling_evaluate(
 
     Phase 2 of 2: Upload completed sample with audited amounts.
     Returns projected misstatement, upper error limit, and conclusion.
-
-    Sprint 986 (council C-04): the run recording runs in the thread pool, in a session of its own.
     """
+    # Sprint 986 (council C-04): the run recording runs in the thread pool, in a session of its own.
     user_id = current_user.id
     _require_finite(
         confidence_level=confidence_level,

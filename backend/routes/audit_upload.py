@@ -54,10 +54,8 @@ async def inspect_workbook_endpoint(
     current_user: User = Depends(require_verified_user),
     session_scope: SessionScope = Depends(get_session_scope),
 ) -> WorkbookInspectResponse:
-    """Inspect an Excel workbook to retrieve sheet metadata.
-
-    Sprint 986 (council C-04): the format gate runs in the thread pool, in a session of its own.
-    """
+    """Inspect an Excel workbook to retrieve sheet metadata."""
+    # Sprint 986 (council C-04): the format gate runs in the thread pool, in a session of its own.
     log_secure_operation("inspect_workbook_upload", f"Inspecting workbook: {file.filename}")
 
     def _gate() -> None:

@@ -54,10 +54,9 @@ async def audit_ar_aging(
 
     ISA 540: Auditing Accounting Estimates (allowance for doubtful accounts).
     ISA 500: Audit Evidence.
-
-    Sprint 986 (council C-04): the tier/quota gate and the run recording run in the thread
-    pool, each in a session of its own (``database.get_session_scope``).
     """
+    # Sprint 986 (council C-04): the tier/quota gate and the run recording run in the thread
+    # pool, each in a session of its own (``database.get_session_scope``).
     from shared.entitlement_checks import check_upload_limit
     from shared.testing_route import enforce_tool_access
 

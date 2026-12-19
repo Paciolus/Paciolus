@@ -46,12 +46,10 @@ async def flux_analysis(
     current_user: User = Depends(require_verified_user),
     session_scope: SessionScope = Depends(get_session_scope),
 ) -> dict[str, Any]:
-    """Perform a Flux (Period-over-Period) Analysis.
-
-    Sprint 986 (council C-04): the gates + materiality lookup, the run recording with the
-    expectation proposals, and the failure recording run in the thread pool, each in a session
-    of its own (``database.get_session_scope``).
-    """
+    """Perform a Flux (Period-over-Period) Analysis."""
+    # Sprint 986 (council C-04): the gates + materiality lookup, the run recording with the
+    # expectation proposals, and the failure recording run in the thread pool, each in a session
+    # of its own (``database.get_session_scope``).
     user_id = current_user.id
 
     def _gate_and_resolve() -> tuple[float, str]:

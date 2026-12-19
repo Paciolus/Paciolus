@@ -49,10 +49,8 @@ async def preview_pdf_endpoint(
     current_user: User = Depends(require_verified_user),
     session_scope: SessionScope = Depends(get_session_scope),
 ) -> PdfPreviewResponse:
-    """Preview PDF table extraction with quality metrics before full parse.
-
-    Sprint 986 (council C-04): the format gate runs in the thread pool, in a session of its own.
-    """
+    """Preview PDF table extraction with quality metrics before full parse."""
+    # Sprint 986 (council C-04): the format gate runs in the thread pool, in a session of its own.
     from shared.pdf_parser import CONFIDENCE_THRESHOLD, PREVIEW_PAGE_LIMIT, extract_pdf_tables
 
     log_secure_operation(

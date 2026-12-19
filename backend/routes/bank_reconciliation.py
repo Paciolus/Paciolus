@@ -61,11 +61,9 @@ async def audit_bank_reconciliation(
     current_user: User = Depends(require_verified_user),
     session_scope: SessionScope = Depends(get_session_scope),
 ) -> dict[str, Any]:
-    """Reconcile bank statement against general ledger.
-
-    Sprint 986 (council C-04): the tier/quota gate and the run recording run in the thread
-    pool, each in a session of its own (``database.get_session_scope``).
-    """
+    """Reconcile bank statement against general ledger."""
+    # Sprint 986 (council C-04): the tier/quota gate and the run recording run in the thread
+    # pool, each in a session of its own (``database.get_session_scope``).
     from shared.entitlement_checks import check_upload_limit
     from shared.testing_route import enforce_tool_access
 
