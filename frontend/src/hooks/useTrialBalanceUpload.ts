@@ -310,6 +310,12 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
   // Debounced recalculation effect
   useEffect(() => {
     if (!selectedFile || auditStatus === 'loading') return
+    // Sprint 979: only re-run a file that has already been run. Picking a file starts
+    // pre-flight; without this, a materiality default applied before the pick (firm
+    // setting or engagement) read as a threshold change and started the audit 300 ms
+    // later, racing pre-flight. runAudit records the inputs it ran with, so the first
+    // change after a run is still compared against that run.
+    if (lastRunRef.current?.file !== selectedFile) return
 
     const currentHash = computeAuditInputHash(materialityThreshold, userColumnMapping, selectedSheets)
     if (prevInputHashRef.current === currentHash) return
