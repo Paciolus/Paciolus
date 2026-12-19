@@ -357,6 +357,13 @@ CEO go-to-market (not sprints): M-1 pipeline + M-2 practitioner sessions (Sprint
 - [ ] CEO merges (after #413 — both touch `dashboard/page.tsx` in different places; merge checked clean); post-merge on
       production: drop a `.png` on the TB and on AP testing → the message, no upload; Tab to the TB drop zone → ring;
       TB results show "Download PDF" under the totals.
+- [ ] P3 (found 2026-12-08; note only, not fixed; still present 2026-12-18): a firm or engagement **materiality default
+      can start the TB audit ~300 ms after a file is picked**, alongside pre-flight. `useTrialBalanceUpload.ts`, the
+      debounced recalculation effect (~line 313) returns early while no file is selected, so `prevThresholdRef` keeps
+      the initial threshold when the default (`practiceSettings.default_materiality`) is applied. Picking a file then
+      reads as a threshold change and schedules `runAudit` 300 ms later, racing pre-flight. Likely fix: record the
+      threshold in the early-return path (or skip recalculation until a first run exists); test: set a default, pick a
+      file → only pre-flight runs.
 
 ### Sprint 978: Workers give memory back after a large parse (load-test finding, CEO OK 2026-12-18)
 **Status:** COMPLETE — merged 2026-12-18 (#473, `16e4afdb`), live on Render. **Agents:** Executor, Guardian.
