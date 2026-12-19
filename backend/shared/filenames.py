@@ -14,6 +14,8 @@ from collections.abc import Iterable
 from datetime import UTC, datetime
 from typing import Any
 
+from shared.file_formats import FORMAT_PROFILES
+
 # Characters that trigger formula execution in spreadsheet software (CWE-1236).
 # Includes `|` per OWASP recommendation (LibreOffice Calc macro trigger).
 _FORMULA_TRIGGERS = frozenset(("=", "+", "-", "@", "\t", "\r", "\n", "|"))
@@ -145,9 +147,23 @@ def get_filename_display(filename: str, max_length: int = 12) -> str:
 # in ``filename*`` a byte becomes three characters, so the header stays short.
 _MAX_STEM_BYTES = 120
 
+# Every extension of every upload format, enabled or not: a name ending in one of
+# them is an uploaded file's name, and its extension does not belong in an export's.
+_UPLOAD_EXTENSIONS: frozenset[str] = frozenset(
+    extension for profile in FORMAT_PROFILES.values() for extension in profile.extensions
+)
+
 
 def truncate_utf8(text: str, max_bytes: int) -> str:
     return text.encode("utf-8")[:max_bytes].decode("utf-8", errors="ignore")
+
+
+def _strip_upload_extension(name: str) -> str:
+    """Remove one trailing upload extension (any format Paciolus reads, any case)."""
+    stem, dot, extension = name.strip().rpartition(".")
+    if dot and stem and f".{extension.lower()}" in _UPLOAD_EXTENSIONS:
+        return stem
+    return name
 
 
 def safe_download_filename(raw_name: str, suffix: str, ext: str) -> str:
@@ -156,6 +172,9 @@ def safe_download_filename(raw_name: str, suffix: str, ext: str) -> str:
     Letters of any script are kept (the browser receives them through
     ``content_disposition``'s ``filename*``); everything else but ``._-`` is dropped.
     """
+    # Sprint 980: drop the uploaded file's own extension, so "tb.xlsx" gives
+    # "tb_Diagnostic_….pdf" and not "tb.xlsx_Diagnostic_….pdf".
+    raw_name = _strip_upload_extension(raw_name)
     safe = truncate_utf8("".join(c for c in raw_name if c.isalnum() or c in "._-"), _MAX_STEM_BYTES)
     if not safe:
         safe = "Export"

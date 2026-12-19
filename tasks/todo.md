@@ -316,7 +316,7 @@ CEO go-to-market (not sprints): M-1 pipeline + M-2 practitioner sessions (Sprint
 > sign-off block, light legal page) remain available as follow-up PRs.
 
 ### Sprint 979: A materiality default no longer starts the TB audit when a file is picked (P3)
-**Status:** IN PROGRESS — PR open. **Agents:** Executor, Critic. Frontend only. Found 2026-12-08 (note kept under
+**Status:** COMPLETE — merged 2026-12-19 (#476, `c2e54c5d`), live on Vercel. **Agents:** Executor, Critic. Frontend only. Found 2026-12-08 (note kept under
 Sprint 924 by #475).
 - [x] `useTrialBalanceUpload.ts`: the debounced recalculation re-runs a file only after a run of that file exists
       (`lastRunRef.current?.file === selectedFile`). Before, the effect returned early while no file was picked, so its
@@ -330,6 +330,17 @@ Sprint 924 by #475).
 - [x] tsc, eslint, jest 2,588/2,588, `npm run build`; full backend suite.
 - [ ] After merge (production, optional): with a firm default set, pick a TB → only pre-flight runs (Network: one
       `/audit/preflight`, no `/audit/trial-balance` until "Proceed").
+
+### Sprint 980: Export filenames drop the uploaded file's extension (Sprint 949 item, P3)
+**Status:** IN PROGRESS — PR open. **Agents:** Executor, Critic. Backend only, no migration.
+- [x] `shared/filenames.safe_download_filename` removes one trailing upload extension (every extension in
+      `file_formats.FORMAT_PROFILES`, any case) before building the name: `sample_tb_demo.xlsx` →
+      `sample_tb_demo_Diagnostic_<timestamp>.pdf` (was `sample_tb_demo.xlsx_Diagnostic_…`). Every export that names
+      itself after the upload goes through this function (`export/transport.py`, memo PDFs, CSV exports, bank rec).
+      Other dots are kept (`tb.v2.final.xlsx` → `tb.v2.final_…`); a name without an upload extension is unchanged.
+- [x] Test `test_sprint980_download_filename_extension.py` (9; 7 fail on the old code); the 61 injection tests pass.
+- [x] Full backend suite 13,291 passed; tsc, eslint, jest 2,583, build.
+- [ ] After merge (production, optional): download a TB diagnostic PDF → the name has no `.xlsx_`/`.csv_`.
 
 ### Sprint 897: Launch operations (council 2026-11-25, Scout)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
@@ -368,8 +379,8 @@ the Northwind Supply sample file, 2026-12-13.
 - [ ] Lead-sheet cards: colour by section (not grey), amounts not truncated, expanded lists not clipped.
 - [ ] Financial statements on the light theme: Balance Sheet and Cash Flow text is near-invisible; Income Statement
       subtotals are faint. Contrast to AA.
-- [ ] Engagement details (client, prepared by, reviewer) reach the PDF cover (today "—"); PDF filename drops the input
-      extension (`sample_tb_demo.xlsx_Diagnostic_….pdf`).
+- [ ] Engagement details (client, prepared by, reviewer) reach the PDF cover (today "—"). (The PDF filename half —
+      `sample_tb_demo.xlsx_Diagnostic_….pdf` — is fixed in Sprint 980.)
 - Smaller: results render inside the dashed drop-zone border; drop zone copy lists "CSV, TSV, TXT, or Excel" (ten
   formats are accepted); PDF page 6 nearly empty; an identical re-upload within 5 minutes is refused (Sprint 895
   message — fine for users, a nuisance while recording).
