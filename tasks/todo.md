@@ -363,10 +363,10 @@ Sprint 924 by #475).
 - [ ] O-3 (CEO 2026-11-30: yes, a free keyword monitor): external monitor on `/health/ready` with a body match on
       `"status":"healthy"` (CEO: account); Sentry 5xx alert.
 - [ ] O-5 (CEO 2026-11-30: no paid Key Value): move impersonation revocations into Postgres — after the freeze.
-      → Sprint 988 (PR #TBD).
+      → Sprint 988 (PR #484).
 
 ### Sprint 988: Impersonation revocations in PostgreSQL (O-5)
-**Status:** PR OPEN #TBD — awaiting CEO review (2026-12-19). **Agents:** Executor, Guardian, Critic. **Priority:** P2
+**Status:** PR OPEN #484 — awaiting CEO review (2026-12-19). **Agents:** Executor, Guardian, Critic. **Priority:** P2
 (council 2026-11-25 O-5). Backend + one Alembic migration (`c988e5a7f3b1`, additive, runs on production at deploy).
 - [x] Revoked impersonation `jti`s move from Render Key Value (free, non-persistent, `allkeys_lru`: an eviction or
       restart could revive an ended session) to a new `impersonation_revocations` table (`jti` primary key,
