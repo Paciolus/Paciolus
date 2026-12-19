@@ -522,13 +522,13 @@ Branch `sprint-925-backend-small-fixes`. Backend only, no migration, no frontend
 - [x] **Currency conversion never reaches the user.** `apply_currency_conversion` computes `currency_conversion`, but
       `TrialBalanceResponse` has no such field (`extra="ignore"` drops it) and no frontend code calls the currency
       memo route. **CEO 2026-11-30:** not during the freeze; revisit if a CPA asks for multi-currency.
-      → Sprint 985 (PR #n) (the field and a per-account table had already shipped in Sprint 890; 985 adds the summary,
+      → Sprint 985 (PR #485) (the field and a per-account table had already shipped in Sprint 890; 985 adds the summary,
       tests, and documents why the memo button is not added).
 - **Browser display above ~70 trillion** (decided 2026-11-30: no change): a JavaScript number shows amounts above
   ~2^46 one cent off; that range does not matter for this product.
 
 ### Sprint 985: Currency conversion reaches the user (Sprint 884 item, P3)
-**Status:** PR OPEN #n — awaiting CEO review (2026-12-19). **Agents:** Executor, Critic, Accounting Expert.
+**Status:** PR OPEN #485 — awaiting CEO review (2026-12-19). **Agents:** Executor, Critic, Accounting Expert.
 **Priority:** P3. CEO authorised 2026-12-19. Frontend + backend tests, no migration.
 - [x] Found already done in Sprint 890 (15D): `TrialBalanceResponse.currency_conversion` is typed
       (`TBCurrencyConversionResponse`), the TS type exists, and `CurrencyConversionSection` shows a per-account table
