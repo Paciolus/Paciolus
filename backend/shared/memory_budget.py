@@ -113,7 +113,7 @@ def _emit_sentry_warning(label: str, rss_mb: float, threshold_mb: int) -> None:
         message=f"{label} post-generation RSS {rss_mb:.0f} MB exceeded threshold {threshold_mb} MB",
         data={"label": label, "rss_mb": rss_mb, "threshold_mb": threshold_mb},
     )
-    with sentry_sdk.push_scope() as scope:
+    with sentry_sdk.new_scope() as scope:  # Sprint 989: push_scope was removed in 3.x
         scope.set_tag("memo.label", label)
         scope.set_extra("rss_mb", rss_mb)
         scope.set_extra("threshold_mb", threshold_mb)
