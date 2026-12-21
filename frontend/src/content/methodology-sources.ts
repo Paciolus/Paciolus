@@ -55,6 +55,31 @@ export interface ToolMethodology {
   rules: MethodologyRule[]
 }
 
+/**
+ * How each kind of basis is named in the product (Sources page, and since Sprint 984 the
+ * rule shown beside each finding). Moved here from the Sources page unchanged.
+ */
+export const SOURCE_KIND_LABELS: Readonly<Record<SourceKind, { label: string; description: string }>> = {
+  requirement: {
+    label: 'Required by a standard or statute',
+    description: 'The rule or figure is set by the cited source, such as a filing threshold in the tax code.',
+  },
+  guidance: {
+    label: 'Described by a standard',
+    description:
+      'The cited source names this as an indicator or a procedure to consider, without prescribing the test or its thresholds.',
+  },
+  'published-method': {
+    label: 'Published method',
+    description: 'A statistical or forensic method from published literature, applied as published.',
+  },
+  convention: {
+    label: 'Paciolus convention',
+    description:
+      'Our own choice: a threshold, weight, band or cut-off that no authority sets. These are defaults for your judgment, not rules.',
+  },
+}
+
 export const METHODOLOGY_SOURCES: ToolMethodology[] = [
   {
     toolKey: 'journal_entry_testing',

@@ -2,7 +2,9 @@
 
 import { type ReactNode, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { RuleBasis, type RuleParameter } from '@/components/shared/RuleBasis'
 import { LedgerTable } from '@/components/ui/ledger'
+import { rulesForTest } from '@/content/rule-refs'
 import type { TestingSeverity, TestingTestTier } from '@/types/testingShared'
 
 // ─── Shared Constants ────────────────────────────────────────────────────────
@@ -37,6 +39,8 @@ export interface TestResultBase<TFlagged extends FlaggedEntryBase = FlaggedEntry
   skipped?: boolean
   /** AR-only: reason why the test was skipped */
   skip_reason?: string | null
+  /** Sprint 984: thresholds this test ran with, from the run's config (JE today). */
+  parameters?: RuleParameter[]
 }
 
 export interface TierSection {
@@ -54,6 +58,8 @@ export interface TestResultGridProps<TFlagged extends FlaggedEntryBase, TResult 
   tierSections: TierSection[]
   /** Override tier label in badge (e.g., AP/Payroll use "Fraud Indicators" for advanced) */
   tierLabelOverrides?: Partial<Record<TestingTestTier, string>>
+  /** Sprint 984: catalog tool key; each test then names its rule, threshold and source. */
+  toolKey?: string
 }
 
 // ─── Row Component ───────────────────────────────────────────────────────────
@@ -67,17 +73,20 @@ function TestResultRow<TFlagged extends FlaggedEntryBase>({
   entryRenderer,
   expandedLabel,
   tierLabelOverrides,
+  toolKey,
 }: {
   result: TestResultBase<TFlagged>
   entryRenderer: (flagged: TFlagged) => ReactNode
   expandedLabel: string
   tierLabelOverrides?: Partial<Record<TestingTestTier, string>>
+  toolKey?: string
 }) {
   const [expanded, setExpanded] = useState(false)
   const hasFlags = result.entries_flagged > 0
   const isSkipped = result.skipped === true
 
   const tierLabel = tierLabelOverrides?.[result.test_tier] ?? TIER_LABELS[result.test_tier]
+  const rules = toolKey ? rulesForTest(toolKey, result.test_key) : []
 
   return (
     <>
@@ -108,6 +117,9 @@ function TestResultRow<TFlagged extends FlaggedEntryBase>({
               {isSkipped ? result.skip_reason : result.description}
             </p>
           </button>
+          {toolKey && rules.length > 0 && (
+            <RuleBasis toolKey={toolKey} items={rules.map(rule => ({ rule }))} parameters={result.parameters} />
+          )}
         </td>
         <td className="ledger-num align-top whitespace-nowrap">
           {isSkipped ? (
@@ -168,6 +180,7 @@ export function TestResultGrid<TFlagged extends FlaggedEntryBase, TResult extend
   expandedLabel,
   tierSections,
   tierLabelOverrides,
+  toolKey,
 }: TestResultGridProps<TFlagged, TResult>) {
   return (
     <div className="space-y-8">
@@ -193,6 +206,7 @@ export function TestResultGrid<TFlagged extends FlaggedEntryBase, TResult extend
                     entryRenderer={entryRenderer}
                     expandedLabel={expandedLabel}
                     tierLabelOverrides={tierLabelOverrides}
+                    toolKey={toolKey}
                   />
                 ))}
               </tbody>

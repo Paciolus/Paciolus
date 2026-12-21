@@ -17,6 +17,7 @@ export function FixedAssetTestResultGrid({ results }: FixedAssetTestResultGridPr
   return (
     <TestResultGrid<FlaggedFixedAssetEntry, FATestResult>
       results={results}
+      toolKey="fixed_asset_testing"
       expandedLabel="entries"
       tierSections={TIER_SECTIONS}
       entryRenderer={(fe) => (

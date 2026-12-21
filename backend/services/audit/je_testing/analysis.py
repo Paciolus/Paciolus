@@ -58,6 +58,7 @@ from shared.data_quality import assess_data_quality as _shared_assess_dq
 from shared.holiday_calendar import COMMONLY_WORKED_HOLIDAYS, get_holiday_dates, holiday_base_name  # noqa: E402
 from shared.monetary import decimals_to_floats
 from shared.parsing_helpers import memoized_parse, parse_date, safe_decimal, safe_str, with_parse_memo  # noqa: E402
+from shared.rule_basis import JE_TEST_PARAMETERS, config_parameters  # noqa: E402
 from shared.test_aggregator import FLOOR_ELEVATED, FLOOR_MODERATE, apply_score_floor
 from shared.test_aggregator import calculate_composite_score as _shared_calc_cs
 
@@ -595,6 +596,9 @@ class TestResult:
     severity: Severity
     description: str
     flagged_entries: list[FlaggedEntry] = field(default_factory=list)
+    # Sprint 984: the thresholds this test ran with, from the run's config
+    # (shared/rule_basis.py). Labelled strings: [{"label": ..., "value": ...}].
+    parameters: list[dict[str, str]] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return {
@@ -607,6 +611,7 @@ class TestResult:
             "severity": self.severity.value,
             "description": self.description,
             "flagged_entries": [f.to_dict() for f in self.flagged_entries],
+            "parameters": list(self.parameters),
         }
 
 
@@ -3051,6 +3056,10 @@ def run_test_battery(
     results.append(test_account_frequency_anomaly(entries, config))
     results.append(test_description_length_anomaly(entries, config))
     results.append(test_unusual_account_combinations(entries, config))
+
+    # Sprint 984: each result carries the thresholds it ran with.
+    for tr in results:
+        tr.parameters = config_parameters(JE_TEST_PARAMETERS, tr.test_key, config)
 
     return results, benford_data
 

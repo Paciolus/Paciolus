@@ -16,6 +16,7 @@ from classification_rules import (
     AccountCategory,
 )
 from shared.monetary import BALANCE_TOLERANCE
+from shared.rule_basis import materiality_param, rule_ref
 
 # Evaluation P2-10: "Loan from Officer", "Loans from Directors", "Note Payable - Owner" were
 # not flagged — the keyword list had only fixed phrases ("officer loan", "note payable — officer"
@@ -96,6 +97,7 @@ def detect_related_party_accounts(
                 "matched_keywords": matched,
                 "requires_review": True,
                 "anomaly_type": "related_party",
+                "rules": [rule_ref("Related-party accounts", materiality_param(materiality_threshold))],
                 "severity": "high" if is_material else "medium",
                 "suggestions": [],
             }
@@ -269,6 +271,7 @@ def detect_intercompany_imbalances(
                     "matched_keywords": ["intercompany"],
                     "requires_review": True,
                     "anomaly_type": "intercompany_imbalance",
+                    "rules": [rule_ref("Intercompany imbalance (single TB)", materiality_param(materiality_threshold))],
                     "severity": "high" if is_material else "medium",
                     "suggestions": [],
                     "cross_reference_note": f"Counterparty: {cp_name.title()} \u2014 net exposure: ${abs(net_total):,.2f}",

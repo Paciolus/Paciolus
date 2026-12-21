@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from shared.rule_basis import merge_rules
+
 
 def _merge_anomalies(
     abnormal_balances: list[dict[str, Any]],
@@ -40,6 +42,9 @@ def _merge_anomalies(
                             # and the score dropped it. Both statements stand: the coverage
                             # section keeps the concentration, the exceptions list the finding.
                             finding = dict(item)
+                            # Sprint 984: the row names both rules it reports.
+                            finding["rules"] = list(item.get("rules", []))
+                            merge_rules(finding, entry)
                             finding[flag_key] = True
                             finding["has_concentration_risk"] = True
                             for key in ("concentration_percent", "category_total"):
@@ -48,6 +53,8 @@ def _merge_anomalies(
                             abnormal_balances.append(finding)
                             break
                         entry[flag_key] = True
+                        # Sprint 984: keep every rule that flagged this account.
+                        merge_rules(entry, item)
                         if extra_fields:
                             for src, dst in extra_fields.items():
                                 if src in item:

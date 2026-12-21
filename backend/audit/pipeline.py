@@ -45,6 +45,7 @@ from security_utils import (
 from shared.intake_utils import SUBTOTAL_ROWS_REPORTED
 from shared.monetary import BALANCE_TOLERANCE, quantize_monetary
 from shared.parse_concurrency import limit_parse_concurrency
+from shared.rule_basis import money, param, rule_ref
 from shared.upload_pipeline import enforce_tb_row_cap
 
 
@@ -281,6 +282,7 @@ def audit_trial_balance_streaming(
                     "suggestions": [],
                     "materiality": "material",
                     "anomaly_type": "tb_out_of_balance",
+                    "rules": [rule_ref("Trial balance in balance", param("Tolerance", money(BALANCE_TOLERANCE)))],
                     "severity": "high",
                     "confidence": 1.0,
                 }

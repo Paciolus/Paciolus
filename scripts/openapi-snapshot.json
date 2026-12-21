@@ -1931,6 +1931,14 @@
             ],
             "title": "Rounding Pattern"
           },
+          "rules": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AbnormalBalanceRuleResponse"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
           "severity": {
             "enum": [
               "high",
@@ -2006,6 +2014,47 @@
           "suggestions"
         ],
         "title": "AbnormalBalanceResponse",
+        "type": "object"
+      },
+      "AbnormalBalanceRuleParameterResponse": {
+        "description": "Sprint 984: one threshold a TB rule ran with, as labelled text.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ],
+        "title": "AbnormalBalanceRuleParameterResponse",
+        "type": "object"
+      },
+      "AbnormalBalanceRuleResponse": {
+        "description": "Sprint 984: a methodology-catalog rule a TB finding applied.",
+        "properties": {
+          "parameters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AbnormalBalanceRuleParameterResponse"
+            },
+            "title": "Parameters",
+            "type": "array"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule"
+        ],
+        "title": "AbnormalBalanceRuleResponse",
         "type": "object"
       },
       "AbnormalBalanceSuggestionResponse": {
@@ -17326,6 +17375,14 @@
             "title": "Flagged Entries",
             "type": "array"
           },
+          "parameters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RuleParameterResponse"
+            },
+            "title": "Parameters",
+            "type": "array"
+          },
           "severity": {
             "enum": [
               "high",
@@ -25926,6 +25983,25 @@
           "periods_analyzed"
         ],
         "title": "RollingAnalysisResponse",
+        "type": "object"
+      },
+      "RuleParameterResponse": {
+        "description": "Sprint 984: one threshold a test or rule ran with, as labelled text.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ],
+        "title": "RuleParameterResponse",
         "type": "object"
       },
       "SamplingDesignMemoInput": {

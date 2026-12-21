@@ -17,6 +17,7 @@ export function InventoryTestResultGrid({ results }: InventoryTestResultGridProp
   return (
     <TestResultGrid<FlaggedInventoryEntry, InvTestResult>
       results={results}
+      toolKey="inventory_testing"
       expandedLabel="entries"
       tierSections={TIER_SECTIONS}
       entryRenderer={(fe) => (

@@ -17,6 +17,7 @@ from classification_rules import (
 )
 from security_utils import log_secure_operation
 from shared.monetary import BALANCE_TOLERANCE
+from shared.rule_basis import materiality_param, param, rule_ref
 
 # Sprint 670 Issue 10: Structural patterns that indicate an unusual or
 # placeholder account regardless of vocabulary. These augment the literal
@@ -159,6 +160,13 @@ def detect_suspense_accounts(
                     "matched_keywords": matched_keywords,
                     "requires_review": True,
                     "anomaly_type": "suspense_account",
+                    "rules": [
+                        rule_ref(
+                            "Suspense and clearing accounts",
+                            param("Keyword confidence needed", f"{SUSPENSE_CONFIDENCE_THRESHOLD:.2f}"),
+                            materiality_param(materiality_threshold),
+                        )
+                    ],
                     "expected_balance": "zero",
                     "actual_balance": "debit" if net_balance > 0 else "credit",
                     "severity": "high" if is_material else "medium",
