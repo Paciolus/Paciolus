@@ -460,6 +460,20 @@ Designer, Executor. Frontend only. Closes the Sprint 949 light-theme contrast it
 - [ ] **After merge:** on production, upload a TB, move the materiality slider → results update (no error); upload
       the identical file again → the new message and button.
 
+### Sprint 990: framer-motion 14 → 15
+**Status:** PR OPEN #TBD — awaiting CEO review (2026-12-19). Supersedes Dependabot #449 (not closed). **Agents:**
+Executor, Guardian. **Priority:** P3 (dependency currency; the Sprint 947 "later" list).
+- [x] Cherry-picked #449 (`661e6274`, `git cherry-pick -x`): framer-motion 14.14.0 → 15.0.2, motion-dom 15.0.2,
+      motion-utils 15.0.0. Lockfile from Dependabot, not regenerated; `npm ci` clean.
+- [x] v15 breaking changes checked against our code: SVG values written as styles / `pathSpacing` default (no
+      `motion.<svg>` elements, no `pathOffset`/`pathSpacing`); `layout`/`drag` now load on demand (22 files use
+      `layout`, none use `drag`; the lazy chunks are bundled and load from `'self'`, allowed by the
+      `'strict-dynamic'` CSP); exiting elements get `inert`; `opacity: 0` mounts as `0.001`. No code change needed.
+- [x] Jest framer mocks unchanged; full jest, build, lint and `tsc` pass. Production build served locally: home
+      page animates, no console errors.
+- After merge: on paciolus.com check an animated page (home, TB tool results) for console/CSP errors and that
+      layout animations (e.g. expanding cards) still run.
+
 ### Sprint 873: Coverage observations listed as "Material Risks"
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
