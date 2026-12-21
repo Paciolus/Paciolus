@@ -377,7 +377,7 @@ the Northwind Supply sample file, 2026-12-13.
 - [ ] Each finding shows the rule it applies, the threshold and its source (or "Paciolus convention"), and opens to
       show the detail. Today no finding does, which the About page's "every test names the rule it applies" promises.
 - [x] Lead-sheet cards: colour by section (not grey), amounts not truncated, expanded lists not clipped.
-      → Sprint 982 (PR #TBD).
+      → Sprint 982 (PR #487).
 - [x] Financial statements on the light theme: Balance Sheet and Cash Flow text is near-invisible; Income Statement
       subtotals are faint. Contrast to AA. Done in Sprint 981.
 - [ ] Engagement details (client, prepared by, reviewer) reach the PDF cover (today "—"). (The PDF filename half —
@@ -388,7 +388,7 @@ the Northwind Supply sample file, 2026-12-13.
 - Measured: analysis of the sample file takes about 2 s on a local build, so "moments later" in the scripts can stay.
 
 ### Sprint 982: Lead-sheet cards readable (Sprint 949 item, P2)
-**Status:** PR OPEN #TBD — awaiting CEO review (2026-12-19). **Agents:** Designer, Executor. **Priority:** P2. Frontend
+**Status:** PR OPEN #487 — awaiting CEO review (2026-12-19). **Agents:** Designer, Executor. **Priority:** P2. Frontend
 only. Closes the Sprint 949 lead-sheet item (found with the Northwind Supply sample file).
 - [x] Colour by section: new `leadSheetSections.ts` maps the backend's category text ("Current Assets", "Cost of
       Sales", …) to a section. Balance-sheet sections get a solid letter badge and matching top rule (assets sage-700,
