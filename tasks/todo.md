@@ -680,11 +680,39 @@ Full history: [`archive/open-sprint-history-2026-11.md`](archive/open-sprint-his
 ### Sprint 821: Database and event-loop efficiency
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
-- [ ] One Alembic migration dropping the 26 `primary_key=True, index=True` duplicate indexes and
+- [ ] → Sprint 987 (PR #480). One Alembic migration dropping the 26 `primary_key=True, index=True` duplicate indexes and
       the single-column indexes covered by composites (`ToolActivity.user_id`, `TeamActivityLog.organization_id`).
       Mind Sprint 741c/797 chain-vs-ORM guards.
 - [ ] Convert `RequestId`, `SecurityHeaders`, `Impersonation` middleware from `BaseHTTPMiddleware`
       to pure ASGI — **benchmark first**; impact unmeasured.
+
+### Sprint 987: Drop duplicate indexes (Sprint 821 item 1)
+**Status:** PR OPEN #480 — awaiting CEO review (2026-12-19). **Agents:** Executor, Guardian, Critic. **Priority:** P3
+(write cost and disk; no behaviour change). Backend + one Alembic migration (`b987c4d2e1f0`, runs on production at deploy).
+- [x] Re-count against the chain at head (`a920c7e1d5b3`): **28** (not 26) `primary_key=True, index=True` columns, each
+      a non-unique `ix_<table>_id` beside the primary key's own unique index; all 28 exist in the baseline.
+- [x] **10** (not 2) single-column indexes whose column leads a composite index or unique constraint on the same table:
+      `ix_tool_activities_user_id`, `ix_team_activity_logs_organization_id`, plus `analytical_expectations`,
+      `follow_up_items`, `tool_runs`, `uncorrected_misstatements` (`engagement_id`), `follow_up_item_comments`
+      (`follow_up_item_id`), `dunning_episodes` (`subscription_id`), `promo_redemptions` and `tool_sessions` (`user_id`,
+      covered by their unique constraints). Every one is a foreign key; each keeps its covering composite, so no foreign
+      key loses its index (asserted by a test).
+- [x] `index=True` removed in 13 model files; migration drops the 38 (`DROP INDEX IF EXISTS`, one transaction,
+      `SET LOCAL lock_timeout = '5s'` on PostgreSQL). No `CONCURRENTLY` (no precedent; cannot run in env.py's
+      transaction; tables are small). Downgrade recreates all 38 with the baseline's names.
+- [x] Found while adding an index-parity guard: the models declare `ix_analytical_expectations_archived_at` and
+      `ix_uncorrected_misstatements_archived_at` (`SoftDeleteMixin`) and the chain never built them, so production lacks
+      both. The migration creates them (additive); downgrade drops them.
+- [x] Test `test_sprint_987_duplicate_indexes.py` (7): no PK double index and no composite-prefix duplicate in the models;
+      each covering composite still exists; **chain-vs-ORM index parity** on SQLite (Sprint 737/797 guards compare
+      tables, columns and FKs only); up → down → up on SQLite; the same on PostgreSQL (`backend-tests-postgres` job only;
+      no local PostgreSQL). The prefix and parity tests fail with one `index=True` put back.
+- [x] Guards: `test_alembic_models_parity.py`, `test_migration_baseline_sprint_901.py`, `test_destructive_migration_guard.py`,
+      `test_model_registry.py` pass; 32 model/route test files touching the changed tables: 635 passed.
+- [ ] Before merge: if Sprint 988 (impersonation revocations, also a migration off `a920c7e1d5b3`) merges first,
+      re-point this revision's `down_revision` to 988's revision (or add a merge revision).
+- [ ] After merge (production): Render deploy log shows `Running upgrade a920c7e1d5b3 -> b987c4d2e1f0` (or from 988's
+      revision); `/health/ready` 200; Render live SHA = the merge commit.
 
 ### Parked partial sprints (no unchecked items; history in `archive/open-sprint-history-2026-11.md`)
 

@@ -117,7 +117,7 @@ class Engagement(Base):
 
     __tablename__ = "engagements"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # Client link (RESTRICT: cannot delete client with active engagements)
     client_id: Mapped[int] = mapped_column(
@@ -230,14 +230,14 @@ class ToolRun(SoftDeleteMixin, Base):
 
     __tablename__ = "tool_runs"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # Engagement link (CASCADE: removed with engagement)
+    # Sprint 987: no index=True: ix_tool_runs_engagement_tool (engagement_id, tool_name) serves it.
     engagement_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("engagements.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     engagement: Mapped["Engagement"] = relationship("Engagement", back_populates="tool_runs")
 

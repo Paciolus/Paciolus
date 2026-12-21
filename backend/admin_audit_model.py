@@ -39,7 +39,7 @@ class AdminAuditLog(Base):
 
     __tablename__ = "admin_audit_logs"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # Who performed the action
     admin_user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False, index=True)

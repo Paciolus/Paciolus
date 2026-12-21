@@ -30,6 +30,7 @@ if TYPE_CHECKING:
 
 class FollowUpSeverity(str, PyEnum):
     """Severity level for follow-up items."""
+
     HIGH = "high"
     MEDIUM = "medium"
     LOW = "low"
@@ -37,6 +38,7 @@ class FollowUpSeverity(str, PyEnum):
 
 class FollowUpDisposition(str, PyEnum):
     """Auditor disposition workflow states."""
+
     NOT_REVIEWED = "not_reviewed"
     INVESTIGATED_NO_ISSUE = "investigated_no_issue"
     INVESTIGATED_ADJUSTMENT_POSTED = "investigated_adjustment_posted"
@@ -53,16 +55,17 @@ class FollowUpItem(SoftDeleteMixin, Base):
     - transaction_id, entry_id, vendor_name, employee_name
     - Any field storing financial data or PII
     """
+
     __tablename__ = "follow_up_items"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # Engagement link (CASCADE: removed with engagement)
+    # Sprint 987: no index=True: ix_follow_up_engagement_severity (engagement_id, severity) serves it.
     engagement_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("engagements.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     engagement: Mapped["Engagement"] = relationship("Engagement", back_populates="follow_up_items")
 
@@ -110,10 +113,14 @@ class FollowUpItem(SoftDeleteMixin, Base):
 
     # Timestamps
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(UTC), server_default=func.now())
-    updated_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), server_default=func.now()
+    )
 
     # Reverse relationship (Sprint 280: backref → back_populates)
-    comments: Mapped[list["FollowUpItemComment"]] = relationship("FollowUpItemComment", back_populates="follow_up_item", passive_deletes=True, cascade="all, delete-orphan")
+    comments: Mapped[list["FollowUpItemComment"]] = relationship(
+        "FollowUpItemComment", back_populates="follow_up_item", passive_deletes=True, cascade="all, delete-orphan"
+    )
 
     # Composite index for efficient filtering
     __table_args__ = (
@@ -153,16 +160,17 @@ class FollowUpItemComment(SoftDeleteMixin, Base):
 
     Sprint 112: Finding Comments — Backend Model.
     """
+
     __tablename__ = "follow_up_item_comments"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # Follow-up item link (CASCADE: removed with item)
+    # Sprint 987: no index=True: ix_comment_item_parent (follow_up_item_id, parent_comment_id) serves it.
     follow_up_item_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("follow_up_items.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     follow_up_item: Mapped["FollowUpItem"] = relationship("FollowUpItem", back_populates="comments")
 
@@ -198,12 +206,12 @@ class FollowUpItemComment(SoftDeleteMixin, Base):
 
     # Timestamps
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(UTC), server_default=func.now())
-    updated_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), server_default=func.now()
+    )
 
     # Composite index for efficient thread queries
-    __table_args__ = (
-        Index("ix_comment_item_parent", "follow_up_item_id", "parent_comment_id"),
-    )
+    __table_args__ = (Index("ix_comment_item_parent", "follow_up_item_id", "parent_comment_id"),)
 
     def __repr__(self) -> str:
         return f"<FollowUpItemComment(id={self.id}, item_id={self.follow_up_item_id}, user_id={self.user_id})>"

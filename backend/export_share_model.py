@@ -25,7 +25,7 @@ class ExportShare(Base):
 
     __tablename__ = "export_shares"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     organization_id: Mapped[int | None] = mapped_column(
