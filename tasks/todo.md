@@ -416,6 +416,7 @@ Designer, Executor. Frontend only. Closes the Sprint 949 light-theme contrast it
 - [ ] Counsel package: L-3 (rate-table rows kept 2 h), L-4 (security events kept unlinked), L-8 (GDPR Art. 12(3)).
 - [ ] P3 later: G-04 (IP counter reset on own login), C-05, C-06, D-7…D-10.
 - [ ] C-04 (P2, performance — needs the freeze lifted): TB and six routes do blocking DB work in `async def`.
+      → Sprint 986 (PR #482)
 
 ### Sprint 922: Dashboard stat boxes open the page behind the number; two portfolio/TB small fixes
 **Status:** MERGED 2026-12-10 (`9481b983`). **Priority:** P3 (usability, not a launch blocker). **When:** before
@@ -446,6 +447,31 @@ Designer, Executor. Frontend only. Closes the Sprint 949 light-theme contrast it
       mapping is applied. Test: map columns by hand → only the post-mapping results show.
       **Done:** `handleColumnMappingConfirm` (`useTrialBalancePreflight`) now hides and resets the pre-flight report before rerunning with the mapping. Test: `useTrialBalancePreflight` "clears the stale pre-flight panel once a manual mapping is applied".
 - [ ] CEO merges; post-merge on production: the checks named in each item.
+
+### Sprint 986: No blocking database work on the event loop (council 2026-11-25 C-04)
+**Status:** PR OPEN #482 — awaiting CEO review (2026-12-19). **Agents:** Executor, Guardian (a session is never
+shared across threads), Critic (no behaviour change). **Priority:** P2 (performance; CEO lifted the hold).
+Finishes Sprint 890 (15E): same pattern — `session_scope: SessionScope = Depends(get_session_scope)` and each
+database unit a synchronous function with its own session, run through `asyncio.to_thread`.
+- [x] `POST /audit/trial-balance` (`routes/audit_pipeline.py`): format gate + dedup reservation one unit; materiality
+      lookup; currency conversion + run recording in the analysis thread (session opened after the engine); failure
+      recording and the C-08 dedup release in the thread pool.
+- [x] `ar_aging`, `bank_reconciliation`, `three_way_match`, `sampling` (design + evaluate): tier/quota gate and run
+      recording (success and failure) off the loop. `audit_flux`: gates + materiality one unit; recording + ISA 520
+      expectation proposals one unit. `currency` upload: tier gate and rate-table save.
+- [x] Found by the sweep (same pattern, fixed): `POST /audit/inspect-workbook` and `POST /audit/preview-pdf` ran the
+      format gate (an entitlement read) on the loop. No other `async def` in the backend does session work; the only
+      exception is `main.lifespan` startup cleanup (runs before serving; allow-listed in the guard).
+- [x] `shared/tool_run_recorder.record_failed_run(session_scope, …)` for the error paths.
+- [x] Tests `test_sprint_986_no_sync_db_in_async.py` (17): AST guard over every backend `async def` (no `Session`
+      parameter, no `session_scope()`/`SessionLocal()`/`get_db()` call, no `db.*` call or `db` argument in its own
+      body; allow-list checked for staleness; self-test of the guard), plus event-loop probes for each route's gate,
+      the TB/flux recording, the TB materiality lookup and the rate-table save. All 15 probes + guard fail on `main`.
+- [ ] Not changed, for the CEO: `POST /audit/sampling/design` answers **500** when the population has fewer than 5
+      non-zero items (the `insufficient_population` result fails `SamplingDesignResponse`). Pre-existing on `main`;
+      a separate fix.
+- [ ] After merge (production): one TB run (with a re-run of the same file → 409, then `force_resubmit`) and one
+      testing-tool run complete as before; Sentry shows no new errors on these routes.
 
 ### Sprint 871: Stripe dispute webhooks never find the customer (#273)
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).

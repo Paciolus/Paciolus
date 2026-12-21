@@ -18,7 +18,7 @@ from collections.abc import Callable, Generator
 from contextlib import AbstractContextManager, contextmanager
 from typing import Any
 
-from fastapi import Request
+from fastapi import Depends, Request
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -120,13 +120,23 @@ def get_db() -> Generator[Session, None, None]:
 SessionScope = Callable[[], AbstractContextManager[Session]]
 
 
-def get_session_scope(request: Request) -> SessionScope:
+def get_session_scope(request: Request, request_db: Session = Depends(get_db)) -> SessionScope:
     """Dependency: a factory that opens a session for one synchronous unit of work.
 
     Sprint 890 (15E): work moved off the event loop (``asyncio.to_thread``) must create, use and
     close its own session inside the worker thread — a session is never shared across threads.
     The factory resolves ``get_db`` through ``app.dependency_overrides``, so tests that override
     ``get_db`` with their transactional session keep working.
+
+    Sprint 986 (Codex review on #482): ``request_db`` is the request's own ``get_db`` session —
+    the one the auth dependencies queried the user through (FastAPI caches it per request). It
+    keeps its pool connection checked out until the request ends, so a worker session opened
+    beside it made every request hold two connections at once, and under load the pool could
+    deadlock. Before each unit opens its session, the request session is closed: its connection
+    goes back to the pool first. ``close()`` detaches the loaded objects without expiring them,
+    so ``current_user``'s column values stay readable (nothing in these routes touches a lazy
+    relationship of the user or writes to it). Under a test override that hands every caller the
+    same session, the two are one object and nothing is closed.
     """
     provider = request.app.dependency_overrides.get(get_db, get_db)
 
@@ -134,9 +144,13 @@ def get_session_scope(request: Request) -> SessionScope:
     def scope() -> Generator[Session, None, None]:
         made = provider()
         if isinstance(made, Session):
+            if made is not request_db:
+                request_db.close()
             yield made
             return
         db = next(made)
+        if db is not request_db:
+            request_db.close()
         try:
             yield db
         finally:

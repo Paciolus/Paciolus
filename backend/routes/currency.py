@@ -24,7 +24,7 @@ from currency_engine import (
     parse_rate_table,
     parse_single_rate,
 )
-from database import get_db
+from database import SessionScope, get_db, get_session_scope
 from shared.currency_rate_store import (  # noqa: F401 — re-exported for existing imports
     TOOL_NAME,
     clear_user_rate_table,
@@ -107,14 +107,22 @@ async def upload_rate_table(
     file: UploadFile = File(...),
     presentation_currency: str = Form(default="USD"),
     current_user: User = Depends(require_verified_user),
-    db: Session = Depends(get_db),
+    session_scope: SessionScope = Depends(get_session_scope),
 ) -> RateTableUploadResponse:
     """Upload a CSV rate table for multi-currency conversion.
 
     Expected CSV columns: effective_date, from_currency, to_currency, rate
     """
-    # Sprint 678: currency_rates is a paid tool — gate Free tier
-    enforce_tool_access(current_user, "currency_rates", db)
+    # Sprint 986 (council C-04): the tier gate and the save run in the thread pool, each in a
+    # session of its own (``database.get_session_scope``).
+    user_id = current_user.id
+
+    def _gate() -> None:
+        with session_scope() as db:
+            # Sprint 678: currency_rates is a paid tool — gate Free tier
+            enforce_tool_access(current_user, "currency_rates", db)
+
+    await asyncio.to_thread(_gate)
     with memory_cleanup():
         try:
             file_bytes = await validate_file_size(file)
@@ -150,7 +158,12 @@ async def upload_rate_table(
                 uploaded_at=datetime.now(UTC),
                 presentation_currency=pres_curr,
             )
-            set_user_rate_table(db, current_user.id, table)
+
+            def _save() -> None:
+                with session_scope() as db:
+                    set_user_rate_table(db, user_id, table)
+
+            await asyncio.to_thread(_save)
 
             table_dict = table.to_dict()
 

@@ -12,11 +12,10 @@ from typing import Any, Optional
 logger = logging.getLogger(__name__)
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from sqlalchemy.orm import Session
 
 from ar_aging_engine import ARAgingConfig, run_ar_aging
 from auth import require_verified_user
-from database import get_db
+from database import SessionScope, get_session_scope
 from models import User
 from security_utils import log_secure_operation
 from shared.account_extractors import extract_ar_aging_accounts
@@ -24,7 +23,7 @@ from shared.error_messages import sanitize_error
 from shared.helpers import parse_json_mapping
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.testing_response_schemas import ARAgingResponse
-from shared.tool_run_recorder import maybe_record_tool_run
+from shared.tool_run_recorder import maybe_record_tool_run, record_failed_run
 from shared.upload_pipeline import (
     memory_cleanup,
     parse_uploaded_file,
@@ -49,19 +48,27 @@ async def audit_ar_aging(
     beginning_ar_balance: Optional[float] = Form(default=None),
     collections_total: Optional[float] = Form(default=None),
     current_user: User = Depends(require_verified_user),
-    db: Session = Depends(get_db),
+    session_scope: SessionScope = Depends(get_session_scope),
 ) -> dict[str, Any]:
     """Run AR aging analysis on trial balance + optional sub-ledger.
 
     ISA 540: Auditing Accounting Estimates (allowance for doubtful accounts).
     ISA 500: Audit Evidence.
     """
+    # Sprint 986 (council C-04): the tier/quota gate and the run recording run in the thread
+    # pool, each in a session of its own (``database.get_session_scope``).
     from shared.entitlement_checks import check_upload_limit
     from shared.testing_route import enforce_tool_access
 
-    enforce_tool_access(current_user, "ar_aging", db)
-    # Sprint 678: count AR-aging uploads toward the monthly quota.
-    check_upload_limit(current_user, db)
+    user_id = current_user.id
+
+    def _gate() -> None:
+        with session_scope() as db:
+            enforce_tool_access(current_user, "ar_aging", db)
+            # Sprint 678: count AR-aging uploads toward the monthly quota.
+            check_upload_limit(current_user, db)
+
+    await asyncio.to_thread(_gate)
 
     tb_mapping_dict = parse_json_mapping(tb_column_mapping, "ar_aging_tb", field="tb_column_mapping")
     sl_mapping_dict = parse_json_mapping(sl_column_mapping, "ar_aging_sl", field="sl_column_mapping")
@@ -114,7 +121,7 @@ async def audit_ar_aging(
                 if sl_bytes is not None:
                     sl_columns_local, sl_rows_local = parse_uploaded_file(sl_bytes, sl_filename or "")
 
-                return run_ar_aging(
+                result = run_ar_aging(
                     tb_rows=tb_rows,
                     tb_columns=tb_columns,
                     sl_rows=sl_rows_local,
@@ -124,29 +131,31 @@ async def audit_ar_aging(
                     sl_column_mapping=sl_mapping_dict,
                 )
 
-            result = await asyncio.to_thread(_analyze)
+                result_dict = result.to_dict()
+                score = (
+                    result.composite_score.score
+                    if hasattr(result, "composite_score") and result.composite_score
+                    else None
+                )
+                flagged = extract_ar_aging_accounts(result_dict)
+                with session_scope() as db:
+                    maybe_record_tool_run(
+                        db,
+                        engagement_id,
+                        user_id,
+                        "ar_aging",
+                        True,
+                        score,
+                        flagged,
+                        consumes_upload=True,
+                        # Sprint 887 (OUT-20): distinct items the run flagged.
+                        flag_count=(result_dict.get("composite_score") or {}).get("total_flagged"),
+                    )
+                return result_dict
 
-            result_dict = result.to_dict()
-            score = (
-                result.composite_score.score if hasattr(result, "composite_score") and result.composite_score else None
-            )
-            flagged = extract_ar_aging_accounts(result_dict)
-            maybe_record_tool_run(
-                db,
-                engagement_id,
-                current_user.id,
-                "ar_aging",
-                True,
-                score,
-                flagged,
-                consumes_upload=True,
-                # Sprint 887 (OUT-20): distinct items the run flagged.
-                flag_count=(result_dict.get("composite_score") or {}).get("total_flagged"),
-            )
-
-            return result_dict  # type: ignore[no-any-return]
+            return await asyncio.to_thread(_analyze)  # type: ignore[no-any-return]
 
         except (ValueError, KeyError, TypeError) as e:
             logger.exception("AR aging analysis failed")
-            maybe_record_tool_run(db, engagement_id, current_user.id, "ar_aging", False)
+            await asyncio.to_thread(record_failed_run, session_scope, engagement_id, user_id, "ar_aging")
             raise HTTPException(status_code=400, detail=sanitize_error(e, "analysis", "ar_aging_error"))

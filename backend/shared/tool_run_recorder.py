@@ -30,12 +30,15 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 from sqlalchemy.orm import Session
 
 from security_utils import log_secure_operation
 from shared.filenames import get_filename_display
+
+if TYPE_CHECKING:
+    from database import SessionScope
 
 logger = logging.getLogger(__name__)
 
@@ -127,6 +130,16 @@ def maybe_record_tool_run(
         flag_count=flag_count if success else None,
     )
     return run.id
+
+
+def record_failed_run(session_scope: SessionScope, engagement_id: Optional[int], user_id: int, tool_name: str) -> None:
+    """Record a failed run in a session of its own: a synchronous unit for ``asyncio.to_thread``.
+
+    Sprint 986 (council C-04): the routes that moved their database work off the event loop
+    call this from their error path.
+    """
+    with session_scope() as db:
+        maybe_record_tool_run(db, engagement_id, user_id, tool_name, False)
 
 
 def consume_upload(db: Session, user_id: int, tool_name: str) -> None:
