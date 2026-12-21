@@ -18,6 +18,10 @@ from typing import Any
 import httpx
 
 HOLD_SECONDS = 3.0
+# How long to wait for the request to *reach* the stand-in. Separate from HOLD_SECONDS: the route may do
+# real work first (e.g. parse and analyse a trial balance before recording the run), which is slower on
+# the PostgreSQL CI job. This budget does not affect what is measured (the loop stays free while held).
+ENTRY_TIMEOUT_SECONDS = 30.0
 
 
 class BlockingStandIn:
@@ -47,7 +51,7 @@ async def run_probe(
 
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
         task = asyncio.create_task(send_blocking_request(client))
-        entered = await asyncio.to_thread(stand_in.entered.wait, HOLD_SECONDS + 2)
+        entered = await asyncio.to_thread(stand_in.entered.wait, ENTRY_TIMEOUT_SECONDS)
         assert entered, "the blocking dependency was never reached"
         light = await client.get("/health/live")
         still_held = not stand_in.release.is_set() and not stand_in.timed_out
