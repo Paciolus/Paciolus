@@ -35,6 +35,8 @@ function formatElapsed(seconds: number): string {
 
 function HomeContent() {
   const upload = useUploadCapabilities()
+  // Sprint 983: declared before the audit hook so its memo exports can put these on the cover.
+  const [engagementMetadata, setEngagementMetadata] = useState<EngagementMetadata>(DEFAULT_ENGAGEMENT_METADATA)
   const {
     // Auth
     user, isAuthenticated, token, isVerified,
@@ -69,9 +71,7 @@ function HomeContent() {
     isDragging, handleDrop, handleDragOver, handleDragLeave, handleFileSelect, fileProblem,
     // Actions
     resetAudit, handleRerunAudit,
-  } = useTrialBalanceAudit()
-
-  const [engagementMetadata, setEngagementMetadata] = useState<EngagementMetadata>(DEFAULT_ENGAGEMENT_METADATA)
+  } = useTrialBalanceAudit({ engagementMetadata })
 
   useCanvasAccentSync(auditStatus)
 
@@ -198,6 +198,7 @@ function HomeContent() {
                     isRecalculating={isRecalculating}
                     filename={selectedFile?.name || 'diagnostic'}
                     token={token}
+                    engagementMetadata={engagementMetadata}
                     materialityThreshold={materialityThreshold}
                     setMaterialityThreshold={setMaterialityThreshold}
                     displayMode={displayMode}

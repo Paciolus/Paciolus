@@ -4072,6 +4072,18 @@
             ],
             "title": "Classification Summary"
           },
+          "client_name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Name"
+          },
           "column_detection": {
             "anyOf": [
               {
@@ -4100,10 +4112,34 @@
             "title": "Difference",
             "type": "number"
           },
+          "engagement_period": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engagement Period"
+          },
           "filename": {
             "default": "audit",
             "title": "Filename",
             "type": "string"
+          },
+          "fiscal_year_end": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fiscal Year End"
           },
           "going_concern": {
             "anyOf": [
@@ -4187,6 +4223,7 @@
           "prepared_by": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -4195,9 +4232,25 @@
             ],
             "title": "Prepared By"
           },
+          "report_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Draft",
+                  "Final"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Status"
+          },
           "reviewed_by": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -13383,6 +13436,7 @@
           "entity_name": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -13407,6 +13461,7 @@
           "period_end": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -13418,6 +13473,7 @@
           "prepared_by": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -13436,9 +13492,25 @@
               }
             ]
           },
+          "report_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Draft",
+                  "Final"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Status"
+          },
           "reviewed_by": {
             "anyOf": [
               {
+                "maxLength": 200,
                 "type": "string"
               },
               {

@@ -24,6 +24,10 @@ def serialize_audit_pdf(audit_result: AuditResultInput) -> bytes:
         reviewed_by=audit_result.reviewed_by,
         workpaper_date=audit_result.workpaper_date.isoformat() if audit_result.workpaper_date else None,
         include_signoff=audit_result.include_signoff,
+        client_name=audit_result.client_name,
+        fiscal_year_end=audit_result.fiscal_year_end,
+        engagement_period=audit_result.engagement_period,
+        report_status=audit_result.report_status,
     )
 
 
@@ -42,4 +46,5 @@ def serialize_financial_statements_pdf(payload: FinancialStatementsInput, statem
         reviewed_by=payload.reviewed_by,
         workpaper_date=payload.workpaper_date.isoformat() if payload.workpaper_date else None,
         include_signoff=payload.include_signoff,
+        report_status=payload.report_status,
     )

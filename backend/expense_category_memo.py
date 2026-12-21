@@ -843,5 +843,8 @@ def generate_expense_category_memo(
             "source_document_title": source_document_title or "",
             "source_context_note": source_context_note or "",
             "fiscal_year_end": fiscal_year_end or "",
+            # Sprint 983: printed on the cover, as the testing memos do.
+            "prepared_by": prepared_by or "",
+            "reviewed_by": reviewed_by or "",
         },
     )

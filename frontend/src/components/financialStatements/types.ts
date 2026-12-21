@@ -1,3 +1,4 @@
+import type { EngagementMetadata } from '@/components/diagnostic/EngagementDetailsPanel'
 import type { LeadSheetGrouping } from '@/types/leadSheet'
 
 export interface StatementLineItem {
@@ -55,6 +56,8 @@ export interface FinancialStatementsPreviewProps {
   filename: string
   token: string | null
   disabled?: boolean
+  /** Sprint 983: Engagement Details printed on the PDF cover (blank → "—"). */
+  engagementMetadata?: EngagementMetadata | null
 }
 
 export interface MappingTraceAccount {

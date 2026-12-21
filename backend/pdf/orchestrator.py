@@ -56,6 +56,10 @@ def generate_audit_report(
     reviewed_by: Optional[str] = None,
     workpaper_date: Optional[str] = None,
     include_signoff: bool = False,
+    client_name: Optional[str] = None,
+    fiscal_year_end: Optional[str] = None,
+    engagement_period: Optional[str] = None,
+    report_status: Optional[str] = None,
 ) -> bytes:
     """
     Generate a PDF diagnostic report from audit results.
@@ -104,8 +108,13 @@ def generate_audit_report(
         subtitle=f"Analysis Report for {user_text(filename)}",
         source_document=filename,
         reference=reference_number,
+        # Sprint 983: the Engagement Details the user entered ("—" when blank).
+        client_name=client_name or "",
+        fiscal_year_end=fiscal_year_end or "",
+        engagement_period=engagement_period or "",
         prepared_by=prepared_by or "",
         reviewed_by=reviewed_by or "",
+        report_status=report_status or "Draft",
     )
     build_cover_page(story, styles, metadata, doc.width, logo_path, custom_logo_bytes=custom_logo_bytes)
 
@@ -176,6 +185,7 @@ def generate_financial_statements_pdf(
     reviewed_by: Optional[str] = None,
     workpaper_date: Optional[str] = None,
     include_signoff: bool = False,
+    report_status: Optional[str] = None,
 ) -> bytes:
     """
     Generate a PDF with Balance Sheet, Income Statement, Cash Flow, Ratios,
@@ -218,9 +228,14 @@ def generate_financial_statements_pdf(
     fs_metadata = ReportMetadata(
         title="FINANCIAL STATEMENTS",
         subtitle=user_text(entity_name),
-        client_name=entity_name,
+        # Sprint 983: "—" when no client was entered, not the "Financial Statements" fallback.
+        client_name=statements.entity_name or "",
         engagement_period=statements.period_end or "",
         fiscal_year_end=statements.period_end or "",
+        # Sprint 983: the Engagement Details the user entered ("—" when blank).
+        prepared_by=prepared_by or "",
+        reviewed_by=reviewed_by or "",
+        report_status=report_status or "Draft",
     )
     build_cover_page(story, styles, fs_metadata, doc.width, fs_logo_path, custom_logo_bytes=custom_logo_bytes)
 
