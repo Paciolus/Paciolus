@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ENGAGEMENT_FIELD_MAX_LENGTH } from '@/utils/engagementCoverFields';
 
 export interface EngagementMetadata {
   entityName: string;
@@ -74,6 +75,7 @@ export function EngagementDetailsPanel({ value, onChange }: EngagementDetailsPan
               <input
                 id="eng-entity-name"
                 type="text"
+                maxLength={ENGAGEMENT_FIELD_MAX_LENGTH}
                 value={value.entityName}
                 onChange={(e) => update('entityName', e.target.value)}
                 placeholder="e.g., Acme Corporation"
@@ -89,6 +91,7 @@ export function EngagementDetailsPanel({ value, onChange }: EngagementDetailsPan
               <input
                 id="eng-fiscal-year"
                 type="text"
+                maxLength={ENGAGEMENT_FIELD_MAX_LENGTH}
                 value={value.fiscalYearEnd}
                 onChange={(e) => update('fiscalYearEnd', e.target.value)}
                 placeholder="e.g., December 31, 2025"
@@ -104,6 +107,7 @@ export function EngagementDetailsPanel({ value, onChange }: EngagementDetailsPan
               <input
                 id="eng-period"
                 type="text"
+                maxLength={ENGAGEMENT_FIELD_MAX_LENGTH}
                 value={value.engagementPeriod}
                 onChange={(e) => update('engagementPeriod', e.target.value)}
                 placeholder="e.g., Year ended December 31, 2025"
@@ -135,6 +139,7 @@ export function EngagementDetailsPanel({ value, onChange }: EngagementDetailsPan
               <input
                 id="eng-practitioner"
                 type="text"
+                maxLength={ENGAGEMENT_FIELD_MAX_LENGTH}
                 value={value.preparedBy}
                 onChange={(e) => update('preparedBy', e.target.value)}
                 placeholder="Your name"
@@ -150,6 +155,7 @@ export function EngagementDetailsPanel({ value, onChange }: EngagementDetailsPan
               <input
                 id="eng-reviewer"
                 type="text"
+                maxLength={ENGAGEMENT_FIELD_MAX_LENGTH}
                 value={value.reviewedBy}
                 onChange={(e) => update('reviewedBy', e.target.value)}
                 placeholder="Reviewer name"

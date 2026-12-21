@@ -11,7 +11,6 @@ from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from sqlalchemy import text
-from sqlalchemy.orm import Session
 
 from audit_engine import (
     DEFAULT_CHUNK_SIZE,
@@ -19,7 +18,7 @@ from audit_engine import (
     audit_trial_balance_streaming,
 )
 from auth import require_verified_user
-from database import get_db
+from database import SessionScope, call_in_session, get_session_scope
 from models import User
 from security_utils import log_secure_operation
 from shared.account_extractors import extract_tb_accounts
@@ -34,7 +33,7 @@ from shared.helpers import (
 from shared.materiality_resolver import resolve_materiality_basis
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.tb_post_processor import apply_currency_conversion, apply_section_density
-from shared.tool_run_recorder import maybe_record_tool_run
+from shared.tool_run_recorder import maybe_record_tool_run, record_failed_run
 from shared.upload_pipeline import (
     memory_cleanup,
     validate_upload_contents,
@@ -62,9 +61,12 @@ async def audit_trial_balance(
     force_resubmit: bool = Form(default=False),
     current_user: User = Depends(check_diagnostic_limit),
     _verified: User = Depends(require_verified_user),
-    db: Session = Depends(get_db),
+    session_scope: SessionScope = Depends(get_session_scope),
 ) -> TrialBalanceResponse:
     """Analyze a trial balance file for balance validation using streaming processing."""
+    # Sprint 986 (council C-04): the database work runs in the thread pool, in sessions of its own
+    # (``database.get_session_scope``), as Sprint 890 did for the testing tools: the format gate and
+    # dedup reservation, the materiality lookup, the conversion + run recording, and the dedup release.
 
     # Check preflight cache — reuse file bytes from a prior preview/inspect call
     from shared.preflight_cache import preflight_cache
@@ -88,7 +90,7 @@ async def audit_trial_balance(
     # Sprint 878 (AZ-04): checked against the input that is analysed - with a
     # preflight token that is the cached file, not the (placeholder) upload -
     # and against the caller's plan now, not the plan they had at preview.
-    enforce_format_access(current_user, db, input_filename, file_bytes=raw_bytes)
+    # Sprint 986: checked (and the dedup row reserved) in one synchronous unit below.
 
     # Sprint 872: the key covers the request's settings as well as the bytes.
     # The TB page re-posts the same file when the auditor changes materiality,
@@ -110,28 +112,35 @@ async def audit_trial_balance(
     # the dedup gate is bypassed entirely — the matched key is removed
     # before the insert so the gate cannot fire. The user-facing error
     # below also explicitly tells the client how to re-submit.
-    if force_resubmit:
-        db.execute(text("DELETE FROM upload_dedup WHERE dedup_key = :key"), {"key": dedup_key})
-        db.commit()
-        log_secure_operation(
-            "audit_dedup_force_resubmit",
-            f"User {current_user.id} bypassed dedup for {submitted_filename}",
-        )
+    def _gate_and_reserve() -> int:
+        with session_scope() as db:
+            enforce_format_access(current_user, db, input_filename, file_bytes=raw_bytes)
 
-    # Attempt insert; on conflict check expiry
-    result = db.execute(
-        text(
-            "INSERT INTO upload_dedup (dedup_key, created_at, expires_at) "
-            "VALUES (:key, :now, :expires_at) "
-            "ON CONFLICT (dedup_key) DO UPDATE "
-            "SET created_at = :now, expires_at = :expires_at "
-            "WHERE upload_dedup.expires_at < :now"
-        ),
-        {"key": dedup_key, "now": now, "expires_at": expires_at},
-    )
-    db.commit()
+            if force_resubmit:
+                db.execute(text("DELETE FROM upload_dedup WHERE dedup_key = :key"), {"key": dedup_key})
+                db.commit()
+                log_secure_operation(
+                    "audit_dedup_force_resubmit",
+                    f"User {current_user.id} bypassed dedup for {submitted_filename}",
+                )
 
-    if result.rowcount == 0:  # type: ignore[attr-defined]
+            # Attempt insert; on conflict check expiry
+            reserved = db.execute(
+                text(
+                    "INSERT INTO upload_dedup (dedup_key, created_at, expires_at) "
+                    "VALUES (:key, :now, :expires_at) "
+                    "ON CONFLICT (dedup_key) DO UPDATE "
+                    "SET created_at = :now, expires_at = :expires_at "
+                    "WHERE upload_dedup.expires_at < :now"
+                ),
+                {"key": dedup_key, "now": now, "expires_at": expires_at},
+            )
+            db.commit()
+            return reserved.rowcount  # type: ignore[attr-defined,no-any-return]
+
+    reserved_rows = await asyncio.to_thread(_gate_and_reserve)
+
+    if reserved_rows == 0:
         # Sprint 671 Issue 15: Name the matched filename and explicitly
         # tell the client how to override. The historic message ("please
         # wait for the current analysis to complete") was misleading —
@@ -177,12 +186,16 @@ async def audit_trial_balance(
 
         # Sprint 310: Resolve materiality from engagement cascade if not explicitly set
         # Sprint 886 (OUT-16): amount, purpose and real origin (was "manual" for any amount).
-        materiality_basis = resolve_materiality_basis(
-            materiality_threshold,
-            engagement_id,
-            current_user,
-            db,
-            claimed_origin=materiality_origin,
+        materiality_basis = await asyncio.to_thread(
+            call_in_session,
+            session_scope,
+            lambda db: resolve_materiality_basis(
+                materiality_threshold,
+                engagement_id,
+                current_user,
+                db,
+                claimed_origin=materiality_origin,
+            ),
         )
         materiality_threshold = materiality_basis.amount
         materiality_source = materiality_basis.origin
@@ -225,45 +238,48 @@ async def audit_trial_balance(
 
                     apply_section_density(result, materiality_threshold)
 
+                    # Sprint 986: the conversion's rate-table read and the run recording
+                    # share one session, opened after the engine has finished.
+                    with session_scope() as db:
+                        # Sprint 258: Auto-convert if user has rate table in session
+                        apply_currency_conversion(result, current_user.id, db)
+
+                        # Sprint 310: Include materiality source in response
+                        result["materiality_source"] = materiality_source
+                        result["materiality_basis"] = materiality_basis.to_dict()
+
+                        # Sprint 884 (TQ-12): the lead-sheet grouping is a free-form dict in the
+                        # response model, where a Decimal would go out as a string; send its
+                        # amounts as exact JSON numbers instead.
+                        if result.get("lead_sheet_grouping") is not None:
+                            result["lead_sheet_grouping"] = exact_numbers(result["lead_sheet_grouping"])
+
+                        flagged = extract_tb_accounts(result)
+                        tb_filename = file.filename or ""
+                        tb_record_count = result.get("record_count")
+                        tb_summary = {
+                            "was_balanced": result.get("was_balanced"),
+                            "anomaly_count": result.get("anomaly_count", 0),
+                        }
+                        maybe_record_tool_run(
+                            db,
+                            engagement_id,
+                            current_user.id,
+                            "trial_balance",
+                            True,
+                            None,
+                            flagged,
+                            tb_filename,
+                            tb_record_count,
+                            tb_summary,
+                            consumes_upload=True,
+                            # Sprint 887 (OUT-20): the analysis's flagged-account count.
+                            flag_count=result.get("anomaly_count"),
+                        )
+
                     return result
 
                 analysis_result: dict[str, Any] = await asyncio.to_thread(_analyze)
-
-                # Sprint 258: Auto-convert if user has rate table in session
-                apply_currency_conversion(analysis_result, current_user.id, db)
-
-                # Sprint 310: Include materiality source in response
-                analysis_result["materiality_source"] = materiality_source
-                analysis_result["materiality_basis"] = materiality_basis.to_dict()
-
-                # Sprint 884 (TQ-12): the lead-sheet grouping is a free-form dict in the
-                # response model, where a Decimal would go out as a string; send its
-                # amounts as exact JSON numbers instead.
-                if analysis_result.get("lead_sheet_grouping") is not None:
-                    analysis_result["lead_sheet_grouping"] = exact_numbers(analysis_result["lead_sheet_grouping"])
-
-                flagged = extract_tb_accounts(analysis_result)
-                tb_filename = file.filename or ""
-                tb_record_count = analysis_result.get("record_count")
-                tb_summary = {
-                    "was_balanced": analysis_result.get("was_balanced"),
-                    "anomaly_count": analysis_result.get("anomaly_count", 0),
-                }
-                maybe_record_tool_run(
-                    db,
-                    engagement_id,
-                    current_user.id,
-                    "trial_balance",
-                    True,
-                    None,
-                    flagged,
-                    tb_filename,
-                    tb_record_count,
-                    tb_summary,
-                    consumes_upload=True,
-                    # Sprint 887 (OUT-20): the analysis's flagged-account count.
-                    flag_count=analysis_result.get("anomaly_count"),
-                )
 
                 return analysis_result
 
@@ -272,29 +288,36 @@ async def audit_trial_balance(
                 # so WARNING, not an ERROR event. Sprint 879 (DH-03): the message
                 # quotes the upload, so only the type is logged.
                 logger.warning("Trial balance analysis rejected [%s]", type(e).__name__)
-                maybe_record_tool_run(db, engagement_id, current_user.id, "trial_balance", False)
+                await asyncio.to_thread(
+                    record_failed_run, session_scope, engagement_id, current_user.id, "trial_balance"
+                )
                 raise HTTPException(status_code=400, detail=sanitize_error(e, "upload", "audit_error"))
 
     try:
         return await _run()  # type: ignore[return-value]
     except Exception:
-        _release_dedup_key(db, dedup_key, reserved_at=now)
+        await asyncio.to_thread(_release_dedup_key, session_scope, dedup_key, reserved_at=now)
         raise
 
 
-def _release_dedup_key(db: Session, dedup_key: str, *, reserved_at: datetime) -> None:
+def _release_dedup_key(session_scope: SessionScope, dedup_key: str, *, reserved_at: datetime) -> None:
     """Delete the dedup row of a run that failed. Never raises (the original error wins).
 
     Only the row this run wrote is removed: ``created_at`` must still be this run's
     timestamp. A ``force_resubmit=true`` request made while this run was going
     replaces the row, and that later run's reservation must stay.
+
+    Sprint 986: runs in the thread pool, in a session of its own. The rollback is kept for
+    the test override of ``get_db``, where every unit shares one session that a failed
+    statement may have left unusable; on a fresh session it does nothing.
     """
     try:
-        db.rollback()
-        db.execute(
-            text("DELETE FROM upload_dedup WHERE dedup_key = :key AND created_at = :reserved_at"),
-            {"key": dedup_key, "reserved_at": reserved_at},
-        )
-        db.commit()
+        with session_scope() as db:
+            db.rollback()
+            db.execute(
+                text("DELETE FROM upload_dedup WHERE dedup_key = :key AND created_at = :reserved_at"),
+                {"key": dedup_key, "reserved_at": reserved_at},
+            )
+            db.commit()
     except Exception:  # noqa: BLE001
         logger.warning("Could not release the dedup key of a failed trial balance run")

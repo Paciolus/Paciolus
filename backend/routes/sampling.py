@@ -12,10 +12,9 @@ import math
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from sqlalchemy.orm import Session
 
 from auth import require_verified_user
-from database import get_db
+from database import SessionScope, get_session_scope
 from models import User
 from sampling_engine import InsufficientPopulationResult, SamplingConfig, design_sample, evaluate_sample
 from shared.error_messages import sanitize_error
@@ -212,7 +211,7 @@ async def sampling_design(
     column_mapping: Optional[str] = Form(default=None),
     engagement_id: Optional[int] = Form(default=None),
     current_user: User = Depends(require_verified_user),
-    db: Session = Depends(get_db),
+    session_scope: SessionScope = Depends(get_session_scope),
 ) -> dict[str, object]:
     """Design and select a statistical sample from an uploaded population.
 
@@ -221,12 +220,20 @@ async def sampling_design(
     Phase 1 of 2: Upload population data + configure parameters.
     Returns selected sample items for the auditor to test.
     """
+    # Sprint 986 (council C-04): the tier/quota gate and the run recording run in the thread
+    # pool, each in a session of its own (``database.get_session_scope``).
     from shared.entitlement_checks import check_upload_limit
     from shared.testing_route import enforce_tool_access
 
-    enforce_tool_access(current_user, "statistical_sampling", db)
-    # Sprint 678: count sampling uploads toward the monthly quota.
-    check_upload_limit(current_user, db)
+    user_id = current_user.id
+
+    def _gate() -> None:
+        with session_scope() as db:
+            enforce_tool_access(current_user, "statistical_sampling", db)
+            # Sprint 678: count sampling uploads toward the monthly quota.
+            check_upload_limit(current_user, db)
+
+    await asyncio.to_thread(_gate)
 
     _require_finite(
         confidence_level=confidence_level,
@@ -257,15 +264,19 @@ async def sampling_design(
                 mapping,
             )
 
-        maybe_record_tool_run(
-            db,
-            engagement_id,
-            current_user.id,
-            "statistical_sampling",
-            True,
-            None,
-            consumes_upload=True,
-        )
+        def _record() -> None:
+            with session_scope() as db:
+                maybe_record_tool_run(
+                    db,
+                    engagement_id,
+                    user_id,
+                    "statistical_sampling",
+                    True,
+                    None,
+                    consumes_upload=True,
+                )
+
+        await asyncio.to_thread(_record)
 
         return result
 
@@ -308,7 +319,7 @@ async def sampling_evaluate(
     column_mapping: Optional[str] = Form(default=None),
     engagement_id: Optional[int] = Form(default=None),
     current_user: User = Depends(require_verified_user),
-    db: Session = Depends(get_db),
+    session_scope: SessionScope = Depends(get_session_scope),
 ) -> dict[str, object]:
     """Evaluate a completed sample and determine Pass/Fail.
 
@@ -318,6 +329,8 @@ async def sampling_evaluate(
     Phase 2 of 2: Upload completed sample with audited amounts.
     Returns projected misstatement, upper error limit, and conclusion.
     """
+    # Sprint 986 (council C-04): the run recording runs in the thread pool, in a session of its own.
+    user_id = current_user.id
     _require_finite(
         confidence_level=confidence_level,
         tolerable_misstatement=tolerable_misstatement,
@@ -351,14 +364,18 @@ async def sampling_evaluate(
                 mapping,
             )
 
-        maybe_record_tool_run(
-            db,
-            engagement_id,
-            current_user.id,
-            "statistical_sampling",
-            True,
-            None,
-        )
+        def _record() -> None:
+            with session_scope() as db:
+                maybe_record_tool_run(
+                    db,
+                    engagement_id,
+                    user_id,
+                    "statistical_sampling",
+                    True,
+                    None,
+                )
+
+        await asyncio.to_thread(_record)
 
         return result
 

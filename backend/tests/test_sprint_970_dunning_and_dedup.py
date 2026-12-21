@@ -272,6 +272,13 @@ class TestDedupReleaseOwnsItsRow:
         )
         db_session.commit()
 
+    @staticmethod
+    def _scope(db_session):
+        """Sprint 986: the release takes a session factory (it runs in the thread pool)."""
+        from contextlib import nullcontext
+
+        return lambda: nullcontext(db_session)
+
     def _held(self, db_session) -> bool:
         from sqlalchemy import text
 
@@ -285,7 +292,7 @@ class TestDedupReleaseOwnsItsRow:
         second_run = first_run + timedelta(seconds=2)
         self._reserve(db_session, second_run)  # force_resubmit replaced the first run's row
 
-        _release_dedup_key(db_session, self.KEY, reserved_at=first_run)
+        _release_dedup_key(self._scope(db_session), self.KEY, reserved_at=first_run)
         assert self._held(db_session)
 
     def test_the_failed_runs_own_reservation_is_released(self, db_session):
@@ -294,5 +301,5 @@ class TestDedupReleaseOwnsItsRow:
         run = datetime.now(UTC)
         self._reserve(db_session, run)
 
-        _release_dedup_key(db_session, self.KEY, reserved_at=run)
+        _release_dedup_key(self._scope(db_session), self.KEY, reserved_at=run)
         assert not self._held(db_session)

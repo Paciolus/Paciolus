@@ -12,6 +12,7 @@
  *   - useTrialBalanceBenchmarks (industry benchmarks)
  */
 
+import type { EngagementMetadata } from '@/components/diagnostic/EngagementDetailsPanel'
 import { useTrialBalanceBenchmarks } from './useTrialBalanceBenchmarks'
 import { useTrialBalanceExports } from './useTrialBalanceExports'
 import { useTrialBalancePreflight } from './useTrialBalancePreflight'
@@ -20,7 +21,12 @@ import { useTrialBalanceUpload } from './useTrialBalanceUpload'
 // Sprint 225: AuditResult relocated to types/diagnostic.ts (single source of truth)
 export type { AuditResult } from '@/types/diagnostic'
 
-export function useTrialBalanceAudit() {
+interface UseTrialBalanceAuditOptions {
+  /** Sprint 983: the page's Engagement Details, for the memo PDF covers. */
+  engagementMetadata?: EngagementMetadata | null
+}
+
+export function useTrialBalanceAudit({ engagementMetadata = null }: UseTrialBalanceAuditOptions = {}) {
   const upload = useTrialBalanceUpload()
 
   const preflight = useTrialBalancePreflight(upload)
@@ -30,6 +36,7 @@ export function useTrialBalanceAudit() {
     preflightReport: preflight.preflightReport,
     selectedFile: upload.selectedFile,
     token: upload.token,
+    engagementMetadata,
   })
 
   const benchmarks = useTrialBalanceBenchmarks({

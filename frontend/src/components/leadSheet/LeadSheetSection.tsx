@@ -23,6 +23,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import type { LeadSheetGrouping } from '@/types/leadSheet'
 import { staggerContainerTight } from '@/lib/motion'
 import { LeadSheetCard } from './LeadSheetCard'
+import { sectionOf } from './leadSheetSections'
 
 interface LeadSheetSectionProps {
   /** Grouping data from audit result */
@@ -115,12 +116,13 @@ export function LeadSheetSection({
   const [isExpanded, setIsExpanded] = useState(true)
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all')
 
-  // Filter summaries by category
+  // Filter summaries by section. Sprint 982: the backend sends categories such as
+  // "Current Assets" and "Cost of Sales", so an exact match on 'asset' never hit.
   const filteredSummaries = useMemo(() => {
     if (!data?.summaries) return []
     if (categoryFilter === 'all') return data.summaries
     return data.summaries.filter(
-      s => s.category.toLowerCase() === categoryFilter
+      s => sectionOf(s.category) === categoryFilter
     )
   }, [data?.summaries, categoryFilter])
 

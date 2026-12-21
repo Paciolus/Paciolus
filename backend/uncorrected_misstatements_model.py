@@ -88,14 +88,14 @@ class UncorrectedMisstatement(SoftDeleteMixin, Base):
 
     __tablename__ = "uncorrected_misstatements"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # Engagement link (CASCADE: removed with engagement)
+    # Sprint 987: no index=True: ix_uncorrected_misstatements_eng_classification (engagement_id, ...) serves it.
     engagement_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("engagements.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     engagement: Mapped["Engagement"] = relationship("Engagement", back_populates="uncorrected_misstatements")
 

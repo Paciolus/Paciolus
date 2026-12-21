@@ -175,12 +175,12 @@ class ToolSession(Base):
 
     __tablename__ = "tool_sessions"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # Sprint 987: no index=True: uq_tool_session_user_tool (user_id, tool_name) serves it.
     user_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     tool_name: Mapped[str] = mapped_column(String(50), nullable=False)
     session_data: Mapped[str] = mapped_column(Text, nullable=False)

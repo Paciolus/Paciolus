@@ -140,11 +140,15 @@ class FinancialStatementsInput(BaseModel):
     lead_sheet_grouping: LeadSheetGroupingInput
     prior_lead_sheet_grouping: Optional[LeadSheetGroupingInput] = None
     filename: str = "financial_statements"
-    entity_name: Optional[str] = None
-    period_end: Optional[str] = None
-    # Deprecated (Sprint 7): signoff fields are ignored unless include_signoff=True.
-    prepared_by: Optional[str] = None
-    reviewed_by: Optional[str] = None
+    # Sprint 983: the TB page sends its Engagement Details (client, fiscal year end,
+    # prepared by, reviewer, status); the PDF cover prints them ("—" when blank).
+    entity_name: Optional[str] = Field(default=None, max_length=200)
+    period_end: Optional[str] = Field(default=None, max_length=200)
+    report_status: Optional[Literal["Draft", "Final"]] = None
+    # The cover prints these; the signoff block still needs include_signoff=True
+    # (deprecated Sprint 7).
+    prepared_by: Optional[str] = Field(default=None, max_length=200)
+    reviewed_by: Optional[str] = Field(default=None, max_length=200)
     workpaper_date: Optional[date] = None  # Sprint 885 (OUT-02): a date, not free text
     include_signoff: bool = False
 

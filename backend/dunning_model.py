@@ -49,10 +49,11 @@ class DunningEpisode(Base):
 
     __tablename__ = "dunning_episodes"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # Links
-    subscription_id: Mapped[int] = mapped_column(Integer, ForeignKey("subscriptions.id"), nullable=False, index=True)
+    # Sprint 987: no index=True: ix_dunning_sub_state (subscription_id, state) serves it.
+    subscription_id: Mapped[int] = mapped_column(Integer, ForeignKey("subscriptions.id"), nullable=False)
     org_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
     stripe_invoice_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
