@@ -8,9 +8,9 @@
  *
  * Features:
  * - Collapsible account list
- * - Category-based color coding
- * - Debit/Credit totals
- * - Net balance display
+ * - Section colour coding (Sprint 982: assets/liabilities/equity/revenue/expenses)
+ * - Debit/Credit totals and net balance, shown in full (never abbreviated or cut)
+ * - Expanded account list grows with its content (no fixed max-height)
  * - Oat & Obsidian theme compliance
  *
  * DATA HANDLING:
@@ -20,6 +20,7 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { LeadSheetSummary } from '@/types/leadSheet'
+import { SECTION_STYLES, sectionOf } from './leadSheetSections'
 
 interface LeadSheetCardProps {
   /** Lead sheet summary data */
@@ -29,29 +30,17 @@ interface LeadSheetCardProps {
 }
 
 /**
- * Format currency for display
- */
-function formatCurrency(value: number): string {
-  const num = typeof value === 'number' ? value : Number(value) || 0
-  const absValue = Math.abs(num)
-  if (absValue >= 1_000_000) {
-    return `$${(num / 1_000_000).toFixed(1)}M`
-  } else if (absValue >= 1_000) {
-    return `$${(num / 1_000).toFixed(1)}K`
-  }
-  return `$${num.toFixed(0)}`
-}
-
-/**
- * Format full currency for detail view
+ * Format an amount in full. Sprint 982: the card totals used to be abbreviated
+ * ($1.2M), which hid the figure an auditor ties to the trial balance.
  */
 function formatFullCurrency(value: number): string {
+  const num = typeof value === 'number' ? value : Number(value) || 0
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(value)
+  }).format(num)
 }
 
 /**
@@ -59,15 +48,17 @@ function formatFullCurrency(value: number): string {
  */
 export function LeadSheetCard({ summary, index = 0 }: LeadSheetCardProps) {
   const [isExpanded, setIsExpanded] = useState(false)
+  const section = sectionOf(summary.category)
+  const styles = SECTION_STYLES[section]
 
   return (
     <motion.div
-      layout
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.05, duration: 0.3 }}
+      data-section={section}
       className={`
-        overflow-hidden border-t-2 border-obsidian-800 bg-transparent
+        min-w-0 border-t-4 ${styles.rule} bg-transparent
         hover:bg-oatmeal-50 transition-colors duration-200
       `}
     >
@@ -78,17 +69,21 @@ export function LeadSheetCard({ summary, index = 0 }: LeadSheetCardProps) {
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setIsExpanded(!isExpanded) } }}
         role="button"
         tabIndex={0}
+        aria-expanded={isExpanded}
       >
-        <div className="flex items-start justify-between mb-3">
+        <div className="flex items-start justify-between gap-3 mb-3">
           {/* Lead Sheet Letter Badge */}
-          <div className="flex items-center gap-3">
-            <div className={`
-              w-10 h-10 rounded-xs flex items-center justify-center
-              bg-obsidian-800 text-oatmeal-50 font-mono font-bold text-lg
-            `}>
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              data-testid="lead-sheet-badge"
+              className={`
+                w-10 h-10 shrink-0 rounded-xs flex items-center justify-center
+                ${styles.badge} font-mono font-bold text-lg
+              `}
+            >
               {summary.lead_sheet}
             </div>
-            <div>
+            <div className="min-w-0">
               <h4 className="font-serif text-sm font-bold text-content-primary">
                 {summary.lead_sheet_name}
               </h4>
@@ -99,7 +94,7 @@ export function LeadSheetCard({ summary, index = 0 }: LeadSheetCardProps) {
           </div>
 
           {/* Account Count */}
-          <div className="text-right">
+          <div className="text-right shrink-0">
             <div className="text-xs text-content-tertiary">Accounts</div>
             <div className="font-mono text-lg font-bold text-content-primary">
               {summary.account_count}
@@ -107,35 +102,30 @@ export function LeadSheetCard({ summary, index = 0 }: LeadSheetCardProps) {
           </div>
         </div>
 
-        {/* Totals Row */}
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="py-1.5 border-t border-oatmeal-300">
-            <div className="text-[10px] uppercase tracking-wider text-content-secondary mb-0.5">
-              Debits
-            </div>
-            <div className="font-mono text-sm text-sage-700">
-              {formatCurrency(summary.total_debit)}
-            </div>
+        {/* Totals: one row each, amounts in full. A long amount wraps under its
+            label instead of being cut off (Sprint 982). */}
+        <dl className="border-t border-oatmeal-300 divide-y divide-oatmeal-300">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5">
+            <dt className="text-[10px] uppercase tracking-wider text-content-secondary">Debits</dt>
+            <dd className="ml-auto font-mono tabular-nums text-sm text-right whitespace-nowrap text-sage-700">
+              {formatFullCurrency(summary.total_debit)}
+            </dd>
           </div>
-          <div className="py-1.5 border-t border-oatmeal-300">
-            <div className="text-[10px] uppercase tracking-wider text-content-secondary mb-0.5">
-              Credits
-            </div>
-            <div className="font-mono text-sm text-clay-700">
-              {formatCurrency(summary.total_credit)}
-            </div>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5">
+            <dt className="text-[10px] uppercase tracking-wider text-content-secondary">Credits</dt>
+            <dd className="ml-auto font-mono tabular-nums text-sm text-right whitespace-nowrap text-clay-700">
+              {formatFullCurrency(summary.total_credit)}
+            </dd>
           </div>
-          <div className="py-1.5 border-t border-oatmeal-300">
-            <div className="text-[10px] uppercase tracking-wider text-content-secondary mb-0.5">
-              Net
-            </div>
-            <div className={`font-mono text-sm font-medium ${
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5">
+            <dt className="text-[10px] uppercase tracking-wider text-content-secondary">Net</dt>
+            <dd className={`ml-auto font-mono tabular-nums text-sm font-medium text-right whitespace-nowrap ${
               summary.net_balance >= 0 ? 'text-sage-700' : 'text-clay-700'
             }`}>
-              {formatCurrency(summary.net_balance)}
-            </div>
+              {formatFullCurrency(summary.net_balance)}
+            </dd>
           </div>
-        </div>
+        </dl>
 
         {/* Expand indicator */}
         <div className="flex justify-center mt-3">
@@ -159,10 +149,11 @@ export function LeadSheetCard({ summary, index = 0 }: LeadSheetCardProps) {
             transition={{ duration: 0.2 }}
             className="border-t border-theme overflow-hidden"
           >
-            <div className="max-h-64 overflow-y-auto">
-              <div className="overflow-x-auto">
+            {/* Sprint 982: no max-height here — the list grows with its accounts
+                rather than clipping them. A very narrow card scrolls sideways. */}
+            <div className="overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="sticky top-0 bg-paper border-b border-obsidian-800">
+                <thead className="border-b border-obsidian-800">
                   <tr className="text-content-secondary uppercase tracking-wider">
                     <th className="text-left p-2 font-medium">Account</th>
                     <th className="text-right p-2 font-medium">Debit</th>
@@ -175,20 +166,19 @@ export function LeadSheetCard({ summary, index = 0 }: LeadSheetCardProps) {
                       key={`${account.account}-${idx}`}
                       className="border-t border-oatmeal-300 hover:bg-oatmeal-50 transition-colors"
                     >
-                      <td className="p-2 text-content-primary truncate max-w-[200px]" title={account.account}>
+                      <td className="p-2 text-content-primary break-words">
                         {account.account}
                       </td>
-                      <td className="p-2 text-right font-mono text-sage-700">
+                      <td className="p-2 text-right font-mono tabular-nums whitespace-nowrap text-sage-700">
                         {account.debit > 0 ? formatFullCurrency(account.debit) : '-'}
                       </td>
-                      <td className="p-2 text-right font-mono text-clay-700">
+                      <td className="p-2 text-right font-mono tabular-nums whitespace-nowrap text-clay-700">
                         {account.credit > 0 ? formatFullCurrency(account.credit) : '-'}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              </div>
             </div>
           </motion.div>
         )}
