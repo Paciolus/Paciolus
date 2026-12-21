@@ -461,7 +461,7 @@ Designer, Executor. Frontend only. Closes the Sprint 949 light-theme contrast it
       the identical file again → the new message and button.
 
 ### Sprint 990: framer-motion 14 → 15
-**Status:** PR OPEN #TBD — awaiting CEO review (2026-12-19). Supersedes Dependabot #449 (not closed). **Agents:**
+**Status:** PR OPEN #488 — awaiting CEO review (2026-12-19). Supersedes Dependabot #449 (not closed). **Agents:**
 Executor, Guardian. **Priority:** P3 (dependency currency; the Sprint 947 "later" list).
 - [x] Cherry-picked #449 (`661e6274`, `git cherry-pick -x`): framer-motion 14.14.0 → 15.0.2, motion-dom 15.0.2,
       motion-utils 15.0.0. Lockfile from Dependabot, not regenerated; `npm ci` clean.
