@@ -376,7 +376,8 @@ Accounting Expert, Executor, Critic. Plan: [`reports/demo-video-storyboard-2026-
 the Northwind Supply sample file, 2026-12-13.
 - [ ] Each finding shows the rule it applies, the threshold and its source (or "Paciolus convention"), and opens to
       show the detail. Today no finding does, which the About page's "every test names the rule it applies" promises.
-- [ ] Lead-sheet cards: colour by section (not grey), amounts not truncated, expanded lists not clipped.
+- [x] Lead-sheet cards: colour by section (not grey), amounts not truncated, expanded lists not clipped.
+      → Sprint 982 (PR #487).
 - [x] Financial statements on the light theme: Balance Sheet and Cash Flow text is near-invisible; Income Statement
       subtotals are faint. Contrast to AA. Done in Sprint 981.
 - [x] Engagement details (client, prepared by, reviewer) reach the PDF cover (today "—"). (The PDF filename half —
@@ -385,6 +386,25 @@ the Northwind Supply sample file, 2026-12-13.
   formats are accepted); PDF page 6 nearly empty; an identical re-upload within 5 minutes is refused (Sprint 895
   message — fine for users, a nuisance while recording).
 - Measured: analysis of the sample file takes about 2 s on a local build, so "moments later" in the scripts can stay.
+
+### Sprint 982: Lead-sheet cards readable (Sprint 949 item, P2)
+**Status:** PR OPEN #487 — awaiting CEO review (2026-12-19). **Agents:** Designer, Executor. **Priority:** P2. Frontend
+only. Closes the Sprint 949 lead-sheet item (found with the Northwind Supply sample file).
+- [x] Colour by section: new `leadSheetSections.ts` maps the backend's category text ("Current Assets", "Cost of
+      Sales", …) to a section. Balance-sheet sections get a solid letter badge and matching top rule (assets sage-700,
+      liabilities clay-700, equity obsidian-800, oatmeal-50 text); income-statement sections an outlined badge in the
+      same hues (revenue sage, expenses clay, text via `theme-success-text` / `theme-error-text`); Other/Unclassified
+      neutral (`border-theme-hover`, `content-secondary`). Oat & Obsidian tokens only; design-token lint passes.
+- [x] Amounts in full: the card totals were abbreviated (`$1.2M`); now `$12,345,678.90`, `font-mono tabular-nums`, one
+      row each (label left, amount right; a long amount wraps under its label, never cut). Card no longer
+      `overflow-hidden`; framer `layout` dropped (it scaled the card while the list opened).
+- [x] Expanded list not clipped: removed the `max-h-64` scroll box; the list grows with its accounts. Account names
+      wrap instead of `truncate max-w-[200px]`; amount cells don't wrap. Header has `aria-expanded`.
+- [x] Section filter fixed in passing: it compared the category to `'asset'` / `'liability'` / `'expense'` exactly, so
+      those three filters showed nothing for any upload. Now filters by the same section mapping.
+- [x] Test `LeadSheetCard.test.tsx` (21; 7 fail on the old components). Checked visually on a local dev build with a
+      temporary preview page (not committed): colours, full amounts, 24-account list fully shown.
+- After merge: open the TB tool with the sample file on paciolus.com, check the cards and expand one long sheet.
 
 ### Sprint 981: Financial statements readable on the light theme (Sprint 949 item, P2)
 **Status:** COMPLETE — merged 2026-12-19 (#478, `736c363e`), live on Vercel; production check passed. **Agents:**
