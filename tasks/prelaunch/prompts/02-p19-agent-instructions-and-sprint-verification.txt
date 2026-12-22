@@ -1,0 +1,65 @@
+TASK: Correct the instructions that coding agents read in this repository, and make the sprint-verification step unable to report a push that didn't happen.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (22 December 2026, commit 0b4e1f3) compared the repository's instruction files with its code. I'm relaying its findings and haven't verified them, so check each statement against the code before you rewrite it. Line numbers will have moved.
+
+These files are read at the start of every coding session, including every later fix session, so a stale rule here is carried into new code. The largest drift: the product's data-handling policy changed in October 2026. It used to be described as zero-storage. The current policy is docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md, which permits specific stored records.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- For each statement, confirm what the code does today, then replace the statement. The replacement wording below is a starting point; correct it if the code says otherwise and tell me.
+- Leave dated historical records as they are: reports/, tasks/archive/, docs/archive/ and anything marked superseded. Change only instructions and documents that are meant to be current.
+- Change no application behavior, except Items 19D and 19E.
+- Follow the repository's own conventions for sprints, commits and tests, as corrected by this task.
+
+ITEM 19A: data-handling rules
+Replace the retired zero-storage rules in active instructions with the current policy.
+- .agent/rules/security.md (around 3-18 and 43-48): "All accounting data must remain in-memory only. No exceptions." becomes "Process uploaded source files in memory. Persist only the records and temporary artifacts described in docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md. Anything outside that inventory needs my decision before it is stored."
+- CLAUDE.md (around line 60): "Verify Zero-Storage compliance" becomes "Verify the data-handling and retention rules for every new data flow."
+- CLAUDE.md (around 128-131): the list of old policy versions becomes "Use docs/04-compliance/README.md for current document names, versions and status."
+- tasks/PROTOCOL.md (around 21 and 38): "Keep live progress in tasks/todo.md and SESSION_STATE.md. Verify data handling against the compliance documents."
+- .github/pull_request_template.md (around 22): "I checked that uploaded source files, stored records, logs, backups and retention follow the data-handling policy."
+- .claude/agents/DIGITAL_EXCELLENCE_COUNCIL_PROMPT.md (around 7-9 and 89): "Use the data-handling policy as the storage boundary. The frontend uses Next.js 16 and React 19."
+- .claude/agents/future-state-consultant-agent.md (around 17-25 and 901-928): "Compare proposed persistence with the approved data inventory. Escalate additions for a product decision."
+- .claude/agents/accounting-expert-auditor.md (around 49): "Data-handling compatibility, including fields stored and retention."
+- docs/prompts/CODEX_DELTA_AUDIT.md (around 62-89), CODEX_FULL_SWEEP.md (around 51-57 and 167) and CODEX_TARGETED_PROBE.md (around 76-79 and 200-212): replace zero-storage checks with "Verify upload disposal, permitted persistence, retention, deletion and logging", and correct the paths (models are in backend/models.py and other model modules; Alembic is under backend/migrations/alembic/).
+- docs/README.md (around 38-42): "The compliance index is the source of current document versions."
+Then search active files, case-insensitively, for: zero storage, zero-storage, never persist, never store, no financial data, metadata only. List anything left and what you did with it.
+
+ITEM 19B: other stale statements in CLAUDE.md and AGENTS.md
+- CLAUDE.md (around 136): "adjusting entries (approval-gated)" becomes "An adjusting-entry engine exists without a registered application workflow. Do not assume adjustment posting is available."
+- CLAUDE.md (around 140): "~49 export endpoints across 7 route modules" becomes "Derive the export inventory from scripts/openapi-snapshot.json and the registered export routers."
+- CLAUDE.md (around 141): "in-memory access tokens" becomes "Browser access and refresh tokens use HttpOnly cookies. Explicit bearer-response clients can request an access token in the response."
+- CLAUDE.md (around 142): Enterprise includes "bulk upload" becomes "Enterprise includes custom PDF branding. Bulk upload is reserved and unavailable; its endpoint returns an explicit unavailable response." Add: "Solo is available for self-service checkout. Professional and Enterprise require sales assistance."
+- CLAUDE.md (around 145): the format list that includes ODS and omits DOCX becomes "Read available formats from GET /upload/capabilities."
+- AGENTS.md (around 47): "All 21 audit reports must remain functional" becomes "Preserve all registered report generators and export routes. Use the route inventory and PDF contract tests to determine coverage."
+- AGENTS.md (around 20) calls docs/02-technical/API_REFERENCE_GENERATED.md the canonical API reference. That file was generated in March and is missing 79 current operations. Point to scripts/openapi-snapshot.json instead, and mark the old file as out of date at its top.
+- backend/column_detector.py (header, around 3-10) says it serves five consumers; eight production modules import it. Replace the list with "Compatibility surface for existing trial-balance callers. Prefer shared.column_detector for new integrations. Migrate all callers before removing this module."
+
+ITEM 19C: the work queue
+- tasks/todo.md (around 522-524) says "Currency conversion never reaches the user." The review found it does: the backend calls apply_currency_conversion (backend/routes/audit_pipeline.py around 206-233; backend/shared/tb_post_processor.py around 33-57), the response schema has a currency_conversion field, and the results panel renders it (frontend/src/components/trialBalance/AuditResultsPanel.tsx around 315). Confirm, then replace with "Single-sheet convenience conversion is implemented when account currency data and a saved rate table are available. Multi-sheet support and further currency work remain parked." Don't change the feature.
+- tasks/todo.md (around 715) points to DemoZone.tsx and demoData.ts. Replace with "The public demonstration is implemented in frontend/src/app/(marketing)/demo/page.tsx and uses the product image registry and tool ledger." Leave demoData.ts in place and tell me whether anything imports it.
+
+ITEM 19D: sprint verification
+What was found: scripts/sprint_verify.sh (around 4-16; run as the sprint:verify script in frontend/package.json) does this:
+    BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null)
+    UNPUSHED=$(git log "origin/${BRANCH}..HEAD" --oneline 2>/dev/null)
+and prints "All commits pushed - sprint is live" when UNPUSHED is empty. It is also empty on a detached HEAD, when there is no upstream branch, and when Git fails. It compares against a local remote-tracking reference that may be stale, and it checks nothing about deployment.
+Change: exit non-zero with a clear message on a detached HEAD, a missing upstream or any failed Git command. Fetch, then compare HEAD with the remote branch, and fail when commits are unpushed. On success print "The remote branch contains the reviewed commit. Deployment status has not been checked."
+Tests: cover each failure case and the success case in the style the repository's other shell-script tests use.
+Also: docs/sprint-close-checklist.md (around 23) becomes "Verify that the remote branch contains the intended commit. Verify deployment separately."
+
+ITEM 19E: deployment-verification log lines
+What was found: docs/sprint-close-checklist.md (around 14 and 32-33) requires adding a DEPLOY-VERIFY-[sprint number] log line each sprint. Three old ones remain in running code: backend/audit/rules/rounding.py (around 36-37), backend/audit/streaming_auditor.py (around 855) and backend/classification_rules.py (around 923-924).
+Change: remove those three log calls, and replace the checklist requirement with "Verify the deployed commit in the hosting dashboard and exercise the affected workflow. Record the verification in the deployment record."
+
+DECISIONS ALREADY MADE
+- Bulk upload stays switched off behind its explicit unavailable response. Describe it that way; don't change the endpoint.
+- The built single-sheet currency conversion stays on.
+- No new per-sprint DEPLOY-VERIFY log lines.
+
+OUT OF SCOPE
+Environment examples, runbooks, the deployment and architecture guides, README and CONTRIBUTING are a separate task. Don't delete unused code here.
+
+FINISH WITH
+A table: file, the statement before, the statement after, and how you confirmed what the code does. Then anything you could not confirm, and anything left by the search in Item 19A.

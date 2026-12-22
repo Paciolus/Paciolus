@@ -1,0 +1,35 @@
+TASK: Close two input gaps. Make the exchange-rate upload use the same bounded reading as every other upload, and make the multi-period endpoints validate the account data they accept.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (21-22 December 2026, around commit 0b4e1f3) produced the findings below. I'm relaying them and haven't verified them, so treat every path, line number and snippet as a lead to check. Line numbers will have moved.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- For each item, find the code by function name and snippet and confirm the problem with a failing test before changing anything. If the code doesn't match the description, say so and skip that item.
+- Make the smallest change that fixes the item. If you notice a related problem, list it at the end instead of fixing it.
+- One commit per item. Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+ITEM 27A: the exchange-rate upload skips the shared parse limits
+Where: backend/routes/currency.py, around lines 120-155. backend/currency_engine.py, around 191 and 554-555.
+What was found: the rate-table upload doesn't go through the shared bounded parsing. It converts the whole file with df.to_dict() and only then rejects a table over the 10,000-rate ceiling, so a file of several hundred thousand rows is fully built in memory before it is refused.
+Change: read at most the rate ceiling plus one row, and apply the shared upload checks and the same concurrency or admission control as other uploads, before any conversion to row dictionaries.
+Keep exactly as now: the 10,000-rate ceiling, the accepted formats, the validation messages for a well-formed table, and how long an uploaded table is kept.
+Tests: a table at the ceiling is accepted; one row over is refused; a very large file is refused without more than ceiling-plus-one rows being read.
+
+ITEM 27B: the multi-period endpoints never apply their account model
+Where: backend/routes/multi_period.py, around lines 48-56, 109-163, 176-183, 221-241 and 281-318. frontend/src/hooks/useMultiPeriodComparison.ts, around 162-170. backend/tests/qa/multi_period/drive.py, around 385.
+What was found:
+    class AccountEntry(BaseModel):
+        account: str = Field(..., min_length=1, max_length=500)
+        debit: float = Field(0.0, ge=0)
+The two-way, three-way and CSV request models declare their account collections as list[dict], so none of these constraints runs. The frontend describes its structure as matching AccountEntry. The review found six references to AccountEntry and none that wires it into a request model.
+Before changing: capture the request bodies the current frontend sends for each of the three flows and confirm they pass the model. If they don't, show me and stop.
+Change: apply one shared account input model to all three endpoints. Convert validated models to dictionaries at the engine boundary. Keep the existing monetary representation and any documented compatibility fields.
+Tests: null and empty account names, missing fields, negative values where the model forbids them, non-finite numbers, malformed objects and valid subtype fields. Each bad case is refused with a clear message and each valid frontend payload is accepted.
+Then: regenerate the OpenAPI snapshot and generated types with the repository's scripts and show me the difference. Tell me whether the account list has any size bound today.
+
+DECISIONS ALREADY MADE
+- The account model is enforced. There are no outside API users whose requests could break.
+
+FINISH WITH
+A table: item, outcome (fixed, not reproduced, blocked), files changed, tests added, the OpenAPI difference for 27B, and anything that needs my decision.

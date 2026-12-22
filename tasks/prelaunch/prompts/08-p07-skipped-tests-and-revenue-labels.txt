@@ -1,0 +1,43 @@
+TASK: Make two kinds of workpaper statement true: a test that did not run must not be counted as run and clear, and revenue memo headings must describe the period and grouping the analysis used.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (21-22 December 2026, around commit 0b4e1f3) produced the findings below. I'm relaying them and haven't verified them, so treat every path, line number and snippet as a lead to check. Line numbers will have moved.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- For each item, find the code by function name and snippet and confirm the problem exists before changing anything, with a failing test. If the code doesn't match the description, say so and skip that item.
+- Make the smallest change that fixes the item. If you notice a related problem, list it at the end instead of fixing it.
+- These outputs go into audit workpapers. Counts, headings and snapshots will change here; show me each changed memo passage and count, old beside new. No score, flag or amount should change.
+- New wording follows the auditing lexicon and the banned-phrase tests already in the repository.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+ITEM 7A: a skipped journal test is published with the wrong threshold and counted as clear
+What was found:
+- The engine requires 300 distinct journal IDs for the unusual account combinations test: unusual_combo_min_total_entries: int = 300 in JETestingConfig (backend/services/audit/je_testing/analysis.py, around 164-169; the test is around 2772-2844 and the battery around 3048-3055). test_je_tier3.py (around 660-673) pins 300.
+- The published methodology says "When at least 20 entry IDs are present" and its note repeats 20 (frontend/src/content/methodology-sources.ts, around 208-213).
+- Below 300 the engine returns a result described as "Not run: population too small" with no skipped field (TestResult.to_dict, around 586-610). The memo then counts it as a test with no exceptions:
+    tr.get("entries_flagged", 0) == 0 and not tr.get("skipped", False)
+A ledger with 100 journal IDs meets the published rule, the test is skipped, and the workpaper lists it among the tests run and clear.
+Change:
+1. Make the published rule and its note state the engine's minimum. If methodology constants already have a generated path to the frontend, use it; if not, update the text and add a test that compares the published number with JETestingConfig.
+2. Add an explicit execution status, skipped with a reason, to the journal test result. Carry it through the response schema (backend/shared/testing_response_schemas.py, around 117-128), and exclude tests that did not run from the executed and clear counts in the aggregator (backend/shared/test_aggregator.py, around 239-249), the memo (backend/shared/memo_base.py, around 811-835), the proof panel (frontend/src/components/shared/proof/proofAdapters.ts, around 29-46 and 68-105), the tool guide page and the sources page.
+3. Look for other tests in the journal, AP, payroll and revenue batteries that can return a not-run result without a skipped flag, such as minimum populations for Benford tests. Treat them the same way and list them for me.
+Tests: 299 and 300 distinct journal IDs through the engine, the API, the proof panel and the memo. Keep test_proof_summary_memo.py passing.
+Leave alone: scoring. Whether skipped tests belong in the score's denominator is my decision. Tell me what the code does today.
+
+ITEM 7B: revenue memo names December and a customer regardless of the analysis
+What was found:
+- The period-end test uses the configured period end:
+    cutoff_date = configured_end or _month_end(max(d for _, d in dated))
+  (backend/services/audit/revenue_testing/analysis.py, test_year_end_concentration, around 856-943). The memo heading is "December Revenue Concentration".
+- The concentration test groups by ledger account:
+    key = (e.account_name or e.account_number or "unknown").lower().strip()
+  (test_concentration_risk, around 1306-1377). The memo heading is "Single-Customer Concentration", and the follow-up procedure tells the auditor to obtain the master contract with that customer and review December revenue (backend/shared/follow_up_procedures.py, around 414-456).
+A firm with a June year end is told to investigate December, and a business with thousands of customers posting to one revenue account is told it depends on one customer.
+Other locations: the revenue memo generator (around lines 59, 160-172, 216-308 and 537-556), backend/routes/revenue_testing.py (around 31-42), frontend/src/hooks/useRevenueTesting.ts (around line 41), methodology-sources.ts (around 507 and 555), content/tool-guides/revenue-testing.ts (around 44 and 50).
+Change: carry the applied period-end date, the window length and the grouping dimension in the result, and build the memo headings and follow-up wording from them. Say period-end concentration with the actual window, and account concentration where the grouping is by account.
+Don't add a customer-level analysis. That would need a customer field and its own methodology.
+Tests: a June year end, and one revenue account that holds many customers. The existing snapshots preserve the December and customer wording and will change.
+
+FINISH WITH
+A table: item, outcome (fixed, not reproduced, blocked), files changed, tests added, every memo passage or count that changed, and anything that needs my decision.

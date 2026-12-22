@@ -1,0 +1,40 @@
+TASK: Use the shared half-up cent rounding wherever amounts are bucketed for matching, and wherever statistical sampling prints a monetary amount.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (21-22 December 2026, around commit 0b4e1f3) produced the findings below. I'm relaying them and haven't verified them, so treat every path, line number and snippet as a lead to check. Line numbers will have moved.
+
+The standing rule is that money rounds half-up to cents everywhere. The shared helper is quantize_monetary in backend/shared/monetary.py (around lines 19-38 and 64-73), which uses Decimal with ROUND_HALF_UP.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- For each item, find the code by function name and snippet and confirm the problem exists before changing anything, with a failing test at a half-cent boundary. If the code doesn't match the description, say so and skip that item.
+- Make the smallest change that fixes the item. Don't restructure the matching loops: later tasks do that and depend on this one.
+- These outputs go into audit workpapers. Run the existing engine tests before and after, and show me every result that differs.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+ITEM 4A: matching buckets (one review run only, so reproduce it first)
+Where:
+- backend/services/audit/je_testing/analysis.py, around line 2352, the amount bucket in test_reciprocal_entries
+- backend/services/audit/ap_testing/analysis.py, around line 1138, in test_fuzzy_duplicate_payments
+- backend/bank_reconciliation.py, around lines 601-616, in match_transactions
+What was found: an amount of 1250.005 landed in the 1250.00 bucket instead of 1250.01, so it missed a reciprocal match with 1250.01.
+Change: build these bucket keys with the shared Decimal quantizer. Follow the helper's own conventions for converting floats and strings.
+Tests: positive and negative amounts exactly on a half cent, in each of the three places.
+
+ITEM 4B: statistical sampling outputs
+Where:
+- backend/sampling_engine.py: _parse_population (around 687-735), design_sample (around 795-802 and 878-890), and the evaluation input conversion (around 947-985)
+- backend/routes/sampling.py: _run_design and _run_evaluation (around 36-94 and 112-151)
+- frontend/src/components/statisticalSampling/SampleSelectionTable.tsx (around line 113) and SamplingResultCard.tsx (around line 96)
+What was found: sampling converts amounts to floats and rounds with Python's built-in round, for example:
+    "recorded_amount": round(sel.item.recorded_amount, 2)
+For 2.125 that gives 2.12 where half-up gives 2.13, so a sampled amount can differ by a cent from the firm's own workpaper.
+Change: route sampling's monetary outputs through quantize_monetary at the point where they leave the engine. Keep full precision inside the statistical calculations: sample size, confidence factors and projected misstatement must not be computed from rounded intermediates.
+Check: the two frontend components display the server's rounded value and don't round it again differently.
+Tests: explicit positive and negative tie examples in test_sampling_engine.py, test_sampling_routes.py and test_sampling_memo.py.
+
+DECISIONS ALREADY MADE
+- Round at output boundaries only. If you find an intermediate monetary quantity rounded before a statistical calculation, list it for me and leave it.
+
+FINISH WITH
+A table: item, outcome (fixed, not reproduced, blocked), files changed, tests added, any existing result that changed, and anything that needs my decision.

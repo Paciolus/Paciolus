@@ -1,0 +1,42 @@
+TASK: Build, validate and encode large analysis responses inside the worker thread, without one extra full copy of the result and without changing a byte of what the browser receives.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (21-22 December 2026, around commit 0b4e1f3) produced the findings below. I'm relaying them and haven't verified them, so treat every path, line number and snippet as a lead to check. Line numbers will have moved, and earlier fix prompts have changed nearby code. The server is documented as 2 GB of memory shared by two workers.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- Find the code by function name and snippet and reproduce the stall before changing anything. If the code doesn't match the description, say so and stop.
+- Before the change, capture the raw response bytes of every affected endpoint on the fixtures listed. After the change, the decoded responses must be identical field by field, including key presence, omitted fields, number formatting and exact-number markers. Show me any difference instead of accepting it.
+- Make the smallest change that fixes it. If you notice a related problem, list it at the end instead of fixing it.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+WHAT WAS FOUND
+Where: backend/main.py, around lines 68-79 and 230-243 (DecimalJSONResponse). backend/shared/testing_route.py, around 190-228. backend/routes/three_way_match.py, around 252-272 (audit_three_way_match). backend/routes/bank_reconciliation.py, around 126-148. backend/shared/exact_json.py, around 90-126.
+    result = await asyncio.to_thread(_analyze)
+    response = result.to_dict()
+    return response
+The analysis runs in a thread. Then, on the event loop, FastAPI validates and converts the complete response model, the custom JSON response class builds another complete encoded copy, and exact-number processing and gzip follow.
+Measured by the review on three-way match: 1,000 rows per file, 0.04 s to serialize and a 0.31 s event-loop stall; 50,000 rows, 2.13 s, a 3.09 s stall and 653 MiB peak; 500,000 rows, 30.18 s, a 40.21 s stall and 4,669 MiB peak, while the engine took 6.23 s. The other review run measured response validation and encoding at up to 9.5 s for 100,000-row journal, AP and payroll files.
+
+CHANGE
+1. Add one shared response builder for the large analysis endpoints. Inside the worker thread it performs the existing Pydantic response validation and the exact-number serialization, produces the JSON bytes, and the route returns a prebuilt Response.
+2. Produce bytes directly from the validated model's serializer where that is compatible, then restore the exact-number markers. Don't build a second full Python dictionary only to pass it to json.dumps.
+3. Release the input rows and intermediate engine collections before final serialization starts.
+4. Apply it to the shared testing route, three-way match and bank reconciliation. List every other analysis endpoint that returns a large body and tell me which you changed and which you left.
+
+KEEP EXACTLY AS NOW
+- ExactMoney and Decimal precision, and the existing rules for omitting fields.
+- The documented response models. The OpenAPI snapshot must not change.
+- Compression behavior and response headers.
+
+VERIFY
+- Field-by-field equality on every changed endpoint, including amounts above 9,007,199,254,740,991, JavaScript's largest safe integer.
+- While a 50,000-row response is being built, poll GET /health/live every 250 ms. Report the longest gap before and after.
+- Report serialization time, peak memory and longest event-loop gap before and after for 50,000 rows on three-way match, bank reconciliation, journal entries and AP.
+Existing tests: test_sprint884_exact_amounts.py, test_api_contracts.py, test_sprint_890_response_required_keys.py, test_sprint_890_tb_wire_format.py, test_sprint_890_event_loop_probes.py.
+
+OUT OF SCOPE
+Changing what a response contains, the export requests, and the remaining synchronous database calls inside async routes.
+
+FINISH WITH
+A table: endpoint, changed or left, serialization time, peak memory and longest event-loop gap before and after, files changed, tests added, and anything that needs my decision.

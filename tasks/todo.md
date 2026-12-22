@@ -20,6 +20,7 @@
 > [`archive/hotfix-log-2026-10-to-2026-11.md`](archive/hotfix-log-2026-10-to-2026-11.md); older entries: [`archive/hotfix-log-2026-04-to-2026-10.md`](archive/hotfix-log-2026-04-to-2026-10.md);
 > 2026-11-30 → 2026-12-04 in [`archive/todo-cleanup-2026-12-05.md`](archive/todo-cleanup-2026-12-05.md).
 >
+> - [2026-12-22] (this PR): pre-launch prompt queue added: `tasks/prelaunch/` (26 prompts, manifest, runner, batch script), `/prelaunch-setup` and `/prelaunch-next` skills, queue registered in Active Phase; order 1 recorded done via PR #501 (tasks/prelaunch/, .claude/skills/prelaunch-*, tasks/todo.md).
 > - [2026-12-22] (this PR): es-toolkit 1.45.1 -> 1.54.0 (lockfile only, via recharts) for GHSA-mc5p-3gj7-h877 (template injection, high); blocked every PR's npm audit from 2026-12-22 (frontend/package-lock.json).
 > - [2026-12-22] (this PR): pip-audit exception for pillow CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9 (moderate; no fixed release): ImageMath only, which nothing here calls, and the logo route rejects TIFF. Revisit 2027-01-05 (ci.yml, dependency-compliance.yml).
 > - [2026-12-21] (this PR): records — Sprints 982, 983, 986, 987, 989, 990 merged via #498 (`45d68d2f`, live; migration `b987c4d2e1f0` applied); 979–990 archived to `archive/sprints-979-990-details.md`; #444/#449 closed (superseded). Open for CEO wording: #481 (984), #484 (988), #485 (985).
@@ -284,6 +285,44 @@
 > merged 2026-12-15 (`f2a22a65`, #453) and live on the CEO's OK. Borrow slots (Sources bar, Trust tiles, Approach track,
 > sign-off block, light legal page) remain available as follow-up PRs.
 > Sprints 979–990 archived to `tasks/archive/sprints-979-990-details.md`.
+
+### Pre-launch prompt queue (`tasks/prelaunch/`, added 2026-12-22)
+**Status:** IN PROGRESS: queue registered, order 1 done (PR #501). **Run order and rules:** [`prelaunch/MANIFEST.md`](prelaunch/MANIFEST.md) and
+[`prelaunch/RUNNER.md`](prelaunch/RUNNER.md); the prompt text lives only in `prelaunch/prompts/`. Run one with `/prelaunch-next [order]` in a fresh
+session, or unattended with `python tasks/prelaunch/run_batch.py`. A row is finished when `prelaunch/reports/` holds its report with
+first line `STATUS: done`. Each prompt is its own sprint or hotfix under the usual conventions. Nothing is pushed by a run; the CEO
+pushes after reading the report. Branch: `prelaunch-queue`.
+- [x] **1** · Two security patches: `prompts/01-p01-two-security-patches.txt`. Done as PR #501 (`b76cd6ba`, `e5d743b1`); counts once deployed and the running versions are confirmed.
+- [ ] **2** · Agent instructions and sprint verification: `prompts/02-p19-agent-instructions-and-sprint-verification.txt`
+- [ ] **3** · Exact CSV row count: `prompts/03-p02-exact-csv-row-count.txt`
+- [ ] **4** · Practice settings that save: `prompts/04-p03-practice-settings-that-save.txt`
+- [ ] **5** · Half-up rounding in matching and sampling: `prompts/05-p04-half-up-rounding-in-matching-and-sampling.txt`
+- [ ] **6** · AP duplicate pairs and journal account pairs: `prompts/06-p05-ap-duplicate-pairs-and-journal-account-pairs.txt`
+- [ ] **7** · Billing promises: `prompts/07-p06-billing-promises.txt`
+- [ ] **8** · Skipped tests and revenue labels: `prompts/08-p07-skipped-tests-and-revenue-labels.txt`
+- [ ] **9** · Wording that matches the engines: `prompts/09-p08-wording-that-matches-the-engines.txt`
+- [ ] **10** · Safeguards that say more than they do: `prompts/10-p21-safeguards-that-say-more-than-they-do.txt`
+- [ ] **11** · Admin billing actions: `prompts/11-p22-admin-billing-actions.txt`
+- [ ] **12** · Operations documents and environment examples: `prompts/12-p20-operations-documents-and-environment-examples.txt`
+- [ ] **13** · Security fixes: **waiting** (not written; waits on Codex's security report)
+- [ ] **14** · Grouped evidence for pair tests: `prompts/14-p09-grouped-evidence-for-pair-tests.txt`. Needs first: CEO yes to decision 2 (THE EVIDENCE FORMAT block). After 5, 6
+- [ ] **15** · Lossless matching indexes: `prompts/15-p15-lossless-matching-indexes.txt`. After 5
+- [ ] **16** · Large responses built off the event loop: `prompts/16-p23-large-responses-built-off-the-event-loop.txt`
+- [ ] **17** · Exports that always fit: `prompts/17-p14-exports-that-always-fit.txt`. Needs first: CEO yes to decision 17; stops at item 14D for go-ahead. After 14
+- [ ] **18** · Memory admission through the whole request: `prompts/18-p12-memory-admission-through-the-whole-request.txt`
+- [ ] **19** · Load test inside a 2 GB container: `prompts/19-p18-load-test-inside-a-2-gb-container.txt`. Needs first: Docker running; CEO reads results and picks the row limit. After 14–18
+- [ ] **20** · Row limits and every statement of them: `prompts/20-p13-row-limits-and-every-statement-of-them.txt`. Needs first: the LIMITS block filled in from the load-test report. After 19
+- [ ] **21** · Flag counts and severity in workpapers: **waiting** (not written; waits on decisions 5 and 6)
+- [ ] **22** · A methodology record in every workpaper: `prompts/22-p24-a-methodology-record-in-every-workpaper.txt`. Needs first: stops after journal entry testing for CEO approval of the layout
+- [ ] **23** · Test counts taken from the registry: `prompts/23-p25-test-counts-taken-from-the-registry.txt`
+- [ ] **24** · Legacy .xls reader: **waiting** (not written; waits on decision 3)
+- [ ] **25** · Two input checks: `prompts/25-p27-two-input-checks.txt`
+- [ ] **26** · Published facts (Terms, guide, retention, plan changes): **waiting** (not written; waits on wording approval and decision 8)
+- [ ] **27** · Public sample reports: **waiting** (not written; waits on Prompt 10). After 8, 9, 14, 21, 22
+- [ ] **28** · Monitoring and build safety: `prompts/28-p26-monitoring-and-build-safety.txt`
+- [ ] **29** · Tests and guards that check what they claim: `prompts/29-p29-tests-and-guards-that-check-what-they-claim.txt`
+- [ ] **30** · Unused code, removed in stages: `prompts/30-p28-unused-code-removed-in-stages.txt`. After 1–29
+- [ ] **31** · History out of the comments: `prompts/31-p30-history-out-of-the-comments.txt`. After 1–30
 
 ### Sprint 961: Issues the guide review found (pre-existing; not in the guides PR)
 **Status:** IN PROGRESS — first item MERGED 2026-12-15 (`0d29903e`, #457); the rest done in **Sprint 977** (branch

@@ -1,0 +1,60 @@
+TASK: Rewrite comments and docstrings so they say what the code does and why, not when it changed or in which sprint. Change no executable code, and prove that mechanically.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (22 December 2026, commit 0b4e1f3) counted 2,164 comment lines that begin with a sprint reference across 786 files, 500 comment lines across 322 files that narrate earlier behavior, and 186 comment lines across 125 files that carry a date. Including docstrings, 5,745 lines across 1,687 files mention a sprint. By directory, sprint-prefixed comments: backend 1,351, frontend 742, .github 35, scripts 34. Git history already records when each change was made.
+
+The review's search expressions, case-insensitive:
+    ^\s*(?:#|//|/\*+|\*)\s*(?:sprints?\s*[-#:. ]?\d+)
+    ^\s*(?:#|//|/\*+|\*).*\b(?:legacy|previously|formerly|used to|backward[s]? compatib\w*|old|for now|temporar(?:y|ily)|fixed|new|v2)\b
+    ^\s*(?:#|//|/\*+|\*).*\b20\d\d-\d\d-\d\d\b
+The second and third match many comments that are fine. Review each in context.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- Baseline: run the full backend suite, the frontend type check, lint, Jest and the production build. If the baseline isn't green, stop.
+- Before editing, check whether any guard, hook or test requires sprint references or particular wording inside comments or docstrings. If one does, stop and tell me.
+- Work in batches, one commit each: backend/services, backend/shared, backend/routes, the rest of backend outside tests, backend/tests, frontend/src/app, frontend/src/components, the rest of frontend, scripts, .github. Run the proof and the full suites after every batch.
+- Follow the repository's own conventions for commits and tests (CLAUDE.md).
+
+THE RULES
+- A comment that only says when, or in which sprint, something changed: delete it.
+- A comment that carries a reason (a security boundary, an accounting assumption, an external contract, a retention rule, a compatibility requirement): keep the reason and drop the sprint number, the date and the story of the change.
+- A date stays when it marks an expiry, a regulation, an external dependency's deadline or a required review.
+- A test docstring that names a sprint: rewrite it to say what the test protects.
+- If you can't tell whether a comment still describes the code, leave it and list it.
+
+SPECIFIC REWORDINGS THE REVIEW PROPOSED
+- backend/main.py, around 82-92: "Keep multipart parts in memory up to the request limit. Starlette's lower default would otherwise spool permitted uploads to disk."
+- backend/cleanup_scheduler.py, around 234-245: "Roll back a failed cleanup before releasing the database lock. A failed transaction cannot execute the lock-release statement."
+- backend/auth.py, around 898-901: "A revoked token without a replacement is stale. Reject it without ending sessions created since sign-out."
+- backend/shared/preflight_cache.py, around 10-23: "Expired entries are swept independently of incoming requests. Cross-worker purges propagate through the database because cached bytes remain process-local."
+- backend/classification_rules.py, around 618-619: "Match 'temporary account' as a phrase to avoid classifying temporary labor and staffing expenses."
+- backend/services/audit/payroll_testing/analysis.py, around 973: "This test uses exact normalized employee names. Fuzzy matching is outside its current scope."
+- frontend/src/lib/unexportedResults.ts, around 47: "Older Chrome and Safari versions require returnValue to display the navigation warning."
+- backend/shared/entitlement_checks.py, around 304-319: "Count one successful analysis per upload, including multi-file analyses. Activity history is user-managed and cannot serve as the allowance ledger."
+Confirm each still matches the code before using it.
+
+RETENTION COMMENTS
+In the engineering comments of backend/shared/preflight_cache.py (around 10-23, 42-45, 148-167, 211-212 and 237-239), backend/cleanup_scheduler.py (around 58-71 and 421-499) and frontend/src/content/storage-statement.ts (around 10-22 and 43-49), keep three things distinct: when access expires, when the scheduled sweep removes an entry, and when deletion from storage is confirmed. For previews use "Preview access expires after 600 seconds. Abandoned entries are removed by the periodic sweeper." Change comments only. The customer-facing wording in storage-statement.ts is not yours to change here.
+
+DON'T TOUCH
+- Any executable code, including strings, log messages and error messages.
+- Functional comments: eslint-disable, @ts-expect-error, @ts-ignore, noqa, type: ignore, pragma: no cover, fmt: off, coverage-ignore hints, bundler magic comments, shebangs, encoding lines, Dockerfile syntax lines and any comment a tool reads.
+- Existing Alembic migrations, generated files, lock files and vendored files.
+- The historical records under tasks/ and reports/, and documents already marked superseded.
+- Test function names and file names.
+
+THE PROOF
+- Python: with a throwaway script you don't commit, compare the abstract syntax tree of every changed .py file before and after, with docstring nodes removed. Any difference fails the batch.
+- TypeScript and JavaScript: compare compiler output with comments stripped, before and after, for every changed file. Then the type check, lint, Jest and the production build.
+- YAML, shell, PowerShell and Dockerfiles: the diff shows comment lines only.
+
+KEEP IT FROM COMING BACK
+- If CLAUDE.md, AGENTS.md or the sprint checklist tells a session to tag code comments with a sprint, change the instruction to: "Explain the reason in the comment. The sprint belongs in the commit message."
+- Add a small CI check that fails when a new comment line matches the first search expression, with the existing migrations and historical records excluded.
+
+REPORT ONLY
+List the test files named after a sprint or a date, for example test_sprint_829_round2.py and test_post_audit_2026_04_20_batch2.py, with a behavior-based name you would propose for each. Don't rename any.
+
+FINISH WITH
+A table for each batch: files changed, comment lines removed, comment lines rewritten, the proof result. Then the comments you left because you couldn't tell, the report-only list, and anything that needs my decision.

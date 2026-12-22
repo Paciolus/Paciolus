@@ -1,0 +1,48 @@
+TASK: Remove two memory and time blow-ups in the testing engines without changing any result an auditor sees.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (21-22 December 2026, around commit 0b4e1f3) produced the findings below. I'm relaying them and haven't verified them, so treat every path, line number and snippet as a lead to check. Line numbers will have moved. The server is documented as 2 GB of memory shared by two workers, so a few hundred megabytes for one small file is a launch risk.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- For each item, find the code by function name and snippet and reproduce the cost before changing anything. If the code doesn't match the description, say so and skip that item.
+- Before you change an item, save the complete serialized result of the current code on the fixtures listed. After the change, the result on those fixtures has to be identical, field for field and in the same order. Show me any difference instead of accepting it.
+- Make the smallest change that fixes the item. If you notice a related problem, list it at the end instead of fixing it.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+ITEM 5A: AP fuzzy duplicate payments (both review runs found this)
+Where: backend/services/audit/ap_testing/analysis.py, around lines 1057-1165: _recurring_rows and test_fuzzy_duplicate_payments.
+What was found: within each vendor the test compares every pair of payments, appends two flags for every qualifying pair, and only afterwards (around 1145-1152) keeps the first flag per payment:
+    for i in range(len(group)):
+        for j in range(i + 1, len(group)):
+            ...
+            for p in (a, b):
+                flagged.append(FlaggedPayment(...))
+The recurring-payment anchor is also found by a linear scan:
+    anchor = next((k for k in by_amount if abs(k - p.amount) <= tolerance), p.amount)
+Measured by the review: one vendor with 1,500 payments of the same amount on two adjacent dates (a 110 KB file) took 10.9 seconds and 811 MiB, built about 1.1 million flags and kept 1,500. A regular 500,000-row file with 500 vendors spent 87 seconds in this test alone.
+Change: apply the first-flag-per-row rule inside the matching loop, keeping the partner the current iteration order would select, and don't build flags for rows that are already represented. Index each vendor's payments by amount range and parsed date so unrelated payments aren't compared, with the existing Decimal tolerance and date window as the final eligibility checks.
+Keep exactly as now: the first eligible recurring anchor in insertion order; the tolerance semantics (don't replace them with rounding into one bucket); the recurring-payment exclusion; every matched_row value, which the recovery summary reads; severity.
+Fixtures for the before-and-after comparison: 1,500 equal payments to one vendor; 10,000 unrelated payments to one vendor; a monthly recurring rent series; payments just inside and just outside the tolerance; 5,000 random payments that include irregular recurring series.
+Then benchmark the 1,500-payment case and 10,000 payments to one vendor, and give me time and peak memory before and after.
+Existing tests: test_ap_tier2.py, test_ap_tier3.py, test_ap_testing_engine.py, test_sprint_829_round2.py, test_ap_testing_memo.py.
+
+ITEM 5B: journal unusual account combinations (one review run, estimated and not measured, so reproduce it first)
+Where: backend/services/audit/je_testing/analysis.py, around lines 2772-2853: test_unusual_account_combinations. The test runs once the population has at least 300 distinct journal IDs.
+What was found: every debit-and-credit account pairing in a journal stores references to every line of that journal:
+    for da in debit_accounts:
+        for ca in credit_accounts:
+            pair_counts[pair] = pair_counts.get(pair, 0) + 1
+            pair_entries.setdefault(pair, []).extend(group)
+For one compound journal of g lines split between distinct debit and credit accounts, that is about g cubed over 4 references: roughly 250 million for a 1,000-line journal, or 1.9 GiB of references alone. Large payroll allocations and consolidating journals have this shape.
+Reproduce: 300 ordinary journal IDs plus one compound journal of 100 lines, then 500 lines, measuring memory. If growth isn't close to what is described, tell me and stop.
+Change: store the journal's group identifier once per account pair, with a separate mapping from group identifier to its entries. Count pair frequencies first and resolve entries only for pairs that pass the existing rarity threshold.
+Keep exactly as now: pair frequencies, distinct row counts, severity, the pair traversal order and which rare pairing is reported first.
+Verify: identical results on the 100-line and 500-line cases, and bounded memory with a 1,000-line compound journal.
+Existing tests: test_je_tier3.py, test_je_testing_engine.py, test_sprint_831_methodology.py.
+
+OUT OF SCOPE
+Leave test_reciprocal_entries and the bank interbank-transfer test alone. They have the same kind of problem, but fixing them changes the evidence format, which is waiting on my decision.
+
+FINISH WITH
+A table: item, outcome (fixed, not reproduced, blocked), time and peak memory before and after, files changed, tests added, and anything that needs my decision.

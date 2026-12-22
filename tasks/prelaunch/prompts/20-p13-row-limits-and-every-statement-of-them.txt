@@ -1,0 +1,38 @@
+TASK: Set the row limits to the numbers below, enforce them before expensive work starts, and make every place that states a limit take it from one source.
+
+LIMITS (I fill these in before running; if either is blank, stop and ask)
+- Ledger tools, rows per file: ______
+- Trial balance, rows across selected sheets: 100,000 unless I write another number here: ______
+If I give a different number for a particular tool, I list it here: ______
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. A load test inside a 2 GB container measured what the server carries, and the limits above come from its results. An earlier independent review (21-22 December 2026, around commit 0b4e1f3) recorded where limits live in the code; treat its paths and line numbers as leads to check.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- Find every definition and every statement of a limit before changing anything, and show me the list.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+ITEM 13A: one source
+Where the review found limits: backend/shared/upload_pipeline.py, around lines 62-64 (100 MiB per file, 500,000 rows). backend/audit/pipeline.py, around 87-91 (trial balance, 100,000 rows). backend/routes/upload_capabilities.py, around 39-58, which serves limits to the frontend. backend/tests/test_sprint_890_upload_capabilities.py, around 28-33, which pins 100 MB and 500,000 rows.
+Change: define the limits once, per tool where they differ, and serve them through the upload-capabilities endpoint. Nothing else in the backend or frontend holds its own copy.
+
+ITEM 13B: the trial-balance preflight uses the wrong limit
+Where: backend/routes/audit_diagnostics.py, around 43-56. backend/routes/upload_capabilities.py, around 39-58. backend/audit/pipeline.py, around 87-91.
+What was found: the preflight accepts the general row limit, so it can prepare up to five times as many rows as the audit will then permit.
+Change: pass the trial-balance limit to the preflight and advertise it as a distinct limit. Reject early and with the same message in both places.
+
+ITEM 13C: refuse before the expensive work
+A file over its tool's limit is refused from the exact bounded row count, before row dictionaries or domain objects are built. The message states the limit and that the file has more rows than it.
+
+ITEM 13D: every statement of a limit
+Search for the old numbers and their variants in the FAQ, the user guide, the pricing and tool pages, upload components, error messages, emails, README, ARCHITECTURE, CLAUDE.md, AGENTS.md and tests. Customer-facing statements read from the capabilities data or from constants generated from it. Don't edit the Terms page or any other legal text: list each passage there that states a limit, with the corrected wording you would propose.
+
+TESTS
+- For CSV and XLSX: a file at the limit is accepted and a file one row over is refused, for a ledger tool and for the trial balance.
+- The preflight and the audit refuse the same trial-balance file.
+- The capabilities endpoint returns the new limits.
+- A check that fails when a customer-facing source file contains a hard-coded row limit.
+
+FINISH WITH
+A table: every passage that changed, old beside new. Then the legal passages that need my approval, files changed, tests added, and anything that needs my decision.

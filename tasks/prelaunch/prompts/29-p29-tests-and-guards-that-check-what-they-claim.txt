@@ -1,0 +1,55 @@
+TASK: Make six tests and guards check what they say they check. Change no production behavior.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (22 December 2026, commit 0b4e1f3) produced the findings below. I'm relaying them and haven't verified them, so treat every path, line number and snippet as a lead to check. Line numbers will have moved.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- For each item, confirm the gap before changing anything: show that the check passes today on an input it should fail. If the code doesn't match the description, say so and skip that item.
+- If a corrected test fails, that is a finding. Show me the failure. Don't change production code to make it pass, and don't weaken the test.
+- One commit per item. Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+ITEM 29A: the documentation guard doesn't read live prices or share lifetimes
+Where: backend/guards/doc_consistency_guard.py, around lines 1-5, 96-108 (_parse_price_table), 130-144 (_parse_share_ttl), 698-753 and 784-835 (run_checks). backend/tests/test_doc_consistency_guard.py, around 44-79 and 114-125. .github/workflows/ci.yml, around 726-728.
+What was found: the guard's header says it checks tier names, pricing, JWT expiration, share lifetimes and tool counts. Three things are wrong.
+1. _parse_price_table searches backend/billing/price_config.py for literal dictionary entries. Prices now come from backend/shared/plans.json (price_config.py around 19-24), so the search finds nothing.
+2. The pricing check reads a table in docs/04-compliance/TERMS_OF_SERVICE.md. That file is now a pointer to the Terms page in the frontend.
+3. _parse_share_ttl expects the old entitlement declarations, and run_checks never calls it.
+The guard's own tests rebuild the old file layout, so they pass whatever the repository contains.
+Change: load backend/shared/plans.json with the JSON parser. Fail when a required source can't be read or yields no records. Compare prices and share lifetimes with the live published surfaces: the Terms page in the frontend, the user guide and the pricing data. Add a test that runs the guard against the real repository, and tests that plant a wrong price and a wrong share lifetime and require the guard to fail.
+If the corrected guard finds a real mismatch in published text: don't edit legal text. Show me every mismatch and stop before making the check blocking in CI.
+
+ITEM 29B: two tests that skip when they should assert
+Where: backend/tests/test_sprint917_multi_period_fixes.py, around lines 351-358. backend/tests/test_sprint938_statements_follow_classifier.py, around 145-160.
+    if result["status"] == "success":
+        pytest.skip("amounts parsed; nothing to refuse")
+    if fs.is_balanced:
+        pytest.skip("every account classified")
+The first can skip a successful but wrong parse of a European-format amount. The second can skip when the statement balances for an unrelated reason.
+Change: in the first, assert the correct numeric values on success, or the expected refusal reason on failure. In the second, build a fixture with an explicitly unclassified account and assert the intended imbalance and its explanation.
+
+ITEM 29C: a contract test whose header describes an earlier stage
+Where: backend/tests/anomaly_framework/test_contract_compliance.py, around lines 1-18, 78-85 and 122-167. CONTRIBUTING.md, around 243-270.
+What was found: the header says the test is report-only and a later sprint will enforce it. Declared violations already fail; pairs with no contract annotation are passed over.
+Change: replace the header with "Declared generator and engine contract violations fail CI. Unannotated pairs are skipped." Correct CONTRIBUTING to match. List the unannotated pairs for me. Don't make missing annotations fail.
+
+ITEM 29D: a test named for more than it verifies
+Where: backend/tests/test_audit_core.py, around lines 462-484. Its description says it verifies no temporary files are created during processing. It inspects the temporary directory after the analysis and filters by four suffixes, so it can't see a file created and deleted, or one with another suffix.
+Change: rename it test_no_data_files_remain_in_temp_directory_after_csv_analysis and correct its description.
+
+ITEM 29E: bulk-upload tests that describe removed enforcement
+Where: backend/tests/test_bulk_upload_api.py, around lines 1-12 and 115-158. backend/tests/test_post_audit_2026_04_20_batch2.py, around 511-518.
+What was found: the descriptions promise a 403 for accounts below Enterprise. The registered route requires a verified user and always answers that the feature is unavailable.
+Change: replace both descriptions with "Bulk upload is unavailable. The registered placeholder requires verification and refuses processing." and make the test names match what they assert.
+
+ITEM 29F: PDF tests that claim coverage of messy documents
+Where: backend/tests/test_pdf_parser.py, around lines 79-104, 160-174 and 213-255.
+What was found: the module says it tests clean and messy PDFs. The helpers _make_messy_table_pdf and _make_image_only_pdf are defined and never called. The image-only helper draws a text object, so it isn't a scanned page.
+Change: use the messy-table helper in a real extraction test. Build a genuine image-only fixture and assert the response the product intends for a scanned document. Assert the supported behavior, not incidental spacing. Remove any helper still unused.
+
+DECISIONS ALREADY MADE
+- The guard compares published prices and share lifetimes automatically and fails on a mismatch. It never rewrites legal text.
+- Missing contract annotations stay permitted.
+
+FINISH WITH
+A table: item, outcome (fixed, not reproduced, blocked), what the check proves now that it didn't before, files changed. Then every failure a corrected test exposed, the mismatches from 29A, the list from 29C, and anything that needs my decision.
