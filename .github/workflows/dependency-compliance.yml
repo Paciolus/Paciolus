@@ -36,7 +36,13 @@ jobs:
         # reported as a CVE. Runs from the repo root and audits the installed
         # environment, so no `-r` is passed. `--desc` dropped: the gate needs
         # `--format json` and builds its own summary from it.
-        run: bash scripts/pip_audit_gate.sh --mode blocking -- --ignore-vuln CVE-2026-3219
+        # CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9 (pillow <=13.0.0, published 2026-12-22, moderate):
+        # ImageMath integer divide/modulo crashes on INT32_MIN / -1 from a crafted mode-I TIFF. No
+        # fixed release yet. Not reachable here: nothing calls ImageMath (not our code, not
+        # reportlab or any other installed package), and the one pillow entry point,
+        # routes/branding.py, accepts PNG/JPEG only (magic bytes + PIL format) so a TIFF never
+        # decodes. Remove the ignore once pillow ships a fix. Owner: ops. Revisit: 2027-01-05.
+        run: bash scripts/pip_audit_gate.sh --mode blocking -- --ignore-vuln CVE-2026-3219 --ignore-vuln CVE-2026-137940
       - name: Export license inventory
         run: |
           pip-licenses --format=json --output-file=python-licenses.json
