@@ -20,6 +20,7 @@
 > [`archive/hotfix-log-2026-10-to-2026-11.md`](archive/hotfix-log-2026-10-to-2026-11.md); older entries: [`archive/hotfix-log-2026-04-to-2026-10.md`](archive/hotfix-log-2026-04-to-2026-10.md);
 > 2026-11-30 → 2026-12-04 in [`archive/todo-cleanup-2026-12-05.md`](archive/todo-cleanup-2026-12-05.md).
 >
+> - [2026-12-21] (this PR): next 16.5.1 -> 16.5.3 for the 2026-12-15 Next.js security release (eight advisories covering 16.5.1; next/font/google under Turbopack is reachable via app/layout.tsx). Lockfile: only next, @next/env and @next/swc-* moved; react/react-dom unchanged at 19.3.1 (frontend/package.json, frontend/package-lock.json).
 > - [2026-12-21] (this PR): python-multipart 0.0.34 -> 0.0.37 for GHSA-qj86-fwff-p8c8 (multipart CPU exhaustion, reachable from every upload route), GHSA-2mhv-3mch-9wvq (header parameter smuggling), GHSA-v2qr-c7qm-5hwr (Windows path traversal); pip-audit was still green on 0.0.34 (backend/requirements.txt).
 > - [2026-12-21] (this PR): records — Sprints 982, 983, 986, 987, 989, 990 merged via #498 (`45d68d2f`, live; migration `b987c4d2e1f0` applied); 979–990 archived to `archive/sprints-979-990-details.md`; #444/#449 closed (superseded). Open for CEO wording: #481 (984), #484 (988), #485 (985).
 > - [2026-12-16] (this PR): `/health/live` and `/health/ready` answer HEAD as well as GET: UptimeRobot's free plan (the homepage + API monitors replacing Sentry uptime O-12, CEO 2026-12-16) sends HEAD and got 405 (routes/health.py, tests/test_health_api.py).
