@@ -287,13 +287,13 @@
 > Sprints 979–990 archived to `tasks/archive/sprints-979-990-details.md`.
 
 ### Pre-launch prompt queue (`tasks/prelaunch/`, added 2026-12-22)
-**Status:** IN PROGRESS: queue registered, order 1 done (PR #501). **Run order and rules:** [`prelaunch/MANIFEST.md`](prelaunch/MANIFEST.md) and
+**Status:** IN PROGRESS: queue registered, orders 1–2 done (order 1 PR #501; order 2 on `prelaunch-queue`, not pushed). **Run order and rules:** [`prelaunch/MANIFEST.md`](prelaunch/MANIFEST.md) and
 [`prelaunch/RUNNER.md`](prelaunch/RUNNER.md); the prompt text lives only in `prelaunch/prompts/`. Run one with `/prelaunch-next [order]` in a fresh
 session, or unattended with `python tasks/prelaunch/run_batch.py`. A row is finished when `prelaunch/reports/` holds its report with
 first line `STATUS: done`. Each prompt is its own sprint or hotfix under the usual conventions. Nothing is pushed by a run; the CEO
 pushes after reading the report. Branch: `prelaunch-queue`.
 - [x] **1** · Two security patches: `prompts/01-p01-two-security-patches.txt`. Done as PR #501 (`b76cd6ba`, `e5d743b1`); counts once deployed and the running versions are confirmed.
-- [ ] **2** · Agent instructions and sprint verification: `prompts/02-p19-agent-instructions-and-sprint-verification.txt`
+- [x] **2** · Agent instructions and sprint verification: `prompts/02-p19-agent-instructions-and-sprint-verification.txt`. Done as Sprint 992 (`8e226440`, branch `prelaunch-queue`); report `prelaunch/reports/02-p19-agent-instructions-and-sprint-verification.md`.
 - [ ] **3** · Exact CSV row count: `prompts/03-p02-exact-csv-row-count.txt`
 - [ ] **4** · Practice settings that save: `prompts/04-p03-practice-settings-that-save.txt`
 - [ ] **5** · Half-up rounding in matching and sampling: `prompts/05-p04-half-up-rounding-in-matching-and-sampling.txt`
