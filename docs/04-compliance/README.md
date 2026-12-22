@@ -82,7 +82,7 @@ Examples:
 | Terms of Service | Semi-annual | 2026-08-26 |
 | Privacy Policy | Semi-annual | 2026-08-26 |
 | Security Policy | Quarterly | 2026-05-26 |
-| Zero-Storage Architecture | Quarterly | 2026-05-26 |
+| Data Handling Architecture | Quarterly | 2026-05-26 |
 | Data Processing Addendum | Semi-annual | 2026-08-26 |
 | Subprocessor List | Quarterly | 2026-05-26 |
 | Incident Response Plan | Quarterly | 2026-05-26 |

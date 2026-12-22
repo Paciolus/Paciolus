@@ -852,8 +852,6 @@ class StreamingAuditor:
                 provided the internal ``get_classified_accounts()`` call is
                 skipped, avoiding a redundant O(n) pass over all accounts.
         """
-        log_secure_operation("DEPLOY-VERIFY-535", "get_category_totals invoked")
-
         if classified_accounts is None:
             classified_accounts = self.get_classified_accounts()
 

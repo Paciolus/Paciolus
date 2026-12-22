@@ -11,7 +11,6 @@ A sprint is not done until every box is checked.
 - [ ] `npm run test` (or `pytest`) passes with no failures
 - [ ] No console.log or debug print statements left in production code
 - [ ] No hardcoded values that should be configurable
-- [ ] `DEPLOY-VERIFY-[sprint#]` log line added to the primary changed function
 
 ---
 
@@ -20,7 +19,7 @@ A sprint is not done until every box is checked.
 - [ ] All changes staged and committed (`git status` shows clean working tree)
 - [ ] Commit message references sprint number: `Sprint [N]: [description]`
 - [ ] **`git push origin <branch>` has been run** — this is the step that killed Sprint 530
-- [ ] Push confirmed: run `npm run sprint:verify` or `sh scripts/sprint_verify.sh` — output shows clean
+- [ ] Verify that the remote branch contains the intended commit (`npm run sprint:verify` or `sh scripts/sprint_verify.sh` — exits 0 only when it does). Verify deployment separately.
 - [ ] If on a feature branch: PR/merge to main initiated
 
 ---
@@ -29,8 +28,7 @@ A sprint is not done until every box is checked.
 
 - [ ] Render (or deployment platform) shows a new build triggered after the push
 - [ ] Build status reaches **Live** — not just "Building" or "Queued"
-- [ ] Run a test analysis and search logs for `DEPLOY-VERIFY-[sprint#]`
-- [ ] Log marker confirmed — if it does not appear, the new code is not executing
+- [ ] Verify the deployed commit in the hosting dashboard and exercise the affected workflow. Record the verification in the deployment record.
 
 ---
 

@@ -27,7 +27,7 @@ risks.
    potential secret, report: "Potential secret at `<file>:<line>` (redacted)."
 4. **Evidence-first.** Every finding must cite file path + line number or
    function name. No finding without evidence.
-5. **Prefer false positives over false negatives** for Security, Zero-Storage,
+5. **Prefer false positives over false negatives** for Security, Data Handling,
    and Correctness categories.
 
 ---
@@ -48,15 +48,19 @@ Bugs"). For each one:
 
 This phase produces the first section of your report.
 
-### Phase 2 — Zero-Storage Enforcement
+### Phase 2 — Data-Handling Enforcement
 
-Sweep the entire codebase for any path where financial data (trial balance
-contents, account names from uploads, computed diagnostic values derived from
-uploaded data) could be persisted. Check:
+Verify upload disposal, permitted persistence, retention, deletion and logging. The storage boundary is the data-handling policy
+(`docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md`): uploaded source files are processed in
+memory and released; only the records and temporary artifacts it lists may
+persist, with the retention it states. Sweep for anything outside that. Check:
 
 - **Logging:** Do any log statements (Python `logging`, `print`, Sentry
   breadcrumbs, frontend `console.*`) include financial data?
-- **Database writes:** Do any ORM models or raw SQL write financial content?
+- **Database writes:** Do the ORM models (`backend/models.py` and the other
+  `backend/*_model.py` modules) or migrations (`backend/migrations/alembic/`)
+  store anything the policy's inventory does not list, or keep it longer than
+  its retention? Does deletion remove or archive what the policy says?
 - **File system:** Do any code paths write uploaded data to disk outside of
   in-memory processing?
 - **Telemetry/metrics:** Do Sentry events, custom metrics, or error payloads
@@ -164,7 +168,7 @@ Structure the report as:
 ## Checklist Status
 | Area                              | Status       | Notes           |
 |-----------------------------------|--------------|-----------------|
-| Zero-storage enforcement          | PASS / FAIL  | <brief>         |
+| Data-handling enforcement         | PASS / FAIL  | <brief>         |
 | Auth lifecycle integrity          | PASS / FAIL  | <brief>         |
 | Upload threat modeling            | PASS / FAIL  | <brief>         |
 | CSRF/refresh coupling             | PASS / FAIL  | <brief>         |

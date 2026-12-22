@@ -18,9 +18,8 @@
 2. **Archive:** Move all sprint checklists/reviews to `tasks/archive/phase-<name>-details.md`
 3. **Summarize:** Add a one-line summary to `tasks/COMPLETED_ERAS.md` (with test count if changed)
 4. **Clean todo.md:** Delete the entire `## Active Phase` section content, leaving only the header ready for the next phase
-5. **Update CLAUDE.md:** Add phase to completed list, update test count + current phase
-6. **Update SESSION_STATE.md:** Update project status
-7. **Commit:** `Sprint X: Phase Y wrap — regression verified, documentation archived`
+5. **Update state:** Keep live progress in `tasks/todo.md` and `SESSION_STATE.md`. `CLAUDE.md` holds conventions, not live sprint state.
+6. **Commit:** `Sprint X: Phase Y wrap — regression verified, documentation archived`
 
 **The `## Active Phase` section should ONLY contain the current in-progress phase. Once complete, it becomes empty until the next phase begins.**
 
@@ -35,7 +34,7 @@
 - [ ] `npm run build` passes
 - [ ] `npm test` passes (frontend Jest suite)
 - [ ] `pytest` passes (if tests modified)
-- [ ] Zero-Storage compliance verified (if new data handling)
+- [ ] Verify data handling against the compliance documents (`docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md`) for any new data flow
 - [ ] Sprint status → COMPLETE, Review section added
 - [ ] Lessons added to `lessons.md` (if corrections occurred)
 - [ ] **If sprint produced CEO actions:** add them to [`tasks/ceo-actions.md`](ceo-actions.md)

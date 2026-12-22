@@ -23,7 +23,7 @@ in the changed files.
    - A report file written to the `reports/` directory
    - Your chat response summarizing findings
 3. Do not output secrets. Evidence-first. Prefer false positives for
-   Security, Zero-Storage, and Correctness categories.
+   Security, Data Handling, and Correctness categories.
 
 ---
 
@@ -59,19 +59,19 @@ For each changed file, classify it into one or more risk domains:
 
 | File Pattern                    | Risk Domain(s)                          |
 |---------------------------------|-----------------------------------------|
-| `backend/routes/*`              | Auth, Zero-Storage, Input Validation    |
+| `backend/routes/*`              | Auth, Data Handling, Input Validation   |
 | `backend/billing/*`             | Billing, Multi-Tenant                   |
 | `backend/diagnostics/*`         | Correctness, Decimal Precision          |
 | `backend/auth/*`                | Auth, Security                          |
-| `backend/models/*`              | Zero-Storage, Multi-Tenant              |
-| `frontend/src/hooks/*`          | Auth (CSRF), Zero-Storage (caching)     |
-| `frontend/src/components/*`     | DX, Zero-Storage (browser storage)      |
+| `backend/models.py`, `backend/*_model.py` | Data Handling, Multi-Tenant   |
+| `frontend/src/hooks/*`          | Auth (CSRF), Data Handling (caching)    |
+| `frontend/src/components/*`     | DX, Data Handling (browser storage)     |
 | `frontend/src/utils/apiClient*` | Auth, Types/Contracts                   |
 | `.github/workflows/*`           | CI/CD                                   |
 | `docker*`, `Dockerfile*`        | Infra, Security                         |
 | `requirements*.txt`             | Dependencies, Security                  |
 | `package*.json`                 | Dependencies, Security                  |
-| `*.sql`, `alembic/*`            | Zero-Storage, Multi-Tenant              |
+| `*.sql`, `backend/migrations/alembic/*` | Data Handling, Multi-Tenant     |
 
 ---
 
@@ -86,10 +86,16 @@ checks. Only review the changed files plus their immediate callers/callees
 - Are new routes protected with the correct role/scope checks?
 - Does any change affect JWT issuance, refresh, or CSRF validation?
 
-### If Zero-Storage is triggered:
-- Does the changed code introduce any path where financial data could be
-  persisted (logged, written to DB, cached, sent to telemetry)?
-- If a new model or migration was added, does it store financial content?
+### If Data Handling is triggered:
+Verify upload disposal, permitted persistence, retention, deletion and logging against the data-handling policy
+(`docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md`):
+- Are uploaded source files still processed in memory and released (no disk,
+  temp-file, cache or telemetry copy)?
+- Does any new persistence (model, column, migration, cache key, file store)
+  fall outside the policy's inventory, or lack its stated retention?
+- Does deletion (account, client, engagement, shared report) still remove or
+  archive what the policy says?
+- Do logs and Sentry events stay free of values from uploads?
 
 ### If Correctness is triggered:
 - Does the changed diagnostic logic use `float` where `decimal.Decimal`

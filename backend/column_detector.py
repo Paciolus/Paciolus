@@ -1,13 +1,8 @@
 """Intelligent CSV/Excel column identification with confidence scoring.
 
-DEPRECATION NOTE (Sprint 416):
-This module now delegates all detection to ``shared.column_detector``.
-It preserves the legacy API surface (ColumnDetectionResult, ColumnMapping,
-detect_columns) for backward compatibility with 5 consumers
-(audit_engine, preflight_engine, expense_category_engine,
-population_profile_engine, accrual_completeness_engine).
-Direct use of ``shared.column_detector`` is preferred for new code.
-Full removal deferred until next major version.
+Compatibility surface for existing trial-balance callers. Prefer
+``shared.column_detector`` for new integrations. Migrate all callers before
+removing this module.
 """
 
 from dataclasses import dataclass, field

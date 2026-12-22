@@ -19,7 +19,7 @@
 
 - [ ] **Input validation verified** — no raw user input reaches the DB or shell without sanitization
 - [ ] **No secrets hardcoded** — no API keys, tokens, or passwords appear in the diff
-- [ ] **Zero-Storage compliance checked** — no financial data (account numbers, balances, TB rows) is persisted to the database
+- [ ] **Data handling checked** — I checked that uploaded source files, stored records, logs, backups and retention follow the data-handling policy (`docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md`)
 - [ ] **Error sanitization applied** — `sanitize_error()` (or equivalent) is used on all error responses exposed to clients
 - [ ] **Authentication / authorization correct** — route guards (`require_current_user`, `require_verified_user`, entitlement checks) match the auth tier documented in `docs/04-compliance/ACCESS_CONTROL_POLICY.md`
 - [ ] **Rate limiting added** — all new API endpoints have a rate limit decorator (or N/A: static asset / non-public route)

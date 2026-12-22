@@ -513,9 +513,10 @@ Branch `sprint-925-backend-small-fixes`. Backend only, no migration, no frontend
 ### Sprint 884: Rounding, precision loss and totals that disagree with their detail
 **Open items only** (2026-11-25 cleanup; full history in [`archive/todo-cleanup-2026-11-25.md`](archive/todo-cleanup-2026-11-25.md)).
 
-- [ ] **Currency conversion never reaches the user.** `apply_currency_conversion` computes `currency_conversion`, but
-      `TrialBalanceResponse` has no such field (`extra="ignore"` drops it) and no frontend code calls the currency
-      memo route. **CEO 2026-11-30:** not during the freeze; revisit if a CPA asks for multi-currency.
+- [ ] **Currency conversion:** single-sheet convenience conversion is implemented when account currency data and a
+      saved rate table are available (`routes/audit_pipeline.py` → `shared/tb_post_processor.py`;
+      `TrialBalanceResponse.currency_conversion`; `AuditResultsPanel.tsx` renders it). Multi-sheet support and further
+      currency work remain parked (CEO 2026-11-30: revisit if a CPA asks for multi-currency).
 - **Browser display above ~70 trillion** (decided 2026-11-30: no change): a JavaScript number shows amounts above
   ~2^46 one cent off; that range does not matter for this product.
 
@@ -692,7 +693,7 @@ No artifact in 770+ sprints records an unaffiliated practising CPA being asked w
 2. Get 5–10 practising CPAs through the marketing demo and then the free tier on **their own** trial balance. Watch where they stall; do not guide them.
 3. Ask the price question directly and early.
 
-**Engineering support:** none required up front — the demo path (`DemoZone.tsx`, `demoData.ts`) and the free tier (TB + flux, view-only, 10 uploads, 3 clients) already support exactly this motion.
+**Engineering support:** none required up front — the public demonstration and the free tier (TB + flux, view-only, 10 uploads, 3 clients) already support exactly this motion. The public demonstration is implemented in `frontend/src/app/(marketing)/demo/page.tsx` and uses the product image registry and tool ledger.
 
 **What it decides:** B-6 through B-9 (service-invoice two-way match, impairment screen, judgmental sampling, assertion-coverage worksheet) are currently ranked by internal priority scores, which are guesses about user behaviour. Five CPAs replace four guesses with observations. **Do not build any of the four until this sprint reports.**
 
