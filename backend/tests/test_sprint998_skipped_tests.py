@@ -276,3 +276,36 @@ class TestOtherBatteries:
         assert tr.skipped is False and tr.skip_reason is None
         tr = TestResult("x", "x", TestTier.STRUCTURAL, 0, 1, 0.0, Severity.LOW, "Test disabled.", skipped=True)
         assert tr.skip_reason == "Test disabled."
+
+
+class TestRevenueScoreUnchanged:
+    """Revenue's composite has always left out only the contract tests skipped for
+    missing contract columns. Marking more revenue results ``skipped`` must not
+    take them out of the score (scoring is the owner's decision)."""
+
+    def test_newly_skipped_revenue_tests_stay_in_the_score(self):
+        from services.audit.revenue_testing.analysis import TestTier
+        from shared.test_aggregator import calculate_composite_score as shared_score
+
+        day0 = date(date.today().year - 1, 1, 1)
+        rows = [
+            {
+                "Date": (day0 + timedelta(days=(i * 5) % 360)).isoformat(),
+                "Amount": f"{800 + (i * 37) % 900}.{i % 100:02d}",
+                "Account Name": f"Sales {i % 5}",
+                "Description": f"Inv {i}",
+            }
+            for i in range(1, 80)
+        ]
+        rows[3]["Amount"] = "-120.00"
+        result = run_revenue_testing(rows, ["Date", "Amount", "Account Name", "Description"])
+        res, n = result.test_results, result.composite_score.total_entries
+        newly_skipped = {r.test_key for r in res if r.skipped and r.test_tier != TestTier.CONTRACT}
+        assert {"trend_variance", "benford_law"} <= newly_skipped
+
+        # The pre-998 rule: drop only the contract-column skips (built with total_entries=0).
+        as_before = [r for r in res if not (r.skipped and r.test_tier == TestTier.CONTRACT and r.total_entries == 0)]
+        assert result.composite_score.score == shared_score(as_before, n).score
+        # The test bites: dropping every skipped result would have moved the score.
+        assert shared_score([r for r in res if not r.skipped], n).score != result.composite_score.score
+        assert result.composite_score.tests_run == sum(1 for r in res if not r.skipped)
