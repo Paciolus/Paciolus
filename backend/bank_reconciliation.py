@@ -20,11 +20,11 @@ import math
 import re
 from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from enum import Enum
 from io import StringIO
-from typing import Optional
+from typing import Any, Optional
 
 from shared.column_detector import ColumnFieldConfig, detect_columns
 from shared.filenames import number_cell, safe_csv_writer, sanitize_csv_value
@@ -626,6 +626,76 @@ def _cent_key(amount: Decimal) -> int:
     return int(quantize_monetary(amount) * 100)
 
 
+class _OpenLedgerRun:
+    """Ledger entries of one cent bucket, date and sign, in the one-to-one pass's candidate order.
+
+    Pre-launch order 15 (item 15B). Entries are sorted by (-abs(amount),
+    ledger index), the order the old pass tried them in within a bucket, and
+    stay in place when consumed: ``_next_open`` (union-find with path halving)
+    jumps over consumed entries, so a run of consumed entries is crossed in
+    near-constant time instead of one by one.
+
+    Every entry has the same sign, so -abs(amount) order is amount order
+    (descending for a non-negative run, ascending for a negative one). The
+    entries passing ``abs(bank - ledger) <= tolerance`` (Decimal, rounding is
+    monotone) are therefore one contiguous stretch of the run, and the first
+    open entry at or after the stretch's start is the run's first passing
+    entry, or there is none.
+    """
+
+    __slots__ = ("entries", "negative", "_parent")
+
+    def __init__(self, entries: list[tuple[int, LedgerTransaction]], negative: bool) -> None:
+        entries.sort(key=lambda e: (-abs(e[1].amount), e[0]))
+        self.entries = entries
+        self.negative = negative
+        self._parent = list(range(len(entries) + 1))
+
+    def _next_open(self, i: int) -> int:
+        parent = self._parent
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    def consume(self, position: int) -> None:
+        self._parent[position] = position + 1
+
+    def first_passing(self, bank_amount: Decimal, tolerance: Decimal) -> Optional[int]:
+        """Position of the first open entry within ``tolerance`` of ``bank_amount``, or None."""
+        entries = self.entries
+
+        def before_stretch(i: int) -> bool:
+            # True on the run's leading entries that are too far on the run's
+            # far side of the bank amount (too large when non-negative, too
+            # negative when negative); monotone along the run.
+            diff = bank_amount - entries[i][1].amount
+            return diff > tolerance if self.negative else diff < -tolerance
+
+        lo, hi = 0, len(entries)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if before_stretch(mid):
+                lo = mid + 1
+            else:
+                hi = mid
+        position = self._next_open(lo)
+        if position < len(entries) and not abs(bank_amount - entries[position][1].amount) > tolerance:
+            return position
+        return None
+
+
+_ANY_DATE = object()  # run key for "every date" (used when the bank row has no date)
+
+
+def _shift_date(day: date, days: int) -> date:
+    """``day`` moved by ``days``, clamped to the representable range."""
+    try:
+        return day + timedelta(days=days)
+    except OverflowError:
+        return date.max if days > 0 else date.min
+
+
 def match_transactions(
     bank_txns: list[BankTransaction],
     ledger_txns: list[LedgerTransaction],
@@ -639,6 +709,16 @@ def match_transactions(
       - Amount within tolerance
       - Dates match (within date_tolerance_days)
     - Remaining unmatched → BANK_ONLY / LEDGER_ONLY entries
+
+    "First" is the candidate order the pass has always used: ledger entries
+    whose half-up cent key is within ``ceil(tolerance * 100)`` cents of the
+    bank amount's, by descending abs(amount), then cent key, then ledger
+    order. Pre-launch order 15 (item 15B): the candidates are no longer
+    copied and sorted per bank row. Unmatched ledger entries are indexed once
+    by (cent key, date, sign) in that order (``_OpenLedgerRun``); each index
+    run yields its first open entry within tolerance by binary search, and
+    the bank row takes the earliest of those in the same order, which is the
+    entry the old scan stopped at.
     """
     if config is None:
         config = BankRecConfig()
@@ -651,22 +731,61 @@ def match_transactions(
     bank_dates: list[Optional[date]] = [parse_date(txn.date) for txn in bank_txns]
     ledger_dates: list[Optional[date]] = [parse_date(txn.date) for txn in ledger_txns]
 
-    # Build amount-bucketed index of ledger transactions (cent-level keys).
-    # Each bucket contains ledger entries in descending abs(amount) order
-    # to preserve the greedy largest-first matching behavior.
-    tolerance_cents = int(math.ceil(config.amount_tolerance * 100))
-    ledger_buckets: dict[int, list[tuple[int, LedgerTransaction]]] = {}
-    sorted_ledger = sorted(
-        enumerate(ledger_txns),
-        key=lambda x: abs(x[1].amount),
-        reverse=True,
-    )
     # Sprint 995: keys are cents rounded half-up (quantize_monetary). round()
     # was half-to-even, so 1250.005 and 1250.015 landed two cents apart and a
     # pair exactly one cent apart fell outside a one-cent probe.
-    for ledger_idx, ledger_txn in sorted_ledger:
-        bucket_key = _cent_key(ledger_txn.amount)
-        ledger_buckets.setdefault(bucket_key, []).append((ledger_idx, ledger_txn))
+    tolerance_cents = int(math.ceil(config.amount_tolerance * 100))
+    tolerance = Decimal(str(config.amount_tolerance))
+    date_tolerance = config.date_tolerance_days
+    ledger_keys = [_cent_key(txn.amount) for txn in ledger_txns]
+
+    # Runs per (cent key, date or None or _ANY_DATE, negative). Every entry is
+    # in its own date's run and in the _ANY_DATE run of its bucket.
+    grouped: dict[tuple[int, Any, bool], list[tuple[int, LedgerTransaction]]] = {}
+    dates_by_key: dict[int, set[date]] = {}
+    for ledger_idx, ledger_txn in enumerate(ledger_txns):
+        key = ledger_keys[ledger_idx]
+        negative = ledger_txn.amount < 0
+        ledger_date = ledger_dates[ledger_idx]
+        grouped.setdefault((key, ledger_date, negative), []).append((ledger_idx, ledger_txn))
+        grouped.setdefault((key, _ANY_DATE, negative), []).append((ledger_idx, ledger_txn))
+        if ledger_date is not None:
+            dates_by_key.setdefault(key, set()).add(ledger_date)
+    runs = {run_key: _OpenLedgerRun(entries, run_key[2]) for run_key, entries in grouped.items()}
+    sorted_dates = {key: sorted(dates) for key, dates in dates_by_key.items()}
+    # The cent keys that hold ledger entries; the probe range only visits these.
+    ledger_key_list = sorted(set(ledger_keys))
+    # Where each ledger entry sits, to consume it from both of its runs.
+    placements: dict[int, list[tuple[_OpenLedgerRun, int]]] = {}
+    for run in runs.values():
+        for position, (ledger_idx, _txn) in enumerate(run.entries):
+            placements.setdefault(ledger_idx, []).append((run, position))
+
+    def eligible_runs(key: int, bank_date: Optional[date]) -> list[_OpenLedgerRun]:
+        """Runs whose entries all pass the date check against ``bank_date``.
+
+        No bank date, or no ledger date: the pair is allowed (dates not
+        required). Otherwise a zero tolerance needs the same date and a
+        positive one needs at most that many days apart (a negative one
+        allows no dated pair).
+        """
+        found: list[_OpenLedgerRun] = []
+        date_keys: list[Any]
+        if bank_date is None:
+            date_keys = [_ANY_DATE]
+        else:
+            date_keys = [None]
+            dates = sorted_dates.get(key)
+            if dates and date_tolerance >= 0:
+                lo = bisect_left(dates, _shift_date(bank_date, -date_tolerance))
+                hi = bisect_right(dates, _shift_date(bank_date, date_tolerance))
+                date_keys.extend(dates[lo:hi])
+        for date_key in date_keys:
+            for negative in (False, True):
+                run = runs.get((key, date_key, negative))
+                if run is not None:
+                    found.append(run)
+        return found
 
     # Sort bank transactions by absolute amount descending (greedy — largest first)
     sorted_bank = sorted(
@@ -679,50 +798,35 @@ def match_transactions(
         bank_date = bank_dates[bank_idx]
         target_cents = _cent_key(bank_txn.amount)
 
-        # Collect candidates from buckets within amount tolerance
-        candidates: list[tuple[int, LedgerTransaction]] = []
-        for probe_key in range(target_cents - tolerance_cents, target_cents + tolerance_cents + 1):
-            bucket = ledger_buckets.get(probe_key)
-            if bucket:
-                candidates.extend(bucket)
-
-        # Sort candidates by descending abs(amount) to preserve greedy behavior
-        if len(candidates) > 1:
-            candidates.sort(key=lambda x: abs(x[1].amount), reverse=True)
-
-        for ledger_idx, ledger_txn in candidates:
-            if ledger_idx in matched_ledger_indices:
-                continue
-
-            # Amount match within tolerance (exact check — bucket is approximate)
-            if abs(bank_txn.amount - ledger_txn.amount) > Decimal(str(config.amount_tolerance)):
-                continue
-
-            # Date match within tolerance
-            ledger_date = ledger_dates[ledger_idx]
-            if config.date_tolerance_days == 0:
-                # Exact date match required
-                if bank_date and ledger_date and bank_date != ledger_date:
+        best: Optional[tuple[tuple[Decimal, int, int], int]] = None
+        first = bisect_left(ledger_key_list, target_cents - tolerance_cents)
+        last = bisect_right(ledger_key_list, target_cents + tolerance_cents)
+        for probe_key in ledger_key_list[first:last]:
+            for run in eligible_runs(probe_key, bank_date):
+                found_at = run.first_passing(bank_txn.amount, tolerance)
+                if found_at is None:
                     continue
-                # If either date is None, allow match (date not required)
-            else:
-                if bank_date and ledger_date:
-                    days_diff = abs((bank_date - ledger_date).days)
-                    if days_diff > config.date_tolerance_days:
-                        continue
+                ledger_idx, ledger_txn = run.entries[found_at]
+                order = (-abs(ledger_txn.amount), probe_key, ledger_idx)
+                if best is None or order < best[0]:
+                    best = (order, ledger_idx)
+        if best is None:
+            continue
 
-            # Match found
-            matches.append(
-                ReconciliationMatch(
-                    bank_txn=bank_txn,
-                    ledger_txn=ledger_txn,
-                    match_type=MatchType.MATCHED,
-                    match_confidence=1.0,
-                )
+        ledger_idx = best[1]
+        ledger_txn = ledger_txns[ledger_idx]
+        matches.append(
+            ReconciliationMatch(
+                bank_txn=bank_txn,
+                ledger_txn=ledger_txn,
+                match_type=MatchType.MATCHED,
+                match_confidence=1.0,
             )
-            matched_bank_indices.add(bank_idx)
-            matched_ledger_indices.add(ledger_idx)
-            break
+        )
+        matched_bank_indices.add(bank_idx)
+        matched_ledger_indices.add(ledger_idx)
+        for run, position in placements[ledger_idx]:
+            run.consume(position)
 
     # Unmatched bank transactions → BANK_ONLY
     for bank_idx, bank_txn in enumerate(bank_txns):
