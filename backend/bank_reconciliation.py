@@ -16,12 +16,14 @@ Audit Standards References:
 confirmation under ISA 505 / AS 2310 is a separate procedure, not this tool.)
 """
 
+import heapq
 import math
 import re
 from bisect import bisect_left, bisect_right
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import date, timedelta
-from decimal import Decimal
+from decimal import Decimal, getcontext
 from enum import Enum
 from io import StringIO
 from typing import Any, Optional
@@ -868,6 +870,22 @@ def match_transactions(
 _MAX_SPLIT_SET_SIZE = 4
 
 
+def _sums_are_exact(amounts: list[Decimal]) -> bool:
+    """True when every sum of these amounts is exact in the current Decimal context.
+
+    All finite, and the largest possible sum (of every magnitude) spans fewer
+    digits, from its leading digit down to the finest exponent present, than
+    the context precision: then no addition among them rounds.
+    """
+    if not all(a.is_finite() for a in amounts):
+        return False
+    finest = min(int(a.as_tuple().exponent) for a in amounts)
+    largest = sum((abs(a) for a in amounts), Decimal("0"))
+    if largest == 0:
+        return True
+    return largest.adjusted() - finest + 1 < getcontext().prec
+
+
 def _find_split_subset(
     target_amount: Decimal,
     candidates: list[tuple[int, LedgerTransaction]],
@@ -880,17 +898,202 @@ def _find_split_subset(
     830) -- the caller narrows and caps the pool -- so brute-force
     combinations up to ``max_size`` stay bounded. Returns None when no
     subset reconciles.
-    """
-    from itertools import combinations
 
+    The answer is the first subset in the order of ``itertools.combinations``
+    over sizes 2, 3, 4. Pre-launch order 15 (item 15C): when every amount has
+    one sign and every sum is exact (``_sums_are_exact``), the same order is
+    walked depth-first and a prefix is skipped when no completion can land in
+    [target - tolerance, target + tolerance]: its partial magnitude is already
+    above the range's far end (each further piece only adds magnitude), or it
+    plus the largest magnitudes still available cannot reach the near end.
+    Every subset reached is checked in the old order, so the first in range is
+    the old answer. Otherwise the old exhaustive loop runs.
+    """
     amounts = [c[1].amount for c in candidates]
     lo, hi = target_amount - tolerance, target_amount + tolerance
+    n = len(candidates)
+    positive = all(a > 0 for a in amounts)
+    negative = not positive and all(a < 0 for a in amounts)
+    if n and (positive or negative) and _sums_are_exact(amounts + [lo, hi]):
+        # Work with magnitudes; a negative split mirrors the range.
+        mags = amounts if positive else [-a for a in amounts]
+        low, high = (lo, hi) if positive else (-hi, -lo)
+        # best[i][k]: the k largest magnitudes among positions >= i, summed.
+        best: list[list[Decimal]] = []
+        for i in range(n + 1):
+            top = sorted(mags[i:], reverse=True)
+            sums = [Decimal("0")]
+            for m in top[:max_size]:
+                sums.append(sums[-1] + m)
+            best.append(sums)
+
+        def first(start: int, remaining: int, partial: Decimal, chosen: list[int]) -> list[int] | None:
+            for i in range(start, n - remaining + 1):
+                total = partial + mags[i]
+                if remaining == 1:
+                    if low <= total <= high:
+                        return [*chosen, i]
+                    continue
+                if total > high:
+                    continue  # every completion only grows
+                rest = best[i + 1]
+                if len(rest) <= remaining - 1 or total + rest[remaining - 1] < low:
+                    continue  # even the largest pieces left cannot reach the range
+                found = first(i + 1, remaining - 1, total, [*chosen, i])
+                if found is not None:
+                    return found
+            return None
+
+        for size in range(2, min(max_size, n) + 1):
+            picked = first(0, size, Decimal("0"), [])
+            if picked is not None:
+                return [candidates[i] for i in picked]
+        return None
+
+    from itertools import combinations
+
     for size in range(2, min(max_size, len(candidates)) + 1):
         for combo in combinations(range(len(candidates)), size):
             total = sum((amounts[i] for i in combo), Decimal("0"))
             if lo <= total <= hi:
                 return [candidates[i] for i in combo]
     return None
+
+
+def _run_items(keys: list[tuple[Decimal, int]], txns: list[LedgerTransaction], start: int) -> Iterator[tuple]:
+    """(key, transaction) pairs of a split-index run from ``start`` on."""
+    for k in range(start, len(keys)):
+        yield keys[k], txns[k]
+
+
+class _SplitCandidateIndex:
+    """Open LEDGER_ONLY entries for the split pass, by sign and date, each run in (-abs(amount), position) order.
+
+    Pre-launch order 15 (item 15C). The old pass walked every LEDGER_ONLY
+    entry for every BANK_ONLY entry and then sorted the eligible ones. Here a
+    bank entry reads only what can be eligible:
+
+    - sign: a piece has the bank amount's sign and is never zero, so only the
+      run for that sign is read (zero amounts are not indexed);
+    - amount: a piece is at most abs(bank) + tolerance, and in -abs order the
+      entries at or under that bound are one contiguous tail of the run
+      (found by binary search);
+    - date: with a bank date, only the undated run and the runs whose date is
+      within ``date_tolerance_days`` (none when it is negative) are read;
+      without one, the run holding every date.
+
+    Each run is kept in the order the old pass ranked candidates by when the
+    pool was over the cap (nearest date first, then larger pieces, then
+    ledger order), so the first ``cap`` by that rank are read off the front of
+    the runs, nearest dates first, without sorting the pool. Consumed entries
+    are deleted from their runs.
+    """
+
+    def __init__(self, ledger_only: list[tuple[int, LedgerTransaction]], dates: dict[int, Optional[date]]) -> None:
+        self._dates = dates
+        self._runs: dict[tuple[bool, Any], tuple[list[tuple[Decimal, int]], list[LedgerTransaction]]] = {}
+        grouped: dict[tuple[bool, Any], list[tuple[Decimal, int, LedgerTransaction]]] = {}
+        dated: dict[bool, set[date]] = {False: set(), True: set()}
+        self._where: dict[int, list[tuple[bool, Any]]] = {}
+        for match_idx, ltx in ledger_only:
+            if ltx.amount == 0:
+                continue  # never a piece
+            negative = ltx.amount < 0
+            ldate = dates[match_idx]
+            entry = (-abs(ltx.amount), match_idx, ltx)
+            for run_key in ((negative, ldate), (negative, _ANY_DATE)):
+                grouped.setdefault(run_key, []).append(entry)
+            self._where[match_idx] = [(negative, ldate), (negative, _ANY_DATE)]
+            if ldate is not None:
+                dated[negative].add(ldate)
+        for run_key, entries in grouped.items():
+            entries.sort(key=lambda e: (e[0], e[1]))
+            self._runs[run_key] = ([(e[0], e[1]) for e in entries], [e[2] for e in entries])
+        self._sorted_dates = {sign: sorted(days) for sign, days in dated.items()}
+
+    def remove(self, match_idx: int, amount: Decimal) -> None:
+        key = (-abs(amount), match_idx)
+        for run_key in self._where.pop(match_idx, ()):
+            keys, txns = self._runs[run_key]
+            k = bisect_left(keys, key)
+            del keys[k]
+            del txns[k]
+
+    def _tail(self, run_key: tuple[bool, Any], limit: Decimal) -> tuple[int, list[tuple[Decimal, int]], list]:
+        """Start of the run's entries with abs(amount) <= ``limit``, and the run."""
+        run = self._runs.get(run_key)
+        if run is None:
+            return 0, [], []
+        keys, txns = run
+        # (-limit, -1) sorts before every (-limit, position): the first entry
+        # with -abs(amount) >= -limit, i.e. abs(amount) <= limit.
+        return bisect_left(keys, (-limit, -1)), keys, txns
+
+    def candidates(
+        self,
+        target: Decimal,
+        bank_date: Optional[date],
+        limit: Decimal,
+        date_tolerance: int,
+        cap: int,
+    ) -> tuple[list[tuple[int, LedgerTransaction]], bool]:
+        """The old pass's candidate list for one bank entry, and whether the cap bit.
+
+        At most ``cap`` eligible: all of them in ledger order. More: the first
+        ``cap`` by the old rank (nearest date, undated last; larger pieces;
+        ledger order).
+        """
+        negative = target < 0
+        # Date-groups in rank order: (distance, [run keys at that distance]).
+        groups: list[tuple[int, list[Any]]] = []
+        if bank_date is None:
+            groups.append((10**9, [_ANY_DATE]))
+        else:
+            if date_tolerance >= 0:
+                days = self._sorted_dates[negative]
+                lo = bisect_left(days, _shift_date(bank_date, -date_tolerance))
+                hi = bisect_right(days, _shift_date(bank_date, date_tolerance))
+                # Walk outward from the bank date: nearest first, both sides
+                # of one distance together.
+                mid = bisect_left(days, bank_date, lo, hi)
+                left, right = mid - 1, mid
+                while left >= lo or right < hi:
+                    dl = (bank_date - days[left]).days if left >= lo else None
+                    dr = (days[right] - bank_date).days if right < hi else None
+                    distance = min(d for d in (dl, dr) if d is not None)
+                    at: list[Any] = []
+                    if dl == distance:
+                        at.append(days[left])
+                        left -= 1
+                    if dr == distance:
+                        at.append(days[right])
+                        right += 1
+                    groups.append((distance, at))
+            groups.append((10**9, [None]))  # undated pieces pass the date filter and rank last
+
+        tails = [[(date_key, *self._tail((negative, date_key), limit)) for date_key in keys] for _, keys in groups]
+        total = sum(len(keys) - start for group in tails for _, start, keys, _ in group)
+        if total <= cap:
+            pool = [
+                (keys[k][1], txns[k])
+                for group in tails
+                for _, start, keys, txns in group
+                for k in range(start, len(keys))
+            ]
+            pool.sort(key=lambda pair: pair[0])
+            return pool, False
+        chosen: list[tuple[int, LedgerTransaction]] = []
+        for group in tails:
+            # Same distance: merge the runs by (-abs(amount), position).
+            merged = heapq.merge(
+                *(_run_items(keys, txns, start) for _, start, keys, txns in group),
+                key=lambda item: item[0],
+            )
+            for (_neg_abs, match_idx), ltx in merged:
+                chosen.append((match_idx, ltx))
+                if len(chosen) == cap:
+                    return chosen, True
+        return chosen, True
 
 
 def _split_match_pass(
@@ -908,6 +1111,12 @@ def _split_match_pass(
     cap bites and no split is found, the BANK_ONLY entry is flagged
     ``split_search_limited`` -- it stays an open reconciling item, never
     cleared, and the result discloses the count.
+
+    Eligible pieces (Sprint 829/833): the bank amount's sign and never zero;
+    each at most abs(bank) + tolerance; with a bank date, undated or within
+    ``date_tolerance_days`` of it (0 = same day). Pre-launch order 15 (item
+    15C): the pool comes from ``_SplitCandidateIndex`` instead of a walk over
+    every LEDGER_ONLY entry; the pool, its order and the cap are unchanged.
     """
     tolerance = Decimal(str(config.amount_tolerance))
     bank_only: list[tuple[int, ReconciliationMatch]] = [
@@ -919,62 +1128,27 @@ def _split_match_pass(
     if not bank_only or not ledger_only:
         return
 
-    ledger_date_cache: dict[int, Optional[date]] = {}
-    for _idx, m in ledger_only:
-        if m.ledger_txn:
-            ledger_date_cache[id(m.ledger_txn)] = parse_date(m.ledger_txn.date)
+    ledger_entries = [(i, m.ledger_txn) for i, m in ledger_only if m.ledger_txn is not None]
+    index = _SplitCandidateIndex(ledger_entries, {i: parse_date(ltx.date) for i, ltx in ledger_entries})
 
     consumed_ledger_indices: set[int] = set()
-    consumed_bank_indices: set[int] = set()
 
-    for match_idx, bank_match in bank_only:
+    for _match_idx, bank_match in bank_only:
         bank_txn = bank_match.bank_txn
         if bank_txn is None:
             continue
-        bank_date = parse_date(bank_txn.date)
         target = bank_txn.amount
-
-        # Build date-filtered candidate pool.
-        candidates: list[tuple[int, LedgerTransaction]] = []
-        for ledger_match_idx, ledger_match in ledger_only:
-            if ledger_match_idx in consumed_ledger_indices:
-                continue
-            ltx = ledger_match.ledger_txn
-            if ltx is None:
-                continue
-            # Sprint 829: a split is one deposit (or one payment) recorded in
-            # pieces, so every piece has the bank amount's sign. Mixed signs let
-            # a $1,000 deposit "reconcile" against +$1,500 and a −$500 cheque.
-            if target == 0 or (ltx.amount > 0) != (target > 0) or ltx.amount == 0:
-                continue
-            # Sprint 829: a zero date tolerance means the same date, as in the
-            # one-to-one pass — it was skipping the date filter altogether, so
-            # splits paired rows from any day of the period.
-            if bank_date:
-                ldate = ledger_date_cache.get(id(ltx))
-                if ldate and abs((bank_date - ldate).days) > config.date_tolerance_days:
-                    continue
-            # Sprint 833 (lossless): every piece has the bank amount's sign,
-            # so no single piece can exceed the bank amount plus tolerance.
-            if abs(ltx.amount) > abs(target) + tolerance:
-                continue
-            candidates.append((ledger_match_idx, ltx))
-
+        if target == 0:
+            continue  # no piece can have the sign of zero
+        candidates, limited = index.candidates(
+            target,
+            parse_date(bank_txn.date),
+            abs(target) + tolerance,
+            config.date_tolerance_days,
+            config.split_match_max_candidates,
+        )
         if len(candidates) < 2:
             continue
-
-        limited = False
-        cap = config.split_match_max_candidates
-        if len(candidates) > cap:
-            # Nearest-dated first (undated last), then larger pieces, then
-            # ledger order -- deterministic for a given input.
-            def _rank(pair: tuple[int, LedgerTransaction], _bank_date: Optional[date] = bank_date) -> tuple:
-                ldate = ledger_date_cache.get(id(pair[1]))
-                distance = abs((_bank_date - ldate).days) if (_bank_date and ldate) else 10**9
-                return (distance, -abs(pair[1].amount), pair[0])
-
-            candidates = sorted(candidates, key=_rank)[:cap]
-            limited = True
 
         subset = _find_split_subset(target, candidates, tolerance)
         if subset is None:
@@ -987,9 +1161,9 @@ def _split_match_pass(
         bank_match.match_confidence = 0.85
         bank_match.ledger_txns = [pair[1] for pair in subset]
         bank_match.ledger_txn = subset[0][1]  # keep first for legacy consumers
-        for ledger_match_idx, _ledger_txn in subset:
+        for ledger_match_idx, ledger_txn in subset:
             consumed_ledger_indices.add(ledger_match_idx)
-        consumed_bank_indices.add(match_idx)
+            index.remove(ledger_match_idx, ledger_txn.amount)
 
     # Remove consumed ledger_only rows (in reverse order so indices stay valid).
     for idx in sorted(consumed_ledger_indices, reverse=True):
