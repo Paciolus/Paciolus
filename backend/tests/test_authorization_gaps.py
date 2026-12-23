@@ -224,7 +224,7 @@ class TestToolLogEngagement:
 # ---------------------------------------------------------------------------
 
 _ACTIONS = [
-    ("plan-override", {"new_plan": "enterprise", "reason": "r", "effective_immediately": True}),
+    ("plan-override", {"new_plan": "enterprise", "reason": "r"}),
     ("extend-trial", {"days": 7, "reason": "r"}),
     ("credit", {"amount_cents": 100, "reason": "r"}),
     ("refund", {"payment_intent_id": "pi_test", "amount_cents": 100, "reason": "r"}),
@@ -293,7 +293,6 @@ class TestAdminActionsRefuseTheWrongCustomer:
                 json={
                     "new_plan": "professional",
                     "reason": "r",
-                    "effective_immediately": True,
                     "target_user_id": user.id,
                 },
             )

@@ -5,6 +5,10 @@
  * Sprint 590: Superadmin CRM
  *
  * Full customer profile with admin action modals.
+ *
+ * Sprint 1001: cancellation and plan override change Paciolus only and say so;
+ * Stripe keeps billing until the subscription is changed in Stripe. Refunds and
+ * credits fail with the server's reason when Stripe does not confirm them.
  */
 
 import { useEffect, useState } from 'react'
@@ -14,6 +18,9 @@ import { useToast } from '@/contexts/ToastContext'
 import { Reveal } from '@/components/ui/Reveal'
 import { useInternalAdmin } from '@/hooks/useInternalAdmin'
 import { startImpersonation } from '@/lib/impersonationState'
+
+const BILLING_CONTINUES_NOTE = 'Billing continues until the subscription is cancelled in Stripe.'
+const STRIPE_UNCHANGED_NOTE = 'This does not change what Stripe bills.'
 
 export default function CustomerDetailPage() {
   const params = useParams()
@@ -51,8 +58,10 @@ export default function CustomerDetailPage() {
   async function handleAction(action: () => Promise<unknown>) {
     setActionLoading(true)
     try {
-      await action()
-      success('Action completed')
+      const result = await action()
+      // Sprint 1001: show what the server says it did (e.g. "Access revoked in Paciolus. Billing continues…").
+      const message = result && typeof result === 'object' && 'message' in result && typeof result.message === 'string' ? result.message : undefined
+      success('Action completed', message)
       setActiveModal(null)
       setFormData({})
       fetchCustomerDetail(orgId) // Refresh
@@ -133,7 +142,7 @@ export default function CustomerDetailPage() {
               <button onClick={() => setActiveModal('trial')} className="px-3 py-1.5 border border-theme rounded-lg text-sm font-sans hover:bg-surface-input transition-colors">Extend Trial</button>
               <button onClick={() => setActiveModal('credit')} className="px-3 py-1.5 border border-theme rounded-lg text-sm font-sans hover:bg-surface-input transition-colors">Issue Credit</button>
               <button onClick={() => setActiveModal('refund')} className="px-3 py-1.5 border border-theme rounded-lg text-sm font-sans hover:bg-surface-input transition-colors">Issue Refund</button>
-              <button onClick={() => setActiveModal('cancel')} className="px-3 py-1.5 border border-clay-300 text-clay-600 rounded-lg text-sm font-sans hover:bg-clay-50 transition-colors">Cancel Subscription</button>
+              <button onClick={() => setActiveModal('cancel')} className="px-3 py-1.5 border border-clay-300 text-clay-600 rounded-lg text-sm font-sans hover:bg-clay-50 transition-colors">Cancel in Paciolus</button>
               <button onClick={() => setActiveModal('impersonate')} className="px-3 py-1.5 border border-theme rounded-lg text-sm font-sans hover:bg-surface-input transition-colors">View as Customer</button>
               <button onClick={() => handleAction(() => revokeSessions(orgId, d.user_id))} className="px-3 py-1.5 border border-clay-300 text-clay-600 rounded-lg text-sm font-sans hover:bg-clay-50 transition-colors">Revoke Sessions</button>
             </div>
@@ -260,6 +269,7 @@ export default function CustomerDetailPage() {
                 {activeModal === 'plan' && (
                   <>
                     <h3 className="text-lg font-serif font-semibold text-content-primary mb-4">Override Plan</h3>
+                    <p className="text-sm font-sans text-content-secondary mb-3">Immediately changes the plan in Paciolus. {STRIPE_UNCHANGED_NOTE}</p>
                     <div className="space-y-3">
                       <div>
                         <label htmlFor="plan-new-plan" className="block text-sm font-sans text-content-tertiary mb-1">New Plan</label>
@@ -274,7 +284,7 @@ export default function CustomerDetailPage() {
                         <label htmlFor="plan-reason" className="block text-sm font-sans text-content-tertiary mb-1">Reason</label>
                         <textarea id="plan-reason" value={formData.reason || ''} onChange={e => setFormData(f => ({ ...f, reason: e.target.value }))} className="w-full px-3 py-2 bg-surface-input border border-theme rounded-lg text-sm font-sans" rows={2} />
                       </div>
-                      <button disabled={!formData.new_plan || !formData.reason || actionLoading} onClick={() => handleAction(() => planOverride(orgId, { new_plan: formData.new_plan ?? '', reason: formData.reason ?? '', effective_immediately: true, target_user_id: d.user_id }))} className="w-full px-4 py-2 bg-sage-600 text-oatmeal-50 rounded-lg font-sans font-medium text-sm hover:bg-sage-700 disabled:opacity-40 transition-colors">
+                      <button disabled={!formData.new_plan || !formData.reason || actionLoading} onClick={() => handleAction(() => planOverride(orgId, { new_plan: formData.new_plan ?? '', reason: formData.reason ?? '', target_user_id: d.user_id }))} className="w-full px-4 py-2 bg-sage-600 text-oatmeal-50 rounded-lg font-sans font-medium text-sm hover:bg-sage-700 disabled:opacity-40 transition-colors">
                         {actionLoading ? 'Processing...' : 'Override Plan'}
                       </button>
                     </div>
@@ -340,7 +350,10 @@ export default function CustomerDetailPage() {
                 )}
                 {activeModal === 'cancel' && (
                   <>
-                    <h3 className="text-lg font-serif font-semibold text-content-primary mb-4">Cancel Subscription</h3>
+                    <h3 className="text-lg font-serif font-semibold text-content-primary mb-4">Cancel in Paciolus</h3>
+                    <div className="bg-clay-50 border border-clay-200 rounded-lg p-3 mb-4 text-sm font-sans text-clay-700">
+                      This changes access in Paciolus only. {BILLING_CONTINUES_NOTE}
+                    </div>
                     <div className="space-y-3">
                       <div>
                         <label htmlFor="cancel-reason" className="block text-sm font-sans text-content-tertiary mb-1">Reason</label>
@@ -348,10 +361,10 @@ export default function CustomerDetailPage() {
                       </div>
                       <div className="flex items-center gap-2">
                         <input type="checkbox" id="immediate" checked={formData.immediate === 'true'} onChange={e => setFormData(f => ({ ...f, immediate: String(e.target.checked) }))} className="rounded" />
-                        <label htmlFor="immediate" className="text-sm font-sans text-content-primary">Cancel immediately (instead of at period end)</label>
+                        <label htmlFor="immediate" className="text-sm font-sans text-content-primary">Revoke access in Paciolus now (instead of recording an end-of-period cancellation)</label>
                       </div>
                       <button disabled={!formData.reason || actionLoading} onClick={() => handleAction(() => forceCancel(orgId, { reason: formData.reason ?? '', immediate: formData.immediate === 'true', target_user_id: d.user_id }))} className="w-full px-4 py-2 bg-clay-600 text-oatmeal-50 rounded-lg font-sans font-medium text-sm hover:bg-clay-700 disabled:opacity-40 transition-colors">
-                        {actionLoading ? 'Processing...' : 'Cancel Subscription'}
+                        {actionLoading ? 'Processing...' : formData.immediate === 'true' ? 'Revoke access in Paciolus' : 'Record end-of-period cancellation in Paciolus'}
                       </button>
                     </div>
                   </>

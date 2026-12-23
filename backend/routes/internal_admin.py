@@ -5,6 +5,10 @@ All endpoints require `is_superadmin` platform-level access.
 Customer list, detail, admin actions (plan override, trial extension,
 credit, refund, cancel, impersonation), and audit log.
 
+Sprint 1001: refunds and credits are Stripe operations or they fail (503 when
+Stripe is not configured, 502 when Stripe errors or does not confirm), with no
+audit entry on failure. Cancel and plan override change Paciolus only and say so.
+
 Route group prefix: /internal/admin
 """
 
@@ -16,6 +20,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 
 from auth import require_superadmin
+from billing.admin_customers import PaymentProviderUnavailable
 from database import get_db
 from models import User
 from schemas.admin_customer_schemas import (
@@ -39,6 +44,9 @@ from shared.rate_limits import RATE_LIMIT_DEFAULT, RATE_LIMIT_WRITE, limiter
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/internal/admin", tags=["internal-admin"])
+
+_PROVIDER_UNAVAILABLE = "Stripe is not configured on this server. No {what} was issued and nothing was recorded."
+_PROVIDER_FAILED = "Stripe did not confirm the {what}. No {what} was recorded; check Stripe before retrying."
 
 
 # ---------------------------------------------------------------------------
@@ -148,7 +156,7 @@ def plan_override(
     admin: Annotated[User, Depends(require_superadmin)],
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Override a customer's plan."""
+    """Immediately change the plan in Paciolus. This does not change what Stripe bills."""
     from billing.admin_customers import admin_plan_override
 
     _require_target_user(db, org_id, body.target_user_id)
@@ -159,7 +167,6 @@ def plan_override(
             org_id,
             body.new_plan,
             body.reason,
-            body.effective_immediately,
             admin_user_id=admin.id,
             ip_address=get_client_ip(request),
         )
@@ -224,10 +231,15 @@ def issue_credit(
         db.commit()
         return result
     except ValueError as e:
+        db.rollback()
         raise HTTPException(status_code=404, detail=str(e))
+    except PaymentProviderUnavailable:
+        db.rollback()
+        raise HTTPException(status_code=503, detail=_PROVIDER_UNAVAILABLE.format(what="credit"))
     except Exception:
+        db.rollback()
         logger.exception("Failed to issue credit for org %d", org_id)
-        raise HTTPException(status_code=502, detail="Payment provider error.")
+        raise HTTPException(status_code=502, detail=_PROVIDER_FAILED.format(what="credit"))
 
 
 @router.post("/customers/{org_id}/refund", response_model=AdminActionResponse)
@@ -257,10 +269,15 @@ def issue_refund(
         db.commit()
         return result
     except ValueError as e:
+        db.rollback()
         raise HTTPException(status_code=404, detail=str(e))
+    except PaymentProviderUnavailable:
+        db.rollback()
+        raise HTTPException(status_code=503, detail=_PROVIDER_UNAVAILABLE.format(what="refund"))
     except Exception:
+        db.rollback()
         logger.exception("Failed to issue refund for org %d", org_id)
-        raise HTTPException(status_code=502, detail="Payment provider error.")
+        raise HTTPException(status_code=502, detail=_PROVIDER_FAILED.format(what="refund"))
 
 
 @router.post("/customers/{org_id}/cancel", response_model=AdminActionResponse)
@@ -272,7 +289,11 @@ def force_cancel(
     admin: Annotated[User, Depends(require_superadmin)],
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Force cancel a customer's subscription."""
+    """Revoke access, or record an end-of-period cancellation, in Paciolus only.
+
+    No Stripe call is made: billing continues until the subscription is
+    cancelled in Stripe.
+    """
     from billing.admin_customers import admin_force_cancel
 
     _require_target_user(db, org_id, body.target_user_id)

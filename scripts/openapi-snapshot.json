@@ -22343,11 +22343,6 @@
       },
       "PlanOverrideRequest": {
         "properties": {
-          "effective_immediately": {
-            "default": true,
-            "title": "Effective Immediately",
-            "type": "boolean"
-          },
           "new_plan": {
             "pattern": "^(solo|professional|enterprise)$",
             "title": "New Plan",
@@ -42597,7 +42592,7 @@
     },
     "/internal/admin/customers/{org_id}/cancel": {
       "post": {
-        "description": "Force cancel a customer's subscription.",
+        "description": "Revoke access, or record an end-of-period cancellation, in Paciolus only.\n\nNo Stripe call is made: billing continues until the subscription is\ncancelled in Stripe.",
         "operationId": "force_cancel_internal_admin_customers__org_id__cancel_post",
         "parameters": [
           {
@@ -42829,7 +42824,7 @@
     },
     "/internal/admin/customers/{org_id}/plan-override": {
       "post": {
-        "description": "Override a customer's plan.",
+        "description": "Immediately change the plan in Paciolus. This does not change what Stripe bills.",
         "operationId": "plan_override_internal_admin_customers__org_id__plan_override_post",
         "parameters": [
           {

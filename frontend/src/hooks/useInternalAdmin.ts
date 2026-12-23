@@ -58,7 +58,7 @@ export function useInternalAdmin() {
     return null
   }, [token])
 
-  const planOverride = useCallback(async (orgId: number, body: { new_plan: string; reason: string; effective_immediately: boolean; target_user_id: number }) => {
+  const planOverride = useCallback(async (orgId: number, body: { new_plan: string; reason: string; target_user_id: number }) => {
     const { data, ok, error } = await apiPost<AdminActionResponse>(`/internal/admin/customers/${orgId}/plan-override`, token, body)
     if (ok && data) return data
     throw new Error(error ?? 'Failed to override plan')
@@ -85,7 +85,7 @@ export function useInternalAdmin() {
   const forceCancel = useCallback(async (orgId: number, body: { reason: string; immediate: boolean; target_user_id: number }) => {
     const { data, ok, error } = await apiPost<AdminActionResponse>(`/internal/admin/customers/${orgId}/cancel`, token, body)
     if (ok && data) return data
-    throw new Error(error ?? 'Failed to cancel subscription')
+    throw new Error(error ?? 'Failed to cancel in Paciolus')
   }, [token])
 
   // Sprint 840: the route ID is an org ID, or a user ID for a solo customer,
