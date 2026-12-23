@@ -22866,7 +22866,20 @@
         "type": "object"
       },
       "PracticeSettingsInput": {
+        "additionalProperties": false,
         "properties": {
+          "ap_testing_config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ap Testing Config"
+          },
           "auto_save_summaries": {
             "anyOf": [
               {
@@ -22915,6 +22928,30 @@
               }
             ]
           },
+          "je_testing_config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Je Testing Config"
+          },
+          "payroll_testing_config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payroll Testing Config"
+          },
           "show_immaterial_by_default": {
             "anyOf": [
               {
@@ -22936,6 +22973,30 @@
               }
             ],
             "title": "Theme Preference"
+          },
+          "three_way_match_config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Three Way Match Config"
+          },
+          "weighted_materiality": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weighted Materiality"
           }
         },
         "title": "PracticeSettingsInput",
@@ -22943,6 +23004,18 @@
       },
       "PracticeSettingsResponse": {
         "properties": {
+          "ap_testing_config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ap Testing Config"
+          },
           "auto_save_summaries": {
             "title": "Auto Save Summaries",
             "type": "boolean"
@@ -22960,6 +23033,30 @@
             "title": "Default Materiality",
             "type": "object"
           },
+          "je_testing_config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Je Testing Config"
+          },
+          "payroll_testing_config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payroll Testing Config"
+          },
           "show_immaterial_by_default": {
             "title": "Show Immaterial By Default",
             "type": "boolean"
@@ -22967,6 +23064,23 @@
           "theme_preference": {
             "title": "Theme Preference",
             "type": "string"
+          },
+          "three_way_match_config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Three Way Match Config"
+          },
+          "weighted_materiality": {
+            "additionalProperties": true,
+            "title": "Weighted Materiality",
+            "type": "object"
           }
         },
         "required": [
@@ -22975,7 +23089,8 @@
           "default_fiscal_year_end",
           "theme_preference",
           "default_export_format",
-          "auto_save_summaries"
+          "auto_save_summaries",
+          "weighted_materiality"
         ],
         "title": "PracticeSettingsResponse",
         "type": "object"

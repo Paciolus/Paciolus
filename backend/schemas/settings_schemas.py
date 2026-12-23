@@ -4,7 +4,7 @@ Settings Schemas — extracted from routes/settings.py (Sprint 544).
 
 from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from practice_settings import MaterialityFormulaType
 
@@ -17,12 +17,26 @@ class MaterialityFormulaInput(BaseModel):
 
 
 class PracticeSettingsInput(BaseModel):
+    # Sprint 994: an undeclared key is refused (422), not silently dropped.
+    # Before this the five methodology sections below were dropped and the
+    # route still answered 200.
+    model_config = ConfigDict(extra="forbid")
+
     default_materiality: Optional[MaterialityFormulaInput] = None
     show_immaterial_by_default: Optional[bool] = None
     default_fiscal_year_end: Optional[str] = None
     theme_preference: Optional[str] = None
     default_export_format: Optional[Literal["pdf", "excel", "csv"]] = None
     auto_save_summaries: Optional[bool] = None
+    # Sprint 994: validated in the route (weighted materiality against
+    # WeightedMaterialityConfig; the testing sections with the same rules the
+    # analysis routes apply when they load saved settings), so a refusal
+    # carries a clear message instead of the generic 422.
+    weighted_materiality: Optional[dict[str, Any]] = None
+    je_testing_config: Optional[dict[str, Any]] = None
+    ap_testing_config: Optional[dict[str, Any]] = None
+    payroll_testing_config: Optional[dict[str, Any]] = None
+    three_way_match_config: Optional[dict[str, Any]] = None
 
 
 class PracticeSettingsResponse(BaseModel):
@@ -32,6 +46,11 @@ class PracticeSettingsResponse(BaseModel):
     theme_preference: str
     default_export_format: str
     auto_save_summaries: bool
+    weighted_materiality: dict
+    je_testing_config: Optional[dict] = None
+    ap_testing_config: Optional[dict] = None
+    payroll_testing_config: Optional[dict] = None
+    three_way_match_config: Optional[dict] = None
 
 
 class ClientSettingsInput(BaseModel):

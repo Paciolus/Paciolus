@@ -3,9 +3,10 @@ Paciolus API — Practice & Client Settings Routes
 """
 
 import logging
-from typing import Optional
+from typing import Any, Optional
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from security_utils import log_secure_operation
@@ -17,11 +18,13 @@ from client_manager import ClientManager
 from database import get_db
 from models import Client, User
 from practice_settings import (
+    AccountCategory,
     ClientSettings,
     MaterialityCalculator,
     MaterialityFormula,
     MaterialityFormulaType,
     PracticeSettings,
+    WeightedMaterialityConfig,
     resolve_materiality_config,
 )
 from schemas.settings_schemas import (  # noqa: F401 — backward compat re-exports
@@ -36,8 +39,80 @@ from schemas.settings_schemas import (  # noqa: F401 — backward compat re-expo
 )
 from shared.client_access import require_client
 from shared.rate_limits import RATE_LIMIT_WRITE, limiter
+from shared.saved_testing_config import (
+    AP_SPEC,
+    JE_SPEC,
+    PAYROLL_SPEC,
+    TWM_SPEC,
+    SavedConfigSpec,
+    apply_saved_config,
+)
 
 router = APIRouter(tags=["settings"])
+
+# Sprint 994: the testing threshold sections the settings screen saves, and
+# the name each refusal message uses.
+_TESTING_SECTIONS: tuple[tuple[SavedConfigSpec, str], ...] = (
+    (JE_SPEC, "Journal entry testing"),
+    (AP_SPEC, "AP testing"),
+    (PAYROLL_SPEC, "Payroll testing"),
+    (TWM_SPEC, "Three-way match"),
+)
+_ACCOUNT_CATEGORIES = frozenset(c.value for c in AccountCategory)
+
+
+def _refuse(message: str) -> HTTPException:
+    # 422 with the message: the frontend shows a 422's message as is.
+    return HTTPException(status_code=422, detail=message)
+
+
+def _validated_testing_section(raw: dict[str, Any], spec: SavedConfigSpec, label: str) -> dict[str, Any]:
+    """Refuse a section unless the analysis route would apply every value in it.
+
+    Uses the same rules as ``load_saved_testing_config`` (the analysis routes),
+    so a value saved here is never ignored at run time.
+    """
+    outcome = apply_saved_config(spec.config_cls(), raw, spec)
+    if outcome.ignored:
+        reasons = " ".join(f"{item['key']}: {item['reason']}" for item in outcome.ignored)
+        raise _refuse(f"{label} settings were not saved. {reasons}")
+    return raw
+
+
+def _validated_weighted_materiality(raw: dict[str, Any]) -> WeightedMaterialityConfig:
+    unknown = sorted(set(raw) - set(WeightedMaterialityConfig.model_fields))
+    if unknown:
+        raise _refuse(f"Weighted materiality was not saved. Not a setting: {', '.join(unknown)}.")
+    weights = raw.get("account_weights")
+    if isinstance(weights, dict):
+        unknown_categories = sorted(str(k) for k in set(weights) - _ACCOUNT_CATEGORIES)
+        if unknown_categories:
+            raise _refuse(
+                f"Weighted materiality was not saved. Not an account category: {', '.join(unknown_categories)}."
+            )
+    try:
+        return WeightedMaterialityConfig.model_validate(raw, strict=True)
+    except ValidationError as exc:
+        first = exc.errors()[0]
+        where = ".".join(str(part) for part in first["loc"])
+        msg = str(first["msg"]).removeprefix("Value error, ")
+        raise _refuse(f"Weighted materiality was not saved. {where}: {msg}.") from None
+
+
+def _practice_response(settings: PracticeSettings) -> PracticeSettingsResponse:
+    return PracticeSettingsResponse(
+        default_materiality=settings.default_materiality.to_dict(),
+        show_immaterial_by_default=settings.show_immaterial_by_default,
+        default_fiscal_year_end=settings.default_fiscal_year_end,
+        theme_preference=settings.theme_preference,
+        default_export_format=settings.default_export_format,
+        auto_save_summaries=settings.auto_save_summaries,
+        weighted_materiality=settings.weighted_materiality.to_dict(),
+        je_testing_config=settings.je_testing_config,
+        ap_testing_config=settings.ap_testing_config,
+        payroll_testing_config=settings.payroll_testing_config,
+        three_way_match_config=settings.three_way_match_config,
+    )
 
 
 @router.get("/settings/practice", response_model=PracticeSettingsResponse)
@@ -49,14 +124,7 @@ def get_practice_settings(
 
     settings = PracticeSettings.from_json(current_user.settings or "{}")
 
-    return PracticeSettingsResponse(
-        default_materiality=settings.default_materiality.to_dict(),
-        show_immaterial_by_default=settings.show_immaterial_by_default,
-        default_fiscal_year_end=settings.default_fiscal_year_end,
-        theme_preference=settings.theme_preference,
-        default_export_format=settings.default_export_format,
-        auto_save_summaries=settings.auto_save_summaries,
-    )
+    return _practice_response(settings)
 
 
 @router.put("/settings/practice", response_model=PracticeSettingsResponse)
@@ -71,6 +139,19 @@ def update_practice_settings(
     log_secure_operation("update_practice_settings", f"User {current_user.id} updating practice settings")
 
     current_settings = PracticeSettings.from_json(current_user.settings or "{}")
+
+    # Sprint 994: validate every methodology section before changing anything,
+    # so a refused request stores nothing.
+    weighted = (
+        _validated_weighted_materiality(settings_input.weighted_materiality)
+        if settings_input.weighted_materiality is not None
+        else None
+    )
+    testing_sections: dict[str, dict[str, Any]] = {}
+    for spec, label in _TESTING_SECTIONS:
+        raw = getattr(settings_input, spec.settings_attr)
+        if raw is not None:
+            testing_sections[spec.settings_attr] = _validated_testing_section(raw, spec, label)
 
     if settings_input.default_materiality:
         formula_input = settings_input.default_materiality
@@ -96,6 +177,12 @@ def update_practice_settings(
     if settings_input.auto_save_summaries is not None:
         current_settings.auto_save_summaries = settings_input.auto_save_summaries
 
+    if weighted is not None:
+        current_settings.weighted_materiality = weighted
+
+    for attr, section in testing_sections.items():
+        setattr(current_settings, attr, section)
+
     with db_transaction(
         db,
         log_label="db_practice_settings",
@@ -105,14 +192,7 @@ def update_practice_settings(
 
     log_secure_operation("practice_settings_updated", f"User {current_user.id} practice settings saved")
 
-    return PracticeSettingsResponse(
-        default_materiality=current_settings.default_materiality.to_dict(),
-        show_immaterial_by_default=current_settings.show_immaterial_by_default,
-        default_fiscal_year_end=current_settings.default_fiscal_year_end,
-        theme_preference=current_settings.theme_preference,
-        default_export_format=current_settings.default_export_format,
-        auto_save_summaries=current_settings.auto_save_summaries,
-    )
+    return _practice_response(current_settings)
 
 
 @router.get("/clients/{client_id}/settings", response_model=ClientSettingsResponse)

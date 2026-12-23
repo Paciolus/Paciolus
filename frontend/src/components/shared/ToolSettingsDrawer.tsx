@@ -63,7 +63,8 @@ const TOOL_TITLES: Record<ToolSettingsKey, string> = {
 }
 
 export function ToolSettingsDrawer({ toolKey, open, onClose }: ToolSettingsDrawerProps) {
-  const { practiceSettings, updatePracticeSettings } = useSettings()
+  // Sprint 994: `error` is shown in the footer, so a refused save is reported.
+  const { practiceSettings, updatePracticeSettings, error } = useSettings()
   const drawerRef = useRef<HTMLDivElement>(null)
 
   // Local state for each tool config
@@ -242,6 +243,11 @@ export function ToolSettingsDrawer({ toolKey, open, onClose }: ToolSettingsDrawe
 
             {/* Footer */}
             <div className="px-6 py-4 border-t border-theme bg-surface-card">
+              {error && !isSaving && (
+                <p className="mb-3 text-theme-error-text font-sans text-sm" role="alert">
+                  {error}
+                </p>
+              )}
               <button
                 onClick={handleSave}
                 disabled={isSaving}
