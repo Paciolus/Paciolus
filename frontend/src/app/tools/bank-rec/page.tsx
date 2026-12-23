@@ -13,7 +13,7 @@ import { useBankReconciliation } from '@/hooks/useBankReconciliation'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { bankRecExportBody, type BankColumnDetectionData } from '@/types/bankRec'
 import { deliverDownload } from '@/utils/deliverDownload'
-import { compactExportBody } from '@/utils/exportCompaction'
+import { exportTooLargeMessage, prepareExportRequest } from '@/utils/exportRequest'
 import { withLinkedEngagement } from '@/utils/linkedEngagement'
 import { apiDownload } from '@/utils'
 
@@ -97,15 +97,21 @@ export default function BankRecPage() {
 
   const handleExportCSV = useCallback(async () => {
     if (!result || !token) return
+    // Sprint 1011: compact (the match list once). Sprint 1012: not sent when the server would refuse its size.
+    const request = prepareExportRequest(
+      '/export/csv/bank-rec',
+      bankRecExportBody(result, bankFile?.name.replace(/\.[^.]+$/, '') || 'bank_reconciliation', true),
+    )
+    if (!request.ok) {
+      toast.error('Export too large', exportTooLargeMessage('CSV export', request.bytes, request.limit))
+      return
+    }
     setExporting(true)
     try {
       const { blob, filename, ok, error } = await apiDownload(
         '/export/csv/bank-rec',
         token,
-        {
-          method: 'POST',
-          body: compactExportBody('/export/csv/bank-rec', bankRecExportBody(result, bankFile?.name.replace(/\.[^.]+$/, '') || 'bank_reconciliation', true)),
-        },
+        { method: 'POST', jsonBody: request.json, timeout: request.timeout },
       )
       deliverDownload({ ok, blob, filename, error }, 'BankRec_Export.csv', 'CSV export', toast)
     } catch {
@@ -117,19 +123,24 @@ export default function BankRecPage() {
 
   const handleExportMemo = useCallback(async () => {
     if (!result || !token) return
+    // Sprint 1010: only the fields the memo reads, in the compact form. Sprint 1012: size checked first.
+    const request = prepareExportRequest(
+      '/export/bank-rec-memo',
+      withLinkedEngagement(
+        bankRecExportBody(result, bankFile?.name.replace(/\.[^.]+$/, '') || 'bank_reconciliation', false),
+        engagementId,
+      ),
+    )
+    if (!request.ok) {
+      toast.error('Export too large', exportTooLargeMessage('PDF memo', request.bytes, request.limit))
+      return
+    }
     setExportingMemo(true)
     try {
       const memoResult = await apiDownload(
         '/export/bank-rec-memo',
         token,
-        {
-          method: 'POST',
-          // Sprint 1010: only the fields the memo reads, in the compact form.
-          body: compactExportBody('/export/bank-rec-memo', withLinkedEngagement(
-            bankRecExportBody(result, bankFile?.name.replace(/\.[^.]+$/, '') || 'bank_reconciliation', false),
-            engagementId,
-          )),
-        },
+        { method: 'POST', jsonBody: request.json, timeout: request.timeout },
       )
       deliverDownload(memoResult, 'BankRec_Memo.pdf', 'PDF memo', toast)
     } catch {

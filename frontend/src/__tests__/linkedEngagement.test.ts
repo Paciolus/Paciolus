@@ -33,13 +33,13 @@ describe('useTestingExport memo body', () => {
     const { result } = renderHook(() => useTestingExport('/export/ap-testing-memo', '/export/csv/ap-testing'))
     await act(async () => { await result.current.handleExportMemo({ composite_score: {} }) })
     // Sprint 1010: memo requests are sent compact (only the fields the memo reads).
-    expect((apiDownload as jest.Mock).mock.calls[0][2].body).toEqual({ composite_score: {}, engagement_id: 42, $compact: 1 })
+    expect(JSON.parse((apiDownload as jest.Mock).mock.calls[0][2].jsonBody)).toEqual({ composite_score: {}, engagement_id: 42, $compact: 1 })
   })
 
   it('carries none when no engagement is linked', async () => {
     mockEngagement.current = null
     const { result } = renderHook(() => useTestingExport('/export/ap-testing-memo', '/export/csv/ap-testing'))
     await act(async () => { await result.current.handleExportMemo({ composite_score: {} }) })
-    expect((apiDownload as jest.Mock).mock.calls[0][2].body).toEqual({ composite_score: {}, $compact: 1 })
+    expect(JSON.parse((apiDownload as jest.Mock).mock.calls[0][2].jsonBody)).toEqual({ composite_score: {}, $compact: 1 })
   })
 })

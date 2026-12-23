@@ -45,7 +45,10 @@ export async function apiDownload(
   injectAuthHeaders(headers, token, method, idempotencyKey);
 
   let requestBody: string | FormData | undefined;
-  if (body) {
+  if (options.jsonBody !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    requestBody = options.jsonBody;
+  } else if (body) {
     if (body instanceof FormData) {
       requestBody = body;
     } else {

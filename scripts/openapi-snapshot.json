@@ -31335,6 +31335,10 @@
             "title": "Max File Size Mb",
             "type": "integer"
           },
+          "max_request_body_bytes": {
+            "title": "Max Request Body Bytes",
+            "type": "integer"
+          },
           "max_rows": {
             "title": "Max Rows",
             "type": "integer"
@@ -31345,6 +31349,7 @@
           "max_file_size_mb",
           "max_rows",
           "bulk_max_files",
+          "max_request_body_bytes",
           "formats"
         ],
         "title": "UploadCapabilitiesResponse",

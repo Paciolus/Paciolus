@@ -33,6 +33,11 @@ export interface ApiRequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
   /** Request body (will be JSON stringified). Accepts any typed object or FormData. */
   body?: object | FormData;
+  /**
+   * Sprint 1012: a body already serialized to JSON (sent as it is, with a JSON content
+   * type). Exports serialize once to check the size, then send that text. apiDownload only.
+   */
+  jsonBody?: string;
   /** Additional headers */
   headers?: Record<string, string>;
   /** Request timeout in ms (default: DEFAULT_REQUEST_TIMEOUT) */

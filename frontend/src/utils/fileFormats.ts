@@ -26,6 +26,8 @@ export interface UploadCapabilities {
   max_file_size_mb: number
   max_rows: number
   bulk_max_files: number
+  /** Sprint 1012: the largest request body the server accepts; export requests are checked against it. */
+  max_request_body_bytes: number
   formats: UploadFormat[]
 }
 
