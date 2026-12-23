@@ -287,7 +287,7 @@
 > Sprints 979–990 archived to `tasks/archive/sprints-979-990-details.md`.
 
 ### Pre-launch prompt queue (`tasks/prelaunch/`, added 2026-12-22)
-**Status:** IN PROGRESS: queue registered, orders 1–4 done (order 1 PR #501; orders 2–4 on `prelaunch-queue`, not pushed). **Run order and rules:** [`prelaunch/MANIFEST.md`](prelaunch/MANIFEST.md) and
+**Status:** IN PROGRESS: queue registered, orders 1–5 done (order 1 PR #501; orders 2–5 on `prelaunch-queue`, not pushed). **Run order and rules:** [`prelaunch/MANIFEST.md`](prelaunch/MANIFEST.md) and
 [`prelaunch/RUNNER.md`](prelaunch/RUNNER.md); the prompt text lives only in `prelaunch/prompts/`. Run one with `/prelaunch-next [order]` in a fresh
 session, or unattended with `python tasks/prelaunch/run_batch.py`. A row is finished when `prelaunch/reports/` holds its report with
 first line `STATUS: done`. Each prompt is its own sprint or hotfix under the usual conventions. Nothing is pushed by a run; the CEO
@@ -296,7 +296,7 @@ pushes after reading the report. Branch: `prelaunch-queue`.
 - [x] **2** · Agent instructions and sprint verification: `prompts/02-p19-agent-instructions-and-sprint-verification.txt`. Done as Sprint 992 (`8e226440`, branch `prelaunch-queue`); report `prelaunch/reports/02-p19-agent-instructions-and-sprint-verification.md`.
 - [x] **3** · Exact CSV row count: `prompts/03-p02-exact-csv-row-count.txt`. Done as Sprint 993 (`3ba1dbaf`, branch `prelaunch-queue`): CSV/TSV/TXT read at most limit + 1 records and refuse on the actual count (no sampled estimate); XLSX pre-parse check counts data rows, not the header. Report `prelaunch/reports/03-p02-exact-csv-row-count.md`.
 - [x] **4** · Practice settings that save: `prompts/04-p03-practice-settings-that-save.txt`. Done as Sprint 994 (`ee766168`, branch `prelaunch-queue`): PUT/GET `/settings/practice` save and return weighted materiality and the four testing threshold sections; refused at save (422 with the reason) when an analysis would ignore a value; unknown keys refused; the tool settings drawer shows a refused save. Open CEO decision: weighted materiality has no analysis consumer (hide editor or wire it). Report `prelaunch/reports/04-p03-practice-settings-that-save.md`.
-- [ ] **5** · Half-up rounding in matching and sampling: `prompts/05-p04-half-up-rounding-in-matching-and-sampling.txt`. Sprint 995: JE reciprocal and bank-rec matching buckets and the AP-T6 reported amount round half-up (`quantize_monetary`), so 1250.005 now pairs with 1250.01; statistical sampling's engine outputs, API amounts and every amount the sampling memo prints round half-up at the boundary, with sample size and bounds still computed unrounded.
+- [x] **5** · Half-up rounding in matching and sampling: `prompts/05-p04-half-up-rounding-in-matching-and-sampling.txt`. Done as Sprint 995 (`7c7afbfb`, branch `prelaunch-queue`): JE reciprocal and bank-rec matching buckets and the AP-T6 reported amount round half-up (`quantize_monetary`), so 1250.005 now pairs with 1250.01; statistical sampling's engine outputs, API amounts and every amount the sampling memo prints round half-up at the boundary, with sample size and bounds still computed unrounded. Report `prelaunch/reports/05-p04-half-up-rounding-in-matching-and-sampling.md`.
 - [ ] **6** · AP duplicate pairs and journal account pairs: `prompts/06-p05-ap-duplicate-pairs-and-journal-account-pairs.txt`
 - [ ] **7** · Billing promises: `prompts/07-p06-billing-promises.txt`
 - [ ] **8** · Skipped tests and revenue labels: `prompts/08-p07-skipped-tests-and-revenue-labels.txt`
