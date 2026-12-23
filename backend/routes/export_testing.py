@@ -15,6 +15,7 @@ from auth import require_verified_user
 from models import User
 from shared.csv_export import ColumnSpec, csv_export_handler, diagnostic_csv_export
 from shared.entitlement_checks import check_export_access
+from shared.export_helpers import write_testing_csv_summary
 from shared.filenames import number_cell, sanitize_csv_value
 from shared.rate_limits import RATE_LIMIT_EXPORT, limiter
 
@@ -90,7 +91,76 @@ JE_COLUMNS: list[ColumnSpec] = _build_schema(
         ("Credit", lambda _fe, e: number_cell(e.get("credit", 0), ".2f") if e.get("credit") else ""),
     ],
     _FLAG_SUFFIX,
+    [
+        # Sprint 1003: a reciprocal row's partner count and pair group (blank on other tests).
+        ("Row", lambda _fe, e: e.get("row_number", "")),
+        ("Partners", lambda fe, _e: (fe.get("details") or {}).get("partner_count", "")),
+        ("Pair Group", lambda fe, _e: sanitize_csv_value((fe.get("details") or {}).get("pair_group", "") or "")),
+    ],
 )
+
+
+def _je_pair_groups(test_results: list[dict]) -> list[dict]:
+    groups: list[dict] = []
+    for tr in test_results:
+        groups.extend(tr.get("pair_groups") or [])
+    return groups
+
+
+def write_je_pair_groups(writer: Any, test_results: list[dict]) -> None:
+    """Sprint 1003: each reciprocal pair group once, then its rows, so every pair can be rebuilt."""
+    groups = _je_pair_groups(test_results)
+    if not groups:
+        return
+    writer.writerow([])
+    writer.writerow(["RECIPROCAL PAIR GROUPS"])
+    writer.writerow(["Rule", sanitize_csv_value(groups[0].get("rule", ""))])
+    writer.writerow(["Group", "Amount", "Window (days)", "First Date", "Last Date", "Rows", "Pairs"])
+    for g in groups:
+        dates = g.get("dates") or [""]
+        writer.writerow(
+            [
+                sanitize_csv_value(g.get("group_id", "")),
+                number_cell(g.get("amount", 0), ".2f"),
+                g.get("window_days", ""),
+                dates[0],
+                dates[-1],
+                len(g.get("members") or []),
+                g.get("pair_count", 0),
+            ]
+        )
+    writer.writerow([])
+    writer.writerow(["RECIPROCAL PAIR GROUP ROWS"])
+    writer.writerow(["Group", "Row", "Side", "Date", "Entry ID", "Account"])
+    for g in groups:
+        for m in g.get("members") or []:
+            writer.writerow(
+                [
+                    sanitize_csv_value(g.get("group_id", "")),
+                    m.get("row_number", ""),
+                    m.get("side", ""),
+                    m.get("date", ""),
+                    sanitize_csv_value(m.get("entry_id") or ""),
+                    sanitize_csv_value(m.get("account", "")),
+                ]
+            )
+
+
+def _je_summary_writer(test_results: list[dict]) -> Any:
+    """The standard summary; the flag count names what a reciprocal row stands for."""
+    if not _je_pair_groups(test_results):
+        return None
+
+    def write(writer: Any, composite_score: dict) -> None:
+        write_testing_csv_summary(
+            writer,
+            composite_score,
+            "GL Lines",
+            flags_label="Flags Raised (one per flag; a reciprocal row above counts one flag per pair it is in)",
+        )
+
+    return write
+
 
 AP_COLUMNS: list[ColumnSpec] = _build_schema(
     _FLAG_PREFIX,
@@ -235,6 +305,8 @@ def export_csv_je_testing(
         entry_label="GL Lines",  # Sprint 869: total_entries counts lines, not journal entries
         error_log_prefix="JE",
         error_code="je_csv_export_error",
+        summary_writer=_je_summary_writer(je_input.test_results),
+        section_writer=write_je_pair_groups,
     )
 
 

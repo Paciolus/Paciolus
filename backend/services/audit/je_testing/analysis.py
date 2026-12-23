@@ -44,9 +44,11 @@ PCAOB / ISA References:
 import re
 import secrets
 import statistics
+from bisect import bisect_left, bisect_right
 from calendar import monthrange
+from collections import Counter
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from itertools import chain
 from typing import Any, Optional
@@ -602,6 +604,9 @@ class TestResult:
     # reports it as run and clear. ``skip_reason`` defaults to the description.
     skipped: bool = False
     skip_reason: Optional[str] = None
+    # Sprint 1003: a pair test (T14) lists each group of rows that pair with
+    # one another once, with the rule that rebuilds every pair from it.
+    pair_groups: Optional[list[dict]] = None
 
     def __post_init__(self) -> None:
         if self.skipped and not self.skip_reason:
@@ -622,6 +627,7 @@ class TestResult:
             "flagged_entries": [f.to_dict() for f in self.flagged_entries],
             "skipped": self.skipped,
             "skip_reason": self.skip_reason,
+            **({"pair_groups": decimals_to_floats(self.pair_groups)} if self.pair_groups is not None else {}),
         }
 
 
@@ -2384,71 +2390,100 @@ def test_reciprocal_entries(
             continue
         amount_buckets.setdefault(amt, []).append(e)
 
+    # Sprint 1003 (pre-launch prompt 9A): one flagged entry per row, with its
+    # partners through a pair group listed once on the result. The pair rule is
+    # unchanged; only the evidence is grouped, so memory and response size grow
+    # with rows, not pairs (340 same-day entries built 230,520 flags before).
     flagged: list[FlaggedEntry] = []
-    seen_pairs: set[tuple[int, int]] = set()
+    pair_groups: list[dict] = []
+    window = config.reciprocal_days_window
 
     for amt, bucket in amount_buckets.items():
         if len(bucket) < 2:
             continue
+        group_id = f"R{len(pair_groups) + 1}"
+        rows = _reciprocal_rows(bucket, window)
+        if not rows:
+            continue
+        group_pairs = 0
+        members: list[dict] = []
+        for entry, e_date, side, classes, days_min in rows:
+            partners = sum(n for n in classes.values())
+            group_pairs += partners
+            breakdown = [
+                {
+                    "reversal_category": category,
+                    "cross_account": cross,
+                    "severity": severity.value,
+                    "confidence": confidence,
+                    "pairs": n,
+                }
+                for (category, cross, severity, confidence), n in sorted(
+                    classes.items(), key=lambda kv: (-_SEVERITY_RANK[kv[0][2]], -kv[0][3], kv[0][0], kv[0][1])
+                )
+            ]
+            top = breakdown[0]
+            by_severity = {s.value: 0 for s in (Severity.HIGH, Severity.MEDIUM, Severity.LOW)}
+            for b in breakdown:
+                by_severity[b["severity"]] += b["pairs"]
+            cross_partners = sum(b["pairs"] for b in breakdown if b["cross_account"])
+            classes_text = ", ".join(
+                f"{b['pairs']} {b['reversal_category'].replace('_', '-')}{' cross-account' if b['cross_account'] else ''}"
+                for b in breakdown
+            )
+            flagged.append(
+                FlaggedEntry(
+                    entry=entry,
+                    test_name="Reciprocal Entries",
+                    test_key="reciprocal_entries",
+                    test_tier=TestTier.ADVANCED,
+                    severity=Severity(top["severity"]),
+                    issue=(
+                        f"Matching pairs: ${amt:,.2f} with {partners} partner"
+                        f"{'' if partners == 1 else 's'} within {window} days in group {group_id} ({classes_text})"
+                    ),
+                    confidence=top["confidence"],
+                    details={
+                        "matched_amount": amt,
+                        "pair_group": group_id,
+                        "partner_count": partners,
+                        "days_apart": days_min,
+                        "cross_account": cross_partners > 0,
+                        "cross_account_partners": cross_partners,
+                        "reversal_category": top["reversal_category"],
+                        "pairs_by_category": breakdown,
+                        # Two flags per pair (one on each row) is what the
+                        # composite score, its severity counts and the memo's
+                        # preparer table counted before Sprint 1003; they read
+                        # this so those figures stay the same.
+                        "pair_flags_by_severity": by_severity,
+                    },
+                )
+            )
+            members.append(
+                {
+                    "row_number": entry.row_number,
+                    "side": side,
+                    "date": e_date.isoformat(),
+                    "entry_id": entry.entry_id or None,
+                    "account": entry.account,
+                }
+            )
+        # Each pair was counted once from each of its two rows.
+        pair_groups.append(
+            {
+                "group_id": group_id,
+                "amount": amt,
+                "window_days": window,
+                "dates": sorted({m["date"] for m in members}),
+                "rule": RECIPROCAL_PAIR_RULE.format(window=window),
+                "members": members,
+                "pair_count": group_pairs // 2,
+            }
+        )
 
-        debits = [e for e in bucket if e.debit > 0]
-        credits = [e for e in bucket if e.credit > 0]
-
-        for d_entry in debits:
-            d_date = parse_date(d_entry.posting_date or d_entry.entry_date)
-            if not d_date:
-                continue
-
-            for c_entry in credits:
-                if d_entry.row_number == c_entry.row_number:
-                    continue
-                # Sprint 829: the two sides of one balanced entry are not a
-                # round trip. Pairing an entry's own debit with its own credit
-                # flagged 61% of a clean GL HIGH; reciprocity is between entries.
-                if d_entry.entry_id and d_entry.entry_id == c_entry.entry_id:
-                    continue
-                pair_key = (min(d_entry.row_number, c_entry.row_number), max(d_entry.row_number, c_entry.row_number))
-                if pair_key in seen_pairs:
-                    continue
-
-                c_date = parse_date(c_entry.posting_date or c_entry.entry_date)
-                if not c_date:
-                    continue
-
-                days_apart = abs((d_date - c_date).days)
-                if days_apart <= config.reciprocal_days_window:
-                    seen_pairs.add(pair_key)
-                    cross_account = d_entry.account != c_entry.account
-                    category, severity, confidence, note = _categorize_reversal(d_date, c_date, cross_account)
-
-                    for entry in (d_entry, c_entry):
-                        flagged.append(
-                            FlaggedEntry(
-                                entry=entry,
-                                test_name="Reciprocal Entries",
-                                test_key="reciprocal_entries",
-                                test_tier=TestTier.ADVANCED,
-                                severity=severity,
-                                issue=(
-                                    f"Matching {'cross-account ' if cross_account else ''}"
-                                    f"pair: ${amt:,.2f} within {days_apart} days ({note})"
-                                ),
-                                confidence=confidence,
-                                details={
-                                    "matched_amount": amt,
-                                    "days_apart": days_apart,
-                                    "cross_account": cross_account,
-                                    "debit_account": d_entry.account,
-                                    "credit_account": c_entry.account,
-                                    "reversal_category": category,
-                                },
-                            )
-                        )
-
-    # Sprint 816: a row matched to several partners carries one flag per pair,
-    # so count rows, not flags — 3 debits x 3 credits reported 18 of 6 (300%).
-    # The per-pair flags stay in ``flagged_entries``; each names its partner.
-    rows_flagged = len({f.entry.row_number for f in flagged})
+    # Sprint 816: count rows, not pairs (each flagged row appears once now).
+    rows_flagged = len(flagged)
     flag_rate = rows_flagged / max(len(entries), 1)
     return TestResult(
         test_name="Reciprocal Entries",
@@ -2464,7 +2499,159 @@ def test_reciprocal_entries(
             "accrual_reversal / cross_month."
         ),
         flagged_entries=flagged,
+        pair_groups=pair_groups,
     )
+
+
+_SEVERITY_RANK = {Severity.HIGH: 3, Severity.MEDIUM: 2, Severity.LOW: 1}
+
+# The rule that rebuilds every pair of a reciprocal group from its member list.
+RECIPROCAL_PAIR_RULE = (
+    "A debit member and a credit member pair when they are different rows, are not the two sides "
+    "of one entry (same entry ID), and their dates are at most {window} days apart. A member on "
+    "both sides pairs either way, once."
+)
+
+
+def _reciprocal_rows(
+    bucket: list[JournalEntry], window: int
+) -> list[tuple[JournalEntry, date, str, Counter[tuple[str, bool, Severity, float]], int]]:
+    """Rows of one amount bucket that have reciprocal partners, without listing pairs.
+
+    For each row: (entry, date, side, partner counts by (category,
+    cross_account, severity, confidence), fewest days to a partner). A pair is a
+    debit line and a credit line of the bucket that are different rows, not two
+    sides of one entry ID, both dated, at most ``window`` days apart (the
+    pre-Sprint 1003 loop's rule). Partners are counted per date from per-date
+    tallies by account and entry ID, so cost grows with rows x dates in the
+    window, never with pairs. Rows are assumed to have distinct row numbers (the
+    parser numbers them); a bucket where they don't falls back to comparing
+    every debit with every credit, as the old loop did.
+    """
+    dated: list[tuple[JournalEntry, date]] = []
+    for e in bucket:
+        d = parse_date(e.posting_date or e.entry_date)
+        if d:
+            dated.append((e, d))
+    if window < 0 or len(dated) < 2:
+        return []
+    if len({e.row_number for e, _ in dated}) != len(dated):
+        return _reciprocal_rows_by_comparison(dated, window)
+
+    # Tallies per side set: "debit" lines, "credit" lines, and lines on both.
+    def tally(selected: list[tuple[JournalEntry, date]]) -> dict[date, tuple[int, Counter, Counter, Counter]]:
+        out: dict[date, tuple[int, Counter, Counter, Counter]] = {}
+        for e, d in selected:
+            total, by_acct, by_eid, by_eid_acct = out.get(d) or (0, Counter(), Counter(), Counter())
+            by_acct[e.account] += 1
+            if e.entry_id:
+                by_eid[e.entry_id] += 1
+                by_eid_acct[(e.entry_id, e.account)] += 1
+            out[d] = (total + 1, by_acct, by_eid, by_eid_acct)
+        return out
+
+    debit_t = tally([(e, d) for e, d in dated if e.debit > 0])
+    credit_t = tally([(e, d) for e, d in dated if e.credit > 0])
+    both_t = tally([(e, d) for e, d in dated if e.debit > 0 and e.credit > 0])
+    all_dates = sorted(set(debit_t) | set(credit_t))
+
+    def partners_on(
+        t: dict[date, tuple[int, Counter, Counter, Counter]], e: JournalEntry, d: date, other: date, member: bool
+    ) -> tuple[int, int]:
+        """(partners, same-account partners) of ``e`` among one tally's lines on ``other``."""
+        cell = t.get(other)
+        if cell is None:
+            return 0, 0
+        total, by_acct, by_eid, by_eid_acct = cell
+        n = total
+        same = by_acct.get(e.account, 0)
+        if e.entry_id:
+            n -= by_eid.get(e.entry_id, 0)
+            same -= by_eid_acct.get((e.entry_id, e.account), 0)
+        elif member and other == d:
+            # The line itself (no entry ID removed it above).
+            n -= 1
+            same -= 1
+        return n, same
+
+    result = []
+    for e, d in dated:
+        is_d = e.debit > 0
+        is_c = e.credit > 0
+        if not (is_d or is_c):
+            continue
+        classes: Counter[tuple[str, bool, Severity, float]] = Counter()
+        days_min: Optional[int] = None
+        lo = bisect_left(all_dates, d - timedelta(days=window))
+        hi = bisect_right(all_dates, d + timedelta(days=window))
+        for other in all_dates[lo:hi]:
+            n = same = 0
+            if is_d:
+                a, b = partners_on(credit_t, e, d, other, is_c)
+                n, same = n + a, same + b
+            if is_c:
+                a, b = partners_on(debit_t, e, d, other, is_d)
+                n, same = n + a, same + b
+            if is_d and is_c:
+                # A two-sided partner was counted from both tallies; it is one pair.
+                a, b = partners_on(both_t, e, d, other, True)
+                n, same = n - a, same - b
+            if n <= 0:
+                continue
+            days = abs((other - d).days)
+            days_min = days if days_min is None else min(days_min, days)
+            cross = n - same
+            for is_cross, count in ((True, cross), (False, same)):
+                if count:
+                    category, severity, confidence, _note = _categorize_reversal(d, other, is_cross)
+                    classes[(category, is_cross, severity, confidence)] += count
+        if classes and days_min is not None:
+            side = "both" if (is_d and is_c) else ("debit" if is_d else "credit")
+            result.append((e, d, side, classes, days_min))
+    return result
+
+
+def _reciprocal_rows_by_comparison(
+    dated: list[tuple[JournalEntry, date]], window: int
+) -> list[tuple[JournalEntry, date, str, Counter[tuple[str, bool, Severity, float]], int]]:
+    """The old debit x credit loop, kept for a bucket with repeated row numbers.
+
+    Pairs are keyed by row-number pair exactly as before Sprint 1003; each row
+    number is reported once (its first line). Not reached for parsed uploads.
+    """
+    seen: set[tuple[int, int]] = set()
+    by_row: dict[int, tuple[JournalEntry, date, set[str], Counter, int]] = {}
+    for d_entry, d_date in dated:
+        if not d_entry.debit > 0:
+            continue
+        for c_entry, c_date in dated:
+            if not c_entry.credit > 0 or d_entry.row_number == c_entry.row_number:
+                continue
+            if d_entry.entry_id and d_entry.entry_id == c_entry.entry_id:
+                continue
+            key = (min(d_entry.row_number, c_entry.row_number), max(d_entry.row_number, c_entry.row_number))
+            if key in seen:
+                continue
+            days = abs((d_date - c_date).days)
+            if days > window:
+                continue
+            seen.add(key)
+            cross = d_entry.account != c_entry.account
+            category, severity, confidence, _note = _categorize_reversal(d_date, c_date, cross)
+            for entry, e_date, side in ((d_entry, d_date, "debit"), (c_entry, c_date, "credit")):
+                rec = by_row.get(entry.row_number)
+                if rec is None:
+                    rec = (entry, e_date, set(), Counter(), days)
+                    by_row[entry.row_number] = rec
+                rec[2].add(side)
+                rec[3][(category, cross, severity, confidence)] += 1
+                if days < rec[4]:
+                    by_row[entry.row_number] = (rec[0], rec[1], rec[2], rec[3], days)
+    out = []
+    for entry, e_date, _sides, classes, days_min in by_row.values():
+        side = "both" if (entry.debit > 0 and entry.credit > 0) else ("debit" if entry.debit > 0 else "credit")
+        out.append((entry, e_date, side, classes, days_min))
+    return out
 
 
 # Sprint 831: a split is HIGH only when it has at most this many pieces, each at

@@ -87,6 +87,16 @@ _HIGH_HIGH_SHARE = 0.05
 _HIGH_MIN_ROWS = 5
 
 
+def _pair_flags_by_severity(fe: Any) -> Optional[dict[str, int]]:
+    """The pair flags a grouped flagged entry stands for (Sprint 1003), else None."""
+    details = getattr(fe, "details", None)
+    if isinstance(details, dict):
+        value = details.get("pair_flags_by_severity")
+        if isinstance(value, dict):
+            return value
+    return None
+
+
 def apply_score_floor(score: float, floor: float, reason: str, basis: list[str]) -> float:
     """Raise ``score`` to ``floor`` when it is lower, recording why in ``basis``."""
     if score < floor:
@@ -193,12 +203,21 @@ def calculate_composite_score(
     for tr in test_results:
         for fe in tr.flagged_entries:
             row = row_accessor(fe)
-            entry_test_counts[row] = entry_test_counts.get(row, 0) + 1
             all_flagged_rows.add(row)
-            sev_str = severity_accessor(fe)
-            flags_by_severity[sev_str] = flags_by_severity.get(sev_str, 0) + 1
-            if sev_str == "high":
-                high_rows.add(row)
+            # Sprint 1003: a pair test reports a row once with the flags its
+            # pairs stand for (two per pair, one on each row), by severity.
+            # Those are counted as the separate flags they were before, so the
+            # severity counts and the multi-flag multiplier do not change.
+            pair_flags = _pair_flags_by_severity(fe)
+            if pair_flags is None:
+                pair_flags = {severity_accessor(fe): 1}
+            for sev_str, n in pair_flags.items():
+                if n <= 0:
+                    continue
+                entry_test_counts[row] = entry_test_counts.get(row, 0) + n
+                flags_by_severity[sev_str] = flags_by_severity.get(sev_str, 0) + n
+                if sev_str == "high":
+                    high_rows.add(row)
 
     # Base score calculation
     if normalization == "max_possible":

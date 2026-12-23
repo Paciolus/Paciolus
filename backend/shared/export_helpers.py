@@ -79,7 +79,12 @@ def csv_response(csv_bytes: bytes, filename: str) -> Response:
     return attachment_response(csv_bytes, filename, MEDIA_CSV)
 
 
-def write_testing_csv_summary(writer: Any, composite_score: dict[str, Any], entry_label: str = "Entries") -> None:
+def write_testing_csv_summary(
+    writer: Any,
+    composite_score: dict[str, Any],
+    entry_label: str = "Entries",
+    flags_label: str = "Flags Raised (one row above per flag)",
+) -> None:
     """Write standardized CSV summary section for testing exports.
 
     Used by 6 of 8 testing CSV endpoints (JE, AP, Payroll, Revenue, FA, Inventory).
@@ -94,7 +99,5 @@ def write_testing_csv_summary(writer: Any, composite_score: dict[str, Any], entr
     writer.writerow(
         [f"{entry_label} Flagged (distinct {entry_label.lower()})", composite_score.get("total_flagged", 0)]
     )
-    writer.writerow(
-        ["Flags Raised (one row above per flag)", sum((composite_score.get("flags_by_severity") or {}).values())]
-    )
+    writer.writerow([flags_label, sum((composite_score.get("flags_by_severity") or {}).values())])
     writer.writerow(["Flag Rate (distinct flagged / total)", number_cell(composite_score.get("flag_rate", 0), ".1%")])

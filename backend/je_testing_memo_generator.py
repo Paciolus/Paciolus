@@ -264,6 +264,8 @@ def _build_high_severity_detail(
             if procedure:
                 story.append(Paragraph(f"<i>{user_text(procedure)}</i>", styles["MemoBodySmall"]))
                 story.append(Spacer(1, 6))
+        elif test_key == "reciprocal_entries" and tr.get("pair_groups") is not None:
+            _build_reciprocal_detail(story, styles, doc_width, tr)
         else:
             # Generic high-severity detail table
             rows = []
@@ -294,6 +296,119 @@ def _build_high_severity_detail(
     return section_counter + 1
 
 
+def pair_flag_count(fe: dict) -> int:
+    """Flags a flagged entry stands for: its pair flags (Sprint 1003), else 1.
+
+    Before Sprint 1003 the reciprocal test carried two flags per pair, one on
+    each row. It now reports each row once with ``pair_flags_by_severity``;
+    figures that counted flags read this so they keep the same value.
+    """
+    pair_flags = (fe.get("details") or {}).get("pair_flags_by_severity")
+    if isinstance(pair_flags, dict):
+        return sum(int(v) for v in pair_flags.values())
+    return 1
+
+
+def compress_rows(rows: list[int], limit_chars: int = 240) -> str:
+    """Row numbers as ranges ("2-6, 9, 12-20"); cut at ``limit_chars`` with a count."""
+    parts: list[str] = []
+    ordered = sorted(rows)
+    i = 0
+    while i < len(ordered):
+        j = i
+        while j + 1 < len(ordered) and ordered[j + 1] == ordered[j] + 1:
+            j += 1
+        parts.append(str(ordered[i]) if i == j else f"{ordered[i]}-{ordered[j]}")
+        i = j + 1
+    text = ", ".join(parts)
+    if len(text) > limit_chars:
+        text = text[:limit_chars].rsplit(", ", 1)[0] + f", ... ({len(ordered):,} rows; the CSV export lists every row)"
+    return text
+
+
+def _build_reciprocal_detail(story: list, styles: dict, doc_width: float, tr: dict[str, Any]) -> None:
+    """Reciprocal entries (Sprint 1003): each flagged row once, then its pair groups.
+
+    Partners are not listed pair by pair: each row names its group and partner
+    count, and each group lists its rows once with the rule that pairs them.
+    """
+    flagged = tr.get("flagged_entries", [])
+    groups = tr.get("pair_groups") or []
+    pair_total = sum(int(g.get("pair_count", 0)) for g in groups)
+    pair_flags = sum(pair_flag_count(fe) for fe in flagged)
+    rows = []
+    for fe in flagged:
+        entry = fe.get("entry", {})
+        details = fe.get("details") or {}
+        amt = max(entry.get("debit", 0), entry.get("credit", 0))
+        rows.append(
+            [
+                safe_str_value(entry.get("entry_id")),
+                str(entry.get("row_number", "")),
+                safe_str_value(entry.get("posting_date") or entry.get("entry_date")),
+                safe_str_value(entry.get("account")),
+                format_currency(amt),
+                f"{int(details.get('partner_count', 0)):,}",
+                safe_str_value(details.get("pair_group"), ""),
+                safe_str_value(details.get("reversal_category"), "").replace("_", "-"),
+            ]
+        )
+    build_drill_down_table(
+        story,
+        styles,
+        doc_width,
+        title=(
+            f"{tr.get('test_name', 'Reciprocal Entries')} ({pair_flags:,} flagged: "
+            f"{len(flagged):,} entries, {pair_total:,} pairs in {len(groups):,} "
+            f"group{'' if len(groups) == 1 else 's'})"
+        ),
+        headers=["JE #", "Row", "Date", "Account", "Amount", "Partners", "Group", "Most severe pair"],
+        rows=rows,
+        total_flagged=len(flagged),
+        col_widths=[0.7 * inch, 0.5 * inch, 0.7 * inch, 1.1 * inch, 0.9 * inch, 0.7 * inch, 0.5 * inch, 1.5 * inch],
+        right_align_cols=[1, 4, 5],
+    )
+    group_rows = []
+    for g in groups:
+        members = g.get("members") or []
+        debit_rows = [m.get("row_number", 0) for m in members if m.get("side") in ("debit", "both")]
+        credit_rows = [m.get("row_number", 0) for m in members if m.get("side") in ("credit", "both")]
+        dates = g.get("dates") or []
+        group_rows.append(
+            [
+                safe_str_value(g.get("group_id")),
+                format_currency(g.get("amount", 0)),
+                (f"{dates[0]} to {dates[-1]}" if len(dates) > 1 else (dates[0] if dates else "")),
+                compress_rows(debit_rows),
+                compress_rows(credit_rows),
+                f"{int(g.get('pair_count', 0)):,}",
+            ]
+        )
+    if group_rows:
+        story.append(
+            Paragraph(
+                f"<i>{user_text(groups[0].get('rule', ''))} Each group's pairs follow from its rows and this rule.</i>",
+                styles["MemoBodySmall"],
+            )
+        )
+        story.append(Spacer(1, 4))
+        build_drill_down_table(
+            story,
+            styles,
+            doc_width,
+            title="Reciprocal pair groups",
+            headers=["Group", "Amount", "Dates", "Debit rows", "Credit rows", "Pairs"],
+            rows=group_rows,
+            total_flagged=len(group_rows),
+            col_widths=[0.5 * inch, 0.9 * inch, 1.2 * inch, 1.9 * inch, 1.9 * inch, 0.6 * inch],
+            right_align_cols=[1, 5],
+        )
+    procedure = get_follow_up_procedure("journal_entry_testing", "reciprocal_entries")
+    if procedure:
+        story.append(Paragraph(f"<i>{user_text(procedure)}</i>", styles["MemoBodySmall"]))
+        story.append(Spacer(1, 6))
+
+
 def _build_preparer_analysis(
     story: list,
     styles: dict,
@@ -315,11 +430,13 @@ def _build_preparer_analysis(
 
     for tr in test_results:
         for fe in tr.get("flagged_entries", []):
-            total_flagged_count += 1
+            # Sprint 1003: a reciprocal row counts as the pair flags it stands for.
+            weight = pair_flag_count(fe)
+            total_flagged_count += weight
             posted_by = (fe.get("entry") or {}).get("posted_by")
             if posted_by:
-                total_flagged_with_preparer += 1
-                preparer_flagged[posted_by] += 1
+                total_flagged_with_preparer += weight
+                preparer_flagged[posted_by] += weight
 
     # Only render if >60% of flagged entries have preparer info
     if total_flagged_count == 0 or total_flagged_with_preparer / total_flagged_count < 0.6:

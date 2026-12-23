@@ -32,6 +32,8 @@ export type FlatFlaggedEntry<TEntry extends Record<string, unknown> = Record<str
   test_key: string
   issue: string
   confidence: number
+  /** Sprint 1003: test-specific detail (a reciprocal row's partner_count and pair_group). */
+  details?: Record<string, unknown> | null
 }
 
 /** Minimal result shape — compatible with all 7 domain TestResult types. */

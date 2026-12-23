@@ -3,7 +3,7 @@
 import { useState, useCallback } from 'react'
 import dynamic from 'next/dynamic'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
-import { JEScoreCard, TestResultGrid, GLDataQualityBadge, FlaggedEntryTable, SamplingPanel, HolidayCalendarPanel } from '@/components/jeTesting'
+import { JEScoreCard, TestResultGrid, GLDataQualityBadge, FlaggedEntryTable, PairGroupsTable, SamplingPanel, HolidayCalendarPanel } from '@/components/jeTesting'
 import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, TemplateDownloadLink, DisclaimerBox, ToolStatePresence, ToolSettingsDrawer, Citation, CitationFooter, UpgradeGate, SavedSettingsNotice } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractJEProof } from '@/components/shared/proof'
 import { ChartSkeleton } from '@/components/shared/skeletons'
@@ -268,6 +268,9 @@ export default function JournalEntryTestingPage() {
             <div>
               <h2 className="type-tool-section mb-4">Flagged Entries</h2>
               <FlaggedEntryTable results={result.test_results} />
+              <div className="mt-4">
+                <PairGroupsTable results={result.test_results} />
+              </div>
             </div>
 
             {/* Stratified Sampling */}

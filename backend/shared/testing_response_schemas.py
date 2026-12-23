@@ -114,6 +114,33 @@ class JEFlaggedEntryResponse(BaseModel):
     details: Optional[dict[str, Any]] = None
 
 
+class JEPairGroupMemberResponse(BaseModel):
+    """One row of a reciprocal pair group (Sprint 1003)."""
+
+    row_number: int
+    side: Literal["debit", "credit", "both"]
+    date: str
+    entry_id: Optional[str] = None
+    account: str
+
+
+class JEPairGroupResponse(BaseModel):
+    """Rows of one amount that pair with one another, listed once (Sprint 1003).
+
+    Every pair is rebuilt from ``members`` with ``rule``: each flagged entry of
+    the test names its group in ``details.pair_group`` and carries its
+    ``details.partner_count``; no pair is listed separately.
+    """
+
+    group_id: str
+    amount: ExactMoney
+    window_days: int
+    dates: list[str]
+    rule: str
+    members: list[JEPairGroupMemberResponse]
+    pair_count: int
+
+
 class JETestResultResponse(BaseModel):
     """Single JE test result with flagged entries."""
 
@@ -128,6 +155,8 @@ class JETestResultResponse(BaseModel):
     flagged_entries: list[JEFlaggedEntryResponse]
     skipped: bool = False
     skip_reason: Optional[str] = None
+    # Sprint 1003: the reciprocal-entries test's pair groups (absent on other tests).
+    pair_groups: Optional[list[JEPairGroupResponse]] = None
 
 
 class GLColumnDetectionResponse(BaseModel):

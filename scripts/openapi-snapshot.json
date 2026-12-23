@@ -17420,6 +17420,101 @@
         "title": "JEFlaggedEntryResponse",
         "type": "object"
       },
+      "JEPairGroupMemberResponse": {
+        "description": "One row of a reciprocal pair group (Sprint 1003).",
+        "properties": {
+          "account": {
+            "title": "Account",
+            "type": "string"
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "entry_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Id"
+          },
+          "row_number": {
+            "title": "Row Number",
+            "type": "integer"
+          },
+          "side": {
+            "enum": [
+              "debit",
+              "credit",
+              "both"
+            ],
+            "title": "Side",
+            "type": "string"
+          }
+        },
+        "required": [
+          "row_number",
+          "side",
+          "date",
+          "account"
+        ],
+        "title": "JEPairGroupMemberResponse",
+        "type": "object"
+      },
+      "JEPairGroupResponse": {
+        "description": "Rows of one amount that pair with one another, listed once (Sprint 1003).\n\nEvery pair is rebuilt from ``members`` with ``rule``: each flagged entry of\nthe test names its group in ``details.pair_group`` and carries its\n``details.partner_count``; no pair is listed separately.",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "number"
+          },
+          "dates": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dates",
+            "type": "array"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/JEPairGroupMemberResponse"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "pair_count": {
+            "title": "Pair Count",
+            "type": "integer"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "group_id",
+          "amount",
+          "window_days",
+          "dates",
+          "rule",
+          "members",
+          "pair_count"
+        ],
+        "title": "JEPairGroupResponse",
+        "type": "object"
+      },
       "JETestResultResponse": {
         "description": "Single JE test result with flagged entries.",
         "properties": {
@@ -17441,6 +17536,20 @@
             },
             "title": "Flagged Entries",
             "type": "array"
+          },
+          "pair_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/JEPairGroupResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pair Groups"
           },
           "severity": {
             "enum": [
