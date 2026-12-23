@@ -27,7 +27,10 @@ from reportlab.platypus import Spacer, Table, TableStyle
 
 from bank_reconciliation import (
     AGING_CATEGORY_LABELS,
+    INTERBANK_THRESHOLD_COMPARISON,
     THRESHOLD_SOURCE_LABELS,
+    describe_interbank_scope,
+    interbank_thresholds_applied,
     threshold_source,
 )
 from pdf import (
@@ -102,9 +105,12 @@ _TEST_DESCRIPTIONS: dict[str, str] = {
         "REVERSED, DISHONORED). NSF items may indicate customer financial distress "
         "or payment fraud per ISA 240."
     ),
+    # Sprint 999: "{interbank_scope}" is filled from the run's applied thresholds
+    # (_interbank_values). "above $10,000" put a $10,000.00 pair out of scope in
+    # the memo while the engine flagged it.
     "interbank_transfers": (
-        "Flags same-day matching debit/credit pairs above $10,000 (a Paciolus default) "
-        "as potential check-kiting indicators. Kiting involves exploiting float between "
+        "Flags same-day matching debit/credit pairs with each side {interbank_scope} "
+        "(Paciolus defaults), as potential check-kiting indicators. Kiting involves exploiting float between "
         "accounts to artificially inflate balances, a fraud risk the auditor considers under ISA 240."
     ),
     "high_value_transactions": (
@@ -120,11 +126,18 @@ _TEST_DESCRIPTIONS: dict[str, str] = {
 # =============================================================================
 
 
+def _interbank_values(rec_result: dict) -> dict[str, str]:
+    """The transfer pair test's scope in words, from the run's applied thresholds."""
+    threshold, tolerance = interbank_thresholds_applied(rec_result.get("active_thresholds"))
+    return {"interbank_scope": describe_interbank_scope(threshold, tolerance)}
+
+
 def _build_methodology_table(
     story: list,
     styles: dict,
     doc_width: float,
     test_results: list[dict],
+    rec_result: Optional[dict] = None,
 ) -> None:
     """Build Section II: Methodology table with all 8 tests."""
     story.append(Paragraph("II. Methodology", styles["MemoSection"]))
@@ -144,6 +157,8 @@ def _build_methodology_table(
     for tr in test_results:
         test_key = tr.get("test_key", "")
         desc = _TEST_DESCRIPTIONS.get(test_key, tr.get("description", ""))
+        if test_key in _TEST_DESCRIPTIONS and "{" in desc:
+            desc = desc.format_map(_interbank_values(rec_result or {}))
         method_data.append(
             [
                 Paragraph(user_text(tr.get("test_name", "")), styles["MemoTableCell"]),
@@ -508,6 +523,15 @@ def _build_thresholds_applied(story: list, styles: dict, rec_result: dict) -> No
         lines.append(("Amount tolerance", f"${thresholds['amount_tolerance']:,.2f} \u2014 Paciolus default"))
     if thresholds.get("date_tolerance_days") is not None:
         lines.append(("Date tolerance", f"{thresholds['date_tolerance_days']} days \u2014 Paciolus default"))
+    # Sprint 999: the transfer pair test's threshold (inclusive) and pairing tolerance.
+    interbank_threshold, interbank_tolerance = interbank_thresholds_applied(thresholds)
+    lines.append(
+        (
+            "Same-day transfer pairs",
+            f"each side {INTERBANK_THRESHOLD_COMPARISON} ${interbank_threshold:,.2f} \u2014 Paciolus default",
+        )
+    )
+    lines.append(("Transfer pairing tolerance", f"${interbank_tolerance:,.2f} \u2014 Paciolus default"))
     for label, value in lines:
         story.append(Paragraph(create_leader_dots(label, value), styles["MemoLeader"]))
     story.append(Spacer(1, 6))
@@ -646,7 +670,9 @@ def _build_key_findings(
             )
         )
         # Sprint 887 (OUT-17): the test's own identifier; a test without one gets no suggestion.
-        procedure = get_follow_up_procedure("bank_reconciliation", str(rt.get("test_key") or ""))
+        procedure = get_follow_up_procedure(
+            "bank_reconciliation", str(rt.get("test_key") or ""), values=_interbank_values(rec_result)
+        )
         if procedure:
             story.append(Paragraph(f"<i>Suggested follow-up: {user_text(procedure)}</i>", styles["MemoBodySmall"]))
         story.append(Spacer(1, 4))
@@ -766,7 +792,7 @@ def generate_bank_rec_memo(
         # II. METHODOLOGY
         # ──────────────────────────────────────────────────────────────
         if test_results:
-            _build_methodology_table(story, styles, doc_width, test_results)
+            _build_methodology_table(story, styles, doc_width, test_results, rec_result)
         else:
             # Fallback: build from rec_tests
             story.append(Paragraph("II. Methodology", styles["MemoSection"]))

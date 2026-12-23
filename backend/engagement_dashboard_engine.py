@@ -10,7 +10,7 @@ Data source: List of previously-generated report result dicts passed from fronte
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from shared.testing_enums import normalize_risk_tier
+from shared.testing_enums import normalize_risk_tier, score_to_risk_tier
 
 # ═══════════════════════════════════════════════════════════════
 # Risk Thread Rules
@@ -239,15 +239,8 @@ def _evaluate_risk_threads(
 
 
 def _compute_overall_tier(score: float) -> str:
-    """Map overall diagnostic score to tier (matching 4-tier scale)."""
-    if score <= 10:
-        return "low"
-    elif score <= 25:
-        return "moderate"
-    elif score <= 50:
-        return "elevated"
-    else:
-        return "high"
+    """Map overall diagnostic score to tier (the shared bands, Sprint 999)."""
+    return score_to_risk_tier(score).value
 
 
 def _generate_priority_actions(

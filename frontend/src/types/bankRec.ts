@@ -148,6 +148,10 @@ export interface BankRecActiveThresholds {
   amount_tolerance: string
   date_tolerance_days: number
   split_match_max_candidates?: number
+  /** Sprint 999: same-day transfer pairs — each side at or above this amount. */
+  interbank_transfer_threshold?: string
+  /** Sprint 999: the two amounts of a transfer pair agree within this. */
+  interbank_pair_tolerance?: string
   materiality_source: ThresholdSource
   threshold_sources?: {
     materiality: ThresholdSource

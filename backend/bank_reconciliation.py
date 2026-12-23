@@ -29,6 +29,7 @@ from shared.column_detector import ColumnFieldConfig, detect_columns
 from shared.filenames import number_cell, safe_csv_writer, sanitize_csv_value
 from shared.monetary import quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal, safe_str, with_parse_memo
+from shared.testing_enums import score_to_risk_tier
 
 
 def _money(value: Decimal | float | int | None) -> float:
@@ -79,6 +80,53 @@ DEFAULT_AMOUNT_TOLERANCE: Decimal = Decimal("0.01")
 DEFAULT_BANK_REC_MATERIALITY: Decimal = Decimal("50000.00")
 DEFAULT_BANK_REC_PERFORMANCE_MATERIALITY: Decimal = Decimal("50000.00")
 
+# Sprint 999 (pre-launch prompt 8, CHG-08): the same-day transfer pair test
+# (``_test_interbank_transfers``). Both sides of a pair must be AT OR ABOVE the
+# threshold (inclusive: a $10,000.00 pair is in scope), and the two amounts must
+# agree within the pairing tolerance. The memo, the follow-up text, the CSV and
+# the applied-thresholds object all read these. PACIOLUS CONVENTION.
+DEFAULT_INTERBANK_TRANSFER_THRESHOLD: Decimal = Decimal("10000.00")
+DEFAULT_INTERBANK_PAIR_TOLERANCE: Decimal = Decimal("1.00")
+INTERBANK_THRESHOLD_COMPARISON: str = "at or above"
+
+
+def meets_interbank_threshold(amount: Decimal, threshold: Decimal) -> bool:
+    """The inclusive comparison the transfer pair test applies to each side."""
+    return amount >= threshold
+
+
+def dollars_text(value: Decimal) -> str:
+    """``$10,000`` for a whole-dollar amount, ``$10,000.50`` otherwise."""
+    value = safe_decimal(value)
+    return f"${value:,.0f}" if value == value.to_integral_value() else f"${value:,.2f}"
+
+
+def describe_interbank_scope(
+    threshold: Decimal = DEFAULT_INTERBANK_TRANSFER_THRESHOLD,
+    tolerance: Decimal = DEFAULT_INTERBANK_PAIR_TOLERANCE,
+) -> str:
+    """``at or above $10,000, with the two amounts agreeing within $1.00``."""
+    return (
+        f"{INTERBANK_THRESHOLD_COMPARISON} {dollars_text(threshold)}, "
+        f"with the two amounts agreeing within ${safe_decimal(tolerance):,.2f}"
+    )
+
+
+def interbank_thresholds_applied(active_thresholds: Optional[dict]) -> tuple[Decimal, Decimal]:
+    """``(threshold, tolerance)`` from a run's applied thresholds.
+
+    A result exported before Sprint 999 has neither key; the engine applied the
+    defaults then (they were hard-coded), so the defaults are what it used.
+    """
+    thresholds = active_thresholds or {}
+    threshold = thresholds.get("interbank_transfer_threshold")
+    tolerance = thresholds.get("interbank_pair_tolerance")
+    return (
+        safe_decimal(threshold) if threshold is not None else DEFAULT_INTERBANK_TRANSFER_THRESHOLD,
+        safe_decimal(tolerance) if tolerance is not None else DEFAULT_INTERBANK_PAIR_TOLERANCE,
+    )
+
+
 # Sprint 833 (CEO decision 2, Sprint 815 item 2): the split-match pass
 # combines 2-4 ledger items per bank item, so its cost grows with the fourth
 # power of the candidate pool -- 80 same-day candidates took ~2s per bank
@@ -110,6 +158,9 @@ class BankRecConfig:
     # DEFAULT_SPLIT_MATCH_MAX_CANDIDATES). The split date window is
     # ``date_tolerance_days`` -- 0 means same day, as in the one-to-one pass.
     split_match_max_candidates: int = DEFAULT_SPLIT_MATCH_MAX_CANDIDATES
+    # Sprint 999: the same-day transfer pair test (see DEFAULT_INTERBANK_*).
+    interbank_transfer_threshold: Decimal = field(default_factory=lambda: DEFAULT_INTERBANK_TRANSFER_THRESHOLD)
+    interbank_pair_tolerance: Decimal = field(default_factory=lambda: DEFAULT_INTERBANK_PAIR_TOLERANCE)
 
     def __post_init__(self) -> None:
         # Coerce float / int / str inputs to Decimal so monetary
@@ -119,6 +170,14 @@ class BankRecConfig:
         self.amount_tolerance = safe_decimal(self.amount_tolerance)
         self.materiality = safe_decimal(self.materiality)
         self.performance_materiality = safe_decimal(self.performance_materiality)
+        self.interbank_transfer_threshold = safe_decimal(self.interbank_transfer_threshold)
+        self.interbank_pair_tolerance = safe_decimal(self.interbank_pair_tolerance)
+        if self.interbank_transfer_threshold < 0 or self.interbank_pair_tolerance < 0:
+            raise ValueError(
+                "BankRecConfig interbank thresholds must be non-negative; got "
+                f"interbank_transfer_threshold={self.interbank_transfer_threshold}, "
+                f"interbank_pair_tolerance={self.interbank_pair_tolerance}"
+            )
         if self.amount_tolerance < 0 or self.materiality < 0 or self.performance_materiality < 0:
             raise ValueError(
                 "BankRecConfig thresholds must be non-negative; got "
@@ -1305,6 +1364,18 @@ def export_reconciliation_results_csv(
             )
         if active_thresholds.get("date_tolerance_days") is not None:
             writer.writerow(["Date tolerance (days)", active_thresholds["date_tolerance_days"], "Paciolus default"])
+        # Sprint 999: the transfer pair test's threshold (inclusive) and pairing tolerance.
+        interbank_threshold, interbank_tolerance = interbank_thresholds_applied(active_thresholds)
+        writer.writerow(
+            [
+                f"Same-day transfer pairs: each side {INTERBANK_THRESHOLD_COMPARISON}",
+                number_cell(interbank_threshold, ".2f"),
+                "Paciolus default",
+            ]
+        )
+        writer.writerow(
+            ["Same-day transfer pairs: pairing tolerance", number_cell(interbank_tolerance, ".2f"), "Paciolus default"]
+        )
 
     return output.getvalue()
 
@@ -1534,9 +1605,13 @@ def _test_nsf_items(
 
 def _test_interbank_transfers(
     all_items: list[ReconciliationMatch],
-    threshold: float = 10_000.0,
+    threshold: Decimal = DEFAULT_INTERBANK_TRANSFER_THRESHOLD,
+    tolerance: Decimal = DEFAULT_INTERBANK_PAIR_TOLERANCE,
 ) -> RecTestResult:
-    """Flag same-day debit/credit pairs exceeding threshold (potential interbank transfers)."""
+    """Flag same-day debit/credit pairs with both sides at or above ``threshold``
+    whose amounts agree within ``tolerance`` (potential interbank transfers)."""
+    threshold = safe_decimal(threshold)
+    tolerance = safe_decimal(tolerance)
     flagged: list[RecFlaggedItem] = []
 
     # Collect all transactions with dates
@@ -1547,22 +1622,22 @@ def _test_interbank_transfers(
                 txns_by_date.setdefault(txn.date, []).append((source, txn))
 
     for txn_date, day_txns in txns_by_date.items():
-        debits = [(s, t) for s, t in day_txns if t.amount < 0 and abs(t.amount) >= threshold]
+        debits = [(s, t) for s, t in day_txns if t.amount < 0 and meets_interbank_threshold(abs(t.amount), threshold)]
 
         # Build dollar-bucketed index of credits for this date
         credit_buckets: dict[int, list[tuple[str, BankTransaction | LedgerTransaction]]] = {}
         for s, t in day_txns:
-            if t.amount > 0 and t.amount >= threshold:
+            if t.amount > 0 and meets_interbank_threshold(t.amount, threshold):
                 credit_buckets.setdefault(int(t.amount), []).append((s, t))
 
         for d_src, d_txn in debits:
             abs_amount = abs(d_txn.amount)
-            # Probe buckets covering the $1.00 tolerance window
-            lo = int(abs_amount - 1)
-            hi = int(abs_amount + 1)
+            # Probe buckets covering the pairing tolerance window
+            lo = int(abs_amount - tolerance)
+            hi = int(abs_amount + tolerance)
             for bucket_key in range(lo, hi + 1):
                 for c_src, c_txn in credit_buckets.get(bucket_key, []):
-                    if abs(abs_amount - c_txn.amount) <= 1.00:
+                    if abs(abs_amount - c_txn.amount) <= tolerance:
                         flagged.append(
                             RecFlaggedItem(
                                 test_name="Interbank Transfers",
@@ -1626,6 +1701,8 @@ def run_reconciliation_tests(
     matches: list[ReconciliationMatch],
     materiality: Decimal = DEFAULT_BANK_REC_MATERIALITY,
     reference_date: Optional[date] = None,
+    interbank_threshold: Decimal = DEFAULT_INTERBANK_TRANSFER_THRESHOLD,
+    interbank_tolerance: Decimal = DEFAULT_INTERBANK_PAIR_TOLERANCE,
 ) -> list[RecTestResult]:
     """Run all 5 reconciliation tests on the match results."""
     ledger_only = [m for m in matches if m.match_type == MatchType.LEDGER_ONLY]
@@ -1634,7 +1711,7 @@ def run_reconciliation_tests(
         _test_stale_deposits(ledger_only, reference_date),
         _test_stale_checks(ledger_only, reference_date),
         _test_nsf_items(matches),
-        _test_interbank_transfers(matches),
+        _test_interbank_transfers(matches, interbank_threshold, interbank_tolerance),
         _test_high_value_transactions(matches, materiality),
     ]
 
@@ -1742,15 +1819,8 @@ def compute_bank_rec_diagnostic_score(
 
     score = min(score, 100)
 
-    # Risk tier (global scale)
-    if score <= 10:
-        tier = "low"
-    elif score <= 25:
-        tier = "moderate"
-    elif score <= 50:
-        tier = "elevated"
-    else:
-        tier = "high"
+    # Risk tier (the shared bands, Sprint 999)
+    tier = score_to_risk_tier(score).value
 
     # Aggregate severity counts
     high_sev = 0
@@ -1875,7 +1945,13 @@ def reconcile_bank_statement(
     statement_end = max(statement_dates) if statement_dates else None
 
     # 5. Run reconciliation tests
-    rec_tests = run_reconciliation_tests(matches, materiality=config.materiality, reference_date=statement_end)
+    rec_tests = run_reconciliation_tests(
+        matches,
+        materiality=config.materiality,
+        reference_date=statement_end,
+        interbank_threshold=config.interbank_transfer_threshold,
+        interbank_tolerance=config.interbank_pair_tolerance,
+    )
 
     # 6. Compute outstanding items aging
     outstanding_aging = compute_outstanding_items_aging(matches, reference_date=statement_end)
@@ -1897,6 +1973,8 @@ def reconcile_bank_statement(
         "amount_tolerance": str(config.amount_tolerance),
         "date_tolerance_days": config.date_tolerance_days,
         "split_match_max_candidates": config.split_match_max_candidates,
+        "interbank_transfer_threshold": str(config.interbank_transfer_threshold),
+        "interbank_pair_tolerance": str(config.interbank_pair_tolerance),
         "materiality_source": materiality_source,
     }
 

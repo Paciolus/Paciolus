@@ -1,3 +1,4 @@
+import { riskTierBands } from './riskTierBands'
 import type { ToolGuide } from './types'
 
 /** Payroll Testing — reviewed against `backend/services/audit/payroll_testing/analysis.py` and METHODOLOGY_SOURCES. */
@@ -63,12 +64,12 @@ export const PAYROLL_TESTING_GUIDE: ToolGuide = {
       {
         heading: 'The composite score',
         body: 'Every flag is weighted by severity (high 3, medium 2, low 1). Payroll divides that total by the number of payroll entries, where the other testing tools average each test\'s flag rate. Entries flagged by three or more tests push the score up, and it is capped at 100. High-severity entries set a minimum: any one gives at least 11; at least 1% of entries (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. When a minimum applies, the score card says so under "Why this score". The score places the file in one of four tiers:',
-        bands: [
-          { range: '0–10', label: 'Low', meaning: 'Few or minor flags. Usual follow-up on what was flagged.', tone: 'low' },
-          { range: '11–25', label: 'Moderate', meaning: 'Some patterns worth a closer look.', tone: 'neutral' },
-          { range: '26–50', label: 'Elevated', meaning: 'Several tests flag the same employees.', tone: 'raised' },
-          { range: '51–100', label: 'High', meaning: 'Widespread or severe flags. Plan the follow-up first.', tone: 'high' },
-        ],
+        bands: riskTierBands({
+          low: 'Few or minor flags. Usual follow-up on what was flagged.',
+          moderate: 'Some patterns worth a closer look.',
+          elevated: 'Several tests flag the same employees.',
+          high: 'Widespread or severe flags. Plan the follow-up first.',
+        }),
         footnote: 'The weights, minimums and tier boundaries are Paciolus conventions. The score summarises the tests; it is not your assessment of the risk of material misstatement.',
       },
       {

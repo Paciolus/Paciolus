@@ -512,3 +512,9 @@
   `users.trial_used_at`; the billing page tied the payment button to "has paid features" while the portal route checks
   for a Stripe customer. Both drifted. `GET /billing/subscription` now returns `trial_eligible`/`trial_days`/
   `can_manage_payment` computed beside the rule they mirror, and an absent field means "promise nothing".
+- **2026-12-22 (Sprint 999): before fixing a memo passage, check it prints on the live path.** The bank memo's
+  methodology table (where "pairs above $10,000" lived) renders only when the result carries `test_results`; the screen
+  never sends it, so live memos print a one-line methodology and only `generate_sample_reports.py` reached the table.
+  The follow-up text and Thresholds applied were the live copies. Render the memo through the export route in the test,
+  and pin the other path separately. Also: publish score bands as "above X through Y" from the lookup's own upper
+  bounds — integer ranges ("11–25") leave gaps once a score prints with a decimal.

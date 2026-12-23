@@ -17,6 +17,8 @@ ENHANCE-01: Suggested Follow-Up Procedures.
 """
 
 import zlib
+from collections.abc import Mapping
+from typing import Optional
 
 # tool -> test_key -> suggestions (the first is the primary; the others are alternates)
 
@@ -782,8 +784,8 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
         ),
         "interbank_transfers": (
             (
-                "The auditor may consider investigating same-day matching debit/credit pairs above $10,000 as "
-                "potential check kiting indicators (a fraud risk considered under ISA 240), obtaining "
+                "The auditor may consider investigating same-day matching debit/credit pairs with each side "
+                "{interbank_scope}, as potential check kiting indicators (a fraud risk considered under ISA 240), obtaining "
                 "management's explanation and checking the business purpose of each transfer, and checking "
                 "whether both sides of the transfer are properly recorded in the correct period."
             ),
@@ -1110,18 +1112,29 @@ BENCHMARKS: dict[str, dict[str, str]] = {
 }
 
 
-def get_follow_up_procedure(tool: str, test_key: str, *, seed: str = "") -> str:
+def get_follow_up_procedure(
+    tool: str, test_key: str, *, seed: str = "", values: Optional[Mapping[str, str]] = None
+) -> str:
     """The suggested follow-up for one (tool, test), or "" when none is defined.
 
     ``seed`` (the client, when known) varies the wording between clients; the
     same seed, tool and test always give the same suggestion.
+
+    ``values`` fills the run's own figures into a text that names them (Sprint
+    999: ``{interbank_scope}`` in the bank transfer pair follow-up, from the
+    run's applied thresholds). A text with a placeholder and no value raises
+    ``KeyError`` rather than print the placeholder.
     """
     variants = PROCEDURES.get(tool, {}).get(test_key, ())
     if not variants:
         return ""
     if len(variants) == 1:
-        return variants[0]
-    return variants[zlib.crc32(f"{seed}{tool}{test_key}".encode("utf-8")) % len(variants)]
+        text = variants[0]
+    else:
+        text = variants[zlib.crc32(f"{seed}{tool}{test_key}".encode("utf-8")) % len(variants)]
+    if "{" in text:
+        text = text.format_map(dict(values or {}))
+    return text
 
 
 def get_finding_benchmark(tool: str, test_key: str) -> str:

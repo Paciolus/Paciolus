@@ -5186,6 +5186,34 @@
             ],
             "title": "Date Tolerance Days"
           },
+          "interbank_pair_tolerance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interbank Pair Tolerance"
+          },
+          "interbank_transfer_threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interbank Transfer Threshold"
+          },
           "materiality": {
             "anyOf": [
               {

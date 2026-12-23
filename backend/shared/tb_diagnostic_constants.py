@@ -13,6 +13,7 @@ from classification_rules import (
     EXPENSE_CONCENTRATION_THRESHOLD,
     REVENUE_CONCENTRATION_THRESHOLD,
 )
+from shared.testing_enums import score_to_risk_tier
 
 # ─────────────────────────────────────────────────────────────────────
 # Change 1: Suggested Follow-Up Procedures (keyed by anomaly_type)
@@ -637,14 +638,8 @@ def compute_tb_diagnostic_score(
 
 
 def get_diagnostic_tier(score: int) -> str:
-    """Map a 0–100 diagnostic score to a tier label."""
-    if score <= 10:
-        return "low"
-    if score <= 25:
-        return "moderate"
-    if score <= 50:
-        return "elevated"
-    return "high"
+    """Map a 0–100 diagnostic score to a tier label (the shared bands, Sprint 999)."""
+    return score_to_risk_tier(score).value
 
 
 # Backward-compatible aliases (internal callers may still use old names)

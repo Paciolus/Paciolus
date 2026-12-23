@@ -400,6 +400,10 @@ class BankRecThresholdsInput(_ExportItem):
     amount_tolerance: Optional[Decimal] = None
     date_tolerance_days: Optional[int] = None
     split_match_max_candidates: Optional[int] = None
+    # Sprint 999: the same-day transfer pair test (each side at or above the
+    # threshold; amounts agree within the tolerance). Absent on older exports.
+    interbank_transfer_threshold: Optional[Decimal] = None
+    interbank_pair_tolerance: Optional[Decimal] = None
     materiality_source: Literal["caller", "default"]
     threshold_sources: Optional[BankRecThresholdSourcesInput] = None
 

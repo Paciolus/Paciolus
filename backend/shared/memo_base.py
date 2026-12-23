@@ -33,6 +33,7 @@ from shared.document_properties import pdf_document_properties
 from shared.pdf_fonts import build_pdf
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
+from shared.testing_enums import risk_tier_scale_text
 
 # =============================================================================
 # Standard table style (Sprint 527 — consolidated from 3 diagnostic memos)
@@ -121,9 +122,9 @@ RISK_TIER_BASIS_NOTE = (
     "or a conclusion on internal control."
 )
 
-_RISK_SCORE_SCALE = (
-    "Diagnostic Score Scale: 0\u201310 = Low  |  11\u201325 = Moderate  |  26\u201350 = Elevated  |  51\u2013100 = High"
-)
+# Sprint 999 (CHG-37): built from the one band definition, worded without gaps.
+# Scores print to one decimal, so "11-25" left 10.5 in no published band.
+_RISK_SCORE_SCALE = f"Diagnostic Score Scale: {risk_tier_scale_text('  |  ')}"
 
 # Rendered through ReportLab Paragraph markup, so <br/> is the line break.
 RISK_SCALE_LEGEND = f"{_RISK_SCORE_SCALE}<br/>{RISK_TIER_BASIS_NOTE}"
