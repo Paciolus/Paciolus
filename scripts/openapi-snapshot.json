@@ -366,6 +366,16 @@
             "title": "Flagged Entries",
             "type": "array"
           },
+          "listing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FlagListingResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "severity": {
             "enum": [
               "high",
@@ -13866,6 +13876,35 @@
         "title": "FixedAssetExportInput",
         "type": "object"
       },
+      "FlagListingResponse": {
+        "description": "How many flags a capped list shows of how many the test flagged (Sprint 1015, 10A).\n\nPresent only on a test whose list was cut at its cap; ``cap`` is the run's\nvalue and ``selection`` the rule that chose the listed flags.",
+        "properties": {
+          "cap": {
+            "title": "Cap",
+            "type": "integer"
+          },
+          "flagged": {
+            "title": "Flagged",
+            "type": "integer"
+          },
+          "selection": {
+            "title": "Selection",
+            "type": "string"
+          },
+          "shown": {
+            "title": "Shown",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "shown",
+          "flagged",
+          "cap",
+          "selection"
+        ],
+        "title": "FlagListingResponse",
+        "type": "object"
+      },
       "FlaggedAccountInput": {
         "additionalProperties": true,
         "description": "One entry of ``abnormal_balances`` (a flag raised against an account).",
@@ -17536,6 +17575,16 @@
             },
             "title": "Flagged Entries",
             "type": "array"
+          },
+          "listing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FlagListingResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "pair_groups": {
             "anyOf": [
@@ -21371,6 +21420,16 @@
             },
             "title": "Flagged Entries",
             "type": "array"
+          },
+          "listing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FlagListingResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "severity": {
             "enum": [
@@ -25778,6 +25837,16 @@
             },
             "title": "Flagged Entries",
             "type": "array"
+          },
+          "listing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FlagListingResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "severity": {
             "enum": [

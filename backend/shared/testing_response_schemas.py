@@ -141,6 +141,19 @@ class JEPairGroupResponse(BaseModel):
     pair_count: int
 
 
+class FlagListingResponse(BaseModel):
+    """How many flags a capped list shows of how many the test flagged (Sprint 1015, 10A).
+
+    Present only on a test whose list was cut at its cap; ``cap`` is the run's
+    value and ``selection`` the rule that chose the listed flags.
+    """
+
+    shown: int
+    flagged: int
+    cap: int
+    selection: str
+
+
 class JETestResultResponse(BaseModel):
     """Single JE test result with flagged entries."""
 
@@ -155,6 +168,8 @@ class JETestResultResponse(BaseModel):
     flagged_entries: list[JEFlaggedEntryResponse]
     skipped: bool = False
     skip_reason: Optional[str] = None
+    # Sprint 1015 (10A): present when the list was cut at its cap.
+    listing: Optional[FlagListingResponse] = None
     # Sprint 1003: the reciprocal-entries test's pair groups (absent on other tests).
     pair_groups: Optional[list[JEPairGroupResponse]] = None
 
@@ -292,6 +307,8 @@ class APTestResultResponse(BaseModel):
     flagged_entries: list[APFlaggedEntryResponse]
     skipped: bool = False
     skip_reason: Optional[str] = None
+    # Sprint 1015 (10A): present when the list was cut at its cap.
+    listing: Optional[FlagListingResponse] = None
 
 
 class APColumnDetectionResponse(BaseModel):
@@ -899,6 +916,8 @@ class PayrollTestResultResponse(BaseModel):
     flagged_entries: list[PayrollFlaggedEntryResponse]
     skipped: bool = False
     skip_reason: Optional[str] = None
+    # Sprint 1015 (10A): present when the list was cut at its cap.
+    listing: Optional[FlagListingResponse] = None
 
 
 class PayrollColumnDetectionResponse(BaseModel):
@@ -1041,6 +1060,8 @@ class RevenueTestResultResponse(BaseModel):
     flagged_entries: list[RevenueFlaggedEntryResponse]
     skipped: bool = False
     skip_reason: Optional[str] = None
+    # Sprint 1015 (10A): present when the list was cut at its cap.
+    listing: Optional[FlagListingResponse] = None
     # Sprint 998: what the analysis used (RT-02 period end and window; RT-08 grouping).
     analysis_basis: Optional[dict[str, Any]] = None
 

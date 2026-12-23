@@ -28,6 +28,18 @@ export interface BaseFlaggedEntry<TEntry> {
   details: Record<string, unknown> | null
 }
 
+/** Sprint 1015: how many flags a capped list shows of how many the test flagged. */
+export interface FlagListing {
+  /** Flags in the list. */
+  shown: number
+  /** Flags the test raised (the count the flag rate uses). */
+  flagged: number
+  /** The cap that applied on this run. */
+  cap: number
+  /** How the listed flags were chosen. */
+  selection: string
+}
+
 /** Shared shape for per-test results (6/7 tools; AR adds skipped fields). */
 export interface BaseTestResult<TFlagged> {
   test_name: string
@@ -42,6 +54,8 @@ export interface BaseTestResult<TFlagged> {
   /** Sprint 998: the test did not run (disabled, a needed column absent, population below its minimum). */
   skipped?: boolean
   skip_reason?: string | null
+  /** Sprint 1015: present when the flagged list was cut at its cap ("50 of 812 shown"). */
+  listing?: FlagListing | null
 }
 
 /** Shared shape for composite diagnostic scores (core fields only). */

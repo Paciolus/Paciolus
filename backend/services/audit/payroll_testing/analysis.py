@@ -36,6 +36,7 @@ from shared.benford import BENFORD_EXPECTED, analyze_benford, get_first_digit  #
 from shared.column_detector import ColumnFieldConfig, detect_columns
 from shared.data_quality import FieldQualityConfig
 from shared.data_quality import assess_data_quality as _shared_assess_dq
+from shared.flag_listing import ROUND_AMOUNT_SELECTION, FlagRecord, build_listing, flag_records
 from shared.fuzzy_match import pairs_that_flag
 from shared.monetary import decimals_to_floats, quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal, safe_float, safe_str, with_parse_memo
@@ -700,6 +701,11 @@ class PayrollTestResult:
     # reports it as run and clear. ``skip_reason`` defaults to the description.
     skipped: bool = False
     skip_reason: Optional[str] = None
+    # Sprint 1015 (10A/10B): a round-amount list cut at its cap says so, and keeps
+    # one record per flag for the composite counts. ``uncapped_flags`` is never
+    # serialized: the cap bounds the response.
+    listing: Optional[dict[str, Any]] = None
+    uncapped_flags: Optional[list[FlagRecord]] = field(default=None, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if self.skipped and not self.skip_reason:
@@ -720,6 +726,7 @@ class PayrollTestResult:
             "flagged_entries": [f.to_dict() for f in self.flagged_entries],
             "skipped": self.skipped,
             "skip_reason": self.skip_reason,
+            **({"listing": self.listing} if self.listing is not None else {}),
         }
 
 
@@ -1224,11 +1231,30 @@ def _test_round_salary_amounts(
     # largest (shared helper since Sprint 819 item 3). The sort is stable, so
     # equal flags stay in file order, which is what the old pre-sort by
     # amount also produced.
+    all_flags = flagged
     flagged, total_flagged = keep_most_severe(
-        flagged,
+        all_flags,
         severity_of=lambda f: Severity(f.severity),
         amount_of=lambda f: abs(f.entry.gross_pay),
         cap=config.round_amount_max_flags,
+    )
+    # Sprint 1015 (10A/10B): a cut list says how many it shows of how many, and
+    # keeps a record of every flag for the composite counts.
+    listing = build_listing(
+        shown=len(flagged),
+        flagged=total_flagged,
+        cap=config.round_amount_max_flags,
+        selection=ROUND_AMOUNT_SELECTION,
+    )
+    uncapped = (
+        flag_records(
+            all_flags,
+            row_of=lambda f: f.entry._row_index,
+            severity_of=lambda f: f.severity,
+            amount_of=lambda f: abs(f.entry.gross_pay),
+        )
+        if listing is not None
+        else None
     )
 
     total = len(entries)
@@ -1242,6 +1268,8 @@ def _test_round_salary_amounts(
         severity=Severity.MEDIUM.value,
         description="Flag round-dollar pay amounts ($100K, $50K, $25K, $10K multiples)",
         flagged_entries=flagged,
+        listing=listing,
+        uncapped_flags=uncapped,
     )
 
 

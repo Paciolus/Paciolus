@@ -30,6 +30,7 @@ from pdf import (
     format_classical_date,
 )
 from shared.document_properties import pdf_document_properties
+from shared.flag_listing import cut_listings, memo_listing_line
 from shared.pdf_fonts import build_pdf
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
@@ -707,6 +708,9 @@ def build_results_summary_section(
     results_table = Table(results_data, colWidths=[2.8 * inch, 0.8 * inch, 0.8 * inch, 0.8 * inch], repeatRows=1)
     results_table.setStyle(TableStyle(ledger_table_style(extra=[("ALIGN", (1, 0), (-1, -1), "RIGHT")])))
     story.append(results_table)
+    # Sprint 1015 (10A): a list cut at its cap says how many the CSV and the screen show.
+    for test_name, listing in cut_listings(test_results):
+        story.append(Paragraph(user_text(memo_listing_line(test_name, listing)), styles["MemoBodySmall"]))
     story.append(Spacer(1, 8))
 
 

@@ -27,6 +27,7 @@ from engine_framework import AuditEngineBase
 from shared.column_detector import ColumnFieldConfig, detect_columns
 from shared.data_quality import FieldQualityConfig
 from shared.data_quality import assess_data_quality as _shared_assess_dq
+from shared.flag_listing import ROUND_AMOUNT_SELECTION, FlagRecord, build_listing, flag_records
 from shared.monetary import decimals_to_floats
 from shared.parsing_helpers import parse_date, safe_decimal, safe_str, with_parse_memo
 from shared.round_amounts import ROUND_AMOUNT_PATTERNS_4TIER, keep_most_severe, match_round_amount
@@ -501,6 +502,11 @@ class RevenueTestResult:
     # Sprint 998: what the analysis actually used, so the memo and the screen
     # describe it (RT-02: applied period end and window; RT-08: the grouping).
     analysis_basis: Optional[dict[str, Any]] = None
+    # Sprint 1015 (10A/10B): a round-amount list cut at its cap says so, and keeps
+    # one record per flag for the composite counts. ``uncapped_flags`` is never
+    # serialized: the cap bounds the response.
+    listing: Optional[dict[str, Any]] = None
+    uncapped_flags: Optional[list[FlagRecord]] = field(default=None, repr=False, compare=False)
     # Sprint 998: the composite score has always left out only the contract
     # tests skipped for missing contract columns. Tests now also marked
     # ``skipped`` stay in the score as before (whether they should is the
@@ -527,6 +533,7 @@ class RevenueTestResult:
             "skipped": self.skipped,
             "skip_reason": self.skip_reason,
             **({"analysis_basis": self.analysis_basis} if self.analysis_basis is not None else {}),
+            **({"listing": self.listing} if self.listing is not None else {}),
         }
 
 
@@ -999,11 +1006,30 @@ def test_round_revenue_amounts(
     # Sprint 831: count every round amount, keep the most severe then the
     # largest, the same order as JE, AP and Payroll (shared helper since
     # Sprint 819 item 3).
+    all_flags = flagged
     flagged, total_flagged = keep_most_severe(
-        flagged,
+        all_flags,
         severity_of=lambda f: f.severity,
         amount_of=lambda f: abs(f.entry.amount),
         cap=config.round_amount_max_flags,
+    )
+    # Sprint 1015 (10A/10B): a cut list says how many it shows of how many, and
+    # keeps a record of every flag for the composite counts.
+    listing = build_listing(
+        shown=len(flagged),
+        flagged=total_flagged,
+        cap=config.round_amount_max_flags,
+        selection=ROUND_AMOUNT_SELECTION,
+    )
+    uncapped = (
+        flag_records(
+            all_flags,
+            row_of=lambda f: f.entry.row_number,
+            severity_of=lambda f: f.severity.value,
+            amount_of=lambda f: abs(f.entry.amount),
+        )
+        if listing is not None
+        else None
     )
 
     flag_rate = total_flagged / max(len(entries), 1)
@@ -1017,6 +1043,8 @@ def test_round_revenue_amounts(
         severity=Severity.LOW,
         description="Flags revenue entries at round dollar amounts that may indicate estimates.",
         flagged_entries=flagged,
+        listing=listing,
+        uncapped_flags=uncapped,
     )
 
 

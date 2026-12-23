@@ -58,6 +58,7 @@ from shared.benford import BenfordAnalysis, analyze_benford, get_first_digit  # 
 from shared.column_detector import ColumnFieldConfig, detect_columns  # noqa: E402
 from shared.data_quality import FieldQualityConfig  # noqa: E402
 from shared.data_quality import assess_data_quality as _shared_assess_dq
+from shared.flag_listing import ROUND_AMOUNT_SELECTION, FlagRecord, build_listing, flag_records
 from shared.holiday_calendar import COMMONLY_WORKED_HOLIDAYS, get_holiday_dates, holiday_base_name  # noqa: E402
 from shared.monetary import decimals_to_floats, quantize_monetary
 from shared.parsing_helpers import memoized_parse, parse_date, safe_decimal, safe_str, with_parse_memo  # noqa: E402
@@ -607,6 +608,11 @@ class TestResult:
     # Sprint 1003: a pair test (T14) lists each group of rows that pair with
     # one another once, with the rule that rebuilds every pair from it.
     pair_groups: Optional[list[dict]] = None
+    # Sprint 1015 (10A/10B): a round-amount list cut at its cap says so, and keeps
+    # one record per flag for the composite counts. ``uncapped_flags`` is never
+    # serialized: the cap bounds the response.
+    listing: Optional[dict[str, Any]] = None
+    uncapped_flags: Optional[list[FlagRecord]] = field(default=None, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if self.skipped and not self.skip_reason:
@@ -628,6 +634,7 @@ class TestResult:
             "skipped": self.skipped,
             "skip_reason": self.skip_reason,
             **({"pair_groups": decimals_to_floats(self.pair_groups)} if self.pair_groups is not None else {}),
+            **({"listing": self.listing} if self.listing is not None else {}),
         }
 
 
@@ -1159,11 +1166,30 @@ def test_round_amounts(
 
     # Sprint 829/831: count every round amount, keep the most severe then the
     # largest (shared helper since Sprint 819 item 3).
+    all_flags = flagged
     flagged, total_flagged = keep_most_severe(
-        flagged,
+        all_flags,
         severity_of=lambda f: f.severity,
         amount_of=lambda f: f.entry.abs_amount,
         cap=config.round_amount_max_flags,
+    )
+    # Sprint 1015 (10A/10B): a cut list says how many it shows of how many, and
+    # keeps a record of every flag for the composite counts.
+    listing = build_listing(
+        shown=len(flagged),
+        flagged=total_flagged,
+        cap=config.round_amount_max_flags,
+        selection=ROUND_AMOUNT_SELECTION,
+    )
+    uncapped = (
+        flag_records(
+            all_flags,
+            row_of=lambda f: f.entry.row_number,
+            severity_of=lambda f: f.severity.value,
+            amount_of=lambda f: f.entry.abs_amount,
+        )
+        if listing is not None
+        else None
     )
 
     flag_rate = total_flagged / max(len(entries), 1)
@@ -1177,6 +1203,8 @@ def test_round_amounts(
         severity=Severity.LOW,
         description="Flags entries at round dollar amounts that may indicate estimates or manipulation.",
         flagged_entries=flagged,
+        listing=listing,
+        uncapped_flags=uncapped,
     )
 
 

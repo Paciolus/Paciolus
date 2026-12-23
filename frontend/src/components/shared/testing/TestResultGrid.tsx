@@ -3,7 +3,8 @@
 import { type ReactNode, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { LedgerTable } from '@/components/ui/ledger'
-import type { TestingSeverity, TestingTestTier } from '@/types/testingShared'
+import type { FlagListing, TestingSeverity, TestingTestTier } from '@/types/testingShared'
+import { cutListing, listingShownText } from '@/utils/flagListing'
 
 // ─── Shared Constants ────────────────────────────────────────────────────────
 
@@ -37,6 +38,8 @@ export interface TestResultBase<TFlagged extends FlaggedEntryBase = FlaggedEntry
   skipped?: boolean
   /** Why the test did not run */
   skip_reason?: string | null
+  /** Sprint 1015: present when the flagged list was cut at its cap */
+  listing?: FlagListing | null
 }
 
 export interface TierSection {
@@ -76,6 +79,9 @@ function TestResultRow<TFlagged extends FlaggedEntryBase>({
   const [expanded, setExpanded] = useState(false)
   const hasFlags = result.entries_flagged > 0
   const isSkipped = result.skipped === true
+  // Sprint 1015 (10A): a list cut at its cap says how many it shows of how many.
+  const listing = cutListing(result)
+  const listedTotal = listing ? listing.flagged : result.flagged_entries.length
 
   const tierLabel = tierLabelOverrides?.[result.test_tier] ?? TIER_LABELS[result.test_tier]
 
@@ -120,7 +126,12 @@ function TestResultRow<TFlagged extends FlaggedEntryBase>({
         </td>
         <td className="text-right align-top whitespace-nowrap">
           {isSkipped ? null : hasFlags ? (
-            <span className="font-mono text-xs text-content-secondary">{(result.flag_rate * 100).toFixed(1)}% flagged</span>
+            <>
+              <span className="font-mono text-xs text-content-secondary">{(result.flag_rate * 100).toFixed(1)}% flagged</span>
+              {listing && (
+                <span className="block font-sans text-[11px] text-content-secondary">{listingShownText(listing)}</span>
+              )}
+            </>
           ) : (
             <span className="font-sans text-xs font-bold text-sage-700">No exceptions flagged</span>
           )}
@@ -146,9 +157,10 @@ function TestResultRow<TFlagged extends FlaggedEntryBase>({
                     </li>
                   ))}
                 </ul>
-                {result.flagged_entries.length > 5 && (
+                {listedTotal > 5 && (
                   <p className="text-content-secondary text-xs font-sans mt-2">
-                    + {result.flagged_entries.length - 5} more {expandedLabel}
+                    + {listedTotal - 5} more {expandedLabel}
+                    {listing && <> ({listingShownText(listing)}: {listing.selection})</>}
                   </p>
                 )}
               </motion.div>
