@@ -7,7 +7,7 @@ All 18 export input models live here; routes/export.py re-exports them for backw
 
 from datetime import date
 from decimal import Decimal
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -358,6 +358,9 @@ class RecTestInput(_ExportItem):
     flagged_count: int = Field(ge=0)
     severity: str = "low"
     flagged_items: list[RecFlaggedItemInput] = []
+    # Sprint 1004: the same-day transfer test's pair groups (each transaction once).
+    pair_groups: Optional[list[dict[str, Any]]] = None
+    pair_flags_by_severity: Optional[dict[str, int]] = None
 
 
 class OutstandingAgingInput(_ExportItem):

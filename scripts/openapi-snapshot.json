@@ -24446,6 +24446,35 @@
             "title": "Flagged Items",
             "type": "array"
           },
+          "pair_flags_by_severity": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pair Flags By Severity"
+          },
+          "pair_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pair Groups"
+          },
           "severity": {
             "default": "low",
             "title": "Severity",

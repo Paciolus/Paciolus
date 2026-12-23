@@ -18,6 +18,7 @@ confirmation under ISA 505 / AS 2310 is a separate procedure, not this tool.)
 
 import math
 import re
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -1309,6 +1310,50 @@ def export_reconciliation_results_csv(
     for t in rec_tests or []:
         writer.writerow([t["test_name"], t["flagged_count"], str(t.get("severity", "")).upper()])
 
+    # Sprint 1004: a pair test's groups (each transaction once), so every pair can be rebuilt.
+    for t in rec_tests or []:
+        groups = t.get("pair_groups")
+        if not groups:
+            continue
+        writer.writerow([])
+        writer.writerow([f"{str(t['test_name']).upper()}: PAIR GROUPS"])
+        writer.writerow(["Rule", sanitize_csv_value(str(groups[0].get("rule", "")))])
+        writer.writerow(["Group", "Date", "Lowest Amount", "Highest Amount", "Tolerance", "Transactions", "Pairs"])
+        for g in groups:
+            writer.writerow(
+                [
+                    sanitize_csv_value(str(g.get("group_id", ""))),
+                    g.get("date", ""),
+                    number_cell(g.get("amount_min", 0), ".2f"),
+                    number_cell(g.get("amount_max", 0), ".2f"),
+                    number_cell(g.get("tolerance", 0), ".2f"),
+                    len(g.get("members") or []),
+                    g.get("pair_count", 0),
+                ]
+            )
+        writer.writerow([])
+        writer.writerow([f"{str(t['test_name']).upper()}: PAIR GROUP TRANSACTIONS"])
+        writer.writerow(["Group", "Source", "Row", "Side", "Amount", "Partners", "Description"])
+        partners = {
+            (str((i.get("details") or {}).get("source")), (i.get("details") or {}).get("row_number")): (
+                i.get("details") or {}
+            ).get("partner_count", "")
+            for i in t.get("flagged_items") or []
+        }
+        for g in groups:
+            for m in g.get("members") or []:
+                writer.writerow(
+                    [
+                        sanitize_csv_value(str(g.get("group_id", ""))),
+                        m.get("source", ""),
+                        m.get("row_number", ""),
+                        m.get("side", ""),
+                        number_cell(m.get("amount", 0), ".2f"),
+                        partners.get((str(m.get("source")), m.get("row_number")), ""),
+                        sanitize_csv_value(str(m.get("description", ""))),
+                    ]
+                )
+
     writer.writerow([])
     writer.writerow(["OUTSTANDING ITEMS AGING"])
     writer.writerow(
@@ -1434,15 +1479,36 @@ class RecTestResult:
     # Sprint 887 (OUT-17): the identifier the procedure library is keyed by.
     test_key: str = ""
     flagged_items: list[RecFlaggedItem] = field(default_factory=list)
+    # Sprint 1004: a pair test (same-day transfers) lists each transaction once
+    # in ``flagged_items`` and each group of transactions that pair with one
+    # another once here, with the rule that rebuilds every pair. ``flagged_count``
+    # stays the number of pairs, and ``pair_flags_by_severity`` the flags the
+    # pairs stand for (one per pair), which the score's severity counts read.
+    pair_groups: Optional[list[dict]] = None
+    pair_flags_by_severity: Optional[dict[str, int]] = None
 
     def to_dict(self) -> dict:
-        return {
+        result: dict = {
             "test_name": self.test_name,
             "test_key": self.test_key,
             "flagged_count": self.flagged_count,
             "severity": self.severity,
             "flagged_items": [item.to_dict() for item in self.flagged_items],
         }
+        if self.pair_groups is not None:
+            result["pair_groups"] = [
+                {
+                    **g,
+                    "amount_min": _money(g["amount_min"]),
+                    "amount_max": _money(g["amount_max"]),
+                    "threshold": _money(g["threshold"]),
+                    "tolerance": _money(g["tolerance"]),
+                    "members": [{**m, "amount": _money(m["amount"])} for m in g["members"]],
+                }
+                for g in self.pair_groups
+            ]
+            result["pair_flags_by_severity"] = self.pair_flags_by_severity
+        return result
 
 
 @dataclass
@@ -1603,16 +1669,36 @@ def _test_nsf_items(
     )
 
 
+# The rule that rebuilds every pair of a same-day transfer group from its members.
+INTERBANK_PAIR_RULE = (
+    "On the group's date, a debit member and a credit member pair when their amounts "
+    "agree within the tolerance (each side {comparison} the threshold)."
+)
+
+
 def _test_interbank_transfers(
     all_items: list[ReconciliationMatch],
     threshold: Decimal = DEFAULT_INTERBANK_TRANSFER_THRESHOLD,
     tolerance: Decimal = DEFAULT_INTERBANK_PAIR_TOLERANCE,
 ) -> RecTestResult:
     """Flag same-day debit/credit pairs with both sides at or above ``threshold``
-    whose amounts agree within ``tolerance`` (potential interbank transfers)."""
+    whose amounts agree within ``tolerance`` (potential interbank transfers).
+
+    Sprint 1004 (pre-launch prompt 9B): transactions from both sources are
+    considered, as before. Each transaction that pairs is reported once with its
+    partner count, and each date's transactions are split into groups wherever
+    two neighbouring amounts are further apart than the tolerance (no pair can
+    cross such a gap), so a group lists its members once and every pair follows
+    from them and the rule. Partners are counted by binary search on the sorted
+    amounts: cost and output grow with transactions, not pairs (300 + 300 rows
+    of one amount built 90,000 flags before). ``flagged_count`` is still the
+    number of pairs.
+    """
     threshold = safe_decimal(threshold)
     tolerance = safe_decimal(tolerance)
     flagged: list[RecFlaggedItem] = []
+    groups: list[dict] = []
+    pair_total = 0
 
     # Collect all transactions with dates
     txns_by_date: dict[str, list[tuple[str, BankTransaction | LedgerTransaction]]] = {}
@@ -1622,43 +1708,99 @@ def _test_interbank_transfers(
                 txns_by_date.setdefault(txn.date, []).append((source, txn))
 
     for txn_date, day_txns in txns_by_date.items():
-        debits = [(s, t) for s, t in day_txns if t.amount < 0 and meets_interbank_threshold(abs(t.amount), threshold)]
+        # (absolute amount, side, source, txn) of each in-scope transaction.
+        debits = [
+            (abs(t.amount), "debit", s, t)
+            for s, t in day_txns
+            if t.amount < 0 and meets_interbank_threshold(abs(t.amount), threshold)
+        ]
+        credits = [
+            (t.amount, "credit", s, t)
+            for s, t in day_txns
+            if t.amount > 0 and meets_interbank_threshold(t.amount, threshold)
+        ]
+        if not debits or not credits or tolerance < 0:
+            continue
+        debit_amounts = sorted(a for a, *_ in debits)
+        credit_amounts = sorted(a for a, *_ in credits)
 
-        # Build dollar-bucketed index of credits for this date
-        credit_buckets: dict[int, list[tuple[str, BankTransaction | LedgerTransaction]]] = {}
-        for s, t in day_txns:
-            if t.amount > 0 and meets_interbank_threshold(t.amount, threshold):
-                credit_buckets.setdefault(int(t.amount), []).append((s, t))
+        def partners(amount: Decimal, side: str) -> int:
+            others = credit_amounts if side == "debit" else debit_amounts
+            return bisect_right(others, amount + tolerance) - bisect_left(others, amount - tolerance)
 
-        for d_src, d_txn in debits:
-            abs_amount = abs(d_txn.amount)
-            # Probe buckets covering the pairing tolerance window
-            lo = int(abs_amount - tolerance)
-            hi = int(abs_amount + tolerance)
-            for bucket_key in range(lo, hi + 1):
-                for c_src, c_txn in credit_buckets.get(bucket_key, []):
-                    if abs(abs_amount - c_txn.amount) <= tolerance:
-                        flagged.append(
-                            RecFlaggedItem(
-                                test_name="Interbank Transfers",
-                                description=(f"Same-day debit/credit pair on {txn_date}: ${abs_amount:,.2f}"),
-                                amount=float(abs_amount),
-                                date=txn_date,
-                                severity="high",
-                                details={
-                                    "debit_description": d_txn.description[:40],
-                                    "credit_description": c_txn.description[:40],
-                                },
-                            )
-                        )
+        counted = [(a, side, s, t, partners(a, side)) for a, side, s, t in debits + credits]
+        paired = sorted(
+            (c for c in counted if c[4] > 0),
+            key=lambda c: (c[0], 0 if c[1] == "debit" else 1),
+        )
+        # Split where neighbouring amounts are further apart than the tolerance.
+        runs: list[list[tuple]] = []
+        for c in paired:
+            if runs and c[0] - runs[-1][-1][0] <= tolerance:
+                runs[-1].append(c)
+            else:
+                runs.append([c])
+        for run in runs:
+            group_id = f"T{len(groups) + 1}"
+            members = []
+            group_pairs = 0
+            for amount, side, source, txn, n in run:
+                if side == "debit":
+                    group_pairs += n
+                flagged.append(
+                    RecFlaggedItem(
+                        test_name="Interbank Transfers",
+                        description=(
+                            f"Same-day {side} on {txn_date}: ${amount:,.2f} ({source} row {txn.row_number}) "
+                            f"with {n} {'partner' if n == 1 else 'partners'} in group {group_id}"
+                        ),
+                        amount=amount,
+                        date=txn_date,
+                        reference=txn.reference,
+                        severity="high",
+                        details={
+                            "source": source,
+                            "row_number": txn.row_number,
+                            "side": side,
+                            "partner_count": n,
+                            "pair_group": group_id,
+                            "description": txn.description[:40],
+                        },
+                    )
+                )
+                members.append(
+                    {
+                        "source": source,
+                        "row_number": txn.row_number,
+                        "side": side,
+                        "amount": amount,
+                        "description": txn.description[:40],
+                    }
+                )
+            pair_total += group_pairs
+            groups.append(
+                {
+                    "group_id": group_id,
+                    "date": txn_date,
+                    "amount_min": run[0][0],
+                    "amount_max": run[-1][0],
+                    "threshold": threshold,
+                    "tolerance": tolerance,
+                    "rule": INTERBANK_PAIR_RULE.format(comparison=INTERBANK_THRESHOLD_COMPARISON),
+                    "members": members,
+                    "pair_count": group_pairs,
+                }
+            )
 
-    severity = "high" if len(flagged) > 0 else "low"
+    severity = "high" if pair_total > 0 else "low"
     return RecTestResult(
         test_name="Interbank Transfers",
         test_key="interbank_transfers",
-        flagged_count=len(flagged),
+        flagged_count=pair_total,
         severity=severity,
         flagged_items=flagged,
+        pair_groups=groups,
+        pair_flags_by_severity={"high": pair_total, "medium": 0, "low": 0},
     )
 
 
@@ -1833,6 +1975,12 @@ def compute_bank_rec_diagnostic_score(
         total_flagged += t.flagged_count
         if t.flagged_count > 0:
             top_findings.append(f"{t.test_name}: {t.flagged_count} items flagged")
+        if t.pair_flags_by_severity is not None:
+            # Sprint 1004: one flag per pair, as before the items became transactions.
+            high_sev += t.pair_flags_by_severity.get("high", 0)
+            med_sev += t.pair_flags_by_severity.get("medium", 0)
+            low_sev += t.pair_flags_by_severity.get("low", 0)
+            continue
         for item in t.flagged_items:
             sev = item.severity if hasattr(item, "severity") else "medium"
             if sev == "high":

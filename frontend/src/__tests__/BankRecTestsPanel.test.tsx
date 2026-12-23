@@ -61,3 +61,42 @@ describe('BankRecTestsPanel', () => {
     expect(screen.getByText('Aging: Not available')).toBeInTheDocument()
   })
 })
+
+describe('BankRecTestsPanel — same-day transfer pair groups (Sprint 1004)', () => {
+  const withGroups: BankRecResult = {
+    ...full,
+    rec_tests: [
+      {
+        test_name: 'Interbank Transfers', test_key: 'interbank_transfers', flagged_count: 4, severity: 'high',
+        pair_flags_by_severity: { high: 4, medium: 0, low: 0 },
+        pair_groups: [{
+          group_id: 'T1', date: '2026-03-31', amount_min: 15000.13, amount_max: 15000.13, threshold: 10000, tolerance: 1,
+          rule: 'On the group\u2019s date, a debit member and a credit member pair when their amounts agree within the tolerance.',
+          members: [
+            { source: 'bank', row_number: 1, side: 'debit', amount: 15000.13, description: 'out' },
+            { source: 'bank', row_number: 3, side: 'debit', amount: 15000.13, description: 'out' },
+            { source: 'bank', row_number: 2, side: 'credit', amount: 15000.13, description: 'in' },
+            { source: 'ledger', row_number: 2, side: 'credit', amount: 15000.13, description: 'in' },
+          ],
+          pair_count: 4,
+        }],
+      },
+    ],
+  }
+
+  it('states pairs, transactions and groups, and lists each group once', () => {
+    render(<BankRecTestsPanel result={withGroups} />)
+    const panel = screen.getByTestId('bank-rec-pair-groups')
+    expect(panel).toHaveTextContent('4 pairs among 4 transactions in 1 group.')
+    const row = within(panel).getAllByRole('row')[1]!
+    expect(row).toHaveTextContent('T1')
+    expect(row).toHaveTextContent('$15,000.13')
+    expect(row).toHaveTextContent('bank 1, 3')
+    expect(row).toHaveTextContent('bank 2; ledger 2')
+  })
+
+  it('shows no group table for tests without groups', () => {
+    render(<BankRecTestsPanel result={full} />)
+    expect(screen.queryByTestId('bank-rec-pair-groups')).toBeNull()
+  })
+})

@@ -159,14 +159,44 @@ export interface BankRecActiveThresholds {
   }
 }
 
+/** Sprint 1004: one transaction of a same-day transfer pair group. */
+export interface BankRecPairGroupMember {
+  source: 'bank' | 'ledger'
+  row_number: number
+  side: 'debit' | 'credit'
+  amount: number
+  description: string
+}
+
+/**
+ * Sprint 1004: transactions of one date whose amounts can pair, listed once.
+ * Every pair follows from `members` and `rule` (a debit and a credit pair when
+ * their amounts agree within `tolerance`).
+ */
+export interface BankRecPairGroup {
+  group_id: string
+  date: string
+  amount_min: number
+  amount_max: number
+  threshold: number
+  tolerance: number
+  rule: string
+  members: BankRecPairGroupMember[]
+  pair_count: number
+}
+
 /** Sprint 886 (OUT-10): one reconciliation test of the run. */
 export interface BankRecTest {
   test_name: string
   /** Sprint 887: the identifier the memo's procedure library is keyed by. */
   test_key?: string
+  /** Sprint 1004: for the same-day transfer test, the number of pairs. */
   flagged_count: number
   severity: string
   flagged_items?: Array<Record<string, unknown>>
+  /** Sprint 1004: the same-day transfer test's pair groups (each transaction once). */
+  pair_groups?: BankRecPairGroup[] | null
+  pair_flags_by_severity?: { high: number; medium: number; low: number } | null
 }
 
 /** Sprint 886 (OUT-10): aging of one category of unmatched items, to the statement's closing date. */
