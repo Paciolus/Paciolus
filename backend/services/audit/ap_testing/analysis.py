@@ -23,9 +23,10 @@ Audit Standards References:
 
 import re
 import statistics
+from bisect import bisect_left, bisect_right
 from collections import Counter
 from dataclasses import dataclass, field
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any, Optional
 
 from engine_framework import AuditEngineBase
@@ -1054,15 +1055,62 @@ _RECURRING_MIN_PAYMENTS = 3
 _RECURRING_MIN_SPACING_DAYS = 25  # roughly monthly or longer
 
 
+def _amount_bucket(amount: Decimal, tolerance: Decimal) -> Optional[Decimal]:
+    """Index key for amounts: two amounts within ``tolerance`` of each other
+    have equal or adjacent keys (``key ± 1``). Only narrows the search — the
+    exact Decimal tolerance check still decides every match.
+
+    ``//`` truncates toward zero; every key covers an interval at least one
+    tolerance wide, so amounts one tolerance apart never skip a key. With a
+    zero or negative tolerance the amount itself is the key (only equal
+    amounts can match). ``None`` means the quotient is too large to compute
+    exactly — the caller then puts every amount under one key.
+    """
+    if tolerance <= 0:
+        return amount
+    try:
+        return amount // tolerance
+    except InvalidOperation:
+        return None
+
+
+def _bucket_keys(amounts: list[Decimal], tolerance: Decimal) -> tuple[list[Decimal], tuple[int, ...]]:
+    """Bucket key per amount, and the key offsets to probe for a match."""
+    keys: list[Decimal] = []
+    for a in amounts:
+        key = _amount_bucket(a, tolerance)
+        if key is None:
+            return [Decimal(0)] * len(amounts), (0,)
+        keys.append(key)
+    return keys, ((-1, 0, 1) if tolerance > 0 else (0,))
+
+
 def _recurring_rows(group: list[APPayment], tolerance: Decimal) -> set[int]:
     """Row numbers of payments that belong to a fixed-amount recurring series.
 
     A series is 3+ payments of the same amount (within tolerance) whose
-    consecutive dates are all at least ~a month apart.
+    consecutive dates are all at least ~a month apart. Each payment joins the
+    first series (in order of creation) whose anchor amount is within
+    tolerance; the anchors are indexed by amount bucket instead of scanned
+    (Sprint 996).
     """
     by_amount: dict[Decimal, list[APPayment]] = {}
-    for p in group:
-        anchor = next((k for k in by_amount if abs(k - p.amount) <= tolerance), p.amount)
+    anchor_order: dict[Decimal, int] = {}
+    anchors_by_bucket: dict[Decimal, list[Decimal]] = {}
+    keys, offsets = _bucket_keys([p.amount for p in group], tolerance)
+    for p, key in zip(group, keys):
+        anchor: Optional[Decimal] = None
+        for off in offsets:
+            for k in anchors_by_bucket.get(key + off, ()):
+                if abs(k - p.amount) <= tolerance:
+                    if anchor is None or anchor_order[k] < anchor_order[anchor]:
+                        anchor = k
+                    break  # a bucket's anchors are in creation order
+        if anchor is None:
+            anchor = p.amount
+            if anchor not in by_amount:
+                anchor_order[anchor] = len(anchor_order)
+                anchors_by_bucket.setdefault(key, []).append(anchor)
         by_amount.setdefault(anchor, []).append(p)
     rows: set[int] = set()
     for series in by_amount.values():
@@ -1075,6 +1123,70 @@ def _recurring_rows(group: list[APPayment], tolerance: Decimal) -> set[int]:
     return rows
 
 
+def _first_fuzzy_partners(
+    group: list[APPayment],
+    tolerance: Decimal,
+    days_window: int,
+    recurring: set[int],
+) -> list[tuple[int, int, int]]:
+    """For each payment with a fuzzy-duplicate partner: ``(index, partner, days_apart)``,
+    in the order the all-pairs loop would first flag it.
+
+    The all-pairs loop flags a payment at the first qualifying pair ``(i, j)``
+    (``i < j``) that contains it, so its partner is its lowest-index qualifying
+    partner, and flags are ordered by ``(i, j)`` then ``i`` before ``j``.
+    Payments are indexed by amount bucket and payment date, so only payments
+    within the tolerance range and the date window are compared (Sprint 996).
+    """
+    ordinals: list[Optional[int]] = []
+    for p in group:
+        d = parse_date(p.payment_date)
+        ordinals.append(d.toordinal() if d is not None else None)
+    keys, offsets = _bucket_keys([p.amount for p in group], tolerance)
+
+    # bucket -> date ordinal -> indices (ascending); bucket -> sorted ordinals
+    cells: dict[Decimal, dict[int, list[int]]] = {}
+    for idx, (key, o) in enumerate(zip(keys, ordinals)):
+        if o is not None:
+            cells.setdefault(key, {}).setdefault(o, []).append(idx)
+    days_by_bucket = {key: sorted(by_day) for key, by_day in cells.items()}
+
+    picks: list[tuple[tuple[int, int, int], int, int, int]] = []
+    for k, p in enumerate(group):
+        o = ordinals[k]
+        if o is None:
+            continue
+        k_recurring = p.row_number in recurring
+        best: Optional[int] = None
+        best_day = o
+        for off in offsets:
+            bucket = keys[k] + off
+            days = days_by_bucket.get(bucket)
+            if not days:
+                continue
+            by_day = cells[bucket]
+            for pos in range(bisect_left(days, o - days_window), bisect_right(days, o + days_window)):
+                day = days[pos]
+                if day == o:
+                    continue  # same date: exact duplicates are T1's
+                for j in by_day[day]:
+                    if best is not None and j >= best:
+                        break
+                    q = group[j]
+                    if abs(p.amount - q.amount) > tolerance:
+                        continue
+                    # Sprint 829: a fixed amount paid on a schedule is not a duplicate.
+                    if k_recurring and q.row_number in recurring:
+                        continue
+                    best, best_day = j, day
+                    break
+        if best is not None:
+            order = (min(k, best), max(k, best), 0 if k < best else 1)
+            picks.append((order, k, best, abs(o - best_day)))
+    picks.sort()
+    return [(k, j, days_apart) for _, k, j, days_apart in picks]
+
+
 def test_fuzzy_duplicate_payments(
     payments: list[APPayment],
     config: APTestingConfig,
@@ -1083,9 +1195,8 @@ def test_fuzzy_duplicate_payments(
 
     Same vendor + same amount (±tolerance) + different dates within window.
     Unlike T1, this catches near-duplicates across different payment dates.
+    Each payment is flagged once, against its first qualifying partner.
     """
-    flagged: list[FlaggedPayment] = []
-
     # Group by vendor (lowercase)
     vendor_groups: dict[str, list[APPayment]] = {}
     for p in payments:
@@ -1095,64 +1206,44 @@ def test_fuzzy_duplicate_payments(
 
     tolerance = Decimal(str(config.duplicate_tolerance))  # Sprint 815: once, not per pair
 
+    # Sprint 996: one flag per payment, built only for its first qualifying pair,
+    # instead of two flags for every qualifying pair deduplicated afterwards
+    # (1,500 equal payments built ~1.1 million flags to keep 1,500).
+    seen: set[int] = set()
+    unique_flagged: list[FlaggedPayment] = []
     for vendor, group in vendor_groups.items():
         if len(group) < 2:
             continue
         recurring = _recurring_rows(group, tolerance)
 
-        for i in range(len(group)):
-            for j in range(i + 1, len(group)):
-                a, b = group[i], group[j]
-                # Amount match within tolerance
-                if abs(a.amount - b.amount) > tolerance:
-                    continue
-                # Sprint 829: a fixed amount paid on a schedule (rent, a lease,
-                # insurance) is not a duplicate — 12 monthly lease payments
-                # were 20 HIGH flags and $129K of "recovery value".
-                if a.row_number in recurring and b.row_number in recurring:
-                    continue
-                # Must be different dates
-                date_a = parse_date(a.payment_date)
-                date_b = parse_date(b.payment_date)
-                if not date_a or not date_b:
-                    continue
-                if date_a == date_b:
-                    continue  # Exact duplicates handled by T1
-                days_apart = abs((date_a - date_b).days)
-                if days_apart > config.duplicate_days_window:
-                    continue
-
-                severity = Severity.HIGH if abs(a.amount) > 10000 else Severity.MEDIUM
-                for p in (a, b):
-                    flagged.append(
-                        FlaggedPayment(
-                            entry=p,
-                            test_name="Fuzzy Duplicate Payments",
-                            test_key="fuzzy_duplicate_payments",
-                            test_tier=TestTier.STATISTICAL,
-                            severity=severity,
-                            issue=(
-                                f"Near-duplicate: vendor={p.vendor_name}, "
-                                f"amount=${quantize_monetary(abs(p.amount)):,.2f}, {days_apart} days apart"
-                            ),
-                            confidence=0.85,
-                            details={
-                                "vendor": vendor,
-                                # Sprint 995: half-up to the cent, not round()'s half-to-even.
-                                "amount": quantize_monetary(p.amount),
-                                "days_apart": days_apart,
-                                "matched_row": b.row_number if p is a else a.row_number,
-                            },
-                        )
-                    )
-
-    # Deduplicate (a payment may match multiple others)
-    seen: set[int] = set()
-    unique_flagged: list[FlaggedPayment] = []
-    for f in flagged:
-        if f.entry.row_number not in seen:
-            seen.add(f.entry.row_number)
-            unique_flagged.append(f)
+        for k, j, days_apart in _first_fuzzy_partners(group, tolerance, config.duplicate_days_window, recurring):
+            p = group[k]
+            if p.row_number in seen:
+                continue
+            seen.add(p.row_number)
+            a = group[min(k, j)]  # severity follows the pair's first payment, as before
+            severity = Severity.HIGH if abs(a.amount) > 10000 else Severity.MEDIUM
+            unique_flagged.append(
+                FlaggedPayment(
+                    entry=p,
+                    test_name="Fuzzy Duplicate Payments",
+                    test_key="fuzzy_duplicate_payments",
+                    test_tier=TestTier.STATISTICAL,
+                    severity=severity,
+                    issue=(
+                        f"Near-duplicate: vendor={p.vendor_name}, "
+                        f"amount=${quantize_monetary(abs(p.amount)):,.2f}, {days_apart} days apart"
+                    ),
+                    confidence=0.85,
+                    details={
+                        "vendor": vendor,
+                        # Sprint 995: half-up to the cent, not round()'s half-to-even.
+                        "amount": quantize_monetary(p.amount),
+                        "days_apart": days_apart,
+                        "matched_row": group[j].row_number,
+                    },
+                )
+            )
 
     flag_rate = len(unique_flagged) / max(len(payments), 1)
     return APTestResult(

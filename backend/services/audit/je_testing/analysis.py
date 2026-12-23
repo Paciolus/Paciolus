@@ -48,6 +48,7 @@ from calendar import monthrange
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
+from itertools import chain
 from typing import Any, Optional
 
 from engine_framework import AuditEngineBase
@@ -2815,9 +2816,12 @@ def test_unusual_account_combinations(
             flagged_entries=[],
         )
 
-    # Count account pair frequencies
+    # Count account pair frequencies. Sprint 996: each pair records the journal
+    # IDs it appears in, not every line of those journals — a compound journal
+    # of g lines held ~g³/4 line references (250 MiB at 500 lines). Lines are
+    # resolved from id_groups only for the rare pairs.
     pair_counts: dict[tuple[str, str], int] = {}
-    pair_entries: dict[tuple[str, str], list[JournalEntry]] = {}
+    pair_groups: dict[tuple[str, str], list[str]] = {}
 
     for entry_id, group in id_groups.items():
         debit_accounts = sorted(set(e.account.lower() for e in group if e.debit > 0 and e.account))
@@ -2827,15 +2831,21 @@ def test_unusual_account_combinations(
             for ca in credit_accounts:
                 pair = (da, ca)
                 pair_counts[pair] = pair_counts.get(pair, 0) + 1
-                pair_entries.setdefault(pair, []).extend(group)
+                pair_groups.setdefault(pair, []).append(entry_id)
 
     flagged: list[FlaggedEntry] = []
     flagged_rows: set[int] = set()
     large_population = len(id_groups) >= _UNUSUAL_COMBO_HIGH_MIN_ENTRIES
 
+    # A journal whose lines have all been visited has every row in flagged_rows,
+    # so a later rare pair from it adds nothing; skip it rather than rescan.
+    visited_groups: set[str] = set()
+
     for pair, count in pair_counts.items():
         if count <= config.unusual_combo_max_frequency:
-            for e in pair_entries[pair]:
+            gids = [gid for gid in pair_groups[pair] if gid not in visited_groups]
+            visited_groups.update(gids)
+            for e in chain.from_iterable(id_groups[gid] for gid in gids):
                 if e.row_number in flagged_rows:
                     continue
                 flagged_rows.add(e.row_number)

@@ -503,3 +503,7 @@
 - **2026-12-19: anchor a scripted edit on the line, not the first match.** Replacing from the first `**Main SHA:**`
   hit the format-rule sentence above the real line and deleted both; `check_state_docs.py` caught it. Match the full
   line (`^\*\*Main SHA:\*\*`) and run the docs guards before every docs push.
+- **2026-12-22 (Sprint 996): to speed up an all-pairs loop that keeps the first flag per row, keep the old loop as a test
+  oracle.** The first pair `(i, j)` containing row k in loop order is the one with k's lowest-index qualifying partner,
+  so an index only has to find that partner and sort by `(min, max, side)`. Copy the old loop verbatim into the test and
+  compare randomized cases field for field — two of my own hand-written expectations were wrong, the oracle was not.
