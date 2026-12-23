@@ -4,7 +4,7 @@ Paciolus API — Payroll Testing Routes
 
 from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, Response, UploadFile
 
 from auth import require_verified_user
 from database import SessionScope, get_session_scope
@@ -28,7 +28,7 @@ async def audit_payroll_testing(
     engagement_id: Optional[int] = Form(default=None),
     current_user: User = Depends(require_verified_user),
     session_scope: SessionScope = Depends(get_session_scope),
-) -> dict[str, object]:
+) -> Response:
     """Run automated payroll & employee testing on a payroll register."""
     # Sprint 836: the user's saved thresholds, reported back on the result.
     saved = load_saved_testing_config(current_user, PAYROLL_SPEC)
@@ -43,6 +43,7 @@ async def audit_payroll_testing(
         mapping_key="payroll_testing",
         log_label="payroll",
         error_key="payroll_testing_error",
+        response_model=PayrollTestingResponse,
         run_engine=lambda rows, cols, mapping, fn: run_payroll_testing(
             headers=cols,
             rows=rows,

@@ -10,7 +10,7 @@ from typing import Any, Optional
 
 logger = logging.getLogger(__name__)
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel
 
 from auth import require_verified_user
@@ -111,7 +111,7 @@ async def audit_journal_entries(
     holiday_calendar: Optional[str] = Form(default=None),
     current_user: User = Depends(require_verified_user),
     session_scope: SessionScope = Depends(get_session_scope),
-) -> dict[str, Any]:
+) -> Response:
     """Run automated journal entry testing on a General Ledger extract."""
     # Sprint 836: saved practice settings, with the per-run holiday calendar
     # as the base (saved settings cannot touch the calendar fields).
@@ -128,6 +128,7 @@ async def audit_journal_entries(
         mapping_key="je_testing",
         log_label="GL",
         error_key="je_testing_error",
+        response_model=JETestingResponse,
         run_engine=lambda rows, cols, mapping, fn: run_je_testing(
             rows=rows,
             column_names=cols,

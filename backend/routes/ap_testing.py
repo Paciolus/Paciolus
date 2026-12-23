@@ -4,7 +4,7 @@ Paciolus API — AP Testing Routes
 
 from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, Response, UploadFile
 
 from ap_testing_engine import run_ap_testing
 from auth import require_verified_user
@@ -29,7 +29,7 @@ async def audit_ap_payments(
     engagement_id: Optional[int] = Form(default=None),
     current_user: User = Depends(require_verified_user),
     session_scope: SessionScope = Depends(get_session_scope),
-) -> dict[str, object]:
+) -> Response:
     """Run automated AP payment testing on an accounts payable extract."""
     # Sprint 836: the user's saved thresholds, reported back on the result.
     saved = load_saved_testing_config(current_user, AP_SPEC)
@@ -44,6 +44,7 @@ async def audit_ap_payments(
         mapping_key="ap_testing",
         log_label="AP",
         error_key="ap_testing_error",
+        response_model=APTestingResponse,
         run_engine=lambda rows, cols, mapping, fn: run_ap_testing(
             rows=rows,
             column_names=cols,

@@ -20,8 +20,8 @@ from typing import Any, Optional, TypeVar
 
 logger = logging.getLogger(__name__)
 
-from fastapi import BackgroundTasks, HTTPException, UploadFile
-from pydantic import ValidationError
+from fastapi import BackgroundTasks, HTTPException, Response, UploadFile
+from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import Session
 
 from database import SessionScope
@@ -30,6 +30,7 @@ from security_utils import log_secure_operation
 from shared.entitlement_checks import check_upload_limit, get_effective_entitlements
 from shared.error_messages import sanitize_error
 from shared.helpers import parse_json_mapping
+from shared.json_response_builder import prebuilt_json_response
 from shared.tool_run_recorder import maybe_record_tool_run
 from shared.upload_pipeline import (
     memory_cleanup,
@@ -145,9 +146,10 @@ async def run_single_file_testing(
     log_label: str,
     error_key: str,
     run_engine: Callable,
+    response_model: type[BaseModel],
     extract_accounts: Optional[Callable[[dict], list[str]]] = None,
     result_extras: Optional[dict[str, Any]] = None,
-) -> dict:
+) -> Response:
     """Run a single-file testing endpoint with standard boilerplate.
 
     Sprint 890 (15E step 4): only reading the upload awaits on the event loop. The tier and quota
@@ -166,6 +168,8 @@ async def run_single_file_testing(
         log_label: Label for secure operation log (e.g. "AP", "Payroll").
         error_key: Key for error sanitization context.
         run_engine: Callback(rows, column_names, column_mapping_dict, filename) -> result.
+        response_model: The route's response model. Sprint 1009: the response is validated and
+            encoded against it in the worker thread (``prebuilt_json_response``), not on the loop.
         extract_accounts: Optional callback to extract flagged account names from result dict.
         result_extras: Optional fields merged into the returned result (Sprint 836:
             ``settings_applied`` / ``settings_ignored``).
@@ -196,12 +200,16 @@ async def run_single_file_testing(
             def _process_and_record() -> dict:
                 column_names, rows = parse_uploaded_file(file_bytes, filename)
                 result = run_engine(rows, column_names, column_mapping_dict, filename)
-                result_dict = result.to_dict()
+                # Sprint 1009: the parsed rows, then the engine's objects, are released before
+                # the response is built.
+                del rows, column_names
+                result_dict: dict[str, Any] = result.to_dict()
                 score = (
                     result.composite_score.score
                     if hasattr(result, "composite_score") and result.composite_score
                     else None
                 )
+                del result
                 flagged = extract_accounts(result_dict) if extract_accounts else None
                 with session_scope() as db:
                     maybe_record_tool_run(
@@ -218,14 +226,11 @@ async def run_single_file_testing(
                         # Sprint 887 (OUT-20): distinct items the run flagged.
                         flag_count=(result_dict.get("composite_score") or {}).get("total_flagged"),
                     )
+                if result_extras:
+                    result_dict.update(result_extras)
                 return result_dict
 
-            result_dict = await asyncio.to_thread(_process_and_record)
-
-            response = dict(result_dict)
-            if result_extras:
-                response.update(result_extras)
-            return response
+            return await asyncio.to_thread(prebuilt_json_response, response_model, _process_and_record)
 
         except (ValueError, KeyError, TypeError, ArithmeticError) as e:
             # Sprint 814: the Sprint 713 treatment, which only ever reached

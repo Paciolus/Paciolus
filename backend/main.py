@@ -5,12 +5,10 @@ Application entry point — creates the FastAPI app, registers middleware,
 and includes all route modules.
 """
 
-import json
 import logging
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from decimal import Decimal
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
@@ -46,6 +44,7 @@ from security_middleware import (
 from security_utils import log_secure_operation
 from shared.error_responses import error_response, resolve_request_id
 from shared.exact_json import ExactNumberMiddleware
+from shared.json_response_builder import encode_json_content
 from shared.monetary import AmountTooLargeError
 from shared.rate_limits import DefaultLimitMiddleware, get_storage_backend, limiter
 from version import __version__
@@ -56,27 +55,15 @@ logger = logging.getLogger(__name__)
 
 
 # FIX-1B: Decimal-aware JSON serialization — preserves monetary precision
-class _DecimalEncoder(json.JSONEncoder):
-    """JSON encoder that serializes Decimal as string to preserve precision."""
-
-    def default(self, obj: Any) -> Any:
-        if isinstance(obj, Decimal):
-            return str(obj)
-        return super().default(obj)
-
-
 class DecimalJSONResponse(JSONResponse):
-    """JSONResponse that serializes Decimal values as strings, not floats."""
+    """JSONResponse that serializes Decimal values as strings, not floats.
+
+    Sprint 1009: the encoding lives in ``shared.json_response_builder`` so the large analysis
+    responses built in a worker thread write exactly the same bytes.
+    """
 
     def render(self, content: Any) -> bytes:
-        return json.dumps(
-            content,
-            cls=_DecimalEncoder,
-            ensure_ascii=False,
-            allow_nan=False,
-            indent=None,
-            separators=(",", ":"),
-        ).encode("utf-8")
+        return encode_json_content(content)
 
 
 # Sprint 840: keep multipart uploads in memory. Starlette spools any part over

@@ -5,7 +5,7 @@ Paciolus API — Inventory Testing Routes (Sprint 117)
 import asyncio
 from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, Response, UploadFile
 
 from auth import require_verified_user
 from database import SessionScope, call_in_session, get_session_scope
@@ -30,7 +30,7 @@ async def audit_inventory(
     as_of_date: Optional[str] = Form(default=None),
     current_user: User = Depends(require_verified_user),
     session_scope: SessionScope = Depends(get_session_scope),
-) -> dict[str, object]:
+) -> Response:
     """Run automated inventory register testing.
 
     IAS 2/ASC 330: Inventory assertions.
@@ -53,6 +53,7 @@ async def audit_inventory(
         mapping_key="inventory_testing",
         log_label="inventory",
         error_key="inventory_testing_error",
+        response_model=InvTestingResponse,
         run_engine=lambda rows, cols, mapping, fn: run_inventory_testing(
             rows=rows,
             column_names=cols,
