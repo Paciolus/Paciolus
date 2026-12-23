@@ -33,9 +33,9 @@ export interface TestResultBase<TFlagged extends FlaggedEntryBase = FlaggedEntry
   severity: TestingSeverity
   description: string
   flagged_entries: TFlagged[]
-  /** AR-only: whether this test was skipped */
+  /** Whether this test did not run (Sprint 998: every testing tool sends it) */
   skipped?: boolean
-  /** AR-only: reason why the test was skipped */
+  /** Why the test did not run */
   skip_reason?: string | null
 }
 

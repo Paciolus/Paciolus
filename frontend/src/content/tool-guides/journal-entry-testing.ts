@@ -5,7 +5,7 @@ export const JOURNAL_ENTRY_TESTING_GUIDE: ToolGuide = {
   toolKey: 'journal_entry_testing',
   steps: {
     load: 'Drop in your general-ledger export. Start from the template if your columns are unclear.',
-    generate: 'All 19 tests run over every line of the file.',
+    generate: 'Up to 19 tests run over every line of the file. A test that lacks a column it needs, or its minimum population, is shown as not run and is not counted.',
     interpret: 'Read the risk tier, then the flagged entries. The reference guide explains every test.',
   },
   whatItDoes: [
@@ -31,6 +31,7 @@ export const JOURNAL_ENTRY_TESTING_GUIDE: ToolGuide = {
     ],
     notes: [
       'Benford\'s Law needs at least 300 eligible amounts. That minimum is a Paciolus convention, not a requirement of the standards.',
+      'Unusual account combinations needs at least 300 journal entries with an entry ID. In a smaller ledger almost every pairing is rare, so the test is not run. That minimum is a Paciolus convention.',
       'Holiday postings use US federal holidays. Before you upload, you can exclude holidays the client works and add its own closure days.',
     ],
   },

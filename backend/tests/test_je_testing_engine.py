@@ -87,7 +87,8 @@ class TestJETestingPipeline:
         cs = result.composite_score
         assert 0 <= cs.score <= 100
         assert isinstance(cs.risk_tier, RiskTier)
-        assert cs.tests_run >= 19
+        assert len(result.test_results) >= 19
+        assert cs.tests_run == sum(1 for t in result.test_results if not t.skipped)  # Sprint 998
         assert cs.total_entries == 4
         assert isinstance(cs.flags_by_severity, dict)
 

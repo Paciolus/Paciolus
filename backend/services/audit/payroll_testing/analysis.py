@@ -695,6 +695,18 @@ class PayrollTestResult:
     description: str = ""
     flagged_entries: list[FlaggedEmployee] = field(default_factory=list)
 
+    # Sprint 998: a test that did not run (disabled, a column it needs is
+    # absent, or the population is below its minimum) says so, so no count
+    # reports it as run and clear. ``skip_reason`` defaults to the description.
+    skipped: bool = False
+    skip_reason: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        if self.skipped and not self.skip_reason:
+            self.skip_reason = self.description
+        if not self.skipped:
+            self.skip_reason = None
+
     def to_dict(self) -> dict:
         return {
             "test_name": self.test_name,
@@ -706,6 +718,8 @@ class PayrollTestResult:
             "severity": self.severity,
             "description": self.description,
             "flagged_entries": [f.to_dict() for f in self.flagged_entries],
+            "skipped": self.skipped,
+            "skip_reason": self.skip_reason,
         }
 
 
@@ -1116,6 +1130,13 @@ def _test_gross_to_net_reconciliation(
             "An arithmetic integrity check (Paciolus convention)."
         ),
         flagged_entries=flagged,
+        # Sprint 998: with no row carrying all three amounts nothing was reconciled.
+        skipped=reconcilable == 0,
+        skip_reason=(
+            "No row has gross pay, deductions and net pay all reported, so nothing could be reconciled."
+            if reconcilable == 0
+            else None
+        ),
     )
 
 
@@ -1237,6 +1258,7 @@ def _test_pay_after_termination(
             test_key="PR-T4",
             test_tier=TestTier.STRUCTURAL.value,
             total_entries=len(entries),
+            skipped=True,
             description="Disabled by configuration",
         )
 
@@ -1294,6 +1316,7 @@ def _test_check_number_gaps(
             test_key="PR-T5",
             test_tier=TestTier.STRUCTURAL.value,
             total_entries=len(entries),
+            skipped=True,
             description="Disabled by configuration",
         )
 
@@ -1314,6 +1337,7 @@ def _test_check_number_gaps(
             test_key="PR-T5",
             test_tier=TestTier.STRUCTURAL.value,
             total_entries=len(entries),
+            skipped=True,
             description="Insufficient check numbers for gap analysis",
         )
 
@@ -1442,6 +1466,7 @@ def _test_pay_frequency_anomalies(
             test_key="PR-T7",
             test_tier=TestTier.STATISTICAL.value,
             total_entries=len(entries),
+            skipped=True,
             description="Disabled by configuration",
         )
 
@@ -1470,6 +1495,7 @@ def _test_pay_frequency_anomalies(
             test_key="PR-T7",
             test_tier=TestTier.STATISTICAL.value,
             total_entries=len(entries),
+            skipped=True,
             description="Insufficient date data for frequency analysis",
         )
 
@@ -1572,6 +1598,7 @@ def _test_benford_gross_pay(
             test_key="PR-T8",
             test_tier=TestTier.STATISTICAL.value,
             total_entries=len(entries),
+            skipped=True,
             description="Disabled by configuration",
         )
 
@@ -1601,6 +1628,7 @@ def _test_benford_gross_pay(
             test_key="PR-T8",
             test_tier=TestTier.STATISTICAL.value,
             total_entries=total,
+            skipped=True,
             description=benford.precheck_message or "Benford prechecks failed",
         )
 
@@ -1763,6 +1791,7 @@ def _test_ghost_employee_indicators(
             test_key="PR-T9",
             test_tier=TestTier.ADVANCED.value,
             total_entries=len(entries),
+            skipped=True,
             description="Disabled by configuration",
         )
 
@@ -1785,6 +1814,7 @@ def _test_ghost_employee_indicators(
             test_key="PR-T9",
             test_tier=TestTier.ADVANCED.value,
             total_entries=len(entries),
+            skipped=True,
             description="No date data for ghost employee analysis",
         )
 
@@ -1874,6 +1904,7 @@ def _test_duplicate_bank_accounts(
             test_key="PR-T10",
             test_tier=TestTier.ADVANCED.value,
             total_entries=len(entries),
+            skipped=True,
             description="Disabled by configuration",
         )
 
@@ -1989,6 +2020,7 @@ def _test_duplicate_tax_ids(
             test_key="PR-T11",
             test_tier=TestTier.ADVANCED.value,
             total_entries=len(entries),
+            skipped=True,
             description="Disabled by configuration",
         )
 
@@ -1998,6 +2030,7 @@ def _test_duplicate_tax_ids(
             test_key="PR-T11",
             test_tier=TestTier.ADVANCED.value,
             total_entries=len(entries),
+            skipped=True,
             description="No tax ID column detected",
         )
 

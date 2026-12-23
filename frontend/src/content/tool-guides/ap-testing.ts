@@ -5,7 +5,7 @@ export const AP_TESTING_GUIDE: ToolGuide = {
   toolKey: 'ap_testing',
   steps: {
     load: 'Drop in your AP payments register. Start from the template if your columns are unclear.',
-    generate: 'All 14 tests run over every payment. A few need optional columns.',
+    generate: 'Up to 14 tests run over every payment. A test that needs an optional column you did not supply is shown as not run.',
     interpret: 'Read the risk tier, then the flagged payments. The reference guide explains every test.',
   },
   whatItDoes: [

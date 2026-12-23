@@ -670,8 +670,10 @@ class TestUnusualAccountCombinations:
         result = run_unusual_combo_test(entries, JETestingConfig())
         assert JETestingConfig().unusual_combo_min_total_entries == 300
         assert result.entries_flagged == 0
-        assert "population too small" in result.description
+        assert "population too small" in result.description.lower()
         assert "found 58" in result.description
+        assert result.skipped is True  # Sprint 998: not run, so not counted as run and clear
+        assert result.skip_reason == result.description
 
     def test_disabled_config(self):
         """Disabled config returns zero flags."""

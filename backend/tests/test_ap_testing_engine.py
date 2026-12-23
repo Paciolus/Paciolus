@@ -59,7 +59,8 @@ class TestAPTestingPipeline:
         cs = result.composite_score
         assert 0 <= cs.score <= 100
         assert isinstance(cs.risk_tier, RiskTier)
-        assert cs.tests_run == 14  # Sprint 682: AP-T14 added
+        assert len(result.test_results) == 14  # Sprint 682: AP-T14 added
+        assert cs.tests_run == sum(1 for t in result.test_results if not t.skipped)  # Sprint 998: only tests that ran
         assert cs.total_entries > 0
         assert isinstance(cs.flags_by_severity, dict)
 

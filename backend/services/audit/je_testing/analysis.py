@@ -597,6 +597,18 @@ class TestResult:
     description: str
     flagged_entries: list[FlaggedEntry] = field(default_factory=list)
 
+    # Sprint 998: a test that did not run (disabled, a column it needs is
+    # absent, or the population is below its minimum) says so, so no count
+    # reports it as run and clear. ``skip_reason`` defaults to the description.
+    skipped: bool = False
+    skip_reason: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        if self.skipped and not self.skip_reason:
+            self.skip_reason = self.description
+        if not self.skipped:
+            self.skip_reason = None
+
     def to_dict(self) -> dict:
         return {
             "test_name": self.test_name,
@@ -608,6 +620,8 @@ class TestResult:
             "severity": self.severity.value,
             "description": self.description,
             "flagged_entries": [f.to_dict() for f in self.flagged_entries],
+            "skipped": self.skipped,
+            "skip_reason": self.skip_reason,
         }
 
 
@@ -1289,6 +1303,7 @@ def test_benford_law(
             total_entries=total_count,
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description=benford.precheck_message or "Benford prechecks failed.",
             flagged_entries=[],
         ), benford
@@ -1371,6 +1386,7 @@ def test_weekend_postings(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Weekend posting test disabled.",
         )
 
@@ -1703,6 +1719,7 @@ def test_single_user_high_volume(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Requires posted_by column (not available).",
             flagged_entries=[],
         )
@@ -1778,6 +1795,7 @@ def test_after_hours_postings(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -1841,6 +1859,7 @@ def test_after_hours_postings(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Requires timestamp data (date fields have no time component).",
             flagged_entries=[],
         )
@@ -1880,6 +1899,7 @@ def test_numbering_gaps(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -1899,6 +1919,7 @@ def test_numbering_gaps(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Requires entry_id column with numeric sequence (not available or insufficient data).",
             flagged_entries=[],
         )
@@ -1967,6 +1988,7 @@ def test_backdated_entries(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -2016,6 +2038,7 @@ def test_backdated_entries(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Requires dual dates (posting_date and entry_date, not available).",
             flagged_entries=[],
         )
@@ -2053,6 +2076,7 @@ def test_suspicious_keywords(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -2113,6 +2137,7 @@ def test_suspicious_keywords(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="No entries have description data.",
             flagged_entries=[],
         )
@@ -2178,6 +2203,7 @@ def test_holiday_postings(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Holiday posting test disabled.",
         )
 
@@ -2197,6 +2223,7 @@ def test_holiday_postings(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="No parseable dates found — holiday test skipped.",
         )
 
@@ -2343,6 +2370,7 @@ def test_reciprocal_entries(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -2464,6 +2492,7 @@ def test_just_below_threshold(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -2581,6 +2610,7 @@ def test_account_frequency_anomaly(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -2673,6 +2703,7 @@ def test_description_length_anomaly(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -2698,6 +2729,7 @@ def test_description_length_anomaly(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="No entries have description data.",
             flagged_entries=[],
         )
@@ -2789,6 +2821,7 @@ def test_unusual_account_combinations(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -2808,8 +2841,9 @@ def test_unusual_account_combinations(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description=(
-                f"Not run: population too small. Needs at least {config.unusual_combo_min_total_entries} "
+                f"Population too small: needs at least {config.unusual_combo_min_total_entries} "
                 f"journal entries with an entry ID; found {len(id_groups)}. In a smaller ledger almost every "
                 "account pairing is rare, so flags would reflect size, not risk."
             ),

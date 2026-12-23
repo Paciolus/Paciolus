@@ -157,11 +157,13 @@ _DETAIL_PROCEDURES = {
         "Confirm whether each debit represents a legitimate contra-revenue "
         "entry (return, allowance) or a misposting requiring correction."
     ),
+    # Sprint 998: RT-08 groups by ledger account, not by customer, so the
+    # procedure starts by finding out what the account holds.
     "concentration_risk": (
-        "Obtain the master contract with this customer. Assess whether "
-        "concentration represents a going concern or business continuity risk "
-        "requiring disclosure under ASC 275-10. Evaluate collectibility of "
-        "related receivables."
+        "Obtain the customer-level detail behind each concentrated revenue account. "
+        "Where one customer or contract carries most of it, assess whether that "
+        "concentration calls for disclosure under ASC 275-10 and evaluate "
+        "collectibility of the related receivables."
     ),
 }
 
@@ -169,7 +171,7 @@ _DETAIL_TABLE_TITLES = {
     "cutoff_risk": "Cut-Off Risk \u2014 Entry Detail",
     "recognition_before_satisfaction": "Recognition Timing \u2014 Entry Detail",
     "sign_anomalies": "Sign Anomalies \u2014 Entry Detail",
-    "concentration_risk": "Concentration Risk \u2014 Customer Detail",
+    "concentration_risk": "Concentration Risk \u2014 Account Detail",
 }
 
 
@@ -208,6 +210,37 @@ def _sum_flagged_amounts_once(test_results: list[dict]) -> Decimal:
     return total
 
 
+def period_end_concentration_label(basis: Optional[dict[str, Any]]) -> str:
+    """RT-02 heading from the period end and window the analysis applied (Sprint 998).
+
+    The heading said "December" whatever the period end; a June year end was
+    told to look at December. Without the basis (an older export) it says
+    period end, which is true of every run.
+    """
+    if not isinstance(basis, dict):
+        return "Period-End Revenue Concentration"
+    days = basis.get("window_days")
+    end = basis.get("period_end")
+    if isinstance(days, int) and isinstance(end, str) and end:
+        unit = "day" if days == 1 else "days"
+        return f"Period-End Revenue Concentration (last {days} {unit} to {end})"
+    return "Period-End Revenue Concentration"
+
+
+_GROUPING_LABELS = {"account": "Account Concentration (largest revenue account)"}
+
+
+def concentration_grouping_label(basis: Optional[dict[str, Any]]) -> str:
+    """RT-08 heading from the grouping the analysis used (Sprint 998).
+
+    RT-08 groups by ledger account. "Single-Customer Concentration" told a
+    business with many customers in one revenue account that it depended on
+    one customer. Without a basis the engine's only grouping, account, applies.
+    """
+    grouping = basis.get("grouping") if isinstance(basis, dict) else None
+    return _GROUPING_LABELS.get(grouping or "account", _GROUPING_LABELS["account"])
+
+
 # ─────────────────────────────────────────────────────────────────────
 # SCOPE ENRICHMENTS (IMPROVEMENT-03)
 # ─────────────────────────────────────────────────────────────────────
@@ -236,10 +269,12 @@ def _build_revenue_quality_indicators(
     # Compute HIGH-risk aggregate
     test_results = result.get("test_results", [])
     cutoff_amount = Decimal("0")
-    december_amount = Decimal("0")
-    december_pct = 0.0
+    period_end_amount = Decimal("0")
+    period_end_pct = 0.0
+    period_end_label = period_end_concentration_label(None)
     concentration_pct = 0.0
     concentration_amount = 0.0
+    concentration_label = concentration_grouping_label(None)
 
     high_risk_amount = _sum_flagged_amounts_once(
         [tr for tr in test_results if tr.get("severity", "") == "high" and tr.get("entries_flagged", 0) > 0]
@@ -253,13 +288,15 @@ def _build_revenue_quality_indicators(
 
         if test_key == "year_end_concentration" and tr.get("entries_flagged", 0) > 0:
             flagged = tr.get("flagged_entries", [])
-            december_amount = _sum_flagged_amounts(flagged)
+            period_end_amount = _sum_flagged_amounts(flagged)
+            period_end_label = period_end_concentration_label(tr.get("analysis_basis"))
             if flagged:
                 details = flagged[0].get("details", {})
-                december_pct = details.get("concentration_pct", 0)
+                period_end_pct = details.get("concentration_pct", 0)
 
         if test_key == "concentration_risk" and tr.get("entries_flagged", 0) > 0:
             flagged = tr.get("flagged_entries", [])
+            concentration_label = concentration_grouping_label(tr.get("analysis_basis"))
             if flagged:
                 details = flagged[0].get("details", {})
                 concentration_pct = details.get("concentration_pct", 0)
@@ -279,13 +316,13 @@ def _build_revenue_quality_indicators(
                 f"{format_currency(high_risk_amount)} ({pct:.1%} of amount tested)",
             )
         )
-    if december_amount > 0:
+    if period_end_amount > 0:
         lines.append(
             create_leader_dots(
-                "December Revenue Concentration",
-                f"{format_currency(december_amount)} ({december_pct:.1%} of total)"
-                if december_pct
-                else format_currency(december_amount),
+                period_end_label,
+                f"{format_currency(period_end_amount)} ({period_end_pct:.1%} of total)"
+                if period_end_pct
+                else format_currency(period_end_amount),
             )
         )
     if cutoff_amount > 0:
@@ -299,7 +336,7 @@ def _build_revenue_quality_indicators(
     if concentration_pct > 0:
         lines.append(
             create_leader_dots(
-                "Single-Customer Concentration",
+                concentration_label,
                 f"{concentration_pct:.0%} (~{format_currency(concentration_amount)})",
             )
         )
@@ -539,8 +576,8 @@ def _build_concentration_table(
     styles: dict,
     flagged_entries: list[dict],
 ) -> None:
-    """Render Concentration Risk customer detail table."""
-    # Group by account to show one row per concentrated customer/account
+    """Render Concentration Risk account detail table (RT-08 groups by account)."""
+    # Group by account to show one row per concentrated account
     seen_accounts: dict[str, dict] = {}
     for fe in flagged_entries:
         entry = fe.get("entry", {})
@@ -553,7 +590,7 @@ def _build_concentration_table(
                 "accounts": entry.get("account_name", ""),
             }
 
-    table_data = [["Customer / Account", "Total Revenue", "% of Total Revenue", "Revenue Accounts"]]
+    table_data = [["Revenue Account", "Total Revenue", "% of Total Revenue", "Revenue Accounts"]]
 
     for acct, info in list(seen_accounts.items())[:_MAX_DETAIL_ROWS]:
         table_data.append(

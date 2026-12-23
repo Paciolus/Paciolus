@@ -5,7 +5,7 @@ export const PAYROLL_TESTING_GUIDE: ToolGuide = {
   toolKey: 'payroll_testing',
   steps: {
     load: 'Drop in your payroll register. Start from the template if your columns are unclear.',
-    generate: 'All 13 tests run over every payroll entry. Some need optional columns.',
+    generate: 'Up to 13 tests run over every payroll entry. A test that needs an optional column you did not supply is shown as not run.',
     interpret: 'Read the risk tier, then the flagged employees. The reference guide explains every test.',
   },
   whatItDoes: [

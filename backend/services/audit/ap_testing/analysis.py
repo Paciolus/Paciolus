@@ -477,6 +477,18 @@ class APTestResult:
     description: str
     flagged_entries: list[FlaggedPayment] = field(default_factory=list)
 
+    # Sprint 998: a test that did not run (disabled, a column it needs is
+    # absent, or the population is below its minimum) says so, so no count
+    # reports it as run and clear. ``skip_reason`` defaults to the description.
+    skipped: bool = False
+    skip_reason: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        if self.skipped and not self.skip_reason:
+            self.skip_reason = self.description
+        if not self.skipped:
+            self.skip_reason = None
+
     def to_dict(self) -> dict:
         return {
             "test_name": self.test_name,
@@ -488,6 +500,8 @@ class APTestResult:
             "severity": self.severity.value,
             "description": self.description,
             "flagged_entries": [f.to_dict() for f in self.flagged_entries],
+            "skipped": self.skipped,
+            "skip_reason": self.skip_reason,
         }
 
 
@@ -848,6 +862,7 @@ def test_check_number_gaps(
             total_entries=len(payments),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -867,6 +882,7 @@ def test_check_number_gaps(
             total_entries=len(payments),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Requires check number column with numeric sequence (not available or insufficient data).",
             flagged_entries=[],
         )
@@ -989,11 +1005,13 @@ def test_payment_before_invoice(
             total_entries=len(payments),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
 
     flagged: list[FlaggedPayment] = []
+    compared = 0
 
     for p in payments:
         pay_date = parse_date(p.payment_date)
@@ -1001,6 +1019,7 @@ def test_payment_before_invoice(
 
         if not pay_date or not inv_date:
             continue
+        compared += 1
 
         if pay_date < inv_date:
             days_early = (inv_date - pay_date).days
@@ -1043,6 +1062,9 @@ def test_payment_before_invoice(
         severity=Severity.MEDIUM,
         description="Flags payments made before the invoice date, which may indicate prepayment errors or fraud.",
         flagged_entries=flagged,
+        # Sprint 998: with no payment carrying both dates nothing was compared.
+        skipped=compared == 0,
+        skip_reason="No payment has both a payment date and an invoice date to compare." if compared == 0 else None,
     )
 
 
@@ -1277,6 +1299,7 @@ def test_invoice_number_reuse(
             total_entries=len(payments),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -1413,6 +1436,7 @@ def test_weekend_payments(
             total_entries=len(payments),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -1477,6 +1501,7 @@ def test_high_frequency_vendors(
             total_entries=len(payments),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -1572,6 +1597,7 @@ def test_vendor_name_variations(
             total_entries=len(payments),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -1596,6 +1622,7 @@ def test_vendor_name_variations(
             total_entries=len(payments),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Not enough unique vendors for variation analysis.",
             flagged_entries=[],
         )
@@ -1669,6 +1696,7 @@ def test_just_below_threshold(
             total_entries=len(payments),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -1773,6 +1801,7 @@ def test_suspicious_descriptions(
             total_entries=len(payments),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -1867,6 +1896,7 @@ def test_invoice_without_po(
             total_entries=len(payments),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description=(
                 "Test skipped — no PO Number column detected in the AP file. "
                 "AP-T14 requires a ``PO Number`` (or equivalent) column to "

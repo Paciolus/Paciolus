@@ -498,6 +498,15 @@ class RevenueTestResult:
     flagged_entries: list[FlaggedRevenue] = field(default_factory=list)
     skipped: bool = False
     skip_reason: Optional[str] = None
+    # Sprint 998: what the analysis actually used, so the memo and the screen
+    # describe it (RT-02: applied period end and window; RT-08: the grouping).
+    analysis_basis: Optional[dict[str, Any]] = None
+
+    def __post_init__(self) -> None:
+        if self.skipped and not self.skip_reason:
+            self.skip_reason = self.description
+        if not self.skipped:
+            self.skip_reason = None
 
     def to_dict(self) -> dict:
         return {
@@ -512,6 +521,7 @@ class RevenueTestResult:
             "flagged_entries": [f.to_dict() for f in self.flagged_entries],
             "skipped": self.skipped,
             "skip_reason": self.skip_reason,
+            **({"analysis_basis": self.analysis_basis} if self.analysis_basis is not None else {}),
         }
 
 
@@ -873,6 +883,7 @@ def test_year_end_concentration(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Insufficient dated entries for year-end concentration analysis.",
             flagged_entries=[],
         )
@@ -899,6 +910,7 @@ def test_year_end_concentration(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Zero total revenue — concentration analysis not applicable.",
             flagged_entries=[],
         )
@@ -941,6 +953,12 @@ def test_year_end_concentration(
         severity=Severity.MEDIUM,
         description=f"Flags revenue concentrated in the last {config.year_end_days} days (>{config.year_end_concentration_pct:.0%} threshold).",
         flagged_entries=flagged,
+        analysis_basis={
+            "period_end": cutoff_date.isoformat(),
+            "period_end_source": "configured" if configured_end else "month_end_of_last_entry",
+            "window_days": config.year_end_days,
+            "window_start": (boundary + timedelta(days=1)).isoformat(),
+        },
     )
 
 
@@ -1036,6 +1054,7 @@ def test_sign_anomalies(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -1113,6 +1132,7 @@ def test_unclassified_entries(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -1172,6 +1192,7 @@ def test_zscore_outliers(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description=f"Requires at least {config.zscore_min_entries} entries for statistical analysis.",
             flagged_entries=[],
         )
@@ -1187,6 +1208,7 @@ def test_zscore_outliers(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="All amounts identical — no variance to analyze.",
             flagged_entries=[],
         )
@@ -1245,6 +1267,7 @@ def test_revenue_trend_variance(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Prior period total not provided — trend analysis skipped.",
             flagged_entries=[],
         )
@@ -1325,6 +1348,7 @@ def test_concentration_risk(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Zero total revenue — concentration analysis not applicable.",
             flagged_entries=[],
         )
@@ -1374,6 +1398,8 @@ def test_concentration_risk(
         severity=Severity.MEDIUM,
         description=f"Flags accounts representing >{config.concentration_threshold_pct:.0%} of total revenue.",
         flagged_entries=flagged,
+        # Sprint 998: the grouping is the ledger account, not the customer.
+        analysis_basis={"grouping": "account"},
     )
 
 
@@ -1443,6 +1469,7 @@ def test_cutoff_risk(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description=skip_reason,
             flagged_entries=[],
         )
@@ -1526,6 +1553,7 @@ def test_prior_period_timing(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description=skip_reason,
             flagged_entries=[],
         )
@@ -1624,6 +1652,7 @@ def test_benford_law(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description=benford.precheck_message or "Benford prechecks failed.",
             flagged_entries=[],
         )
@@ -1718,6 +1747,7 @@ def test_duplicate_entries(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -1797,6 +1827,7 @@ def test_contra_revenue_anomalies(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Zero gross revenue — contra analysis not applicable.",
             flagged_entries=[],
         )
@@ -1875,6 +1906,7 @@ def test_contract_validity(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description=(
                 "Test skipped — no contract-aware columns detected. "
                 "RT-17 requires contract_id, performance_obligation_id, "

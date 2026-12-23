@@ -411,18 +411,19 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
                 "system interface), and assessing the compensating controls in place for manual overrides."
             ),
         ),
+        # Sprint 998: RT-02 tests the last days before the applied period end
+        # (configured, or the month-end of the last entry), not December.
         "year_end_concentration": (
             (
-                "The auditor may consider evaluating whether December revenue concentration reflects genuine "
-                "business activity (e.g., seasonal contracts, milestone completions) or potential period-end "
-                "earnings management, and obtaining delivery or acceptance documentation for material December "
-                "entries."
+                "The auditor may consider evaluating whether the revenue concentrated in the final days before "
+                "period end reflects genuine business activity (e.g., seasonal contracts, milestone completions) "
+                "or potential period-end earnings management, and obtaining delivery or acceptance documentation "
+                "for material entries in that window."
             ),
             (
-                "The auditor may consider performing a period-over-period comparison of December revenue as a "
-                "percentage of annual revenue. Where the current-year percentage is significantly higher than the"
-                " prior period, it may also consider inquiring of management and corroborating with shipping or "
-                "delivery records."
+                "The auditor may consider comparing the share of revenue recorded in the same closing window of "
+                "the prior period. Where the current-period share is significantly higher, it may also consider "
+                "inquiring of management and corroborating with shipping or delivery records."
             ),
         ),
         "cutoff_risk": (
@@ -440,17 +441,18 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
                 " absent."
             ),
         ),
+        # Sprint 998: RT-08 groups by ledger account. A concentrated account may
+        # hold one customer or thousands, so the first step is to find out which.
         "concentration_risk": (
             (
-                "The auditor may consider assessing single-customer concentration for both revenue recognition "
-                "and credit risk implications, obtaining the master contract with this customer, and evaluating "
-                "whether the concentration represents a going concern or business continuity risk calling for "
-                "disclosure under ASC 275-10."
+                "The auditor may consider obtaining the customer-level detail behind the concentrated revenue "
+                "account. Where one customer or contract carries most of it, it may also consider obtaining that "
+                "contract and evaluating whether the concentration calls for disclosure under ASC 275-10."
             ),
             (
-                "The auditor may consider performing a trend analysis of the top customer's revenue share over "
-                "the past 3 periods. Where concentration is increasing, it may also consider inquiring of "
-                "management about customer diversification strategy and assessing going-concern implications per "
+                "The auditor may consider comparing the concentrated account's share of revenue over the past 3 "
+                "periods and inquiring of management what the account holds. Where a single customer drives an "
+                "increasing share, it may also consider assessing the credit and going-concern implications per "
                 "ASC 205-40."
             ),
         ),

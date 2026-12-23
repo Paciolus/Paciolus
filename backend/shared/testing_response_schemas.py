@@ -126,6 +126,8 @@ class JETestResultResponse(BaseModel):
     severity: Literal["high", "medium", "low"]
     description: str
     flagged_entries: list[JEFlaggedEntryResponse]
+    skipped: bool = False
+    skip_reason: Optional[str] = None
 
 
 class GLColumnDetectionResponse(BaseModel):
@@ -259,6 +261,8 @@ class APTestResultResponse(BaseModel):
     severity: Literal["high", "medium", "low"]
     description: str
     flagged_entries: list[APFlaggedEntryResponse]
+    skipped: bool = False
+    skip_reason: Optional[str] = None
 
 
 class APColumnDetectionResponse(BaseModel):
@@ -864,6 +868,8 @@ class PayrollTestResultResponse(BaseModel):
     severity: Literal["high", "medium", "low"]
     description: str
     flagged_entries: list[PayrollFlaggedEntryResponse]
+    skipped: bool = False
+    skip_reason: Optional[str] = None
 
 
 class PayrollColumnDetectionResponse(BaseModel):
@@ -1006,6 +1012,8 @@ class RevenueTestResultResponse(BaseModel):
     flagged_entries: list[RevenueFlaggedEntryResponse]
     skipped: bool = False
     skip_reason: Optional[str] = None
+    # Sprint 998: what the analysis used (RT-02 period end and window; RT-08 grouping).
+    analysis_basis: Optional[dict[str, Any]] = None
 
 
 class RevenueColumnDetectionResponse(BaseModel):

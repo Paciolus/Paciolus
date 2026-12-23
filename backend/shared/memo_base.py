@@ -425,6 +425,11 @@ def build_methodology_section(
     method_data = [["Test", "Tier", "Description"]]
     for tr in test_results:
         desc = test_descriptions.get(tr["test_key"], tr.get("description", ""))
+        if tr.get("skipped"):
+            # Sprint 998: the results summary counts this test as not executed and
+            # points here, so the row says so and why.
+            reason = str(tr.get("skip_reason") or "").strip()
+            desc = f"{desc} Not run: {reason}" if reason else f"{desc} Not run."
         method_data.append(
             [
                 Paragraph(user_text(tr["test_name"]), styles["MemoTableCell"]),

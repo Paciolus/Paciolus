@@ -965,7 +965,8 @@ class TestRunAPTesting:
         cols = sample_ap_columns()
         result = run_ap_testing(rows, cols)
         # Should work without explicit config
-        assert result.composite_score.tests_run == 14  # Sprint 682: +AP-T14
+        assert len(result.test_results) == 14  # Sprint 682: +AP-T14
+        assert result.composite_score.tests_run == sum(1 for t in result.test_results if not t.skipped)  # Sprint 998
 
 
 class TestAPSerialization:

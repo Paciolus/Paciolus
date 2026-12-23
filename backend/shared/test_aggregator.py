@@ -168,11 +168,17 @@ def calculate_composite_score(
     if test_severity_accessor is None:
         test_severity_accessor = lambda tr: tr.severity.value
 
+    # Sprint 998: ``tests_run`` counts the tests that ran. A result marked
+    # ``skipped`` (disabled, a needed column absent, population below the
+    # test's minimum) is listed but not counted. The score below still takes
+    # every result as before.
+    tests_run = sum(1 for tr in test_results if not getattr(tr, "skipped", False))
+
     if total_entries == 0:
         return CompositeScoreResult(
             score=0.0,
             risk_tier=RiskTier.LOW,
-            tests_run=len(test_results),
+            tests_run=tests_run,
             total_entries=0,
             total_flagged=0,
             flag_rate=0.0,
@@ -239,7 +245,7 @@ def calculate_composite_score(
     return CompositeScoreResult(
         score=score,
         risk_tier=score_to_risk_tier(score),
-        tests_run=len(test_results),
+        tests_run=tests_run,
         total_entries=total_entries,
         total_flagged=total_flagged,
         flag_rate=flag_rate,

@@ -39,6 +39,9 @@ export interface BaseTestResult<TFlagged> {
   severity: TestingSeverity
   description: string
   flagged_entries: TFlagged[]
+  /** Sprint 998: the test did not run (disabled, a needed column absent, population below its minimum). */
+  skipped?: boolean
+  skip_reason?: string | null
 }
 
 /** Shared shape for composite diagnostic scores (core fields only). */

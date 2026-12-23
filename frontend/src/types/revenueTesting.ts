@@ -50,6 +50,14 @@ export interface FlaggedRevenueEntry extends BaseFlaggedEntry<RevenueEntryData> 
 export interface RevenueTestResult extends BaseTestResult<FlaggedRevenueEntry> {
   skipped?: boolean
   skip_reason?: string | null
+  /** Sprint 998: what the analysis used — RT-02 period end and window, RT-08 grouping. */
+  analysis_basis?: {
+    period_end?: string
+    period_end_source?: 'configured' | 'month_end_of_last_entry'
+    window_days?: number
+    window_start?: string
+    grouping?: 'account'
+  } | null
 }
 
 export interface RevenueCompositeScore extends BaseCompositeScore {

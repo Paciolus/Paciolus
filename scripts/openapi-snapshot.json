@@ -375,6 +375,22 @@
             "title": "Severity",
             "type": "string"
           },
+          "skip_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Reason"
+          },
+          "skipped": {
+            "default": false,
+            "title": "Skipped",
+            "type": "boolean"
+          },
           "test_key": {
             "title": "Test Key",
             "type": "string"
@@ -17407,6 +17423,22 @@
             "title": "Severity",
             "type": "string"
           },
+          "skip_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Reason"
+          },
+          "skipped": {
+            "default": false,
+            "title": "Skipped",
+            "type": "boolean"
+          },
           "test_key": {
             "title": "Test Key",
             "type": "string"
@@ -21211,6 +21243,22 @@
             ],
             "title": "Severity",
             "type": "string"
+          },
+          "skip_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Reason"
+          },
+          "skipped": {
+            "default": false,
+            "title": "Skipped",
+            "type": "boolean"
           },
           "test_key": {
             "title": "Test Key",
@@ -25539,6 +25587,18 @@
       "RevenueTestResultResponse": {
         "description": "Single revenue test result with flagged entries.",
         "properties": {
+          "analysis_basis": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis Basis"
+          },
           "description": {
             "title": "Description",
             "type": "string"

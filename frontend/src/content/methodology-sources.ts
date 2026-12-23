@@ -206,11 +206,11 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'T18 Unusual Account Combinations',
-        rule: 'When at least 20 entry IDs are present, counts each debit-account / credit-account pairing and flags entries whose pairing appears 2 times or fewer. HIGH only when the line exceeds $10,000 and the file has at least 100 entries (rarity means little in a small file); otherwise MEDIUM.',
+        rule: 'When at least 300 distinct entry IDs are present, counts each debit-account / credit-account pairing and flags entries whose pairing appears 2 times or fewer. HIGH only when the line exceeds $10,000 and the file has at least 100 entries (rarity means little in a small file); otherwise MEDIUM.',
         kind: 'guidance',
         sources: ['ISA 240', 'AS 2401'],
         configurable: false,
-        note: 'Both standards list entries made to unrelated, unusual or seldom-used accounts among the characteristics of inappropriate journal entries; a rare pairing is Paciolus\'s proxy for that. The 2-occurrence, 20-entry, 100-entry and $10,000 cut-offs are Paciolus defaults.',
+        note: 'Both standards list entries made to unrelated, unusual or seldom-used accounts among the characteristics of inappropriate journal entries; a rare pairing is Paciolus\'s proxy for that. Below 300 entry IDs the test is not run and is reported as not run. The 2-occurrence, 300-entry, 100-entry and $10,000 cut-offs are Paciolus defaults.',
       },
       {
         test: 'T19 Holiday Postings',
@@ -556,7 +556,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: [],
         configurable: false,
-        note: 'The 50% / 70% bands are Paciolus defaults.',
+        note: 'The grouping is the ledger account, not the customer: one revenue account can hold many customers, so a flag says one account dominates, not one customer. The 50% / 70% bands are Paciolus defaults.',
       },
       {
         test: 'RT-09 Cut-Off Risk (period end)',
