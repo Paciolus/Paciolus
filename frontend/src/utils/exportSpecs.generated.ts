@@ -480,5 +480,416 @@ export const EXPORT_SPECS: Readonly<Record<string, ExportSpecNode>> = {
       }
     },
     "other": true
+  },
+  "/export/csv/je-testing": {
+    "fields": {
+      "test_results": {
+        "list": {
+          "fields": {
+            "flagged_entries": {
+              "rows": {
+                "test_name": true,
+                "test_key": true,
+                "test_tier": true,
+                "severity": true,
+                "issue": true,
+                "confidence": true,
+                "details": {
+                  "fields": {
+                    "partner_count": true,
+                    "pair_group": true
+                  },
+                  "other": false
+                },
+                "entry": {
+                  "pool": "entries",
+                  "fields": {
+                    "entry_id": true,
+                    "posting_date": true,
+                    "entry_date": true,
+                    "account": true,
+                    "description": true,
+                    "debit": true,
+                    "credit": true,
+                    "row_number": true
+                  }
+                }
+              },
+              "other": false
+            }
+          },
+          "other": true
+        }
+      }
+    },
+    "other": true
+  },
+  "/export/csv/ap-testing": {
+    "fields": {
+      "test_results": {
+        "list": {
+          "fields": {
+            "flagged_entries": {
+              "rows": {
+                "test_name": true,
+                "test_key": true,
+                "test_tier": true,
+                "severity": true,
+                "issue": true,
+                "confidence": true,
+                "entry": {
+                  "pool": "entries",
+                  "fields": {
+                    "vendor_name": true,
+                    "invoice_number": true,
+                    "payment_date": true,
+                    "amount": true,
+                    "check_number": true,
+                    "description": true
+                  }
+                }
+              },
+              "other": false
+            }
+          },
+          "other": true
+        }
+      }
+    },
+    "other": true
+  },
+  "/export/csv/payroll-testing": {
+    "fields": {
+      "test_results": {
+        "list": {
+          "fields": {
+            "flagged_entries": {
+              "rows": {
+                "test_name": true,
+                "test_key": true,
+                "test_tier": true,
+                "severity": true,
+                "issue": true,
+                "confidence": true,
+                "entry": {
+                  "pool": "entries",
+                  "fields": {
+                    "employee_name": true,
+                    "employee_id": true,
+                    "department": true,
+                    "pay_date": true,
+                    "gross_pay": true
+                  }
+                }
+              },
+              "other": false
+            }
+          },
+          "other": true
+        }
+      }
+    },
+    "other": true
+  },
+  "/export/csv/revenue-testing": {
+    "fields": {
+      "test_results": {
+        "list": {
+          "fields": {
+            "flagged_entries": {
+              "rows": {
+                "test_name": true,
+                "test_key": true,
+                "test_tier": true,
+                "severity": true,
+                "issue": true,
+                "confidence": true,
+                "entry": {
+                  "pool": "entries",
+                  "fields": {
+                    "account_name": true,
+                    "account_number": true,
+                    "date": true,
+                    "amount": true,
+                    "description": true,
+                    "entry_type": true,
+                    "reference": true
+                  }
+                }
+              },
+              "other": false
+            }
+          },
+          "other": true
+        }
+      }
+    },
+    "other": true
+  },
+  "/export/csv/ar-aging": {
+    "fields": {
+      "test_results": {
+        "list": {
+          "fields": {
+            "flagged_entries": {
+              "rows": {
+                "test_name": true,
+                "test_key": true,
+                "test_tier": true,
+                "severity": true,
+                "issue": true,
+                "confidence": true,
+                "entry": {
+                  "pool": "entries",
+                  "fields": {
+                    "account_name": true,
+                    "customer_name": true,
+                    "invoice_number": true,
+                    "date": true,
+                    "amount": true,
+                    "aging_days": true
+                  }
+                }
+              },
+              "other": false
+            }
+          },
+          "other": true
+        }
+      }
+    },
+    "other": true
+  },
+  "/export/csv/fixed-assets": {
+    "fields": {
+      "test_results": {
+        "list": {
+          "fields": {
+            "flagged_entries": {
+              "rows": {
+                "test_name": true,
+                "test_key": true,
+                "test_tier": true,
+                "severity": true,
+                "issue": true,
+                "confidence": true,
+                "entry": {
+                  "pool": "entries",
+                  "fields": {
+                    "asset_id": true,
+                    "description": true,
+                    "category": true,
+                    "cost": true,
+                    "accumulated_depreciation": true,
+                    "useful_life": true,
+                    "acquisition_date": true
+                  }
+                }
+              },
+              "other": false
+            }
+          },
+          "other": true
+        }
+      }
+    },
+    "other": true
+  },
+  "/export/csv/inventory": {
+    "fields": {
+      "test_results": {
+        "list": {
+          "fields": {
+            "flagged_entries": {
+              "rows": {
+                "test_name": true,
+                "test_key": true,
+                "test_tier": true,
+                "severity": true,
+                "issue": true,
+                "confidence": true,
+                "entry": {
+                  "pool": "entries",
+                  "fields": {
+                    "item_id": true,
+                    "description": true,
+                    "category": true,
+                    "quantity": true,
+                    "unit_cost": true,
+                    "extended_value": true,
+                    "location": true,
+                    "last_movement_date": true
+                  }
+                }
+              },
+              "other": false
+            }
+          },
+          "other": true
+        }
+      }
+    },
+    "other": true
+  },
+  "/export/csv/three-way-match": {
+    "fields": {
+      "full_matches": {
+        "rows": {
+          "match_type": true,
+          "match_confidence": true,
+          "po": {
+            "fields": {
+              "po_number": true,
+              "vendor": true,
+              "total_amount": true
+            },
+            "other": false
+          },
+          "invoice": {
+            "fields": {
+              "invoice_number": true,
+              "vendor": true,
+              "total_amount": true
+            },
+            "other": false
+          },
+          "receipt": {
+            "fields": {
+              "receipt_number": true,
+              "total_amount": true
+            },
+            "other": false
+          },
+          "variances": {
+            "list": {
+              "fields": {
+                "variance_amount": true,
+                "variance_pct": true
+              },
+              "other": false
+            }
+          }
+        },
+        "other": false
+      },
+      "partial_matches": {
+        "rows": {
+          "match_type": true,
+          "match_confidence": true,
+          "po": {
+            "fields": {
+              "po_number": true,
+              "vendor": true,
+              "total_amount": true
+            },
+            "other": false
+          },
+          "invoice": {
+            "fields": {
+              "invoice_number": true,
+              "vendor": true,
+              "total_amount": true
+            },
+            "other": false
+          },
+          "receipt": {
+            "fields": {
+              "receipt_number": true,
+              "total_amount": true
+            },
+            "other": false
+          },
+          "variances": {
+            "list": {
+              "fields": {
+                "variance_amount": true,
+                "variance_pct": true
+              },
+              "other": false
+            }
+          }
+        },
+        "other": false
+      }
+    },
+    "other": true,
+    "drop": [
+      "unmatched_pos",
+      "unmatched_invoices",
+      "unmatched_receipts",
+      "variances"
+    ]
+  },
+  "/export/csv/bank-rec": {
+    "fields": {
+      "summary": {
+        "fields": {},
+        "other": true,
+        "drop": [
+          "matches"
+        ]
+      },
+      "matches": {
+        "rows": {
+          "match_type": true,
+          "match_confidence": true,
+          "split_search_limited": true,
+          "bank_txn": {
+            "fields": {
+              "date": true,
+              "description": true,
+              "amount": true,
+              "reference": true,
+              "row_number": true
+            },
+            "other": false
+          },
+          "ledger_txn": {
+            "fields": {
+              "date": true,
+              "description": true,
+              "amount": true,
+              "reference": true,
+              "row_number": true
+            },
+            "other": false
+          },
+          "ledger_txns": {
+            "list": {
+              "fields": {
+                "date": true,
+                "description": true,
+                "amount": true,
+                "reference": true,
+                "row_number": true
+              },
+              "other": false
+            }
+          }
+        },
+        "other": false
+      },
+      "rec_tests": {
+        "list": {
+          "fields": {
+            "flagged_items": {
+              "rows": {
+                "details": {
+                  "fields": {
+                    "source": true,
+                    "row_number": true,
+                    "partner_count": true
+                  },
+                  "other": false
+                }
+              },
+              "other": false
+            }
+          },
+          "other": true
+        }
+      }
+    },
+    "other": true
   }
 }

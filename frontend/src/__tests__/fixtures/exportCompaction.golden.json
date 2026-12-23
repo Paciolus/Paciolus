@@ -268,6 +268,286 @@
   }
  },
  {
+  "route": "/export/csv/je-testing",
+  "body": {
+   "composite_score": {
+    "score": 12.5,
+    "risk_tier": "moderate",
+    "flags_by_severity": {
+     "high": 2,
+     "low": 1
+    }
+   },
+   "test_results": [
+    {
+     "test_name": "Duplicates",
+     "test_key": "duplicates",
+     "test_tier": "statistical",
+     "entries_flagged": 2,
+     "severity": "high",
+     "flagged_entries": [
+      {
+       "entry": {
+        "entry_id": "JE-1",
+        "posting_date": "2025-01-02",
+        "entry_date": "2025-01-01",
+        "account": "=Cash",
+        "description": "One",
+        "debit": 1250.5,
+        "credit": 0,
+        "posted_by": "u1",
+        "row_number": 2,
+        "source": "AP"
+       },
+       "test_name": "Duplicates",
+       "test_key": "duplicates",
+       "test_tier": "structural",
+       "severity": "high",
+       "issue": "duplicates flagged",
+       "confidence": 0.9,
+       "details": {
+        "partner_count": 3,
+        "pair_group": "R1",
+        "row_numbers": [
+         1,
+         2
+        ]
+       }
+      },
+      {
+       "entry": {
+        "entry_id": "JE-2",
+        "posting_date": "2025-01-02",
+        "entry_date": "2025-01-01",
+        "account": "=Cash",
+        "description": "One",
+        "debit": 0,
+        "credit": 1250.5,
+        "posted_by": "u1",
+        "row_number": 3,
+        "source": "AP"
+       },
+       "test_name": "Duplicates",
+       "test_key": "duplicates",
+       "test_tier": "structural",
+       "severity": "high",
+       "issue": "duplicates flagged",
+       "confidence": 1,
+       "details": null
+      }
+     ]
+    },
+    {
+     "test_name": "Round Amounts",
+     "test_key": "round_amounts",
+     "test_tier": "structural",
+     "entries_flagged": 2,
+     "severity": "low",
+     "flagged_entries": [
+      {
+       "entry": {
+        "entry_id": "JE-1",
+        "posting_date": "2025-01-02",
+        "entry_date": "2025-01-01",
+        "account": "=Cash",
+        "description": "One",
+        "debit": 1250.5,
+        "credit": 0,
+        "posted_by": "u1",
+        "row_number": 2,
+        "source": "AP"
+       },
+       "test_name": "Round Amounts",
+       "test_key": "round_amounts",
+       "test_tier": "structural",
+       "severity": "medium",
+       "issue": "round_amounts flagged",
+       "confidence": 0.9,
+       "details": {
+        "amount": 10
+       }
+      },
+      {
+       "entry": {
+        "entry_id": "JE-2",
+        "posting_date": "2025-01-02",
+        "entry_date": "2025-01-01",
+        "account": "=Cash",
+        "description": "One",
+        "debit": 0,
+        "credit": 1250.5,
+        "posted_by": "u1",
+        "row_number": 3,
+        "source": "AP"
+       },
+       "test_name": "Round Amounts",
+       "test_key": "round_amounts",
+       "test_tier": "structural",
+       "severity": "low",
+       "issue": "round_amounts flagged",
+       "details": {
+        "amount": 10
+       }
+      }
+     ],
+     "skipped": false
+    },
+    {
+     "test_name": "Empty",
+     "test_key": "empty",
+     "entries_flagged": 0,
+     "flagged_entries": []
+    }
+   ],
+   "data_quality": {
+    "completeness_score": 100,
+    "field_fill_rates": {
+     "n": 1,
+     "c": 2
+    }
+   },
+   "filename": "golden"
+  },
+  "compact": {
+   "composite_score": {
+    "score": 12.5,
+    "risk_tier": "moderate",
+    "flags_by_severity": {
+     "high": 2,
+     "low": 1
+    }
+   },
+   "test_results": [
+    {
+     "test_name": "Duplicates",
+     "test_key": "duplicates",
+     "test_tier": "statistical",
+     "entries_flagged": 2,
+     "severity": "high",
+     "flagged_entries": {
+      "n": 2,
+      "c": {
+       "entry": [
+        0,
+        1
+       ],
+       "confidence": [
+        0.9,
+        1
+       ],
+       "details": [
+        {
+         "partner_count": 3,
+         "pair_group": "R1"
+        },
+        null
+       ]
+      },
+      "k": {
+       "test_name": "Duplicates",
+       "test_key": "duplicates",
+       "test_tier": "structural",
+       "severity": "high",
+       "issue": "duplicates flagged"
+      },
+      "p": {
+       "entry": "entries"
+      }
+     }
+    },
+    {
+     "test_name": "Round Amounts",
+     "test_key": "round_amounts",
+     "test_tier": "structural",
+     "entries_flagged": 2,
+     "severity": "low",
+     "flagged_entries": {
+      "n": 2,
+      "c": {
+       "entry": [
+        0,
+        1
+       ],
+       "severity": [
+        "medium",
+        "low"
+       ],
+       "confidence": [
+        0.9,
+        null
+       ],
+       "details": [
+        {},
+        {}
+       ]
+      },
+      "k": {
+       "test_name": "Round Amounts",
+       "test_key": "round_amounts",
+       "test_tier": "structural",
+       "issue": "round_amounts flagged"
+      },
+      "a": {
+       "confidence": [
+        1
+       ]
+      },
+      "p": {
+       "entry": "entries"
+      }
+     },
+     "skipped": false
+    },
+    {
+     "test_name": "Empty",
+     "test_key": "empty",
+     "entries_flagged": 0,
+     "flagged_entries": {
+      "n": 0
+     }
+    }
+   ],
+   "data_quality": {
+    "completeness_score": 100,
+    "field_fill_rates": {
+     "n": 1,
+     "c": 2
+    }
+   },
+   "filename": "golden",
+   "$compact": 1,
+   "$pools": {
+    "entries": {
+     "n": 2,
+     "c": {
+      "entry_id": [
+       "JE-1",
+       "JE-2"
+      ],
+      "debit": [
+       1250.5,
+       0
+      ],
+      "credit": [
+       0,
+       1250.5
+      ],
+      "row_number": [
+       2,
+       3
+      ]
+     },
+     "k": {
+      "posting_date": "2025-01-02",
+      "entry_date": "2025-01-01",
+      "account": "=Cash",
+      "description": "One"
+     }
+    }
+   }
+  }
+ },
+ {
   "route": "/export/ap-testing-memo",
   "body": {
    "composite_score": {
@@ -509,6 +789,235 @@
       "vendor_name": "Acme",
       "amount": 99.99,
       "check_number": "100"
+     }
+    }
+   }
+  }
+ },
+ {
+  "route": "/export/csv/ap-testing",
+  "body": {
+   "composite_score": {
+    "score": 12.5,
+    "risk_tier": "moderate",
+    "flags_by_severity": {
+     "high": 2,
+     "low": 1
+    }
+   },
+   "test_results": [
+    {
+     "test_name": "Duplicates",
+     "test_key": "duplicates",
+     "test_tier": "statistical",
+     "entries_flagged": 2,
+     "severity": "high",
+     "flagged_entries": [
+      {
+       "entry": {
+        "invoice_number": "INV-1",
+        "invoice_date": "2025-01-01",
+        "payment_date": "2025-01-05",
+        "vendor_name": "Acme",
+        "vendor_id": "V1",
+        "amount": 99.99,
+        "check_number": "100",
+        "description": "Supplies",
+        "row_number": 2
+       },
+       "test_name": "Duplicates",
+       "test_key": "duplicates",
+       "test_tier": "structural",
+       "severity": "high",
+       "issue": "duplicates flagged",
+       "confidence": 0.9,
+       "details": {
+        "partner_count": 3,
+        "pair_group": "R1",
+        "row_numbers": [
+         1,
+         2
+        ]
+       }
+      },
+      {
+       "entry": null,
+       "test_name": "Duplicates",
+       "test_key": "duplicates",
+       "test_tier": "structural",
+       "severity": "high",
+       "issue": "duplicates flagged",
+       "confidence": 1,
+       "details": null
+      }
+     ]
+    },
+    {
+     "test_name": "Round Amounts",
+     "test_key": "round_amounts",
+     "test_tier": "structural",
+     "entries_flagged": 2,
+     "severity": "low",
+     "flagged_entries": [
+      {
+       "entry": {
+        "invoice_number": "INV-1",
+        "invoice_date": "2025-01-01",
+        "payment_date": "2025-01-05",
+        "vendor_name": "Acme",
+        "vendor_id": "V1",
+        "amount": 99.99,
+        "check_number": "100",
+        "description": "Supplies",
+        "row_number": 2
+       },
+       "test_name": "Round Amounts",
+       "test_key": "round_amounts",
+       "test_tier": "structural",
+       "severity": "medium",
+       "issue": "round_amounts flagged",
+       "confidence": 0.9,
+       "details": {
+        "amount": 10
+       }
+      },
+      {
+       "entry": null,
+       "test_name": "Round Amounts",
+       "test_key": "round_amounts",
+       "test_tier": "structural",
+       "severity": "low",
+       "issue": "round_amounts flagged",
+       "details": {
+        "amount": 10
+       }
+      }
+     ],
+     "skipped": false
+    },
+    {
+     "test_name": "Empty",
+     "test_key": "empty",
+     "entries_flagged": 0,
+     "flagged_entries": []
+    }
+   ],
+   "data_quality": {
+    "completeness_score": 100,
+    "field_fill_rates": {
+     "n": 1,
+     "c": 2
+    }
+   },
+   "filename": "golden"
+  },
+  "compact": {
+   "composite_score": {
+    "score": 12.5,
+    "risk_tier": "moderate",
+    "flags_by_severity": {
+     "high": 2,
+     "low": 1
+    }
+   },
+   "test_results": [
+    {
+     "test_name": "Duplicates",
+     "test_key": "duplicates",
+     "test_tier": "statistical",
+     "entries_flagged": 2,
+     "severity": "high",
+     "flagged_entries": {
+      "n": 2,
+      "c": {
+       "entry": [
+        0,
+        null
+       ],
+       "confidence": [
+        0.9,
+        1
+       ]
+      },
+      "k": {
+       "test_name": "Duplicates",
+       "test_key": "duplicates",
+       "test_tier": "structural",
+       "severity": "high",
+       "issue": "duplicates flagged"
+      },
+      "p": {
+       "entry": "entries"
+      }
+     }
+    },
+    {
+     "test_name": "Round Amounts",
+     "test_key": "round_amounts",
+     "test_tier": "structural",
+     "entries_flagged": 2,
+     "severity": "low",
+     "flagged_entries": {
+      "n": 2,
+      "c": {
+       "entry": [
+        0,
+        null
+       ],
+       "severity": [
+        "medium",
+        "low"
+       ],
+       "confidence": [
+        0.9,
+        null
+       ]
+      },
+      "k": {
+       "test_name": "Round Amounts",
+       "test_key": "round_amounts",
+       "test_tier": "structural",
+       "issue": "round_amounts flagged"
+      },
+      "a": {
+       "confidence": [
+        1
+       ]
+      },
+      "p": {
+       "entry": "entries"
+      }
+     },
+     "skipped": false
+    },
+    {
+     "test_name": "Empty",
+     "test_key": "empty",
+     "entries_flagged": 0,
+     "flagged_entries": {
+      "n": 0
+     }
+    }
+   ],
+   "data_quality": {
+    "completeness_score": 100,
+    "field_fill_rates": {
+     "n": 1,
+     "c": 2
+    }
+   },
+   "filename": "golden",
+   "$compact": 1,
+   "$pools": {
+    "entries": {
+     "n": 1,
+     "k": {
+      "invoice_number": "INV-1",
+      "payment_date": "2025-01-05",
+      "vendor_name": "Acme",
+      "amount": 99.99,
+      "check_number": "100",
+      "description": "Supplies"
      }
     }
    }
@@ -1040,6 +1549,439 @@
   }
  },
  {
+  "route": "/export/csv/three-way-match",
+  "body": {
+   "summary": {
+    "total_pos": 30,
+    "full_match_count": 2,
+    "risk_assessment": "medium"
+   },
+   "full_matches": [
+    {
+     "po": {
+      "po_number": "PO-1",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "invoice": {
+      "invoice_number": "I-1",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "row_number": 1
+     },
+     "receipt": {
+      "receipt_number": "R-1",
+      "total_amount": 10,
+      "row_number": 1
+     },
+     "match_type": "exact",
+     "match_confidence": 1,
+     "variances": []
+    },
+    {
+     "po": {
+      "po_number": "PO-1",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "invoice": null,
+     "receipt": null,
+     "match_type": "fuzzy",
+     "match_confidence": 0.8,
+     "variances": [
+      {
+       "field": "amount",
+       "variance_amount": 2,
+       "variance_pct": 0.1,
+       "severity": "high"
+      }
+     ]
+    }
+   ],
+   "partial_matches": [
+    {
+     "po": {
+      "po_number": "PO-1",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "invoice": null,
+     "receipt": null,
+     "match_type": "partial",
+     "match_confidence": 0.5,
+     "variances": []
+    }
+   ],
+   "unmatched_pos": [
+    {
+     "document": {
+      "po_number": "PO-0",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-1",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-2",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-3",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-4",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-5",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-6",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-7",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-8",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-9",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-10",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-11",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-12",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-13",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-14",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-15",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-16",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-17",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-18",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-19",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-20",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-21",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-22",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-23",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    },
+    {
+     "document": {
+      "po_number": "PO-24",
+      "vendor": "Acme",
+      "total_amount": 10,
+      "order_date": "2025-01-01",
+      "row_number": 1
+     },
+     "reason": "no invoice"
+    }
+   ],
+   "unmatched_invoices": [],
+   "unmatched_receipts": [
+    {
+     "document": {
+      "receipt_number": "R-9",
+      "vendor": "B",
+      "total_amount": 1
+     }
+    }
+   ],
+   "variances": [
+    {
+     "field": "amount",
+     "variance_amount": 2,
+     "variance_pct": 0.1,
+     "severity": "high",
+     "po_number": "PO-1",
+     "vendor": "Acme",
+     "po_value": 10,
+     "invoice_value": 12,
+     "receipt_value": null
+    }
+   ],
+   "config": {
+    "amount_tolerance": 0.01
+   },
+   "filename": "golden"
+  },
+  "compact": {
+   "summary": {
+    "total_pos": 30,
+    "full_match_count": 2,
+    "risk_assessment": "medium"
+   },
+   "full_matches": {
+    "n": 2,
+    "c": {
+     "po": [
+      {
+       "po_number": "PO-1",
+       "vendor": "Acme",
+       "total_amount": 10
+      },
+      {
+       "po_number": "PO-1",
+       "vendor": "Acme",
+       "total_amount": 10
+      }
+     ],
+     "invoice": [
+      {
+       "invoice_number": "I-1",
+       "vendor": "Acme",
+       "total_amount": 10
+      },
+      null
+     ],
+     "receipt": [
+      {
+       "receipt_number": "R-1",
+       "total_amount": 10
+      },
+      null
+     ],
+     "match_type": [
+      "exact",
+      "fuzzy"
+     ],
+     "match_confidence": [
+      1,
+      0.8
+     ],
+     "variances": [
+      [],
+      [
+       {
+        "variance_amount": 2,
+        "variance_pct": 0.1
+       }
+      ]
+     ]
+    }
+   },
+   "partial_matches": {
+    "n": 1,
+    "c": {
+     "po": [
+      {
+       "po_number": "PO-1",
+       "vendor": "Acme",
+       "total_amount": 10
+      }
+     ],
+     "variances": [
+      []
+     ]
+    },
+    "k": {
+     "invoice": null,
+     "receipt": null,
+     "match_type": "partial",
+     "match_confidence": 0.5
+    }
+   },
+   "config": {
+    "amount_tolerance": 0.01
+   },
+   "filename": "golden",
+   "$compact": 1
+  }
+ },
+ {
   "route": "/export/bank-rec-memo",
   "body": {
    "summary": {
@@ -1128,6 +2070,305 @@
    ],
    "composite_score": null,
    "filename": "golden",
+   "$compact": 1
+  }
+ },
+ {
+  "route": "/export/csv/bank-rec",
+  "body": {
+   "summary": {
+    "matched_count": 1,
+    "bank_only_count": 1,
+    "total_bank": 5,
+    "matches": [
+     {
+      "bank_txn": {
+       "date": "2025-01-01",
+       "description": "Txn",
+       "amount": -15000.13,
+       "reference": null,
+       "row_number": 4,
+       "extra": 1
+      },
+      "ledger_txn": {
+       "date": "2025-01-01",
+       "description": "Txn",
+       "amount": -15000.13,
+       "reference": null,
+       "row_number": 4,
+       "extra": 1
+      },
+      "match_type": "matched",
+      "match_confidence": 1,
+      "ledger_txns": []
+     },
+     {
+      "bank_txn": {
+       "date": "2025-01-01",
+       "description": "Txn",
+       "amount": -15000.13,
+       "reference": null,
+       "row_number": 4,
+       "extra": 1
+      },
+      "ledger_txn": null,
+      "match_type": "bank_only",
+      "match_confidence": 0,
+      "ledger_txns": [],
+      "split_search_limited": true
+     },
+     {
+      "bank_txn": null,
+      "ledger_txn": null,
+      "match_type": "matched",
+      "match_confidence": 0.9,
+      "ledger_txns": [
+       {
+        "date": "2025-01-01",
+        "description": "Txn",
+        "amount": -15000.13,
+        "reference": null,
+        "row_number": 4,
+        "extra": 1
+       },
+       {
+        "date": "2025-01-01",
+        "description": "Txn",
+        "amount": -15000.13,
+        "reference": null,
+        "row_number": 4,
+        "extra": 1
+       }
+      ]
+     }
+    ]
+   },
+   "rec_tests": [
+    {
+     "test_name": "Same-day transfers",
+     "test_key": "interbank_transfers",
+     "flagged_count": 1,
+     "severity": "high",
+     "flagged_items": [
+      {
+       "description": "x",
+       "details": {
+        "source": "bank",
+        "row_number": 4,
+        "partner_count": 1,
+        "other": 2
+       }
+      }
+     ],
+     "pair_groups": [
+      {
+       "group_id": "T1",
+       "members": [
+        {
+         "source": "bank",
+         "row_number": 4,
+         "side": "debit"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "test_name": "Stale",
+     "test_key": "stale",
+     "flagged_count": 0,
+     "severity": "low",
+     "flagged_items": []
+    }
+   ],
+   "composite_score": null,
+   "filename": "golden",
+   "matches": [
+    {
+     "bank_txn": {
+      "date": "2025-01-01",
+      "description": "Txn",
+      "amount": -15000.13,
+      "reference": null,
+      "row_number": 4,
+      "extra": 1
+     },
+     "ledger_txn": {
+      "date": "2025-01-01",
+      "description": "Txn",
+      "amount": -15000.13,
+      "reference": null,
+      "row_number": 4,
+      "extra": 1
+     },
+     "match_type": "matched",
+     "match_confidence": 1,
+     "ledger_txns": []
+    },
+    {
+     "bank_txn": {
+      "date": "2025-01-01",
+      "description": "Txn",
+      "amount": -15000.13,
+      "reference": null,
+      "row_number": 4,
+      "extra": 1
+     },
+     "ledger_txn": null,
+     "match_type": "bank_only",
+     "match_confidence": 0,
+     "ledger_txns": [],
+     "split_search_limited": true
+    },
+    {
+     "bank_txn": null,
+     "ledger_txn": null,
+     "match_type": "matched",
+     "match_confidence": 0.9,
+     "ledger_txns": [
+      {
+       "date": "2025-01-01",
+       "description": "Txn",
+       "amount": -15000.13,
+       "reference": null,
+       "row_number": 4,
+       "extra": 1
+      },
+      {
+       "date": "2025-01-01",
+       "description": "Txn",
+       "amount": -15000.13,
+       "reference": null,
+       "row_number": 4,
+       "extra": 1
+      }
+     ]
+    }
+   ]
+  },
+  "compact": {
+   "summary": {
+    "matched_count": 1,
+    "bank_only_count": 1,
+    "total_bank": 5
+   },
+   "rec_tests": [
+    {
+     "test_name": "Same-day transfers",
+     "test_key": "interbank_transfers",
+     "flagged_count": 1,
+     "severity": "high",
+     "flagged_items": {
+      "n": 1,
+      "c": {
+       "details": [
+        {
+         "source": "bank",
+         "row_number": 4,
+         "partner_count": 1
+        }
+       ]
+      }
+     },
+     "pair_groups": [
+      {
+       "group_id": "T1",
+       "members": [
+        {
+         "source": "bank",
+         "row_number": 4,
+         "side": "debit"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "test_name": "Stale",
+     "test_key": "stale",
+     "flagged_count": 0,
+     "severity": "low",
+     "flagged_items": {
+      "n": 0
+     }
+    }
+   ],
+   "composite_score": null,
+   "filename": "golden",
+   "matches": {
+    "n": 3,
+    "c": {
+     "bank_txn": [
+      {
+       "date": "2025-01-01",
+       "description": "Txn",
+       "amount": -15000.13,
+       "reference": null,
+       "row_number": 4
+      },
+      {
+       "date": "2025-01-01",
+       "description": "Txn",
+       "amount": -15000.13,
+       "reference": null,
+       "row_number": 4
+      },
+      null
+     ],
+     "ledger_txn": [
+      {
+       "date": "2025-01-01",
+       "description": "Txn",
+       "amount": -15000.13,
+       "reference": null,
+       "row_number": 4
+      },
+      null,
+      null
+     ],
+     "match_type": [
+      "matched",
+      "bank_only",
+      "matched"
+     ],
+     "match_confidence": [
+      1,
+      0,
+      0.9
+     ],
+     "ledger_txns": [
+      [],
+      [],
+      [
+       {
+        "date": "2025-01-01",
+        "description": "Txn",
+        "amount": -15000.13,
+        "reference": null,
+        "row_number": 4
+       },
+       {
+        "date": "2025-01-01",
+        "description": "Txn",
+        "amount": -15000.13,
+        "reference": null,
+        "row_number": 4
+       }
+      ]
+     ],
+     "split_search_limited": [
+      null,
+      true,
+      null
+     ]
+    },
+    "a": {
+     "split_search_limited": [
+      0,
+      2
+     ]
+    }
+   },
    "$compact": 1
   }
  }

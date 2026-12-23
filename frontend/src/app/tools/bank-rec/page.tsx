@@ -104,7 +104,7 @@ export default function BankRecPage() {
         token,
         {
           method: 'POST',
-          body: bankRecExportBody(result, bankFile?.name.replace(/\.[^.]+$/, '') || 'bank_reconciliation', true),
+          body: compactExportBody('/export/csv/bank-rec', bankRecExportBody(result, bankFile?.name.replace(/\.[^.]+$/, '') || 'bank_reconciliation', true)),
         },
       )
       deliverDownload({ ok, blob, filename, error }, 'BankRec_Export.csv', 'CSV export', toast)

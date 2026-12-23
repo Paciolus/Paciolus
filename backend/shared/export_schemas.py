@@ -247,7 +247,7 @@ class _CompletenessInRange(BaseModel):
 class JETestingExportInput(CompactExportInput, _CompletenessInRange, SavedSettingsDisclosure, WorkpaperMetadata):
     """Input model for JE testing exports."""
 
-    compact_routes = ("/export/je-testing-memo",)
+    compact_routes = ("/export/je-testing-memo", "/export/csv/je-testing")
 
     composite_score: dict
     test_results: list
@@ -261,7 +261,7 @@ class JETestingExportInput(CompactExportInput, _CompletenessInRange, SavedSettin
 class APTestingExportInput(CompactExportInput, _CompletenessInRange, SavedSettingsDisclosure, WorkpaperMetadata):
     """Input model for AP testing exports."""
 
-    compact_routes = ("/export/ap-testing-memo",)
+    compact_routes = ("/export/ap-testing-memo", "/export/csv/ap-testing")
 
     composite_score: dict
     test_results: list
@@ -274,7 +274,7 @@ class APTestingExportInput(CompactExportInput, _CompletenessInRange, SavedSettin
 class PayrollTestingExportInput(CompactExportInput, _CompletenessInRange, SavedSettingsDisclosure, WorkpaperMetadata):
     """Input model for payroll testing exports."""
 
-    compact_routes = ("/export/payroll-testing-memo",)
+    compact_routes = ("/export/payroll-testing-memo", "/export/csv/payroll-testing")
 
     composite_score: dict
     test_results: list
@@ -289,7 +289,7 @@ class PayrollTestingExportInput(CompactExportInput, _CompletenessInRange, SavedS
 class ThreeWayMatchExportInput(CompactExportInput, SavedSettingsDisclosure, WorkpaperMetadata):
     """Input model for three-way match exports."""
 
-    compact_routes = ("/export/three-way-match-memo",)
+    compact_routes = ("/export/three-way-match-memo", "/export/csv/three-way-match")
 
     summary: dict
     full_matches: list
@@ -308,7 +308,7 @@ class ThreeWayMatchExportInput(CompactExportInput, SavedSettingsDisclosure, Work
 class RevenueTestingExportInput(CompactExportInput, _CompletenessInRange, WorkpaperMetadata):
     """Input model for revenue testing exports."""
 
-    compact_routes = ("/export/revenue-testing-memo",)
+    compact_routes = ("/export/revenue-testing-memo", "/export/csv/revenue-testing")
 
     composite_score: dict
     test_results: list
@@ -323,7 +323,7 @@ class RevenueTestingExportInput(CompactExportInput, _CompletenessInRange, Workpa
 class ARAgingExportInput(CompactExportInput, _CompletenessInRange, WorkpaperMetadata):
     """Input model for AR aging exports."""
 
-    compact_routes = ("/export/ar-aging-memo",)
+    compact_routes = ("/export/ar-aging-memo", "/export/csv/ar-aging")
 
     composite_score: dict
     test_results: list
@@ -338,7 +338,7 @@ class ARAgingExportInput(CompactExportInput, _CompletenessInRange, WorkpaperMeta
 class FixedAssetExportInput(CompactExportInput, _CompletenessInRange, WorkpaperMetadata):
     """Input model for fixed asset testing exports."""
 
-    compact_routes = ("/export/fixed-asset-memo",)
+    compact_routes = ("/export/fixed-asset-memo", "/export/csv/fixed-assets")
 
     composite_score: dict
     test_results: list
@@ -350,7 +350,7 @@ class FixedAssetExportInput(CompactExportInput, _CompletenessInRange, WorkpaperM
 class InventoryExportInput(CompactExportInput, _CompletenessInRange, WorkpaperMetadata):
     """Input model for inventory testing exports."""
 
-    compact_routes = ("/export/inventory-memo",)
+    compact_routes = ("/export/inventory-memo", "/export/csv/inventory")
 
     composite_score: dict
     test_results: list

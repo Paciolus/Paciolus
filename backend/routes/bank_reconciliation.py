@@ -31,6 +31,7 @@ from models import User
 from security_utils import log_secure_operation
 from shared.entitlement_checks import check_export_access
 from shared.error_messages import sanitize_error
+from shared.export_compact import CompactExportInput
 from shared.export_helpers import csv_response
 from shared.export_schemas import BankRecExportResult
 from shared.filenames import safe_download_filename
@@ -167,11 +168,13 @@ async def audit_bank_reconciliation(
             raise HTTPException(status_code=400, detail=sanitize_error(e, "analysis", "bank_rec_error"))
 
 
-class BankRecExportInput(BankRecExportResult):
+class BankRecExportInput(CompactExportInput, BankRecExportResult):
     """Input model for bank reconciliation CSV export.
 
     Sprint 886 (OUT-10): the same result model as the memo, plus the match list.
     """
+
+    compact_routes = ("/export/csv/bank-rec",)
 
     matches: list
     filename: str = "bank_reconciliation"

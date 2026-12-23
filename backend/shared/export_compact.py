@@ -73,7 +73,7 @@ class CompactExportError(ValueError):
 
 
 # ---------------------------------------------------------------------------
-# Field lists (pre-launch prompt 14A: memos)
+# Field lists (pre-launch prompt 14A for memos, 14B for CSVs)
 # ---------------------------------------------------------------------------
 # Every flagged-entry tool's flags carry these envelope fields; each spec lists the ones
 # its generator reads. ``test_name`` / ``test_key`` / ``test_tier`` / ``severity`` are the
@@ -178,6 +178,34 @@ def _details(*names: str) -> dict[str, Any]:
     return {"fields": _fields(*names), "other": False}
 
 
+# CSV field lists (14B): exactly the columns routes/export_testing.py writes.
+_JE_CSV_ENTRY = ("entry_id", "posting_date", "entry_date", "account", "description", "debit", "credit", "row_number")
+_AP_CSV_ENTRY = ("vendor_name", "invoice_number", "payment_date", "amount", "check_number", "description")
+_PAYROLL_CSV_ENTRY = ("employee_name", "employee_id", "department", "pay_date", "gross_pay")
+_REVENUE_CSV_ENTRY = ("account_name", "account_number", "date", "amount", "description", "entry_type", "reference")
+_AR_CSV_ENTRY = ("account_name", "customer_name", "invoice_number", "date", "amount", "aging_days")
+_FA_CSV_ENTRY = (
+    "asset_id",
+    "description",
+    "category",
+    "cost",
+    "accumulated_depreciation",
+    "useful_life",
+    "acquisition_date",
+)
+_INVENTORY_CSV_ENTRY = (
+    "item_id",
+    "description",
+    "category",
+    "quantity",
+    "unit_cost",
+    "extended_value",
+    "location",
+    "last_movement_date",
+)
+_CSV_FLAG = _fields("issue", "confidence")
+
+
 def _twm_document_fields() -> dict[str, Any]:
     # The memo reads ``row.get("document", row)``: the same names at both levels.
     names = (
@@ -229,6 +257,27 @@ def _twm_memo_spec() -> dict[str, Any]:
     }
 
 
+def _twm_csv_spec() -> dict[str, Any]:
+    match = {
+        "rows": {
+            "match_type": True,
+            "match_confidence": True,
+            "po": {"fields": _fields("po_number", "vendor", "total_amount"), "other": False},
+            "invoice": {"fields": _fields("invoice_number", "vendor", "total_amount"), "other": False},
+            "receipt": {"fields": _fields("receipt_number", "total_amount"), "other": False},
+            "variances": {"list": {"fields": _fields("variance_amount", "variance_pct"), "other": False}},
+        },
+        "other": False,
+    }
+    # The CSV lists the matches and the summary; the unmatched lists and the variance
+    # list are not part of it, and the model defaults them to empty.
+    return {
+        "fields": {"full_matches": match, "partial_matches": match},
+        "other": True,
+        "drop": ["unmatched_pos", "unmatched_invoices", "unmatched_receipts", "variances"],
+    }
+
+
 def _bank_memo_spec() -> dict[str, Any]:
     # The memo counts each test's flagged items (the transfer test's sentence) and reads
     # nothing else from them; the summary totals travel without the match list.
@@ -236,6 +285,40 @@ def _bank_memo_spec() -> dict[str, Any]:
         "fields": {
             "rec_tests": {"list": {"fields": {"flagged_items": {"rows": {}, "other": False}}, "other": True}},
             "summary": {"fields": {}, "other": True, "drop": ["matches"]},
+        },
+        "other": True,
+    }
+
+
+def _bank_csv_spec() -> dict[str, Any]:
+    txn = {"fields": _fields("date", "description", "amount", "reference", "row_number"), "other": False}
+    return {
+        "fields": {
+            # The match list travels once: the CSV reads only the totals from ``summary``.
+            "summary": {"fields": {}, "other": True, "drop": ["matches"]},
+            "matches": {
+                "rows": {
+                    "match_type": True,
+                    "match_confidence": True,
+                    "split_search_limited": True,
+                    "bank_txn": txn,
+                    "ledger_txn": txn,
+                    "ledger_txns": {"list": txn},
+                },
+                "other": False,
+            },
+            # The pair-group section reads each flagged item's source, row and partner count.
+            "rec_tests": {
+                "list": {
+                    "fields": {
+                        "flagged_items": {
+                            "rows": {"details": _details("source", "row_number", "partner_count")},
+                            "other": False,
+                        }
+                    },
+                    "other": True,
+                }
+            },
         },
         "other": True,
     }
@@ -263,6 +346,20 @@ def build_export_specs() -> dict[str, dict[str, Any]]:
         "/export/ar-aging-memo": _testing_spec(_AR_MEMO_ENTRY, pool="entries", details=_details(*_AR_MEMO_DETAILS)),
         "/export/three-way-match-memo": _twm_memo_spec(),
         "/export/bank-rec-memo": _bank_memo_spec(),
+        "/export/csv/je-testing": _testing_spec(
+            _JE_CSV_ENTRY,
+            pool="entries",
+            **_CSV_FLAG,
+            details=_details("partner_count", "pair_group"),
+        ),
+        "/export/csv/ap-testing": _testing_spec(_AP_CSV_ENTRY, pool="entries", **_CSV_FLAG),
+        "/export/csv/payroll-testing": _testing_spec(_PAYROLL_CSV_ENTRY, pool="entries", **_CSV_FLAG),
+        "/export/csv/revenue-testing": _testing_spec(_REVENUE_CSV_ENTRY, pool="entries", **_CSV_FLAG),
+        "/export/csv/ar-aging": _testing_spec(_AR_CSV_ENTRY, pool="entries", **_CSV_FLAG),
+        "/export/csv/fixed-assets": _testing_spec(_FA_CSV_ENTRY, pool="entries", **_CSV_FLAG),
+        "/export/csv/inventory": _testing_spec(_INVENTORY_CSV_ENTRY, pool="entries", **_CSV_FLAG),
+        "/export/csv/three-way-match": _twm_csv_spec(),
+        "/export/csv/bank-rec": _bank_csv_spec(),
     }
 
 

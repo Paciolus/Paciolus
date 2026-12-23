@@ -86,7 +86,7 @@ export function useTestingExport(
       const { blob, filename, ok, error } = await apiDownload(
         csvEndpoint,
         token,
-        { method: 'POST', body: body as Record<string, unknown> },
+        { method: 'POST', body: compactExportBody(csvEndpoint, body as Record<string, unknown>) },
       )
       if (ok && blob) {
         downloadBlob(blob, filename || fallbackCsvFilename)

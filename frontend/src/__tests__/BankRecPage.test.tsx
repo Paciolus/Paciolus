@@ -179,7 +179,11 @@ describe('BankRecPage', () => {
       const [path, , opts] = (apiDownload as jest.Mock).mock.calls[0]
       expect(path).toBe('/export/csv/bank-rec')
       for (const key of resultKeys) expect(opts.body[key]).toEqual(result[key])
-      expect(opts.body.matches).toEqual(result.summary.matches)
+      // Sprint 1011: the match list travels once, as a compact table; the summary carries the totals.
+      expect(opts.body.$compact).toBe(1)
+      expect(opts.body.matches).toEqual({ n: 1, k: { match_type: 'bank_only' } })
+      expect(opts.body.summary.matches).toBeUndefined()
+      expect(opts.body.summary.total_bank).toBe(15)
     })
   })
 

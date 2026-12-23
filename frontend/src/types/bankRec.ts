@@ -237,12 +237,14 @@ export interface BankRecResult {
 /**
  * Sprint 886 (OUT-10): the body of both bank rec exports — every result of the
  * run, so the memo and CSV show what the screen shows. The memo omits the
- * match list (the CSV lists every item).
+ * match list (the CSV lists every item). Sprint 1011: the CSV carries the match
+ * list once, in `matches`; `summary` holds the totals only (it carried the list
+ * a second time).
  */
 export function bankRecExportBody(result: BankRecResult, filename: string, withMatches: boolean): Record<string, unknown> {
   const { matches, ...summaryTotals } = result.summary
   const body: Record<string, unknown> = {
-    summary: withMatches ? result.summary : summaryTotals,
+    summary: summaryTotals,
     bank_column_detection: result.bank_column_detection,
     ledger_column_detection: result.ledger_column_detection,
     split_search: result.split_search ?? null,
