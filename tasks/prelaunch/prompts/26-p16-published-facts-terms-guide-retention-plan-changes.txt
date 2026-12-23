@@ -1,0 +1,98 @@
+TASK: Make every published statement about plan changes, cancellation and data retention match what the code does. Correct the FAQ, the user guide and the other non-legal pages directly. For the Terms of Service, the Privacy Policy and the Data Processing Addendum, don't change a word: give me a table of proposed changes and wait for my approval. Add a check that fails when a published retention or plan number drifts from its configuration.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (21-22 December 2026, around commit 0b4e1f3) raised findings CHG-04, CHG-06, CHG-09 and CHG-15 about published facts. Later pre-launch runs changed nearby text. Order 7 fixed the trial promise, the payment button, the dunning amount and the settings page's share lifetime. Order 10 made RETENTION_DAYS=0 a startup error. Order 12 corrected the operations documents. Don't redo that work. The original finding text isn't available. The leads below come from reading the code at a86eb858, so check each one before relying on it. Line numbers will have moved.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- Build the inventory first: every published statement about plan changes, upgrades, downgrades, proration, cancellation timing, refunds, retention periods, deletion, backups, share-link lifetimes and preview or session lifetimes. Search at least these places:
+  - frontend/src/app/(marketing)/ (terms, privacy, pricing, data-handling, security, subprocessors, trust, the homepage)
+  - frontend/src/domain/pricing.ts (faqItems), and frontend/src/content/ (storage-statement.ts, trust.ts, tool-guides/, plans.generated.ts, policies.generated.ts)
+  - frontend/src/app/settings/ and frontend/src/components/billing/
+  - docs/07-user-facing/USER_GUIDE.md and docs/04-compliance/
+  For each statement, record what the code does and the code that proves it.
+- Non-legal pages may be corrected directly: the FAQ, the user guide, the pricing and settings pages, and the content files. So may the policy documents published from docs/04-compliance through scripts/sync_policy_docs.py (DATA_HANDLING_ARCHITECTURE.md, SECURITY_POLICY.md, SUBPROCESSOR_LIST.md). For those, bump the version line and add a change-log entry, as each file already does, then re-run the sync script.
+- Legal text is never edited: frontend/src/app/(marketing)/terms/page.tsx (and sections.ts), frontend/src/app/(marketing)/privacy/page.tsx (and sections.ts), and docs/04-compliance/DATA_PROCESSING_ADDENDUM.md. Item 16D says what to do with them.
+- Don't change billing or retention behaviour. Where a page is right and the code looks wrong, list it for me instead of changing either.
+- Leave dated historical records as they are: reports/, tasks/archive/, docs/archive/, docs/04-compliance/archive/.
+- Don't duplicate other prompts. Order 20 owns row and file-size limits and every statement of them. Order 29 makes backend/guards/doc_consistency_guard.py compare prices and share lifetimes with the Terms, the user guide and the pricing data. Order 25 reworks the currency upload.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md). One commit per item, except 16D, which changes no files.
+
+WHAT THE CODE DOES TODAY (verify each point)
+Plan changes and cancellation:
+- Only Solo can be bought online. backend/billing/price_config.py has SELF_SERVE_TEAM_TIERS_ENABLED = False and SALES_ONLY_TIERS = {"professional", "enterprise"}. Checkout, change-plan and add-seats refuse those tiers.
+- POST /billing/change-plan (backend/routes/billing.py, change_plan_endpoint; backend/billing/checkout_orchestrator.py, change_plan) changes the existing Stripe subscription at once:
+    stripe.Subscription.modify(sub.stripe_subscription_id, items=changes, proration_behavior="create_prorations")
+  The endpoint replies "Your plan has been changed. The difference is prorated on your next invoice." It accepts only ACTIVE or TRIALING subscriptions and only self-serve tiers, so today that means Solo monthly to Solo annual and back.
+- Nothing in the frontend calls /billing/change-plan. On Settings → Billing, "Change Plan" opens UpgradeModal (frontend/src/components/billing/UpgradeModal.tsx). There, a higher sales-only tier shows "Contact us", the current plan shows "Active", and every lower tier shows "—" (the isDowngrade branch). So the app has no downgrade and no interval switch.
+- POST /billing/cancel (subscription_manager.cancel_subscription) sets cancel_at_period_end=True. Access continues to the end of the period, and POST /billing/reactivate undoes the cancellation before then. When Stripe ends the subscription, handle_subscription_deleted (backend/billing/webhook_handler.py) moves the owner, and every organisation member without a paid subscription of their own, to Free (_downgrade_org_members_to_free).
+- "Manage Payment Details" opens the Stripe customer portal. create_portal_session passes no configuration, so the Stripe dashboard's default portal settings decide whether a customer can switch plans or cancel there. You can't see those settings from the code. Don't call Stripe; list this for me.
+- On Free: tools_allowed is flux_analysis and trial_balance, uploads_per_month is 10 and max_clients is 3 (backend/shared/plans.json). Existing clients over the limit appear to stay, but no new client can be added (shared/entitlement_checks.py, around 458-470). Engagement reads have no check_workspace_access dependency, but writes do (routes/engagements.py, follow_up_items.py, analytical_expectations.py). Confirm whether the frontend lets a Free account open and read them.
+Retention:
+- Activity logs and diagnostic summaries are archived, not deleted, after RETENTION_DAYS (backend/config.py: DEFAULT_RETENTION_DAYS = 365 and parse_retention_days; backend/retention_cleanup.py). This runs at startup and every CLEANUP_RETENTION_INTERVAL_HOURS (default 24). Archived rows stay until the account is deleted.
+- Security events are deleted after SECURITY_EVENT_RETENTION_DAYS = 365 (backend/security_event_model.py; purge_old_security_events).
+- A previewed file stays in memory for 600 seconds (backend/shared/preflight_cache.py, TTL_SECONDS = 600).
+- Currency rate tables are kept for TOOL_SESSION_TTLS["currency_rates"] = 7200 seconds (backend/tool_session_model.py). Expired rows are swept every CLEANUP_TOOL_SESSION_INTERVAL_MINUTES (default 30). Check whether an expired table is unreadable from its TTL, or whether it can still be read until the sweep. Then say whether "up to 2 hours" is true of the stored rows.
+- Share links last share_ttl_hours (24 Professional, 48 Enterprise; plans.json). The expired_export_shares job runs every 10 minutes and reconcile_export_share_objects runs hourly (backend/cleanup_scheduler.py, around 58-59). The user guide says "deleted by an hourly cleanup". Find which job deletes the stored file, and when.
+- Backups keep 30 daily and 3 monthly copies (scripts/pg_backup.py: DEFAULT_KEEP_DAILY = 30, DEFAULT_KEEP_MONTHLY = 3; .github/workflows/backup-pg-dump.yml). The daily tier counts days that have a backup, not calendar days, so a stalled backup job keeps older copies for longer. Check whether "within about 90 days" holds.
+- Account deletion is self-service and immediate: POST /auth/account/delete (backend/services/account_erasure.py; frontend/src/components/settings/AccountDataSection.tsx, at Settings → Profile → Your Data). As far as I can find, no job deletes the data of an account that is terminated without a deletion request. backend/routes/internal_admin.py has a manual POST /users/{user_id}/erase. Confirm this.
+
+ITEM 16A: plan changes and downgrades (FAQ and user guide)
+Where and what was found:
+- frontend/src/domain/pricing.ts, faqItems, "Can I downgrade my plan?" (around 394-395): "Yes. You can downgrade at any time. When downgrading, your current plan remains active until the end of the billing period. After that, your account transitions to the lower tier." The app offers no downgrade, and the only plan change the backend makes takes effect at once with proration.
+- docs/07-user-facing/USER_GUIDE.md: §21.4 (around 1104-1115) says "Click 'Upgrade' on the desired plan … Your plan activates immediately" and "click 'Manage Billing' to open the Stripe Customer Portal". The button is "Manage Payment Details", and Professional and Enterprise can't be bought online. The FAQ near the end (around 1389-1390): "Upgrade or downgrade at any time from Settings > Billing. Plan changes take effect immediately for upgrades and at the end of the billing period for downgrades/cancellations." The Settings section (around 1279): "upgrade/downgrade, manage seats, access Stripe portal".
+- frontend/src/app/settings/page.tsx (around 177): the Billing card lists "Upgrade or downgrade".
+Change: describe what the product does today, as decision 8 requires. A starting point, to correct against the code: "Solo can be bought online. To move from Solo to Free, cancel in Settings → Billing: Solo stays on until the end of the period you've paid for, then your account moves to Free. You can undo the cancellation before then. To change between Professional and Enterprise, change your billing interval or change seats, contact us. When a firm's plan ends, its members move to Free unless they pay for their own plan. Your client list, analysis summaries and engagement entries stay in your account; on Free you can't add clients beyond the Free limit or export." Keep the sentence about downloaded exports. Don't describe Stripe portal plan switching unless the code proves it's available. Write the FAQ so it stays true either way, and list the portal question for me. Take numbers from the plan data the page already imports (uploadsPerMonth and clientsLimit in pricing.ts), not typed literals.
+Keep exactly as now: the trial, failed-payment and refund answers, which order 7 and earlier sprints settled. Keep the refund policy itself, and every billing rule.
+Tests: extend the frontend test that renders faqItems (ProductStagePages953.test.tsx or the nearest pricing test). The downgrade answer contains no "end of the billing period" promise for a plan change, and it names cancellation as the way to Free. Add the same checks for USER_GUIDE.md to backend/tests/test_pricing_copy_consistency.py, next to test_retired_billing_claims_stay_retired.
+
+ITEM 16B: retention and deletion on non-legal pages
+Where: frontend/src/content/storage-statement.ts and trust.ts, the three published policy documents, docs/04-compliance/AUDIT_LOGGING_AND_EVIDENCE_RETENTION.md, and USER_GUIDE.md §22 and the History section.
+What was found:
+- USER_GUIDE.md (around 1313): "Clear History … They are archived rather than deleted; to have your data deleted, email privacy@paciolus.com." Self-service deletion exists at Settings → Profile → Your Data. Mention both, as the Privacy page already does.
+- USER_GUIDE.md (around 1129 and 1140): "deleted by an hourly cleanup". Correct it to the job you found.
+- Check every "2 hours", "10 minutes", "365 days", "30 daily and 3 monthly" and "about 90 days" against the code points above. Correct any that are wrong. If one is right, say so in the inventory and leave it.
+Change: correct only what the code contradicts.
+Keep exactly as now: every statement that is already true, including storage-statement.ts's RETENTION_STATEMENT if it holds.
+Tests: covered by 16E.
+
+ITEM 16C: other facts on non-legal pages that the code contradicts
+Anything else the inventory turns up outside the legal pages. One lead: USER_GUIDE.md §21 tells users to "Manage seats from Settings > Billing > Manage Seats", while add-seats is refused for the sales-only tiers. Correct each one and give the code that proves it. If one would need a product change to make true, list it instead.
+
+ITEM 16D: the Terms of Service, the Privacy Policy and the Data Processing Addendum (no edits)
+Don't change these files. Put a table in the report with these columns: document, section, current wording (exact), proposed wording, the code that proves it (path, function and value), and why. Include at least these leads, if they check out:
+- Terms §1 (terms/page.tsx, around line 48): "accepting ten file formats (CSV, Excel, TSV, TXT, OFX, QBO, IIF, PDF, ODS)". ODS is off by default (backend/config.py: FORMAT_ODS_ENABLED defaults to "false") and Word .docx is on. backend/tests/test_published_formats.py checks the marketing pages, and says the Terms are "corrected through counsel" and aren't scanned. Propose the list from GET /upload/capabilities.
+- Terms §8.1 (around 557), Enterprise: "… custom PDF branding, bulk upload". POST /upload/bulk answers 501 (backend/routes/bulk_upload.py, BULK_UPLOAD_NOT_AVAILABLE).
+- Terms §8.2 (around 577-589) says nothing about plan changes or proration. The only plan change the backend makes is immediate and prorated. Propose a sentence only if you think the Terms need one, and say why.
+- Terms §12.3 (around 816): "Your stored data … will be deleted within 30 days". Database backups keep data for up to about 90 days, and nothing automatic deletes a terminated account's data. The DPA (docs/04-compliance/DATA_PROCESSING_ADDENDUM.md, around 52-53) says the same: "On termination, stored data is deleted within 30 days."
+- Privacy §1 table (privacy/page.tsx, around 153), Analysis Summaries: "Until you clear history or close your account (archived after the retention period)". Clearing history archives; it doesn't remove (the page's own Deletion section around 463 says so).
+- Privacy §1 table, Flagged Account Names: "With the analysis summary". DATA_HANDLING_ARCHITECTURE.md v3.2 says they are saved with an engagement's tool run, not every summary.
+- Privacy "Technical Details" (around 326) names two exceptions, previews and shared links, and leaves out the currency rate table that is stored for up to 2 hours.
+- The Privacy page doesn't mention database backups or how long a deleted account stays in them.
+- Privacy "Usage Statistics (aggregated) … Indefinitely (anonymized)": find what data this refers to, if any.
+List anything else the inventory finds in these three documents. Order 20 and order 29 handle row limits, prices and share lifetimes; don't propose wording for those.
+Then stop and ask me to approve or change each proposed wording. Report STATUS: needs-owner, with the table under "Needs the owner" and the commits for 16A, 16B, 16C and 16E listed.
+
+ITEM 16E: a check that published retention and plan numbers match configuration
+What exists: backend/tests/test_pricing_copy_consistency.py ties the trial length, the upload row, the seat figures and the file limits to the code. backend/tests/test_published_formats.py ties the marketing format lists to upload_capabilities(). Order 29 will tie prices and share lifetimes to plans.json in backend/guards/doc_consistency_guard.py. If tasks/prelaunch/reports/29-p29-tests-and-guards-that-check-what-they-claim.md exists and says STATUS: done, add your checks to that guard. If not, write a new backend test file.
+Change: check each published number against its source, reading the source rather than a copy:
+- the analysis-summary retention ("365 days") against config.DEFAULT_RETENTION_DAYS
+- security events against SECURITY_EVENT_RETENTION_DAYS
+- the preview lifetime ("10 minutes") against preflight_cache.TTL_SECONDS
+- the currency-table lifetime ("2 hours") against TOOL_SESSION_TTLS["currency_rates"]
+- backups ("30 daily and 3 monthly") against scripts/pg_backup.py and the workflow defaults
+- the lockout ("5 failed", "15 minutes") against security_middleware's defaults
+- the Free plan's "10 uploads" and "3 clients" against plans.json, wherever they are typed as literals
+Scan the pages where each fact is stated, including the Terms and the Privacy page; reading legal text is fine. Each check fails when the page states a different number. It also fails when the fact can no longer be found on a page that is supposed to state it, so the check can't pass by finding nothing.
+If a check fails on the current Terms or Privacy text, don't change the text and don't weaken the check: mark that single assertion xfail(strict=True) with a reason pointing to the 16D row, and tell me.
+Tests: the new checks pass on the corrected pages. A planted wrong number in a temporary copy of each page makes them fail.
+Note that RETENTION_DAYS can be set on Render. The check compares with the default, so tell me in the report that the live value must be unset or 365 for the published text to hold.
+
+DECISIONS ALREADY MADE
+- Closed-account data (decided 2026-12-23): an automatic deletion job is built by order 37, which runs before this prompt. The proposed Terms §12.3 and DPA wording is "deleted within 30 days; removed from backups within 90", using the clock start and backup maximum order 37's report establishes. If order 37's report shows the backup maximum is over 90 days, propose the true figure and say so.
+- The FAQ describes what the product does today for plan changes and downgrades (decision 8). Scheduled plan changes (a downgrade that waits for the end of the period) are post-launch work; don't build them.
+- Legal text (Terms, Privacy, DPA) changes only after I approve the wording. This prompt proposes; it doesn't edit.
+- No billing rule changes: one trial per account, cancellation at the end of the period, the failed-payment policy, the refund policy.
+
+FINISH WITH
+A table: every non-legal passage that changed, old beside new, and the code that proves the new wording. Then the 16D table for my approval, files changed, tests added, the open questions (the Stripe portal configuration, the live RETENTION_DAYS value, and whether a Free account can read engagement entries in the app), and every place where the page looked right and the code looked wrong.

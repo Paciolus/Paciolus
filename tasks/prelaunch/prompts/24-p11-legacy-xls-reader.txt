@@ -1,0 +1,86 @@
+TASK: Make legacy Excel (.xls) uploads actually work. Give them a supported, pinned reader that is installed in production, bounded reading that refuses an oversized file before its rows are built, the same checks and messages as .xlsx, and real binary .xls test files. The formats list and plan entitlements don't change.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (21-22 December 2026, around commit 0b4e1f3) raised findings PERF A-08, B-11, DEP-04 and ROT-56 about the .xls reader. Later pre-launch runs changed nearby code. Order 3 made CSV, TSV and TXT reads stop at max_rows + 1 and made the XLSX pre-parse check count data rows. Order 12 rewrote docs/runbooks/parser-xlsx.md. The original finding text isn't available. The leads below come from reading the code at a86eb858, so check each one before relying on it. Line numbers will have moved.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- For each item, find the code by function name and snippet. Before you change anything, confirm the problem with a failing test that uses a real .xls file (Item 11C produces them, so build the generator first). If the code doesn't match the description, say so and skip that item.
+- Make the smallest change that fixes the item. If you notice a related problem, list it at the end instead of fixing it.
+- One commit per item. Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+- Don't change the limit numbers. Read max_rows, MAX_ROW_COUNT, TB_MAX_ROW_COUNT, MAX_COL_COUNT and MAX_CELL_LENGTH from where they live. Order 20 sets the final row limits after the load test, and anything you hard-code would go stale.
+
+ITEM 11A: the .xls reader isn't installed
+Where: backend/requirements.txt (pandas==3.1.2 and openpyxl==3.1.5 are around lines 54-55; no .xls reader is listed). The code that expects one:
+- backend/shared/upload_pipeline.py, _parse_excel (around 610-635):
+    if ext == ".xls":
+        try:
+            return pd.read_excel(io.BytesIO(file_bytes), engine="xlrd")
+        except (ValueError, KeyError, OSError, UnicodeDecodeError) as e:
+- backend/workbook_inspector.py, _inspect_xls (around 169-207): pd.ExcelFile(buffer, engine="xlrd").
+- backend/security_utils.py: read_excel_chunked (around 86-124), read_excel_multi_sheet_chunked (around 127), read_excel_secure (around 49-55). These call pd.read_excel / pd.ExcelFile with no engine, so pandas picks xlrd for a BIFF file.
+- backend/routes/currency.py, the _parse closure in the rate-table upload (around 131-140): pd.read_excel on a .xls with no engine.
+What was found: xlrd isn't in requirements.txt or requirements-dev.txt, and `git log -S xlrd -- backend/requirements.txt` returns nothing, so it has never been listed. Neither xlrd nor python-calamine is installed in backend/venv. The Docker image installs from requirements.txt, so production almost certainly can't read any .xls file. The ImportError isn't in _parse_excel's except tuple. My guess is that it reaches the user through the "xlrd" pattern in backend/shared/error_messages.py (around line 29) as "The Excel file could not be read. Please verify it is a valid .xlsx or .xls file." That would mean every genuine .xls is refused as if it were corrupt. This is a lead: confirm what a user sees today on POST /audit/inspect-workbook, POST /audit/trial-balance and one ledger tool, and show me.
+Also, pandas 3.1.2 deprecates its xlrd engine. pandas/io/excel/_xlrd.py warns "The xlrd engine is deprecated and will be removed in a future version. Use the calamine engine instead, by setting engine='calamine'." pandas' minimum versions (pandas/compat/_optional.py) are xlrd 2.0.2 and python-calamine 0.4.0.
+Change: add one .xls reader to requirements.txt with an exact pin. A parser of uploaded files counts as runtime surface under the PINNING RULE at the top of the file. My recommendation is python-calamine through pandas' engine="calamine", because pandas is retiring xlrd. Choose it only if all of these hold:
+- pip-audit is clean.
+- Wheels exist for Python 3.12 on Linux (the Docker image) and on Windows (local development).
+- It returns cached values for formula cells and never evaluates them.
+- On a full 65,536-row sheet, it uses no more peak memory than xlrd 2.0.x.
+Otherwise use xlrd 2.0.x. Show me the measurements either way. If neither candidate passes pip-audit, stop and ask.
+Then name the engine explicitly in every place that can read a .xls (the list above). Nothing should rely on pandas' automatic engine choice. Leave the .xlsx path on openpyxl exactly as it is (the SECURITY NOTE in _parse_excel's docstring). Record the choice, its maintenance status and its advisory status in docs/compliance/DEPENDENCY_DECISIONS.md, the way that file records the other dependencies.
+Keep exactly as now: openpyxl, its pin and its read_only/data_only/keep_vba/keep_links settings for .xlsx.
+Tests: a real .xls from 11C is parsed on each path above. A test fails if a .xls read in application code omits the explicit engine. A test fails if the reader is missing from requirements.txt or isn't pinned with ==.
+
+ITEM 11B: an oversized .xls is fully built before it is refused
+Where:
+- backend/shared/upload_pipeline.py: _parse_excel's .xls branch passes no row limit. parse_uploaded_file_by_format (around 777-859) refuses only afterwards, in _validate_and_convert_df (around 701-716), with "The file contains {row_count:,} rows, which exceeds the maximum of …". By then the whole DataFrame exists. The .xlsx branch refuses earlier, from the sheet's recorded dimensions, with "File appears to exceed the maximum row limit of {max_rows:,} rows (estimated {recorded_rows:,} rows)."
+- Trial balance: backend/audit/pipeline.py calls process_tb_chunked (around line 88) and read_excel_multi_sheet_chunked (around 694), then enforce_tb_row_cap after each chunk. read_excel_chunked's own docstring says "Reads entire file first". So a .xls trial balance is fully materialised before the cap is checked. The same applies to the multi-sheet path, which opens every selected sheet in full.
+- backend/workbook_inspector.py, _inspect_xls: loads the whole workbook to report sheet sizes.
+What to keep in mind: a BIFF8 sheet holds at most 65,536 rows and 256 columns. One sheet can't exceed today's 500,000-row or 100,000-row limits. But order 20 may lower the limits, a multi-sheet trial balance adds its sheets together, and a 100 MB workbook with many full sheets is a memory risk even when each sheet is under the limit.
+Change: before any rows are turned into a DataFrame or row dictionaries, find the data-row count of each sheet that will be read, from the reader's sheet dimensions. Refuse when it is over max_rows (the trial-balance limit across the selected sheets). Use the same message and status as the .xlsx pre-parse check for ledger uploads, and enforce_tb_row_cap's message for trial balances. Then read with nrows = max_rows + 1, open only the selected sheet or sheets, and refuse on the actual count as order 3 does for text files. Apply MAX_COL_COUNT and MAX_CELL_LENGTH as for .xlsx. Don't touch admission control or concurrency; order 18 owns those.
+Keep exactly as now: the limit values, the .xlsx behaviour and messages, and the CSV/TSV/TXT bounded reads.
+Tests: for a ledger tool and for the trial balance, a .xls at the limit is accepted and one row over is refused, with a small max_rows passed in as order 3's tests do. A multi-sheet .xls whose selected sheets together go over the trial-balance limit is refused before its rows are read. Assert this by counting rows handed to the DataFrame, or by patching the read to fail if it is called. Report peak memory for a full 65,536-row, 20-column .xls before and after the change.
+
+ITEM 11C: there are no real .xls test files
+Where: no .xls file is tracked anywhere in the repository (`git ls-files "*.xls"` is empty). The .xls tests use a fake signature:
+    content = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 100
+in backend/tests/test_upload_validation.py (test_xls_extension_accepted around line 92, and the OLE-as-other-extension tests around 640, 1209, 1229, 1416 and 1562). backend/tests/test_file_formats.py (around 182) does the same for detection. These check the extension and the signature only. No test parses a .xls.
+Change: add a committed generator, scripts/generate_xls_fixtures.py, that writes genuine BIFF8 workbooks. The usual writer is xlwt. It is unmaintained, so put it in backend/requirements-dev.txt only and never import it from application code. If pip-audit flags it, stop and ask. Commit the small outputs under backend/tests/fixtures/xls/ with a README saying how to regenerate them. Large files (anything over the limit) are generated at test time into tmp_path by calling the script's functions, not committed. Cases:
+- a normal trial balance: account codes with leading zeros stored as text, debit and credit numbers, a date column
+- a normal ledger file for one ledger tool, such as journal entry testing
+- a multi-sheet workbook: two data sheets and a summary sheet
+- empty: a workbook with no rows, and one with a header only
+- over the limit: one sheet over a small max_rows, and selected sheets that are over the limit together
+- corrupt: a truncated real file, an OLE container with no Workbook stream, and an .xlsx renamed to .xls
+- formula injection: text cells starting with =, +, - and @, and a real formula cell with a cached value
+Tests: the generator's output parses to the expected content when re-run. Each case above goes through the public routes in 11D.
+
+ITEM 11D: .xls gets the same checks and messages as .xlsx
+Where: _parse_excel's two except blocks ("Please verify it is a valid .xls file." and "… .xlsx file."), validate_upload_bytes (around 328-410), backend/shared/error_messages.py, and the routes POST /audit/inspect-workbook (routes/audit_upload.py), POST /audit/trial-balance (routes/audit_pipeline.py), a ledger tool, and the currency rate upload.
+Change: run every 11C fixture through those routes. Each normal file gives the same result as the same data saved as .xlsx. That includes leading-zero codes, column detection, sheet selection in the preflight, and sheet counts and row counts in the inspect response. Each refusal gives the same status and the same wording as the .xlsx case, apart from the extension named. A missing reader or any other import problem must never reach the user as an invalid-file message; it is a server error and is logged as one. Formula-like text comes back as text, and the shared CSV writer escapes it on export. A real formula cell returns its cached value.
+Order 25 (item 27A) reworks the currency upload. If its report says done, test the currency route as it now stands. If not, test only that a .xls rate table is read with the explicit engine, and leave the rest to order 25.
+Keep exactly as now: the extension and signature checks, the Free plan's formats_allowed in backend/shared/plans.json (csv, tsv, txt, xls, xlsx), the GET /upload/capabilities response, and every published format list.
+Tests: a table-driven test, case by route, comparing .xls with .xlsx results and messages.
+
+ITEM 11E: dead or misleading .xls code and text
+Check each lead. Correct or remove the ones that are real:
+- _parse_excel's docstring says "For .xls (legacy binary), xlrd 2.x is used via pandas." Make it describe the chosen reader.
+- In parse_uploaded_file_by_format, the FileFormat.UNKNOWN branch calls _parse_excel(file_bytes, filename) without max_rows for names ending .xlsx or .xls. detect_format resolves by extension first, so this looks unreachable. Confirm it. Then delete it, or pass max_rows if it can be reached.
+- backend/security_utils.py's process_tb_in_memory and read_excel_secure are called only from backend/tests/test_account_identifier.py. Don't delete them (order 30 removes unused code), but make sure any .xls they read uses the explicit engine, and list them for order 30.
+- docs/runbooks/parser-xlsx.md, the table row around line 17: "Legacy .xls files are read with xlrd (not openpyxl)." Name the chosen reader, and describe the refusal messages as they now are.
+- backend/shared/error_messages.py, the (xlrd|openpyxl|BadZipFile|not a zip file) pattern: keep it matching the chosen reader's error types.
+- Any comment that says .xls row limits are checked when they weren't.
+
+DECISIONS ALREADY MADE
+- The .xls format stays (decision 3). The Terms, the FAQ, the homepage, the plan notices, the user guide and the Free plan's format list all promise it. Don't remove it from any list or plan, and don't add a format switch for it.
+- No new format switches before launch.
+- Uploaded files are still parsed in memory and never written to disk.
+
+FINISH WITH
+A table: item, outcome (fixed, not reproduced, blocked), files changed, tests added. Then:
+- the reader you chose, its exact pin, pip-audit output for it and for the dev-only writer, and the memory and formula measurements from 11A
+- what a user saw on a real .xls before the change, on each route you tried
+- the before-and-after peak memory from 11B
+- the items for order 30 from 11E
+- anything that needs my decision

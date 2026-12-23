@@ -1,0 +1,104 @@
+TASK: Make export sharing work end to end before the first Professional or Enterprise account. A user can create a share link from a tool's export, see their live links, and revoke one. Keep the backend's storage, passcode, throttle and deletion rules as they are.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. Export sharing is a Professional and Enterprise feature: a user shares an export they generated as a temporary link, optionally passcode-protected or single-use. The review found that the frontend's create, list and revoke calls don't match the backend. Prompt 6 left that alone; it fixed only the wrong "48h" lifetime text (see tasks/prelaunch/reports/07-p06-billing-promises.md, item 6D). On 23 December 2026 I decided (decision 9) to repair create, list and revoke before the first Professional or Enterprise account. I traced the feature against commit a86eb858 on 23 December 2026. Treat every path, line number and snippet as a lead to check. Line numbers will have moved.
+
+What I found working, for you to verify and move on from:
+- The backend routes in backend/routes/export_sharing.py: POST /export-sharing/create, GET /export-sharing/ (list), GET /export-sharing/{token}, POST /export-sharing/{token}/download and DELETE /export-sharing/{token}.
+- Passcodes: Argon2id (backend/shared/passcode_security.py, 10-128 characters, 3 of 4 character classes), the per-token lockout and the per-IP throttle.
+- Provenance: create accepts only bytes carrying the signed X-Paciolus-Export-Token the server issued for that user, format and file in the last 15 minutes (backend/shared/export_provenance.py, issued by backend/security_middleware.py, exposed to the browser in backend/main.py's CORS expose_headers).
+- R2 storage at shares/<token hash>, with refusal in production when R2 isn't configured.
+- Lifetime from plans.json via share_ttl_hours: Professional 24 hours, Enterprise 48 hours, 0 for the others.
+- Expiry: download answers 410 and deletes the file. The list leaves out expired, revoked and pending rows.
+- The purge (backend/cleanup_scheduler.py: purge_expired_export_shares every 10 minutes, reconcile_export_share_objects hourly, a pending-row grace of 10 minutes, an overdue warning after 1 hour). It deletes the file first and the row only after the delete is confirmed.
+- The recipient page frontend/src/app/shared/[token]/page.tsx.
+- The backend tests for all of this: test_export_sharing_routes.py, test_export_sharing_ip_throttle.py, test_export_sharing_hygiene.py, test_sprint_611_r2_export_share.py, test_sprint_880_share_lifecycle.py.
+Run those tests first. If one fails before you change anything, stop and tell me.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- For each item, find the code by function name and snippet and confirm the problem with a failing test before changing anything. If the code doesn't match the description, say so and skip that item.
+- Make the smallest change that fixes the item. If you notice a related problem, list it at the end instead of fixing it.
+- One commit per item. Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md), including the Oat & Obsidian design rules for any UI.
+
+ITEM 36A: there is no working way to create a share link
+Where: frontend/src/hooks/useExportSharing.ts: createShare (around 39-66). frontend/src/utils/downloadAdapter.ts: apiDownload (around 28-150). frontend/src/app/settings/shares/page.tsx (the empty-state text, around 100-104). backend/routes/export_sharing.py: CreateShareRequest (around 70-98) and create_share.
+What was found: three breaks, each enough on its own.
+1. The hook sends the wrong body. It sends
+    { tool, format, data, passcode?, single_use? }
+   while the route requires
+    tool_name, export_format, export_data_b64, export_token (plus optional passcode, single_use)
+   so every call is refused with 422.
+2. Nothing calls createShare. No component in frontend/src offers a share action. The shares page still tells users "Share links are created from the export toolbar on any tool page."
+3. apiDownload never reads the X-Paciolus-Export-Token header, so the browser has no token to send, and create refuses bytes without one.
+The existing hook tests (frontend/src/__tests__/useExportSharing.test.ts and frontend/src/__tests__/hooks/useExportSharing.test.ts) mock the hook's own wrong shape, so they pass.
+Change:
+- apiDownload returns the export token with the blob when the header is present.
+- createShare sends the backend's field names, takes the export token, and returns the share with its share_token.
+- Add one shared "Share link" control beside the existing export buttons, shown only to plans with export sharing (FeatureGate feature="export_sharing", hidden). Recommendation: the control runs the export itself and shares that result. Then the token is always fresh (it lasts 15 minutes) and there is one click instead of export-then-share.
+- A small dialog offers an optional passcode and single use. Show the server's passcode message when it refuses one.
+- On success it shows the link once, as <site origin>/shared/<share_token>, with a Copy button, the lifetime from shareLinkHours(tier) in frontend/src/domain/pricing.ts, and a line saying the link can't be shown again.
+- Wire the control into the shared export paths, not page by page where a shared path exists: useTestingExport and SingleFileTestingPage, DownloadReportButton, useTrialBalanceExports. Then list every other export button (bank rec, flux, depreciation, loan amortization, financial statements, multi-period memo, engagement workspace) with whether it now has the control, and why not where it doesn't.
+- List any export endpoint whose response carries no export token. Those exports can't be shared.
+Keep exactly as now: the backend create route and its checks (plan, provenance, magic bytes, 50 MB limit, passcode strength, R2-or-refuse in production, the pending-row order); the downloaded files themselves; the export buttons' current behavior for every plan. The raw share token is never written to localStorage, sessionStorage, a cookie, a log line or a URL the app requests, other than the link the user copies.
+Tests:
+- A contract test: the keys createShare sends equal CreateShareRequest's properties in scripts/openapi-snapshot.json, so the two can't drift again.
+- apiDownload returns the token from the header, and nothing when the header is absent.
+- Component tests: the control is absent for Free and Solo and present for Professional and Enterprise; a weak passcode shows the server's message; success shows the link once with the right lifetime.
+- A backend end-to-end test through the real routes: export a memo and a CSV, take the token from the response header, create a share, download it through GET or POST, and compare the bytes with the export.
+- Rewrite the two hook test files against the real response shape.
+
+ITEM 36B: the list shows blank rows
+Where: frontend/src/types/exportSharing.ts (ExportShareInfo), frontend/src/app/settings/shares/page.tsx (around 120-175). backend/shared/organization_schemas.py: ExportShareResponse (around 176-190) and backend/export_share_model.py: ExportShare.to_dict.
+What was found: the frontend type is
+    { token, tool, format, created_at, expires_at, access_count, single_use?, has_passcode? }
+and the API returns
+    { id, tool_name, export_format, shared_by_name, created_at, expires_at, revoked_at, access_count, single_use, has_passcode }
+The page renders share.tool and share.format, which are undefined, so the Tool and Format cells are blank. It keys each row by share.token, also undefined, so every row has the same key.
+Change: make ExportShareInfo match ExportShareResponse. Render tool_name and export_format. Key rows by id.
+Keep exactly as now: the columns, protection badges, views and expiry countdown; the list route and its filters.
+Tests: a page test with the real response shape shows the tool and format in each row. Add ExportShareInfo and ExportShareResponse to the cross-language wire-type check (backend/tests/test_sprint_890_frontend_wire_types.py) so a field on one side only fails.
+
+ITEM 36C: revoke can't work from the list
+Where: backend/routes/export_sharing.py: revoke_share (DELETE /export-sharing/{token}, around 660-690). frontend/src/hooks/useExportSharing.ts: revokeShare. frontend/src/app/settings/shares/page.tsx: handleRevoke.
+What was found: revoke takes the raw share token. The server stores only its SHA-256 (share_token_hash), and the list rightly never returns it, so the page has nothing to send. Today it calls revokeShare(share.token), which is undefined, and requests DELETE /export-sharing/undefined. The answer is 404 and the link stays live. The revoke route also deletes the file best-effort and leaves the row for the purge, unlike the expired path, which uses _retire_share.
+Change: revoke by share ID, creator only, at a path that can't collide with GET /export-sharing/{token}. Recommendation: DELETE /export-sharing/shares/{share_id}. Remove the token-based DELETE: there are no outside API users. Set revoked_at and commit, so the link stops at once, then use _retire_share: delete the file, and the row only once the delete is confirmed. If the delete fails, the revoked row stays for the purge, as now. Another user's share ID, a missing ID and an already-purged share all answer 404, so the route doesn't reveal which IDs exist. The hook and page revoke by ID and drop the row from the list only on success.
+Keep exactly as now: the purge, the creator-standing check, single-use consumption, the 410 and 404 meanings on the download routes.
+Tests: revoke by ID, then both download routes answer 404, the stored file is deleted (R2 mocked as in test_sprint_611_r2_export_share.py) and the row is gone. Revoke with a failing delete keeps a revoked, unservable row that the next purge deletes. Another user's ID answers 404 and changes nothing. An expired share and a pending share revoke cleanly. A page test: Revoke calls the ID route and removes the row; a failed revoke keeps it and shows the error.
+
+ITEM 36D: a downgraded user can't see or revoke links that are still live
+Where: frontend/src/app/settings/shares/page.tsx (the whole list sits inside FeatureGate feature="export_sharing", around 87), frontend/src/app/settings/page.tsx (the Export Sharing card is FeatureGate ... hidden, around 273). backend/routes/export_sharing.py: _enforce_creator_standing's docstring ("A downgrade or cancellation does NOT end a link — it runs to expiry"); backend/tests/test_sprint_880_share_lifecycle.py: test_downgrade_does_not_revoke.
+What was found: a Professional user who moves to Solo keeps live links for up to 24 or 48 hours, but the page hides the list and the revoke buttons behind the plan gate, and the settings card disappears. The backend list and revoke routes don't check the plan, which is correct.
+Change: gate creating links on the plan. Gate seeing and revoking them only on being signed in. Show the settings card to plans with sharing, and to anyone with at least one live link.
+Keep exactly as now: the backend's rule that a downgrade doesn't end a link; the create gate.
+Tests: a Solo user with a live link sees it and can revoke it, and sees no share control. A Solo user with no links sees no card.
+
+ITEM 36E (confirm first): share times may be read as local time in the browser
+Where: backend/export_share_model.py: created_at, expires_at and revoked_at are DateTime without timezone, and to_dict writes self.expires_at.isoformat(). The baseline migration (d881b3c5e7f9) creates them as sa.DateTime(). frontend/src/app/settings/shares/page.tsx: formatTimeRemaining uses new Date(expiresAt).
+What was found: I haven't run this. A value read back from a column without timezone is naive, so the string has no offset. A browser reads an ISO date-time without an offset as local time, so in US Eastern the countdown would show about 5 hours more than the link has left. Confirm it with a test that reads a share back from the database and checks the string. If the string carries an offset or "Z", say so and skip this item.
+Change: the share responses write their times as UTC with an explicit offset. Change nothing else.
+Tests: list and create return times with an offset that the browser parses to the right instant. A page test with a fixed clock and a non-UTC time zone shows the right remaining time.
+Then: list other responses that write naive datetimes the same way, without fixing them.
+
+DATA HANDLING (check, then tell me)
+docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md (around line 48) says shared report files are kept 24 hours (Professional) or 48 hours (Enterprise), and the row is removed only after R2 confirms deletion. With tests through the real routes and the purge (R2 mocked), confirm each of these and show me any that fails:
+- a revoked share's file is deleted at revoke (or by the next purge if the delete fails);
+- a consumed single-use share's file is deleted by the next purge;
+- an expired share's file is deleted when the link is opened or by the next purge, whichever comes first;
+- an abandoned pending upload is deleted after its grace period;
+- a stored file with no row is deleted by the reconciliation.
+Tell me the longest a file can outlive its stated lifetime under normal running: as I read it, up to one purge interval (10 minutes), longer only when deletes fail, with the warning after 1 hour. Whether that wording needs a change is my decision, so don't edit the policy. The new create flow must store nothing in the browser beyond the session's memory: no blob, token or passcode in any browser storage.
+
+DECISIONS ALREADY MADE
+- Create, list and revoke are repaired now, before the first Professional or Enterprise account.
+- Revoke works by share ID. The raw token is never stored or listed. The token-based DELETE goes.
+- A downgrade doesn't end a link, so a downgraded user can still see and revoke their live links.
+- Lifetimes stay as plans.json has them: Professional 24 hours, Enterprise 48 hours.
+
+FINISH WITH
+A table: item, outcome (fixed, not reproduced, blocked), files changed, tests added. Then:
+- the list of export buttons with and without the share control, and any export endpoint without a token;
+- the data-handling results above, and the longest a file can outlive its lifetime;
+- the OpenAPI difference (regenerate the snapshot and generated types with the repository's scripts);
+- a short walkthrough of the flow as a Professional user sees it (create, copy, open in a private window, revoke, the link answers "not found");
+- anything that needs my decision.
