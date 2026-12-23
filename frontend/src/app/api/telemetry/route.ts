@@ -1,15 +1,11 @@
 /**
  * Telemetry beacon endpoint — Sprint 608.
  *
- * Receives `navigator.sendBeacon()` payloads from `utils/telemetry.ts` when
- * `NEXT_PUBLIC_ANALYTICS_WRITE_KEY` is configured. This is a stub: it validates
- * the payload shape and returns 200 so the beacon does not 404 in production.
+ * Accepts telemetry beacons, validates their shape and returns an
+ * acknowledgement. No downstream analytics delivery is configured.
  *
- * When a real analytics service is wired up, forward the payload here. Until
- * then, events are logged server-side (production) or ignored.
- *
- * NO financial data is ever accepted through this endpoint — only event names
- * and small primitive property maps.
+ * Beacons come from `utils/telemetry.ts`, which sends them only when
+ * `NEXT_PUBLIC_ANALYTICS_WRITE_KEY` is set.
  */
 
 import { NextRequest, NextResponse } from 'next/server'

@@ -12,7 +12,7 @@ import io
 import httpx
 import pytest
 
-from auth import require_current_user
+from auth import require_current_user, require_verified_user
 from database import get_db
 from engagement_manager import EngagementManager
 from main import app
@@ -42,6 +42,7 @@ def owner(db_session):
     db_session.add(user)
     db_session.flush()
     app.dependency_overrides[require_current_user] = lambda: user
+    app.dependency_overrides[require_verified_user] = lambda: user
     app.dependency_overrides[get_db] = lambda: db_session
     yield user
     app.dependency_overrides.clear()

@@ -4,29 +4,13 @@ import gc
 import io
 import logging
 import re
-from collections.abc import Callable, Generator
-from functools import wraps
+from collections.abc import Generator
 from types import TracebackType
 from typing import Any
 
 import pandas as pd
 
 DEFAULT_CHUNK_SIZE = 10000
-
-
-class ZeroStorageViolation(Exception):
-    pass
-
-
-def enforce_zero_storage(func: Callable) -> Callable:
-    """Decorator ensuring no disk writes occur during execution."""
-
-    @wraps(func)
-    async def wrapper(*args: Any, **kwargs: Any) -> Any:
-        result = await func(*args, **kwargs)
-        return result
-
-    return wrapper
 
 
 class SecureBuffer:

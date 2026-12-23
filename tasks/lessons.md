@@ -518,3 +518,8 @@
   The follow-up text and Thresholds applied were the live copies. Render the memo through the export route in the test,
   and pin the other path separately. Also: publish score bands as "above X through Y" from the lookup's own upper
   bounds — integer ranges ("11–25") leave gaps once a score prints with a decimal.
+- **2026-12-23 (Sprint 1000): overriding `require_current_user` in a test does not cover `require_verified_user`.**
+  `require_verified_user` calls `require_current_user(...)` as a plain function, not through `Depends`, so a test that
+  overrides only `require_current_user` passes on a route that forgot verification and fails (401) once the route is
+  fixed. Prove a verification rule with a real access token for an unverified user (`create_access_token`, no auth
+  overrides), and enforce "every export requires a verified user" with a route walk over the dependency tree.

@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from analytical_expectation_memo_generator import AnalyticalExpectationMemoGenerator
 from anomaly_summary_generator import AnomalySummaryGenerator
-from auth import require_current_user, require_verified_user
+from auth import require_verified_user
 from database import get_db
 from engagement_export import EngagementExporter
 from engagement_manager import EngagementManager
@@ -105,7 +105,7 @@ def export_engagement_package(
 def export_convergence_csv(
     request: Request,
     engagement_id: int,
-    current_user: User = Depends(require_current_user),
+    current_user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> Response:
     """Export convergence index as CSV."""
