@@ -28039,6 +28039,11 @@
             ],
             "title": "Billing Interval"
           },
+          "can_manage_payment": {
+            "default": false,
+            "title": "Can Manage Payment",
+            "type": "boolean"
+          },
           "cancel_at_period_end": {
             "default": false,
             "title": "Cancel At Period End",
@@ -28116,6 +28121,16 @@
             "default": 1,
             "title": "Total Seats",
             "type": "integer"
+          },
+          "trial_days": {
+            "default": 0,
+            "title": "Trial Days",
+            "type": "integer"
+          },
+          "trial_eligible": {
+            "default": false,
+            "title": "Trial Eligible",
+            "type": "boolean"
           }
         },
         "required": [

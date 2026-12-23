@@ -96,6 +96,39 @@ class TestOneTrialPerAccount:
         _checkout(db_session, user)
         assert "trial_period_days" not in _last_session(fake_stripe)["subscription_data"]
 
+    @pytest.mark.asyncio
+    async def test_status_says_no_trial_after_trial_then_cancel(self, db_session, make_user, fake_stripe):
+        """Sprint 997 (6A): the screen asks the server, and the server agrees with checkout."""
+        import httpx
+
+        from auth import require_current_user
+        from database import get_db
+        from main import app
+
+        user = make_user(email="az16_status@example.com")
+
+        async def status():
+            app.dependency_overrides[require_current_user] = lambda: db_session.get(User, user.id)
+            app.dependency_overrides[get_db] = lambda: db_session
+            try:
+                async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as client:
+                    return (await client.get("/billing/subscription")).json()
+            finally:
+                app.dependency_overrides.clear()
+
+        before = await status()
+        assert (before["trial_eligible"], before["trial_days"]) == (True, 7)
+
+        _checkout(db_session, user)
+        _pay_last_session(db_session, fake_stripe)
+        _cancel(db_session, fake_stripe, user)
+
+        after = await status()
+        assert after["status"] == "canceled"
+        assert (after["trial_eligible"], after["trial_days"]) == (False, 0)
+        _checkout(db_session, user)
+        assert "trial_period_days" not in _last_session(fake_stripe)["subscription_data"]
+
     def test_trial_use_survives_without_any_subscription_row(self, db_session, make_user, fake_stripe):
         """Trial use is stored on the account, not derived from the subscription's status."""
         from datetime import UTC, datetime

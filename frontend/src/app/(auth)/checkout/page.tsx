@@ -13,7 +13,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useBilling } from '@/hooks/useBilling'
-import { baseSeats, getTier, isSelfServePlan, maxAdditionalSeats, SALES_CONTACT_HREF, SALES_CONTACT_LABEL, seatPriceDollars, tierPriceDollars, TRIAL_DAYS, trialChargeDate } from '@/domain/pricing'
+import { baseSeats, getTier, isSelfServePlan, maxAdditionalSeats, SALES_CONTACT_HREF, SALES_CONTACT_LABEL, seatPriceDollars, tierPriceDollars, trialChargeDate } from '@/domain/pricing'
 
 // Sprint 818: every price, seat count and seat limit comes from
 // `@/domain/pricing` — the same source the pricing page renders.
@@ -76,10 +76,12 @@ function CheckoutContent() {
   useEffect(() => {
     void loadTerms()
   }, [loadTerms])
-  // PR #234 review: mirror backend/billing/checkout_orchestrator.py — only a
-  // new subscription (none yet, or a cancelled one) gets the trial, so only
-  // then may the disclosure promise "no charge today".
-  const trialEligible = subscription === null ? null : !subscription.id || subscription.status === 'canceled'
+  // Sprint 997 (6A): the server decides (one trial per account, users.trial_used_at);
+  // an account that used its trial and cancelled must not be promised one. A live
+  // subscription never gets a trial either (checkout refuses a second subscription).
+  const hasLiveSubscription = subscription !== null && !!subscription.id && subscription.status !== 'canceled'
+  const trialEligible = subscription === null ? null : subscription.trial_eligible === true && !hasLiveSubscription
+  const trialDays = subscription?.trial_days ?? 0
 
   const offersDpa = plan === 'professional' || plan === 'enterprise'
 
@@ -367,9 +369,9 @@ function CheckoutContent() {
           )}
           {trialEligible === true && (
             <p className="text-sm text-content-secondary leading-relaxed">
-              A card is required. This subscription starts with a {TRIAL_DAYS}-day free trial, so you
+              A card is required. This subscription starts with a {trialDays}-day free trial, so you
               won&apos;t be charged today. On{' '}
-              <strong className="text-content-primary">{trialChargeDate(new Date()).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</strong>{' '}
+              <strong className="text-content-primary">{trialChargeDate(new Date(), trialDays).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</strong>{' '}
               we will charge <strong className="font-mono text-content-primary">{formatCents(subtotal)}</strong>
               {promoApplied ? ' less your promo discount' : ''}, then{' '}
               <span className="font-mono">{formatCents(subtotal)}</span> every {interval === 'annual' ? 'year' : 'month'} until you cancel.
@@ -378,10 +380,13 @@ function CheckoutContent() {
           )}
           {trialEligible === false && (
             <p className="text-sm text-content-secondary leading-relaxed">
-              You already have a subscription, so there is no free trial. The new price of{' '}
+              {hasLiveSubscription
+                ? 'You already have a subscription, so there is no free trial.'
+                : 'This account has already used its free trial, so there is no free trial this time.'}{' '}
+              The price of{' '}
               <strong className="font-mono text-content-primary">{formatCents(subtotal)}</strong>
-              {promoApplied ? ' (less your promo discount)' : ''} per {interval === 'annual' ? 'year' : 'month'} may be
-              charged today, then every {interval === 'annual' ? 'year' : 'month'} until you cancel.
+              {promoApplied ? ' (less your promo discount)' : ''} per {interval === 'annual' ? 'year' : 'month'}{' '}
+              {hasLiveSubscription ? 'may be' : 'is'} charged today, then every {interval === 'annual' ? 'year' : 'month'} until you cancel.
             </p>
           )}
           <p className="text-xs text-content-tertiary mt-2">

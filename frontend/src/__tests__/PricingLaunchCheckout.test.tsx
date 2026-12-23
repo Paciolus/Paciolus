@@ -11,9 +11,12 @@ import { render, screen, fireEvent, waitFor } from '@/test-utils'
 // ── Mocks ─────────────────────────────────────────────────────────
 
 const mockCreateCheckoutSession = jest.fn()
-const mockUseBilling: { subscription: { id?: number; tier: string; status: string } | null; [k: string]: unknown } = {
-  // No subscription yet: the backend answers {tier, status: 'active'} with no id.
-  subscription: { tier: 'free', status: 'active' },
+type MockSubscription = { id?: number; tier: string; status: string; trial_eligible?: boolean; trial_days?: number }
+// No subscription yet: the backend answers {tier, status: 'active'} with no id, and
+// (Sprint 997) its own trial answer for the account.
+const NEW_ACCOUNT: MockSubscription = { tier: 'free', status: 'active', trial_eligible: true, trial_days: 7 }
+const mockUseBilling: { subscription: MockSubscription | null; [k: string]: unknown } = {
+  subscription: NEW_ACCOUNT,
   usage: null,
   isLoading: false,
   error: null,
@@ -98,7 +101,7 @@ describe('PricingLaunchCheckout', () => {
     mockUseBilling.isLoading = false
     mockCreateCheckoutSession.mockResolvedValue('https://checkout.stripe.com/test')
     mockSearchParams = new URLSearchParams('plan=solo&interval=monthly')
-    mockUseBilling.fetchSubscription = jest.fn().mockResolvedValue({ tier: 'free', status: 'active' })
+    mockUseBilling.fetchSubscription = jest.fn().mockResolvedValue(NEW_ACCOUNT)
   })
 
   // ── Plan summary rendering ────────────────────────────────
@@ -319,27 +322,61 @@ describe('PricingLaunchCheckout', () => {
   })
 
   it('existing subscribers are told there is no trial (PR #234 review)', () => {
-    mockUseBilling.subscription = { id: 9, tier: 'solo', status: 'active' }
+    // Even if the account never trialled, a live subscription gets no trial.
+    mockUseBilling.subscription = { id: 9, tier: 'solo', status: 'active', trial_eligible: true, trial_days: 7 }
     mockSearchParams = new URLSearchParams('plan=professional&interval=monthly')
     render(<CheckoutPage />)
     const box = screen.getByTestId('trial-disclosure')
     expect(box).toHaveTextContent(/there is no free trial/)
     expect(box).not.toHaveTextContent(/won.t be charged today/)
-    mockUseBilling.subscription = { tier: 'free', status: 'active' }
+    mockUseBilling.subscription = NEW_ACCOUNT
+  })
+
+  // Sprint 997 (6A): one trial per account. Someone who used it, cancelled and buys
+  // again is charged at once, so the screen must not promise a trial.
+  it('an account that used its trial and then cancelled is not promised a trial', () => {
+    mockUseBilling.subscription = { id: 4, tier: 'solo', status: 'canceled', trial_eligible: false, trial_days: 0 }
+    mockSearchParams = new URLSearchParams('plan=solo&interval=monthly')
+    render(<CheckoutPage />)
+    const box = screen.getByTestId('trial-disclosure')
+    expect(box).toHaveTextContent(/already used its free trial/)
+    expect(box).toHaveTextContent(/is charged today/)
+    expect(box).not.toHaveTextContent(/won.t be charged today/)
+    expect(box).not.toHaveTextContent(/day free trial/)
+    expect(screen.getByRole('heading', { name: 'Charge and renewal' })).toBeInTheDocument()
+    mockUseBilling.subscription = NEW_ACCOUNT
+  })
+
+  it('a used trial with no subscription record is not promised a trial either', () => {
+    mockUseBilling.subscription = { tier: 'free', status: 'active', trial_eligible: false, trial_days: 0 }
+    render(<CheckoutPage />)
+    expect(screen.getByTestId('trial-disclosure')).not.toHaveTextContent(/won.t be charged today/)
+    mockUseBilling.subscription = NEW_ACCOUNT
+  })
+
+  it("dates the first charge from the server's trial length", () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-10-24T12:00:00Z'))
+    mockUseBilling.subscription = { ...NEW_ACCOUNT, trial_days: 14 }
+    render(<CheckoutPage />)
+    const box = screen.getByTestId('trial-disclosure')
+    expect(box).toHaveTextContent(/14-day free trial/)
+    expect(box).toHaveTextContent(/November 7, 2026/)
+    mockUseBilling.subscription = NEW_ACCOUNT
+    jest.useRealTimers()
   })
 
   it('shows nothing definite while the subscription is loading', () => {
     mockUseBilling.subscription = null
     render(<CheckoutPage />)
     expect(screen.getByTestId('trial-disclosure')).toHaveTextContent(/Checking your billing terms/)
-    mockUseBilling.subscription = { tier: 'free', status: 'active' }
+    mockUseBilling.subscription = NEW_ACCOUNT
   })
 
   it('keeps Continue disabled until the terms load (council 2026-11-25 D-3)', () => {
     mockUseBilling.subscription = null
     render(<CheckoutPage />)
     expect(screen.getByRole('button', { name: 'Continue to Checkout' })).toBeDisabled()
-    mockUseBilling.subscription = { tier: 'free', status: 'active' }
+    mockUseBilling.subscription = NEW_ACCOUNT
   })
 
   it('offers a retry and sign-in when the terms cannot load (council 2026-11-25 D-3)', async () => {
@@ -352,7 +389,7 @@ describe('PricingLaunchCheckout', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await waitFor(() => expect(mockUseBilling.fetchSubscription).toHaveBeenCalledTimes(2))
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login')
-    mockUseBilling.subscription = { tier: 'free', status: 'active' }
+    mockUseBilling.subscription = NEW_ACCOUNT
   })
 
   it('enables Continue once the terms have loaded', () => {

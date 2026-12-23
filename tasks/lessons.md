@@ -507,3 +507,8 @@
   oracle.** The first pair `(i, j)` containing row k in loop order is the one with k's lowest-index qualifying partner,
   so an index only has to find that partner and sort by `(min, max, side)`. Copy the old loop verbatim into the test and
   compare randomized cases field for field — two of my own hand-written expectations were wrong, the oracle was not.
+- **2026-12-22 (Sprint 997): when a screen promises what the server decides, send the server's answer — don't mirror
+  its rule.** Checkout copy guessed trial eligibility from the subscription record while the server used
+  `users.trial_used_at`; the billing page tied the payment button to "has paid features" while the portal route checks
+  for a Stripe customer. Both drifted. `GET /billing/subscription` now returns `trial_eligible`/`trial_days`/
+  `can_manage_payment` computed beside the rule they mirror, and an absent field means "promise nothing".

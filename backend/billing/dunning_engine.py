@@ -16,7 +16,6 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
-from billing.price_config import PRICE_TABLE
 from dunning_model import DunningEpisode, DunningResolution, DunningState
 from models import User, UserTier
 from subscription_model import (
@@ -42,10 +41,18 @@ GRACE_PERIOD_DAYS = 7
 # ---------------------------------------------------------------------------
 
 
-def handle_payment_failed(db: Session, sub: Subscription, stripe_invoice_id: str | None = None) -> DunningEpisode:
+def handle_payment_failed(
+    db: Session,
+    sub: Subscription,
+    stripe_invoice_id: str | None = None,
+    amount: str | None = None,
+) -> DunningEpisode:
     """Process a payment failure for a subscription.
 
     Creates or advances a dunning episode, triggers the appropriate email.
+    ``amount`` is the failed invoice's amount as text (``invoice_amount_text``), or
+    None to leave the amount out of the email. Every retry's webhook carries its
+    own invoice, so nothing is stored on the episode.
     Idempotent: if the episode is already at or past the expected state for
     this failure count, no state change or email is sent.
 
@@ -103,14 +110,15 @@ def handle_payment_failed(db: Session, sub: Subscription, stripe_invoice_id: str
     )
 
     # Fire email (non-blocking)
-    _send_dunning_email_for_state(db, sub, episode, new_state)
+    _send_dunning_email_for_state(db, sub, episode, new_state, amount)
 
     return episode
 
 
-def handle_payment_recovered(db: Session, sub: Subscription) -> DunningEpisode | None:
+def handle_payment_recovered(db: Session, sub: Subscription, amount: str | None = None) -> DunningEpisode | None:
     """Mark active dunning episode as resolved when payment succeeds.
 
+    ``amount`` is the paid invoice's amount as text, or None to leave it out.
     Returns the resolved episode, or None if no active episode existed.
     """
     episode = _get_active_episode(db, sub.id)
@@ -132,7 +140,7 @@ def handle_payment_recovered(db: Session, sub: Subscription) -> DunningEpisode |
     )
 
     # Send recovery email
-    _send_recovery_email(db, sub)
+    _send_recovery_email(db, sub, amount)
 
     return episode
 
@@ -365,12 +373,49 @@ def _state_order() -> dict[DunningState, int]:
     }
 
 
-def _format_amount(sub: Subscription) -> str:
-    """Format subscription price as dollar string."""
-    tier = sub.tier or "free"
-    interval = sub.billing_interval.value if sub.billing_interval else "monthly"
-    cents = PRICE_TABLE.get(tier, {}).get(interval, 0)
-    return f"${cents / 100:.2f}"
+# Stripe currencies with no minor unit: the integer amount is already whole units.
+_ZERO_DECIMAL_CURRENCIES = frozenset(
+    {"bif", "clp", "djf", "gnf", "jpy", "kmf", "krw", "mga", "pyg", "rwf", "ugx", "vnd", "vuv", "xaf", "xof", "xpf"}
+)
+
+
+def invoice_amount_text(invoice: dict, field: str) -> str | None:
+    """The amount a Stripe invoice event states, as email text, or None to leave it out.
+
+    Sprint 997 (pre-launch 6C): the dunning emails used to rebuild the amount from the
+    current list price, so a promotional, multi-seat, taxed or credited invoice was
+    quoted at the wrong figure. Stripe's ``amount_due`` / ``amount_remaining`` /
+    ``amount_paid`` already include discounts, seats, tax, credits and proration.
+
+    Returns None (the email then names no amount) when the field is missing or not
+    a whole number, the amount is zero or negative, or the currency is missing.
+    """
+    raw = invoice.get(field)
+    currency = invoice.get("currency")
+    if isinstance(raw, bool) or not isinstance(raw, int) or raw <= 0:
+        return None
+    if not isinstance(currency, str) or not currency.strip():
+        return None
+    code = currency.strip().lower()
+    if code in _ZERO_DECIMAL_CURRENCIES:
+        return f"{raw:,} {code.upper()}"
+    whole, cents = divmod(raw, 100)
+    if code == "usd":
+        return f"${whole:,}.{cents:02d}"
+    return f"{whole:,}.{cents:02d} {code.upper()}"
+
+
+def failed_invoice_amount_text(invoice: dict) -> str | None:
+    """What is still owed on a failed invoice, or None to leave it out.
+
+    ``amount_remaining`` (due less anything already paid) when Stripe sends it, else
+    ``amount_due``. An invoice the event already shows as paid owes nothing, so no
+    amount is stated.
+    """
+    if invoice.get("status") == "paid" or invoice.get("paid") is True:
+        return None
+    field = "amount_remaining" if "amount_remaining" in invoice else "amount_due"
+    return invoice_amount_text(invoice, field)
 
 
 def _format_plan_name(sub: Subscription) -> str:
@@ -388,14 +433,19 @@ def _get_portal_url(sub: Subscription) -> str:
     return f"{FRONTEND_URL}/settings/billing"
 
 
-def _send_dunning_email_for_state(db: Session, sub: Subscription, episode: DunningEpisode, state: DunningState) -> None:
+def _send_dunning_email_for_state(
+    db: Session,
+    sub: Subscription,
+    episode: DunningEpisode,
+    state: DunningState,
+    amount: str | None = None,
+) -> None:
     """Send the appropriate dunning email for a state transition. Non-blocking."""
     user = db.query(User).filter(User.id == sub.user_id).first()
     if not user:
         return
 
     portal_url = _get_portal_url(sub)
-    amount = _format_amount(sub)
     plan_name = _format_plan_name(sub)
 
     try:
@@ -416,7 +466,7 @@ def _send_dunning_email_for_state(db: Session, sub: Subscription, episode: Dunni
         logger.exception("Failed to send dunning email for episode %d", episode.id)
 
 
-def _send_recovery_email(db: Session, sub: Subscription) -> None:
+def _send_recovery_email(db: Session, sub: Subscription, amount: str | None = None) -> None:
     """Send payment recovered email. Non-blocking."""
     user = db.query(User).filter(User.id == sub.user_id).first()
     if not user:
@@ -425,7 +475,7 @@ def _send_recovery_email(db: Session, sub: Subscription) -> None:
     try:
         from email_service import send_dunning_recovered
 
-        send_dunning_recovered(user.email, _format_amount(sub))
+        send_dunning_recovered(user.email, amount)
     except Exception:
         logger.exception("Failed to send recovery email for sub %d", sub.id)
 

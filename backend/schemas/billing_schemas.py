@@ -72,6 +72,15 @@ class SubscriptionResponse(BaseModel):
     total_seats: int = 1
     dpa_accepted_at: str | None = None
     dpa_version: str | None = None
+    # Sprint 997 (pre-launch 6A): the server's own trial answer, so the checkout and
+    # upgrade copy never promise a trial the checkout won't grant. Same rule as
+    # orchestrate_checkout: one introductory trial per account (users.trial_used_at).
+    trial_eligible: bool = False
+    trial_days: int = 0
+    # Sprint 997 (6B): whether GET /billing/portal-session would open the payment
+    # portal for this session. Separate from having paid features, so a past-due
+    # account can still reach "Manage Payment Details".
+    can_manage_payment: bool = False
 
 
 class PortalResponse(BaseModel):

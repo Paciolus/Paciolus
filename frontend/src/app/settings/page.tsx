@@ -14,11 +14,14 @@ import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { FeatureGate } from '@/components/shared/FeatureGate'
+import { shareLinkHours } from '@/domain/pricing'
 import { fadeUp, staggerContainerTight } from '@/lib/motion'
 
 export default function SettingsHubPage() {
   const router = useRouter()
-  const { isAuthenticated, isLoading: authLoading } = useAuthSession()
+  const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
+  // Sprint 997 (6D): the signed-in plan's share-link lifetime, from the plan file.
+  const shareHours = shareLinkHours(user?.tier ?? 'free')
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -298,7 +301,7 @@ export default function SettingsHubPage() {
                     </li>
                     <li className="flex items-center gap-2">
                       <span className="w-1.5 h-px bg-obsidian-800"></span>
-                      48h expiry
+                      {shareHours > 0 ? `Links expire after ${shareHours} hours` : 'Links expire automatically'}
                     </li>
                     <li className="flex items-center gap-2">
                       <span className="w-1.5 h-px bg-obsidian-800"></span>

@@ -593,15 +593,20 @@ _P = '<p style="color:#212121;font-size:15px;line-height:1.6">'
 _RECORDS_READABLE = "Your client list, analysis summaries and engagement entries remain readable."
 
 
-def send_dunning_first_failure(to_email: str, amount: str, plan_name: str, portal_url: str) -> EmailResult:
-    """First payment failure. QP-1 (2026-12-01): paid features stay on while the card is retried."""
+def send_dunning_first_failure(to_email: str, amount: str | None, plan_name: str, portal_url: str) -> EmailResult:
+    """First payment failure. QP-1 (2026-12-01): paid features stay on while the card is retried.
+
+    ``amount`` is the failed invoice's amount; None leaves it out (Sprint 997, 6C).
+    """
+    amount_html = f" of <strong>{amount}</strong>" if amount else ""
+    amount_plain = f" of {amount}" if amount else ""
     body = (
-        f"{_P}Your payment of <strong>{amount}</strong> for <strong>{plan_name}</strong> didn't go through. "
+        f"{_P}Your payment{amount_html} for <strong>{plan_name}</strong> didn't go through. "
         f"Your paid features stay on while we retry the card. {_RECORDS_READABLE}</p>"
         f"{_P}We'll try the card again in a few days. To update your payment method now, click below:</p>"
     )
     plain = (
-        f"Your payment of {amount} for {plan_name} didn't go through. Your paid features stay on while we "
+        f"Your payment{amount_plain} for {plan_name} didn't go through. Your paid features stay on while we "
         f"retry the card. {_RECORDS_READABLE} We'll try the card again in a few days. "
         f"Update your payment method: {portal_url}"
     )
@@ -613,15 +618,17 @@ def send_dunning_first_failure(to_email: str, amount: str, plan_name: str, porta
     )
 
 
-def send_dunning_second_failure(to_email: str, amount: str, portal_url: str) -> EmailResult:
-    """Second failure. Paid features stay on (QP-1)."""
+def send_dunning_second_failure(to_email: str, amount: str | None, portal_url: str) -> EmailResult:
+    """Second failure. Paid features stay on (QP-1). ``amount`` None leaves it out."""
+    amount_html = f"<strong>{amount}</strong> " if amount else ""
+    amount_plain = f"{amount} " if amount else ""
     body = (
-        f"{_P}We've tried twice to process your <strong>{amount}</strong> payment. Your paid features are "
+        f"{_P}We've tried twice to process your {amount_html}payment. Your paid features are "
         f"still on while we retry. {_RECORDS_READABLE}</p>"
         f"{_P}Update your payment method to keep them:</p>"
     )
     plain = (
-        f"We've tried twice to process your {amount} payment. Your paid features are still on while we "
+        f"We've tried twice to process your {amount_plain}payment. Your paid features are still on while we "
         f"retry. {_RECORDS_READABLE} Update your payment method: {portal_url}"
     )
     return _send_dunning_email(
@@ -673,14 +680,16 @@ def send_dunning_suspended(to_email: str, reactivation_url: str) -> EmailResult:
     )
 
 
-def send_dunning_recovered(to_email: str, amount: str) -> EmailResult:
-    """Payment recovered."""
+def send_dunning_recovered(to_email: str, amount: str | None) -> EmailResult:
+    """Payment recovered. ``amount`` is the paid invoice's amount; None leaves it out."""
+    amount_html = f" of <strong>{amount}</strong>" if amount else ""
+    amount_plain = f" of {amount}" if amount else ""
     body = (
-        f"{_P}Your payment of <strong>{amount}</strong> has been processed successfully. "
+        f"{_P}Your payment{amount_html} has been processed successfully. "
         "Your subscription is up to date.</p>"
         '<p style="color:#4A7C59;font-size:15px;line-height:1.6;font-weight:600">No action needed.</p>'
     )
-    plain = f"Your payment of {amount} has been processed. Your subscription is up to date. No action needed."
+    plain = f"Your payment{amount_plain} has been processed. Your subscription is up to date. No action needed."
     return _send_dunning_email(
         to_email,
         "Payment received — you're all set!",
