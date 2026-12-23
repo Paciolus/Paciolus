@@ -7,6 +7,7 @@
 
 import { injectAuthHeaders, CSRF_METHODS, getCsrfToken, renewSessionAfter401 } from '@/utils/authMiddleware'
 import { DOWNLOAD_TIMEOUT } from '@/utils/constants'
+import { MAX_BUSY_RETRIES, busyRetrySeconds, isServerBusyBody, readBusyBody, waitForBusyServer } from '@/utils/serverBusy'
 import { tierLimitFromBody } from '@/utils/tierLimit'
 import type { ApiRequestOptions } from '@/utils/transport'
 import {
@@ -61,6 +62,7 @@ export async function apiDownload(
 
   let lastError: string | undefined;
   let renewed = false;
+  let busyRetries = 0;
 
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
@@ -84,6 +86,18 @@ export async function apiDownload(
         if (await renewSessionAfter401()) {
           const csrf = getCsrfToken();
           if (csrf && CSRF_METHODS.has(method)) headers['X-CSRF-Token'] = csrf;
+          attempt--;
+          continue;
+        }
+      }
+
+      // Sprint 1013: the worker is finishing another large analysis or export. Wait the
+      // stated delay and send the same request again; it doesn't count as a failed attempt.
+      if (response.status === 503 && busyRetries < MAX_BUSY_RETRIES) {
+        const busyBody = await readBusyBody(response);
+        if (isServerBusyBody(response.status, busyBody)) {
+          busyRetries++;
+          await waitForBusyServer(busyRetrySeconds(response, busyBody));
           attempt--;
           continue;
         }

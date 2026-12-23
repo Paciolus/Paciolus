@@ -11,6 +11,7 @@
 import { getCsrfToken } from '@/utils/apiClient'
 import { renewSessionAfter401 } from '@/utils/authMiddleware'
 import { API_URL } from '@/utils/constants'
+import { MAX_BUSY_RETRIES, busyRetrySeconds, isServerBusyBody, readBusyBody, waitForBusyServer } from '@/utils/serverBusy'
 import { TIER_LIMIT_CODE, tierLimitFromBody, type TierLimitNotice } from '@/utils/tierLimit'
 import { parseErrorResponse } from '@/utils/transport'
 
@@ -63,6 +64,15 @@ export async function uploadFetch<T = unknown>(
     // renews the session and retries once, as apiFetch does — before this, the
     // first upload after 15 idle minutes said "Please sign in".
     if (response.status === 401 && await renewSessionAfter401()) {
+      response = await post()
+    }
+
+    // Sprint 1013: the worker is finishing another large analysis. Wait the stated delay
+    // and send the same FormData again; the user's selected file is still in it.
+    for (let busyRetries = 0; response.status === 503 && busyRetries < MAX_BUSY_RETRIES; busyRetries++) {
+      const busyBody = await readBusyBody(response)
+      if (!isServerBusyBody(response.status, busyBody)) break
+      await waitForBusyServer(busyRetrySeconds(response, busyBody))
       response = await post()
     }
 

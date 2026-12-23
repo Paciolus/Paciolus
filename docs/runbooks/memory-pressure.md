@@ -83,7 +83,7 @@ is in a memo not covered by the slow test — expand coverage to that memo.
 ### 4c. Worker OOM-kill (Render dashboard, exit code 137)
 The probe didn't catch it in time — RSS climbed past the threshold faster than
 a single export's window. Action sequence:
-1. **Immediate:** lower `WEB_CONCURRENCY` (fewer workers, more memory each) and `UPLOAD_PARSE_CONCURRENCY` to `1`, lower `MEMO_RSS_WARN_MB` (earlier warning for the
+1. **Immediate:** lower `WEB_CONCURRENCY` (fewer workers, more memory each), confirm `HEAVY_ADMISSION_LIMIT` is `1` (one analysis or export per worker, Sprint 1013) and set `UPLOAD_PARSE_CONCURRENCY` to `1`, lower `MEMO_RSS_WARN_MB` (earlier warning for the
    per-export burst) and confirm Render's worker recycle is set to ≤200.
 2. **Short-term:** look for a single tenant who hit ≥3 memo exports in <60s
    in admin dashboard / structured logs. Their memo input is likely the

@@ -44,6 +44,7 @@ from security_middleware import (
 from security_utils import log_secure_operation
 from shared.error_responses import error_response, resolve_request_id
 from shared.exact_json import ExactNumberMiddleware
+from shared.heavy_admission import HeavyAdmissionMiddleware
 from shared.json_response_builder import encode_json_content
 from shared.monetary import AmountTooLargeError
 from shared.rate_limits import DefaultLimitMiddleware, get_storage_backend, limiter
@@ -229,6 +230,12 @@ app = FastAPI(
 # before GZip compresses it. See shared/exact_json.py.
 app.add_middleware(ExactNumberMiddleware)
 
+# Sprint 1013: one heavy request (file analysis, comparison, export) per worker, admitted
+# before its body is read and held until its response is sent; the rest get 503 +
+# Retry-After at once. Inside CSRF, impersonation, rate limiting and the body-size limit,
+# so a request those refuse never takes the slot. See shared/heavy_admission.py.
+app.add_middleware(HeavyAdmissionMiddleware)
+
 # GZip compression for responses > 500 bytes
 app.add_middleware(GZipMiddleware, minimum_size=500)
 
@@ -305,7 +312,8 @@ app.add_middleware(
     # Sprint 880 (OUT-03): the browser must be able to read the export token to share an export.
     # Council 2026-11-25 D-6: the share page reads whether a download consumed a single-use link,
     # and the filename (Content-Disposition is not CORS-safelisted).
-    expose_headers=["X-Paciolus-Export-Token", "X-Paciolus-Share-Single-Use", "Content-Disposition"],
+    # Sprint 1013: the browser reads Retry-After on a busy-server 503 (it is not CORS-safelisted).
+    expose_headers=["X-Paciolus-Export-Token", "X-Paciolus-Share-Single-Use", "Content-Disposition", "Retry-After"],
 )
 
 

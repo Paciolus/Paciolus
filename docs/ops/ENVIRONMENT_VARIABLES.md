@@ -198,6 +198,8 @@ All `NEXT_PUBLIC_` variables are embedded at build time and exposed to the brows
 | `GUNICORN_GRACEFUL_TIMEOUT` | `30` | Graceful shutdown timeout in seconds |
 | `GUNICORN_KEEP_ALIVE` | `5` | Keep-alive timeout in seconds |
 | `GUNICORN_MAX_REQUESTS` | `1000` | Worker recycling after N requests (0 to disable) |
+| `HEAVY_ADMISSION_LIMIT` | `1` | Heavy requests (file analyses, multi-period comparisons, PDF/CSV exports) one process runs at once, held from before the upload is read until the response is sent. Others get 503 + `Retry-After` at once and the browser retries (Sprint 1013) |
+| `HEAVY_ADMISSION_RETRY_AFTER_SECONDS` | `10` | The `Retry-After` a refused heavy request is given |
 | `UPLOAD_PARSE_CONCURRENCY` | `2` | Heavy upload parses (TB analysis, tool uploads) one process runs at once; the rest wait (Sprint 897) |
 | `UPLOAD_PARSE_WAIT_SECONDS` | `60` | How long a parse waits for a slot before answering 503 + `Retry-After` |
 | `MEMO_RSS_WARN_MB` | `600` | Per-process RSS (MB) above which memo generation sends a Sentry warning |

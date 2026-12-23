@@ -294,17 +294,14 @@ async def validate_file_size(file: UploadFile) -> bytes:
     """Read uploaded file with size, content-type, and extension validation."""
     filename, ext = _check_upload_headers(file)
 
-    contents = bytearray()
-    chunk_size = 1024 * 1024
-
-    while True:
-        chunk = await file.read(chunk_size)
-        if not chunk:
-            break
-        contents.extend(chunk)
-        _refuse_oversize(file, len(contents))
-
-    file_bytes = bytes(contents)
+    # Sprint 1013: one bounded read straight into bytes. The multipart parser has already
+    # buffered the part in memory; the old loop copied it again into a bytearray and then a
+    # third time into bytes. Reading one byte past the limit shows an oversized file without
+    # reading the rest of it.
+    if isinstance(file.size, int):
+        _refuse_oversize(file, file.size)
+    file_bytes = await file.read(MAX_FILE_SIZE_BYTES + 1)
+    _refuse_oversize(file, len(file_bytes))
 
     # Sprint 890 (15E step 3): reading needs the event loop; validating does not. The checks
     # below open ZIP entries and decompress XML, so they run in the thread pool.
