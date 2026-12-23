@@ -5,7 +5,7 @@
     "description": "A user can register a new account with email and password (min 8 chars, complexity enforced)",
     "verification_steps": [
       "POST /auth/register with valid email and password",
-      "Verify JWT token returned in response",
+      "Verify access and refresh tokens are set as HttpOnly cookies (the access token is in the response body only when the client sends X-Token-Response: bearer)",
       "Verify user record created in database"
     ],
     "status": "complete",
@@ -15,10 +15,11 @@
   {
     "id": "user-login",
     "category": "auth",
-    "description": "A user can log in with email and password and receive a JWT access token",
+    "description": "A user can log in with email and password; the access and refresh tokens are set as HttpOnly cookies, and only a client that sends X-Token-Response: bearer also receives the access token in the response body",
     "verification_steps": [
       "POST /auth/login with valid credentials",
-      "Verify access token and refresh token returned",
+      "Verify access and refresh token cookies are set (HttpOnly)",
+      "Verify the response body carries no access token unless X-Token-Response: bearer is sent",
       "Verify account lockout after failed attempts"
     ],
     "status": "complete",
@@ -28,9 +29,9 @@
   {
     "id": "jwt-auth-with-refresh",
     "category": "auth",
-    "description": "A user's session is maintained via 30-min access tokens with 7-day refresh token rotation (HttpOnly cookies)",
+    "description": "A user's session is maintained via 15-minute access tokens with 7-day refresh token rotation, both in HttpOnly cookies (defaults: JWT_EXPIRATION_MINUTES=15, REFRESH_TOKEN_EXPIRATION_DAYS=7 in backend/config.py)",
     "verification_steps": [
-      "Verify access token expires after 30 minutes",
+      "Verify access token expires after 15 minutes (JWT_EXPIRATION_MINUTES default)",
       "Verify refresh token silently renews the access token",
       "Verify refresh token stored as HttpOnly cookie"
     ],
@@ -93,15 +94,16 @@
   {
     "id": "file-upload-10-formats",
     "category": "upload",
-    "description": "A user can upload files in 10 formats: XLSX, XLS, CSV, TSV, TXT, OFX, QBO, IIF, PDF, ODS",
+    "description": "A user can upload CSV, XLSX, XLS, TSV and TXT (always on). PDF, IIF, OFX, QBO and DOCX are on by default behind FORMAT_*_ENABLED flags; ODS is off by default (FORMAT_ODS_ENABLED=false). The live list is GET /upload/capabilities",
     "verification_steps": [
-      "Upload a file in each of the 10 supported formats",
+      "GET /upload/capabilities and confirm the enabled formats match backend/config.py FORMAT_*_ENABLED",
+      "Upload a file in each enabled format",
       "Verify each format is parsed correctly into a DataFrame",
       "Verify tier-gated format access for non-standard formats"
     ],
     "status": "complete",
     "last_verified": "2026-03-18",
-    "notes": "Tier-gated: Free gets CSV/XLSX/XLS; paid tiers get all 10"
+    "notes": "Tier-gated (backend/shared/plans.json formats_allowed): Free gets CSV, TSV, TXT, XLS, XLSX; paid tiers get every enabled format. Format profiles: backend/shared/file_formats.py. Bulk upload is reserved and unavailable: POST /upload/bulk returns 501"
   },
   {
     "id": "workbook-inspection",
@@ -124,7 +126,7 @@
       "POST /audit/trial-balance with a CSV trial balance",
       "Verify account classification, anomaly detection, and ratio calculations",
       "Verify lead sheet groupings (A-Z) are generated",
-      "Verify zero-storage: data not persisted after response"
+      "Verify the file and its line-level rows are not saved; only the analysis summary described in docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md is kept"
     ],
     "status": "complete",
     "last_verified": "2026-03-18",
@@ -760,9 +762,10 @@
   {
     "id": "stripe-billing-integration",
     "category": "billing",
-    "description": "A user can subscribe to paid tiers via Stripe checkout with monthly or annual billing",
+    "description": "A user can subscribe to the Solo tier via Stripe checkout with monthly or annual billing; Professional and Enterprise are sales-only (checkout refused while SELF_SERVE_TEAM_TIERS_ENABLED is false)",
     "verification_steps": [
-      "Verify Stripe checkout session creation",
+      "Verify Stripe checkout session creation for Solo",
+      "Verify checkout for Professional/Enterprise is refused with the contact-sales message",
       "Verify webhook handling for subscription events",
       "Verify subscription status reflected in user tier"
     ],
@@ -773,7 +776,7 @@
   {
     "id": "pricing-tiers",
     "category": "billing",
-    "description": "A user sees Free/Solo($100)/Professional($500)/Enterprise($1000) pricing tiers — all paid tiers get all 18 tools",
+    "description": "A user sees Free/Solo($100)/Professional($500)/Enterprise($1000) pricing tiers — all paid tiers get all 18 tools; only Solo is self-service, Professional and Enterprise show a Contact us CTA",
     "verification_steps": [
       "Verify pricing page shows correct tier names and prices",
       "Verify all paid tiers have access to all 18 tools",
@@ -786,7 +789,7 @@
   {
     "id": "subscription-management",
     "category": "billing",
-    "description": "A user can manage their subscription (upgrade, cancel, view invoices) via Stripe Customer Portal",
+    "description": "A user can manage their subscription (cancel, view invoices) via Stripe Customer Portal; upgrades to Professional/Enterprise go through sales",
     "verification_steps": [
       "Verify Manage Billing button opens Stripe portal",
       "Verify cancel at period end",
@@ -799,7 +802,7 @@
   {
     "id": "seat-management",
     "category": "billing",
-    "description": "A user on Professional/Enterprise tier can add seats for team members with per-seat pricing",
+    "description": "A user on Professional/Enterprise tier can have seats added for team members with per-seat pricing (seat add-ons are sales-only while those tiers are; self-service seat purchase is refused)",
     "verification_steps": [
       "Verify seat add-on pricing (Professional: $65/seat, Enterprise: $45/seat)",
       "Verify seat limit enforcement",
@@ -838,10 +841,10 @@
   {
     "id": "activity-history",
     "category": "ui",
-    "description": "A user can view paginated activity history of their diagnostic analyses (metadata only, GDPR-compliant)",
+    "description": "A user can view paginated activity history of their diagnostic analyses (analysis summaries, not file contents)",
     "verification_steps": [
       "GET /activity/history returns paginated results",
-      "Verify only aggregate metadata stored (no financial data)",
+      "Verify only the analysis summary named in docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md is stored (category totals, ratios, row counts, totals) — no file contents or line-level rows",
       "DELETE /activity/clear for GDPR right to erasure"
     ],
     "status": "complete",
@@ -925,7 +928,7 @@
     ],
     "status": "complete",
     "last_verified": "2026-03-18",
-    "notes": "Engagement guardrails: no audit terminology, no financial data storage"
+    "notes": "Engagement guardrails: no audit terminology. Engagement entries (materiality, follow-ups, uncorrected misstatements, etc.) and flagged account names (no amounts) are stored — see docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md"
   },
   {
     "id": "health-check-endpoints",
@@ -960,7 +963,7 @@
     "verification_steps": [
       "Verify LOG_FORMAT=json produces structured output",
       "Verify LOG_LEVEL configuration",
-      "Verify no PII in logs (Zero-Storage compliance)"
+      "Verify no PII or uploaded-file values in logs (DATA_HANDLING_ARCHITECTURE.md)"
     ],
     "status": "complete",
     "last_verified": "2026-03-18",
@@ -977,7 +980,7 @@
     ],
     "status": "complete",
     "last_verified": "2026-03-18",
-    "notes": "Zero-Storage: no PII, no request bodies, no replays"
+    "notes": "Sentry events have request bodies, local variables, exception messages and breadcrumbs removed; no replays (DATA_HANDLING_ARCHITECTURE.md)"
   },
   {
     "id": "prometheus-metrics",

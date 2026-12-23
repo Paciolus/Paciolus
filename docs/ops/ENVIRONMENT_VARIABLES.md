@@ -30,8 +30,9 @@ and rotated on the schedule noted below.
 | Variable | Description | Authoritative Storage | Rotation Owner | Rotation Cadence |
 |---|---|---|---|---|
 | `JWT_SECRET_KEY` | Signs JWT access tokens (HS256, minimum 32 characters) | [DOCUMENT STORAGE] | [ASSIGN] | Every 90 days |
-| `CSRF_SECRET_KEY` | HMAC CSRF token signing (must differ from JWT_SECRET_KEY in production) | [DOCUMENT STORAGE] | [ASSIGN] | Every 90 days |
-| `DATABASE_URL` | Primary PostgreSQL connection string (see provider dashboard for format) | [DOCUMENT STORAGE] | [ASSIGN] | On credential rotation or instance change |
+| `CSRF_SECRET_KEY` | HMAC CSRF token signing. Production refuses to start unless it is set, at least 32 characters and different from JWT_SECRET_KEY | [DOCUMENT STORAGE] | [ASSIGN] | Every 90 days |
+| `AUDIT_CHAIN_SECRET_KEY` | HMAC signing of the audit log chain. Production refuses to start unless it is set, at least 32 characters and different from JWT_SECRET_KEY | [DOCUMENT STORAGE] | [ASSIGN] | On suspected compromise (rotation changes the chain key) |
+| `DATABASE_URL` | Primary PostgreSQL connection string (Neon). Production refuses SQLite and requires `sslmode=require`, `verify-ca` or `verify-full` unless a dated `DB_TLS_OVERRIDE` is set | [DOCUMENT STORAGE] | [ASSIGN] | On credential rotation or instance change |
 | `STRIPE_SECRET_KEY` | Stripe API secret key (starts with `sk_live` or `sk_test`) | [DOCUMENT STORAGE] | [ASSIGN] | Per Stripe security policy |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signature verification (starts with `whsec`) — **must be re-registered if the backend endpoint URL changes** | [DOCUMENT STORAGE] | [ASSIGN] | On endpoint URL change |
 | `STRIPE_PUBLISHABLE_KEY` | Stripe frontend publishable key (starts with `pk_live` or `pk_test`) | [DOCUMENT STORAGE] | [ASSIGN] | Per Stripe security policy |
@@ -39,7 +40,6 @@ and rotated on the schedule noted below.
 | `STRIPE_COUPON_ANNUAL_10` | Stripe coupon ID for 10% off first annual invoice promotional pricing | [DOCUMENT STORAGE] | [ASSIGN] | As promotions change |
 | `RESEND_API_KEY` | Resend API key for transactional email delivery (required in production; replaced `SENDGRID_API_KEY` in Sprint 915) | [DOCUMENT STORAGE] | [ASSIGN] | Annually or on suspected compromise |
 | `SENTRY_DSN` | Backend Sentry error reporting data source name | [DOCUMENT STORAGE] | [ASSIGN] | Rarely (tied to Sentry project) |
-| `ANALYTICS_WRITE_KEY` | Analytics pipeline write key for billing/pricing telemetry | [DOCUMENT STORAGE] | [ASSIGN] | Annually |
 | `SENTRY_AUTH_TOKEN` | Sentry auth token for frontend source map uploads (Vercel build-time) | [DOCUMENT STORAGE] | [ASSIGN] | Annually |
 
 ### Stripe Price IDs (Secret-Class)
@@ -94,13 +94,13 @@ These are non-sensitive configuration values. They can live in a repo-tracked
 | `API_PORT` | *(required)* | Port for API server (typically `8000`, or `${PORT}` on Render) |
 | `CORS_ORIGINS` | *(required)* | Comma-separated list of allowed frontend origins |
 | `DEBUG` | `false` | Enable debug mode (detailed error messages, never `true` in production) |
-| `FRONTEND_URL` | *(not set)* | Frontend URL used in email templates and redirects |
+| `FRONTEND_URL` | `http://localhost:3000` | Frontend URL used in email templates and redirects |
 
 ### Authentication
 
 | Variable | Default | Description |
 |---|---|---|
-| `JWT_EXPIRATION_MINUTES` | `30` | JWT access token expiration time in minutes |
+| `JWT_EXPIRATION_MINUTES` | `15` | JWT access token expiration time in minutes |
 | `REFRESH_TOKEN_EXPIRATION_DAYS` | `7` | Refresh token expiration time in days |
 | `REFRESH_SESSION_MAX_DAYS_REMEMBER_ME` | `30` | Sprint 914: a "Remember me" sign-in ends this many days after sign-in, however often it refreshes |
 | `REFRESH_SESSION_MAX_DAYS` | `REFRESH_TOKEN_EXPIRATION_DAYS` | Sprint 914: the same end for a sign-in without "Remember me" |
@@ -118,6 +118,17 @@ right-to-left `X-Forwarded-For` read (Sprint 851) lands on the client:
 Unset, the key was the rotating proxy, one client spread over ~7 buckets, and no limit fired from 2026-10-01 to
 2026-11-25 (#274). Re-check Cloudflare's lists on the yearly Nov 1 day (`docs/runbooks/backup-restore.md` §6): a
 new Cloudflare range missing here makes that edge the key, which is shared by many clients.
+
+### Database Transport and Rate-Limit Storage
+
+| Variable | Default | Description |
+|---|---|---|
+| `DB_TLS_REQUIRED` | `true` in production, `false` otherwise | Refuse to start unless `DATABASE_URL` uses `sslmode=require`, `verify-ca` or `verify-full` |
+| `DB_TLS_OVERRIDE` | *(empty)* | Break-glass bypass in the form `TICKET-ID:YYYY-MM-DD`; ignored once expired |
+| `REDIS_URL` | *(empty)* | Shared rate-limit storage (Render Key Value in production). Required whenever strict mode is on |
+| `RATE_LIMIT_STRICT_MODE` | `true` in production, `false` otherwise | Strict mode refuses to start without `REDIS_URL`. Production refuses `false` unless `RATE_LIMIT_STRICT_OVERRIDE` is set |
+| `RATE_LIMIT_STRICT_OVERRIDE` | *(empty)* | Break-glass override in the form `TICKET-ID:YYYY-MM-DD`; an expired or malformed value refuses to start |
+| `RETENTION_DAYS` | `365` | Activity logs and diagnostic summaries older than this are archived. Zero, negative or non-integer values refuse to start |
 
 ### Database Connection Pool
 
@@ -138,6 +149,9 @@ new Cloudflare range missing here makes that edge the key, which is shared by ma
 | `FORMAT_IIF_ENABLED` | `true` | Enable IIF (Intuit Interchange Format) file format support |
 | `FORMAT_OFX_ENABLED` | `true` | Enable OFX (Open Financial Exchange) file format support |
 | `FORMAT_QBO_ENABLED` | `true` | Enable QBO (QuickBooks Online) file format support |
+| `FORMAT_DOCX_ENABLED` | `true` | Enable DOCX file format support |
+
+CSV, XLSX, XLS, TSV and TXT have no switch and are always enabled. Format switches are read at startup; restart or redeploy to apply a change.
 
 ### Monitoring & Observability
 
@@ -172,7 +186,7 @@ All `NEXT_PUBLIC_` variables are embedded at build time and exposed to the brows
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | Backend API URL |
 | `NEXT_PUBLIC_SENTRY_DSN` | *(empty)* | Sentry DSN for client-side error tracking |
 | `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` | `0.1` | Sentry performance sampling rate |
-| `NEXT_PUBLIC_ANALYTICS_WRITE_KEY` | *(empty)* | Analytics pipeline write key |
+| `NEXT_PUBLIC_ANALYTICS_WRITE_KEY` | *(empty)* | Experimental. When set, the browser sends usage beacons to `/api/telemetry`, which validates and acknowledges them without forwarding them anywhere. No analytics provider is connected. The backend has no analytics key |
 | `NEXT_TELEMETRY_DISABLED` | *(empty)* | Set to `1` to disable Next.js telemetry |
 
 ### Gunicorn / Docker

@@ -23,10 +23,11 @@
 # each fresh resolve. Two red blocking CI gates, and the entire 13-PR
 # backlog sat at mergeStateStatus=BLOCKED behind them.
 #
-# THEREFORE: exact pins are only safe while the weekly
-# `.github/workflows/dependency-compliance.yml` pip-audit is ENABLED and
-# GREEN. That job is the sole mechanism that can catch rot in the `==` half
-# of this file. It had been failing for months and was then auto-disabled by
+# THEREFORE: exact pins are only safe while dependency auditing stays
+# ENABLED and GREEN. Pull-request CI also audits dependencies (the
+# `pip-audit-blocking` job in ci.yml), and the weekly
+# `.github/workflows/dependency-compliance.yml` pip-audit catches new CVEs
+# between pull requests. It had been failing for months and was then auto-disabled by
 # GitHub after 60 days of repo inactivity, which is precisely how the rot
 # went unnoticed. If that job is ever red or disabled, this file is
 # unmaintained regardless of what the pins say.
@@ -127,8 +128,9 @@ psutil>=7.0.0
 # a leaf consumed through put/get/head/delete only.
 boto3>=1.35.0
 
-# NOTE: numpy and chardet are transitive dependencies only (via pandas/pdfplumber).
-# No direct imports exist — pip resolves them automatically. No pin needed.
+# NOTE: numpy arrives through pandas and is also imported directly by the
+# streaming auditor (audit/streaming_auditor.py); pandas' own numpy range
+# governs it. chardet is transitive only (via pdfplumber).
 
 # SECURITY FLOORS: transitive deps raised past a specific CVE.
 # Floors by rule (see PINNING RULE above) — these self-heal to latest on

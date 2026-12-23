@@ -2,8 +2,8 @@
 # Paciolus Backend Dockerfile
 # Sprint 150: Multi-stage hardening
 # =============================================================================
-# Zero-Storage Architecture: Container processes data in-memory only.
-# Database stores only user metadata, settings, and activity logs - never financial data.
+# Uploaded files are processed in memory. What the database stores is described
+# in docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md.
 # =============================================================================
 
 # -----------------------------------------------------------------------------

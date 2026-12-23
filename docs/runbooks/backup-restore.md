@@ -315,7 +315,6 @@ Values live only in Render → `paciolus-api` → Environment. Expiries are **un
 | `R2_EXPORTS_ACCESS_KEY_ID` / `R2_EXPORTS_SECRET_ACCESS_KEY` (+ `_BUCKET`, `_ENDPOINT`) | Export-share bytes in `paciolus-exports` | Cloudflare R2 token, scoped to that bucket | unknown — all four confirmed set on Render 2026-12-05 (names only, via the Render API) |
 | `R2_BACKUPS_*` (four) | Same names as the GitHub secrets; on Render since 2026-04-23 | Cloudflare R2 | unknown |
 | `LOKI_URL` / `LOKI_USER` / `LOKI_TOKEN` | Optional log shipping (off by default) | Grafana Cloud | Only if enabled |
-| `ANALYTICS_WRITE_KEY` | Optional analytics | — | Only if set |
 
 ### Yearly rotation and sign-off — **November 1**
 
