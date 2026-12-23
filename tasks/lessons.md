@@ -523,3 +523,11 @@
   overrides only `require_current_user` passes on a route that forgot verification and fails (401) once the route is
   fixed. Prove a verification rule with a real access token for an unverified user (`create_access_token`, no auth
   overrides), and enforce "every export requires a verified user" with a route walk over the dependency tree.
+- **2026-12-23 (Sprints 1005–1008): measure an index's candidate pool before trusting it, and make every bound the same
+  float expression as the score it bounds.** A character prefix filter (the textbook set-similarity join) left 31,000 of
+  50,000 names in the pool on a small alphabet; a numpy scan of the query's own character columns over the length-eligible
+  slice was about 15× faster and exact. Lossless pruning held because each bound was computed with the same `*`/`+` order
+  as the score (float rounding is monotone) and the best was kept as (score, input position) so ties still went to the
+  earliest row. Two traps: a fixture built from a `set` and then shuffled differs per process (hash randomization), so
+  sort first; and generators built in a loop and handed to `heapq.merge(*...)` all see the last loop values unless a
+  function binds them.
