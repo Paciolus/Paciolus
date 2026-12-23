@@ -23,12 +23,12 @@ To let a `you` row run in a batch once you've supplied what it needs, change its
 | 11 | 22 · Admin billing actions | prompts/11-p22-admin-billing-actions.txt | batch |  |  | Fixes | ROT-10, ROT-11, ROT-26 |
 | 12 | 20 · Operations documents and environment examples | prompts/12-p20-operations-documents-and-environment-examples.txt | batch |  |  | Fixes | ROT-03, ROT-04, ROT-05, ROT-15, ROT-18, ROT-19, ROT-21, ROT-33, ROT-55, ROT-60, ROT-61 |
 | 13 | Security fixes |  | waiting |  | Not written yet: waits on Codex’s security report | Fixes | Codex Prompt 1 |
-| 14 | 9 · Grouped evidence for pair tests | prompts/14-p09-grouped-evidence-for-pair-tests.txt | you | 5, 6 | Your yes to decision 2 (THE EVIDENCE FORMAT block in the prompt). Then change Run to batch, or run it with /prelaunch-next | Capacity | PERF A-01, B-03, B-04 |
+| 14 | 9 · Grouped evidence for pair tests | prompts/14-p09-grouped-evidence-for-pair-tests.txt | batch | 5, 6 | Decision 2 approved 2026-12-22 | Capacity | PERF A-01, B-03, B-04 |
 | 15 | 15 · Lossless matching indexes | prompts/15-p15-lossless-matching-indexes.txt | batch | 5 |  | Capacity | PERF A-05, A-06, B-06, B-07, B-14, B-15 |
 | 16 | 23 · Large responses built off the event loop | prompts/16-p23-large-responses-built-off-the-event-loop.txt | batch |  |  | Capacity | PERF B-01 |
-| 17 | 14 · Exports that always fit | prompts/17-p14-exports-that-always-fit.txt | you | 14 | Your yes to decision 17. It also stops at item 14D for your go-ahead | Capacity | PERF A-02, B-02 |
+| 17 | 14 · Exports that always fit | prompts/17-p14-exports-that-always-fit.txt | batch | 14 | Decision 17 approved 2026-12-22. It still stops at item 14D for your go-ahead | Capacity | PERF A-02, B-02 |
 | 18 | 12 · Memory admission through the whole request | prompts/18-p12-memory-admission-through-the-whole-request.txt | batch |  |  | Capacity | PERF A-03, B-09 |
-| 19 | 18 · Load test inside a 2 GB container | prompts/19-p18-load-test-inside-a-2-gb-container.txt | you | 14-18 | Docker running. You read the results and choose the row limit | Capacity | Both efficiency reports |
+| 19 | 18 · Load test inside a 2 GB container | prompts/19-p18-load-test-inside-a-2-gb-container.txt | batch | 14-18 | Docker confirmed running 2026-12-22. You read the results and choose the row limit (that choice gates order 20) | Capacity | Both efficiency reports |
 | 20 | 13 · Row limits and every statement of them | prompts/20-p13-row-limits-and-every-statement-of-them.txt | you | 19 | The LIMITS block in the prompt file filled in from the load test report | Capacity | PERF A-12 |
 | 21 | 10 · Flag counts and severity in workpapers |  | waiting |  | Not written yet: waits on decisions 5 and 6 | Workpapers | CHG-36, CHG-32 |
 | 22 | 24 · A methodology record in every workpaper | prompts/22-p24-a-methodology-record-in-every-workpaper.txt | you |  | Nothing to supply, but it stops after journal entry testing for your approval of the layout | Workpapers | CHG-19 |
