@@ -561,6 +561,11 @@ def parse_ledger_transactions(
 # =============================================================================
 
 
+def _cent_key(amount: Decimal) -> int:
+    """Whole cents of ``amount``, rounded half-up (the matching bucket key)."""
+    return int(quantize_monetary(amount) * 100)
+
+
 def match_transactions(
     bank_txns: list[BankTransaction],
     ledger_txns: list[LedgerTransaction],
@@ -596,8 +601,11 @@ def match_transactions(
         key=lambda x: abs(x[1].amount),
         reverse=True,
     )
+    # Sprint 995: keys are cents rounded half-up (quantize_monetary). round()
+    # was half-to-even, so 1250.005 and 1250.015 landed two cents apart and a
+    # pair exactly one cent apart fell outside a one-cent probe.
     for ledger_idx, ledger_txn in sorted_ledger:
-        bucket_key = round(ledger_txn.amount * 100)
+        bucket_key = _cent_key(ledger_txn.amount)
         ledger_buckets.setdefault(bucket_key, []).append((ledger_idx, ledger_txn))
 
     # Sort bank transactions by absolute amount descending (greedy — largest first)
@@ -609,7 +617,7 @@ def match_transactions(
 
     for bank_idx, bank_txn in sorted_bank:
         bank_date = bank_dates[bank_idx]
-        target_cents = round(bank_txn.amount * 100)
+        target_cents = _cent_key(bank_txn.amount)
 
         # Collect candidates from buckets within amount tolerance
         candidates: list[tuple[int, LedgerTransaction]] = []

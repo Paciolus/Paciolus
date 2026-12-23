@@ -56,7 +56,7 @@ from shared.column_detector import ColumnFieldConfig, detect_columns  # noqa: E4
 from shared.data_quality import FieldQualityConfig  # noqa: E402
 from shared.data_quality import assess_data_quality as _shared_assess_dq
 from shared.holiday_calendar import COMMONLY_WORKED_HOLIDAYS, get_holiday_dates, holiday_base_name  # noqa: E402
-from shared.monetary import decimals_to_floats
+from shared.monetary import decimals_to_floats, quantize_monetary
 from shared.parsing_helpers import memoized_parse, parse_date, safe_decimal, safe_str, with_parse_memo  # noqa: E402
 from shared.test_aggregator import FLOOR_ELEVATED, FLOOR_MODERATE, apply_score_floor
 from shared.test_aggregator import calculate_composite_score as _shared_calc_cs
@@ -2346,10 +2346,11 @@ def test_reciprocal_entries(
             flagged_entries=[],
         )
 
-    # Index entries by absolute amount (rounded to 2 decimals) for matching
+    # Index entries by absolute amount, rounded half-up to the cent (Sprint 995:
+    # built-in round() is half-to-even, so 1250.005 missed the 1250.01 bucket).
     amount_buckets: dict[Decimal, list[JournalEntry]] = {}
     for e in entries:
-        amt = round(e.abs_amount, 2)
+        amt = quantize_monetary(e.abs_amount)
         if float(amt) < config.reciprocal_min_amount:
             continue
         amount_buckets.setdefault(amt, []).append(e)

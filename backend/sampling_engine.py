@@ -28,6 +28,7 @@ from shared.column_detector import (
     DetectionResult,
     detect_columns,
 )
+from shared.monetary import quantize_monetary
 from shared.parsing_helpers import safe_decimal
 from shared.upload_pipeline import parse_uploaded_file
 
@@ -75,6 +76,21 @@ def _get_incremental_factors(confidence_level: float) -> list[float]:
     substituting the nearest series.
     """
     return list(_registry.stringer_increments(confidence_level))
+
+
+def _money(value: float) -> float:
+    """An amount leaving the engine: half-up to the cent (Sprint 995).
+
+    Built-in round() is half-to-even on an exact binary tie (round(2.125, 2) is
+    2.12); the workpaper rule is half-up (2.13). Only outputs go through this;
+    sample size, factors and bounds are computed from unrounded values.
+    """
+    return float(quantize_monetary(value))
+
+
+def _usd(value: float) -> str:
+    """An amount printed in engine text, half-up to the cent, with separators."""
+    return f"{quantize_monetary(value):,.2f}"
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -551,9 +567,9 @@ def _two_sided_conclusion(
     """
     tm = tolerable_misstatement
     bounds = (
-        f"The upper misstatement limit is ${over_uel:,.2f} for overstatements and "
-        f"${under_uel:,.2f} for understatements, against tolerable misstatement of "
-        f"${tm:,.2f} at the {confidence_level:.0%} confidence level. "
+        f"The upper misstatement limit is ${_usd(over_uel)} for overstatements and "
+        f"${_usd(under_uel)} for understatements, against tolerable misstatement of "
+        f"${_usd(tm)} at the {confidence_level:.0%} confidence level. "
         "Overstatements and understatements are evaluated separately and are not "
         "netted against each other (AICPA Audit Sampling Guide). "
     )
@@ -790,16 +806,16 @@ def design_sample(
         strata_summary = [
             {
                 "stratum": "High Value (100%)",
-                "threshold": f">= ${config.stratification_threshold:,.2f}",
+                "threshold": f">= ${_usd(config.stratification_threshold)}",
                 "count": len(high_value_items),
-                "total_value": round(hv_total, 2),
+                "total_value": _money(hv_total),
                 "sample_size": len(high_value_items),
             },
             {
                 "stratum": "Remainder (Sampled)",
-                "threshold": f"< ${config.stratification_threshold:,.2f}",
+                "threshold": f"< ${_usd(config.stratification_threshold)}",
                 "count": len(remainder_items),
-                "total_value": round(rem_total, 2),
+                "total_value": _money(rem_total),
                 "sample_size": 0,  # Updated below
             },
         ]
@@ -875,19 +891,19 @@ def design_sample(
         tolerable_misstatement=config.tolerable_misstatement,
         expected_misstatement=config.expected_misstatement,
         population_size=population_size,
-        population_value=round(population_value, 2),
-        sampling_interval=round(sampling_interval, 2) if sampling_interval else None,
+        population_value=_money(population_value),
+        sampling_interval=_money(sampling_interval) if sampling_interval else None,
         calculated_sample_size=calculated_sample_size,
         actual_sample_size=len(all_selected),
         high_value_count=len(high_value_items),
-        high_value_total=round(math.fsum(abs(i.recorded_amount) for i in high_value_items), 2),
+        high_value_total=_money(math.fsum(abs(i.recorded_amount) for i in high_value_items)),
         remainder_count=len(remainder_items),
         remainder_sample_size=len(remainder_selected),
         selected_items=all_selected,
-        random_start=round(random_start, 2) if random_start is not None else None,
+        random_start=_money(random_start) if random_start is not None else None,
         strata_summary=strata_summary,
         mus_negative_excluded_count=len(mus_negative_excluded),
-        mus_negative_excluded_value=round(math.fsum(abs(i.recorded_amount) for i in mus_negative_excluded), 2),
+        mus_negative_excluded_value=_money(math.fsum(abs(i.recorded_amount) for i in mus_negative_excluded)),
     )
 
 

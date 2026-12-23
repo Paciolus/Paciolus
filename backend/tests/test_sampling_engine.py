@@ -1031,3 +1031,57 @@ class TestSprint825Methodology:
         assert float(resp.understatement_upper_error_limit) == pytest.approx(319_486.83, abs=0.01)
         assert resp.understatement_errors_found == 1
         assert resp.conclusion == "fail"
+
+
+# ═══════════════════════════════════════════════════════════════
+# Sprint 995: monetary outputs round half-up at the boundary
+# ═══════════════════════════════════════════════════════════════
+
+
+class TestSprint995HalfUpOutputs:
+    """Built-in round() is half-to-even on an exact binary tie: round(15000.125, 2)
+    is 15000.12 where the firm's workpaper (half-up) shows 15000.13. Every amount
+    below sits exactly on a half cent."""
+
+    @staticmethod
+    def _csv(amounts: list[str]) -> bytes:
+        return "\n".join(["ID,Description,Amount"] + [f"{i},Item {i},{a}" for i, a in enumerate(amounts, 1)]).encode()
+
+    def test_population_and_high_value_totals_round_half_up(self):
+        config = SamplingConfig(method="mus", tolerable_misstatement=10_000, stratification_threshold=1000.125)
+        result = design_sample(self._csv(["1000.125", "2000", "3000", "4000", "5000"]), "p.csv", config)
+        assert result.population_value == 15_000.13
+        assert result.high_value_total == 15_000.13
+        assert result.strata_summary[0]["total_value"] == 15_000.13
+        assert result.strata_summary[0]["threshold"] == ">= $1,000.13"
+        assert result.strata_summary[1]["threshold"] == "< $1,000.13"
+
+    def test_sampling_interval_rounds_half_up_but_sample_size_uses_full_precision(self):
+        # interval = TM / RF = 3000.375 / 3.0 = 1000.125 exactly
+        config = SamplingConfig(method="mus", tolerable_misstatement=3000.375)
+        result = design_sample(self._csv(["2000.25", "2000", "2000", "2000", "2000"]), "p.csv", config)
+        assert result.sampling_interval == 1000.13
+        # 10,000.25 / 1000.125 = 9.99... -> 10. From the rounded 1000.13 it would still be 10,
+        # so check the engine's own size function sees the unrounded interval.
+        assert result.calculated_sample_size == calculate_mus_sample_size(0.95, 3000.375, 0, 10_000.25)[0]
+
+    def test_negative_item_value_excluded_from_mus_rounds_half_up(self):
+        config = SamplingConfig(method="mus", tolerable_misstatement=10_000)
+        result = design_sample(self._csv(["100", "200", "300", "400", "500", "-0.125"]), "p.csv", config)
+        assert result.mus_negative_excluded_count == 1
+        assert result.mus_negative_excluded_value == 0.13
+        assert result.population_value == 1_500.13
+
+    def test_selected_items_keep_full_precision_inside_the_engine(self):
+        """Rounding happens where amounts leave (the route), not on the item."""
+        config = SamplingConfig(method="random", sample_size_override=5)
+        result = design_sample(self._csv(["2.125", "-2.125", "100", "200", "300"]), "p.csv", config)
+        assert sorted(s.item.recorded_amount for s in result.selected_items)[:2] == [-2.125, 2.125]
+
+    def test_conclusion_text_prints_half_up(self):
+        from sampling_engine import _two_sided_conclusion
+
+        _, detail = _two_sided_conclusion(1000.125, 2.125, 5000.125, 0.95)
+        assert "$1,000.13 for overstatements" in detail
+        assert "$2.13 for understatements" in detail
+        assert "tolerable misstatement of $5,000.13" in detail

@@ -33,7 +33,7 @@ from shared.column_detector import ColumnFieldConfig, detect_columns
 from shared.data_quality import FieldQualityConfig
 from shared.data_quality import assess_data_quality as _shared_assess_dq
 from shared.fuzzy_match import similarity_at_least
-from shared.monetary import decimals_to_floats
+from shared.monetary import decimals_to_floats, quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal, safe_str, with_parse_memo
 from shared.test_aggregator import calculate_composite_score as _shared_calc_cs
 
@@ -1131,11 +1131,15 @@ def test_fuzzy_duplicate_payments(
                             test_key="fuzzy_duplicate_payments",
                             test_tier=TestTier.STATISTICAL,
                             severity=severity,
-                            issue=f"Near-duplicate: vendor={p.vendor_name}, amount=${abs(p.amount):,.2f}, {days_apart} days apart",
+                            issue=(
+                                f"Near-duplicate: vendor={p.vendor_name}, "
+                                f"amount=${quantize_monetary(abs(p.amount)):,.2f}, {days_apart} days apart"
+                            ),
                             confidence=0.85,
                             details={
                                 "vendor": vendor,
-                                "amount": round(p.amount, 2),
+                                # Sprint 995: half-up to the cent, not round()'s half-to-even.
+                                "amount": quantize_monetary(p.amount),
                                 "days_apart": days_apart,
                                 "matched_row": b.row_number if p is a else a.row_number,
                             },

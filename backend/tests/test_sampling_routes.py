@@ -468,3 +468,62 @@ class TestToolNameEnum:
         from engagement_model import ToolName
 
         assert ToolName.STATISTICAL_SAMPLING.value == "statistical_sampling"
+
+
+# =============================================================================
+# Sprint 995: monetary outputs round half-up where they leave the engine
+# =============================================================================
+
+
+class TestSprint995HalfUpRoute:
+    """round(2.125, 2) is 2.12 (half-to-even on an exact binary tie); the
+    workpaper rule is half-up, 2.13. Positive and negative ties."""
+
+    def test_design_selected_amounts_round_half_up(self):
+        from routes.sampling import _run_design
+
+        csv = "item_id,description,amount\nA,a,2.125\nB,b,-2.125\nC,c,100\nD,d,200\nE,e,300.375"
+        payload = _run_design(csv.encode(), "p.csv", "random", 0.95, 0.0, 0.0, None, 5, None)
+        amounts = {item["item_id"]: item["recorded_amount"] for item in payload["selected_items"]}
+        assert amounts["A"] == 2.13
+        assert amounts["B"] == -2.13
+        assert payload["population_value"] == 604.63  # 604.625
+
+        body = SamplingDesignResponse(**payload).model_dump(mode="json")
+        sent = {item["item_id"]: item["recorded_amount"] for item in body["selected_items"]}
+        assert (sent["A"], sent["B"]) == (2.13, -2.13)
+
+    def test_design_form_amounts_round_half_up(self):
+        from routes.sampling import _run_design
+
+        csv = "item_id,description,amount\nA,a,100\nB,b,200\nC,c,300\nD,d,400\nE,e,500"
+        payload = _run_design(csv.encode(), "p.csv", "mus", 0.95, 50_000.125, 0.125, None, None, None)
+        assert payload["tolerable_misstatement"] == 50_000.13
+        assert payload["expected_misstatement"] == 0.13
+
+    def test_evaluation_amounts_round_half_up(self):
+        from routes.sampling import _run_evaluation
+
+        csv = "item_id,recorded_amount,audited_amount\nA,10.125,0\nB,-10.125,0\nC,100,97.875\nD,50,50"
+        payload = _run_evaluation(csv.encode(), "s.csv", "random", 0.95, 50_000.125, 0.0, 1_000.125, 4, None, None)
+        errors = {e["item_id"]: e for e in payload["errors"]}
+        assert (errors["A"]["recorded_amount"], errors["A"]["misstatement"]) == (10.13, 10.13)
+        assert (errors["B"]["recorded_amount"], errors["B"]["misstatement"]) == (-10.13, -10.13)
+        assert (errors["C"]["audited_amount"], errors["C"]["misstatement"]) == (97.88, 2.13)
+        assert payload["tolerable_misstatement"] == 50_000.13
+        assert payload["population_value"] == 1_000.13
+        assert payload["total_misstatement"] == 2.13  # 10.125 - 10.125 + 2.125
+
+        body = SamplingEvaluationResponse(**payload).model_dump(mode="json")
+        sent = {e["item_id"]: e["misstatement"] for e in body["errors"]}
+        assert (sent["A"], sent["B"], sent["C"]) == (10.13, -10.13, 2.13)
+
+    def test_evaluation_bounds_use_the_unrounded_population_value(self):
+        """Basic precision is computed from 1000.125, not 1000.13, then rounded once.
+        Random: BP = population x CF / n = 1000.125 x 3.0 / 4 = 750.09375 -> 750.09;
+        from the rounded 1000.13 it would be 750.0975 -> 750.10."""
+        from routes.sampling import _run_evaluation
+
+        csv = "item_id,recorded_amount,audited_amount\nA,10,10\nB,20,20\nC,30,30\nD,40,40"
+        payload = _run_evaluation(csv.encode(), "s.csv", "random", 0.95, 50_000.0, 0.0, 1_000.125, 4, None, None)
+        assert payload["basic_precision"] == 750.09
