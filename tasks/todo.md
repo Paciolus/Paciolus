@@ -294,7 +294,7 @@ first line `STATUS: done`. Each prompt is its own sprint or hotfix under the usu
 pushes after reading the report. Branch: `prelaunch-queue`.
 - [x] **1** · Two security patches: `prompts/01-p01-two-security-patches.txt`. Done as PR #501 (`b76cd6ba`, `e5d743b1`); counts once deployed and the running versions are confirmed.
 - [x] **2** · Agent instructions and sprint verification: `prompts/02-p19-agent-instructions-and-sprint-verification.txt`. Done as Sprint 992 (`8e226440`, branch `prelaunch-queue`); report `prelaunch/reports/02-p19-agent-instructions-and-sprint-verification.md`.
-- [ ] **3** · Exact CSV row count: `prompts/03-p02-exact-csv-row-count.txt`
+- [ ] **3** · Exact CSV row count: `prompts/03-p02-exact-csv-row-count.txt`. Sprint 993: CSV/TSV/TXT read at most limit + 1 records and refuse on the actual count (no sampled estimate); XLSX pre-parse check counts data rows, not the header. Report pending.
 - [ ] **4** · Practice settings that save: `prompts/04-p03-practice-settings-that-save.txt`
 - [ ] **5** · Half-up rounding in matching and sampling: `prompts/05-p04-half-up-rounding-in-matching-and-sampling.txt`
 - [ ] **6** · AP duplicate pairs and journal account pairs: `prompts/06-p05-ap-duplicate-pairs-and-journal-account-pairs.txt`

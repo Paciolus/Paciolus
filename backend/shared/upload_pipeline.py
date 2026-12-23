@@ -201,21 +201,8 @@ def _validate_xlsx_archive(file_bytes: bytes, filename: str) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Pre-parse row-count estimation & content sniff
+# Content sniff
 # ---------------------------------------------------------------------------
-
-
-def _estimate_csv_row_count(file_bytes: bytes, sample_bytes: int = 65536) -> int:
-    """Estimate total row count from average line length in a byte sample."""
-    sample = file_bytes[:sample_bytes]
-    if not sample:
-        return 0
-    newlines = sample.count(b"\n")
-    if newlines == 0:
-        return 1
-    avg_line_bytes = len(sample) / newlines
-    estimated = int(len(file_bytes) / avg_line_bytes)
-    return estimated
 
 
 def _sniff_text_format(file_bytes: bytes, declared_extension: str) -> bool:
@@ -438,12 +425,31 @@ def memory_cleanup() -> Generator[None, None, None]:
 # ---------------------------------------------------------------------------
 
 
-def _parse_csv(file_bytes: bytes, filename: str) -> pd.DataFrame:
+def _row_cap(max_rows: int | None) -> int | None:
+    """Records to read from a delimited text file: one past the limit shows it is exceeded."""
+    return None if max_rows is None else max_rows + 1
+
+
+def _refuse_text_rows_past_limit(df: pd.DataFrame, max_rows: int | None) -> None:
+    """Refuse a delimited text file on its actual record count (Sprint 993).
+
+    The read stops at ``max_rows + 1`` records, so the full count of an oversized file is
+    never known; the message says "more than" instead of an estimate.
+    """
+    if max_rows is not None and len(df) > max_rows:
+        raise HTTPException(
+            status_code=400,
+            detail=f"The file has more than {max_rows:,} rows, the maximum. "
+            "Please reduce the file size or split into smaller files.",
+        )
+
+
+def _parse_csv(file_bytes: bytes, filename: str, max_rows: int | None = None) -> pd.DataFrame:
     """Parse CSV bytes: a UTF-16/32 byte-order mark decides, else UTF-8 → Latin-1 (Sprint 925)."""
     df = None
     for encoding in text_encodings(file_bytes):
         try:
-            df = pd.read_csv(io.BytesIO(file_bytes), encoding=encoding)
+            df = pd.read_csv(io.BytesIO(file_bytes), encoding=encoding, nrows=_row_cap(max_rows))
             break
         except UnicodeDecodeError:
             continue
@@ -462,15 +468,16 @@ def _parse_csv(file_bytes: bytes, filename: str) -> pd.DataFrame:
             status_code=400,
             detail="The file contains characters that could not be decoded. Try saving the file as UTF-8 CSV.",
         )
+    _refuse_text_rows_past_limit(df, max_rows)
     return df
 
 
-def _parse_tsv(file_bytes: bytes, filename: str) -> pd.DataFrame:
+def _parse_tsv(file_bytes: bytes, filename: str, max_rows: int | None = None) -> pd.DataFrame:
     """Parse TSV bytes: a UTF-16/32 byte-order mark decides, else UTF-8 → Latin-1 (Sprint 925)."""
     df = None
     for encoding in text_encodings(file_bytes):
         try:
-            df = pd.read_csv(io.BytesIO(file_bytes), sep="\t", encoding=encoding)
+            df = pd.read_csv(io.BytesIO(file_bytes), sep="\t", encoding=encoding, nrows=_row_cap(max_rows))
             break
         except UnicodeDecodeError:
             continue
@@ -489,6 +496,7 @@ def _parse_tsv(file_bytes: bytes, filename: str) -> pd.DataFrame:
             status_code=400,
             detail="The file contains characters that could not be decoded. Try saving the file as UTF-8.",
         )
+    _refuse_text_rows_past_limit(df, max_rows)
     return df
 
 
@@ -539,14 +547,14 @@ def _detect_delimiter(file_bytes: bytes, filename: str) -> str:
     return best_delimiter
 
 
-def _parse_txt(file_bytes: bytes, filename: str) -> pd.DataFrame:
+def _parse_txt(file_bytes: bytes, filename: str, max_rows: int | None = None) -> pd.DataFrame:
     """Parse a plain text file by detecting its delimiter, then reading as CSV."""
     delimiter = _detect_delimiter(file_bytes, filename)
 
     df = None
     for encoding in text_encodings(file_bytes):
         try:
-            df = pd.read_csv(io.BytesIO(file_bytes), sep=delimiter, encoding=encoding)
+            df = pd.read_csv(io.BytesIO(file_bytes), sep=delimiter, encoding=encoding, nrows=_row_cap(max_rows))
             break
         except UnicodeDecodeError:
             continue
@@ -565,6 +573,7 @@ def _parse_txt(file_bytes: bytes, filename: str) -> pd.DataFrame:
             status_code=400,
             detail="The file contains characters that could not be decoded. Try saving the file as UTF-8.",
         )
+    _refuse_text_rows_past_limit(df, max_rows)
     return df
 
 
@@ -650,8 +659,9 @@ def _parse_excel(file_bytes: bytes, filename: str, max_rows: int | None = None) 
             # Sprint 892 (17A): the row-limit check on the sheet's recorded dimensions, made on
             # this open of the workbook — it used to open it a second time just for this.
             # Unsized sheets report None, as before; the post-parse check covers them.
+            # Sprint 993: the recorded dimension includes the header row; compare data rows.
             if max_rows is not None:
-                recorded_rows = ws.max_row or 0
+                recorded_rows = max((ws.max_row or 0) - 1, 0)
                 if recorded_rows > max_rows:
                     log_secure_operation(
                         "pre_parse_row_limit",
@@ -791,22 +801,10 @@ def parse_uploaded_file_by_format(
 
     parse_total.labels(format=fmt_label, stage="detect").inc()
 
-    # Pre-parse row-count gate (20% buffer — estimates aren't exact).
-    _TEXT_FORMATS = {FileFormat.CSV, FileFormat.TSV, FileFormat.TXT}
-    row_estimate_limit = int(max_rows * 1.2)
-
-    if detected.format in _TEXT_FORMATS:
-        estimated_rows = _estimate_csv_row_count(file_bytes)
-        if estimated_rows > row_estimate_limit:
-            log_secure_operation(
-                "pre_parse_row_limit",
-                f"File '{filename}' estimated at {estimated_rows:,} rows (limit {max_rows:,})",
-            )
-            raise HTTPException(
-                status_code=400,
-                detail=f"File appears to exceed the maximum row limit of {max_rows:,} rows "
-                f"(estimated {estimated_rows:,} rows). Please reduce the file size.",
-            )
+    # Sprint 993: delimited text (CSV, TSV, TXT) is no longer refused on a sampled row
+    # estimate. Its parser reads at most max_rows + 1 records with the production encoding,
+    # delimiter and quoting rules and refuses on the actual count. The byte-size guard in
+    # validate_file_size still applies first.
 
     active_parses.labels(format=fmt_label).inc()
     try:
@@ -814,11 +812,11 @@ def parse_uploaded_file_by_format(
             if detected.format in (FileFormat.XLSX, FileFormat.XLS):
                 df = _parse_excel(file_bytes, filename, max_rows=max_rows)
             elif detected.format == FileFormat.CSV:
-                df = _parse_csv(file_bytes, filename)
+                df = _parse_csv(file_bytes, filename, max_rows=max_rows)
             elif detected.format == FileFormat.TSV:
-                df = _parse_tsv(file_bytes, filename)
+                df = _parse_tsv(file_bytes, filename, max_rows=max_rows)
             elif detected.format == FileFormat.TXT:
-                df = _parse_txt(file_bytes, filename)
+                df = _parse_txt(file_bytes, filename, max_rows=max_rows)
             elif detected.format in (FileFormat.QBO, FileFormat.OFX):
                 df = _parse_ofx(file_bytes, filename)
             elif detected.format == FileFormat.IIF:
@@ -842,7 +840,7 @@ def parse_uploaded_file_by_format(
                             detail="File appears to be a binary format but could not be identified. "
                             "Please save as CSV or a supported Excel format.",
                         )
-                    df = _parse_csv(file_bytes, filename)
+                    df = _parse_csv(file_bytes, filename, max_rows=max_rows)
             else:
                 raise HTTPException(
                     status_code=400,
