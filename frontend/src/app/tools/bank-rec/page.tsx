@@ -13,6 +13,7 @@ import { useBankReconciliation } from '@/hooks/useBankReconciliation'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { bankRecExportBody, type BankColumnDetectionData } from '@/types/bankRec'
 import { deliverDownload } from '@/utils/deliverDownload'
+import { compactExportBody } from '@/utils/exportCompaction'
 import { withLinkedEngagement } from '@/utils/linkedEngagement'
 import { apiDownload } from '@/utils'
 
@@ -123,10 +124,11 @@ export default function BankRecPage() {
         token,
         {
           method: 'POST',
-          body: withLinkedEngagement(
+          // Sprint 1010: only the fields the memo reads, in the compact form.
+          body: compactExportBody('/export/bank-rec-memo', withLinkedEngagement(
             bankRecExportBody(result, bankFile?.name.replace(/\.[^.]+$/, '') || 'bank_reconciliation', false),
             engagementId,
-          ),
+          )),
         },
       )
       deliverDownload(memoResult, 'BankRec_Memo.pdf', 'PDF memo', toast)

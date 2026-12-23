@@ -12,6 +12,7 @@ import { useOptionalEngagementContext } from '@/contexts/EngagementContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useSonification } from '@/hooks/useSonification'
 import { exportFailureMessage } from '@/utils/deliverDownload'
+import { compactExportBody } from '@/utils/exportCompaction'
 import { withLinkedEngagement } from '@/utils/linkedEngagement'
 import { apiDownload, downloadBlob } from '@/utils'
 
@@ -60,7 +61,8 @@ export function useTestingExport(
       const { blob, filename, ok, error } = await apiDownload(
         memoEndpoint,
         token,
-        { method: 'POST', body: withLinkedEngagement(body as Record<string, unknown>, engagementId) },
+        // Sprint 1010: only the fields the memo reads, in the compact form.
+        { method: 'POST', body: compactExportBody(memoEndpoint, withLinkedEngagement(body as Record<string, unknown>, engagementId)) },
       )
       if (ok && blob) {
         downloadBlob(blob, filename || fallbackMemoFilename)
