@@ -365,7 +365,7 @@ def _build_reciprocal_detail(story: list, styles: dict, doc_width: float, tr: di
         headers=["JE #", "Row", "Date", "Account", "Amount", "Partners", "Group", "Most severe pair"],
         rows=rows,
         total_flagged=len(flagged),
-        col_widths=[0.7 * inch, 0.5 * inch, 0.7 * inch, 1.1 * inch, 0.9 * inch, 0.7 * inch, 0.5 * inch, 1.5 * inch],
+        col_widths=[0.7 * inch, 0.45 * inch, 0.8 * inch, 1.05 * inch, 0.85 * inch, 0.65 * inch, 0.5 * inch, 1.6 * inch],
         right_align_cols=[1, 4, 5],
     )
     group_rows = []
