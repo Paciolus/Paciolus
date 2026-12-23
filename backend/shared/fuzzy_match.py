@@ -13,8 +13,10 @@ Argument order is preserved deliberately: ``ratio()`` is not symmetric, and
 swapping ``a`` and ``b`` changed the hit count (668 vs 670) in that measurement.
 """
 
+import bisect
 import math
 from collections import Counter
+from collections.abc import Iterator
 from difflib import SequenceMatcher
 from typing import Optional
 
@@ -266,3 +268,99 @@ class SimilarityCandidateIndex:
         positions = hits + lo if pool is None else pool[hits]
         bounds = np.minimum(length_ratio, quick)[hits]
         return list(zip(self._ids[positions].tolist(), bounds.tolist()))
+
+
+def pairs_that_flag(values: list[str], threshold: float) -> Iterator[tuple[int, int, float]]:
+    """The similar pairs a "flag both members' rows" loop acts on, in the order it met them.
+
+    The AP vendor-variation and payroll address tests walked every pair
+    ``i < j`` of a sorted list in (i, j) order, called
+    ``similarity_at_least(values[i], values[j], threshold)`` and, on a hit,
+    flagged every row of both members not yet flagged. A member's rows are
+    all flagged at its first hit, so a hit whose two members both had an
+    earlier hit flags nothing. This yields ``(i, j, ratio)`` in (i, j) order
+    for every hit with at least one member that had no earlier hit, which is
+    every hit that flags a row; a caller running the same flag loop on these
+    produces the same flags, issues and order as the full walk.
+
+    Pre-launch order 15 (item 15D). Lossless rules:
+    - candidates come from ``SimilarityCandidateIndex``: a value it leaves out
+      fails one of ``similarity_at_least``'s guards, so the pair is no hit;
+    - equal values are grouped and the directional ratio is computed once per
+      (value of i, value of j) pair, always as (values[i], values[j]);
+    - a member that already had a hit is skipped as the partner of a member
+      that also had one (both settled: the hit would flag nothing).
+    """
+    n = len(values)
+    distinct: dict[str, int] = {}
+    vid = [distinct.setdefault(v, len(distinct)) for v in values]
+    strings = list(distinct)
+    members: list[list[int]] = [[] for _ in strings]
+    for i, v in enumerate(vid):
+        members[v].append(i)  # ascending
+    unsettled: list[list[int]] = [list(m) for m in members]
+    settled = [False] * n
+    open_count = n
+    index = SimilarityCandidateIndex(strings, threshold)
+    candidates: dict[int, list[int]] = {}
+    live: dict[int, list[int]] = {}
+    ratios: dict[tuple[int, int], Optional[float]] = {}
+
+    def ratio(v: int, u: int) -> Optional[float]:
+        key = (v, u)
+        if key not in ratios:
+            ratios[key] = similarity_at_least(strings[v], strings[u], threshold)
+        return ratios[key]
+
+    def settle(x: int) -> None:
+        nonlocal open_count
+        if settled[x]:
+            return
+        settled[x] = True
+        open_count -= 1
+        lst = unsettled[vid[x]]
+        del lst[bisect.bisect_left(lst, x)]
+
+    for i in range(n):
+        if open_count == 0:
+            return  # every member has had a hit: no later hit can flag anything
+        v = vid[i]
+        if v not in candidates:
+            candidates[v] = index.candidates(strings[v])
+            live[v] = list(candidates[v])
+        start = i + 1
+        if not settled[i]:
+            # i's first hit, partner settled or not: the earliest passing j > i.
+            heads = []
+            for u in candidates[v]:
+                k = bisect.bisect_right(members[u], i)
+                if k < len(members[u]):
+                    heads.append((members[u][k], u))
+            heads.sort()
+            first: Optional[tuple[int, float]] = None
+            for j, u in heads:
+                r = ratio(v, u)
+                if r is not None:
+                    first = (j, r)
+                    break
+            if first is None:
+                continue  # no hit in this row at all
+            yield i, first[0], first[1]
+            settle(i)
+            settle(first[0])
+            start = first[0] + 1
+        # The rest of the row: only partners without a hit yet can flag rows.
+        still_live = [u for u in live[v] if unsettled[u]]
+        live[v] = still_live
+        row: list[tuple[int, float]] = []
+        for u in still_live:
+            lst = unsettled[u]
+            k = bisect.bisect_left(lst, start)
+            if k < len(lst):
+                r = ratio(v, u)
+                if r is not None:
+                    row.extend((j, r) for j in lst[k:])
+        row.sort(key=lambda jr: jr[0])
+        for j, r in row:
+            yield i, j, r
+            settle(j)

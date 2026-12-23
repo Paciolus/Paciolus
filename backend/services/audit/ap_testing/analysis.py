@@ -33,7 +33,7 @@ from engine_framework import AuditEngineBase
 from shared.column_detector import ColumnFieldConfig, detect_columns
 from shared.data_quality import FieldQualityConfig
 from shared.data_quality import assess_data_quality as _shared_assess_dq
-from shared.fuzzy_match import similarity_at_least
+from shared.fuzzy_match import pairs_that_flag
 from shared.monetary import decimals_to_floats, quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal, safe_str, with_parse_memo
 from shared.test_aggregator import calculate_composite_score as _shared_calc_cs
@@ -1630,39 +1630,39 @@ def test_vendor_name_variations(
     flagged_rows: set[int] = set()
     flagged: list[FlaggedPayment] = []
 
-    for i in range(len(unique_vendors)):
-        for j in range(i + 1, len(unique_vendors)):
-            name_a = unique_vendors[i]
-            name_b = unique_vendors[j]
-            if name_a == name_b:
-                continue
-            ratio = similarity_at_least(name_a, name_b, config.vendor_variation_threshold)
-            if ratio is None:
-                continue
+    # Pairs (i, j) of distinct names in sorted order whose similarity
+    # (directional: name i against name j) clears the threshold, in (i, j)
+    # order. Pre-launch order 15: ``pairs_that_flag`` leaves out only pairs
+    # that cannot flag a payment (no hit, or both names already flagged by an
+    # earlier hit), so the flags, their issue text and their order are those
+    # of the all-pairs walk.
+    for i, j, ratio in pairs_that_flag(unique_vendors, config.vendor_variation_threshold):
+        name_a = unique_vendors[i]
+        name_b = unique_vendors[j]
 
-            combined_amount = vendor_totals[name_a] + vendor_totals[name_b]
-            severity = Severity.HIGH if combined_amount > 50000 else Severity.MEDIUM
+        combined_amount = vendor_totals[name_a] + vendor_totals[name_b]
+        severity = Severity.HIGH if combined_amount > 50000 else Severity.MEDIUM
 
-            for p in vendor_payments[name_a] + vendor_payments[name_b]:
-                if p.row_number not in flagged_rows:
-                    flagged_rows.add(p.row_number)
-                    flagged.append(
-                        FlaggedPayment(
-                            entry=p,
-                            test_name="Vendor Name Variations",
-                            test_key="vendor_name_variations",
-                            test_tier=TestTier.ADVANCED,
-                            severity=severity,
-                            issue=f"Similar vendor names: '{name_a}' vs '{name_b}' (similarity: {ratio:.0%})",
-                            confidence=round(ratio, 2),
-                            details={
-                                "name_a": name_a,
-                                "name_b": name_b,
-                                "similarity": round(ratio, 2),
-                                "combined_amount": round(combined_amount, 2),
-                            },
-                        )
+        for p in vendor_payments[name_a] + vendor_payments[name_b]:
+            if p.row_number not in flagged_rows:
+                flagged_rows.add(p.row_number)
+                flagged.append(
+                    FlaggedPayment(
+                        entry=p,
+                        test_name="Vendor Name Variations",
+                        test_key="vendor_name_variations",
+                        test_tier=TestTier.ADVANCED,
+                        severity=severity,
+                        issue=f"Similar vendor names: '{name_a}' vs '{name_b}' (similarity: {ratio:.0%})",
+                        confidence=round(ratio, 2),
+                        details={
+                            "name_a": name_a,
+                            "name_b": name_b,
+                            "similarity": round(ratio, 2),
+                            "combined_amount": round(combined_amount, 2),
+                        },
                     )
+                )
 
     flag_rate = len(flagged) / max(len(payments), 1)
     return APTestResult(
