@@ -538,3 +538,8 @@
   `dump_json` is not byte-identical to `json.dumps` (floats below 1e-4 and exponent padding differ), so fuzz the formats
   and fall back where they can differ; and check what the stack already does — Starlette's `GZipMiddleware` was already
   compressing large bodies in a thread, and the app's `default_response_class` keeps FastAPI off its own direct-to-bytes path.
+
+- **2026-12-23 · Trace what a generator reads; don't read its code (order 17 / Sprint 1010).** A dict/list proxy that records
+  every key read, run on real analysis results, found reads a static scan missed (revenue memo's `posted_by`, the three-way
+  memo's `row.get("document", row)` fallback) and showed fields never read (three-way match's full match list). Kept as a
+  test, it fails the moment a generator starts reading a field the browser no longer sends.
