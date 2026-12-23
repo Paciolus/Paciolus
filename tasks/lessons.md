@@ -531,3 +531,10 @@
   earliest row. Two traps: a fixture built from a `set` and then shuffled differs per process (hash randomization), so
   sort first; and generators built in a loop and handed to `heapq.merge(*...)` all see the last loop values unless a
   function binds them.
+- **2026-12-23 (Sprint 1009): moving work into a thread does not free the event loop if one native call holds the GIL.**
+  Pydantic's `validate_python` / `dump_json` and freeing a large object graph never yield the GIL, so a 50,000-row JE
+  response still stalled the loop 0.85 s after serialization moved to `asyncio.to_thread` (from 3.0 s). Measure with a
+  10 ms `asyncio.sleep` ticker and time each phase, rather than assuming "in a thread" means "not blocking". Two more:
+  `dump_json` is not byte-identical to `json.dumps` (floats below 1e-4 and exponent padding differ), so fuzz the formats
+  and fall back where they can differ; and check what the stack already does — Starlette's `GZipMiddleware` was already
+  compressing large bodies in a thread, and the app's `default_response_class` keeps FastAPI off its own direct-to-bytes path.
