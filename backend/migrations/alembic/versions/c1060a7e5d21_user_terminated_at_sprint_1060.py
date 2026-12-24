@@ -1,7 +1,7 @@
 """Sprint 1060: users.terminated_at and users.termination_reason.
 
 Revision ID: c1060a7e5d21
-Revises: b987c4d2e1f0
+Revises: c1015a7d3e20
 Create Date: 2026-12-24
 
 WHY
@@ -21,7 +21,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "c1060a7e5d21"
-down_revision: str | Sequence[str] | None = "b987c4d2e1f0"
+down_revision: str | Sequence[str] | None = "c1015a7d3e20"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
