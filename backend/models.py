@@ -39,6 +39,15 @@ class UserTier(str, PyEnum):
     ENTERPRISE = "enterprise"
 
 
+class TerminationReason(str, PyEnum):
+    """Why an account was terminated (Sprint 1060). A fixed code, never free text."""
+
+    CUSTOMER_REQUEST = "customer_request"
+    TERMS_VIOLATION = "terms_violation"
+    NONPAYMENT = "nonpayment"
+    OTHER = "other"
+
+
 class Industry(str, PyEnum):
     """Standardized industry classification for clients."""
 
@@ -121,6 +130,14 @@ class User(Base):
     # Sprint 847: "revoke all sessions" and an email change also kill live
     # access tokens — require_current_user rejects tokens issued before this.
     sessions_revoked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    # Sprint 1060 (pre-launch order 37A): when, and why, the account was
+    # terminated (Terms §12.3). The scheduled deletion counts 30 days from
+    # terminated_at. Set only by the admin terminate route; NULL on every open
+    # account, including one cancelled, dunned, disputed or downgraded to Free.
+    # termination_reason holds a TerminationReason value.
+    terminated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    termination_reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
     # Sprint 881 (AZ-16): when Stripe first confirmed a subscription on a trial for
     # this account. One introductory trial per account, whatever happens to the
