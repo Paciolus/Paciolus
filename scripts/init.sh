@@ -13,7 +13,8 @@
 #   ./scripts/init.sh --check-only # Validate environment without starting services
 # =============================================================================
 
-set -e
+# pipefail: a failed install piped into `tail` must stop the script, not pass as tail's success.
+set -eo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(dirname "$SCRIPT_DIR")"
@@ -46,12 +47,21 @@ echo ""
 # -----------------------------------------------
 echo "--- Checking prerequisites ---"
 
+# Minimums documented in README.md (Python 3.12+, Node.js 22+); the version is checked, not just presence.
+PY_BIN=""
 if command -v python3 &>/dev/null; then
-    PY_VERSION=$(python3 --version 2>&1 | awk '{print $2}')
-    pass "Python $PY_VERSION"
+    PY_BIN=python3
 elif command -v python &>/dev/null; then
-    PY_VERSION=$(python --version 2>&1 | awk '{print $2}')
-    pass "Python $PY_VERSION"
+    PY_BIN=python
+fi
+if [[ -n "$PY_BIN" ]]; then
+    PY_VERSION=$("$PY_BIN" --version 2>&1 | awk '{print $2}')
+    if "$PY_BIN" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)'; then
+        pass "Python $PY_VERSION"
+    else
+        fail "Python $PY_VERSION is below the minimum — install Python 3.12+"
+        ERRORS=$((ERRORS + 1))
+    fi
 else
     fail "Python not found — install Python 3.12+"
     ERRORS=$((ERRORS + 1))
@@ -59,7 +69,13 @@ fi
 
 if command -v node &>/dev/null; then
     NODE_VERSION=$(node --version)
-    pass "Node.js $NODE_VERSION"
+    NODE_MAJOR=$(node -p 'process.versions.node.split(".")[0]')
+    if [[ "$NODE_MAJOR" -ge 22 ]]; then
+        pass "Node.js $NODE_VERSION"
+    else
+        fail "Node.js $NODE_VERSION is below the minimum — install Node.js 22+"
+        ERRORS=$((ERRORS + 1))
+    fi
 else
     fail "Node.js not found — install Node.js 22+"
     ERRORS=$((ERRORS + 1))
@@ -166,11 +182,7 @@ echo "--- Installing dependencies ---"
 # Backend
 echo "Installing backend dependencies..."
 cd "$ROOT_DIR/backend"
-if command -v python3 &>/dev/null; then
-    python3 -m pip install -r requirements.txt --quiet 2>&1 | tail -1
-else
-    python -m pip install -r requirements.txt --quiet 2>&1 | tail -1
-fi
+"$PY_BIN" -m pip install -r requirements.txt --quiet 2>&1 | tail -1
 pass "Backend dependencies installed"
 
 # Frontend
