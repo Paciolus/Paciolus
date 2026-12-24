@@ -1,7 +1,7 @@
 STATUS: needs-owner
 
 1. **Order 26 · Prompt 16 · Published facts: Terms, guide, retention, plan changes** (`prompts/26-p16-published-facts-terms-guide-retention-plan-changes.txt`). Run 2026-12-24, unattended.
-   - **Branch:** `prelaunch-queue`. **HEAD before:** `0f09a826`. **HEAD after:** `26b96022`.
+   - **Branch:** `prelaunch-queue`. **HEAD before:** `0f09a826`. **HEAD after my commits:** `26b96022`. **Branch HEAD when I ended:** `eb7d0baa`. Three commits I did not make landed on top of mine during the run, from another process working on this branch: `d4f9b724` ("fix: records — pre-launch order 26 stopped …"), which committed an early draft of this report at 11:13, before the test results were filled in; `dd4aad5e` (Sprint 994 settings columns to TEXT + a billing portal test fix); and `eb7d0baa` (Sprint 1060 migration re-parented onto `c1015a7d3e20`, one Alembic head). None of them touches a file this order changed.
    - **Working tree at start:** clean.
    - **Origin:** the branch has no upstream (never pushed), so "matches origin" doesn't apply. At the start it was 114 commits ahead of `origin/main` (earlier pre-launch orders and their records). This order adds 4 more.
    - **Gates:** Needs first: "Decision 8 approved 2026-12-23. Corrects non-legal pages, then stops with a Terms/Privacy/DPA wording table for your approval". Decision 8 is recorded and nothing else had to be supplied. After: 37, whose report says `STATUS: done`.
@@ -11,7 +11,7 @@ STATUS: needs-owner
      - `3416c7ff` Sprint 1067: retention and deletion wording matches the code (pre-launch order 26, 16B)
      - `aec92bd0` Sprint 1068: seat and history facts match the app (pre-launch order 26, 16C)
      - `26b96022` Sprint 1069: published retention, lockout and Free-plan numbers are checked against their sources (pre-launch order 26, 16E)
-   - **Uncommitted:** only this report. That follows RUNNER.md for a `needs-owner` stop. Each sprint commit staged its own `tasks/todo.md` update. Order 26 stays unchecked in `tasks/todo.md` until you approve 16D and the legal text is changed.
+   - **Uncommitted:** only this report's final version, as a modification on top of the draft that `d4f9b724` committed. RUNNER.md says a `needs-owner` report stays uncommitted, so I left it that way. Each sprint commit staged its own `tasks/todo.md` update. Order 26 stays unchecked in `tasks/todo.md` until you approve 16D and the legal text is changed.
    - The Terms page, the Privacy page and their `sections.ts`, and `DATA_PROCESSING_ADDENDUM.md`: **not one word changed.** Dated records (`reports/`, `tasks/archive/`, `docs/archive/`, `docs/04-compliance/archive/`) were not touched. No billing or retention behaviour changed.
 
 2. **FINISH WITH**
@@ -101,7 +101,13 @@ The same table is under "Needs the owner" below, where the questions are.
 
 3. **Tests run**
 
-(filled in below)
+- Baseline (9 files: doc guard, marketing claims, policy docs, pricing copy, plan facts, storage claims, zero-storage disclosure, published formats, share data handling): **152 passed**.
+- After each item, the related suites: pricing copy + doc guard + marketing + storage claims after 16A (128 passed); the 9 baseline files after 16B (153 passed, 1 failed: `test_sprint_888_plan_facts.py::test_user_guide_states_share_lifetimes_per_plan` required the "hourly cleanup" wording I corrected. I changed it to require the 10-minute interval from `EXPORT_SHARE_PURGE_INTERVAL_MINUTES`, then 6/6 in that file); `test_sprint1068_published_facts.py` + pricing copy (16); `test_sprint1069_published_fact_guard.py` + `test_doc_consistency_guard.py` (**188 passed**); Jest `ProductStagePages953` + `PricingPage` (34), `SettingsShareLifetime` (7), the 8 storage/legal/currency/approach/trust suites (98). `tsc --noEmit` clean. `python -m guards.doc_consistency_guard`: **ALL CHECKS PASSED**. `scripts/check_state_docs.py`: passed. `ruff check` / `ruff format` clean on the changed Python; `mypy guards/doc_consistency_guard.py` shows the same 2 errors at line 474 as before the change (pre-existing).
+- **Full backend suite** (`pytest -n 2`, after `26b96022`; a stray `tests/` argument turned the selected run into the whole suite): **16295 passed, 9 skipped, 4 failed** in 26 min 51 s. None is from this order:
+  - `test_sprint_879_xlsx_no_disk.py::test_no_production_code_saves_a_workbook_another_way` and `test_sprint_986_no_sync_db_in_async.py` (two tests): `SyntaxError` at `share_ttl_hours = 24` in files under the ignored `backend/_pytest_tmp/`, the same three environmental failures order 37 recorded.
+  - `test_sprint1045_tb_prebuilt_response.py::test_building_a_large_tb_response_leaves_the_loop_free`: timing assertion (`loop stall 0.54 s, old path 0.98 s`, needs < 0.49) under the 2-worker load. **Re-run alone: the file passes (7 passed).** This order changed no trial-balance code.
+- **Full frontend suite** (`jest --maxWorkers=2`): **289 suites, 2769 tests passed**.
+- **`npm run build`**: passed (exit 0).
 
 ## Needs the owner
 
