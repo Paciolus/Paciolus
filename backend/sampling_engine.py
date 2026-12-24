@@ -774,7 +774,7 @@ def design_sample(
     5. Select sample items
     6. Return result with all selected items
     """
-    column_names, rows = parse_uploaded_file(file_bytes, filename)
+    column_names, rows = parse_uploaded_file(file_bytes, filename, tool="statistical_sampling")
     items, detection = _parse_population(rows, column_names, column_mapping)
 
     # Check minimum viable population size after zero-amount filtering
@@ -1145,7 +1145,7 @@ def evaluate_sample(
        for overstatements and understatements
     4. Determine Pass/Fail: fail if either direction's bound exceeds TM
     """
-    column_names, rows = parse_uploaded_file(file_bytes, filename)
+    column_names, rows = parse_uploaded_file(file_bytes, filename, tool="statistical_sampling")
     errors, evaluated_count, skipped_missing_audited, evaluated_value = _parse_evaluation_errors(
         rows, column_names, column_mapping
     )

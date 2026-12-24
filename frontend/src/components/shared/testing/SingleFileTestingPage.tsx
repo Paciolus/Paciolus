@@ -221,7 +221,7 @@ export function SingleFileTestingPage<R extends TestingResultCore>(props: Single
                       </p>
                     )}
                     <p className="font-sans text-xs text-content-secondary">
-                      CSV, TSV, TXT, or Excel &mdash; up to {upload.sizeLabel}
+                      CSV, TSV, TXT, or Excel &mdash; up to {upload.sizeLabel} and {upload.rowLimitLabel(toolName)}
                     </p>
                   </div>
 

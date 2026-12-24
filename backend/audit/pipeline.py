@@ -45,6 +45,7 @@ from security_utils import (
 from shared.intake_utils import SUBTOTAL_ROWS_REPORTED
 from shared.monetary import BALANCE_TOLERANCE, quantize_monetary
 from shared.parse_concurrency import limit_parse_concurrency
+from shared.row_limits import TRIAL_BALANCE, max_rows_for
 from shared.upload_pipeline import enforce_tb_row_cap
 
 
@@ -680,13 +681,11 @@ def audit_trial_balance_multi_sheet(
     rows_read = 0  # Sprint 974: the cap counts every selected sheet
     # Pre-launch order 24 (11B): a legacy .xls is refused from its selected sheets' dimensions,
     # summed, before any of their rows is read; each sheet is then read bounded.
-    xls_max_rows: int | None = None
+    tb_max_rows = max_rows_for(TRIAL_BALANCE)
     if filename.lower().endswith(".xls"):
-        from shared import upload_pipeline
         from shared.xls_reader import data_row_counts
 
         enforce_tb_row_cap(sum(data_row_counts(file_bytes, list(selected_sheets)).values()))
-        xls_max_rows = upload_pipeline.TB_MAX_ROW_COUNT
     try:
         for sheet_name in selected_sheets:
             log_secure_operation("multi_sheet_processing", f"Processing sheet: {sheet_name}")
@@ -700,8 +699,20 @@ def audit_trial_balance_multi_sheet(
                 account_keys=account_keys,
             )
 
+            # Pre-launch order 20 (13C): each sheet is read with at most the rows the limit has
+            # left + 1, and refused on that count (with the earlier sheets' rows) before any of
+            # its rows is processed.
+            rows_before_sheet = rows_read
+
+            def _refuse_sheet(sheet_rows: int, before: int = rows_before_sheet) -> None:
+                enforce_tb_row_cap(before + sheet_rows)
+
             for chunk, rows_processed, current_sheet in read_excel_multi_sheet_chunked(
-                file_bytes, [sheet_name], chunk_size, max_rows=xls_max_rows
+                file_bytes,
+                [sheet_name],
+                chunk_size,
+                max_rows=tb_max_rows - rows_before_sheet,
+                refuse_rows=_refuse_sheet,
             ):
                 rows_read += len(chunk)
                 enforce_tb_row_cap(rows_read)

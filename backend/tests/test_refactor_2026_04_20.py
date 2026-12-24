@@ -78,7 +78,6 @@ class TestHelpersReExports:
             MAX_CELL_LENGTH,
             MAX_COL_COUNT,
             MAX_FILE_SIZE_MB,
-            MAX_ROW_COUNT,
             _validate_and_convert_df,
             memory_cleanup,
             parse_uploaded_file,
@@ -87,7 +86,10 @@ class TestHelpersReExports:
         )
 
         assert MAX_FILE_SIZE_MB == 100
-        assert MAX_ROW_COUNT == 500_000
+        # Pre-launch order 20: row limits are per tool, in shared/row_limits.py.
+        import shared.upload_pipeline as up
+
+        assert not hasattr(up, "MAX_ROW_COUNT") and not hasattr(up, "TB_MAX_ROW_COUNT")
         # Memory cleanup is an @contextmanager — confirm it yields without error.
         with memory_cleanup():
             pass
@@ -96,12 +98,12 @@ class TestHelpersReExports:
         # every tool's entry point — so a renamed parameter here breaks all of
         # them, and `callable` would not have noticed.
         assert_signature(validate_file_size, ["file"])
-        assert_signature(parse_uploaded_file, ["file_bytes", "filename", "max_rows"])
+        assert_signature(parse_uploaded_file, ["file_bytes", "filename", "max_rows", "tool"])
         assert_signature(
             parse_uploaded_file_by_format,
-            ["file_bytes", "filename", "content_type", "max_rows"],
+            ["file_bytes", "filename", "content_type", "max_rows", "tool"],
         )
-        assert_signature(_validate_and_convert_df, ["df", "max_rows"])
+        assert_signature(_validate_and_convert_df, ["df", "max_rows", "tool"])
         assert _XLSX_MAGIC
         assert _XLS_MAGIC
         assert MAX_CELL_LENGTH > 0

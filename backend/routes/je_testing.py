@@ -186,7 +186,7 @@ async def sample_journal_entries(
             filename = file.filename or ""
 
             def _sample() -> Any:
-                column_names, rows = parse_uploaded_file(file_bytes, filename)
+                column_names, rows = parse_uploaded_file(file_bytes, filename, tool="journal_entry_testing")
 
                 col_detection = detect_gl_columns(column_names)
                 if column_mapping_dict:
@@ -245,7 +245,7 @@ async def preview_sampling(
             filename = file.filename or ""
 
             def _preview() -> dict[str, Any]:
-                column_names, rows = parse_uploaded_file(file_bytes, filename)
+                column_names, rows = parse_uploaded_file(file_bytes, filename, tool="journal_entry_testing")
 
                 col_detection = detect_gl_columns(column_names)
                 if column_mapping_dict:

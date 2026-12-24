@@ -18,7 +18,8 @@ from billing.price_config import (
     SELF_SERVE_TEAM_TIERS_ENABLED,
     TRIAL_PERIOD_DAYS,
 )
-from shared.upload_pipeline import MAX_FILE_SIZE_MB, MAX_ROW_COUNT
+from shared.row_limits import published_limits_summary
+from shared.upload_pipeline import MAX_FILE_SIZE_MB
 
 REPO = Path(__file__).resolve().parents[2]
 PRICING_TS = (REPO / "frontend/src/domain/pricing.ts").read_text(encoding="utf-8")
@@ -81,9 +82,15 @@ def test_seat_configs_are_derived_from_the_plan_file():
 
 
 def test_file_limits_in_copy_match_the_upload_pipeline():
-    limit_text = f"{MAX_FILE_SIZE_MB} MB and {MAX_ROW_COUNT:,} rows"
-    assert limit_text in PRICING_TS
-    assert limit_text in USER_GUIDE
+    # Pre-launch order 20: the pricing FAQ is written from the upload capabilities
+    # (uploadLimitsSummary); the user guide carries the same sentence between markers.
+    assert "uploadLimitsSummary(DEFAULT_UPLOAD_CAPABILITIES)" in PRICING_TS
+    block = re.search(r"<!-- row-limits:start -->(.*?)<!-- row-limits:end -->", USER_GUIDE)
+    assert block, "the user guide's row-limits block is missing"
+    assert block.group(1) == published_limits_summary(MAX_FILE_SIZE_MB), (
+        "docs/07-user-facing/USER_GUIDE.md §2.2 drifted from shared/row_limits.py; "
+        "write published_limits_summary() between the markers"
+    )
     assert "50 MB" not in USER_GUIDE
 
 

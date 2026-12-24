@@ -148,7 +148,7 @@ function HomeContent() {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                     </svg>
                     <p className="text-content-primary font-serif font-bold text-lg mb-2">Drag and drop your trial balance</p>
-                    <p className="text-content-secondary text-sm font-sans">or click to browse. CSV, TSV, TXT, or Excel &mdash; up to {upload.sizeLabel}</p>
+                    <p className="text-content-secondary text-sm font-sans">or click to browse. CSV, TSV, TXT, or Excel &mdash; up to {upload.sizeLabel} and {upload.rowLimitLabel('trial_balance')}</p>
                   </>
                 )}
 

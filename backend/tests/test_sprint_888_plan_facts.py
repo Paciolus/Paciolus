@@ -21,9 +21,14 @@ USER_GUIDE = (REPO / "docs" / "07-user-facing" / "USER_GUIDE.md").read_text(enco
 
 
 def _faq(question: str) -> str:
-    m = re.search(re.escape(question) + r"',\s*answer:\s*'((?:[^'\\]|\\.)*)'", PRICING_TS)
+    # Pre-launch order 20: an answer may be a template literal (the limits answer is written from
+    # the upload capabilities) with a comment line before it.
+    m = re.search(
+        re.escape(question) + r"',\s*(?://[^\n]*\n\s*)*answer:\s*(?:'((?:[^'\\]|\\.)*)'|`((?:[^`\\]|\\.)*)`)",
+        PRICING_TS,
+    )
     assert m, question
-    return m.group(1)
+    return m.group(1) if m.group(1) is not None else m.group(2)
 
 
 def _enabled_extensions() -> set[str]:

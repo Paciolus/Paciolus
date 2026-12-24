@@ -116,12 +116,12 @@ async def audit_ar_aging(
             )
 
             def _analyze() -> Any:
-                tb_columns, tb_rows = parse_uploaded_file(tb_bytes, tb_filename)
+                tb_columns, tb_rows = parse_uploaded_file(tb_bytes, tb_filename, tool="ar_aging")
 
                 sl_columns_local: Optional[list[str]] = None
                 sl_rows_local: Optional[list[dict]] = None
                 if sl_bytes is not None:
-                    sl_columns_local, sl_rows_local = parse_uploaded_file(sl_bytes, sl_filename or "")
+                    sl_columns_local, sl_rows_local = parse_uploaded_file(sl_bytes, sl_filename or "", tool="ar_aging")
 
                 result = run_ar_aging(
                     tb_rows=tb_rows,

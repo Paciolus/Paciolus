@@ -229,9 +229,9 @@ async def audit_three_way_match(
             rec_filename = receipt_file.filename or ""
 
             def _analyze() -> dict[str, Any]:
-                po_columns, po_rows = parse_uploaded_file(po_bytes, po_filename)
-                inv_columns, inv_rows = parse_uploaded_file(inv_bytes, inv_filename)
-                rec_columns, rec_rows = parse_uploaded_file(rec_bytes, rec_filename)
+                po_columns, po_rows = parse_uploaded_file(po_bytes, po_filename, tool="three_way_match")
+                inv_columns, inv_rows = parse_uploaded_file(inv_bytes, inv_filename, tool="three_way_match")
+                rec_columns, rec_rows = parse_uploaded_file(rec_bytes, rec_filename, tool="three_way_match")
 
                 try:
                     po_detection = apply_column_mapping(detect_po_columns(po_columns), po_mapping, "PO")

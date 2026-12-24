@@ -120,8 +120,10 @@ async def audit_bank_reconciliation(
             materiality_source = "caller" if config_kwargs else "default"
 
             def _analyze() -> dict[str, Any]:
-                bank_columns, bank_rows = parse_uploaded_file(bank_bytes, bank_filename)
-                ledger_columns, ledger_rows = parse_uploaded_file(ledger_bytes, ledger_filename)
+                bank_columns, bank_rows = parse_uploaded_file(bank_bytes, bank_filename, tool="bank_reconciliation")
+                ledger_columns, ledger_rows = parse_uploaded_file(
+                    ledger_bytes, ledger_filename, tool="bank_reconciliation"
+                )
                 result = reconcile_bank_statement(
                     bank_rows=bank_rows,
                     ledger_rows=ledger_rows,

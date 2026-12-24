@@ -201,7 +201,7 @@ async def run_single_file_testing(
             filename = file.filename or ""
 
             def _process_and_record() -> dict:
-                column_names, rows = parse_uploaded_file(file_bytes, filename)
+                column_names, rows = parse_uploaded_file(file_bytes, filename, tool=tool_name)
                 result = run_engine(rows, column_names, column_mapping_dict, filename)
                 # Sprint 1009: the parsed rows, then the engine's objects, are released before
                 # the response is built.

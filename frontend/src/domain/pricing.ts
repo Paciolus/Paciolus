@@ -6,6 +6,7 @@
  */
 
 import { PLANS, type PlanTier } from '@/content/plans.generated'
+import { DEFAULT_UPLOAD_CAPABILITIES, uploadLimitsSummary } from '@/utils/fileFormats'
 
 export const TRIAL_DAYS = 7
 
@@ -387,7 +388,8 @@ export const faqItems: FaqItem[] = [
   },
   {
     question: 'Are there file size or row limits?',
-    answer: 'Files can be up to 100 MB and 500,000 rows. The platform reads these file types: CSV, TSV, TXT, Excel (.xlsx, .xls), Word (.docx, tables), QBO, OFX, IIF and PDF (tables). The Free plan accepts CSV, TSV, TXT and Excel.',
+    // Pre-launch order 20: the limits are written from the backend's upload capabilities.
+    answer: `${uploadLimitsSummary(DEFAULT_UPLOAD_CAPABILITIES)} The platform reads these file types: CSV, TSV, TXT, Excel (.xlsx, .xls), Word (.docx, tables), QBO, OFX, IIF and PDF (tables). The Free plan accepts CSV, TSV, TXT and Excel.`,
   },
   {
     // Pre-launch order 26 (16A, decision 8): says what the product does today. The app

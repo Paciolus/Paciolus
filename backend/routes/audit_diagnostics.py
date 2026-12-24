@@ -21,6 +21,7 @@ from shared.diagnostic_response_schemas import (
 )
 from shared.materiality_resolver import resolve_materiality
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
+from shared.row_limits import TRIAL_BALANCE
 from shared.upload_pipeline import parse_uploaded_file
 
 logger = logging.getLogger(__name__)
@@ -45,7 +46,7 @@ async def preflight_check(
         from preflight_engine import run_preflight
         from shared.intake_utils import count_raw_data_rows
 
-        column_names, rows = parse_uploaded_file(file_bytes, filename)
+        column_names, rows = parse_uploaded_file(file_bytes, filename, tool=TRIAL_BALANCE)
         # Sprint 666: pass raw data-row count so the PreFlight intake summary
         # can reconcile submitted vs accepted and surface any rows silently
         # consumed by pandas header inference on header-less files.
@@ -84,7 +85,7 @@ async def population_profile_check(
     def _analyze(file_bytes: bytes, filename: str) -> dict[str, Any]:
         from population_profile_engine import run_population_profile
 
-        column_names, rows = parse_uploaded_file(file_bytes, filename)
+        column_names, rows = parse_uploaded_file(file_bytes, filename, tool=TRIAL_BALANCE)
         report = run_population_profile(column_names, rows, filename)
         result = report.to_dict()
         del column_names, rows
@@ -130,7 +131,7 @@ async def expense_category_analytics(
     def _analyze(file_bytes: bytes, filename: str) -> dict[str, Any]:
         from expense_category_engine import run_expense_category_analytics
 
-        column_names, rows = parse_uploaded_file(file_bytes, filename)
+        column_names, rows = parse_uploaded_file(file_bytes, filename, tool=TRIAL_BALANCE)
         report = run_expense_category_analytics(
             column_names,
             rows,
@@ -180,7 +181,7 @@ async def accrual_completeness_check(
     def _analyze(file_bytes: bytes, filename: str) -> dict[str, Any]:
         from accrual_completeness_engine import DEFAULT_THRESHOLD_PCT, run_accrual_completeness
 
-        column_names, rows = parse_uploaded_file(file_bytes, filename)
+        column_names, rows = parse_uploaded_file(file_bytes, filename, tool=TRIAL_BALANCE)
         report = run_accrual_completeness(
             column_names,
             rows,

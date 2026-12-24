@@ -195,7 +195,7 @@ export default function RevenueTestingPage() {
                     Your file needs: a date, an amount, and an account name or number — header names can vary.
                   </p>
                   <p className="font-sans text-xs text-content-tertiary">
-                    CSV, TSV, TXT, or Excel &mdash; up to {upload.sizeLabel}
+                    CSV, TSV, TXT, or Excel &mdash; up to {upload.sizeLabel} and {upload.rowLimitLabel('revenue_testing')}
                   </p>
                 </div>
 

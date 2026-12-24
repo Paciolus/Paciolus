@@ -64,7 +64,9 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(BACKEND))
 
 import gen_data
+
 from shared.export_compact import build_export_specs, compact_request
+from shared.row_limits import TRIAL_BALANCE, max_rows_for
 
 WORK = Path(os.environ.get("LOADTEST_WORK", Path.home() / "paciolus-loadtest"))
 DATA = WORK / "data"
@@ -85,7 +87,7 @@ CLIENT_TIMEOUT = 1800.0
 BUSY_RETRIES = 30  # frontend/src/utils/serverBusy.ts
 
 SIZES = [1_000, 50_000, 100_000, 250_000, 500_000]
-TB_LIMIT = 100_000  # shared/upload_pipeline.py TB_MAX_ROW_COUNT
+TB_LIMIT = max_rows_for(TRIAL_BALANCE)  # shared/row_limits.py (pre-launch order 20)
 PADDED_ROWS = 100_000
 TOOLS = ["je", "ap", "payroll", "twm", "bank", "tb"]
 LEDGER_TOOLS = ["je", "ap", "payroll", "twm", "bank"]

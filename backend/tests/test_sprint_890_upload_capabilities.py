@@ -14,7 +14,8 @@ import pytest
 
 from routes.upload_capabilities import upload_capabilities
 from shared.file_formats import FileFormat, get_active_extensions_display
-from shared.upload_pipeline import MAX_FILE_SIZE_BYTES, MAX_ROW_COUNT
+from shared.row_limits import DEFAULT_MAX_ROWS, TRIAL_BALANCE, UPLOAD_TOOLS, max_rows_for
+from shared.upload_pipeline import MAX_FILE_SIZE_BYTES
 
 FRONTEND_DEFAULTS = (
     Path(__file__).resolve().parents[2] / "frontend" / "src" / "content" / "upload-capabilities.default.json"
@@ -29,7 +30,11 @@ def test_limits_are_the_ones_the_pipeline_enforces():
     caps = upload_capabilities()
     assert caps.max_file_size_bytes == MAX_FILE_SIZE_BYTES == 100 * 1024 * 1024
     assert caps.max_file_size_mb == 100
-    assert caps.max_rows == MAX_ROW_COUNT == 500_000
+    # Pre-launch order 20: per-tool row limits; the trial balance's is a distinct field.
+    assert caps.default_max_rows == DEFAULT_MAX_ROWS
+    assert caps.trial_balance_max_rows == max_rows_for(TRIAL_BALANCE)
+    assert [r.tool for r in caps.row_limits] == list(UPLOAD_TOOLS)
+    assert all(r.max_rows == max_rows_for(r.tool) for r in caps.row_limits)
     assert caps.bulk_max_files == 5
 
 

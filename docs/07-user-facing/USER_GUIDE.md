@@ -122,7 +122,7 @@ Paciolus accepts the following file formats for upload. Format availability depe
 
 ### 2.2 File Requirements
 
-- **Maximum file size:** 100 MB and 500,000 rows per upload
+- **Limits:** <!-- row-limits:start -->Files can be up to 100 MB. A trial balance can have up to 50,000 rows, counted across the sheets you select. Other tools count rows in each file (each file separately where a tool takes more than one): 50,000 for Journal Entry Testing, 150,000 for AP Payment Testing and Payroll Testing, 75,000 for Bank Reconciliation and 25,000 for every other tool.<!-- row-limits:end --> A file over its tool's row limit is refused before the analysis starts, with a message that states the limit.
 - **Headers:** Place column headers in the first row
 - **Column detection:** Paciolus auto-detects columns using weighted pattern matching. If detection fails, use "Manual Mapping" to assign columns
 - **Encoding:** UTF-8 recommended for CSV/TSV/TXT files
@@ -1332,7 +1332,7 @@ Ensure your file has headers in the first row. Try the following:
 
 ### "File Too Large"
 
-Maximum file size is 100 MB (500,000 rows). Remove unnecessary columns or split into smaller files.
+Files can be up to 100 MB, and each tool has a row limit (Section 2.2). The message states the limit the file is over. Remove unnecessary columns, export a shorter period, or split the file into smaller files.
 
 ### "Unsupported Format"
 
@@ -1388,7 +1388,7 @@ A: Paciolus is a diagnostic intelligence tool, not an audit. It provides data-dr
 A: Ten formats: CSV, Excel (.xlsx/.xls), TSV, TXT, Word (.docx tables), OFX, QBO, IIF and PDF. Some formats require a Solo plan or higher. See Section 2 for details.
 
 **Q: What is the maximum file size?**
-A: 100 MB and 500,000 rows per upload, across all formats.
+A: 100 MB per file, across all formats. Row limits depend on the tool; Section 2.2 lists them.
 
 **Q: How do I add team members?**
 A: Professional and Enterprise plans support multiple seats. Firm owners and admins invite members from Settings > Team. To add seats beyond those your plan includes, contact us (Settings > Billing shows **Contact us to add seats**).

@@ -181,7 +181,7 @@ export default function ARAgingPage() {
                         <p className="font-sans text-xs text-content-secondary mb-1" data-testid="upload-needs">
                           Your file needs: an account name or number, and a balance or debit and credit columns — header names can vary.
                         </p>
-                        <p className="font-sans text-xs text-content-tertiary">CSV, TSV, TXT, or Excel &mdash; up to {upload.sizeLabel}</p>
+                        <p className="font-sans text-xs text-content-tertiary">CSV, TSV, TXT, or Excel &mdash; up to {upload.sizeLabel} and {upload.rowLimitLabel('ar_aging')} per file</p>
                       </>
                     )}
                   </div>

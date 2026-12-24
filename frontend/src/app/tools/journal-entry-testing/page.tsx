@@ -158,7 +158,7 @@ export default function JournalEntryTestingPage() {
                     Your file needs: a date, an account, and an amount or debit and credit columns — header names can vary.
                   </p>
                   <p className="font-sans text-xs text-content-tertiary">
-                    CSV, TSV, TXT, or Excel — up to {upload.sizeLabel}
+                    CSV, TSV, TXT, or Excel — up to {upload.sizeLabel} and {upload.rowLimitLabel('journal_entry_testing')}
                   </p>
                 </div>
 

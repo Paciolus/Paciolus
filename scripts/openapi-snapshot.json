@@ -30470,6 +30470,34 @@
         "title": "ToolLogRequest",
         "type": "object"
       },
+      "ToolRowLimitResponse": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "max_rows": {
+            "title": "Max Rows",
+            "type": "integer"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "label",
+          "max_rows",
+          "scope"
+        ],
+        "title": "ToolRowLimitResponse",
+        "type": "object"
+      },
       "ToolRunResponse": {
         "properties": {
           "composite_score": {
@@ -31666,6 +31694,10 @@
             "title": "Bulk Max Files",
             "type": "integer"
           },
+          "default_max_rows": {
+            "title": "Default Max Rows",
+            "type": "integer"
+          },
           "formats": {
             "items": {
               "$ref": "#/components/schemas/UploadFormatResponse"
@@ -31685,15 +31717,24 @@
             "title": "Max Request Body Bytes",
             "type": "integer"
           },
-          "max_rows": {
-            "title": "Max Rows",
+          "row_limits": {
+            "items": {
+              "$ref": "#/components/schemas/ToolRowLimitResponse"
+            },
+            "title": "Row Limits",
+            "type": "array"
+          },
+          "trial_balance_max_rows": {
+            "title": "Trial Balance Max Rows",
             "type": "integer"
           }
         },
         "required": [
           "max_file_size_bytes",
           "max_file_size_mb",
-          "max_rows",
+          "default_max_rows",
+          "trial_balance_max_rows",
+          "row_limits",
           "bulk_max_files",
           "max_request_body_bytes",
           "formats"

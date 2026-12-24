@@ -582,3 +582,10 @@
   (stripped to `""`), and the model refused all three. Rule: before enforcing a model that was never applied,
   capture the bodies the real client builds from real upstream output (here, `/audit/trial-balance` →
   `extractAccounts`) and validate them; write the model from the data, not from what the data "should" be.
+- **2026-12-24 (Sprint 1073, pre-launch order 20):** a row cap checked after each chunk is not a bounded read. The
+  trial balance's CSV path refused only once a chunk pushed the count over, after earlier chunks had reached the
+  streaming auditor, and its `.xlsx` path read the whole sheet (`pd.read_excel`, no `nrows`) before any check, so an
+  oversized workbook was parsed in full first. The ledger `.xlsx` path trusted the recorded dimension and read the
+  sheet unbounded when it was missing. Rule: read at most limit + 1 rows, refuse on that count, then chunk; and prove
+  it with a test that fails if a row reaches the engine (`StreamingAuditor.process_chunk`, `DataFrame.to_dict`
+  patched to raise) and with an `.xlsx` whose `<dimension>` is stripped.
