@@ -677,8 +677,10 @@ def _parse_excel(file_bytes: bytes, filename: str, max_rows: int | None = None) 
     engine behavior varies and does not guarantee formula suppression across
     all supported file formats.
 
-    For .xls (legacy binary), xlrd 2.x is used via pandas. xlrd 2.x dropped
-    formula support entirely, so formulas are not evaluated.
+    For .xls (legacy binary), ``_parse_xls`` reads through ``shared/xls_reader.py``
+    (xlrd 2.0.x, engine named explicitly). xlrd never evaluates a formula: a formula
+    cell returns the value cached in the file. The sheet's row count is checked from
+    its dimensions before any row is read, and the read is bounded to max_rows + 1.
     """
     ext = os.path.splitext(filename or "")[1].lower()
 
@@ -878,19 +880,17 @@ def parse_uploaded_file_by_format(
             elif detected.format == FileFormat.DOCX:
                 df = _parse_docx(file_bytes, filename)
             elif detected.format == FileFormat.UNKNOWN:
-                filename_lower = (filename or "").lower()
-                if filename_lower.endswith((".xlsx", ".xls")):
-                    df = _parse_excel(file_bytes, filename)
-                else:
-                    # Guard: reject binary files that slipped through format detection.
-                    # Prevents binary-as-CSV parsing which produces garbage data.
-                    if file_bytes[:4] in (XLSX_MAGIC, XLS_MAGIC) or file_bytes.startswith(b"%PDF"):
-                        raise HTTPException(
-                            status_code=400,
-                            detail="File appears to be a binary format but could not be identified. "
-                            "Please save as CSV or a supported Excel format.",
-                        )
-                    df = _parse_csv(file_bytes, filename, max_rows=max_rows)
+                # A name ending .xlsx or .xls never arrives here: detect_format resolves
+                # those extensions first, whatever the bytes (pre-launch order 24, 11E).
+                # Guard: reject binary files that slipped through format detection.
+                # Prevents binary-as-CSV parsing which produces garbage data.
+                if file_bytes[:4] in (XLSX_MAGIC, XLS_MAGIC) or file_bytes.startswith(b"%PDF"):
+                    raise HTTPException(
+                        status_code=400,
+                        detail="File appears to be a binary format but could not be identified. "
+                        "Please save as CSV or a supported Excel format.",
+                    )
+                df = _parse_csv(file_bytes, filename, max_rows=max_rows)
             else:
                 raise HTTPException(
                     status_code=400,

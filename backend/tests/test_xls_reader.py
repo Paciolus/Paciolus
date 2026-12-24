@@ -215,3 +215,26 @@ class TestEveryPathReadsARealXls:
             )
         assert response.status_code == 201, response.text
         assert response.json()["rate_count"] == 2
+
+
+class TestNoUnknownExcelBranch:
+    """Pre-launch order 24, Sprint 1026 (11E): names ending .xlsx/.xls resolve by extension."""
+
+    @pytest.mark.parametrize("name", ["upload.xls", "UPLOAD.XLS", "upload.xlsx", "Upload.XlsX"])
+    @pytest.mark.parametrize("content", [b"", b"not a workbook", b"\x00" * 16, b"%PDF-1.4"])
+    def test_excel_names_never_detect_as_unknown(self, name: str, content: bytes) -> None:
+        from shared.file_formats import FileFormat, detect_format
+
+        detected = detect_format(filename=name, file_bytes=content)
+        assert detected.format in (FileFormat.XLS, FileFormat.XLSX)
+        assert detected.source == "extension"
+
+    def test_a_missing_reader_is_logged(self, monkeypatch, caplog) -> None:
+        import sys
+
+        from shared import xls_reader
+
+        monkeypatch.setitem(sys.modules, "xlrd", None)
+        with pytest.raises(ImportError):
+            xls_reader.open_book(fixture("trial_balance.xls"))
+        assert "The .xls reader could not be imported" in caplog.text

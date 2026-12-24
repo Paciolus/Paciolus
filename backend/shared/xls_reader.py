@@ -63,7 +63,12 @@ def _reraise_unless_parse_error(exc: BaseException) -> None:
 
 def open_book(file_bytes: bytes) -> Any:
     """Open a .xls workbook without loading any sheet's cells (xlrd ``on_demand``)."""
-    import xlrd  # ImportError propagates: a missing reader is a server error
+    try:
+        import xlrd
+    except ImportError:
+        # Propagates: a missing reader is a server error, never an invalid-file message.
+        logger.exception("The .xls reader could not be imported")
+        raise
 
     try:
         return xlrd.open_workbook(file_contents=file_bytes, on_demand=True, logfile=_NullLog())

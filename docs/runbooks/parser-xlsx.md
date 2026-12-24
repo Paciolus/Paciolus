@@ -1,7 +1,7 @@
 # Parser Runbook: XLSX / XLS
 
 ## Overview
-The XLSX/XLS parser handles Microsoft Excel workbook files (.xlsx, .xls) uploaded for trial balance ingestion and testing tool data imports. It uses openpyxl for .xlsx files and supports multi-sheet workbooks with automatic sheet selection heuristics. The parser enforces cell and column limits to guard against resource exhaustion from oversized or malicious workbooks.
+The XLSX/XLS parser handles Microsoft Excel workbook files (.xlsx, .xls) uploaded for trial balance ingestion and testing tool data imports. It uses openpyxl for .xlsx files and xlrd 2.0.2 for legacy .xls files (`backend/shared/xls_reader.py`, engine named explicitly; see `docs/compliance/DEPENDENCY_DECISIONS.md`), and supports multi-sheet workbooks with automatic sheet selection heuristics. The parser enforces cell and column limits to guard against resource exhaustion from oversized or malicious workbooks.
 
 ## Common Errors
 
@@ -14,7 +14,13 @@ The XLSX/XLS parser handles Microsoft Excel workbook files (.xlsx, .xls) uploade
 | `Cell limit exceeded` | 422 | The workbook exceeds the maximum allowed cell count (rows x columns) | The user needs to trim the data. Check the cell limit configuration. Large workbooks should be split or exported as CSV. |
 | `Column limit exceeded` | 422 | The sheet has more columns than the configured maximum | Often caused by accidental data in far-right columns. Ask the user to clean up the sheet and remove empty columns. |
 | `No suitable sheet found` | 422 | Multi-sheet workbook where no sheet passes the column detection confidence threshold | Verify the workbook has a sheet with recognizable financial column headers. The user may need to rename columns or specify the target sheet. |
-| `The Excel file could not be read. Please verify it is a valid .xls file.` | 400 | Legacy .xls files are read with xlrd (not openpyxl). The file is corrupt, is not a real .xls workbook, or xlrd cannot read it | Ask the user to re-save as .xlsx from Excel and upload again. |
+| `The .xls file is not a valid Excel 97-2003 workbook. Please verify the file is a valid Excel workbook.` | 400 | Refused at upload: the .xls has an OLE signature but its container or Workbook stream cannot be opened by xlrd (truncated, damaged, or not a BIFF workbook). The .xls counterpart of the .xlsx "not a valid ZIP archive" check | Ask the user to re-save the file from Excel (as .xlsx if possible) and upload again. |
+| `File content does not match .xls format. Please verify the file is a valid Excel workbook.` | 400 | The file is named .xls but has no OLE signature (for example an .xlsx renamed .xls) | Ask the user to upload it under its real extension. |
+| `The Excel file could not be read. Please verify it is a valid .xls file.` | 400 | xlrd opened the workbook but could not read its first sheet (ledger tools) | Ask the user to re-save as .xlsx from Excel and upload again. |
+| `File appears to exceed the maximum row limit of N rows (estimated M rows). Please reduce the file size.` | 400 | Ledger tools: the sheet's data rows, from its recorded dimensions, are over the limit. Same message for .xlsx and .xls; refused before any row is read | The user should split the file or export a shorter period. |
+| `The file has more than N rows, the limit for a trial balance. …` | 400 | Trial balance: the selected sheets' data rows together are over `TB_MAX_ROW_COUNT`. For .xls this is checked from the sheet dimensions before any row is read | The user should upload account balances, not a ledger, or use Journal Entry Testing. |
+| `Uploaded workbook contains no header row.` | 400 | Ledger tools: the first sheet has no cells (.xlsx and .xls) | Ask the user to check they exported the right sheet. |
+| 500 `Internal server error` on every .xls | 500 | The .xls reader is not installed or fails to import (logged as "The .xls reader could not be imported"). Never shown as an invalid-file message | Check that `xlrd` from `backend/requirements.txt` is in the image; redeploy. |
 
 ## Metrics to Watch
 - `paciolus_parse_total{format="xlsx",stage="parse"}` -- successful parses
