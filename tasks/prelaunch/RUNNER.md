@@ -14,6 +14,15 @@ You are running one pre-launch fix prompt from this folder. Each prompt file und
 2. Read the row's **After** cell. Every order it lists that is still in the manifest must have a report whose first line is `STATUS: done`. If one doesn't, stop.
 3. Run `git status`. If there are uncommitted changes, stop. Commits that are ahead of origin are expected here: earlier pre-launch prompts are committed and not yet pushed. List them in the report.
 
+## Machine limits
+
+The owner works on this PC while batches run, and parallel test runs have exhausted its memory. Keep test runs light:
+
+- Backend: run pytest with at most 2 workers (`-n 2`), never `-n auto` or more than 2. Give each run its own `--basetemp`.
+- Frontend: run Jest with `--maxWorkers=2` (for example `npm test -- --maxWorkers=2`).
+- Run one test suite at a time. Don't start a second suite, a build or a Docker workload while one is running.
+- If a prompt names a different worker count, use the lower of the two.
+
 ## Running the prompt
 
 - Read the prompt file in full and carry it out as written. Where this file and the prompt disagree about the task itself, the prompt wins.
