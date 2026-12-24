@@ -622,6 +622,9 @@ def delete_account(
 @limiter.limit(RATE_LIMIT_AUTH)
 def export_account_data(
     request: Request,
+    # Deliberately require_current_user, not require_verified_user: data-subject access
+    # (GDPR Art. 15/20) must work for an account that never verified its email.
+    # Owner decision, 2026-12-23. Don't tighten.
     current_user: User = Depends(require_current_user),
     db: Session = Depends(get_db),
 ) -> Response:

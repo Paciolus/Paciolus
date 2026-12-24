@@ -166,6 +166,39 @@ class TestConvergenceExportRequiresVerifiedEmail:
         assert "Convergence Count" in r.text
 
 
+@pytest.mark.usefixtures("bypass_csrf")
+class TestAccountExportOpenToUnverified:
+    @pytest.mark.asyncio
+    async def test_unverified_account_can_download_its_own_data(self, api, db_session, make_user):
+        """Owner decision, 2026-12-23 (pre-launch order 34, 34B): GET /auth/account/export
+        deliberately depends on require_current_user, not require_verified_user.
+        Data-subject access (GDPR Art. 15/20) must work for an account that never
+        verified its email. If this test fails because the route now refuses an
+        unverified account, the dependency was tightened against that decision."""
+        user = make_user(email="unverified-export-1034@example.com", is_verified=False)
+        other = make_user(email="bystander-export-1034@example.com", is_verified=True)
+        db_session.add_all(
+            [
+                Client(user_id=user.id, name="Own Client 1034", industry=Industry.TECHNOLOGY, fiscal_year_end="12-31"),
+                Client(
+                    user_id=other.id, name="Other Client 1034", industry=Industry.TECHNOLOGY, fiscal_year_end="12-31"
+                ),
+            ]
+        )
+        db_session.flush()
+
+        r = await api.get("/auth/account/export", headers=_auth(user))
+
+        assert r.status_code == 200, r.text
+        assert r.headers["content-type"].startswith("application/json")
+        assert r.headers["content-disposition"] == 'attachment; filename="paciolus-account-export.json"'
+        data = r.json()
+        assert [row["email"] for row in data["account"]] == [user.email]
+        assert [row["name"] for row in data["clients"]] == ["Own Client 1034"]
+        assert other.email not in r.text
+        assert "Other Client 1034" not in r.text
+
+
 def _dependency_names(dependant) -> set[str]:
     names: set[str] = set()
     for dep in dependant.dependencies:
@@ -188,7 +221,10 @@ def _is_export_route(path: str, names: set[str]) -> bool:
 # Export and download routes that deliberately do not require a verified
 # email, each with the reason. Anything else that exports must.
 _EXEMPT: dict[tuple[str, str], str] = {
-    ("GET", "/auth/account/export"): "data-subject access: an account may download its own data before verifying",
+    ("GET", "/auth/account/export"): (
+        "data-subject access: an account may download its own data before verifying "
+        "(owner decision 2026-12-23; pinned by test_unverified_account_can_download_its_own_data)"
+    ),
     ("GET", "/templates/{tool}.xlsx"): "blank public input template, no account data",
     ("GET", "/templates/{tool}.csv"): "blank public input template, no account data",
     ("GET", "/export-sharing/{token}"): "shared-link download: the share token (and passcode) is the credential",
