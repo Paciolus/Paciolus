@@ -264,9 +264,11 @@ path:
    on the generator class. Declare the columns the generator populates
    and (for pattern-based detections) the account-name values it emits.
 3. **Verify** — the meta-test
-   `tests/anomaly_framework/test_contract_compliance.py` runs in strict
-   mode and will fail the build if a generator's evidence doesn't
-   satisfy its target engine's precondition. Run it locally with:
+   `tests/anomaly_framework/test_contract_compliance.py`: declared
+   generator and engine contract violations fail CI. Unannotated pairs
+   are skipped: a generator without `PRODUCES_EVIDENCE`, or one whose
+   engine has no `ENGINE_CONTRACT`, is not checked and does not fail.
+   Run it locally with:
    ```
    pytest tests/anomaly_framework/test_contract_compliance.py -v
    ```

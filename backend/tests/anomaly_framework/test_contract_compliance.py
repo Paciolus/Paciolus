@@ -1,25 +1,10 @@
-"""Sprint 700: cross-registry contract compliance meta-test.
+"""Generator and engine contract compliance meta-test (Sprints 700 and 703).
 
-Walks every annotated generator/engine pair in the anomaly-framework
-registries and verifies the generator's evidence satisfies the engine's
-precondition. Runs in **report-only mode** during Sprints B–D: a
-contract violation is logged to stdout and recorded in a summary list,
-but the test does not fail. Sprint E will flip this to strict mode.
+Declared generator and engine contract violations fail CI. Unannotated pairs are skipped.
 
-Why report-only for now?
-  * The contract layer (``contract.py``) is new — no engine is annotated
-    yet. In strict mode the test would be a no-op.
-  * Sprints C and D will add contracts as they fix each known xfail.
-    During that migration period we want the meta-test to SURFACE gaps
-    (so the fixers know the scope) without BLOCKING commits (so the
-    fixers can land partial progress).
-  * Flipping to strict is a one-line change in Sprint E once the
-    coverage is broad enough to make the gate meaningful.
-
-Annotation discovery is opt-in: the meta-test introspects each engine
-module for a module-level ``ENGINE_CONTRACT`` value and each generator
-instance for a ``PRODUCES_EVIDENCE`` attribute. Anything without the
-annotation is silently skipped.
+A pair is checked when the engine module has a module-level ``ENGINE_CONTRACT`` and the
+generator has a ``PRODUCES_EVIDENCE`` attribute. A generator without the attribute, or one
+whose engine has no contract, is skipped and does not fail.
 """
 
 from __future__ import annotations
@@ -80,9 +65,7 @@ def _load_generator_evidence() -> list[tuple[str, str, GeneratorEvidence]]:
     ``PRODUCES_EVIDENCE``.
 
     Returns a list of ``(tool, generator_name, evidence)`` tuples.
-    Generators without the annotation are silently skipped — they will
-    be caught by Sprint E's strict-mode enforcement once every generator
-    has one.
+    Generators without the annotation are skipped.
     """
     discoveries: list[tuple[str, str, GeneratorEvidence]] = []
 
@@ -132,8 +115,7 @@ def _collect_violations() -> list[ContractViolation]:
     for tool, generator_name, evidence in evidence_records:
         contract = engine_contracts.get(tool)
         if contract is None:
-            # Engine has no contract yet — skip. This is expected during
-            # Sprints B–D; Sprint E turns the skip into a hard failure.
+            # Engine has no contract: the pair is unannotated and skipped.
             continue
         violations.extend(check_contract(contract, evidence, generator_name))
     return violations
@@ -141,14 +123,10 @@ def _collect_violations() -> list[ContractViolation]:
 
 @pytest.mark.anomaly_contract
 def test_generator_engine_contracts_strict():
-    """Sprint 703: STRICT mode — any contract violation fails the build.
+    """Any violation in an annotated pair fails the build (Sprint 703).
 
-    Report-only mode ran through Sprints B–D so annotations could land
-    incrementally without punishing the engineer adding them. Sprints
-    701/702 populated contracts for the tools that had xfailed
-    generators (revenue, payroll, ar_aging, fixed_asset, inventory,
-    currency) and closed every known drift. This sprint flips the
-    gate: any NEW contract violation is a regression and must fail.
+    Only pairs where both sides are annotated are checked; unannotated
+    pairs are skipped (see the module docstring).
 
     If you hit a failure here:
       * A generator's ``PRODUCES_EVIDENCE`` doesn't satisfy the
