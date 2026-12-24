@@ -1206,7 +1206,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Intercompany imbalance (single TB)',
-        rule: 'Intercompany receivable and payable accounts within one trial balance are paired by counterparty (from a mapping you supply, else parsed from the account name) and flagged when they do not offset. HIGH when material, otherwise MEDIUM.',
+        rule: 'Intercompany receivable and payable accounts within one trial balance are paired by counterparty (parsed from the account name) and flagged when they do not offset. HIGH when material, otherwise MEDIUM.',
         kind: 'convention',
         sources: [],
         configurable: false,
