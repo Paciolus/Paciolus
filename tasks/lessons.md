@@ -563,3 +563,10 @@
   "skipped checks are identified" was untrue for it. Declare the battery once (`tools_registry.BatteryTest`),
   render from it, and pin it to the engines with a contract test that runs every optional-input case
   (`tests/test_battery_registry_contract.py`).
+- **A format the product promises needs a parse test with a real file, not a signature (Sprints 1022–1026).** No
+  `.xls` reader had ever been in `requirements.txt`; every test used `OLE magic + zeros`, which checks the extension
+  and nothing else, so production answered 500 to every real `.xls` (not the "invalid file" message the review
+  guessed: measure what the user sees). Rule: each supported upload format has a committed generator of genuine
+  files and a route test that parses one. Two traps met on the way: the root `.gitignore` zero-storage rule
+  (`*.xls`) silently left the new fixtures out of the commit (check `git show --stat`), and openpyxl stores any
+  `"=..."` string as a formula, so an .xlsx "same data" counterpart must set `cell.data_type = "s"`.
