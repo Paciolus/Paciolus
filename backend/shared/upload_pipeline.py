@@ -200,6 +200,28 @@ def _validate_xlsx_archive(file_bytes: bytes, filename: str) -> None:
         )
 
 
+XLS_CONTAINER_INVALID_MESSAGE = (
+    "The .xls file is not a valid Excel 97-2003 workbook. Please verify the file is a valid Excel workbook."
+)
+
+
+def _validate_xls_container(file_bytes: bytes) -> None:
+    """Open a legacy .xls's container and workbook globals, as the .xlsx ZIP check does for .xlsx.
+
+    Pre-launch order 24 (11D): a truncated file or an OLE container with no Workbook stream
+    is refused at upload, like a broken .xlsx archive, instead of with a different message on
+    each route. Only the container and workbook globals are parsed (no sheet is loaded). A
+    missing reader is not caught: it is a server error, never an invalid-file message.
+    """
+    from shared import xls_reader
+
+    try:
+        xls_reader.open_book(file_bytes).release_resources()
+    except xls_reader.XlsReadError as exc:
+        log_secure_operation("xls_container_invalid", f"Legacy .xls could not be opened ({exc})")
+        raise HTTPException(status_code=400, detail=XLS_CONTAINER_INVALID_MESSAGE)
+
+
 # ---------------------------------------------------------------------------
 # Content sniff
 # ---------------------------------------------------------------------------
@@ -346,6 +368,7 @@ def validate_upload_bytes(file_bytes: bytes, ext: str, filename: str, original_f
                 status_code=400,
                 detail="File content does not match .xls format. Please verify the file is a valid Excel workbook.",
             )
+        _validate_xls_container(file_bytes)
     elif ext == ".ods":
         if not file_bytes.startswith(_XLSX_MAGIC):
             log_secure_operation("magic_byte_mismatch", "File has .ods extension but invalid ZIP signature")
@@ -630,9 +653,14 @@ def _parse_xls(file_bytes: bytes, filename: str, max_rows: int | None) -> pd.Dat
 
     book = xls_reader.open_book(file_bytes)
     try:
-        recorded_rows = xls_reader.sheet_data_rows(book, 0, keep_loaded=True)
-        _refuse_recorded_rows_past_limit(recorded_rows, max_rows, filename)
-        df = xls_reader.read_sheet(book, 0, nrows=_row_cap(max_rows))
+        sheet_rows, _cols = xls_reader.sheet_dimensions(book, 0, keep_loaded=True)
+        if sheet_rows == 0:
+            raise HTTPException(status_code=400, detail="Uploaded workbook contains no header row.")
+        _refuse_recorded_rows_past_limit(sheet_rows - 1, max_rows, filename)
+        # dtype=object keeps each cell's own value (text stays text, so "0100" keeps its
+        # leading zero); infer_objects then types the columns the way the .xlsx path's
+        # DataFrame constructor does, so the same data gives the same rows in both formats.
+        df = xls_reader.read_sheet(book, 0, nrows=_row_cap(max_rows), dtype=object).infer_objects()
     finally:
         book.release_resources()
     _refuse_text_rows_past_limit(df, max_rows)

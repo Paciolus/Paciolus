@@ -48,6 +48,12 @@ class _NullLog:
         return None
 
 
+def _describe(exc: BaseException) -> str:
+    # The class name only (the message can quote file content). "XlsReadError" lets
+    # shared/error_messages map it to the "could not be read" message.
+    return f"XlsReadError ({type(exc).__name__})"
+
+
 def _reraise_unless_parse_error(exc: BaseException) -> None:
     if isinstance(exc, (ImportError, MemoryError)):
         if isinstance(exc, ImportError):
@@ -63,7 +69,7 @@ def open_book(file_bytes: bytes) -> Any:
         return xlrd.open_workbook(file_contents=file_bytes, on_demand=True, logfile=_NullLog())
     except Exception as exc:  # noqa: BLE001 — xlrd raises XLRDError, CompDocError, IndexError, struct.error, ...
         _reraise_unless_parse_error(exc)
-        raise XlsReadError(type(exc).__name__) from exc
+        raise XlsReadError(_describe(exc)) from exc
 
 
 def sheet_names(book: Any) -> list[str]:
@@ -73,7 +79,7 @@ def sheet_names(book: Any) -> list[str]:
 def _sheet_index(book: Any, sheet: str | int) -> int:
     if isinstance(sheet, int):
         if sheet < 0 or sheet >= book.nsheets:
-            raise XlsReadError(f"sheet index {sheet} out of range")
+            raise XlsReadError(f"XlsReadError (sheet index {sheet} out of range)")
         return sheet
     names = sheet_names(book)
     if sheet not in names:
@@ -98,7 +104,7 @@ def sheet_dimensions(book: Any, sheet: str | int, *, keep_loaded: bool = False) 
         return int(ws.nrows), int(ws.ncols)
     except Exception as exc:  # noqa: BLE001
         _reraise_unless_parse_error(exc)
-        raise XlsReadError(type(exc).__name__) from exc
+        raise XlsReadError(_describe(exc)) from exc
     finally:
         if not (keep_loaded and loaded):
             try:
@@ -116,7 +122,7 @@ def sheet_summary(book: Any, sheet: str | int) -> tuple[int, int, list[Any]]:
         return int(ws.nrows), int(ws.ncols), header
     except Exception as exc:  # noqa: BLE001
         _reraise_unless_parse_error(exc)
-        raise XlsReadError(type(exc).__name__) from exc
+        raise XlsReadError(_describe(exc)) from exc
     finally:
         try:
             book.unload_sheet(index)
@@ -159,4 +165,4 @@ def read_sheet(
             return pd.read_excel(workbook, engine=XLS_ENGINE, sheet_name=sheet, nrows=nrows, dtype=dtype)
     except Exception as exc:  # noqa: BLE001
         _reraise_unless_parse_error(exc)
-        raise XlsReadError(type(exc).__name__) from exc
+        raise XlsReadError(_describe(exc)) from exc

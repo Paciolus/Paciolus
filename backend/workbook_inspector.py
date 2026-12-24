@@ -186,7 +186,8 @@ def _inspect_xls(buffer: io.BytesIO, filename: str) -> list[SheetInfo]:
                 columns = [str(v) if v not in (None, "") else f"Column {i + 1}" for i, v in enumerate(header)]
 
             row_count = max(0, total_rows - 1) if total_rows > 0 else 0
-            has_data = row_count > 0
+            # The same rule as _inspect_xlsx, so one workbook reports the same in both formats.
+            has_data = total_rows > 1 or (total_rows == 1 and col_count > 0)
 
             sheets.append(
                 SheetInfo(

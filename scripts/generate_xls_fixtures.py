@@ -199,7 +199,10 @@ def xlsx_bytes(sheets: dict[str, Sheet] | None) -> bytes:
                         cell = ws.cell(row=r, column=c, value=dt.datetime.combine(value, dt.time()))
                         cell.number_format = "YYYY-MM-DD"
                     elif value is not None:
-                        ws.cell(row=r, column=c, value=value)
+                        cell = ws.cell(row=r, column=c, value=value)
+                        if isinstance(value, str) and value.startswith("="):
+                            # openpyxl stores "=..." text as a formula; keep it text, as in the .xls.
+                            cell.data_type = "s"
     fixed = dt.datetime(2025, 1, 1)
     wb.properties.created = fixed
     wb.properties.modified = fixed

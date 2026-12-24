@@ -90,11 +90,25 @@ class TestFileExtensionValidation:
 
     @pytest.mark.asyncio
     async def test_xls_extension_accepted(self):
-        """Legacy Excel .xls files should be accepted."""
-        content = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 100
+        """Legacy Excel .xls files should be accepted (a genuine BIFF8 workbook, pre-launch order 24)."""
+        from pathlib import Path
+
+        content = (Path(__file__).parent / "fixtures" / "xls" / "trial_balance.xls").read_bytes()
         mock_file = make_upload_file(content, "data.xls", "application/vnd.ms-excel")
         result = await validate_file_size(mock_file)
         assert result == content
+
+    @pytest.mark.asyncio
+    async def test_xls_signature_without_a_workbook_refused(self):
+        """An OLE signature followed by zeros is not a workbook (pre-launch order 24, 11D)."""
+        from shared.upload_pipeline import XLS_CONTAINER_INVALID_MESSAGE
+
+        content = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 100
+        mock_file = make_upload_file(content, "data.xls", "application/vnd.ms-excel")
+        with pytest.raises(HTTPException) as exc:
+            await validate_file_size(mock_file)
+        assert exc.value.status_code == 400
+        assert exc.value.detail == XLS_CONTAINER_INVALID_MESSAGE
 
     @pytest.mark.asyncio
     async def test_txt_extension_accepted(self):
