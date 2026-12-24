@@ -576,3 +576,9 @@
   gets a contract test against `scripts/openapi-snapshot.json` (or the wire-type check in
   `test_sprint_890_frontend_wire_types.py`), never only a mock written from the same type. Related: a dialog built on
   `ModalShell` focuses its first control 50 ms after opening, so a test must wait for that focus before typing.
+- **2026-12-24 (Sprints 1027 + 1070, pre-launch order 25):** `AccountEntry` (`debit ge=0`, `account min_length=1`)
+  had never been wired into a request model, and the frontend type claimed to match it. Real trial balances send a
+  negative Debit cell, a parenthesised credit (both kept signed by `parse_amount`) and a name of spaces only
+  (stripped to `""`), and the model refused all three. Rule: before enforcing a model that was never applied,
+  capture the bodies the real client builds from real upstream output (here, `/audit/trial-balance` →
+  `extractAccounts`) and validate them; write the model from the data, not from what the data "should" be.
