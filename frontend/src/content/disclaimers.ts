@@ -28,7 +28,7 @@ export const TAX_TOOL_DISCLAIMER =
   'are yours. If the entity is your attest client, check your independence rules before preparing entries or ' +
   'provisions for it.'
 
-/** Intercompany eliminations, adjusting entries, book-to-tax, financial statements. */
+/** Intercompany eliminations, book-to-tax, financial statements. */
 export const INDEPENDENCE_NOTE =
   'If the entity is your attest client, preparing entries or a tax provision is a nonattest service — ' +
   'check your independence rules first.'

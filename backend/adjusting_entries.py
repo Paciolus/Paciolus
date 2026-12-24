@@ -1,4 +1,6 @@
 """
+Parked, not offered at launch: no route or screen uses this (owner decision, 2026-12-23). Kept on purpose; don't delete as unused.
+
 Adjusting Entry Module - Sprint 52
 
 Provides functionality for creating, validating, and applying adjusting journal entries
