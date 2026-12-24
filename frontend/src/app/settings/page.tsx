@@ -133,10 +133,6 @@ export default function SettingsHubPage() {
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="w-1.5 h-px bg-obsidian-800"></span>
-                    Weighted thresholds
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <span className="w-1.5 h-px bg-obsidian-800"></span>
                     Export preferences
                   </li>
                 </ul>

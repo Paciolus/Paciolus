@@ -94,9 +94,10 @@ describe('a refused practice settings save is reported', () => {
 
     await waitFor(() => expect(mockApiPut).toHaveBeenCalledTimes(1))
     const body = mockApiPut.mock.calls[0][2] as Record<string, unknown>
+    // Weighted materiality is hidden and left out of the save (the stored value is kept).
+    expect(Object.keys(body)).not.toContain('weighted_materiality')
     expect(Object.keys(body)).toEqual(
       expect.arrayContaining([
-        'weighted_materiality',
         'je_testing_config',
         'ap_testing_config',
         'payroll_testing_config',

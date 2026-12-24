@@ -1,16 +1,16 @@
 'use client'
 
 /**
- * MaterialitySection — Materiality formula + weighted materiality editor
+ * MaterialitySection — Materiality formula
  * Sprint 519 Phase 4: Extracted from practice settings page.
+ * The weighted-materiality editor is not shown here: no analysis applies the
+ * weights yet (owner decision, 2026-12-23).
  */
 
-import { WeightedMaterialityEditor } from '@/components/sensitivity'
 import { Reveal } from '@/components/ui/Reveal'
 import type {
   MaterialityFormulaType,
   MaterialityPreview,
-  WeightedMaterialityConfig,
 } from '@/types/settings'
 import { FORMULA_TYPE_LABELS } from '@/types/settings'
 
@@ -19,7 +19,6 @@ interface MaterialitySectionProps {
   formulaValue: number
   minThreshold: string
   maxThreshold: string
-  weightedMateriality: WeightedMaterialityConfig
   preview: MaterialityPreview | null
   sampleRevenue: number
   sampleAssets: number
@@ -30,7 +29,6 @@ interface MaterialitySectionProps {
   onFormulaValueChange: (value: number) => void
   onMinThresholdChange: (value: string) => void
   onMaxThresholdChange: (value: string) => void
-  onWeightedMaterialityChange: (config: WeightedMaterialityConfig) => void
   onTouched: (field: string) => void
 }
 
@@ -39,7 +37,6 @@ export function MaterialitySection({
   formulaValue,
   minThreshold,
   maxThreshold,
-  weightedMateriality,
   preview,
   sampleRevenue,
   sampleAssets,
@@ -50,7 +47,6 @@ export function MaterialitySection({
   onFormulaValueChange,
   onMinThresholdChange,
   onMaxThresholdChange,
-  onWeightedMaterialityChange,
   onTouched,
 }: MaterialitySectionProps) {
   return (
@@ -167,22 +163,6 @@ export function MaterialitySection({
         )}
       </Reveal>
 
-      {/* Weighted Materiality Section */}
-      <Reveal delay={0.08} className="theme-card p-6 mb-6">
-        <h2 className="text-xl font-serif font-semibold text-content-primary mb-4">
-          Weighted Materiality by Account Type
-        </h2>
-        <p className="text-content-tertiary text-sm font-sans mb-6">
-          Apply different scrutiny levels to different account categories. Higher weights mean lower thresholds (more scrutiny).
-        </p>
-
-        <WeightedMaterialityEditor
-          config={weightedMateriality}
-          baseThreshold={formulaType === 'fixed' ? formulaValue : (preview?.threshold || 500)}
-          onChange={onWeightedMaterialityChange}
-          disabled={false}
-        />
-      </Reveal>
     </>
   )
 }
