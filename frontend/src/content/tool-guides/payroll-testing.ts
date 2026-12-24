@@ -1,4 +1,5 @@
 import { riskTierBands } from './riskTierBands'
+import { testCountFor } from '../tool-ledger'
 import type { ToolGuide } from './types'
 
 /** Payroll Testing — reviewed against `backend/services/audit/payroll_testing/analysis.py` and METHODOLOGY_SOURCES. */
@@ -6,11 +7,11 @@ export const PAYROLL_TESTING_GUIDE: ToolGuide = {
   toolKey: 'payroll_testing',
   steps: {
     load: 'Drop in your payroll register. Start from the template if your columns are unclear.',
-    generate: 'Up to 13 tests run over every payroll entry. A test that needs an optional column you did not supply is shown as not run.',
+    generate: `Up to ${testCountFor('payroll_testing')} tests run over every payroll entry. A test that needs an optional column you did not supply is shown as not run.`,
     interpret: 'Read the risk tier, then the flagged employees. The reference guide explains every test.',
   },
   whatItDoes: [
-    'You upload a payroll register. Paciolus runs 13 tests over every entry and flags patterns often associated with error or misuse: one employee ID under two names, pay after a termination date, employees who share a bank account or tax ID, net pay that does not follow from gross pay, and signs of a ghost employee.',
+    `You upload a payroll register. Paciolus runs up to ${testCountFor('payroll_testing')} tests over every entry and flags patterns often associated with error or misuse: one employee ID under two names, pay after a termination date, employees who share a bank account or tax ID, net pay that does not follow from gross pay, and signs of a ghost employee.`,
     'You get a composite score with a risk tier, the flagged employees with the test that flagged each one, and a testing memo you can file.',
   ],
   whyItMatters: {

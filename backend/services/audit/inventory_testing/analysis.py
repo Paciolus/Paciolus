@@ -3,7 +3,8 @@ Inventory Testing Engine — Sprint 117
 
 Automated inventory register testing addressing IAS 2/ASC 330 inventory
 assertions. Parses inventory registers (CSV/Excel), detects columns,
-runs 9 tests across structural, statistical, and advanced tiers.
+runs structural, statistical and advanced tests (the list and count are
+declared in tools_registry.py).
 
 ZERO-STORAGE COMPLIANCE:
 - All files processed in-memory only
@@ -1342,7 +1343,7 @@ def test_lcm_nrv_indicator(
     item may be impaired or mis-priced.
 
     Runs only when ``selling_price`` is populated on at least one row.
-    Without it, the test emits a skipped result so the 10-test count
+    Without it, the test emits a skipped result so the result-slot count
     remains stable in consumer dashboards.
 
     Threshold: unit_cost > selling_price × (1 − margin_floor). Default
@@ -1440,10 +1441,9 @@ def run_inv_test_battery(
     entries: list[InventoryEntry],
     config: Optional[InventoryTestingConfig] = None,
 ) -> list[InvTestResult]:
-    """Run the inventory test battery.
+    """Run the inventory test battery declared in tools_registry.py.
 
-    Sprint 682: 10 tests (added IN-T10 LCM/NRV Indicator, optional on
-    selling_price column).
+    IN-T10 (LCM/NRV Indicator) is optional on the selling_price column.
     """
     if config is None:
         config = InventoryTestingConfig()

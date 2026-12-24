@@ -1,4 +1,5 @@
 import { riskTierBands } from './riskTierBands'
+import { testCountFor } from '../tool-ledger'
 import type { ToolGuide } from './types'
 
 /** Fixed Assets — reviewed against `backend/services/audit/fixed_asset_testing/analysis.py`, `backend/routes/fixed_asset_testing.py` and METHODOLOGY_SOURCES. */
@@ -6,11 +7,11 @@ export const FIXED_ASSETS_GUIDE: ToolGuide = {
   toolKey: 'fixed_asset_testing',
   steps: {
     load: 'Drop in your fixed asset register. Start from the template if your columns are unclear.',
-    generate: 'All 11 tests run over every asset. Some need optional columns.',
+    generate: `All ${testCountFor('fixed_asset_testing')} tests run over every asset. Some need optional columns.`,
     interpret: 'Read the risk tier, then the flagged assets. The reference guide explains every test.',
   },
   whatItDoes: [
-    'You upload a fixed asset register. Paciolus runs 11 tests over every asset and flags records worth a closer look: assets fully depreciated but still on the register, depreciation above cost, unusual useful lives and residual values, likely duplicates, possible leases, and depreciation that does not agree with a recalculation.',
+    `You upload a fixed asset register. Paciolus runs ${testCountFor('fixed_asset_testing')} tests over every asset and flags records worth a closer look: assets fully depreciated but still on the register, depreciation above cost, unusual useful lives and residual values, likely duplicates, possible leases, and depreciation that does not agree with a recalculation.`,
     'You get a composite score with a risk tier, the flagged assets with the test that flagged each one, and a testing memo with a roll-forward that you can file.',
   ],
   whyItMatters: {

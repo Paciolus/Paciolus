@@ -3,6 +3,7 @@
 import { APScoreCard, APTestResultGrid, APDataQualityBadge, FlaggedPaymentTable } from '@/components/apTesting'
 import { DisclaimerBox, CitationFooter, SavedSettingsNotice } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractAPProof } from '@/components/shared/proof'
+import { BatteryInfoCards } from '@/components/shared/testing/BatteryInfoCards'
 import { SingleFileTestingPage } from '@/components/shared/testing/SingleFileTestingPage'
 import { useAPTesting } from '@/hooks/useAPTesting'
 import { testCountFor } from '@/content/tool-ledger'
@@ -11,7 +12,7 @@ import { testCountFor } from '@/content/tool-ledger'
  * AP Payment Testing — Full Tool (Sprint 75)
  *
  * Standalone tool for automated AP payment analysis.
- * Upload → Process → Results with 13-test battery.
+ * Upload → Process → Results. The test count and list come from the registry.
  *
  * Sprint 893 (17C): the page shell is shared (SingleFileTestingPage); this file holds what is
  * specific to the tool.
@@ -94,31 +95,7 @@ export default function APTestingPage() {
           <CitationFooter standards={['ISA 240', 'ISA 500']} />
         </>
       )}
-      infoCards={
-        <>
-          <div className="ledger-panel p-6">
-            <div className="text-2xl mb-3">5 Tests</div>
-            <h3 className="font-serif text-content-primary text-sm mb-2">Structural Tests</h3>
-            <p className="font-sans text-content-secondary text-xs">
-              Exact duplicates, near-duplicates, missing fields, round amounts, unusual payment amounts
-            </p>
-          </div>
-          <div className="ledger-panel p-6">
-            <div className="text-2xl mb-3">5 Tests</div>
-            <h3 className="font-serif text-content-primary text-sm mb-2">Statistical Tests</h3>
-            <p className="font-sans text-content-secondary text-xs">
-              Vendor concentration, payment timing, amount clustering, invoice sequence gaps, payment splitting
-            </p>
-          </div>
-          <div className="ledger-panel p-6">
-            <div className="text-2xl mb-3">3 Tests</div>
-            <h3 className="font-serif text-content-primary text-sm mb-2">Fraud Indicators</h3>
-            <p className="font-sans text-content-secondary text-xs">
-              Ghost vendor patterns, rush payments, approval threshold circumvention
-            </p>
-          </div>
-        </>
-      }
+      infoCards={<BatteryInfoCards toolId="ap_testing" tierLabels={{ advanced: 'Fraud Indicators' }} />}
     />
   )
 }

@@ -2,7 +2,8 @@
 Paciolus API — AR Aging Routes (Sprint 107)
 
 Dual-file upload: TB (required) + optional AR sub-ledger.
-TB-only: 4 tests. TB + sub-ledger: all 11 tests.
+Without a sub-ledger, the sub-ledger tests return skipped results; the test list
+is declared in tools_registry.py.
 """
 
 import asyncio

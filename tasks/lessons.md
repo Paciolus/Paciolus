@@ -556,3 +556,10 @@
   hand-built sample results give flags no `severity`, so once the High Severity sections chose entries by their own
   severity, the AP and JE samples lost theirs (6 → 5 pages). Real engine flags always carry a severity; build sample
   data from engine output (see the Sprint 886 lesson above).
+- **A typed count sits next to a derived one and falls behind (Sprint 1021, order 23).** The tool pages' headings
+  read `testCountFor`, but the information cards on the same pages typed their totals; JE showed 18 beside a
+  19-test heading, and AR described its four trial-balance-only checks as "structural" when two are statistical.
+  Payroll also leaves column-dependent tests out of its results instead of marking them skipped, so a page saying
+  "skipped checks are identified" was untrue for it. Declare the battery once (`tools_registry.BatteryTest`),
+  render from it, and pin it to the engines with a contract test that runs every optional-input case
+  (`tests/test_battery_registry_contract.py`).

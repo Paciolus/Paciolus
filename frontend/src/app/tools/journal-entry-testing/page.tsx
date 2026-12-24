@@ -7,6 +7,7 @@ import { JEScoreCard, TestResultGrid, GLDataQualityBadge, FlaggedEntryTable, Pai
 import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, TemplateDownloadLink, DisclaimerBox, ToolStatePresence, ToolSettingsDrawer, Citation, CitationFooter, UpgradeGate, SavedSettingsNotice } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractJEProof } from '@/components/shared/proof'
 import { ChartSkeleton } from '@/components/shared/skeletons'
+import { BatteryInfoCards } from '@/components/shared/testing/BatteryInfoCards'
 import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useFileUpload } from '@/hooks/useFileUpload'
@@ -14,6 +15,7 @@ import { useJETesting } from '@/hooks/useJETesting'
 import { useTestingExport } from '@/hooks/useTestingExport'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
 import { useUploadFileCheck } from '@/hooks/useUploadFileCheck'
+import { testCountFor } from '@/content/tool-ledger'
 import type { HolidayCalendar } from '@/types/jeTesting'
 
 // Sprint 772a: BenfordChart pulls recharts (~90 kB gzipped). Defer until
@@ -172,7 +174,7 @@ export default function JournalEntryTestingPage() {
                 <div className="inline-flex items-center gap-3 px-6 py-4 ledger-panel">
                   <div className="w-5 h-5 border-2 border-oatmeal-300 border-t-sage-500 rounded-full animate-spin" />
                   <span className="font-sans text-content-primary">
-                    Running 19-test battery on {selectedFile?.name}...
+                    Running {testCountFor('journal_entry_testing')}-test battery on {selectedFile?.name}...
                   </span>
                 </div>
               </div>
@@ -296,27 +298,7 @@ export default function JournalEntryTestingPage() {
         {/* Info cards for idle state */}
         {status === 'idle' && isAuthenticated && isVerified && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12">
- <div className="ledger-panel p-6">
-              <div className="text-2xl mb-3">5 Tests</div>
-              <h3 className="font-serif text-content-primary text-sm mb-2">Structural Tests</h3>
-              <p className="font-sans text-content-tertiary text-xs">
-                Unbalanced entries, missing fields, duplicates, round amounts, unusual amounts
-              </p>
-            </div>
- <div className="ledger-panel p-6">
-              <div className="text-2xl mb-3">3 Tests</div>
-              <h3 className="font-serif text-content-primary text-sm mb-2">Statistical Tests</h3>
-              <p className="font-sans text-content-tertiary text-xs">
-                Benford&apos;s Law analysis, weekend postings, month-end clustering
-              </p>
-            </div>
- <div className="ledger-panel p-6">
-              <div className="text-2xl mb-3">10 Tests</div>
-              <h3 className="font-serif text-content-primary text-sm mb-2">Advanced Tests</h3>
-              <p className="font-sans text-content-tertiary text-xs">
-                User analysis, after-hours, backdating, reciprocal entries, threshold splitting, frequency anomalies
-              </p>
-            </div>
+            <BatteryInfoCards toolId="journal_entry_testing" />
           </div>
         )}
       </div>

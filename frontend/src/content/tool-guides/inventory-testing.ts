@@ -1,4 +1,5 @@
 import { riskTierBands } from './riskTierBands'
+import { testCountFor } from '../tool-ledger'
 import type { ToolGuide } from './types'
 
 /** Inventory Testing — reviewed against `backend/services/audit/inventory_testing/analysis.py`, `backend/routes/inventory_testing.py` and METHODOLOGY_SOURCES. */
@@ -6,11 +7,11 @@ export const INVENTORY_TESTING_GUIDE: ToolGuide = {
   toolKey: 'inventory_testing',
   steps: {
     load: 'Drop in your inventory listing. Start from the template if your columns are unclear.',
-    generate: 'All 10 tests run over every item. Some need optional columns.',
+    generate: `All ${testCountFor('inventory_testing')} tests run over every item. Some need optional columns.`,
     interpret: 'Read the risk tier, then the flagged items. The reference guide explains every test.',
   },
   whatItDoes: [
-    'You upload an inventory listing. Paciolus runs 10 tests over every item and flags records worth a closer look: negative quantities or costs, extended values that do not equal quantity times cost, unusual costs and quantities, likely duplicates, stock that has not moved for months, and items whose cost is close to or above their selling price.',
+    `You upload an inventory listing. Paciolus runs ${testCountFor('inventory_testing')} tests over every item and flags records worth a closer look: negative quantities or costs, extended values that do not equal quantity times cost, unusual costs and quantities, likely duplicates, stock that has not moved for months, and items whose cost is close to or above their selling price.`,
     'You get a composite score with a risk tier, the flagged items with the test that flagged each one, and a testing memo you can file.',
   ],
   whyItMatters: {

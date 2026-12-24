@@ -3,7 +3,8 @@ Fixed Asset Testing Engine — Sprint 114
 
 Automated fixed asset register testing addressing IAS 16/ASC 360 property,
 plant and equipment assertions. Parses fixed asset registers (CSV/Excel),
-detects columns, runs 10 tests across structural, statistical, and advanced tiers.
+detects columns, runs structural, statistical and advanced tests (the list and
+count are declared in tools_registry.py).
 
 ZERO-STORAGE COMPLIANCE:
 - All files processed in-memory only
@@ -1605,10 +1606,7 @@ def run_fa_test_battery(
     entries: list[FixedAssetEntry],
     config: Optional[FixedAssetTestingConfig] = None,
 ) -> list[FATestResult]:
-    """Run the fixed-asset test battery.
-
-    Sprint 682: 11 tests (added FA-T11 Depreciation Recalculation).
-    """
+    """Run the fixed-asset test battery declared in tools_registry.py."""
     if config is None:
         config = FixedAssetTestingConfig()
 

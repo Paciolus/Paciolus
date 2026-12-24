@@ -5,22 +5,27 @@ import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { ARScoreCard, ARTestResultGrid, ARDataQualityBadge, FlaggedARTable } from '@/components/arAging'
 import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, TemplateDownloadLink, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractARProof } from '@/components/shared/proof'
+import { BatteryInfoCards } from '@/components/shared/testing/BatteryInfoCards'
 import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { useARAging } from '@/hooks/useARAging'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useTestingExport } from '@/hooks/useTestingExport'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
 import { useUploadFileCheck } from '@/hooks/useUploadFileCheck'
-import { testCountFor } from '@/content/tool-ledger'
+import { batteryFor, testCountFor } from '@/content/tool-ledger'
 
 /**
  * AR Aging Analysis — Tool 9 (Sprint 109)
  *
  * ISA 500/540: Audit Evidence + Auditing Accounting Estimates.
  * Upload a trial balance (required) and optional AR sub-ledger for
- * automated receivables testing — 11-test battery across structural,
- * statistical, and advanced tiers.
+ * automated receivables testing across structural, statistical, and advanced
+ * tiers. The test list, and which tests need the sub-ledger, come from the registry.
  */
+/** Checks that run from a trial balance alone: the registry's AR tests with no optional input. */
+const TB_ONLY_CHECKS = batteryFor('ar_aging').filter(t => !t.requires)
+const SUBLEDGER_KEYS = new Set(batteryFor('ar_aging').filter(t => t.requires).map(t => t.key))
+
 export default function ARAgingPage() {
   const upload = useUploadCapabilities()
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
@@ -94,6 +99,7 @@ export default function ARAgingPage() {
   const isVerified = user?.is_verified !== false
   const hasFiles = tbFile !== null
   const skippedTests = result ? result.test_results.filter(t => t.skipped) : []
+  const skippedForSubledger = skippedTests.filter(t => SUBLEDGER_KEYS.has(t.test_key))
 
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
@@ -280,7 +286,7 @@ export default function ARAgingPage() {
                       Run AR Aging Analysis{slFile ? ' (Full Mode)' : ' (TB-Only)'}
                     </button>
                     <p className="font-sans text-xs text-content-tertiary mt-2">
-                      {slFile ? `${testCountFor('ar_aging')} tests: structural + statistical + advanced` : '4 structural tests (add sub-ledger for full coverage)'}
+                      {slFile ? `${testCountFor('ar_aging')} tests: structural + statistical + advanced` : `${TB_ONLY_CHECKS.length} trial-balance checks: ${TB_ONLY_CHECKS.map(t => t.name).join(', ')} (add a sub-ledger for full coverage)`}
                     </p>
                   </div>
                 )}
@@ -298,7 +304,7 @@ export default function ARAgingPage() {
                 <div className="inline-flex items-center gap-3 px-6 py-4 ledger-panel">
                   <div className="w-5 h-5 border-2 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin" />
                   <span className="font-sans text-content-primary">
-                    Running {slFile ? `${testCountFor('ar_aging')}-test` : '4-test'} AR aging battery on {tbFile?.name}...
+                    Running {slFile ? `${testCountFor('ar_aging')}-test` : `${TB_ONLY_CHECKS.length}-test`} AR aging battery on {tbFile?.name}...
                   </span>
                 </div>
               </div>
@@ -373,9 +379,11 @@ export default function ARAgingPage() {
                 {skippedTests.length > 0 && (
                   <div className="ledger-panel rounded-xs p-4">
                     <p className="font-sans text-xs text-content-secondary">
-                      <span className="text-content-secondary font-medium">{skippedTests.length} tests skipped</span> &mdash; upload
-                      an AR sub-ledger to enable full {testCountFor('ar_aging')}-test coverage including aging bucket analysis, customer
-                      concentration, and credit limit checks.
+                      <span className="text-content-secondary font-medium">{skippedTests.length} tests skipped</span> &mdash; each is
+                      marked in the results below with what it needs.
+                      {skippedForSubledger.length > 0 && (
+                        <> Upload an AR sub-ledger to run {skippedForSubledger.length} of them, for up to {testCountFor('ar_aging')}-test coverage.</>
+                      )}
                     </p>
                   </div>
                 )}
@@ -411,27 +419,7 @@ export default function ARAgingPage() {
         {/* Info cards for idle state */}
         {status === 'idle' && isAuthenticated && isVerified && !hasFiles && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12">
- <div className="ledger-panel p-6">
-              <div className="text-2xl mb-3">4 Tests</div>
-              <h3 className="font-serif text-content-primary text-sm mb-2">Structural Tests</h3>
-              <p className="font-sans text-content-secondary text-xs">
-                Sign anomalies, missing allowance, negative aging, unreconciled detail
-              </p>
-            </div>
- <div className="ledger-panel p-6">
-              <div className="text-2xl mb-3">5 Tests</div>
-              <h3 className="font-serif text-content-primary text-sm mb-2">Statistical Tests</h3>
-              <p className="font-sans text-content-secondary text-xs">
-                Bucket concentration, past-due, allowance adequacy, customer concentration, DSO trend
-              </p>
-            </div>
- <div className="ledger-panel p-6">
-              <div className="text-2xl mb-3">AR-10 to AR-11</div>
-              <h3 className="font-serif text-content-primary text-sm mb-2">Advanced Tests</h3>
-              <p className="font-sans text-content-secondary text-xs">
-                Roll-forward reconciliation, credit limit breaches
-              </p>
-            </div>
+            <BatteryInfoCards toolId="ar_aging" />
           </div>
         )}
       </div>

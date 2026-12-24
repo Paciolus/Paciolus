@@ -12,7 +12,7 @@ describe('TOOL_IO', () => {
   it('states the same test count as the catalog wherever it names one', () => {
     for (const tool of TOOL_LEDGER) {
       const row = TOOL_IO.find(r => r.id === tool.id)!
-      const stated = /Runs (\d+) tests/.exec(row.does)
+      const stated = /Runs (?:up to )?(\d+) tests/.exec(row.does)
       if (tool.testCount) {
         expect(stated?.[1]).toBe(String(tool.testCount))
       } else {

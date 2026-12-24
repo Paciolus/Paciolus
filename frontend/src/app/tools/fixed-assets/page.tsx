@@ -3,6 +3,7 @@
 import { FixedAssetScoreCard, FixedAssetTestResultGrid, FixedAssetDataQualityBadge, FlaggedFixedAssetTable } from '@/components/fixedAssetTesting'
 import { DisclaimerBox, Citation, CitationFooter } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractFAProof } from '@/components/shared/proof'
+import { BatteryInfoCards } from '@/components/shared/testing/BatteryInfoCards'
 import { SingleFileTestingPage } from '@/components/shared/testing/SingleFileTestingPage'
 import { useFixedAssetTesting } from '@/hooks/useFixedAssetTesting'
 import { testCountFor } from '@/content/tool-ledger'
@@ -11,7 +12,7 @@ import { testCountFor } from '@/content/tool-ledger'
  * Fixed Asset Testing — Tool 10 (Sprint 116)
  *
  * IAS 16 / ISA 540: PP&E assertions and accounting estimates.
- * Upload a fixed asset register for automated testing — 9-test battery
+ * Upload a fixed asset register for automated testing — the battery declared in the registry
  * for fixed asset anomaly indicators across structural, statistical, and advanced tiers.
  *
  * Sprint 892 (17C): the page shell is shared (SingleFileTestingPage); this file holds what is
@@ -85,31 +86,7 @@ export default function FixedAssetTestingPage() {
           <CitationFooter standards={['IAS 16', 'ISA 540', 'ISA 500']} />
         </>
       )}
-      infoCards={
-        <>
-          <div className="ledger-panel p-6">
-            <div className="text-2xl mb-3">4 Tests</div>
-            <h3 className="font-serif text-content-primary text-sm mb-2">Structural Tests</h3>
-            <p className="font-sans text-content-secondary text-xs">
-              Fully depreciated assets, missing required fields, negative values, over-depreciation
-            </p>
-          </div>
-          <div className="ledger-panel p-6">
-            <div className="text-2xl mb-3">3 Tests</div>
-            <h3 className="font-serif text-content-primary text-sm mb-2">Statistical Tests</h3>
-            <p className="font-sans text-content-secondary text-xs">
-              Useful life outliers, cost z-score outliers, asset age concentration
-            </p>
-          </div>
-          <div className="ledger-panel p-6">
-            <div className="text-2xl mb-3">2 Tests</div>
-            <h3 className="font-serif text-content-primary text-sm mb-2">Advanced Tests</h3>
-            <p className="font-sans text-content-secondary text-xs">
-              Duplicate asset detection, residual value anomalies
-            </p>
-          </div>
-        </>
-      }
+      infoCards={<BatteryInfoCards toolId="fixed_asset_testing" />}
     />
   )
 }

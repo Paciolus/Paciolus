@@ -1,4 +1,5 @@
 import { riskTierBands } from './riskTierBands'
+import { testCountFor } from '../tool-ledger'
 import type { ToolGuide } from './types'
 
 /** AP Payment Testing — reviewed against `backend/services/audit/ap_testing/analysis.py` and METHODOLOGY_SOURCES. */
@@ -6,11 +7,11 @@ export const AP_TESTING_GUIDE: ToolGuide = {
   toolKey: 'ap_testing',
   steps: {
     load: 'Drop in your AP payments register. Start from the template if your columns are unclear.',
-    generate: 'Up to 14 tests run over every payment. A test that needs an optional column you did not supply is shown as not run.',
+    generate: `Up to ${testCountFor('ap_testing')} tests run over every payment. A test that needs an optional column you did not supply is shown as not run.`,
     interpret: 'Read the risk tier, then the flagged payments. The reference guide explains every test.',
   },
   whatItDoes: [
-    'You upload a register of payments to vendors. Paciolus runs 14 tests over every payment and flags patterns often associated with error or misuse: the same invoice paid twice, payments made before the invoice, vendor names that look alike, and amounts just under an approval limit.',
+    `You upload a register of payments to vendors. Paciolus runs ${testCountFor('ap_testing')} tests over every payment and flags patterns often associated with error or misuse: the same invoice paid twice, payments made before the invoice, vendor names that look alike, and amounts just under an approval limit.`,
     'You get a composite score with a risk tier, the flagged payments with the test that flagged each one, and a testing memo you can file.',
   ],
   whyItMatters: {

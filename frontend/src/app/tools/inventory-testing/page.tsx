@@ -3,6 +3,7 @@
 import { InventoryScoreCard, InventoryTestResultGrid, InventoryDataQualityBadge, FlaggedInventoryTable } from '@/components/inventoryTesting'
 import { DisclaimerBox, Citation, CitationFooter } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractInventoryProof } from '@/components/shared/proof'
+import { BatteryInfoCards } from '@/components/shared/testing/BatteryInfoCards'
 import { SingleFileTestingPage } from '@/components/shared/testing/SingleFileTestingPage'
 import { useInventoryTesting } from '@/hooks/useInventoryTesting'
 import { testCountFor } from '@/content/tool-ledger'
@@ -11,7 +12,7 @@ import { testCountFor } from '@/content/tool-ledger'
  * Inventory Testing — Tool 11 (Sprint 119)
  *
  * IAS 2 / ISA 500 / ISA 540: inventory register anomaly indicators (no count attendance — ISA 501 not cited).
- * Upload an inventory register for automated testing — 9-test battery
+ * Upload an inventory register for automated testing — the battery declared in the registry
  * for inventory anomaly indicators across structural, statistical, and advanced tiers.
  *
  * Sprint 892 (17C): the page shell is shared (SingleFileTestingPage); this file holds what is
@@ -29,7 +30,7 @@ export default function InventoryTestingPage() {
         title: <>Inventory Testing</>,
         subtitle: (
           <>
-            Upload an inventory register for automated testing &mdash; 10-test battery
+            Upload an inventory register for automated testing &mdash; {testCountFor('inventory_testing')}-test battery
             for inventory anomaly indicators per IAS 2.
           </>
         ),
@@ -86,31 +87,7 @@ export default function InventoryTestingPage() {
           <CitationFooter standards={['IAS 2', 'ISA 540', 'ISA 500']} />
         </>
       )}
-      infoCards={
-        <>
-          <div className="ledger-panel p-6">
-            <div className="text-2xl mb-3">3 Tests</div>
-            <h3 className="font-serif text-content-primary text-sm mb-2">Structural Tests</h3>
-            <p className="font-sans text-content-secondary text-xs">
-              Missing fields, negative values, extended value mismatch
-            </p>
-          </div>
-          <div className="ledger-panel p-6">
-            <div className="text-2xl mb-3">4 Tests</div>
-            <h3 className="font-serif text-content-primary text-sm mb-2">Statistical Tests</h3>
-            <p className="font-sans text-content-secondary text-xs">
-              Unit cost outliers, quantity outliers, slow-moving inventory, category concentration
-            </p>
-          </div>
-          <div className="ledger-panel p-6">
-            <div className="text-2xl mb-3">2 Tests</div>
-            <h3 className="font-serif text-content-primary text-sm mb-2">Advanced Tests</h3>
-            <p className="font-sans text-content-secondary text-xs">
-              Duplicate items, zero-value items
-            </p>
-          </div>
-        </>
-      }
+      infoCards={<BatteryInfoCards toolId="inventory_testing" />}
     />
   )
 }

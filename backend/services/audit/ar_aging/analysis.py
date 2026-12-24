@@ -3,8 +3,8 @@ AR Aging Analysis Engine — Sprint 107
 
 Accounts receivable aging analysis: aging bucket analysis, allowance adequacy,
 customer concentration. Accepts TB (for balance-level checks) + optional
-AR sub-ledger (for aging detail). Runs 11 tests across structural, statistical,
-and advanced tiers.
+AR sub-ledger (for aging detail). Runs a structural, statistical and advanced
+battery; the test list and count are declared in tools_registry.py.
 
 ZERO-STORAGE COMPLIANCE:
 - All files processed in-memory only
@@ -19,8 +19,9 @@ Audit Standards References:
 DUAL-INPUT ARCHITECTURE:
 - TB file (required): balance-level AR, allowance, revenue accounts
 - Sub-ledger file (optional): customer/invoice-level aging detail
-- TB-only: 4 tests (AR01, AR02, AR07, AR09)
-- TB + sub-ledger: all 11 tests
+- TB-only: AR01, AR02, AR07 and AR09 run; every sub-ledger test returns a
+  skipped result, so the result slots are the same in both modes
+- TB + sub-ledger: every test runs
 """
 
 import re
@@ -1945,7 +1946,7 @@ def run_ar_test_battery(
     config: ARAgingConfig,
     has_subledger: bool,
 ) -> list[ARTestResult]:
-    """Run the full 11-test AR aging battery."""
+    """Run the AR aging battery (one result slot per test in tools_registry.py)."""
     results: list[ARTestResult] = []
 
     # T1 — Structural (always run AR01, AR02; sub-ledger for AR03, AR04)

@@ -2,8 +2,9 @@
 Revenue Testing Engine — Sprint 104
 
 Automated revenue recognition testing addressing ISA 240 presumed fraud risk.
-Parses revenue GL extracts (CSV/Excel), detects columns, runs 12 tests
-across structural, statistical, and advanced tiers.
+Parses revenue GL extracts (CSV/Excel), detects columns, runs structural,
+statistical, advanced and contract-aware tests (the list and count are declared
+in tools_registry.py).
 
 ZERO-STORAGE COMPLIANCE:
 - All files processed in-memory only
@@ -2539,7 +2540,7 @@ def run_revenue_test_battery(
     config: Optional[RevenueTestingConfig] = None,
     evidence: Optional[ContractEvidenceLevel] = None,
 ) -> list[RevenueTestResult]:
-    """Run all revenue tests (12 core + up to 4 contract-aware).
+    """Run the revenue battery declared in tools_registry.py.
 
     Contract tests (RT-13 to RT-16) are conditionally run or skipped
     based on the contract evidence level.

@@ -1,4 +1,5 @@
 import { riskTierBands } from './riskTierBands'
+import { testCountFor } from '../tool-ledger'
 import type { ToolGuide } from './types'
 
 /** Revenue Testing — reviewed against `backend/services/audit/revenue_testing/analysis.py` and METHODOLOGY_SOURCES. */
@@ -6,11 +7,11 @@ export const REVENUE_TESTING_GUIDE: ToolGuide = {
   toolKey: 'revenue_testing',
   steps: {
     load: 'Drop in your revenue ledger extract. Add contract columns if you have them. Start from the template if your columns are unclear.',
-    generate: 'Up to 18 tests run over every entry. The contract tests need contract columns.',
+    generate: `Up to ${testCountFor('revenue_testing')} tests run over every entry. The contract tests need contract columns.`,
     interpret: 'Read the risk tier, then the flagged entries. The reference guide explains every test.',
   },
   whatItDoes: [
-    'You upload the revenue entries from the general ledger. Paciolus runs up to 18 tests over every entry and flags patterns often associated with error or with improper revenue recognition: large manual entries, revenue bunched at period end, entries with the wrong sign, duplicates, and digit patterns that depart from Benford\'s Law.',
+    `You upload the revenue entries from the general ledger. Paciolus runs up to ${testCountFor('revenue_testing')} tests over every entry and flags patterns often associated with error or with improper revenue recognition: large manual entries, revenue bunched at period end, entries with the wrong sign, duplicates, and digit patterns that depart from Benford's Law.`,
     'If your file carries contract data (contract ID, performance obligation, recognition method and similar), further tests check that data for gaps and inconsistencies. You get a composite score with a risk tier, the flagged entries with the test that flagged each one, and a testing memo you can file.',
   ],
   whyItMatters: {

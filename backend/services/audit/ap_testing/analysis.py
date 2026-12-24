@@ -2001,9 +2001,8 @@ def run_ap_test_battery(
 ) -> list[APTestResult]:
     """Run the AP test battery on the payments.
 
-    Sprint 682: 14 tests (added AP-T14 Invoice Without PO). AP-T14 is
-    conditional on ``has_po_column`` — when no PO column was detected,
-    the test emits a skipped result rather than flag every payment.
+    AP-T14 (Invoice Without PO) is conditional on ``has_po_column`` — when no PO
+    column was detected, the test emits a skipped result rather than flag every payment.
 
     Returns list of APTestResult.
     """

@@ -1,4 +1,5 @@
 import { riskTierBands } from './riskTierBands'
+import { testCountFor } from '../tool-ledger'
 import type { ToolGuide } from './types'
 
 /** Journal Entry Testing — reviewed against `backend/services/audit/je_testing/analysis.py` and METHODOLOGY_SOURCES. */
@@ -6,11 +7,11 @@ export const JOURNAL_ENTRY_TESTING_GUIDE: ToolGuide = {
   toolKey: 'journal_entry_testing',
   steps: {
     load: 'Drop in your general-ledger export. Start from the template if your columns are unclear.',
-    generate: 'Up to 19 tests run over every line of the file. A test that lacks a column it needs, or its minimum population, is shown as not run and is not counted.',
+    generate: `Up to ${testCountFor('journal_entry_testing')} tests run over every line of the file. A test that lacks a column it needs, or its minimum population, is shown as not run and is not counted.`,
     interpret: 'Read the risk tier, then the flagged entries. The reference guide explains every test.',
   },
   whatItDoes: [
-    'You upload a general-ledger extract. Paciolus runs 19 tests over every line and flags entries that show patterns often associated with error or with management override of controls: postings at unusual times, amounts that look estimated, entries that do not balance, and digit patterns that depart from Benford\'s Law.',
+    `You upload a general-ledger extract. Paciolus runs ${testCountFor('journal_entry_testing')} tests over every line and flags entries that show patterns often associated with error or with management override of controls: postings at unusual times, amounts that look estimated, entries that do not balance, and digit patterns that depart from Benford's Law.`,
     'You get a composite score with a risk tier, the flagged entries with the test that flagged each one, a testing memo you can file, and an optional stratified sample of entries to vouch.',
   ],
   whyItMatters: {

@@ -35,6 +35,17 @@ def render() -> str:
                 "href": t.href,
                 "category": t.category,
                 "isMarketingAuditTool": t.is_marketing_audit_tool,
+                "testCount": t.test_count,
+                "battery": [
+                    {
+                        "key": b.key,
+                        "name": b.name,
+                        "tier": b.tier,
+                        "requires": b.requires,
+                        "whenUnavailable": b.when_unavailable,
+                    }
+                    for b in t.battery
+                ],
                 "dashboard": (
                     {"description": t.dashboard_description, "icon": t.dashboard_icon}
                     if t.dashboard_description
@@ -50,6 +61,15 @@ def render() -> str:
         " * Do not edit by hand. Sprint 891 (16A): one catalog for the dashboard, the activity feed and\n"
         " * the engagement workspace.\n"
         " */\n"
+        "export interface BatteryTest {\n"
+        "  key: string\n"
+        "  name: string\n"
+        "  tier: 'structural' | 'statistical' | 'advanced' | 'contract'\n"
+        "  /** The optional input the test needs; empty when it runs on every upload. */\n"
+        "  requires: string\n"
+        "  /** Without that input: 'skipped' keeps a skipped result, 'omitted' leaves the test out. */\n"
+        "  whenUnavailable: 'skipped' | 'omitted'\n"
+        "}\n\n"
         "export interface CatalogTool {\n"
         "  slug: string\n"
         "  displayName: string\n"
@@ -57,6 +77,10 @@ def render() -> str:
         "  href: string | null\n"
         "  category: 'Core Analysis' | 'Testing Suite' | 'Advanced'\n"
         "  isMarketingAuditTool: boolean\n"
+        "  /** Tests in the engine's battery; null for tools without one. */\n"
+        "  testCount: number | null\n"
+        "  /** The battery as the engine returns it (tools_registry.BatteryTest). */\n"
+        "  battery: readonly BatteryTest[]\n"
         "  dashboard: { description: string; icon: string } | null\n"
         "}\n\n"
         f"export const TOOL_CATALOG: readonly CatalogTool[] = {body}\n\n"

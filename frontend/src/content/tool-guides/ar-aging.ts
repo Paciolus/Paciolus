@@ -1,16 +1,20 @@
 import { riskTierBands } from './riskTierBands'
+import { batteryFor, testCountFor } from '../tool-ledger'
 import type { ToolGuide } from './types'
+
+/** AR tests that run from the trial balance alone (registry tests with no `requires`). */
+const TB_ONLY_COUNT = batteryFor('ar_aging').filter(t => !t.requires).length
 
 /** AR Aging — reviewed against `backend/services/audit/ar_aging/analysis.py`, `backend/routes/ar_aging.py` and METHODOLOGY_SOURCES. */
 export const AR_AGING_GUIDE: ToolGuide = {
   toolKey: 'ar_aging',
   steps: {
     load: 'Drop in your trial balance. Add the AR sub-ledger for the full set of tests. Templates are on the page.',
-    generate: 'Up to 12 tests run. Four use the trial balance alone; the rest need the sub-ledger.',
+    generate: `Up to ${testCountFor('ar_aging')} tests run; ${TB_ONLY_COUNT} use the trial balance alone and the rest need the sub-ledger.`,
     interpret: 'Read the risk tier and the mode, then the flagged items. The reference guide explains every test.',
   },
   whatItDoes: [
-    'You upload a trial balance and, if you have it, the AR sub-ledger (the customer and invoice detail behind the receivable). Paciolus finds the receivable, allowance and revenue accounts, ages the sub-ledger into buckets, and runs up to 12 tests: credit balances, a missing allowance, detail that does not agree to the ledger, concentrations of old or past-due balances, and customers over their credit limit.',
+    `You upload a trial balance and, if you have it, the AR sub-ledger (the customer and invoice detail behind the receivable). Paciolus finds the receivable, allowance and revenue accounts, ages the sub-ledger into buckets, and runs up to ${testCountFor('ar_aging')} tests: credit balances, a missing allowance, detail that does not agree to the ledger, concentrations of old or past-due balances, and customers over their credit limit.`,
     'You get a composite score with a risk tier, the flagged items with the test that flagged each one, and a testing memo with an aging schedule. The results support your evaluation of receivables and the credit-loss allowance. They do not decide whether the allowance is sufficient.',
   ],
   whyItMatters: {
@@ -53,7 +57,7 @@ export const AR_AGING_GUIDE: ToolGuide = {
   },
   reading: {
     quick: [
-      'Start with the risk tier and the mode. A trial-balance-only run covers four tests; the full run covers up to 12.',
+      `Start with the risk tier and the mode. A trial-balance-only run covers ${TB_ONLY_COUNT} tests; the full run covers up to ${testCountFor('ar_aging')}.`,
       'Then open the tests with the most high-severity flags, starting with reconciliation and past-due concentration. Each one says what it looked for.',
       'A flag is a prompt for follow-up, not a misstatement. Whether the allowance is sufficient is your judgment.',
     ],

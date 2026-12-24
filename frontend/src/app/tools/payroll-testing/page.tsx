@@ -3,6 +3,8 @@
 import { PayrollScoreCard, PayrollTestResultGrid, PayrollDataQualityBadge, FlaggedEmployeeTable } from '@/components/payrollTesting'
 import { DisclaimerBox, CitationFooter, SavedSettingsNotice } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractPayrollProof } from '@/components/shared/proof'
+import { BatteryInfoCards } from '@/components/shared/testing/BatteryInfoCards'
+import { OmittedChecksNotice } from '@/components/shared/testing/OmittedChecksNotice'
 import { SingleFileTestingPage } from '@/components/shared/testing/SingleFileTestingPage'
 import { usePayrollTesting } from '@/hooks/usePayrollTesting'
 import { testCountFor } from '@/content/tool-ledger'
@@ -11,7 +13,7 @@ import { testCountFor } from '@/content/tool-ledger'
  * Payroll & Employee Testing — Full Tool (Sprint 87)
  *
  * Standalone tool for automated payroll register analysis.
- * Upload -> Process -> Results with 11-test battery.
+ * Upload -> Process -> Results. The test count and list come from the registry.
  * Sprint 88: Added export buttons (PDF memo + CSV).
  * Sprint 125: Migrated to semantic theme tokens (light theme).
  *
@@ -31,7 +33,7 @@ export default function PayrollTestingPage() {
         title: <>Payroll &amp; Employee Testing</>,
         subtitle: (
           <>
-            Upload a Payroll Register for automated testing &mdash; {testCountFor('payroll_testing')}-test battery
+            Upload a Payroll Register for automated testing &mdash; up to {testCountFor('payroll_testing')}-test battery
             for ghost-employee indicators, duplicate payments, and statistical anomalies.
           </>
         ),
@@ -46,7 +48,7 @@ export default function PayrollTestingPage() {
           'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z',
       }}
       spinnerClassName="w-5 h-5 border-2 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin"
-      loadingText={name => <>Running {testCountFor('payroll_testing')}-test battery on {name}...</>}
+      loadingText={name => <>Running up to {testCountFor('payroll_testing')}-test battery on {name}...</>}
       exports={{
         memoEndpoint: '/export/payroll-testing-memo',
         csvEndpoint: '/export/csv/payroll-testing',
@@ -82,6 +84,9 @@ export default function PayrollTestingPage() {
           <div>
             <h2 className="type-tool-section mb-4">Test Results</h2>
             <PayrollTestResultGrid results={result.test_results} />
+            <div className="mt-4">
+              <OmittedChecksNotice toolId="payroll_testing" results={result.test_results} />
+            </div>
           </div>
 
           {/* Flagged Employee Table */}
@@ -100,31 +105,7 @@ export default function PayrollTestingPage() {
           <CitationFooter standards={['ISA 240', 'ISA 500']} />
         </>
       )}
-      infoCards={
-        <>
-          <div className="ledger-panel p-6">
-            <div className="text-2xl mb-3">5 Tests</div>
-            <h3 className="font-serif text-content-primary text-sm mb-2">Structural Tests</h3>
-            <p className="font-sans text-content-secondary text-xs">
-              Duplicate employees, missing fields, round amounts, post-termination payments, check number gaps
-            </p>
-          </div>
-          <div className="ledger-panel p-6">
-            <div className="text-2xl mb-3">3 Tests</div>
-            <h3 className="font-serif text-content-primary text-sm mb-2">Statistical Tests</h3>
-            <p className="font-sans text-content-secondary text-xs">
-              Unusual pay amounts, pay frequency anomalies, Benford&apos;s Law analysis on gross pay
-            </p>
-          </div>
-          <div className="ledger-panel p-6">
-            <div className="text-2xl mb-3">3 Tests</div>
-            <h3 className="font-serif text-content-primary text-sm mb-2">Fraud Indicators</h3>
-            <p className="font-sans text-content-secondary text-xs">
-              Ghost employee patterns, duplicate bank accounts/addresses, duplicate tax IDs
-            </p>
-          </div>
-        </>
-      }
+      infoCards={<BatteryInfoCards toolId="payroll_testing" tierLabels={{ advanced: 'Fraud Indicators' }} />}
     />
   )
 }

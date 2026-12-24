@@ -44,9 +44,10 @@ def test_self_serve_team_tier_flag_matches_backend():
 
 
 def test_ledger_test_counts_match_the_registry():
-    ledger_total = sum(int(n) for n in re.findall(r"testCount: (\d+)", LEDGER_TS))
-    registry_total = sum(t.test_count or 0 for t in tools_registry.all_tools())
-    assert ledger_total == registry_total
+    """Order 23: the ledger reads every test count from the registry (generated catalog)."""
+    assert not re.findall(r"testCount: (\d+|null)", LEDGER_TS), "tool-ledger.ts types a test count"
+    derived = re.findall(r"testCount: registryTestCount\('([^']+)'\)", LEDGER_TS)
+    assert sorted(derived) == sorted(t.slug for t in tools_registry.marketing_audit_tools())
 
 
 def test_marketing_test_count_is_derived_not_typed():

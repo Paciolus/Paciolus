@@ -5,6 +5,7 @@ import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { RevenueScoreCard, RevenueTestResultGrid, RevenueDataQualityBadge, FlaggedRevenueTable } from '@/components/revenueTesting'
 import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, TemplateDownloadLink, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractRevenueProof } from '@/components/shared/proof'
+import { BatteryInfoCards } from '@/components/shared/testing/BatteryInfoCards'
 import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { Button } from '@/components/ui/Button'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
@@ -56,7 +57,7 @@ function ContractEvidenceBadge({ evidence }: { evidence: ContractEvidenceLevel }
  * Revenue Testing — Tool 8 (Sprint 106)
  *
  * ISA 240: Presumed fraud risk in revenue recognition.
- * Upload a revenue GL extract for automated testing — up to 16-test battery
+ * Upload a revenue GL extract for automated testing — the battery declared in the registry
  * for revenue anomaly indicators across structural, statistical, advanced, and contract tiers.
  */
 export default function RevenueTestingPage() {
@@ -307,34 +308,7 @@ export default function RevenueTestingPage() {
         {/* Info cards for idle state */}
         {status === 'idle' && isAuthenticated && isVerified && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-12">
-            <div className="ledger-panel p-6">
-              <div className="text-2xl mb-3">5 Tests</div>
-              <h3 className="font-serif text-content-primary text-sm mb-2">Structural Tests</h3>
-              <p className="font-sans text-content-secondary text-xs">
-                Large manual entries, year-end concentration, round amounts, sign anomalies, unclassified entries
-              </p>
-            </div>
-            <div className="ledger-panel p-6">
-              <div className="text-2xl mb-3">4 Tests</div>
-              <h3 className="font-serif text-content-primary text-sm mb-2">Statistical Tests</h3>
-              <p className="font-sans text-content-secondary text-xs">
-                Z-score outliers, trend variance, concentration risk, cut-off risk indicators
-              </p>
-            </div>
-            <div className="ledger-panel p-6">
-              <div className="text-2xl mb-3">3 Tests</div>
-              <h3 className="font-serif text-content-primary text-sm mb-2">Advanced Tests</h3>
-              <p className="font-sans text-content-secondary text-xs">
-                Benford&apos;s Law analysis, duplicate entry detection, contra-revenue anomalies
-              </p>
-            </div>
-            <div className="ledger-panel p-6">
-              <div className="text-2xl mb-3">4 Tests</div>
-              <h3 className="font-serif text-content-primary text-sm mb-2">Contract-Aware Tests</h3>
-              <p className="font-sans text-content-secondary text-xs">
-                ASC 606 / IFRS 15: recognition timing, obligation linkage, modification treatment, SSP allocation
-              </p>
-            </div>
+            <BatteryInfoCards toolId="revenue_testing" />
           </div>
         )}
       </div>
