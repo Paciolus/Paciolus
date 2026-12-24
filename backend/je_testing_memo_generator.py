@@ -25,6 +25,7 @@ from shared.drill_down import (
 )
 from shared.follow_up_procedures import get_follow_up_procedure
 from shared.framework_resolution import ResolvedFramework
+from shared.high_severity_detail import csv_note, high_detail_tests, high_heading_counts, high_total
 from shared.memo_template import (
     TestingMemoConfig,
     _roman,
@@ -180,14 +181,12 @@ def _build_high_severity_detail(
     """Build detail tables for high-severity flagged entries (DRILL-01).
 
     Shows entry-level detail for unbalanced entries, holiday postings, and
-    other high-severity tests where drill-down aids investigation.
+    other tests where drill-down aids investigation. Sprint 1018 (10D): each
+    entry's own severity decides; a test's table holds its HIGH entries and
+    its heading says how many of how many it flagged.
     """
     test_results = result.get("test_results", [])
-    high_sev_tests = [
-        tr
-        for tr in test_results
-        if tr.get("severity") == "high" and tr.get("entries_flagged", 0) > 0 and tr.get("flagged_entries")
-    ]
+    high_sev_tests = high_detail_tests(test_results)
     if not high_sev_tests:
         return section_counter
 
@@ -195,11 +194,11 @@ def _build_high_severity_detail(
     story.append(Paragraph(f"{user_text(section_label)}. High Severity Entry Detail", styles["MemoSection"]))
     story.append(LedgerRule(doc_width))
 
-    for finding_idx, tr in enumerate(high_sev_tests):
+    for finding_idx, (tr, flagged) in enumerate(high_sev_tests):
         test_key = tr.get("test_key", "")
-        flagged = tr.get("flagged_entries", [])
-        if not flagged:
-            continue
+        counts = high_heading_counts(tr, flagged)
+        high_n = high_total(tr, flagged)
+        note = csv_note(tr)
 
         if test_key == "unbalanced_entries":
             rows = []
@@ -221,10 +220,12 @@ def _build_high_severity_detail(
                 story,
                 styles,
                 doc_width,
-                title=f"Unbalanced Entries ({len(flagged)} flagged)",
+                title=f"Unbalanced Entries ({counts})",
                 headers=["JE #", "Date", "Account", "Debit", "Credit", "Difference", "Description"],
                 rows=rows,
-                total_flagged=len(flagged),
+                total_flagged=high_n,
+                total_label="HIGH entries",
+                csv_note=note,
                 col_widths=[0.7 * inch, 0.7 * inch, 1.2 * inch, 0.8 * inch, 0.8 * inch, 0.8 * inch, 1.6 * inch],
                 right_align_cols=[3, 4, 5],
             )
@@ -253,10 +254,12 @@ def _build_high_severity_detail(
                 story,
                 styles,
                 doc_width,
-                title=f"Holiday Postings ({len(flagged)} flagged)",
+                title=f"Holiday Postings ({counts})",
                 headers=["JE #", "Date", "Account", "Amount", "Holiday", "Description", "Posted By"],
                 rows=rows,
-                total_flagged=len(flagged),
+                total_flagged=high_n,
+                total_label="HIGH entries",
+                csv_note=note,
                 col_widths=[0.6 * inch, 0.7 * inch, 1.0 * inch, 0.8 * inch, 1.0 * inch, 1.2 * inch, 1.3 * inch],
                 right_align_cols=[3],
             )
@@ -265,7 +268,7 @@ def _build_high_severity_detail(
                 story.append(Paragraph(f"<i>{user_text(procedure)}</i>", styles["MemoBodySmall"]))
                 story.append(Spacer(1, 6))
         elif test_key == "reciprocal_entries" and tr.get("pair_groups") is not None:
-            _build_reciprocal_detail(story, styles, doc_width, tr)
+            _build_reciprocal_detail(story, styles, doc_width, tr, high_rows=flagged)
         else:
             # Generic high-severity detail table
             rows = []
@@ -285,10 +288,12 @@ def _build_high_severity_detail(
                 story,
                 styles,
                 doc_width,
-                title=f"{tr.get('test_name', test_key)} ({len(flagged)} flagged)",
+                title=f"{tr.get('test_name', test_key)} ({counts})",
                 headers=["JE #", "Date", "Account", "Amount", "Issue"],
                 rows=rows,
-                total_flagged=len(flagged),
+                total_flagged=high_n,
+                total_label="HIGH entries",
+                csv_note=note,
                 col_widths=[0.7 * inch, 0.7 * inch, 1.2 * inch, 0.9 * inch, 3.1 * inch],
                 right_align_cols=[3],
             )
@@ -326,16 +331,20 @@ def compress_rows(rows: list[int], limit_chars: int = 240) -> str:
     return text
 
 
-def _build_reciprocal_detail(story: list, styles: dict, doc_width: float, tr: dict[str, Any]) -> None:
-    """Reciprocal entries (Sprint 1003): each flagged row once, then its pair groups.
+def _build_reciprocal_detail(
+    story: list, styles: dict, doc_width: float, tr: dict[str, Any], *, high_rows: list[dict]
+) -> None:
+    """Reciprocal entries (Sprint 1003): each HIGH row once, then the pair groups it belongs to.
 
     Partners are not listed pair by pair: each row names its group and partner
     count, and each group lists its rows once with the rule that pairs them.
+    Sprint 1018 (10D): a row is listed when its own severity (its most severe
+    pair) is HIGH; the groups shown are the ones those rows are in.
     """
-    flagged = tr.get("flagged_entries", [])
-    groups = tr.get("pair_groups") or []
+    flagged = high_rows
+    shown_groups = {safe_str_value((fe.get("details") or {}).get("pair_group"), "") for fe in flagged}
+    groups = [g for g in (tr.get("pair_groups") or []) if safe_str_value(g.get("group_id"), "") in shown_groups]
     pair_total = sum(int(g.get("pair_count", 0)) for g in groups)
-    pair_flags = sum(pair_flag_count(fe) for fe in flagged)
     rows = []
     for fe in flagged:
         entry = fe.get("entry", {})
@@ -358,13 +367,14 @@ def _build_reciprocal_detail(story: list, styles: dict, doc_width: float, tr: di
         styles,
         doc_width,
         title=(
-            f"{tr.get('test_name', 'Reciprocal Entries')} ({pair_flags:,} flagged: "
-            f"{len(flagged):,} entries, {pair_total:,} pairs in {len(groups):,} "
-            f"group{'' if len(groups) == 1 else 's'})"
+            f"{tr.get('test_name', 'Reciprocal Entries')} ({high_heading_counts(tr, flagged)}; "
+            f"{pair_total:,} pairs in {len(groups):,} group{'' if len(groups) == 1 else 's'})"
         ),
         headers=["JE #", "Row", "Date", "Account", "Amount", "Partners", "Group", "Most severe pair"],
         rows=rows,
-        total_flagged=len(flagged),
+        total_flagged=high_total(tr, flagged),
+        total_label="HIGH entries",
+        csv_note=csv_note(tr),
         col_widths=[0.7 * inch, 0.45 * inch, 0.8 * inch, 1.05 * inch, 0.85 * inch, 0.65 * inch, 0.5 * inch, 1.6 * inch],
         right_align_cols=[1, 4, 5],
     )

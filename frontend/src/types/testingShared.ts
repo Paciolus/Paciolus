@@ -38,6 +38,8 @@ export interface FlagListing {
   cap: number
   /** How the listed flags were chosen. */
   selection: string
+  /** Sprint 1018: every flag of the test by severity, listed or not. */
+  by_severity?: { high: number; medium: number; low: number } | null
 }
 
 /** Shared shape for per-test results (6/7 tools; AR adds skipped fields). */

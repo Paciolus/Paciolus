@@ -64,6 +64,11 @@ ROUTES = {
 # ─────────────────────────── Engines ───────────────────────────
 
 
+def _core(listing: dict) -> dict:
+    """The listing without ``by_severity`` (Sprint 1018), which the 10D tests check."""
+    return {k: v for k, v in listing.items() if k != "by_severity"}
+
+
 @pytest.mark.parametrize("tool", TOOLS)
 @pytest.mark.parametrize("n", [49, 50])
 def test_a_list_that_is_not_cut_carries_nothing_new(tool, n):
@@ -79,7 +84,8 @@ def test_a_cut_list_says_how_many_of_how_many(tool, n):
     t = round_test(run_tool(tool, n), tool)
     assert t["entries_flagged"] == n  # unchanged: the full count
     assert len(t["flagged_entries"]) == 50  # unchanged: the cap
-    assert t["listing"] == {"shown": 50, "flagged": n, "cap": 50, "selection": ROUND_AMOUNT_SELECTION}
+    assert _core(t["listing"]) == {"shown": 50, "flagged": n, "cap": 50, "selection": ROUND_AMOUNT_SELECTION}
+    assert sum(t["listing"]["by_severity"].values()) == n
     assert t["flag_rate"] == round(n / (n + 300), 4)
 
 
@@ -87,7 +93,7 @@ def test_a_cut_list_says_how_many_of_how_many(tool, n):
 def test_a_user_set_cap_is_the_one_reported(tool):
     t = round_test(run_tool(tool, 812, cap=5), tool)
     assert len(t["flagged_entries"]) == 5
-    assert t["listing"] == {"shown": 5, "flagged": 812, "cap": 5, "selection": ROUND_AMOUNT_SELECTION}
+    assert _core(t["listing"]) == {"shown": 5, "flagged": 812, "cap": 5, "selection": ROUND_AMOUNT_SELECTION}
 
 
 def test_je_cap_from_saved_settings_is_the_one_reported():
@@ -168,7 +174,7 @@ async def test_api_memo_and_csv_say_50_of_812(tool):
     result = await _analyse(tool, 812)
     t = round_test(result, tool)
     assert t["entries_flagged"] == 812
-    assert t["listing"] == {"shown": 50, "flagged": 812, "cap": 50, "selection": ROUND_AMOUNT_SELECTION}
+    assert _core(t["listing"]) == {"shown": 50, "flagged": 812, "cap": 50, "selection": ROUND_AMOUNT_SELECTION}
 
     _p, _cols, _rows, memo_route, csv_route = ROUTES[tool]
     specs = build_export_specs()

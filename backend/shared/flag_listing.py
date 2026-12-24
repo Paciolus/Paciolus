@@ -35,11 +35,32 @@ class FlagRecord(NamedTuple):
     amount: Decimal
 
 
-def build_listing(*, shown: int, flagged: int, cap: int, selection: str) -> Optional[dict[str, Any]]:
-    """The ``listing`` of a capped list, or ``None`` when every flag is listed."""
+def build_listing(
+    *,
+    shown: int,
+    flagged: int,
+    cap: int,
+    selection: str,
+    by_severity: Optional[dict[str, int]] = None,
+) -> Optional[dict[str, Any]]:
+    """The ``listing`` of a capped list, or ``None`` when every flag is listed.
+
+    ``by_severity`` (Sprint 1018, 10D): the flags of every severity, listed or
+    not, so a memo heading can say "4 HIGH of 812 flagged" whatever the cap.
+    """
     if flagged <= shown:
         return None
-    return {"shown": shown, "flagged": flagged, "cap": cap, "selection": selection}
+    listing: dict[str, Any] = {"shown": shown, "flagged": flagged, "cap": cap, "selection": selection}
+    if by_severity is not None:
+        listing["by_severity"] = by_severity
+    return listing
+
+
+def severity_counts(records: Iterable[FlagRecord]) -> dict[str, int]:
+    counts = {"high": 0, "medium": 0, "low": 0}
+    for record in records:
+        counts[record.severity] = counts.get(record.severity, 0) + 1
+    return counts
 
 
 def flag_records(

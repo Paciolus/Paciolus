@@ -133,6 +133,7 @@ _JE_MEMO_DETAILS = (
     "pair_group",
     "reversal_category",
     "pair_flags_by_severity",
+    "is_aggregate",
 )
 _AP_MEMO_ENTRY = ("vendor_name", "invoice_number", "invoice_date", "payment_date", "amount", "check_number")
 _AP_MEMO_DETAILS = (
@@ -152,9 +153,10 @@ _AP_MEMO_DETAILS = (
     "similarity",
     "total_paid_a",
     "total_paid_b",
+    "is_aggregate",
 )
 _PAYROLL_MEMO_ENTRY = ("employee_id", "employee_name", "department", "pay_date", "gross_pay", "net_pay", "term_date")
-_PAYROLL_MEMO_DETAILS = ("indicators", "account_masked", "names", "entry_count")
+_PAYROLL_MEMO_DETAILS = ("indicators", "account_masked", "names", "entry_count", "is_aggregate")
 _REVENUE_MEMO_ENTRY = ("account_name", "date", "amount", "description", "reference", "posted_by", "row_number")
 _REVENUE_MEMO_DETAILS = (
     "concentration_pct",
@@ -168,7 +170,7 @@ _REVENUE_MEMO_DETAILS = (
     "is_aggregate",
 )
 _FA_MEMO_ENTRY = ("asset_id", "description", "category", "cost", "accumulated_depreciation", "acquisition_date")
-_FA_MEMO_DETAILS = ("excess", "description", "cost", "acquisition_date", "amount")
+_FA_MEMO_DETAILS = ("excess", "description", "cost", "acquisition_date", "amount", "is_aggregate")
 _INVENTORY_MEMO_ENTRY = ("item_id", "description")
 _INVENTORY_MEMO_DETAILS = ("days_since_movement", "value")
 _AR_MEMO_ENTRY = ("amount", "aging_days")

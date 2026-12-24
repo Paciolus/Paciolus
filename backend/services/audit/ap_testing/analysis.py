@@ -33,7 +33,7 @@ from engine_framework import AuditEngineBase
 from shared.column_detector import ColumnFieldConfig, detect_columns
 from shared.data_quality import FieldQualityConfig
 from shared.data_quality import assess_data_quality as _shared_assess_dq
-from shared.flag_listing import ROUND_AMOUNT_SELECTION, FlagRecord, build_listing, flag_records
+from shared.flag_listing import ROUND_AMOUNT_SELECTION, FlagRecord, build_listing, flag_records, severity_counts
 from shared.fuzzy_match import pairs_that_flag
 from shared.monetary import decimals_to_floats, quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal, safe_str, with_parse_memo
@@ -981,12 +981,6 @@ def test_round_dollar_amounts(
     )
     # Sprint 1015 (10A/10B): a cut list says how many it shows of how many, and
     # keeps a record of every flag for the composite counts.
-    listing = build_listing(
-        shown=len(flagged),
-        flagged=total_flagged,
-        cap=config.round_amount_max_flags,
-        selection=ROUND_AMOUNT_SELECTION,
-    )
     uncapped = (
         flag_records(
             all_flags,
@@ -994,8 +988,15 @@ def test_round_dollar_amounts(
             severity_of=lambda f: f.severity.value,
             amount_of=lambda f: abs(f.entry.amount),
         )
-        if listing is not None
+        if total_flagged > len(flagged)
         else None
+    )
+    listing = build_listing(
+        shown=len(flagged),
+        flagged=total_flagged,
+        cap=config.round_amount_max_flags,
+        selection=ROUND_AMOUNT_SELECTION,
+        by_severity=severity_counts(uncapped) if uncapped is not None else None,
     )
 
     flag_rate = total_flagged / max(len(payments), 1)

@@ -152,6 +152,8 @@ class FlagListingResponse(BaseModel):
     flagged: int
     cap: int
     selection: str
+    # Sprint 1018 (10D): every flag of the test by severity, listed or not.
+    by_severity: Optional[dict[str, int]] = None
 
 
 class JETestResultResponse(BaseModel):

@@ -18,6 +18,7 @@ from shared.drill_down import (
 )
 from shared.follow_up_procedures import get_follow_up_procedure
 from shared.framework_resolution import ResolvedFramework
+from shared.high_severity_detail import csv_note, high_detail_tests, high_heading_counts, high_total
 from shared.memo_template import TestingMemoConfig, _roman, generate_testing_memo
 from shared.parsing_helpers import safe_decimal
 from shared.safe_paragraph import Paragraph, user_text
@@ -84,7 +85,6 @@ def _build_ap_extra_sections(
     DRILL-03: Vendor name variation pairs table.
     """
     test_results = result.get("test_results", [])
-    high_sev_tests = [tr for tr in test_results if tr.get("severity") == "high" and tr.get("entries_flagged", 0) > 0]
 
     has_detail = False
 
@@ -96,7 +96,8 @@ def _build_ap_extra_sections(
         "just_below_threshold",
         "invoice_number_reuse",
     }
-    detail_tests = [tr for tr in high_sev_tests if tr.get("test_key") in detail_test_keys and tr.get("flagged_entries")]
+    # Sprint 1018 (10D): the detail tests' HIGH entries, each by its own severity.
+    detail_tests = high_detail_tests(test_results, keys=detail_test_keys)
 
     if detail_tests:
         section_label = _roman(section_counter)
@@ -104,11 +105,11 @@ def _build_ap_extra_sections(
         story.append(LedgerRule(doc_width))
         has_detail = True
 
-        for detail_idx, tr in enumerate(detail_tests):
+        for detail_idx, (tr, flagged) in enumerate(detail_tests):
             test_key = tr.get("test_key", "")
-            flagged = tr.get("flagged_entries", [])
-            if not flagged:
-                continue
+            counts = high_heading_counts(tr, flagged)
+            high_n = high_total(tr, flagged)
+            note = csv_note(tr)
 
             if test_key == "exact_duplicate_payments":
                 rows = []
@@ -129,10 +130,12 @@ def _build_ap_extra_sections(
                     story,
                     styles,
                     doc_width,
-                    title=f"Exact Duplicate Payments ({len(flagged)} flagged)",
+                    title=f"Exact Duplicate Payments ({counts})",
                     headers=["Vendor", "Invoice #", "Payment 1", "Payment 2", "Amount", "Check #"],
                     rows=rows,
-                    total_flagged=len(flagged),
+                    total_flagged=high_n,
+                    total_label="HIGH entries",
+                    csv_note=note,
                     col_widths=[1.5 * inch, 0.9 * inch, 0.8 * inch, 0.8 * inch, 0.9 * inch, 0.7 * inch],
                     right_align_cols=[4],
                 )
@@ -155,10 +158,12 @@ def _build_ap_extra_sections(
                     story,
                     styles,
                     doc_width,
-                    title=f"Payment Before Invoice ({len(flagged)} flagged)",
+                    title=f"Payment Before Invoice ({counts})",
                     headers=["Vendor", "Invoice #", "Invoice Date", "Payment Date", "Days Early", "Amount"],
                     rows=rows,
-                    total_flagged=len(flagged),
+                    total_flagged=high_n,
+                    total_label="HIGH entries",
+                    csv_note=note,
                     col_widths=[1.5 * inch, 0.8 * inch, 0.8 * inch, 0.8 * inch, 0.7 * inch, 1.0 * inch],
                     right_align_cols=[4, 5],
                 )
@@ -182,10 +187,12 @@ def _build_ap_extra_sections(
                     story,
                     styles,
                     doc_width,
-                    title=f"Invoice Number Reuse ({len(flagged)} flagged)",
+                    title=f"Invoice Number Reuse ({counts})",
                     headers=["Invoice #", "Vendor A", "Amount A", "Date A", "Vendor B", "Amount B", "Date B"],
                     rows=rows,
-                    total_flagged=len(flagged),
+                    total_flagged=high_n,
+                    total_label="HIGH entries",
+                    csv_note=note,
                     col_widths=[0.7 * inch, 1.2 * inch, 0.8 * inch, 0.7 * inch, 1.2 * inch, 0.8 * inch, 0.7 * inch],
                     right_align_cols=[2, 5],
                 )
@@ -210,10 +217,12 @@ def _build_ap_extra_sections(
                     story,
                     styles,
                     doc_width,
-                    title=f"Just-Below-Threshold ({len(flagged)} flagged)",
+                    title=f"Just-Below-Threshold ({counts})",
                     headers=["Vendor", "Payment Date", "Amount Paid", "Threshold", "Below By"],
                     rows=rows,
-                    total_flagged=len(flagged),
+                    total_flagged=high_n,
+                    total_label="HIGH entries",
+                    csv_note=note,
                     col_widths=[1.8 * inch, 0.9 * inch, 1.1 * inch, 1.1 * inch, 1.1 * inch],
                     right_align_cols=[2, 3, 4],
                 )
@@ -236,10 +245,12 @@ def _build_ap_extra_sections(
                     story,
                     styles,
                     doc_width,
-                    title=f"{tr.get('test_name', test_key)} ({len(flagged)} flagged)",
+                    title=f"{tr.get('test_name', test_key)} ({counts})",
                     headers=["Vendor", "Invoice #", "Invoice Date", "Payment Date", "Amount", "Check #"],
                     rows=rows,
-                    total_flagged=len(flagged),
+                    total_flagged=high_n,
+                    total_label="HIGH entries",
+                    csv_note=note,
                     col_widths=[1.5 * inch, 0.9 * inch, 0.8 * inch, 0.8 * inch, 0.9 * inch, 0.7 * inch],
                     right_align_cols=[4],
                 )

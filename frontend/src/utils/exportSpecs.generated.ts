@@ -40,7 +40,8 @@ export const EXPORT_SPECS: Readonly<Record<string, ExportSpecNode>> = {
                     "partner_count": true,
                     "pair_group": true,
                     "reversal_category": true,
-                    "pair_flags_by_severity": true
+                    "pair_flags_by_severity": true,
+                    "is_aggregate": true
                   },
                   "other": false
                 },
@@ -96,7 +97,8 @@ export const EXPORT_SPECS: Readonly<Record<string, ExportSpecNode>> = {
                     "name_b": true,
                     "similarity": true,
                     "total_paid_a": true,
-                    "total_paid_b": true
+                    "total_paid_b": true,
+                    "is_aggregate": true
                   },
                   "other": false
                 },
@@ -138,7 +140,8 @@ export const EXPORT_SPECS: Readonly<Record<string, ExportSpecNode>> = {
                     "indicators": true,
                     "account_masked": true,
                     "names": true,
-                    "entry_count": true
+                    "entry_count": true,
+                    "is_aggregate": true
                   },
                   "other": false
                 },
@@ -230,7 +233,8 @@ export const EXPORT_SPECS: Readonly<Record<string, ExportSpecNode>> = {
                     "description": true,
                     "cost": true,
                     "acquisition_date": true,
-                    "amount": true
+                    "amount": true,
+                    "is_aggregate": true
                   },
                   "other": false
                 },

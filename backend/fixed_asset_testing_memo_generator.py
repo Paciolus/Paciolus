@@ -18,6 +18,7 @@ from reportlab.platypus import Spacer, Table, TableStyle
 from pdf import LedgerRule
 from shared.drill_down import format_currency
 from shared.framework_resolution import ResolvedFramework
+from shared.high_severity_detail import high_detail_tests, high_heading_counts
 from shared.memo_base import build_scope_section
 from shared.memo_template import TestingMemoConfig, _roman, generate_testing_memo
 from shared.report_styles import ledger_table_style
@@ -273,11 +274,8 @@ def _build_high_severity_detail(
     """BUG-03: Build High Severity Asset Detail section."""
     test_results = result.get("test_results", [])
 
-    high_tests = [
-        tr
-        for tr in test_results
-        if tr.get("severity") == "high" and tr.get("entries_flagged", 0) > 0 and tr.get("flagged_entries")
-    ]
+    # Sprint 1018 (10D): tests with HIGH entries, each entry by its own severity.
+    high_tests = high_detail_tests(test_results)
 
     if not high_tests:
         return section_counter
@@ -286,16 +284,15 @@ def _build_high_severity_detail(
     story.append(Paragraph(f"{user_text(label)}. High Severity Asset Detail", styles["MemoSection"]))
     story.append(LedgerRule(doc_width))
 
-    for tr in high_tests:
+    for tr, flagged in high_tests:
         test_key = tr.get("test_key", "")
-        flagged = tr.get("flagged_entries", [])
-        count = tr.get("entries_flagged", 0)
+        count = high_heading_counts(tr, flagged)
 
         title = _DETAIL_TABLE_TITLES.get(
             test_key,
             f"{tr.get('test_name', '')} \u2014 Asset Detail",
         )
-        story.append(Paragraph(f"<b>{user_text(title)} ({user_text(count)} items)</b>", styles["MemoBody"]))
+        story.append(Paragraph(f"<b>{user_text(title)} ({user_text(count)})</b>", styles["MemoBody"]))
         story.append(Spacer(1, 4))
 
         if not flagged:

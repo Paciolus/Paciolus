@@ -13879,6 +13879,20 @@
       "FlagListingResponse": {
         "description": "How many flags a capped list shows of how many the test flagged (Sprint 1015, 10A).\n\nPresent only on a test whose list was cut at its cap; ``cap`` is the run's\nvalue and ``selection`` the rule that chose the listed flags.",
         "properties": {
+          "by_severity": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By Severity"
+          },
           "cap": {
             "title": "Cap",
             "type": "integer"

@@ -34,6 +34,8 @@ def build_drill_down_table(
     col_widths: Optional[list[float]] = None,
     right_align_cols: Optional[list[int]] = None,
     suppress_empty: bool = False,
+    total_label: str = "flagged entries",
+    csv_note: str = "See CSV export for complete listing.",
 ) -> None:
     """Build a drill-down detail table in the PDF story.
 
@@ -50,6 +52,10 @@ def build_drill_down_table(
         right_align_cols: Column indices (0-based) to right-align (typically monetary)
         suppress_empty: If True (default), render nothing when rows is empty.
             If False, render a labeled placeholder indicating no detail is available.
+        total_label: What ``total_flagged`` counts, in the truncation message
+            (Sprint 1018: "HIGH entries" under a High Severity heading).
+        csv_note: What the CSV export holds, after the truncation message
+            (Sprint 1018/1020: not "complete" where a list was cut at its cap).
     """
     if not rows:
         if suppress_empty:
@@ -124,7 +130,8 @@ def build_drill_down_table(
     if actual_total > max_rows:
         story.append(
             Paragraph(
-                f"Showing {user_text(max_rows)} of {user_text(actual_total)} flagged entries. See CSV export for complete listing.",
+                f"Showing {user_text(max_rows)} of {user_text(actual_total)} {user_text(total_label)}. "
+                f"{user_text(csv_note)}",
                 styles["MemoBodySmall"],
             )
         )
