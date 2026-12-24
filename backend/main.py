@@ -46,6 +46,7 @@ from shared.error_responses import error_response, resolve_request_id
 from shared.exact_json import ExactNumberMiddleware
 from shared.heavy_admission import HeavyAdmissionMiddleware
 from shared.json_response_builder import encode_json_content
+from shared.metered_delivery import MeteredDeliveryMiddleware
 from shared.monetary import AmountTooLargeError
 from shared.rate_limits import DefaultLimitMiddleware, get_storage_backend, limiter
 from version import __version__
@@ -290,7 +291,7 @@ app.add_middleware(RateLimitIdentityMiddleware)
 # Rate limiting
 app.state.limiter = limiter
 
-# CORS — added last, so it is the OUTERMOST middleware (Sprint 910, QE-5).
+# CORS — added after every middleware but metering (Sprint 910, QE-5; Sprint 1044).
 # Every response a middleware produces on its own — CSRF 403, impersonation
 # 403, body-size 413, rate-limit 429 — passes back out through CORS and carries
 # Access-Control-Allow-Origin. Inside them (as before), those responses had no
@@ -315,6 +316,15 @@ app.add_middleware(
     # Sprint 1013: the browser reads Retry-After on a busy-server 503 (it is not CORS-safelisted).
     expose_headers=["X-Paciolus-Export-Token", "X-Paciolus-Share-Single-Use", "Content-Disposition", "Retry-After"],
 )
+
+
+# Sprint 1044 (pre-launch order 39A): a successful analysis is recorded, and its upload counted,
+# when its 2xx response starts and only if the client is still connected. Added after CORS, so
+# it is the outermost user middleware: it reads the server's own receive channel, where a client
+# disconnect is visible (a BaseHTTPMiddleware layer in between loses the disconnect message when
+# the check is cancelled). It is outside the exact-number rewrite, which starts the response only
+# once the whole body is built. See shared/metered_delivery.py.
+app.add_middleware(MeteredDeliveryMiddleware)
 
 
 # Sprint 872 (AZ-14): every error below is built by shared.error_responses, so

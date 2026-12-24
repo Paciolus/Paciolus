@@ -19,6 +19,7 @@ from security_utils import log_secure_operation
 from shared.error_messages import sanitize_error
 from shared.exact_json import exact_numbers
 from shared.json_response_builder import prebuilt_json_response
+from shared.metered_delivery import record_run_on_delivery
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.saved_testing_config import (
     TWM_CONFIG_BOUNDS,
@@ -27,7 +28,7 @@ from shared.saved_testing_config import (
     supersede_with_run_overrides,
 )
 from shared.testing_response_schemas import ThreeWayMatchResponse
-from shared.tool_run_recorder import maybe_record_tool_run, record_failed_run
+from shared.tool_run_recorder import record_failed_run
 from shared.upload_pipeline import (
     memory_cleanup,
     parse_uploaded_file,
@@ -255,8 +256,8 @@ async def audit_three_way_match(
                     "receipt": rec_detection.to_dict(),
                 }
 
-                with session_scope() as db:
-                    maybe_record_tool_run(db, engagement_id, user_id, "three_way_match", True, consumes_upload=True)
+                # Sprint 1044: recorded when the response is sent (shared/metered_delivery.py).
+                record_run_on_delivery(session_scope, engagement_id, user_id, "three_way_match")
 
                 # Sprint 1009: the parsed rows and documents, then the engine's objects, are
                 # released before the response is built.

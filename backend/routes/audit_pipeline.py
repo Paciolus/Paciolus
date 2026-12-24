@@ -31,9 +31,10 @@ from shared.helpers import (
     parse_json_mapping,
 )
 from shared.materiality_resolver import resolve_materiality_basis
+from shared.metered_delivery import record_run_on_delivery
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.tb_post_processor import apply_currency_conversion, apply_section_density
-from shared.tool_run_recorder import maybe_record_tool_run, record_failed_run
+from shared.tool_run_recorder import record_failed_run
 from shared.upload_pipeline import (
     memory_cleanup,
     validate_upload_contents,
@@ -238,8 +239,7 @@ async def audit_trial_balance(
 
                     apply_section_density(result, materiality_threshold)
 
-                    # Sprint 986: the conversion's rate-table read and the run recording
-                    # share one session, opened after the engine has finished.
+                    # Sprint 986: the conversion's rate-table read, opened after the engine has finished.
                     with session_scope() as db:
                         # Sprint 258: Auto-convert if user has rate table in session
                         apply_currency_conversion(result, current_user.id, db)
@@ -261,18 +261,17 @@ async def audit_trial_balance(
                             "was_balanced": result.get("was_balanced"),
                             "anomaly_count": result.get("anomaly_count", 0),
                         }
-                        maybe_record_tool_run(
-                            db,
+                        # Sprint 1044: recorded when the response is sent (shared/metered_delivery.py).
+                        record_run_on_delivery(
+                            session_scope,
                             engagement_id,
                             current_user.id,
                             "trial_balance",
-                            True,
                             None,
                             flagged,
                             tb_filename,
                             tb_record_count,
                             tb_summary,
-                            consumes_upload=True,
                             # Sprint 887 (OUT-20): the analysis's flagged-account count.
                             flag_count=result.get("anomaly_count"),
                         )

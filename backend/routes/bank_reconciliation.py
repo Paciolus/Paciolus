@@ -37,9 +37,10 @@ from shared.export_schemas import BankRecExportResult
 from shared.filenames import safe_download_filename
 from shared.helpers import parse_json_mapping
 from shared.json_response_builder import prebuilt_json_response
+from shared.metered_delivery import record_run_on_delivery
 from shared.rate_limits import RATE_LIMIT_AUDIT, RATE_LIMIT_EXPORT, limiter
 from shared.testing_response_schemas import BankRecResponse
-from shared.tool_run_recorder import maybe_record_tool_run, record_failed_run
+from shared.tool_run_recorder import record_failed_run
 from shared.upload_pipeline import (
     memory_cleanup,
     parse_uploaded_file,
@@ -144,16 +145,14 @@ async def audit_bank_reconciliation(
 
                 # Sprint 887 (OUT-20): the run's flagged-item count, for the anomaly summary.
                 bank_flags = (result.composite_score or {}).get("total_flagged")
-                with session_scope() as db:
-                    maybe_record_tool_run(
-                        db,
-                        engagement_id,
-                        user_id,
-                        "bank_reconciliation",
-                        True,
-                        consumes_upload=True,
-                        flag_count=bank_flags if isinstance(bank_flags, int) else None,
-                    )
+                # Sprint 1044: recorded when the response is sent (shared/metered_delivery.py).
+                record_run_on_delivery(
+                    session_scope,
+                    engagement_id,
+                    user_id,
+                    "bank_reconciliation",
+                    flag_count=bank_flags if isinstance(bank_flags, int) else None,
+                )
 
                 response: dict[str, Any] = result.to_dict()
                 return response

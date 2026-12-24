@@ -22,9 +22,10 @@ from security_utils import log_secure_operation
 from shared.account_extractors import extract_ar_aging_accounts
 from shared.error_messages import sanitize_error
 from shared.helpers import parse_json_mapping
+from shared.metered_delivery import record_run_on_delivery
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.testing_response_schemas import ARAgingResponse
-from shared.tool_run_recorder import maybe_record_tool_run, record_failed_run
+from shared.tool_run_recorder import record_failed_run
 from shared.upload_pipeline import (
     memory_cleanup,
     parse_uploaded_file,
@@ -139,19 +140,17 @@ async def audit_ar_aging(
                     else None
                 )
                 flagged = extract_ar_aging_accounts(result_dict)
-                with session_scope() as db:
-                    maybe_record_tool_run(
-                        db,
-                        engagement_id,
-                        user_id,
-                        "ar_aging",
-                        True,
-                        score,
-                        flagged,
-                        consumes_upload=True,
-                        # Sprint 887 (OUT-20): distinct items the run flagged.
-                        flag_count=(result_dict.get("composite_score") or {}).get("total_flagged"),
-                    )
+                # Sprint 1044: recorded when the response is sent (shared/metered_delivery.py).
+                record_run_on_delivery(
+                    session_scope,
+                    engagement_id,
+                    user_id,
+                    "ar_aging",
+                    score,
+                    flagged,
+                    # Sprint 887 (OUT-20): distinct items the run flagged.
+                    flag_count=(result_dict.get("composite_score") or {}).get("total_flagged"),
+                )
                 return result_dict
 
             return await asyncio.to_thread(_analyze)  # type: ignore[no-any-return]
