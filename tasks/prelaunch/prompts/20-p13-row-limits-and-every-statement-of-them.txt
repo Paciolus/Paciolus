@@ -1,9 +1,9 @@
 TASK: Set the row limits to the numbers below, enforce them before expensive work starts, and make every place that states a limit take it from one source.
 
 LIMITS (I fill these in before running; if either is blank, stop and ask)
-- Ledger tools, rows per file: ______
-- Trial balance, rows across selected sheets: 100,000 unless I write another number here: ______
-If I give a different number for a particular tool, I list it here: ______
+- Ledger tools, rows per file: 25,000 (the default for every ledger tool not listed below)
+- Trial balance, rows across selected sheets: 100,000 unless I write another number here: 50,000
+If I give a different number for a particular tool, I list it here: journal entries 50,000; AP payments 150,000; payroll 150,000; bank reconciliation 75,000 per file (bank and ledger each); three-way match 25,000 documents per file. Source: order 39's re-measure (tasks/prelaunch/reports/39-p38-response-phase-fixes-and-re-measure.md), one step below each tool's measured two-at-once maximum. Tools order 39 didn't measure (revenue, AR aging, fixed assets, inventory and the rest) take the 25,000 default until a later load test covers them. Approved by the owner 2026-12-24. Order 17's deferred 14D server rebuild is not needed: every limit is under 250,000.
 
 BACKGROUND
 Paciolus has not launched. There are no customers and no customer data yet. A load test inside a 2 GB container measured what the server carries, and the limits above come from its results. An earlier independent review (21-22 December 2026, around commit 0b4e1f3) recorded where limits live in the code; treat its paths and line numbers as leads to check.

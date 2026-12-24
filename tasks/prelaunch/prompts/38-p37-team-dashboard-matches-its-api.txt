@@ -97,8 +97,9 @@ DECISIONS ALREADY MADE
 - Team activity history stays parked and hidden (order 32). Its types, hook functions and routes aren't fixed here. The contract test allowlists them with the reason.
 - Verified-email enforcement on /admin belongs to order 34.
 - DEFINITION (fill in before running, or 38C stops and asks):
-  Overview figure: ______ (metered count / ToolActivity / ActivityLog relabelled), window: ______ (allowance period / calendar month / rolling 30 days)
-  Member figure: ______, window: ______, top tool and last active: ______ (keep and compute / remove)
+  Overview figure: metered count (the firm's uploads_used_this_period, labelled "Uploads this period", shown against the plan allowance where there is one), window: allowance period
+  Member figure: ToolActivity rows per member, labelled "Analyses run", with the one-line note that they include failed runs and won't sum to the overview, window: the same allowance period, top tool and last active: keep and compute from the same rows
+  (Owner approved the recommendation, 2026-12-24.)
 
 FINISH WITH
 A table: item, outcome (fixed, not reproduced, blocked, waiting for my answer), files changed, tests added or changed, and the OpenAPI difference if a schema changed. Then the 38A contract test's failing output from before the fixes. Then a field-by-field table for the two live endpoints: field, frontend before, backend, decision, after. Then anything else broken on the page that you left alone. Check at least these and say for each whether it's still true:
