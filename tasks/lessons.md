@@ -570,3 +570,9 @@
   files and a route test that parses one. Two traps met on the way: the root `.gitignore` zero-storage rule
   (`*.xls`) silently left the new fixtures out of the commit (check `git show --stat`), and openpyxl stores any
   `"=..."` string as a formula, so an .xlsx "same data" counterpart must set `cell.data_type = "s"`.
+- **2026-12-24 (Sprints 1038–1040, pre-launch order 36):** two hook test files for export sharing passed for months
+  while every real create answered 422, the list rendered blank cells and revoke hit `/export-sharing/undefined`:
+  the tests mocked the API with the hook's own wrong shapes. Rule: a hand-written frontend request or response type
+  gets a contract test against `scripts/openapi-snapshot.json` (or the wire-type check in
+  `test_sprint_890_frontend_wire_types.py`), never only a mock written from the same type. Related: a dialog built on
+  `ModalShell` focuses its first control 50 ms after opening, so a test must wait for that focus before typing.
