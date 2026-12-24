@@ -35,7 +35,7 @@ export type AREntryData = {
   amount: number
   aging_days: number | null
   row_number: number
-  entry_source: 'tb' | 'subledger'
+  entry_source: 'tb' | 'subledger' | 'reconciliation' | 'analysis'
 }
 
 export interface FlaggedAREntry extends BaseFlaggedEntry<AREntryData> {}

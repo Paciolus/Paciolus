@@ -1206,7 +1206,9 @@ def test_ar_sl_negative_invoice(
                 severity = Severity.HIGH if abs(entry.amount) > 10000 else Severity.MEDIUM
                 flagged.append(
                     FlaggedAR(
-                        entry=entry,
+                        # Sprint 1036: the response's entry shape, like every other
+                        # sub-ledger test (the raw row failed response validation).
+                        entry=_sl_to_entry(entry),
                         test_name="AR Sub-ledger Negative Invoice",
                         test_key="ar_sl_negative_invoice",
                         test_tier=TestTier.STRUCTURAL,
