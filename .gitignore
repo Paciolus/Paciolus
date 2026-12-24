@@ -86,6 +86,8 @@ test_*.csv
 
 # QA regression test data (committed intentionally)
 !tests/qa/*.csv
+# Synthetic legacy Excel fixtures from scripts/generate_xls_fixtures.py (no client data)
+!backend/tests/fixtures/xls/*.xls
 
 # =============================================================================
 # Logs and Cache
