@@ -16,9 +16,12 @@ old path produced:
   the intermediate copy of the whole result. Its text equals ``json.dumps`` of the JSON-mode dump
   except for some floats: below 1e-4 it writes ``0.00001`` where ``json.dumps`` writes ``1e-05``,
   and it does not pad exponents (``1e-7`` against ``1e-07``). Every float it writes differently
-  contains ``<digit>e-`` or ``0.0000``. If the body contains either sequence anywhere (a string
-  value can too), the body is encoded the old way instead (``encode_json_content``), so the
-  bytes never change.
+  contains ``<digit>e-`` or ``0.0000``. Sprint 1046 (pre-launch order 39C): those float tokens,
+  and only those, are rewritten in place to ``json.dumps``'s text (``_with_json_dumps_floats``),
+  so the bytes never change and the body is encoded once. It used to be thrown away and encoded
+  again the old way whenever either sequence appeared anywhere, which on a large result is
+  almost always, doubling the encode time and holding the model, a JSON-ready copy of the whole
+  result and the string at once.
 - **Exact numbers.** The markers are rewritten here (``restore_exact_numbers``); the middleware
   then finds none and passes the body through.
 - **Errors while encoding** (an amount above the supported limit, text that is not valid UTF-8)
@@ -48,6 +51,73 @@ from shared.exact_json import restore_exact_numbers
 
 # A float Pydantic writes differently from ``json.dumps`` always contains one of these.
 _FLOAT_TEXT_MAY_DIFFER = re.compile(rb"[0-9]e-|0\.0000")
+
+
+# Characters a JSON number token is made of.
+_NUMBER_BYTES = frozenset(b"0123456789+-.eE")
+_QUOTE = ord('"')
+_BACKSLASH = ord("\\")
+
+
+def _escaped_quote_positions(body: bytes) -> list[int]:
+    """Positions of the ``"`` characters that are escaped inside a string (``\\"``), in order."""
+    positions: list[int] = []
+    i = body.find(b'\\"')
+    while i != -1:
+        run = 0
+        j = i
+        while j >= 0 and body[j] == _BACKSLASH:
+            run += 1
+            j -= 1
+        if run % 2 == 1:
+            positions.append(i + 1)
+        i = body.find(b'\\"', i + 1)
+    return positions
+
+
+def _with_json_dumps_floats(body: bytes) -> bytes:
+    """``body`` with each float token Pydantic wrote differently replaced by ``json.dumps``'s text.
+
+    A candidate is a match of ``_FLOAT_TEXT_MAY_DIFFER``. It is a number only if it lies outside
+    every string: an even count of unescaped ``"`` before it. The token around it is re-read as a
+    float (Pydantic writes the shortest text that round-trips, so the value is exact) and written
+    as ``json.dumps`` writes it. Text inside strings is never touched.
+    """
+    first = _FLOAT_TEXT_MAY_DIFFER.search(body)
+    if first is None:
+        return body
+    escaped = _escaped_quote_positions(body)
+    escaped_before = 0
+    quotes_before = 0
+    counted_to = 0
+    parts: list[bytes] = []
+    copied_to = 0
+    for match in _FLOAT_TEXT_MAY_DIFFER.finditer(body, first.start()):
+        at = match.start()
+        if at < copied_to:
+            continue  # inside a token already rewritten
+        quotes_before += body.count(b'"', counted_to, at)
+        counted_to = at
+        while escaped_before < len(escaped) and escaped[escaped_before] < at:
+            escaped_before += 1
+        if (quotes_before - escaped_before) % 2:
+            continue  # inside a string
+        start = at
+        while start > 0 and body[start - 1] in _NUMBER_BYTES:
+            start -= 1
+        end = match.end()
+        while end < len(body) and body[end] in _NUMBER_BYTES:
+            end += 1
+        token = body[start:end]
+        text = json.dumps(float(token)).encode()
+        if text != token:
+            parts.append(body[copied_to:start])
+            parts.append(text)
+            copied_to = end
+    if not parts:
+        return body
+    parts.append(body[copied_to:])
+    return b"".join(parts)
 
 
 class ResponseBuildError(RuntimeError):
@@ -97,10 +167,7 @@ def prebuilt_json_response(model: Any, produce_content: Callable[[], Any]) -> Re
     adapter = _adapter(model)
     value = _validated(adapter, produce_content())
     try:
-        body = adapter.dump_json(value, by_alias=True)
-        if _FLOAT_TEXT_MAY_DIFFER.search(body):
-            del body
-            body = encode_json_content(adapter.dump_python(value, mode="json", by_alias=True))
+        body = _with_json_dumps_floats(adapter.dump_json(value, by_alias=True))
     except Exception as exc:  # noqa: BLE001 — every encoding failure was a 500 before
         raise ResponseBuildError(f"{type(exc).__name__} while encoding the {model.__name__} response") from exc
     del value
