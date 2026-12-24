@@ -24,16 +24,20 @@ jest.mock('@/utils/apiClient', () => ({
   apiDelete: (...args: unknown[]) => mockApiDelete(...args),
 }))
 
+// Sprint 1039: the list API's real row shape (ExportShareResponse).
 const shareA = {
-  token: 'sh_a',
-  tool: 'tb',
-  format: 'pdf',
+  id: 1,
+  tool_name: 'tb',
+  export_format: 'pdf',
+  shared_by_name: 'Pat Doe',
   created_at: '2026-04-01T00:00:00Z',
-  expires_at: '2026-04-08T00:00:00Z',
+  expires_at: '2026-04-02T00:00:00Z',
+  revoked_at: null,
+  access_count: 0,
   single_use: false,
-  accessed_count: 0,
+  has_passcode: false,
 }
-const shareB = { ...shareA, token: 'sh_b' }
+const shareB = { ...shareA, id: 2 }
 
 describe('useExportSharing', () => {
   beforeEach(() => {
@@ -129,12 +133,12 @@ describe('useExportSharing', () => {
     })
 
     await act(async () => {
-      const ok = await result.current.revokeShare('sh_a')
+      const ok = await result.current.revokeShare('1')
       expect(ok).toBe(true)
     })
 
-    expect(result.current.shares.map(s => s.token)).toEqual(['sh_b'])
-    expect(mockApiDelete).toHaveBeenCalledWith('/export-sharing/sh_a', 'tok-xyz')
+    expect(result.current.shares.map(s => s.id)).toEqual([2])
+    expect(mockApiDelete).toHaveBeenCalledWith('/export-sharing/1', 'tok-xyz')
   })
 
   it('revokeShare: returns false and preserves state on failure', async () => {
@@ -147,11 +151,11 @@ describe('useExportSharing', () => {
     })
 
     await act(async () => {
-      const ok = await result.current.revokeShare('sh_a')
+      const ok = await result.current.revokeShare('1')
       expect(ok).toBe(false)
     })
 
-    expect(result.current.shares.map(s => s.token)).toEqual(['sh_a'])
+    expect(result.current.shares.map(s => s.id)).toEqual([1])
     expect(result.current.error).toBe('Already revoked')
   })
 })

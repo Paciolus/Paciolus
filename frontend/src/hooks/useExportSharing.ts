@@ -71,7 +71,7 @@ export function useExportSharing() {
     if (ok) {
       setState(prev => ({
         ...prev,
-        shares: prev.shares.filter(s => s.token !== shareToken),
+        shares: prev.shares.filter(s => String(s.id) !== shareToken),
       }))
       return true
     }

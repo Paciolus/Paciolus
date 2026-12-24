@@ -21,12 +21,15 @@ jest.mock('@/utils/apiClient', () => ({
   apiDelete: (...args: unknown[]) => mockApiDelete(...args),
 }))
 
+// Sprint 1039: the list API's real row shape (ExportShareResponse).
 const mockShare = {
-  token: 'abc123',
-  tool: 'trial_balance',
-  format: 'pdf',
+  id: 7,
+  tool_name: 'trial_balance',
+  export_format: 'pdf',
+  shared_by_name: 'Pat Doe',
   created_at: '2026-03-17T10:00:00Z',
-  expires_at: '2026-03-19T10:00:00Z',
+  expires_at: '2026-03-18T10:00:00Z',
+  revoked_at: null,
   access_count: 3,
   single_use: false,
   has_passcode: false,
@@ -60,7 +63,7 @@ describe('useExportSharing', () => {
   })
 
   it('createShare adds new share to list', async () => {
-    const newShare = { ...mockShare, token: 'new123' }
+    const newShare = { ...mockShare, id: 8 }
     mockApiPost.mockResolvedValueOnce({ data: newShare, ok: true })
 
     const { result } = renderHook(() => useExportSharing())
@@ -79,7 +82,7 @@ describe('useExportSharing', () => {
   })
 
   it('createShare passes passcode and singleUse in request body', async () => {
-    const newShare = { ...mockShare, token: 'secure1', single_use: true, has_passcode: true }
+    const newShare = { ...mockShare, id: 9, single_use: true, has_passcode: true }
     mockApiPost.mockResolvedValueOnce({ data: newShare, ok: true })
 
     const { result } = renderHook(() => useExportSharing())
@@ -118,7 +121,7 @@ describe('useExportSharing', () => {
     mockApiDelete.mockResolvedValueOnce({ ok: true })
 
     await act(async () => {
-      const ok = await result.current.revokeShare('abc123')
+      const ok = await result.current.revokeShare('7')
       expect(ok).toBe(true)
     })
 

@@ -84,6 +84,8 @@ CASES = [
     ("cashFlowProjector.ts", "CashFlowForecastResponse", "CashFlowForecastResponse"),
     ("intercompany.ts", "IntercompanyEliminationResponse", "IntercompanyEliminationResponse"),
     ("w2Reconciliation.ts", "W2ReconciliationResponse", "W2ReconciliationResponse"),
+    # Sprint 1039 (pre-launch order 36B): the export-share list rows.
+    ("exportSharing.ts", "ExportShareInfo", "ExportShareResponse"),
 ]
 
 

@@ -15,7 +15,8 @@ import { FeatureGate } from '@/components/shared/FeatureGate'
 import { Reveal } from '@/components/ui/Reveal'
 import { useExportSharing } from '@/hooks/useExportSharing'
 
-function formatTimeRemaining(expiresAt: string): string {
+function formatTimeRemaining(expiresAt: string | null | undefined): string {
+  if (!expiresAt) return '—'
   const diff = new Date(expiresAt).getTime() - Date.now()
   if (diff <= 0) return 'Expired'
   const hours = Math.floor(diff / (1000 * 60 * 60))
@@ -118,11 +119,11 @@ export default function ExportSharingPage() {
                     </thead>
                     <tbody>
                       {shares.map(share => {
-                        const isExpired = new Date(share.expires_at).getTime() <= Date.now()
+                        const isExpired = share.expires_at ? new Date(share.expires_at).getTime() <= Date.now() : false
                         return (
-                          <tr key={share.token} className="border-b border-theme last:border-0">
-                            <td className="px-4 py-3 text-content-primary">{share.tool}</td>
-                            <td className="px-4 py-3 text-content-secondary uppercase font-mono text-xs">{share.format}</td>
+                          <tr key={share.id} className="border-b border-theme last:border-0">
+                            <td className="px-4 py-3 text-content-primary">{share.tool_name}</td>
+                            <td className="px-4 py-3 text-content-secondary uppercase font-mono text-xs">{share.export_format}</td>
                             <td className="px-4 py-3 text-center">
                               <span className="inline-flex items-center gap-1">
                                 {share.has_passcode && (
@@ -149,11 +150,11 @@ export default function ExportSharingPage() {
                             <td className="px-4 py-3 text-right">
                               {!isExpired && (
                                 <button
-                                  onClick={() => handleRevoke(share.token)}
-                                  disabled={revoking === share.token}
+                                  onClick={() => handleRevoke(String(share.id))}
+                                  disabled={revoking === String(share.id)}
                                   className="px-3 py-1 border border-clay-200 text-clay-600 rounded-lg text-xs font-medium hover:bg-clay-50 transition-colors disabled:opacity-50"
                                 >
-                                  {revoking === share.token ? 'Revoking...' : 'Revoke'}
+                                  {revoking === String(share.id) ? 'Revoking...' : 'Revoke'}
                                 </button>
                               )}
                             </td>
