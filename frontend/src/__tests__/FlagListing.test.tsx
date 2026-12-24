@@ -133,3 +133,53 @@ describe('FlaggedEntriesTable — cut list', () => {
     expect(screen.queryByText(/ shown/)).not.toBeInTheDocument()
   })
 })
+
+describe('Representative entries (Sprint 1019, 10E)', () => {
+  const group = {
+    group: "posted by user 'akim'",
+    shown: 20,
+    of: 3100,
+    text: "the 20 largest of 3,100 entries posted by user 'akim'",
+  }
+  const t9 = {
+    test_name: 'Single-User High Volume',
+    test_key: 'single_user_high_volume',
+    test_tier: 'statistical' as const,
+    entries_flagged: 20,
+    total_entries: 5000,
+    flag_rate: 0.004,
+    severity: 'medium' as const,
+    description: 'Flags users posting a large share of entries',
+    flagged_entries: flags(20),
+    representative: [group],
+  }
+
+  it('the test row says what the flagged entries are', () => {
+    render(
+      <TestResultGrid
+        results={[t9]}
+        entryRenderer={(fe: any) => <div>{fe.issue}</div>}
+        expandedLabel="entries"
+        tierSections={[{ tier: 'statistical' as const, label: 'Statistical Tests' }]}
+      />
+    )
+    expect(screen.getByText("Flags the 20 largest of 3,100 entries posted by user 'akim'")).toBeInTheDocument()
+    expect(screen.getByText('20')).toBeInTheDocument()
+  })
+
+  it('the flagged-entries table says it too', () => {
+    render(
+      <FlaggedEntriesTable
+        results={[t9]}
+        columns={[{ field: 'amount', label: 'Amount', render: (fe: any) => <span>{fe.entry.amount}</span> }]}
+        searchFields={['amount']}
+        searchPlaceholder="Search..."
+        emptyMessage="None"
+        entityLabel="entries"
+      />
+    )
+    expect(
+      screen.getByText("Single-User High Volume: flags the 20 largest of 3,100 entries posted by user 'akim'")
+    ).toBeInTheDocument()
+  })
+})

@@ -3,7 +3,7 @@
 import { useState, useMemo, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import { Reveal } from '@/components/ui/Reveal'
-import type { FlagListing, TestingSeverity } from '@/types/testingShared'
+import type { FlagListing, RepresentativeGroup, TestingSeverity } from '@/types/testingShared'
 import { cutListing, listingShownText } from '@/utils/flagListing'
 import { TIMING, EASE } from '@/utils/motionTokens'
 
@@ -53,6 +53,8 @@ export type FlaggedResultInput<TEntry extends Record<string, unknown> = Record<s
   skipped?: boolean
   /** Sprint 1015: present when the test's list was cut at its cap */
   listing?: FlagListing | null
+  /** Sprint 1019: groups of which only the largest few entries are flagged */
+  representative?: RepresentativeGroup[] | null
 }
 
 export type FlaggedEntriesTableProps<TEntry extends Record<string, unknown> = Record<string, unknown>> = {
@@ -122,6 +124,18 @@ export function FlaggedEntriesTable<TEntry extends Record<string, unknown>>({
       if (filterSkipped && tr.skipped) continue
       const listing = cutListing(tr)
       if (listing) out.push({ key: tr.test_key, name: tr.test_name ?? tr.test_key, listing })
+    }
+    return out
+  }, [results, filterSkipped])
+
+  // Sprint 1019 (10E): tests that flag the largest few entries of a group.
+  const selections = useMemo(() => {
+    const out: { key: string; text: string }[] = []
+    for (const tr of results) {
+      if (filterSkipped && tr.skipped) continue
+      for (const g of tr.representative ?? []) {
+        out.push({ key: `${tr.test_key}:${g.group}`, text: `${tr.test_name ?? tr.test_key}: flags ${g.text}` })
+      }
     }
     return out
   }, [results, filterSkipped])
@@ -314,6 +328,11 @@ export function FlaggedEntriesTable<TEntry extends Record<string, unknown>>({
                 <span className="font-sans text-sm">
                   {filtered.length} of {allFlagged.length} {entityLabel}
                 </span>
+                {selections.map(t => (
+                  <span key={t.key} className="block font-sans text-xs text-content-secondary">
+                    {t.text}
+                  </span>
+                ))}
                 {cutTests.map(t => (
                   <span key={t.key} className="block font-sans text-xs text-content-secondary">
                     {t.name}: {listingShownText(t.listing)} ({t.listing.selection})

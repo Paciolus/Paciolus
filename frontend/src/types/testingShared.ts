@@ -42,6 +42,15 @@ export interface FlagListing {
   by_severity?: { high: number; medium: number; low: number } | null
 }
 
+/** Sprint 1019: a group of which a test flags only the largest few entries. */
+export interface RepresentativeGroup {
+  group: string
+  shown: number
+  of: number
+  /** "the 20 largest of 3,100 entries posted by user 'akim'" (built by the backend) */
+  text: string
+}
+
 /** Shared shape for per-test results (6/7 tools; AR adds skipped fields). */
 export interface BaseTestResult<TFlagged> {
   test_name: string
@@ -58,6 +67,8 @@ export interface BaseTestResult<TFlagged> {
   skip_reason?: string | null
   /** Sprint 1015: present when the flagged list was cut at its cap ("50 of 812 shown"). */
   listing?: FlagListing | null
+  /** Sprint 1019: groups of which only the largest few entries are flagged. */
+  representative?: RepresentativeGroup[] | null
 }
 
 /** Shared shape for composite diagnostic scores (core fields only). */

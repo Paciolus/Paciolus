@@ -58,7 +58,14 @@ from shared.benford import BenfordAnalysis, analyze_benford, get_first_digit  # 
 from shared.column_detector import ColumnFieldConfig, detect_columns  # noqa: E402
 from shared.data_quality import FieldQualityConfig  # noqa: E402
 from shared.data_quality import assess_data_quality as _shared_assess_dq
-from shared.flag_listing import ROUND_AMOUNT_SELECTION, FlagRecord, build_listing, flag_records, severity_counts
+from shared.flag_listing import (
+    ROUND_AMOUNT_SELECTION,
+    FlagRecord,
+    build_listing,
+    flag_records,
+    representative_group,
+    severity_counts,
+)
 from shared.holiday_calendar import COMMONLY_WORKED_HOLIDAYS, get_holiday_dates, holiday_base_name  # noqa: E402
 from shared.monetary import decimals_to_floats, quantize_monetary
 from shared.parsing_helpers import memoized_parse, parse_date, safe_decimal, safe_str, with_parse_memo  # noqa: E402
@@ -613,6 +620,8 @@ class TestResult:
     # serialized: the cap bounds the response.
     listing: Optional[dict[str, Any]] = None
     uncapped_flags: Optional[list[FlagRecord]] = field(default=None, repr=False, compare=False)
+    # Sprint 1019 (10E): groups of which only the largest few are flagged (T9).
+    representative: Optional[list[dict[str, Any]]] = None
 
     def __post_init__(self) -> None:
         if self.skipped and not self.skip_reason:
@@ -635,6 +644,7 @@ class TestResult:
             "skip_reason": self.skip_reason,
             **({"pair_groups": decimals_to_floats(self.pair_groups)} if self.pair_groups is not None else {}),
             **({"listing": self.listing} if self.listing is not None else {}),
+            **({"representative": self.representative} if self.representative else {}),
         }
 
 
@@ -1775,6 +1785,7 @@ def test_single_user_high_volume(
             high_volume_users.append((user, count, pct))
 
     # For each high-volume user, flag their top entries by amount
+    representative: list[dict[str, Any]] = []
     for user, count, pct in high_volume_users:
         user_entries = sorted(
             [e for e in entries_with_user if (e.posted_by or "").strip().lower() == user],
@@ -1782,6 +1793,14 @@ def test_single_user_high_volume(
             reverse=True,
         )
         severity = Severity.HIGH if pct > 0.50 else Severity.MEDIUM
+        group = representative_group(
+            shown=min(len(user_entries), config.single_user_max_flags),
+            of=len(user_entries),
+            unit="entries",
+            group=f"posted by user '{user}'",
+        )
+        if group is not None:
+            representative.append(group)
         for e in user_entries[: config.single_user_max_flags]:
             flagged.append(
                 FlaggedEntry(
@@ -1807,6 +1826,7 @@ def test_single_user_high_volume(
         severity=Severity.MEDIUM,
         description=f"Flags users posting >{config.single_user_volume_pct:.0%} of all entries.",
         flagged_entries=flagged,
+        representative=representative or None,
     )
 
 

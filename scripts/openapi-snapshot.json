@@ -1710,6 +1710,20 @@
             "title": "Flagged Entries",
             "type": "array"
           },
+          "representative": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RepresentativeGroupResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representative"
+          },
           "severity": {
             "enum": [
               "high",
@@ -17614,6 +17628,20 @@
             ],
             "title": "Pair Groups"
           },
+          "representative": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RepresentativeGroupResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representative"
+          },
           "severity": {
             "enum": [
               "high",
@@ -25221,6 +25249,35 @@
           "target_user_id"
         ],
         "title": "RefundRequest",
+        "type": "object"
+      },
+      "RepresentativeGroupResponse": {
+        "description": "A group of which a test flags only the largest few entries (Sprint 1019, 10E).",
+        "properties": {
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "of": {
+            "title": "Of",
+            "type": "integer"
+          },
+          "shown": {
+            "title": "Shown",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group",
+          "shown",
+          "of",
+          "text"
+        ],
+        "title": "RepresentativeGroupResponse",
         "type": "object"
       },
       "ResendVerificationResponse": {

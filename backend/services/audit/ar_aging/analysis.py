@@ -26,9 +26,10 @@ DUAL-INPUT ARCHITECTURE:
 import re
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Optional
+from typing import Any, Optional
 
 from shared.column_detector import ColumnFieldConfig, detect_columns, match_column
+from shared.flag_listing import representative_group
 from shared.monetary import decimals_to_floats
 from shared.parsing_helpers import parse_date, safe_decimal, safe_int, with_parse_memo
 from shared.test_aggregator import calculate_composite_score as _shared_calc_cs
@@ -431,6 +432,8 @@ class ARTestResult:
     flagged_entries: list[FlaggedAR] = field(default_factory=list)
     skipped: bool = False
     skip_reason: Optional[str] = None
+    # Sprint 1019 (10E): groups of which only the largest few are flagged.
+    representative: Optional[list[dict[str, Any]]] = None
 
     def to_dict(self) -> dict:
         return {
@@ -445,6 +448,7 @@ class ARTestResult:
             "flagged_entries": [f.to_dict() for f in self.flagged_entries],
             "skipped": self.skipped,
             "skip_reason": self.skip_reason,
+            **({"representative": self.representative} if self.representative else {}),
         }
 
 
@@ -1377,12 +1381,21 @@ def test_unreconciled_detail(
 # =============================================================================
 
 
+# Sprint 1019 (10E): how many of a group's largest items four tests flag as
+# representative of the group (unchanged; named so the outputs can say so).
+BUCKET_TOP_N = 5
+PAST_DUE_TOP_N = 10
+CUSTOMER_TOP_N = 3
+CREDIT_LIMIT_TOP_N = 3
+
+
 def test_bucket_concentration(
     sl_entries: list[ARSubledgerEntry],
     config: ARAgingConfig,
 ) -> ARTestResult:
     """T2-AR05: Flag when >60% of AR is concentrated in a single aging bucket."""
     flagged: list[FlaggedAR] = []
+    representative: list[dict[str, Any]] = []
     total_ar = sum(e.amount for e in sl_entries)
 
     if total_ar <= 0:
@@ -1413,7 +1426,15 @@ def test_bucket_concentration(
             severity = Severity.HIGH if is_old else Severity.MEDIUM
 
             # Flag representative entries from this bucket (top 5 by amount)
-            top_entries = sorted(bucket_entries[bucket], key=lambda x: abs(x.amount), reverse=True)[:5]
+            top_entries = sorted(bucket_entries[bucket], key=lambda x: abs(x.amount), reverse=True)[:BUCKET_TOP_N]
+            group = representative_group(
+                shown=len(top_entries),
+                of=len(bucket_entries[bucket]),
+                unit="sub-ledger items",
+                group=f"in aging bucket '{bucket}'",
+            )
+            if group is not None:
+                representative.append(group)
             for entry in top_entries:
                 flagged.append(
                     FlaggedAR(
@@ -1438,6 +1459,7 @@ def test_bucket_concentration(
         severity=max((f.severity for f in flagged), default=Severity.LOW, key=lambda s: SEVERITY_WEIGHTS[s]),
         description="Concentration of AR balance across aging buckets",
         flagged_entries=flagged,
+        representative=representative or None,
     )
 
 
@@ -1447,6 +1469,7 @@ def test_past_due_concentration(
 ) -> ARTestResult:
     """T2-AR06: Flag when >25% of AR is past due (>30 days)."""
     flagged: list[FlaggedAR] = []
+    representative: list[dict[str, Any]] = []
     total_ar = sum(e.amount for e in sl_entries)
 
     if total_ar <= 0:
@@ -1475,7 +1498,15 @@ def test_past_due_concentration(
         severity = Severity.HIGH if past_due_pct > config.past_due_high_pct else Severity.MEDIUM
 
         # Flag top past-due entries
-        top_entries = sorted(past_due, key=lambda x: abs(x.amount), reverse=True)[:10]
+        top_entries = sorted(past_due, key=lambda x: abs(x.amount), reverse=True)[:PAST_DUE_TOP_N]
+        group = representative_group(
+            shown=len(top_entries),
+            of=len(past_due),
+            unit="sub-ledger items",
+            group=f"past due more than {config.past_due_days} days",
+        )
+        if group is not None:
+            representative.append(group)
         for entry in top_entries:
             flagged.append(
                 FlaggedAR(
@@ -1500,6 +1531,7 @@ def test_past_due_concentration(
         severity=max((f.severity for f in flagged), default=Severity.LOW, key=lambda s: SEVERITY_WEIGHTS[s]),
         description="Concentration of AR balance in past-due categories",
         flagged_entries=flagged,
+        representative=representative or None,
     )
 
 
@@ -1572,6 +1604,7 @@ def test_customer_concentration(
 ) -> ARTestResult:
     """T2-AR08: Flag when a single customer exceeds 20% of total AR."""
     flagged: list[FlaggedAR] = []
+    representative: list[dict[str, Any]] = []
 
     # Group by customer
     customer_totals: dict[str, Decimal] = {}
@@ -1604,7 +1637,15 @@ def test_customer_concentration(
             severity = Severity.HIGH if pct > config.customer_concentration_high else Severity.MEDIUM
 
             # Flag representative entries
-            top = sorted(customer_entries[customer], key=lambda x: abs(x.amount), reverse=True)[:3]
+            top = sorted(customer_entries[customer], key=lambda x: abs(x.amount), reverse=True)[:CUSTOMER_TOP_N]
+            group = representative_group(
+                shown=len(top),
+                of=len(customer_entries[customer]),
+                unit="sub-ledger items",
+                group=f"for customer '{customer}'",
+            )
+            if group is not None:
+                representative.append(group)
             for entry in top:
                 flagged.append(
                     FlaggedAR(
@@ -1629,6 +1670,7 @@ def test_customer_concentration(
         severity=max((f.severity for f in flagged), default=Severity.LOW, key=lambda s: SEVERITY_WEIGHTS[s]),
         description="Concentration of AR balance by customer",
         flagged_entries=flagged,
+        representative=representative or None,
     )
 
 
@@ -1772,6 +1814,7 @@ def test_credit_limit_breaches(
 ) -> ARTestResult:
     """T3-AR11: Flag customers whose total AR exceeds their credit limit."""
     flagged: list[FlaggedAR] = []
+    representative: list[dict[str, Any]] = []
 
     if not config.credit_limit_enabled:
         return ARTestResult(
@@ -1821,7 +1864,15 @@ def test_credit_limit_breaches(
             ratio = total / limit
             severity = Severity.HIGH if ratio > config.credit_limit_high_pct else Severity.MEDIUM
 
-            top = sorted(customer_entries[customer], key=lambda x: abs(x.amount), reverse=True)[:3]
+            top = sorted(customer_entries[customer], key=lambda x: abs(x.amount), reverse=True)[:CREDIT_LIMIT_TOP_N]
+            group = representative_group(
+                shown=len(top),
+                of=len(customer_entries[customer]),
+                unit="sub-ledger items",
+                group=f"for customer '{customer}'",
+            )
+            if group is not None:
+                representative.append(group)
             for entry in top:
                 flagged.append(
                     FlaggedAR(
@@ -1851,6 +1902,7 @@ def test_credit_limit_breaches(
         severity=max((f.severity for f in flagged), default=Severity.LOW, key=lambda s: SEVERITY_WEIGHTS[s]),
         description="Customer AR balances exceeding approved credit limits",
         flagged_entries=flagged,
+        representative=representative or None,
     )
 
 

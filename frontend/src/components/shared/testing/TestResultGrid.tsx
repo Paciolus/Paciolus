@@ -3,7 +3,7 @@
 import { type ReactNode, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { LedgerTable } from '@/components/ui/ledger'
-import type { FlagListing, TestingSeverity, TestingTestTier } from '@/types/testingShared'
+import type { FlagListing, RepresentativeGroup, TestingSeverity, TestingTestTier } from '@/types/testingShared'
 import { cutListing, listingShownText } from '@/utils/flagListing'
 
 // ─── Shared Constants ────────────────────────────────────────────────────────
@@ -40,6 +40,8 @@ export interface TestResultBase<TFlagged extends FlaggedEntryBase = FlaggedEntry
   skip_reason?: string | null
   /** Sprint 1015: present when the flagged list was cut at its cap */
   listing?: FlagListing | null
+  /** Sprint 1019: groups of which only the largest few entries are flagged */
+  representative?: RepresentativeGroup[] | null
 }
 
 export interface TierSection {
@@ -131,6 +133,11 @@ function TestResultRow<TFlagged extends FlaggedEntryBase>({
               {listing && (
                 <span className="block font-sans text-[11px] text-content-secondary">{listingShownText(listing)}</span>
               )}
+              {result.representative?.map(g => (
+                <span key={g.group} className="block font-sans text-[11px] text-content-secondary whitespace-normal">
+                  Flags {g.text}
+                </span>
+              ))}
             </>
           ) : (
             <span className="font-sans text-xs font-bold text-sage-700">No exceptions flagged</span>

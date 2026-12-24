@@ -30,7 +30,7 @@ from pdf import (
     format_classical_date,
 )
 from shared.document_properties import pdf_document_properties
-from shared.flag_listing import cut_listings, memo_listing_line
+from shared.flag_listing import cut_listings, memo_listing_line, memo_representative_line, representative_tests
 from shared.pdf_fonts import build_pdf
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
@@ -720,6 +720,9 @@ def build_results_summary_section(
     # Sprint 1015 (10A): a list cut at its cap says how many the CSV and the screen show.
     for test_name, listing in cut_listings(test_results):
         story.append(Paragraph(user_text(memo_listing_line(test_name, listing)), styles["MemoBodySmall"]))
+    # Sprint 1019 (10E): a test that flags the largest few of a group says so.
+    for test_name, groups in representative_tests(test_results):
+        story.append(Paragraph(user_text(memo_representative_line(test_name, groups)), styles["MemoBodySmall"]))
     story.append(Spacer(1, 8))
 
 

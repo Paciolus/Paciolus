@@ -33,7 +33,7 @@ from fastapi.responses import Response
 from shared.error_messages import sanitize_error
 from shared.export_helpers import csv_response, write_testing_csv_summary
 from shared.filenames import safe_csv_writer, safe_download_filename
-from shared.flag_listing import csv_listing_line, cut_listings
+from shared.flag_listing import csv_listing_line, csv_representative_lines, cut_listings, representative_tests
 
 logger = logging.getLogger(__name__)
 
@@ -54,14 +54,19 @@ def _write_flagged_rows(writer: Any, test_results: list[dict], schema: list[Colu
 
 
 def write_listing_lines(writer: Any, test_results: list[dict]) -> bool:
-    """One line per test whose list was cut at its cap (Sprint 1015, 10A). True when any was."""
+    """One line per test whose list was cut at its cap (Sprint 1015, 10A), and per
+    group a test flagged a selection of (Sprint 1019, 10E). True when a list was cut."""
     cut = cut_listings(test_results)
-    if not cut:
+    selections = representative_tests(test_results)
+    if not cut and not selections:
         return False
     writer.writerow([])
     for test_name, listing in cut:
         writer.writerow(csv_listing_line(test_name, listing))
-    return True
+    for test_name, groups in selections:
+        for line in csv_representative_lines(test_name, groups):
+            writer.writerow(line)
+    return bool(cut)
 
 
 def csv_export_handler(

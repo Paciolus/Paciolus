@@ -112,3 +112,45 @@ def cut_listings(test_results: Iterable[dict[str, Any]]) -> list[tuple[str, dict
         if listing is not None:
             out.append((str(tr.get("test_name", "")), listing))
     return out
+
+
+# ---------------------------------------------------------------------------
+# Representative entries (Sprint 1019, item 10E)
+# ---------------------------------------------------------------------------
+# JE T9 and four AR tests flag representative entries by design: the largest
+# few of a group (a user's postings, an aging bucket, a customer's items). The
+# count printed as "flagged" is the representative count. A result whose
+# groups were cut carries ``representative``: one dict per cut group with the
+# group's population, and every output that lists the entries says what they are.
+
+
+def representative_group(*, shown: int, of: int, unit: str, group: str) -> Optional[dict[str, Any]]:
+    """One group whose largest ``shown`` of ``of`` entries are flagged, or ``None`` when all are."""
+    if of <= shown:
+        return None
+    return {"group": group, "shown": shown, "of": of, "text": f"the {shown:,} largest of {of:,} {unit} {group}"}
+
+
+def representative_of(test_result: dict[str, Any]) -> list[dict[str, Any]]:
+    groups = test_result.get("representative")
+    return [g for g in groups if isinstance(g, dict) and g.get("text")] if isinstance(groups, list) else []
+
+
+def representative_tests(test_results: Iterable[dict[str, Any]]) -> list[tuple[str, list[dict[str, Any]]]]:
+    """``(test_name, groups)`` for every serialized test that flagged a selection of a group."""
+    out: list[tuple[str, list[dict[str, Any]]]] = []
+    for tr in test_results:
+        groups = representative_of(tr)
+        if groups:
+            out.append((str(tr.get("test_name", "")), groups))
+    return out
+
+
+def memo_representative_line(test_name: str, groups: list[dict[str, Any]]) -> str:
+    """Memo line under the Results by test table."""
+    texts = "; ".join(str(g["text"]) for g in groups)
+    return f"{test_name} flags a selection: {texts}. Its flagged count is of the entries selected."
+
+
+def csv_representative_lines(test_name: str, groups: list[dict[str, Any]]) -> list[list[str]]:
+    return [[f"{test_name}: flags {g['text']}"] for g in groups]

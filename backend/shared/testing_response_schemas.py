@@ -156,6 +156,15 @@ class FlagListingResponse(BaseModel):
     by_severity: Optional[dict[str, int]] = None
 
 
+class RepresentativeGroupResponse(BaseModel):
+    """A group of which a test flags only the largest few entries (Sprint 1019, 10E)."""
+
+    group: str
+    shown: int
+    of: int
+    text: str
+
+
 class JETestResultResponse(BaseModel):
     """Single JE test result with flagged entries."""
 
@@ -170,6 +179,8 @@ class JETestResultResponse(BaseModel):
     flagged_entries: list[JEFlaggedEntryResponse]
     skipped: bool = False
     skip_reason: Optional[str] = None
+    # Sprint 1019 (10E): groups of which only the largest few are flagged.
+    representative: Optional[list[RepresentativeGroupResponse]] = None
     # Sprint 1015 (10A): present when the list was cut at its cap.
     listing: Optional[FlagListingResponse] = None
     # Sprint 1003: the reciprocal-entries test's pair groups (absent on other tests).
@@ -760,6 +771,8 @@ class ARTestResultResponse(BaseModel):
     flagged_entries: list[ARFlaggedEntryResponse]
     skipped: bool
     skip_reason: Optional[str] = None
+    # Sprint 1019 (10E): groups of which only the largest few are flagged.
+    representative: Optional[list[RepresentativeGroupResponse]] = None
 
 
 class ARCompositeScoreResponse(BaseModel):
