@@ -8,7 +8,8 @@ the TB route now does the same.
 
 - The bytes are those of the old path (the route handing its dict to FastAPI), on the standard
   fixtures and a 25,000-row file, gzip and identity, status and headers included.
-- An event-loop ticker shows no gap over a small bound while a large TB response is built.
+- An event-loop ticker: while a 25,000-row response is built, the loop's longest stall is under half the
+  old path's (measured side by side), and a health probe is answered while the build is held.
 """
 
 from __future__ import annotations
@@ -123,17 +124,10 @@ async def test_tb_bytes_match_the_old_path_at_25000_rows():
     await _assert_same_as_old("tb25k.csv", _tb_file(25_000))
 
 
-# How long the event loop may go without a tick while the response is built. The old path held it
-# for the whole validation and encode of the response (about 1 s for 25,000 rows on a desktop).
-MAX_TICK_GAP_SECONDS = 0.25
-
-
-@pytest.mark.asyncio
-@pytest.mark.usefixtures("bypass_csrf", "override_auth_verified")
-async def test_building_a_large_tb_response_leaves_the_loop_free():
+async def _max_tick_gap(content: bytes) -> tuple[float, int]:
+    """The longest the event loop went without a tick while one TB request ran, and the body size."""
     from main import app
 
-    content = _tb_file(25_000)
     gaps: list[float] = []
     done = asyncio.Event()
 
@@ -158,5 +152,44 @@ async def test_building_a_large_tb_response_leaves_the_loop_free():
             done.set()
             await tick
     assert response.status_code == 200, response.text[:300]
-    assert len(response.content) > 5_000_000  # a large response really was built
-    assert max(gaps) < MAX_TICK_GAP_SECONDS, f"the event loop stalled for {max(gaps):.2f} s"
+    return max(gaps), len(response.content)
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("bypass_csrf", "override_auth_verified")
+async def test_building_a_large_tb_response_leaves_the_loop_free():
+    """Ticker: the loop's longest stall is a fraction of the old path's, measured side by side.
+
+    What remains is the longest single call that holds the GIL in the worker thread (Pydantic's
+    validation and encoding are each one call; order 19, item 6.1), so its length depends on the
+    machine and its load. On a desktop at 25,000 rows: about 0.14 s, against 0.64 s on the old path.
+    Both are measured in this test, under the same load, and compared.
+    """
+    import routes.audit_pipeline as target
+
+    content = _tb_file(25_000)
+    new_gap, size = await _max_tick_gap(content)
+    with patch.object(target, "prebuilt_json_response", _old_route_path):
+        old_gap, _ = await _max_tick_gap(content + b"\n")  # a different file: the TB dedup refuses a repeat
+    assert size > 5_000_000  # a large response really was built
+    assert new_gap < 0.5 * old_gap, f"loop stall {new_gap:.2f} s, old path {old_gap:.2f} s"
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("bypass_csrf", "override_auth_verified")
+async def test_a_probe_is_answered_while_the_tb_response_is_built():
+    """The Sprint 1009 probe: the build is held in the worker thread while /health/live answers."""
+    from tests.helpers.event_loop_probe import run_probe
+    from tests.test_sprint1009_prebuilt_responses import _HoldingRestore
+
+    stand_in = _HoldingRestore()
+    with patch("shared.json_response_builder.restore_exact_numbers", side_effect=stand_in):
+        response = await run_probe(
+            stand_in,  # type: ignore[arg-type]
+            lambda c: c.post(
+                "/audit/trial-balance",
+                files={"file": ("small.csv", _SMALL, "text/csv")},
+                data={"force_resubmit": "true"},
+            ),
+        )
+    assert response.status_code == 200, response.text[:300]
