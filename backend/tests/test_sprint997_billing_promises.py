@@ -66,7 +66,12 @@ async def _portal_status(db_session, user: User) -> int:
     app.dependency_overrides[get_db] = lambda: db_session
     try:
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
-            with patch("billing.subscription_manager.create_portal_session", return_value="https://portal.test/x"):
+            # The guard refuses with 503 when Stripe isn't configured (CI has no key);
+            # this test is about who may manage payment, so Stripe counts as on.
+            with (
+                patch("billing.stripe_client.is_stripe_enabled", return_value=True),
+                patch("billing.subscription_manager.create_portal_session", return_value="https://portal.test/x"),
+            ):
                 response = await client.get("/billing/portal-session")
     finally:
         app.dependency_overrides.clear()
