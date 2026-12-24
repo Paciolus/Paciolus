@@ -27,6 +27,10 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
 5. [ ] Optional: Sentry → monitor 11126252 → Edit → assertion `$.status` equals `healthy` (catches "degraded"). Still no assertion (checked 2026-12-12).
 6. [ ] **Every Monday:** `docs/runbooks/account-deletion.md`. One-time superadmin: **done 2026-12-12** (CEO ran
       `set_superadmin.py` in the Render Shell; production shows the CEO account as superadmin).
+6b. [ ] **Switch the terminated-account deletion job on** (pre-launch order 37, Sprint 1062): on Render, set
+      `ACCOUNT_DELETION_JOB_MODE=on` (it ships as `dry_run`), **after** answering the order-37 question in
+      `tasks/prelaunch/reports/37-p36-closed-account-data-deleted-on-schedule.md` (does the 2026-10-24 approval to erase
+      activity logs and workpaper records on the user's own request also cover a termination the user didn't ask for?).
 - [x] **A2 — finish:** DMARC `rua=` done 2026-12-12. Gmail sends as `support@paciolus.com` through Resend SMTP (use it
       to answer customers: choose support@ in From). **Auto-reply: tried and switched off 2026-12-12.** A Gmail template
       reply came from `+canned.response@gmail.com` (your personal address) and went to ImprovMX's bounce address, not the

@@ -329,11 +329,16 @@ def _delete_logo_objects(db: Session, org_ids: list[int], shares_removed: int) -
     return removed
 
 
-def erase_account(db: Session, user: Any) -> dict[str, int]:
+def erase_account(db: Session, user: Any, *, scheduled_termination_at: datetime | None = None) -> dict[str, int]:
     """Physically delete ``user`` and everything they own. Returns row counts.
 
     Call ``check_erasable`` first. Commits on success; on any failure nothing is
     committed.
+
+    ``scheduled_termination_at`` is passed only by the scheduled deletion of a
+    terminated account (Sprint 1062). The ``account_erased`` security event then
+    records the source, the erased user ID and the termination date, and
+    nothing else.
     """
     import_all_models()
     check_erasable(db, user)
@@ -443,7 +448,14 @@ def erase_account(db: Session, user: Any) -> dict[str, int]:
 
     from security_utils import log_secure_operation
 
-    log_secure_operation("account_erased", f"Account erased; {sum(counts.values())} rows removed", db=db, user_id=None)
+    if scheduled_termination_at is None:
+        details = f"Account erased; {sum(counts.values())} rows removed"
+    else:
+        details = (
+            f"Account erased; source=scheduled termination; erased_user_id={user_id}; "
+            f"terminated_at={scheduled_termination_at.date().isoformat()}"
+        )
+    log_secure_operation("account_erased", details, db=db, user_id=None)
     return counts
 
 

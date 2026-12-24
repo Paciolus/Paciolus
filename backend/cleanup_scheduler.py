@@ -57,6 +57,7 @@ _EXPECTED_INTERVALS: dict[str, timedelta] = {
     "verify_database_tls": timedelta(hours=24),
     "expired_export_shares": timedelta(minutes=10),
     "reconcile_export_share_objects": timedelta(hours=1),
+    "account_deletion": timedelta(hours=1),  # Sprint 1062
 }
 
 # Sprint 880 (DH-08): a dead share link's file must be gone within one hour of
@@ -546,6 +547,213 @@ def _job_reconcile_export_share_objects() -> None:
     _run_cleanup_job("reconcile_export_share_objects", reconcile_export_share_objects)
 
 
+# ---------------------------------------------------------------------------
+# Scheduled deletion of terminated accounts (Sprint 1062, pre-launch order 37C)
+# ---------------------------------------------------------------------------
+
+# Terms §12.3: a terminated account's stored data is deleted within 30 days.
+# The job erases an account once it is 29.5 days past termination; running
+# hourly, every account is erased by 29.5 days plus one interval.
+ACCOUNT_DELETION_DEADLINE = timedelta(days=30)
+ACCOUNT_DELETION_AFTER = timedelta(days=29, hours=12)
+# Accounts are read in small batches, oldest first. A run stops starting new
+# erasures after the time budget, well inside the scheduler lock's 600 s TTL;
+# what is left is next hour's work.
+ACCOUNT_DELETION_BATCH_SIZE = 20
+ACCOUNT_DELETION_TIME_BUDGET_SECONDS = 300.0
+# Sentry cron monitor: the job going silent for longer than the margin raises an
+# alarm, as the backup workflow's check-in does.
+ACCOUNT_DELETION_MONITOR_SLUG = "account-deletion-hourly"
+ACCOUNT_DELETION_MONITOR_CONFIG: dict[str, Any] = {
+    "schedule": {"type": "interval", "value": 1, "unit": "hour"},
+    "checkin_margin": 180,  # minutes
+    "max_runtime": 30,  # minutes
+    "timezone": "UTC",
+}
+
+
+@dataclass
+class AccountDeletionRun:
+    """Counts from one pass of :func:`purge_terminated_accounts`. No personal data."""
+
+    mode: str
+    due: int = 0
+    erased: int = 0
+    would_erase: int = 0
+    errors: dict[str, int] = field(default_factory=dict)
+    overdue: int = 0
+    oldest_seconds: float = 0.0
+    budget_exhausted: bool = False
+
+    @property
+    def failed(self) -> int:
+        return sum(self.errors.values())
+
+
+def _as_utc(moment: datetime) -> datetime:
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
+def purge_terminated_accounts(
+    db: Any,
+    *,
+    now: datetime | None = None,
+    mode: str | None = None,
+    batch_size: int = ACCOUNT_DELETION_BATCH_SIZE,
+    time_budget_seconds: float = ACCOUNT_DELETION_TIME_BUDGET_SECONDS,
+) -> AccountDeletionRun:
+    """Erase every account terminated at least 29.5 days ago, oldest first.
+
+    Every erasure goes through ``services.account_erasure.erase_account``; this
+    function only chooses the accounts. ``mode`` (default
+    ``config.ACCOUNT_DELETION_JOB_MODE``):
+
+    * ``off`` — does nothing.
+    * ``dry_run`` — runs ``check_erasable`` on each due account and counts what
+      it would erase. Deletes nothing; calls neither R2 nor Stripe.
+    * ``on`` — erases each due account.
+
+    A refusal (``ErasureBlocked``) or provider failure (``ErasureProviderError``)
+    is counted under its code and the run carries on. A partial R2 cleanup is
+    retried on the next run, which resumes where the last one stopped. Logs
+    counts and codes only. Sets the ``terminated_account_oldest_seconds`` gauge,
+    and logs at ERROR when an account is past 30 days or an erasure failed.
+    """
+    from sqlalchemy import and_, or_
+
+    from models import User
+    from services.account_erasure import ErasureBlocked, ErasureProviderError, check_erasable, erase_account
+
+    if mode is None:
+        from config import ACCOUNT_DELETION_JOB_MODE
+
+        mode = ACCOUNT_DELETION_JOB_MODE
+    run = AccountDeletionRun(mode=mode)
+    if mode == "off":
+        return run
+    if mode not in ("dry_run", "on"):
+        raise ValueError(f"unknown account deletion mode {mode!r}")
+
+    now = now or datetime.now(UTC)
+    cutoff = now - ACCOUNT_DELETION_AFTER
+    started = time.monotonic()
+    last: tuple[datetime, int] | None = None
+    while not run.budget_exhausted:
+        query = db.query(User.id, User.terminated_at).filter(
+            User.terminated_at.is_not(None), User.terminated_at <= cutoff
+        )
+        if last is not None:
+            query = query.filter(
+                or_(User.terminated_at > last[0], and_(User.terminated_at == last[0], User.id > last[1]))
+            )
+        batch = query.order_by(User.terminated_at.asc(), User.id.asc()).limit(batch_size).all()
+        if not batch:
+            break
+        for user_id, terminated_at in batch:
+            if time.monotonic() - started > time_budget_seconds:
+                run.budget_exhausted = True
+                break
+            last = (terminated_at, user_id)
+            user = db.query(User).filter(User.id == user_id).first()
+            if user is None:  # erased since the batch was read
+                continue
+            run.due += 1
+            try:
+                if mode == "dry_run":
+                    check_erasable(db, user)
+                    run.would_erase += 1
+                else:
+                    erase_account(db, user, scheduled_termination_at=_as_utc(terminated_at))
+                    run.erased += 1
+            except (ErasureBlocked, ErasureProviderError) as exc:
+                run.errors[exc.code] = run.errors.get(exc.code, 0) + 1
+
+    _record_terminated_account_age(db, now, run)
+    _log_account_deletion(run)
+    return run
+
+
+def _record_terminated_account_age(db: Any, now: datetime, run: AccountDeletionRun) -> None:
+    """Set the gauge to the age of the oldest terminated account still present (0 when none)."""
+    from sqlalchemy import func
+
+    from models import User
+    from shared.parser_metrics import terminated_account_oldest_seconds
+
+    oldest = db.query(func.min(User.terminated_at)).filter(User.terminated_at.is_not(None)).scalar()
+    run.oldest_seconds = max((now - _as_utc(oldest)).total_seconds(), 0.0) if oldest is not None else 0.0
+    run.overdue = int(
+        db.query(func.count(User.id))
+        .filter(User.terminated_at.is_not(None), User.terminated_at <= now - ACCOUNT_DELETION_DEADLINE)
+        .scalar()
+        or 0
+    )
+    terminated_account_oldest_seconds.set(run.oldest_seconds)
+
+
+def _log_account_deletion(run: AccountDeletionRun) -> None:
+    """One line of counts and error codes. Never an email, name or user ID."""
+    codes = ",".join(f"{code}={n}" for code, n in sorted(run.errors.items())) or "-"
+    args = (
+        run.mode,
+        run.due,
+        run.erased,
+        run.would_erase,
+        run.failed,
+        codes,
+        run.overdue,
+        int(run.oldest_seconds),
+        int(run.budget_exhausted),
+    )
+    message = (
+        "account_deletion: mode=%s due=%d erased=%d would_erase=%d failed=%d errors=%s "
+        "overdue=%d oldest_seconds=%d budget_exhausted=%d"
+    )
+    if run.failed or run.overdue:
+        logger.error(message, *args)
+    elif run.due:
+        logger.info(message, *args)
+    else:
+        logger.debug(message, *args)
+
+
+def _account_deletion_checkin(status: str) -> None:
+    """Check in to the Sentry cron monitor when the SDK and a DSN are available."""
+    try:
+        from config import SENTRY_DSN
+
+        if not SENTRY_DSN:
+            return
+        from sentry_sdk.crons import capture_checkin
+
+        capture_checkin(
+            monitor_slug=ACCOUNT_DELETION_MONITOR_SLUG,
+            status=status,
+            monitor_config=ACCOUNT_DELETION_MONITOR_CONFIG,  # type: ignore[arg-type]
+        )
+    except Exception:  # noqa: BLE001 — telemetry must never fail the job
+        pass
+
+
+def _job_account_deletion() -> None:
+    """Scheduler entry point for :func:`purge_terminated_accounts` (hourly, under the job lock)."""
+    from config import ACCOUNT_DELETION_JOB_MODE
+
+    if ACCOUNT_DELETION_JOB_MODE == "off":
+        return
+
+    def _purge(db: Any) -> int:
+        try:
+            run = purge_terminated_accounts(db, mode=ACCOUNT_DELETION_JOB_MODE)
+        except Exception:
+            _account_deletion_checkin("error")
+            raise
+        _account_deletion_checkin("error" if run.failed or run.overdue else "ok")
+        return run.erased
+
+    _run_cleanup_job("account_deletion", _purge)
+
+
 def _job_team_activity_cleanup() -> None:
     """Purge team activity logs older than 90 days."""
 
@@ -812,6 +1020,15 @@ def init_scheduler() -> None:
         "interval",
         hours=1,
         id="dunning_grace_period",
+        jitter=60,
+    )
+    # Sprint 1062: erase terminated accounts before day 30 — runs hourly
+    # (ACCOUNT_DELETION_JOB_MODE: off / dry_run / on)
+    _scheduler.add_job(
+        _job_account_deletion,
+        "interval",
+        hours=1,
+        id="account_deletion",
         jitter=60,
     )
     # Daily DB TLS verification — continuous evidence for audit

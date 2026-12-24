@@ -168,6 +168,7 @@ CSV, XLSX, XLS, TSV and TXT have no switch and are always enabled. Format switch
 | `CLEANUP_VERIFICATION_TOKEN_INTERVAL_MINUTES` | `60` | Interval for expired verification token cleanup (minutes) |
 | `CLEANUP_TOOL_SESSION_INTERVAL_MINUTES` | `30` | Interval for expired tool session cleanup (minutes) |
 | `CLEANUP_RETENTION_INTERVAL_HOURS` | `24` | Interval for activity log and diagnostic summary retention cleanup (hours) |
+| `ACCOUNT_DELETION_JOB_MODE` | `dry_run` | Hourly erasure of terminated accounts 29.5+ days after `terminated_at` (Sprint 1062). `off`: does nothing. `dry_run`: checks each due account and logs counts of what it would erase; deletes nothing, calls neither R2 nor Stripe. `on`: erases through the account-erasure service. Any other value stops startup. Switching it on is an owner decision (`tasks/ceo-actions.md`); see `docs/runbooks/account-deletion.md`. |
 
 ### Email
 
