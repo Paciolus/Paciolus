@@ -121,11 +121,12 @@ describe('useExportSharing', () => {
     mockApiDelete.mockResolvedValueOnce({ ok: true })
 
     await act(async () => {
-      const ok = await result.current.revokeShare('7')
+      const ok = await result.current.revokeShare(7)
       expect(ok).toBe(true)
     })
 
     expect(result.current.shares).toHaveLength(0)
+    expect(mockApiDelete).toHaveBeenCalledWith('/export-sharing/shares/7', mockToken)
   })
 
   it('handles list error', async () => {
@@ -147,7 +148,7 @@ describe('useExportSharing', () => {
     const { result } = renderHook(() => useExportSharing())
 
     await act(async () => {
-      const ok = await result.current.revokeShare('nonexistent')
+      const ok = await result.current.revokeShare(404)
       expect(ok).toBe(false)
     })
 

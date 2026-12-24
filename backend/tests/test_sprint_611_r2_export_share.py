@@ -287,7 +287,8 @@ class TestCreateShareUsesR2:
                     },
                 )
                 token = create.json()["share_token"]
-                revoke = await client.delete(f"/export-sharing/{token}")
+                # Sprint 1040: revoke is by share ID.
+                revoke = await client.delete(f"/export-sharing/shares/{create.json()['id']}")
         finally:
             app.dependency_overrides.clear()
 

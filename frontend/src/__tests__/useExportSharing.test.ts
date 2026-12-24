@@ -133,12 +133,12 @@ describe('useExportSharing', () => {
     })
 
     await act(async () => {
-      const ok = await result.current.revokeShare('1')
+      const ok = await result.current.revokeShare(1)
       expect(ok).toBe(true)
     })
 
     expect(result.current.shares.map(s => s.id)).toEqual([2])
-    expect(mockApiDelete).toHaveBeenCalledWith('/export-sharing/1', 'tok-xyz')
+    expect(mockApiDelete).toHaveBeenCalledWith('/export-sharing/shares/1', 'tok-xyz')
   })
 
   it('revokeShare: returns false and preserves state on failure', async () => {
@@ -151,7 +151,7 @@ describe('useExportSharing', () => {
     })
 
     await act(async () => {
-      const ok = await result.current.revokeShare('1')
+      const ok = await result.current.revokeShare(1)
       expect(ok).toBe(false)
     })
 

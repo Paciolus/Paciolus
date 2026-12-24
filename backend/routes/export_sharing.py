@@ -656,35 +656,35 @@ def download_share_with_passcode(
     return _finalize_download(share, request, db)
 
 
-@router.delete("/{token}", response_model=DetailResponse)
+@router.delete("/shares/{share_id}", response_model=DetailResponse)
 @limiter.limit(RATE_LIMIT_WRITE)
 def revoke_share(
-    token: str,
+    share_id: int,
     request: Request,
     user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
-    """Revoke a share link. Creator only."""
-    token_hash = hashlib.sha256(token.encode()).hexdigest()
+    """Revoke a share link by its ID. Creator only.
 
-    share = (
-        db.query(ExportShare)
-        .filter(
-            ExportShare.share_token_hash == token_hash,
-            ExportShare.user_id == user.id,
-        )
-        .first()
-    )
+    Sprint 1040 (pre-launch order 36C): the list returns share IDs and never the
+    raw token (only its hash is stored), so revoke works by ID. The token-based
+    DELETE is gone. No plan check: a downgraded user can still revoke a live
+    link. Another user's ID, a missing ID and an already-purged share all answer
+    the same 404, so the route doesn't reveal which IDs exist.
+
+    ``revoked_at`` is committed first, so the link stops at once; then the file
+    is deleted and the row only once the delete is confirmed (``_retire_share``).
+    If the delete fails, the revoked, unservable row stays for the purge.
+    """
+    share = db.query(ExportShare).filter(ExportShare.id == share_id, ExportShare.user_id == user.id).first()
     if not share:
         raise HTTPException(status_code=404, detail="Share not found.")
 
-    share.revoked_at = datetime.now(UTC)
-    db.commit()
-    # Best-effort immediate R2 cleanup so revoked bytes disappear before
-    # the hourly sweep runs.  Failure is non-fatal — the scheduler will
-    # retry the delete on the next expired-shares pass.
-    if share.object_key:
-        export_share_storage.delete(share.object_key)
+    if share.revoked_at is None:
+        share.revoked_at = datetime.now(UTC)
+        db.commit()
+    if not _retire_share(share, db):
+        logger.warning("export_share_revoke_cleanup_deferred: share_id=%s reason=delete_unconfirmed", share_id)
     return {"detail": "Share link revoked."}
 
 

@@ -36,7 +36,7 @@ export default function ExportSharingPage() {
     revokeShare,
   } = useExportSharing()
 
-  const [revoking, setRevoking] = useState<string | null>(null)
+  const [revoking, setRevoking] = useState<number | null>(null)
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -50,9 +50,9 @@ export default function ExportSharingPage() {
     }
   }, [isAuthenticated, listShares])
 
-  async function handleRevoke(token: string) {
-    setRevoking(token)
-    await revokeShare(token)
+  async function handleRevoke(shareId: number) {
+    setRevoking(shareId)
+    await revokeShare(shareId)
     setRevoking(null)
   }
 
@@ -150,11 +150,11 @@ export default function ExportSharingPage() {
                             <td className="px-4 py-3 text-right">
                               {!isExpired && (
                                 <button
-                                  onClick={() => handleRevoke(String(share.id))}
-                                  disabled={revoking === String(share.id)}
+                                  onClick={() => handleRevoke(share.id)}
+                                  disabled={revoking === share.id}
                                   className="px-3 py-1 border border-clay-200 text-clay-600 rounded-lg text-xs font-medium hover:bg-clay-50 transition-colors disabled:opacity-50"
                                 >
-                                  {revoking === String(share.id) ? 'Revoking...' : 'Revoke'}
+                                  {revoking === share.id ? 'Revoking...' : 'Revoke'}
                                 </button>
                               )}
                             </td>

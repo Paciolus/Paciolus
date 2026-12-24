@@ -66,12 +66,16 @@ export function useExportSharing() {
     return null
   }, [token])
 
-  const revokeShare = useCallback(async (shareToken: string): Promise<boolean> => {
-    const { ok, error: apiError } = await apiDelete(`/export-sharing/${shareToken}`, token)
+  // Sprint 1040 (pre-launch order 36C): revoke by share ID, the only handle the
+  // list returns (the server keeps just the token's hash). The row leaves the
+  // list only when the server confirms the revoke.
+  const revokeShare = useCallback(async (shareId: number): Promise<boolean> => {
+    setState(prev => ({ ...prev, error: null }))
+    const { ok, error: apiError } = await apiDelete(`/export-sharing/shares/${shareId}`, token)
     if (ok) {
       setState(prev => ({
         ...prev,
-        shares: prev.shares.filter(s => String(s.id) !== shareToken),
+        shares: prev.shares.filter(s => s.id !== shareId),
       }))
       return true
     }

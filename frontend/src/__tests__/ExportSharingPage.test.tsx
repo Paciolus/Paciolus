@@ -3,7 +3,9 @@
  *
  * The list route answers ExportShareResponse rows ({ id, tool_name, export_format, ... }).
  * The page used to read share.tool / share.format / share.token, which the API never sends.
+ * Sprint 1040 (36C): Revoke calls DELETE /export-sharing/shares/{id}; the row leaves only on success.
  */
+import userEvent from '@testing-library/user-event'
 import ExportSharingPage from '@/app/settings/shares/page'
 import { render, screen, waitFor } from '@/test-utils'
 
@@ -67,5 +69,31 @@ describe('Export sharing page with the real list response', () => {
     const keyWarnings = errorSpy.mock.calls.filter(call => String(call[0]).includes('same key'))
     expect(keyWarnings).toHaveLength(0)
     errorSpy.mockRestore()
+  })
+
+  it('Revoke calls the ID route and removes the row', async () => {
+    mockApiGet.mockResolvedValue({ ok: true, data: [row(11, 'ap_testing', 'pdf'), row(12, 'payroll_testing', 'csv')] })
+    mockApiDelete.mockResolvedValue({ ok: true })
+    render(<ExportSharingPage />)
+    await waitFor(() => expect(screen.getByText('ap_testing')).toBeInTheDocument())
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Revoke' })[0]!)
+
+    await waitFor(() => expect(screen.queryByText('ap_testing')).not.toBeInTheDocument())
+    expect(mockApiDelete).toHaveBeenCalledWith('/export-sharing/shares/11', 'tok')
+    expect(screen.getByText('payroll_testing')).toBeInTheDocument()
+  })
+
+  it('a failed revoke keeps the row and shows the error', async () => {
+    mockApiGet.mockResolvedValue({ ok: true, data: [row(11, 'ap_testing', 'pdf')] })
+    mockApiDelete.mockResolvedValue({ ok: false, error: 'Something went wrong. Please try again.' })
+    render(<ExportSharingPage />)
+    await waitFor(() => expect(screen.getByText('ap_testing')).toBeInTheDocument())
+
+    await userEvent.click(screen.getByRole('button', { name: 'Revoke' }))
+
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong. Please try again.'))
+    expect(screen.getByText('ap_testing')).toBeInTheDocument()
+    expect(mockApiDelete).toHaveBeenCalledWith('/export-sharing/shares/11', 'tok')
   })
 })

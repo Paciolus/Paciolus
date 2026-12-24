@@ -356,7 +356,8 @@ class TestEveryExportRouteIsGated:
         # A user who downgrades must still be able to list and revoke what
         # they previously shared — gating revocation behind a paid tier would
         # trap data in a link they can no longer cancel.
-        ("DELETE", "/export-sharing/{token}"),
+        # Sprint 1040: revoke is by share ID (the token-based DELETE is gone).
+        ("DELETE", "/export-sharing/shares/{share_id}"),
         ("GET", "/export-sharing/"),
     }
 

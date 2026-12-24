@@ -40341,18 +40341,18 @@
         ]
       }
     },
-    "/export-sharing/{token}": {
+    "/export-sharing/shares/{share_id}": {
       "delete": {
-        "description": "Revoke a share link. Creator only.",
-        "operationId": "revoke_share_export_sharing__token__delete",
+        "description": "Revoke a share link by its ID. Creator only.\n\nSprint 1040 (pre-launch order 36C): the list returns share IDs and never the\nraw token (only its hash is stored), so revoke works by ID. The token-based\nDELETE is gone. No plan check: a downgraded user can still revoke a live\nlink. Another user's ID, a missing ID and an already-purged share all answer\nthe same 404, so the route doesn't reveal which IDs exist.\n\n``revoked_at`` is committed first, so the link stops at once; then the file\nis deleted and the row only once the delete is confirmed (``_retire_share``).\nIf the delete fails, the revoked, unservable row stays for the purge.",
+        "operationId": "revoke_share_export_sharing_shares__share_id__delete",
         "parameters": [
           {
             "in": "path",
-            "name": "token",
+            "name": "share_id",
             "required": true,
             "schema": {
-              "title": "Token",
-              "type": "string"
+              "title": "Share Id",
+              "type": "integer"
             }
           }
         ],
@@ -40387,7 +40387,9 @@
         "tags": [
           "export-sharing"
         ]
-      },
+      }
+    },
+    "/export-sharing/{token}": {
       "get": {
         "description": "Download a non-passcode-protected shared export.\n\nPublic endpoint (no auth required).  Passcode-protected shares MUST\nuse the POST /{token}/download endpoint.\n\nSprint 718 hardening: passcode-protected shares now return 404 (not\na 403 with \"passcode required\") so the GET endpoint cannot be used\nto enumerate which random tokens are real and worth concentrated\nbrute-force. The intended POST flow signals the passcode requirement\nvia its own response shape; clients exclusively using the GET\nendpoint never need to discriminate \"exists+passcode\" from \"doesn't\nexist.\"\n\n2026-04-20 hardening: the ``?passcode=`` query-string pattern has been\nREMOVED.  Query-string secrets leak via access logs, browser history,\nand transparent proxies.  Callers must migrate to the POST variant.",
         "operationId": "download_share_export_sharing__token__get",
