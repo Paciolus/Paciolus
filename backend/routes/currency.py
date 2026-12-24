@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from auth import User, require_verified_user
 from currency_engine import (
+    MAX_RATE_TABLE_ROWS,
     CurrencyRateTable,
     RateValidationError,
     parse_rate_table,
@@ -32,6 +33,7 @@ from shared.currency_rate_store import (  # noqa: F401 — re-exported for exist
     set_user_rate_table,
 )
 from shared.error_messages import sanitize_error
+from shared.parse_concurrency import parse_slot
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.testing_route import enforce_tool_access
 from shared.upload_pipeline import (
@@ -92,6 +94,51 @@ class SingleRateRequest(BaseModel):
 
 
 # =============================================================================
+# RATE TABLE READING (pre-launch order 25, 27A)
+# =============================================================================
+
+
+def _read_rate_rows(file_bytes: bytes, filename: str) -> list[dict]:
+    """The rate table's rows, read at most ``MAX_RATE_TABLE_ROWS + 1`` deep.
+
+    One row past the ceiling shows the table is over it, so a larger file is refused without
+    the rest of it becoming a DataFrame or row dictionaries. The formats and the sheet choice
+    are unchanged: .xlsx and .xls by workbook, anything else as CSV.
+    """
+    nrows = MAX_RATE_TABLE_ROWS + 1
+    if filename.endswith(".xlsx") or filename.endswith(".xls"):
+        # Sprint 942: a Paciolus input template is read from its data sheet,
+        # never its Instructions or Example tab. Unmarked workbooks: first sheet, as before.
+        from shared.template_marker import template_data_sheet
+
+        sheet = template_data_sheet(file_bytes) if filename.endswith(".xlsx") else None
+        from security_utils import excel_engine_for
+
+        df = pd.read_excel(
+            io.BytesIO(file_bytes),
+            sheet_name=sheet if sheet is not None else 0,
+            engine=excel_engine_for(file_bytes, filename),
+            nrows=nrows,
+        )
+    else:
+        df = pd.read_csv(io.BytesIO(file_bytes), nrows=nrows)
+
+    if len(df) > MAX_RATE_TABLE_ROWS:
+        del df
+        raise RateValidationError(
+            f"Rate table exceeds maximum of {MAX_RATE_TABLE_ROWS:,} rows. Please split it into smaller tables."
+        )
+    rows: list[dict] = df.to_dict(orient="records")
+    return rows
+
+
+def _parse_rate_upload(file_bytes: bytes, filename: str) -> list:
+    """Read and validate an uploaded rate table inside a parse slot, as every other upload is."""
+    with parse_slot():
+        return parse_rate_table(_read_rate_rows(file_bytes, filename))
+
+
+# =============================================================================
 # ENDPOINTS
 # =============================================================================
 
@@ -128,28 +175,7 @@ async def upload_rate_table(
             file_bytes = await validate_file_size(file)
             filename = (file.filename or "").lower()
 
-            # Parse CSV
-            def _parse() -> list:
-                if filename.endswith(".xlsx") or filename.endswith(".xls"):
-                    # Sprint 942: a Paciolus input template is read from its data sheet,
-                    # never its Instructions or Example tab. Unmarked workbooks: first sheet, as before.
-                    from shared.template_marker import template_data_sheet
-
-                    sheet = template_data_sheet(file_bytes) if filename.endswith(".xlsx") else None
-                    from security_utils import excel_engine_for
-
-                    df = pd.read_excel(
-                        io.BytesIO(file_bytes),
-                        sheet_name=sheet if sheet is not None else 0,
-                        engine=excel_engine_for(file_bytes, filename),
-                    )
-                else:
-                    df = pd.read_csv(io.BytesIO(file_bytes))
-
-                rows = df.to_dict(orient="records")
-                return parse_rate_table(rows)
-
-            rates = await asyncio.to_thread(_parse)
+            rates = await asyncio.to_thread(_parse_rate_upload, file_bytes, filename)
 
             # Validate presentation currency
             pres_curr = presentation_currency.strip().upper()
