@@ -170,7 +170,9 @@ def _inspect_xls(buffer: io.BytesIO, filename: str) -> list[SheetInfo]:
     """Inspect an .xls file using xlrd sheet metadata (no DataFrame materialization)."""
     sheets: list[SheetInfo] = []
 
-    excel_file = pd.ExcelFile(buffer, engine="xlrd")
+    from shared.xls_reader import XLS_ENGINE
+
+    excel_file = pd.ExcelFile(buffer, engine=XLS_ENGINE)
 
     try:
         book = excel_file.book

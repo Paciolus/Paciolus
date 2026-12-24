@@ -46,12 +46,34 @@ def read_csv_secure(file_bytes: bytes, dtype: dict | str | None = None) -> pd.Da
     return df
 
 
+def excel_engine_for(file_bytes: bytes, filename: str = "") -> str | None:
+    """The pandas engine to name for a workbook: the .xls reader for a legacy BIFF file.
+
+    ``None`` for everything else, which leaves the .xlsx path exactly as it was (pandas reads
+    a ZIP workbook with openpyxl). A .xls is recognised by its extension or, when the name
+    says nothing, by its OLE signature, so no .xls read relies on pandas' automatic choice.
+    """
+    from shared.xls_reader import XLS_ENGINE
+
+    if filename.lower().endswith(".xls") or file_bytes[:8] == _OLE_MAGIC:
+        return XLS_ENGINE
+    return None
+
+
+_OLE_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+
+
 def read_excel_secure(
-    file_bytes: bytes, sheet_name: int | str = 0, dtype: dict[str, Any] | type | None = None
+    file_bytes: bytes,
+    sheet_name: int | str = 0,
+    dtype: dict[str, Any] | type | None = None,
+    engine: str | None = None,
 ) -> pd.DataFrame:
     """Read Excel from bytes into DataFrame without disk writes."""
+    if engine is None:
+        engine = excel_engine_for(file_bytes)
     with SecureBuffer(file_bytes) as buffer:
-        df = pd.read_excel(buffer, sheet_name=sheet_name, dtype=dtype)
+        df = pd.read_excel(buffer, sheet_name=sheet_name, dtype=dtype, engine=engine)
     return df
 
 
@@ -88,8 +110,11 @@ def read_excel_chunked(
     chunk_size: int = DEFAULT_CHUNK_SIZE,
     sheet_name: int | str = 0,
     dtype: dict | type | None = None,
+    engine: str | None = None,
 ) -> Generator[tuple[pd.DataFrame, int], None, None]:
     """Yield Excel chunks as (DataFrame, rows_processed) tuples. Reads entire file first."""
+    if engine is None:
+        engine = excel_engine_for(file_bytes)
     log_secure_operation("read_excel_chunked", f"Starting chunked read (chunk_size={chunk_size}, sheet={sheet_name})")
 
     buffer = io.BytesIO(file_bytes)
@@ -97,7 +122,7 @@ def read_excel_chunked(
 
     try:
         # Read Excel file (unfortunately must load entirely due to format limitations)
-        full_df = pd.read_excel(buffer, sheet_name=sheet_name, dtype=dtype)
+        full_df = pd.read_excel(buffer, sheet_name=sheet_name, dtype=dtype, engine=engine)
         total_rows = len(full_df)
 
         # Yield in chunks
@@ -129,8 +154,11 @@ def read_excel_multi_sheet_chunked(
     sheet_names: list[str],
     chunk_size: int = DEFAULT_CHUNK_SIZE,
     dtype: dict | type | None = None,
+    engine: str | None = None,
 ) -> Generator[tuple[pd.DataFrame, int, str], None, None]:
     """Yield chunks from multiple sheets as (DataFrame, rows_processed, sheet_name) tuples."""
+    if engine is None:
+        engine = excel_engine_for(file_bytes)
     log_secure_operation("read_excel_multi_sheet", f"Reading {len(sheet_names)} sheets: {sheet_names}")
 
     # Sprint 892 (17A): one open of the workbook for every selected sheet (it was re-opened and
@@ -138,7 +166,7 @@ def read_excel_multi_sheet_chunked(
     # are identical; chunks are still copied because callers modify them.
     buffer = io.BytesIO(file_bytes)
     try:
-        with pd.ExcelFile(buffer) as workbook:
+        with pd.ExcelFile(buffer, engine=engine) as workbook:
             for sheet_name in sheet_names:
                 log_secure_operation("read_sheet_start", f"Processing sheet: {sheet_name}")
                 rows_processed = 0
@@ -231,7 +259,11 @@ def process_tb_chunked(
 
             template_sheet = template_data_sheet(file_bytes)
         yield from read_excel_chunked(
-            file_bytes, chunk_size, sheet_name=template_sheet if template_sheet is not None else 0, dtype=str
+            file_bytes,
+            chunk_size,
+            sheet_name=template_sheet if template_sheet is not None else 0,
+            dtype=str,
+            engine=excel_engine_for(file_bytes, filename),
         )
         return
     if filename_lower.endswith(".csv"):
@@ -511,7 +543,7 @@ def process_tb_in_memory(file_bytes: bytes, filename: str = "") -> pd.DataFrame:
     filename_lower = filename.lower()
 
     if filename_lower.endswith((".xlsx", ".xls")):
-        return read_excel_secure(file_bytes, dtype=str)
+        return read_excel_secure(file_bytes, dtype=str, engine=excel_engine_for(file_bytes, filename))
     elif filename_lower.endswith(".csv"):
         return read_csv_secure(file_bytes, dtype=str)
     else:
@@ -519,4 +551,4 @@ def process_tb_in_memory(file_bytes: bytes, filename: str = "") -> pd.DataFrame:
         try:
             return read_csv_secure(file_bytes, dtype=str)
         except Exception:
-            return read_excel_secure(file_bytes, dtype=str)
+            return read_excel_secure(file_bytes, dtype=str, engine=excel_engine_for(file_bytes, filename))

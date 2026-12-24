@@ -621,7 +621,9 @@ def _parse_excel(file_bytes: bytes, filename: str, max_rows: int | None = None) 
 
     if ext == ".xls":
         try:
-            return pd.read_excel(io.BytesIO(file_bytes), engine="xlrd")
+            from shared.xls_reader import XLS_ENGINE
+
+            return pd.read_excel(io.BytesIO(file_bytes), engine=XLS_ENGINE)
         except (ValueError, KeyError, OSError, UnicodeDecodeError) as e:
             logger.warning("XLS parse failed: %s", type(e).__name__)
             raise HTTPException(

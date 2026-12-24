@@ -136,7 +136,13 @@ async def upload_rate_table(
                     from shared.template_marker import template_data_sheet
 
                     sheet = template_data_sheet(file_bytes) if filename.endswith(".xlsx") else None
-                    df = pd.read_excel(io.BytesIO(file_bytes), sheet_name=sheet if sheet is not None else 0)
+                    from security_utils import excel_engine_for
+
+                    df = pd.read_excel(
+                        io.BytesIO(file_bytes),
+                        sheet_name=sheet if sheet is not None else 0,
+                        engine=excel_engine_for(file_bytes, filename),
+                    )
                 else:
                     df = pd.read_csv(io.BytesIO(file_bytes))
 

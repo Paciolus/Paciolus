@@ -53,6 +53,12 @@ gunicorn==27.0.1; sys_platform != "win32"
 pydantic[email]==2.14.4
 pandas==3.1.2
 openpyxl==3.1.5
+# Pre-launch order 24 (11A): the legacy Excel (.xls) reader. It was never listed, so no
+# .xls upload could be read in production (every route answered 500). Exact pin: it parses
+# uploaded files (runtime surface). Chosen over python-calamine on peak memory; see
+# docs/compliance/DEPENDENCY_DECISIONS.md. Application code names engine="xlrd" explicitly
+# (shared/xls_reader.XLS_ENGINE) and never relies on pandas' automatic engine choice.
+xlrd==2.0.2
 # Sprint-774-era CVE sweep (2026-10-19): 0.0.26 carried 4 advisories --
 # PYSEC-2026-3039 (unbounded multipart part-header count/size -> CPU DoS),
 # PYSEC-2026-3040 (parse_form did not validate Content-Length; a negative
