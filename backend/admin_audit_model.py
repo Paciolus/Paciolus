@@ -29,6 +29,8 @@ class AdminActionType(str, PyEnum):
     IMPERSONATION_END = "impersonation_end"
     SESSION_REVOKE = "session_revoke"
     ACCOUNT_ERASED = "account_erased"  # Sprint 844
+    ACCOUNT_TERMINATED = "account_terminated"  # Sprint 1061
+    ACCOUNT_REINSTATED = "account_reinstated"  # Sprint 1061
 
 
 class AdminAuditLog(Base):

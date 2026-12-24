@@ -4,6 +4,9 @@ Pydantic schemas for internal admin customer console.
 Sprint 590: Superadmin CRM — customer list, detail, admin actions, audit log.
 """
 
+from datetime import datetime
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 # ---------------------------------------------------------------------------
@@ -212,3 +215,40 @@ class AuditLogResponse(BaseModel):
     total: int
     offset: int
     limit: int
+
+
+# ---------------------------------------------------------------------------
+# Account termination (Sprint 1061)
+# ---------------------------------------------------------------------------
+
+
+class TerminateRequest(BaseModel):
+    """A fixed reason code only; no free text is stored with a termination."""
+
+    reason: Literal["customer_request", "terms_violation", "nonpayment", "other"]
+
+
+class TerminationResponse(BaseModel):
+    terminated: bool = True
+    changed: bool
+    user_id: int
+    terminated_at: datetime
+    due_at: datetime
+    reason: str
+
+
+class PendingTermination(BaseModel):
+    user_id: int
+    terminated_at: datetime
+    due_at: datetime
+    reason: str | None = None
+
+
+class TerminationListResponse(BaseModel):
+    items: list[PendingTermination]
+    total: int
+
+
+class ReinstateResponse(BaseModel):
+    reinstated: bool
+    user_id: int

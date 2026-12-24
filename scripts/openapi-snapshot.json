@@ -22072,6 +22072,42 @@
         "title": "PdfPreviewResponse",
         "type": "object"
       },
+      "PendingTermination": {
+        "properties": {
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "terminated_at": {
+            "format": "date-time",
+            "title": "Terminated At",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "terminated_at",
+          "due_at"
+        ],
+        "title": "PendingTermination",
+        "type": "object"
+      },
       "PeriodBalanceResponse": {
         "description": "Sprint 917 (MP-8): one period's debit and credit totals and whether they balance.",
         "properties": {
@@ -25343,6 +25379,24 @@
           "target_user_id"
         ],
         "title": "RefundRequest",
+        "type": "object"
+      },
+      "ReinstateResponse": {
+        "properties": {
+          "reinstated": {
+            "title": "Reinstated",
+            "type": "boolean"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reinstated",
+          "user_id"
+        ],
+        "title": "ReinstateResponse",
         "type": "object"
       },
       "RepresentativeGroupResponse": {
@@ -29074,6 +29128,87 @@
           "user_id"
         ],
         "title": "TeamActivityEntryResponse",
+        "type": "object"
+      },
+      "TerminateRequest": {
+        "description": "A fixed reason code only; no free text is stored with a termination.",
+        "properties": {
+          "reason": {
+            "enum": [
+              "customer_request",
+              "terms_violation",
+              "nonpayment",
+              "other"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "TerminateRequest",
+        "type": "object"
+      },
+      "TerminationListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PendingTermination"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "TerminationListResponse",
+        "type": "object"
+      },
+      "TerminationResponse": {
+        "properties": {
+          "changed": {
+            "title": "Changed",
+            "type": "boolean"
+          },
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "terminated": {
+            "default": true,
+            "title": "Terminated",
+            "type": "boolean"
+          },
+          "terminated_at": {
+            "format": "date-time",
+            "title": "Terminated At",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "changed",
+          "user_id",
+          "terminated_at",
+          "due_at",
+          "reason"
+        ],
+        "title": "TerminationResponse",
         "type": "object"
       },
       "ThreeWayComparisonRequest": {
@@ -43553,6 +43688,33 @@
         ]
       }
     },
+    "/internal/admin/terminations": {
+      "get": {
+        "description": "Terminated accounts not yet erased, oldest first, with the day-30 due date.",
+        "operationId": "list_terminations_internal_admin_terminations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminationListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Terminations",
+        "tags": [
+          "internal-admin"
+        ]
+      }
+    },
     "/internal/admin/users/{user_id}/erase": {
       "post": {
         "description": "Erase a customer's account — for privacy@ requests and terminations.\n\nRuns the same `services.account_erasure.erase_account` as self-service, so\nthe Privacy Policy's \"deleted within 30 days\" has one implementation. The\nadmin audit log keeps the user ID and row counts, nothing else.",
@@ -43598,6 +43760,112 @@
           }
         ],
         "summary": "Erase User",
+        "tags": [
+          "internal-admin"
+        ]
+      }
+    },
+    "/internal/admin/users/{user_id}/reinstate": {
+      "post": {
+        "description": "Undo a termination before the account is erased: clears the record and reactivates it.",
+        "operationId": "reinstate_user_internal_admin_users__user_id__reinstate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReinstateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Reinstate User",
+        "tags": [
+          "internal-admin"
+        ]
+      }
+    },
+    "/internal/admin/users/{user_id}/terminate": {
+      "post": {
+        "description": "Record a termination (Terms §12.2, or a customer's request to close the account).\n\nSets ``terminated_at`` to now, deactivates the account and ends every\nsession, so access ends at once (Terms §12.3). The scheduled deletion job\nerases the account before day 30. Refused (409, nothing recorded) for any\naccount the erasure would refuse, and while a Stripe subscription is live —\ncancel it in Stripe first; Paciolus makes no Stripe call. Terminating an\naccount already terminated changes nothing.",
+        "operationId": "terminate_user_internal_admin_users__user_id__terminate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TerminateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Terminate User",
         "tags": [
           "internal-admin"
         ]

@@ -33,9 +33,14 @@ from schemas.admin_customer_schemas import (
     ImpersonationRequest,
     ImpersonationResponse,
     ImpersonationStopRequest,
+    PendingTermination,
     PlanOverrideRequest,
     RefundRequest,
+    ReinstateResponse,
     RevokeSessionsRequest,
+    TerminateRequest,
+    TerminationListResponse,
+    TerminationResponse,
     TrialExtensionRequest,
 )
 from security_middleware import get_client_ip
@@ -629,3 +634,111 @@ def erase_user(
     )
     db.commit()
     return {"erased": True, "rows": sum(counts.values())}
+
+
+# ---------------------------------------------------------------------------
+# Account termination (Sprint 1061, pre-launch order 37B)
+# ---------------------------------------------------------------------------
+
+
+def _termination_target(db: Session, user_id: int) -> User:
+    target = db.query(User).filter(User.id == user_id).first()
+    if target is None:
+        raise HTTPException(status_code=404, detail="User not found.")
+    return target
+
+
+@router.post("/users/{user_id}/terminate", response_model=TerminationResponse)
+@limiter.limit(RATE_LIMIT_WRITE)
+def terminate_user(
+    request: Request,
+    user_id: int,
+    body: TerminateRequest,
+    admin: Annotated[User, Depends(require_superadmin)],
+    db: Session = Depends(get_db),
+) -> TerminationResponse:
+    """Record a termination (Terms §12.2, or a customer's request to close the account).
+
+    Sets ``terminated_at`` to now, deactivates the account and ends every
+    session, so access ends at once (Terms §12.3). The scheduled deletion job
+    erases the account before day 30. Refused (409, nothing recorded) for any
+    account the erasure would refuse, and while a Stripe subscription is live —
+    cancel it in Stripe first; Paciolus makes no Stripe call. Terminating an
+    account already terminated changes nothing.
+    """
+    from admin_audit_model import AdminActionType
+    from billing.admin_customers import _create_audit_entry
+    from models import TerminationReason
+    from services.account_erasure import ErasureBlocked
+    from services.account_termination import (
+        ERASURE_DEADLINE,
+        TerminationBlocked,
+        end_sessions,
+        terminate_account,
+    )
+
+    target = _termination_target(db, user_id)
+    try:
+        result = terminate_account(db, target, TerminationReason(body.reason))
+    except (ErasureBlocked, TerminationBlocked) as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
+
+    if result.changed:
+        _create_audit_entry(
+            db,
+            admin.id,
+            AdminActionType.ACCOUNT_TERMINATED,
+            target_user_id=target.id,
+            details={"reason": result.reason},
+            ip_address=get_client_ip(request),
+        )
+        end_sessions(db, target)  # commits the termination, the audit entry and the revocation
+    return TerminationResponse(
+        changed=result.changed,
+        user_id=user_id,
+        terminated_at=result.terminated_at,
+        due_at=result.terminated_at + ERASURE_DEADLINE,
+        reason=result.reason,
+    )
+
+
+@router.get("/terminations", response_model=TerminationListResponse)
+@limiter.limit(RATE_LIMIT_DEFAULT)
+def list_terminations(
+    request: Request,
+    admin: Annotated[User, Depends(require_superadmin)],
+    db: Session = Depends(get_db),
+) -> TerminationListResponse:
+    """Terminated accounts not yet erased, oldest first, with the day-30 due date."""
+    from services.account_termination import pending_terminations
+
+    items = [PendingTermination(**row) for row in pending_terminations(db)]
+    return TerminationListResponse(items=items, total=len(items))
+
+
+@router.post("/users/{user_id}/reinstate", response_model=ReinstateResponse)
+@limiter.limit(RATE_LIMIT_WRITE)
+def reinstate_user(
+    request: Request,
+    user_id: int,
+    admin: Annotated[User, Depends(require_superadmin)],
+    db: Session = Depends(get_db),
+) -> ReinstateResponse:
+    """Undo a termination before the account is erased: clears the record and reactivates it."""
+    from admin_audit_model import AdminActionType
+    from billing.admin_customers import _create_audit_entry
+    from services.account_termination import reinstate_account
+
+    target = _termination_target(db, user_id)
+    changed = reinstate_account(db, target)
+    if changed:
+        _create_audit_entry(
+            db,
+            admin.id,
+            AdminActionType.ACCOUNT_REINSTATED,
+            target_user_id=target.id,
+            ip_address=get_client_ip(request),
+        )
+        db.commit()
+    return ReinstateResponse(reinstated=changed, user_id=user_id)
