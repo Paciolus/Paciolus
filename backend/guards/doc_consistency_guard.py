@@ -1056,6 +1056,299 @@ def _check_plan_facts(project_root: Path) -> list[Violation]:
 
 
 # ---------------------------------------------------------------------------
+# Published retention, lockout and Free-plan numbers (pre-launch order 26, 16E)
+# ---------------------------------------------------------------------------
+#
+# Each number a customer reads about how long data is kept (analysis summaries,
+# security events, the preview cache, the currency rate table, backups), the
+# login lockout and the Free plan's limits is compared with the constant it
+# comes from, read from that source file (not from a copy). Every page that is
+# supposed to state a fact must still state it: a page that no longer states it
+# is a violation, so the check cannot pass by finding nothing. Every scanned page
+# is checked wherever one of the phrasings appears, including the Terms and the
+# Privacy page (read only; the guard never rewrites published or legal text).
+#
+# RETENTION_DAYS and the LOCKOUT_* settings can be overridden by environment
+# variable; these checks compare with the code defaults, so a deploy that sets a
+# different value makes the published text untrue without failing here.
+
+FACT_RULE = "published_fact_consistency"
+
+
+@dataclass(frozen=True)
+class _SourceLocation:
+    rel: str
+    pattern: str  # one capture group: the number as written in the source
+    divisor: int = 1  # seconds -> minutes (60) or hours (3600)
+
+
+# Each source key names one published number. Where the number lives in more than
+# one place (backup retention: the script default and the workflow default), every
+# location must agree.
+_FACT_SOURCES: dict[str, tuple[_SourceLocation, ...]] = {
+    "retention_days": (_SourceLocation("backend/config.py", r"^DEFAULT_RETENTION_DAYS\s*=\s*(\d+)\b"),),
+    "security_event_days": (
+        _SourceLocation("backend/security_event_model.py", r"^SECURITY_EVENT_RETENTION_DAYS\s*=\s*(\d+)\b"),
+    ),
+    "preview_minutes": (_SourceLocation("backend/shared/preflight_cache.py", r"^TTL_SECONDS\s*=\s*(\d+)\b", 60),),
+    "currency_hours": (_SourceLocation("backend/tool_session_model.py", r"\"currency_rates\":\s*(\d+)\b", 3600),),
+    "currency_sweep_minutes": (
+        _SourceLocation("backend/config.py", r"\"CLEANUP_TOOL_SESSION_INTERVAL_MINUTES\",\s*(\d+)\)"),
+    ),
+    "backup_daily": (
+        _SourceLocation("scripts/pg_backup.py", r"^DEFAULT_KEEP_DAILY\s*=\s*(\d+)\b"),
+        _SourceLocation(".github/workflows/backup-pg-dump.yml", r"inputs\.keep_daily\s*\|\|\s*'(\d+)'"),
+    ),
+    "backup_monthly": (
+        _SourceLocation("scripts/pg_backup.py", r"^DEFAULT_KEEP_MONTHLY\s*=\s*(\d+)\b"),
+        _SourceLocation(".github/workflows/backup-pg-dump.yml", r"inputs\.keep_monthly\s*\|\|\s*'(\d+)'"),
+    ),
+    "lockout_attempts": (
+        _SourceLocation("backend/security_middleware.py", r"\"LOCKOUT_MAX_FAILED_ATTEMPTS\",\s*(\d+)\)"),
+    ),
+    "lockout_minutes": (_SourceLocation("backend/security_middleware.py", r"\"LOCKOUT_DURATION_MINUTES\",\s*(\d+)\)"),),
+    # free_uploads / free_clients come from plans.json (see _load_fact_values).
+}
+
+_N = r"\d+|" + "|".join(_NUMBER_WORDS)
+
+STORAGE_STATEMENT_TS = "frontend/src/content/storage-statement.ts"
+TRUST_TS = "frontend/src/content/trust.ts"
+APPROACH_PAGE = "frontend/src/app/(marketing)/approach/page.tsx"
+PRIVACY_PAGE = "frontend/src/app/(marketing)/privacy/page.tsx"
+MULTI_CURRENCY_PAGE = "frontend/src/app/tools/multi-currency/page.tsx"
+CURRENCY_PANEL = "frontend/src/components/currencyRates/CurrencyRatePanel.tsx"
+DATA_HANDLING_DOC = "docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md"
+SECURITY_POLICY_DOC = "docs/04-compliance/SECURITY_POLICY.md"
+AUDIT_LOGGING_DOC = "docs/04-compliance/AUDIT_LOGGING_AND_EVIDENCE_RETENTION.md"
+DPA_DOC = "docs/04-compliance/DATA_PROCESSING_ADDENDUM.md"
+ACCESS_CONTROL_DOC = "docs/04-compliance/ACCESS_CONTROL_POLICY.md"
+SUBPROCESSOR_DOC = "docs/04-compliance/SUBPROCESSOR_LIST.md"
+
+# Every page scanned for every phrasing below.
+FACT_PAGES: tuple[str, ...] = (
+    STORAGE_STATEMENT_TS,
+    TRUST_TS,
+    PRICING_TS,
+    APPROACH_PAGE,
+    TERMS_PAGE,
+    PRIVACY_PAGE,
+    MULTI_CURRENCY_PAGE,
+    CURRENCY_PANEL,
+    USER_GUIDE,
+    DATA_HANDLING_DOC,
+    SECURITY_POLICY_DOC,
+    AUDIT_LOGGING_DOC,
+    DPA_DOC,
+    ACCESS_CONTROL_DOC,
+    SUBPROCESSOR_DOC,
+)
+
+
+@dataclass(frozen=True)
+class _PublishedFact:
+    name: str
+    # Phrasings. Named groups are source keys; each captured number must equal it.
+    patterns: tuple[str, ...]
+    # Pages that must state every number of this fact at least once.
+    required: tuple[str, ...]
+
+    @property
+    def keys(self) -> set[str]:
+        return {k for p in self.patterns for k in re.compile(p).groupindex}
+
+
+PUBLISHED_FACTS: tuple[_PublishedFact, ...] = (
+    _PublishedFact(
+        "analysis-summary retention",
+        (
+            rf"\b(?P<retention_days>{_N})\s+days,?\s+then\s+archived\b",
+            rf"\barchived\s+after\s+(?P<retention_days>{_N})\s+days\b",
+            rf"\bafter\s+(?P<retention_days>{_N})\s+days\s+they\s+are\s+archived\b",
+        ),
+        (PRIVACY_PAGE, USER_GUIDE, DATA_HANDLING_DOC, AUDIT_LOGGING_DOC),
+    ),
+    _PublishedFact(
+        "security-event retention",
+        (
+            rf"\bsecurity[_\s]+events\b[^.]{{0,40}}?\b(?P<security_event_days>{_N})\s+days\b",
+            rf"\bsecurity\s+log\b[^'`]{{0,400}}?\bkept\s+for\s+up\s+to\s+(?P<security_event_days>{_N})\s+days\b",
+        ),
+        (STORAGE_STATEMENT_TS, DATA_HANDLING_DOC, SECURITY_POLICY_DOC, AUDIT_LOGGING_DOC),
+    ),
+    _PublishedFact(
+        "preview lifetime",
+        (rf"\bpreview(?:s|ed)?\b[^.]{{0,160}}?\bup\s+to\s+(?P<preview_minutes>{_N})\s+minutes\b",),
+        (
+            STORAGE_STATEMENT_TS,
+            TRUST_TS,
+            APPROACH_PAGE,
+            TERMS_PAGE,
+            PRIVACY_PAGE,
+            USER_GUIDE,
+            DATA_HANDLING_DOC,
+            SECURITY_POLICY_DOC,
+            DPA_DOC,
+        ),
+    ),
+    _PublishedFact(
+        "currency rate table lifetime",
+        (
+            rf"\bfor\s+(?P<currency_hours>{_N})\s+hours?\b[^.]{{0,200}}?\bdeleted\s+within\s+"
+            rf"(?P<currency_sweep_minutes>{_N})\s+minutes\b",
+            # the retired phrasing, still checked if it comes back
+            rf"\b(?:rate\s+tables?|rates)\b[^.]{{0,80}}?\bup\s+to\s+(?P<currency_hours>{_N})\s+hours?\b",
+        ),
+        (
+            STORAGE_STATEMENT_TS,
+            MULTI_CURRENCY_PAGE,
+            CURRENCY_PANEL,
+            USER_GUIDE,
+            DATA_HANDLING_DOC,
+            SECURITY_POLICY_DOC,
+        ),
+    ),
+    _PublishedFact(
+        "backup retention",
+        (rf"\b(?P<backup_daily>{_N})\s+daily\s+(?:and|\+|&)\s+(?P<backup_monthly>{_N})\s+monthly\b",),
+        (STORAGE_STATEMENT_TS, TRUST_TS, APPROACH_PAGE, DATA_HANDLING_DOC, SECURITY_POLICY_DOC),
+    ),
+    _PublishedFact(
+        "login lockout",
+        (
+            rf"\b(?P<lockout_attempts>{_N})\s+failed\s+(?:login\s+)?(?:attempts|logins)\s+lock\s+(?:an|the)\s+"
+            rf"account\s+for\s+(?P<lockout_minutes>{_N})\s+minutes\b",
+        ),
+        (TRUST_TS, SECURITY_POLICY_DOC),
+    ),
+    _PublishedFact(
+        "Free plan limits",
+        (
+            # Terms §8.1: "limited diagnostics (10/mo, 3 clients)"
+            rf"\((?P<free_uploads>{_N})/mo,\s*(?P<free_clients>{_N})\s+clients\)",
+            # pricing FAQ: "Free tier ... up to 10 uploads per month and 3 clients"
+            rf"\bFree\s+tier\b[^.]{{0,120}}?\bup\s+to\s+(?P<free_uploads>{_N})\s+uploads\s+per\s+month\s+and\s+"
+            rf"(?P<free_clients>{_N})\s+clients\b",
+            # user guide: "Free plans allow 10 uploads per month"
+            rf"\bFree\s+plans\s+allow\s+(?P<free_uploads>{_N})\s+uploads\b",
+            # user guide plan table: Free is the first column
+            rf"\|\s*\*\*Uploads/month\*\*\s*\|\s*(?P<free_uploads>{_N})\s*\|",
+            rf"\|\s*\*\*Clients\*\*\s*\|\s*(?P<free_clients>{_N})\s*\|",
+            # access control policy: "| **Free** | ...; 10 uploads a month; 3 clients;"
+            rf"\*\*Free\*\*\s*\|[^|\n]*?\b(?P<free_uploads>{_N})\s+uploads\s+a\s+month;\s*"
+            rf"(?P<free_clients>{_N})\s+clients\b",
+        ),
+        (TERMS_PAGE, PRICING_TS, USER_GUIDE, ACCESS_CONTROL_DOC),
+    ),
+)
+
+
+def _load_fact_values(project_root: Path) -> tuple[dict[str, int], list[Violation]]:
+    """Read every published number's source. A source that can't be read or parsed is a violation."""
+    values: dict[str, int] = {}
+    violations: list[Violation] = []
+    cache: dict[str, str | None] = {}
+    for key, locations in _FACT_SOURCES.items():
+        found: list[tuple[str, int]] = []
+        for loc in locations:
+            if loc.rel not in cache:
+                text, errors = _read_required(project_root / loc.rel, loc.rel, FACT_RULE)
+                cache[loc.rel] = text
+                violations += errors
+            text = cache[loc.rel]
+            if text is None:
+                continue
+            m = re.search(loc.pattern, text, re.MULTILINE)
+            if m is None:
+                violations.append(
+                    _source_violation(FACT_RULE, loc.rel, f"Required source has no value for {key} ({loc.pattern!r}).")
+                )
+                continue
+            raw = int(m.group(1))
+            if raw % loc.divisor:
+                violations.append(
+                    _source_violation(
+                        FACT_RULE,
+                        loc.rel,
+                        f"{key}: {raw} is not a whole number of units of {loc.divisor}; published text can't state it.",
+                    )
+                )
+                continue
+            found.append((loc.rel, raw // loc.divisor))
+        if not found:
+            continue
+        if len({v for _, v in found}) > 1:
+            violations.append(
+                _source_violation(
+                    FACT_RULE, found[0][0], f"{key}: the sources disagree ({', '.join(f'{r}={v}' for r, v in found)})."
+                )
+            )
+            continue
+        values[key] = found[0][1]
+
+    plans_text, errors = _read_required(project_root / PLANS_JSON, PLANS_JSON, FACT_RULE)
+    violations += errors
+    if plans_text is not None:
+        try:
+            free = json.loads(plans_text)["tiers"]["free"]["entitlements"]
+            values["free_uploads"] = int(free["uploads_per_month"])
+            values["free_clients"] = int(free["max_clients"])
+        except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+            violations.append(
+                _source_violation(FACT_RULE, PLANS_JSON, f"Required source has no Free plan limits ({exc!r}).")
+            )
+    return values, violations
+
+
+def _check_published_facts(project_root: Path) -> list[Violation]:
+    """Compare published retention, lockout and Free-plan numbers with their sources."""
+    values, violations = _load_fact_values(project_root)
+    pages: dict[str, str] = {}
+    for rel in FACT_PAGES:
+        text, errors = _read_required(project_root / rel, rel, FACT_RULE)
+        violations += errors
+        if text is not None:
+            pages[rel] = text
+
+    for fact in PUBLISHED_FACTS:
+        compiled = [re.compile(p, re.IGNORECASE) for p in fact.patterns]
+        for rel, text in pages.items():
+            seen: set[str] = set()
+            for pattern in compiled:
+                for m in pattern.finditer(text):
+                    if _HISTORICAL_MARKER.search(text[m.start() : text.find("\n", m.end())]):
+                        continue
+                    for key, raw in m.groupdict().items():
+                        if raw is None:
+                            continue
+                        seen.add(key)
+                        claimed = _claimed_count(raw)
+                        expected = values.get(key)
+                        if expected is None or claimed == expected:
+                            continue
+                        violations.append(
+                            Violation(
+                                FACT_RULE,
+                                rel,
+                                _line_of(text, m.start()),
+                                f"{fact.name}: published {raw!r} for {key}, the source says {expected}.",
+                            )
+                        )
+            if rel in fact.required:
+                missing = sorted(fact.keys - seen)
+                if missing:
+                    violations.append(
+                        _source_violation(
+                            FACT_RULE,
+                            rel,
+                            f"{fact.name}: this page should state {', '.join(missing)} and no longer does "
+                            "(or states it in a phrasing the guard does not read).",
+                        )
+                    )
+    return violations
+
+
+# ---------------------------------------------------------------------------
 # Main runner
 # ---------------------------------------------------------------------------
 
@@ -1127,6 +1420,9 @@ def run_checks(backend_root: Path) -> list[Violation]:
 
     # 3. Plan prices, seat prices and share lifetimes (pre-launch order 29, 29A)
     violations.extend(_check_plan_facts(project_root))
+
+    # 3b. Retention, lockout and Free-plan numbers (pre-launch order 26, 16E)
+    violations.extend(_check_published_facts(project_root))
 
     # 4. Aggregate tool-count consistency (Sprint 784; customer copy added 789b)
     if tool_count is not None:
