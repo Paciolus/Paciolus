@@ -29,17 +29,23 @@ BACKEND = REPO / "backend"
 
 
 def _old_prebuilt(model, produce):  # the Sprint 1009 version, before Sprint 1046
-    from starlette.responses import Response
-
     from shared.exact_json import restore_exact_numbers
-    from shared.json_response_builder import _FLOAT_TEXT_MAY_DIFFER, _adapter, _validated, encode_json_content
+    from shared.json_response_builder import (
+        _FLOAT_TEXT_MAY_DIFFER,
+        _adapter,
+        _validated,
+        encode_json_content,
+    )
+    from starlette.responses import Response
 
     adapter = _adapter(model)
     value = _validated(adapter, produce())
     body = adapter.dump_json(value, by_alias=True)
     if _FLOAT_TEXT_MAY_DIFFER.search(body):
         del body
-        body = encode_json_content(adapter.dump_python(value, mode="json", by_alias=True))
+        body = encode_json_content(
+            adapter.dump_python(value, mode="json", by_alias=True)
+        )
     del value
     return Response(content=restore_exact_numbers(body), media_type="application/json")
 
@@ -54,7 +60,6 @@ def _result(tool: str, rows: int) -> tuple[object, dict]:
     sys.path.insert(0, str(BACKEND))
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import gen_data
-
     from shared.upload_pipeline import parse_uploaded_file
 
     if tool == "ap":
@@ -112,8 +117,12 @@ def _child(variant: str, tool: str, rows: int) -> None:
                 "rss_before_mib": round(base / 2**20, 1),
                 "rise_mib": round((peak - base) / 2**20, 1),
                 "seconds": round(seconds, 2),
-                "body_sha_prefix": __import__("hashlib").sha256(response.body).hexdigest()[:16],
-                "old_path_would_re_encode": bool(_FLOAT_TEXT_MAY_DIFFER_PATTERN().search(response.body)),
+                "body_sha_prefix": __import__("hashlib")
+                .sha256(response.body)
+                .hexdigest()[:16],
+                "old_path_would_re_encode": bool(
+                    _FLOAT_TEXT_MAY_DIFFER_PATTERN().search(response.body)
+                ),
             }
         )
     )
@@ -131,7 +140,16 @@ def main() -> None:
     env = {**os.environ, "ENV_MODE": os.environ.get("ENV_MODE", "development")}
     for variant in ("old", "new"):
         out = subprocess.run(
-            [sys.executable, __file__, "--child", variant, "--tool", args.tool, "--rows", str(args.rows)],
+            [
+                sys.executable,
+                __file__,
+                "--child",
+                variant,
+                "--tool",
+                args.tool,
+                "--rows",
+                str(args.rows),
+            ],
             cwd=BACKEND,
             env=env,
             capture_output=True,

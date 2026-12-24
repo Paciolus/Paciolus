@@ -101,10 +101,19 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 #   WEB_CONCURRENCY:          Worker count. Default 2 (Sprint 897, O-2): Render Standard is
 #                             2 GB / 1 CPU shared by ALL workers, and one 100 MB upload parse
 #                             can take several hundred MB. 4 workers could OOM the container.
-#   GUNICORN_TIMEOUT:         Worker timeout for large file processing. Default 120s
-#   GUNICORN_GRACEFUL_TIMEOUT: Time to finish in-flight requests on shutdown. Default 30s
+#   GUNICORN_TIMEOUT:         Heartbeat timeout: a worker whose event loop sends no heartbeat
+#                             for this long is killed. Default 120s
+#   GUNICORN_GRACEFUL_TIMEOUT: Time in-flight requests get to finish when a worker is recycled
+#                             or shut down. Default 180s (Sprint 1047): above the longest
+#                             analysis the row limits allow, with a margin for a slower CPU.
 #   GUNICORN_KEEP_ALIVE:      Keep-alive for reverse proxy compatibility. Default 5s
-#   GUNICORN_MAX_REQUESTS:    Worker recycling to prevent memory leaks (Pandas). Default 1000
+#   GUNICORN_MAX_REQUESTS:    Worker recycling to prevent memory leaks (Pandas). Default 10000
+#                             (+ up to 1000 jitter; Sprint 1047): health checks count, so at
+#                             one check every 5 s across 2 workers they alone recycle a worker
+#                             about once a day, not about every 3 hours as at 1000.
+#   Worker class: shared.gunicorn_worker.PaciolusUvicornWorker keeps the heartbeat going while a
+#   recycled worker finishes its in-flight request and honours GUNICORN_GRACEFUL_TIMEOUT.
+#   See docs/ops/ENVIRONMENT_VARIABLES.md.
 CMD ["sh", "-c", \
     "python -c \"\
 from config import DATABASE_URL; \
@@ -119,11 +128,11 @@ sys.exit(subprocess.call(['alembic', 'upgrade', 'head']))\" && \
      gunicorn main:app \
      --bind 0.0.0.0:8000 \
      --workers ${WEB_CONCURRENCY:-2} \
-     --worker-class uvicorn.workers.UvicornWorker \
+     --worker-class shared.gunicorn_worker.PaciolusUvicornWorker \
      --timeout ${GUNICORN_TIMEOUT:-120} \
-     --graceful-timeout ${GUNICORN_GRACEFUL_TIMEOUT:-30} \
+     --graceful-timeout ${GUNICORN_GRACEFUL_TIMEOUT:-180} \
      --keep-alive ${GUNICORN_KEEP_ALIVE:-5} \
-     --max-requests ${GUNICORN_MAX_REQUESTS:-1000} \
-     --max-requests-jitter 50 \
+     --max-requests ${GUNICORN_MAX_REQUESTS:-10000} \
+     --max-requests-jitter 1000 \
      --error-logfile - \
      --capture-output"]

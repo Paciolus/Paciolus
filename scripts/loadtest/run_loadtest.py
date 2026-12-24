@@ -198,7 +198,7 @@ def stop_app() -> None:
     sh("docker", "rm", "-f", APP, check=False)
 
 
-def start_app() -> float:
+def start_app(extra_env: dict[str, str] | None = None) -> float:
     """Fresh app container (fresh cgroup, so memory.peak starts over); returns the start time."""
     stop_app()
     sh(
@@ -206,7 +206,7 @@ def start_app() -> float:
     )  # rate-limit counters start empty each scenario
     args = ["docker", "run", "-d", "--name", APP, "--network", NET, "--memory", "2g", "--memory-swap", "2g",
             "--cpus", "1", "-p", f"127.0.0.1:{APP_PORT}:8000"]  # fmt: skip
-    for k, v in APP_ENV.items():
+    for k, v in {**APP_ENV, **(extra_env or {})}.items():
         args += ["-e", f"{k}={v}"]
     args.append(image())
     t0 = time.time()
@@ -1039,6 +1039,123 @@ def run(args: argparse.Namespace) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Worker recycle during a long analysis (pre-launch order 39D)
+# ---------------------------------------------------------------------------
+
+RECYCLE_RESULTS = WORK / "results-recycle.jsonl"
+# The TB route refuses the same file from the same user within 5 minutes: each run gets its own.
+RECYCLE_SEED = 900 + int(time.time()) % 1000
+
+
+async def _recycle_scenario(
+    tool: str, size: int, sampler: Sampler, t0: float
+) -> dict[str, Any]:
+    """A long analysis; once it is in flight, health probes push its worker past max-requests."""
+    out: dict[str, Any] = {"events": []}
+    c = Client(USERS[0])
+    login = await c.login()
+    if not login.ok():
+        out["events"].append(f"sign-in failed {login.status}")
+        await c.close()
+        return out
+    sent = asyncio.Event()
+    task = asyncio.create_task(
+        analysis_step(c, tool, files_for(tool, size, RECYCLE_SEED, False), sent)
+    )
+    await asyncio.wait([asyncio.create_task(sent.wait())], timeout=CLIENT_TIMEOUT)
+    await asyncio.sleep(2.0)
+    pid = sampler.busiest_worker()
+    out["busy_pid"] = pid
+    probes = 0
+    recycle_at: float | None = None
+    # Fresh connection per probe, so the kernel spreads them over both workers.
+    async with httpx.AsyncClient(
+        base_url=BASE, timeout=10.0, limits=httpx.Limits(max_keepalive_connections=0)
+    ) as h:
+        while not task.done() and recycle_at is None:
+
+            async def probe() -> None:
+                try:
+                    await h.get("/health/live")
+                except httpx.HTTPError:
+                    pass
+
+            await asyncio.gather(*(probe() for _ in range(25)))
+            probes += 25
+            if probes % 250 == 0:
+                logs = sh(
+                    "docker", "logs", "--since", str(int(t0) - 1), APP, check=False
+                )
+                if any(
+                    f"[{pid}]" in line and "Shutting down" in line
+                    for line in logs.splitlines()
+                ):
+                    recycle_at = time.time()
+    out["probes_sent"] = probes
+    out["recycle_started"] = recycle_at
+    if recycle_at is None:
+        out["events"].append("the analysis finished before its worker began recycling")
+    step, _ = await task
+    out["analysis"] = step.__dict__
+    out["finished_after_recycle_s"] = (
+        round(time.time() - recycle_at, 1) if recycle_at else None
+    )
+    await c.close()
+    return out
+
+
+def recycle(args: argparse.Namespace) -> None:
+    """Order 39D reproduction: does a long analysis survive its worker's max-requests recycle?
+
+    ``--timeout`` shortens Gunicorn's heartbeat timeout so a worker that stops its heartbeat while
+    it finishes the request is killed quickly. ``--max-requests`` lowers the recycle point so the
+    probes reach it while the analysis runs. Pass: the in-flight analysis answers 200.
+    """
+    files_for(args.tool, args.size, RECYCLE_SEED, False)
+    env = {
+        "GUNICORN_MAX_REQUESTS": str(args.max_requests),
+        "GUNICORN_TIMEOUT": str(args.timeout),
+    }
+    t0 = start_app(env)
+    sampler = Sampler()
+    try:
+        out = asyncio.run(_recycle_scenario(args.tool, args.size, sampler, t0))
+    except Exception as e:  # noqa: BLE001
+        out = {"events": [f"harness error: {e!r}"[:300]]}
+    time.sleep(2.0)
+    mem = sampler.stop()
+    analysis = out.get("analysis") or {}
+    rec = {
+        "tool": args.tool, "size": args.size, "image": image(), "when": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "env": env, **out, "exits": mem.get("exits", []), "spawns": mem.get("spawns", []),
+        "log": log_events(t0),
+        "pass": analysis.get("status") == 200 and out.get("recycle_started") is not None,
+    }  # fmt: skip
+    with RECYCLE_RESULTS.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(rec) + "\n")
+    stop_app()
+    print(
+        f"recycle {args.tool} {args.size} on {image()}: {'PASS' if rec['pass'] else 'FAIL'} "
+        f"analysis={analysis.get('status')} {analysis.get('error', '')[:120]} "
+        f"recycle_started={'yes' if out.get('recycle_started') else 'no'} "
+        f"finished_after_recycle_s={out.get('finished_after_recycle_s')} probes={out.get('probes_sent')}",
+        flush=True,
+    )
+    for line in rec["log"]:
+        if any(
+            k in line
+            for k in (
+                "Shutting down",
+                "WORKER TIMEOUT",
+                "SIGKILL",
+                "Booting worker",
+                "exiting",
+            )
+        ):
+            print("  ", line[:200])
+
+
+# ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------
 
@@ -1155,12 +1272,20 @@ def main() -> None:
         action="store_true",
         help="re-run with py-spy stack dumps (results-diag.jsonl)",
     )
+    rc = sub.add_parser(
+        "recycle", help="order 39D: a long analysis while its worker hits max-requests"
+    )
+    rc.add_argument("--tool", default="tb")
+    rc.add_argument("--size", type=int, default=100_000)
+    rc.add_argument("--max-requests", type=int, default=200)
+    rc.add_argument("--timeout", type=int, default=10)
     a = p.parse_args()
     {
         "setup": lambda: setup(),
         "teardown": teardown,
         "summary": summary,
         "run": lambda: run(a),
+        "recycle": lambda: recycle(a),
     }[a.cmd]()
 
 

@@ -38,7 +38,7 @@ services:
       # Gunicorn tuning — configurable without rebuilding the image
       - WEB_CONCURRENCY=${WEB_CONCURRENCY:-4}
       - GUNICORN_TIMEOUT=${GUNICORN_TIMEOUT:-120}
-      - GUNICORN_MAX_REQUESTS=${GUNICORN_MAX_REQUESTS:-1000}
+      - GUNICORN_MAX_REQUESTS=${GUNICORN_MAX_REQUESTS:-10000}
     volumes:
       # Persist the SQLite application database. This volume contains the
       # application database. Treat it as confidential.
