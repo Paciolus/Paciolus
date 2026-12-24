@@ -1,15 +1,29 @@
-# Account Deletion Runbook — weekly, manual (CO-5)
+# Account Deletion Runbook — record terminations, check weekly (CO-5)
 
 **Why this exists.** Terms §12.3 and DPA §6 promise that on termination "stored data is deleted within 30 days",
 and the Privacy Policy promises to act on emailed deletion requests within 30 days. Self-service deletion
-(Settings → Profile → Your Data) is immediate and needs nothing from us. **Everything else is manual:** no job
-deletes anything (Sprint 888 finding; launch review CO-5). Until a job exists, run this checklist **every Monday**.
-The first deadline that can fall due is 30 days after the first request or termination after launch.
+(Settings → Profile → Your Data) is immediate and needs nothing from us.
+
+**The flow since Sprints 1060–1062.** Record a termination with the terminate route (§4) on the day it is decided
+or requested. That sets `terminated_at` (the clock start), deactivates the account and ends every session at
+once. The hourly `account_deletion` job erases every account whose `terminated_at` is 29.5 days old or more, so
+each is gone before day 30. **The job ships in `dry_run`** (`ACCOUNT_DELETION_JOB_MODE`): until the owner switches
+it to `on` on Render (`tasks/ceo-actions.md` 6b), it only checks and counts, and **you erase due accounts by hand**
+(§4, step "Erase"). Emailed deletion requests are erased at once with the erase route, not terminated.
 
 Every deletion goes through one function, `services.account_erasure.erase_account` — the same code as
 self-service. It removes the account and everything it owns, its shared-link files and firm logos in R2, and
-cancels its Stripe subscription. Stripe keeps the payment records the law requires. Backups age out within about
-90 days (30 daily + 3 monthly), which is how the DPA words it.
+cancels its Stripe subscription. Stripe keeps the payment records the law requires.
+
+**Clock and backups.**
+- Clock start: `terminated_at`, set when the terminate route records the termination. The job erases at 29.5
+  days (plus at most one hourly interval); the deadline is 30 days. Self-service and the admin erase route are
+  immediate. A cancelled, lapsed, dunned or disputed subscription, an admin force cancel and removal from a firm
+  are **not** terminations: the account stays open on Free with no clock.
+- R2 backups: a deleted record survives at most **63 days** after the deletion with one healthy backup a day (30
+  daily + 3 monthly copies; proven in `tests/test_backup_scripts.py`). From termination that is about **92.5
+  days** (29.5 + 63). Neon history adds its own 7-day window (read 2026-12-24). While backups fail, nothing ages
+  out and these figures grow by the length of the outage.
 
 ## 1. What counts as a termination
 
@@ -31,9 +45,18 @@ out of the register once erased; the user ID and dates are enough. The admin aud
 
 1. Read support@ and privacy@ for closure/deletion requests since last Monday; add each to the register.
    Confirm the request came from the account's own email address before acting (reply to that address if not).
-2. Add any account you decided to terminate.
-3. For every open row: erase it (step 4) — do not wait for the deadline.
-4. Record the date and row count; reply to the customer: "Your Paciolus account and its stored data have been
+   - A **deletion** request ("delete my data"): erase it now with the erase route (§4).
+   - A request to **close** the account, or our own decision to terminate: record it with the terminate route
+     (§4) the same day. A `409` means the erasure would be refused on day 30 too; resolve it by hand (§4) and
+     record the termination once it is clear.
+2. Check the terminations list (`GET /internal/admin/terminations`): every row with its due date. Nothing should be
+   past its due date.
+3. Check the overdue alarm: Sentry issues from `account_deletion: … overdue=N` or `failed=N` (logged at ERROR),
+   the `account-deletion-hourly` cron monitor, and the gauge `paciolus_terminated_account_oldest_seconds`
+   (above 2592000 = past 30 days).
+4. While the job is in `dry_run`: erase each listed account by hand before its due date (§4), or run the CLI with
+   `--apply` (§4).
+5. Record the date and row count; reply to the customer: "Your Paciolus account and its stored data have been
    deleted."
 
 ## 4. How to erase one account
@@ -57,6 +80,17 @@ CSRF=$(curl -s -b "$J" -c "$J" "$API/auth/csrf" | python -c "import sys,json;pri
 # Find the user ID (search matches the email):
 curl -s -b "$J" "$API/internal/admin/customers/?search=customer@example.com" | python -m json.tool
 
+# Record a termination (reason: customer_request, terms_violation, nonpayment or other).
+# Answers {"changed": true, "terminated_at": …, "due_at": …}; a second call changes nothing.
+curl -s -b "$J" -X POST "$API/internal/admin/users/<USER_ID>/terminate" -H "X-CSRF-Token: $CSRF" \
+  -H 'Content-Type: application/json' -d '{"reason": "customer_request"}'
+
+# Terminations awaiting erasure, with due dates:
+curl -s -b "$J" "$API/internal/admin/terminations" | python -m json.tool
+
+# Undo a termination before erasure (reactivates the account):
+curl -s -b "$J" -X POST "$API/internal/admin/users/<USER_ID>/reinstate" -H "X-CSRF-Token: $CSRF"
+
 # Erase (answers {"erased": true, "rows": N}):
 curl -s -b "$J" -X POST "$API/internal/admin/users/<USER_ID>/erase" -H "X-CSRF-Token: $CSRF"
 rm -f "$J"
@@ -71,10 +105,30 @@ shared-link files "were removed", those **are already gone** (they are not resto
 of its data remain. Save the full response in the register and retry later; the retry carries on from where it
 stopped. The CSRF token lasts 30 minutes; fetch a new one after that.
 
+Terminate answers `409` before recording anything, with a code: the same refusals as erase
+(`ERASURE_ORG_HAS_MEMBERS`, `ERASURE_FOREIGN_ENTRIES`, `ERASURE_FOREIGN_ENGAGEMENTS`, `ERASURE_SUPERADMIN`), or
+`TERMINATION_LIVE_SUBSCRIPTION` — cancel the subscription in Stripe first (as with force cancel; Paciolus makes no
+Stripe call), then record the termination.
+
+**The CLI** runs the job's function once, from a shell with production settings (Render → `paciolus-api` →
+**Shell**, from `backend/`). It prints counts and error codes only; use the terminations list for user IDs.
+
+```bash
+python scripts/purge_terminated_accounts.py                 # dry run (default): checks each due account, deletes nothing
+python scripts/purge_terminated_accounts.py --apply         # erase the due accounts (asks first)
+```
+
+Exit code `3` means an account was refused or failed, or one is past its deadline; the counts say which.
+
 Verified 2026-12-04 against a local backend (scratch database): login → `/auth/csrf` → customer search →
 `POST /internal/admin/users/{id}/erase` → `{"erased":true,…}`, user row gone.
 
-## 5. When a job replaces this
+## 5. The scheduled job
 
-Sprint 888 follow-up: a scheduled job that erases accounts whose termination date is 30+ days old needs a
-termination date stored on the account first. Until then this runbook is the control; keep it on the Monday list.
+`cleanup_scheduler.purge_terminated_accounts`, hourly as `account_deletion` (Sprints 1060–1062). It reads
+terminated accounts oldest first, in small batches inside the scheduler lock, and erases each through
+`erase_account`. A refused or failed account is counted under its code and the rest carry on; a `503`-style
+partial cleanup is retried on the next run from where it stopped. It logs counts and codes only. Modes
+(`ACCOUNT_DELETION_JOB_MODE`): `off` (nothing), `dry_run` (default: checks and counts, deletes nothing, calls
+neither R2 nor Stripe), `on` (erases). Switching it on is an owner decision (`tasks/ceo-actions.md` 6b). Until then
+§3 step 4 is the control; keep this runbook on the Monday list either way.
