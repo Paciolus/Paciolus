@@ -2563,15 +2563,15 @@
      612.0,
      792.0
     ],
-    "text": "ACME Audit Partners LLP — 4 — Confidential - Prepared for ACME Client Corp. Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Although all tests flagged items, the majority of flagged items are low-to-medium severity slow-moving inventory indicators. The composite diagnostic score reflects weighted severity, not test pass rate. A low composite score with zero clear tests indicates broad but low-severity data quality flags rather than concentrated high-risk anomalies. IV. Key Items Flagged 1. 89 items with no movement in 180+ days — potential obsolescence ($234,500 value) Suggested follow-up: The auditor may consider obtaining management's obsolescence reserve methodology, comparing it to the identified slow-moving items, and assessing whether the current reserve adequately addresses the risk of NRV decline for these items per ASC 330. 2. 5 potential duplicate items (identical description + unit cost) Suggested follow-up: The auditor may consider checking whether items with identical description and unit cost represent distinct inventory items or data entry duplicates that may call for correction. 3. 4 items where extended value ≠ quantity × unit cost Suggested follow-up: The auditor may consider recalculating extended values and investigating discrepancies with source pricing data. 4. 14 items with zero recorded value but positive quantity on hand Suggested follow-up: The auditor may consider evaluating items with quantity but zero value for potential write-down or pricing gaps. V. Inventory Turnover Inventory Turnover: Requires COGS input — not available from inventory register. To compute inventory turnover (COGS / Average Inventory), cost of goods sold data from the income statement must be provided separately. This analysis is limited to the inventory register data and cannot derive turnover metrics without external COGS input. VI. Authoritative References Body Reference Topic Status FASB ASC 330-10 Inventory — Overall Current VII. Summary of Results Composite diagnostic score: 15.2 of 100 (MODERATE flag-density indicator; Section III). 9 of 9 tests executed flagged 131 distinct items (131 flags: 7 high, 109 medium, 15 low severity). The auditor evaluates these results. Paciolus Intelligence • Generated 02 Mar 2026 09:30 UTC • Example Company, Inc. • Period: FY 2025 (January 1 – December 31, 2025) Limitations",
+    "text": "ACME Audit Partners LLP — 4 — Confidential - Prepared for ACME Client Corp. Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Although every test flagged items, the composite diagnostic score reflects weighted severity, not test pass rate: of the 131 flags, 7 are high, 109 medium and 15 low severity. IV. Key Items Flagged 1. 89 items with no movement in 180+ days — potential obsolescence ($234,500 value) Suggested follow-up: The auditor may consider obtaining management's obsolescence reserve methodology, comparing it to the identified slow-moving items, and assessing whether the current reserve adequately addresses the risk of NRV decline for these items per ASC 330. 2. 5 potential duplicate items (identical description + unit cost) Suggested follow-up: The auditor may consider checking whether items with identical description and unit cost represent distinct inventory items or data entry duplicates that may call for correction. 3. 4 items where extended value ≠ quantity × unit cost Suggested follow-up: The auditor may consider recalculating extended values and investigating discrepancies with source pricing data. 4. 14 items with zero recorded value but positive quantity on hand Suggested follow-up: The auditor may consider evaluating items with quantity but zero value for potential write-down or pricing gaps. V. Inventory Turnover Inventory Turnover: Requires COGS input — not available from inventory register. To compute inventory turnover (COGS / Average Inventory), cost of goods sold data from the income statement must be provided separately. This analysis is limited to the inventory register data and cannot derive turnover metrics without external COGS input. VI. Authoritative References Body Reference Topic Status FASB ASC 330-10 Inventory — Overall Current VII. Summary of Results Composite diagnostic score: 15.2 of 100 (MODERATE flag-density indicator; Section III). 9 of 9 tests executed flagged 131 distinct items (131 flags: 7 high, 109 medium, 15 low severity). The auditor evaluates these results. Paciolus Intelligence • Generated 02 Mar 2026 09:30 UTC • Example Company, Inc. • Period: FY 2025 (January 1 – December 31, 2025) Limitations",
     "text_bbox": [
      60.0,
      12.0,
      492.0,
      766.8
     ],
-    "runs": "a09f5f5a578d2542",
-    "content": "f058c39a41e60e05"
+    "runs": "3fb7c9f58902833b",
+    "content": "d7b782dadd90f0b4"
    },
    {
     "size": [
@@ -2587,8 +2587,8 @@
      292.5,
      766.8
     ],
-    "runs": "d84d6b073536c3d6",
-    "content": "433eec5236f38f8b"
+    "runs": "af0b0d50b10ecd30",
+    "content": "d5c8ccf26d7e85f3"
    }
   ]
  },
@@ -2653,15 +2653,15 @@
      612.0,
      792.0
     ],
-    "text": "— 4 — Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Although all tests flagged items, the majority of flagged items are low-to-medium severity slow-moving inventory indicators. The composite diagnostic score reflects weighted severity, not test pass rate. A low composite score with zero clear tests indicates broad but low-severity data quality flags rather than concentrated high-risk anomalies. IV. Key Items Flagged 1. 89 items with no movement in 180+ days — potential obsolescence ($234,500 value) Suggested follow-up: The auditor may consider obtaining management's obsolescence reserve methodology, comparing it to the identified slow-moving items, and assessing whether the current reserve adequately addresses the risk of NRV decline for these items per ASC 330. 2. 5 potential duplicate items (identical description + unit cost) Suggested follow-up: The auditor may consider checking whether items with identical description and unit cost represent distinct inventory items or data entry duplicates that may call for correction. 3. 4 items where extended value ≠ quantity × unit cost Suggested follow-up: The auditor may consider recalculating extended values and investigating discrepancies with source pricing data. 4. 14 items with zero recorded value but positive quantity on hand Suggested follow-up: The auditor may consider evaluating items with quantity but zero value for potential write-down or pricing gaps. V. Inventory Turnover Inventory Turnover: Requires COGS input — not available from inventory register. To compute inventory turnover (COGS / Average Inventory), cost of goods sold data from the income statement must be provided separately. This analysis is limited to the inventory register data and cannot derive turnover metrics without external COGS input. VI. Authoritative References Body Reference Topic Status FASB ASC 330-10 Inventory — Overall Current VII. Summary of Results Composite diagnostic score: 15.2 of 100 (MODERATE flag-density indicator; Section III). 9 of 9 tests executed flagged 131 distinct items (131 flags: 7 high, 109 medium, 15 low severity). The auditor evaluates these results. Paciolus Intelligence • Generated 02 Mar 2026 09:30 UTC • Example Company, Inc. • Period: FY 2025 (January 1 – December 31, 2025) Limitations",
+    "text": "— 4 — Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Although every test flagged items, the composite diagnostic score reflects weighted severity, not test pass rate: of the 131 flags, 7 are high, 109 medium and 15 low severity. IV. Key Items Flagged 1. 89 items with no movement in 180+ days — potential obsolescence ($234,500 value) Suggested follow-up: The auditor may consider obtaining management's obsolescence reserve methodology, comparing it to the identified slow-moving items, and assessing whether the current reserve adequately addresses the risk of NRV decline for these items per ASC 330. 2. 5 potential duplicate items (identical description + unit cost) Suggested follow-up: The auditor may consider checking whether items with identical description and unit cost represent distinct inventory items or data entry duplicates that may call for correction. 3. 4 items where extended value ≠ quantity × unit cost Suggested follow-up: The auditor may consider recalculating extended values and investigating discrepancies with source pricing data. 4. 14 items with zero recorded value but positive quantity on hand Suggested follow-up: The auditor may consider evaluating items with quantity but zero value for potential write-down or pricing gaps. V. Inventory Turnover Inventory Turnover: Requires COGS input — not available from inventory register. To compute inventory turnover (COGS / Average Inventory), cost of goods sold data from the income statement must be provided separately. This analysis is limited to the inventory register data and cannot derive turnover metrics without external COGS input. VI. Authoritative References Body Reference Topic Status FASB ASC 330-10 Inventory — Overall Current VII. Summary of Results Composite diagnostic score: 15.2 of 100 (MODERATE flag-density indicator; Section III). 9 of 9 tests executed flagged 131 distinct items (131 flags: 7 high, 109 medium, 15 low severity). The auditor evaluates these results. Paciolus Intelligence • Generated 02 Mar 2026 09:30 UTC • Example Company, Inc. • Period: FY 2025 (January 1 – December 31, 2025) Limitations",
     "text_bbox": [
      60.0,
      24.0,
      492.0,
      697.0
     ],
-    "runs": "23711d441127ec70",
-    "content": "e4b608e825de7e3d"
+    "runs": "4b35b462db2f17e3",
+    "content": "b6b6c17d76f4bb1d"
    },
    {
     "size": [
@@ -2675,10 +2675,10 @@
      60.0,
      24.0,
      292.5,
-     687.5
+     704.0
     ],
-    "runs": "00560076a9b36df9",
-    "content": "4758b324e5212c4d"
+    "runs": "d559d39fba90e8a2",
+    "content": "73b88d5134e4c077"
    }
   ]
  },

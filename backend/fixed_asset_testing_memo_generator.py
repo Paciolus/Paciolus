@@ -18,7 +18,7 @@ from reportlab.platypus import Spacer, Table, TableStyle
 from pdf import LedgerRule
 from shared.drill_down import format_currency
 from shared.framework_resolution import ResolvedFramework
-from shared.high_severity_detail import high_detail_tests, high_heading_counts
+from shared.high_severity_detail import high_detail_tests, high_heading_counts, truncation_note
 from shared.memo_base import build_scope_section
 from shared.memo_template import TestingMemoConfig, _roman, generate_testing_memo
 from shared.report_styles import ledger_table_style
@@ -341,6 +341,10 @@ def _build_high_severity_detail(
                 gen_table.setStyle(TableStyle(ledger_table_style() + [("ALIGN", (3, 0), (3, -1), "RIGHT")]))
                 story.append(gen_table)
 
+        # Sprint 1020 (10F): a cut table says how many of the test's HIGH entries it shows.
+        note = truncation_note(tr, flagged, _MAX_DETAIL_ROWS) if test_key not in ("duplicate_assets",) else None
+        if note:
+            story.append(Paragraph(f"<i>{user_text(note)}</i>", styles["MemoBodySmall"]))
         procedure = _DETAIL_PROCEDURES.get(test_key, "")
         if procedure:
             story.append(Paragraph(f"<i>{user_text(procedure)}</i>", styles["MemoBodySmall"]))

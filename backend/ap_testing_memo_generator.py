@@ -258,8 +258,6 @@ def _build_ap_extra_sections(
             # Suggested procedure below each table (Sprint 887: by tool and test, not position)
             procedure = get_follow_up_procedure("ap_testing", test_key)
             if procedure:
-                from reportlab.platypus import Spacer
-
                 story.append(Paragraph(f"<i>{user_text(procedure)}</i>", styles["MemoBodySmall"]))
                 story.append(Spacer(1, 6))
 
@@ -325,8 +323,6 @@ def _build_ap_extra_sections(
             )
             procedure = get_follow_up_procedure("ap_testing", "vendor_name_variations")
             if procedure:
-                from reportlab.platypus import Spacer
-
                 story.append(Paragraph(f"<i>{user_text(procedure)}</i>", styles["MemoBodySmall"]))
                 story.append(Spacer(1, 6))
 
@@ -394,7 +390,6 @@ def _build_ap_extra_sections(
                 title=f"Top {len(vendor_rates)} Vendors by Duplicate Payment Rate",
                 headers=["Vendor", "Duplicate", "Total", "Rate"],
                 rows=rows,
-                total_flagged=distinct,
                 col_widths=[2.4 * inch, 1.0 * inch, 1.0 * inch, 1.0 * inch],
                 right_align_cols=[1, 2, 3],
             )
@@ -410,7 +405,6 @@ def _build_ap_extra_sections(
                 title="Duplicate Payments by Month",
                 headers=["Month", "Flagged"],
                 rows=rows,
-                total_flagged=distinct,
                 col_widths=[1.5 * inch, 1.0 * inch],
                 right_align_cols=[1],
             )

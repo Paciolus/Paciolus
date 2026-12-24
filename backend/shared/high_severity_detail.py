@@ -66,3 +66,12 @@ def csv_note(tr: dict[str, Any]) -> str:
     if listing is None:
         return "See CSV export for complete listing."
     return f"The CSV export lists {shown_text(listing)} ({listing.get('selection', '')})."
+
+
+def truncation_note(tr: dict[str, Any], listed_high: list[dict[str, Any]], max_rows: int) -> str | None:
+    """'Showing 20 of 52 HIGH entries.' plus what the CSV holds, when a HIGH table is cut (Sprint 1020, 10F)."""
+    total = high_total(tr, listed_high)
+    shown = min(max_rows, len(listed_high))
+    if total <= shown:
+        return None
+    return f"Showing {shown:,} of {total:,} HIGH entries. {csv_note(tr)}"

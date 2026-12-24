@@ -23,6 +23,7 @@ from shared.drill_down import (
     format_currency,
     safe_str_value,
 )
+from shared.flag_listing import preparer_population_label
 from shared.follow_up_procedures import get_follow_up_procedure
 from shared.framework_resolution import ResolvedFramework
 from shared.high_severity_detail import csv_note, high_detail_tests, high_heading_counts, high_total
@@ -458,7 +459,8 @@ def _build_preparer_analysis(
 
     story.append(
         Paragraph(
-            f"{user_text(total_flagged_with_preparer)} of {user_text(total_flagged_count)} flagged entries "
+            f"{user_text(total_flagged_with_preparer)} of {user_text(total_flagged_count)} "
+            f"{preparer_population_label(test_results)} "
             f"({total_flagged_with_preparer / total_flagged_count:.0%}) include preparer identification. "
             "The following table shows the top preparers by flagged entry count:",
             styles["MemoBody"],

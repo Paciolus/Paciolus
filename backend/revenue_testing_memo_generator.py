@@ -23,8 +23,9 @@ from shared.drill_down import (
     format_currency,
     safe_str_value,
 )
+from shared.flag_listing import preparer_population_label
 from shared.framework_resolution import ResolvedFramework
-from shared.high_severity_detail import high_detail_tests, high_heading_counts
+from shared.high_severity_detail import high_detail_tests, high_heading_counts, truncation_note
 from shared.memo_base import benford_indicator_note, build_scope_section
 from shared.memo_template import TestingMemoConfig, _roman, generate_testing_memo
 from shared.parsing_helpers import safe_decimal
@@ -519,14 +520,6 @@ def _build_cutoff_table(
     table.setStyle(TableStyle(style_cmds))
     story.append(table)
 
-    if len(flagged_entries) > _MAX_DETAIL_ROWS:
-        story.append(
-            Paragraph(
-                f"<i>Showing {user_text(_MAX_DETAIL_ROWS)} of {len(flagged_entries)} flagged entries.</i>",
-                styles["MemoBodySmall"],
-            )
-        )
-
 
 def _build_recognition_table(
     story: list,
@@ -557,14 +550,6 @@ def _build_recognition_table(
     )
     table.setStyle(TableStyle(style_cmds))
     story.append(table)
-
-    if len(flagged_entries) > _MAX_DETAIL_ROWS:
-        story.append(
-            Paragraph(
-                f"<i>Showing {user_text(_MAX_DETAIL_ROWS)} of {len(flagged_entries)} flagged entries.</i>",
-                styles["MemoBodySmall"],
-            )
-        )
 
 
 def _build_sign_anomalies_table(
@@ -726,6 +711,10 @@ def _build_high_severity_detail(
                 gen_table.setStyle(TableStyle(ledger_table_style() + [("ALIGN", (3, 0), (3, -1), "RIGHT")]))
                 story.append(gen_table)
 
+            # Sprint 1020 (10F): a cut table says how many of the test's HIGH entries it shows.
+            note = truncation_note(tr, flagged, _MAX_DETAIL_ROWS) if test_key not in ("concentration_risk",) else None
+            if note:
+                story.append(Paragraph(f"<i>{user_text(note)}</i>", styles["MemoBodySmall"]))
             procedure = _DETAIL_PROCEDURES.get(test_key, "")
             if procedure:
                 story.append(Paragraph(f"<i>{user_text(procedure)}</i>", styles["MemoBodySmall"]))
@@ -754,7 +743,8 @@ def _build_high_severity_detail(
 
         story.append(
             Paragraph(
-                f"{user_text(total_flagged_with_preparer)} of {user_text(total_flagged_count)} flagged entries "
+                f"{user_text(total_flagged_with_preparer)} of {user_text(total_flagged_count)} "
+                f"{preparer_population_label(test_results)} "
                 f"({total_flagged_with_preparer / total_flagged_count:.0%}) include preparer identification:",
                 styles["MemoBody"],
             )

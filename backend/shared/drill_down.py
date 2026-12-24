@@ -127,10 +127,12 @@ def build_drill_down_table(
 
     # Truncation message
     actual_total = total_flagged if total_flagged is not None else len(rows)
+    # Sprint 1020 (10F): the rows actually shown (a table can hold fewer than max_rows).
+    shown = min(max_rows, len(rows))
     if actual_total > max_rows:
         story.append(
             Paragraph(
-                f"Showing {user_text(max_rows)} of {user_text(actual_total)} {user_text(total_label)}. "
+                f"Showing {user_text(shown)} of {user_text(actual_total)} {user_text(total_label)}. "
                 f"{user_text(csv_note)}",
                 styles["MemoBodySmall"],
             )

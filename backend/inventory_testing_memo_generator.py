@@ -179,13 +179,14 @@ def _build_risk_score_note(
     score = composite.get("score", 0)
 
     if tests_clear == 0 and score < 30 and len(test_results) > 0:
+        # Sprint 1020 (10F): the counts, not a description of them the data may not support.
+        sev = composite.get("flags_by_severity") or {}
+        high, medium, low = (int(sev.get(k) or 0) for k in ("high", "medium", "low"))
         story.append(
             Paragraph(
-                "<i>Although all tests flagged items, the majority of flagged items are "
-                "low-to-medium severity slow-moving inventory indicators. The composite diagnostic "
-                "score reflects weighted severity, not test pass rate. A low composite score "
-                "with zero clear tests indicates broad but low-severity data quality flags "
-                "rather than concentrated high-risk anomalies.</i>",
+                "<i>Although every test flagged items, the composite diagnostic score reflects weighted "
+                f"severity, not test pass rate: of the {high + medium + low:,} flags, {high:,} are high, "
+                f"{medium:,} medium and {low:,} low severity.</i>",
                 styles["MemoBodySmall"],
             )
         )

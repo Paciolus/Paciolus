@@ -335,7 +335,8 @@ def _build_material_variances(
     if len(material_variances) > 15:
         story.append(
             Paragraph(
-                f"+ {user_text(len(material_variances) - 15)} additional material variances (see CSV export for full list)",
+                f"+ {user_text(len(material_variances) - 15)} additional material variances, not listed here. "
+                "The match table on screen and the CSV export give each match's total variance.",
                 styles["MemoBodySmall"],
             )
         )

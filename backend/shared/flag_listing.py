@@ -154,3 +154,14 @@ def memo_representative_line(test_name: str, groups: list[dict[str, Any]]) -> st
 
 def csv_representative_lines(test_name: str, groups: list[dict[str, Any]]) -> list[list[str]]:
     return [[f"{test_name}: flags {g['text']}"] for g in groups]
+
+
+def preparer_population_label(test_results: Iterable[dict[str, Any]]) -> str:
+    """What the preparer analysis counts (Sprint 1020, 10F).
+
+    It reads the listed flags; a list cut at its cap lists only part of its
+    flags, so when one was cut the figure is said to be of the flags listed.
+    """
+    if cut_listings(test_results):
+        return "flags listed in the CSV export (a list cut at its cap lists only part of its flags)"
+    return "flagged entries"
