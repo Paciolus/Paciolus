@@ -1,4 +1,6 @@
 """
+Parked, not offered at launch: no route or screen uses this (owner decision, 2026-12-23). Kept on purpose; don't delete as unused.
+
 Engagement Risk Dashboard PDF Memo Generator (DASH-01)
 
 Cross-report aggregation dashboard that summarizes risk findings across
