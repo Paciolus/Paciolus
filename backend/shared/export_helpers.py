@@ -79,17 +79,28 @@ def csv_response(csv_bytes: bytes, filename: str) -> Response:
     return attachment_response(csv_bytes, filename, MEDIA_CSV)
 
 
+# Sprint 1015 (10B): the flags-raised label when a list above was cut at its cap.
+CUT_FLAGS_LABEL = "Flags Raised (every flag counted; a list cut at its cap lists only the flags shown above)"
+
+
 def write_testing_csv_summary(
     writer: Any,
     composite_score: dict[str, Any],
     entry_label: str = "Entries",
     flags_label: str = "Flags Raised (one row above per flag)",
+    *,
+    listing_cut: bool = False,
 ) -> None:
     """Write standardized CSV summary section for testing exports.
 
     Used by 6 of 8 testing CSV endpoints (JE, AP, Payroll, Revenue, FA, Inventory).
     TWM and AR Aging have custom summary layouts.
+
+    ``listing_cut`` (Sprint 1015, 10B): a list above was cut at its cap, so the
+    flag count includes flags with no row above; the label says so.
     """
+    if listing_cut:
+        flags_label = CUT_FLAGS_LABEL
     writer.writerow([])
     writer.writerow(["SUMMARY"])
     writer.writerow(["Composite Score", number_cell(composite_score.get("score", 0), ".1f")])

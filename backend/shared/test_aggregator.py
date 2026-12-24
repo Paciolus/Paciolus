@@ -201,9 +201,17 @@ def calculate_composite_score(
     flags_by_severity: dict[str, int] = {"high": 0, "medium": 0, "low": 0}
 
     for tr in test_results:
+        # Sprint 1015 (10B): a list cut at its cap keeps a record of every flag
+        # (``uncapped_flags``, never serialized). The distinct total, the flag
+        # rate and the severity counts read those records, so they count the
+        # whole flagged population. The score still reads the kept list: the
+        # HIGH-severity floors (``high_rows``), the multi-flag multiplier
+        # (``entry_test_counts``) and payroll's per-flag weights below.
+        uncapped = getattr(tr, "uncapped_flags", None)
         for fe in tr.flagged_entries:
             row = row_accessor(fe)
-            all_flagged_rows.add(row)
+            if uncapped is None:
+                all_flagged_rows.add(row)
             # Sprint 1003: a pair test reports a row once with the flags its
             # pairs stand for (two per pair, one on each row), by severity.
             # Those are counted as the separate flags they were before, so the
@@ -215,9 +223,14 @@ def calculate_composite_score(
                 if n <= 0:
                     continue
                 entry_test_counts[row] = entry_test_counts.get(row, 0) + n
-                flags_by_severity[sev_str] = flags_by_severity.get(sev_str, 0) + n
+                if uncapped is None:
+                    flags_by_severity[sev_str] = flags_by_severity.get(sev_str, 0) + n
                 if sev_str == "high":
                     high_rows.add(row)
+        if uncapped is not None:
+            for record in uncapped:
+                all_flagged_rows.add(record.row)
+                flags_by_severity[record.severity] = flags_by_severity.get(record.severity, 0) + 1
 
     # Base score calculation
     if normalization == "max_possible":

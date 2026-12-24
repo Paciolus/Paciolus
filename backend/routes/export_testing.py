@@ -17,6 +17,7 @@ from shared.csv_export import ColumnSpec, csv_export_handler, diagnostic_csv_exp
 from shared.entitlement_checks import check_export_access
 from shared.export_helpers import write_testing_csv_summary
 from shared.filenames import number_cell, sanitize_csv_value
+from shared.flag_listing import cut_listings
 from shared.rate_limits import RATE_LIMIT_EXPORT, limiter
 
 logger = logging.getLogger(__name__)
@@ -151,13 +152,17 @@ def _je_summary_writer(test_results: list[dict]) -> Any:
     if not _je_pair_groups(test_results):
         return None
 
+    listing_cut = bool(cut_listings(test_results))
+
     def write(writer: Any, composite_score: dict) -> None:
-        write_testing_csv_summary(
-            writer,
-            composite_score,
-            "GL Lines",
-            flags_label="Flags Raised (one per flag; a reciprocal row above counts one flag per pair it is in)",
-        )
+        flags_label = "Flags Raised (one per flag; a reciprocal row above counts one flag per pair it is in)"
+        if listing_cut:
+            # Sprint 1015 (10B): a list cut at its cap has flags with no row above.
+            flags_label = (
+                "Flags Raised (one per flag; a reciprocal row above counts one flag per pair it is in; "
+                "a list cut at its cap lists only the flags shown above)"
+            )
+        write_testing_csv_summary(writer, composite_score, "GL Lines", flags_label=flags_label)
 
     return write
 

@@ -675,14 +675,23 @@ def build_results_summary_section(
             styles["MemoLeader"],
         )
     )
-    story.append(
-        Paragraph(
-            f"{'An' if flag_unit[:1].lower() in 'aeiou' else 'A'} {flag_unit} flagged by more than one test is "
-            "counted once in the flagged total and once per "
-            "flag in the severity counts and in the CSV export (one row per flag).",
-            styles["MemoBodySmall"],
+    article = "An" if flag_unit[:1].lower() in "aeiou" else "A"
+    if cut_listings(test_results):
+        # Sprint 1015 (10B): the counts above include every flag of a list cut at
+        # its cap; the CSV lists only the flags shown (noted under Results by test).
+        note = (
+            f"{article} {flag_unit} flagged by more than one test is counted once in the flagged total and "
+            "once per flag in the severity counts. The CSV export has one row per listed flag; where a "
+            "list is cut at its cap (noted below the Results by test table), the counts above include "
+            "the flags not listed."
         )
-    )
+    else:
+        note = (
+            f"{article} {flag_unit} flagged by more than one test is "
+            "counted once in the flagged total and once per "
+            "flag in the severity counts and in the CSV export (one row per flag)."
+        )
+    story.append(Paragraph(note, styles["MemoBodySmall"]))
     story.append(Spacer(1, 6))
 
     # Results by test table — wrap cells in Paragraph for word-wrapping (BUG-003)

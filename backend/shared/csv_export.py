@@ -104,13 +104,13 @@ def csv_export_handler(
         _write_flagged_rows(writer, test_results, schema)
         if section_writer is not None:
             section_writer(writer, test_results)
-        write_listing_lines(writer, test_results)
+        listing_cut = write_listing_lines(writer, test_results)
 
         # Summary section
         if summary_writer is not None:
             summary_writer(writer, composite_score)
         else:
-            write_testing_csv_summary(writer, composite_score, entry_label)
+            write_testing_csv_summary(writer, composite_score, entry_label, listing_cut=listing_cut)
 
         csv_content = output.getvalue()
         csv_bytes = csv_content.encode("utf-8-sig")
