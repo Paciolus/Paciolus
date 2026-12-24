@@ -17,7 +17,7 @@ from fastapi.responses import Response
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from auth import require_current_user
+from auth import require_verified_user
 from database import get_db
 from models import ActivityLog, User
 from organization_model import Organization, OrganizationMember
@@ -79,7 +79,7 @@ def _org_member_ids(db: Session, org_id: int) -> list[int]:
 @limiter.limit(RATE_LIMIT_DEFAULT)
 def get_overview(
     request: Request,
-    user: User = Depends(require_current_user),
+    user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Overview: seats, uploads this month, active members."""
@@ -139,7 +139,7 @@ def get_overview(
 @limiter.limit(RATE_LIMIT_DEFAULT)
 def get_team_activity(
     request: Request,
-    user: User = Depends(require_current_user),
+    user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
     days: int = Query(default=30, ge=1, le=90),
     tool_name: str | None = Query(default=None),
@@ -178,7 +178,7 @@ def get_team_activity(
 @limiter.limit(RATE_LIMIT_DEFAULT)
 def get_usage_by_member(
     request: Request,
-    user: User = Depends(require_current_user),
+    user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> list[dict[str, Any]]:
     """Per-member upload counts for the current month."""
@@ -215,7 +215,7 @@ def get_usage_by_member(
 @limiter.limit(RATE_LIMIT_EXPORT)
 def export_activity_csv(
     request: Request,
-    user: User = Depends(require_current_user),
+    user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
     days: int = Query(default=90, ge=1, le=90),
 ) -> Response:

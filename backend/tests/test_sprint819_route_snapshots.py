@@ -324,7 +324,7 @@ async def test_form_export_routes_unchanged(db_session, make_user):
 
 @pytest.mark.asyncio
 async def test_admin_activity_csv_unchanged(db_session, admin_user):  # noqa: F811
-    app.dependency_overrides[require_current_user] = lambda: admin_user
+    app.dependency_overrides[require_verified_user] = lambda: admin_user
     app.dependency_overrides[get_db] = lambda: db_session
     try:
         with freeze_time(FROZEN_NOW):

@@ -19,7 +19,7 @@ from tests.helpers.route_inventory import all_routes
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from auth import require_current_user
+from auth import require_current_user, require_verified_user
 from database import get_db
 from main import app
 from models import User, UserTier
@@ -117,6 +117,7 @@ def free_user(db_session):
 def override_admin(db_session, admin_user):
     """Override auth + db to return admin_user."""
     app.dependency_overrides[require_current_user] = lambda: admin_user
+    app.dependency_overrides[require_verified_user] = lambda: admin_user
     app.dependency_overrides[get_db] = lambda: db_session
     yield admin_user
     app.dependency_overrides.clear()
@@ -126,6 +127,7 @@ def override_admin(db_session, admin_user):
 def override_member(db_session, member_user):
     """Override auth + db to return member_user (non-admin)."""
     app.dependency_overrides[require_current_user] = lambda: member_user
+    app.dependency_overrides[require_verified_user] = lambda: member_user
     app.dependency_overrides[get_db] = lambda: db_session
     yield member_user
     app.dependency_overrides.clear()
@@ -135,6 +137,7 @@ def override_member(db_session, member_user):
 def override_free(db_session, free_user):
     """Override auth + db to return free-tier user."""
     app.dependency_overrides[require_current_user] = lambda: free_user
+    app.dependency_overrides[require_verified_user] = lambda: free_user
     app.dependency_overrides[get_db] = lambda: db_session
     yield free_user
     app.dependency_overrides.clear()

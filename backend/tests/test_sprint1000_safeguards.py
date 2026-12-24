@@ -189,7 +189,6 @@ def _is_export_route(path: str, names: set[str]) -> bool:
 # email, each with the reason. Anything else that exports must.
 _EXEMPT: dict[tuple[str, str], str] = {
     ("GET", "/auth/account/export"): "data-subject access: an account may download its own data before verifying",
-    ("GET", "/admin/export-activity-csv"): "org team-activity log, not a report; reported to the owner (order 10)",
     ("GET", "/templates/{tool}.xlsx"): "blank public input template, no account data",
     ("GET", "/templates/{tool}.csv"): "blank public input template, no account data",
     ("GET", "/export-sharing/{token}"): "shared-link download: the share token (and passcode) is the credential",
