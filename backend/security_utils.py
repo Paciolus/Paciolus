@@ -4,7 +4,7 @@ import gc
 import io
 import logging
 import re
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from types import TracebackType
 from typing import Any
 
@@ -149,16 +149,66 @@ def read_excel_chunked(
     log_secure_operation("read_excel_chunked_done", f"Completed. Total rows: {rows_processed}")
 
 
+def read_xls_chunked(
+    file_bytes: bytes,
+    sheet_names: list[str] | list[int] | list[str | int],
+    chunk_size: int = DEFAULT_CHUNK_SIZE,
+    dtype: dict | type | None = None,
+    max_rows: int | None = None,
+    refuse_rows: Callable[[int], None] | None = None,
+) -> Generator[tuple[pd.DataFrame, int, str | int], None, None]:
+    """Bounded chunked read of a legacy .xls (pre-launch order 24, 11B).
+
+    Before any row becomes a DataFrame, the data rows of every sheet in ``sheet_names`` are
+    counted from the reader's sheet dimensions (one sheet loaded at a time) and their total
+    is passed to ``refuse_rows``, which raises when it is over the limit. Only the named
+    sheets are then read, each with at most ``max_rows + 1`` rows, one after the other.
+    """
+    from shared import xls_reader
+
+    book = xls_reader.open_book(file_bytes)
+    try:
+        if refuse_rows is not None:
+            # One sheet: keep it loaded for the read. Several: hold one at a time while counting.
+            keep = len(sheet_names) == 1
+            refuse_rows(sum(xls_reader.sheet_data_rows(book, sheet, keep_loaded=keep) for sheet in sheet_names))
+        for sheet in sheet_names:
+            full_df = xls_reader.read_sheet(book, sheet, nrows=None if max_rows is None else max_rows + 1, dtype=dtype)
+            total_rows = len(full_df)
+            for start_idx in range(0, total_rows, chunk_size):
+                end_idx = min(start_idx + chunk_size, total_rows)
+                chunk = full_df.iloc[start_idx:end_idx].copy()
+                yield chunk, end_idx, sheet
+                del chunk
+            del full_df
+            gc.collect()
+    finally:
+        book.release_resources()
+
+
 def read_excel_multi_sheet_chunked(
     file_bytes: bytes,
     sheet_names: list[str],
     chunk_size: int = DEFAULT_CHUNK_SIZE,
     dtype: dict | type | None = None,
     engine: str | None = None,
+    max_rows: int | None = None,
 ) -> Generator[tuple[pd.DataFrame, int, str], None, None]:
-    """Yield chunks from multiple sheets as (DataFrame, rows_processed, sheet_name) tuples."""
+    """Yield chunks from multiple sheets as (DataFrame, rows_processed, sheet_name) tuples.
+
+    ``max_rows`` bounds each sheet's read for a legacy .xls (read_xls_chunked); the
+    caller checks the total across the selected sheets first.
+    """
     if engine is None:
         engine = excel_engine_for(file_bytes)
+    from shared.xls_reader import XLS_ENGINE
+
+    if engine == XLS_ENGINE:
+        for chunk, rows_processed, sheet in read_xls_chunked(
+            file_bytes, list(sheet_names), chunk_size, dtype=dtype, max_rows=max_rows
+        ):
+            yield chunk, rows_processed, str(sheet)
+        return
     log_secure_operation("read_excel_multi_sheet", f"Reading {len(sheet_names)} sheets: {sheet_names}")
 
     # Sprint 892 (17A): one open of the workbook for every selected sheet (it was re-opened and
@@ -250,14 +300,27 @@ def process_tb_chunked(
 
     filename_lower = filename.lower()
 
-    if filename_lower.endswith((".xlsx", ".xls")):
+    if filename_lower.endswith(".xls"):
+        # Pre-launch order 24 (11B): refused from the sheet's dimensions before any row is
+        # read, then read with at most TB_MAX_ROW_COUNT + 1 rows.
+        from shared import upload_pipeline
+
+        for chunk, rows_processed, _sheet in read_xls_chunked(
+            file_bytes,
+            [0],
+            chunk_size,
+            dtype=str,
+            max_rows=upload_pipeline.TB_MAX_ROW_COUNT,
+            refuse_rows=upload_pipeline.enforce_tb_row_cap,
+        ):
+            yield chunk, rows_processed
+        return
+    if filename_lower.endswith(".xlsx"):
         # Sprint 941: a Paciolus input template is read from its data sheet, never
         # from its Instructions or Example tab (None for every other workbook).
-        template_sheet: str | None = None
-        if filename_lower.endswith(".xlsx"):
-            from shared.template_marker import template_data_sheet
+        from shared.template_marker import template_data_sheet
 
-            template_sheet = template_data_sheet(file_bytes)
+        template_sheet = template_data_sheet(file_bytes)
         yield from read_excel_chunked(
             file_bytes,
             chunk_size,

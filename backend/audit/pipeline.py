@@ -678,6 +678,15 @@ def audit_trial_balance_multi_sheet(
     consolidated_subtotal_rows: list[dict[str, str]] = []
 
     rows_read = 0  # Sprint 974: the cap counts every selected sheet
+    # Pre-launch order 24 (11B): a legacy .xls is refused from its selected sheets' dimensions,
+    # summed, before any of their rows is read; each sheet is then read bounded.
+    xls_max_rows: int | None = None
+    if filename.lower().endswith(".xls"):
+        from shared import upload_pipeline
+        from shared.xls_reader import data_row_counts
+
+        enforce_tb_row_cap(sum(data_row_counts(file_bytes, list(selected_sheets)).values()))
+        xls_max_rows = upload_pipeline.TB_MAX_ROW_COUNT
     try:
         for sheet_name in selected_sheets:
             log_secure_operation("multi_sheet_processing", f"Processing sheet: {sheet_name}")
@@ -692,7 +701,7 @@ def audit_trial_balance_multi_sheet(
             )
 
             for chunk, rows_processed, current_sheet in read_excel_multi_sheet_chunked(
-                file_bytes, [sheet_name], chunk_size
+                file_bytes, [sheet_name], chunk_size, max_rows=xls_max_rows
             ):
                 rows_read += len(chunk)
                 enforce_tb_row_cap(rows_read)

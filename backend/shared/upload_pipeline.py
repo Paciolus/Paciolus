@@ -604,6 +604,41 @@ def _parse_docx(file_bytes: bytes, filename: str) -> pd.DataFrame:
     return parse_docx(file_bytes, filename)
 
 
+def _refuse_recorded_rows_past_limit(recorded_rows: int, max_rows: int | None, filename: str) -> None:
+    """The pre-parse row check on a sheet's recorded dimensions (data rows, header excluded)."""
+    if max_rows is not None and recorded_rows > max_rows:
+        log_secure_operation(
+            "pre_parse_row_limit",
+            f"File '{filename}' has {recorded_rows:,} rows in metadata (limit {max_rows:,})",
+        )
+        raise HTTPException(
+            status_code=400,
+            detail=f"File appears to exceed the maximum row limit of {max_rows:,} rows "
+            f"(estimated {recorded_rows:,} rows). Please reduce the file size.",
+        )
+
+
+def _parse_xls(file_bytes: bytes, filename: str, max_rows: int | None) -> pd.DataFrame:
+    """Read the first sheet of a legacy .xls, bounded (pre-launch order 24, 11B).
+
+    The sheet's data-row count comes from the reader's sheet dimensions before any row
+    becomes a DataFrame; over ``max_rows`` is refused with the .xlsx pre-parse message.
+    The read then asks for at most ``max_rows + 1`` rows and is refused on the actual
+    count, as the delimited-text parsers do.
+    """
+    from shared import xls_reader
+
+    book = xls_reader.open_book(file_bytes)
+    try:
+        recorded_rows = xls_reader.sheet_data_rows(book, 0, keep_loaded=True)
+        _refuse_recorded_rows_past_limit(recorded_rows, max_rows, filename)
+        df = xls_reader.read_sheet(book, 0, nrows=_row_cap(max_rows))
+    finally:
+        book.release_resources()
+    _refuse_text_rows_past_limit(df, max_rows)
+    return df
+
+
 def _parse_excel(file_bytes: bytes, filename: str, max_rows: int | None = None) -> pd.DataFrame:
     """Parse Excel (.xlsx/.xls) bytes into a DataFrame.
 
@@ -621,9 +656,7 @@ def _parse_excel(file_bytes: bytes, filename: str, max_rows: int | None = None) 
 
     if ext == ".xls":
         try:
-            from shared.xls_reader import XLS_ENGINE
-
-            return pd.read_excel(io.BytesIO(file_bytes), engine=XLS_ENGINE)
+            return _parse_xls(file_bytes, filename, max_rows)
         except (ValueError, KeyError, OSError, UnicodeDecodeError) as e:
             logger.warning("XLS parse failed: %s", type(e).__name__)
             raise HTTPException(
@@ -660,17 +693,7 @@ def _parse_excel(file_bytes: bytes, filename: str, max_rows: int | None = None) 
             # Unsized sheets report None, as before; the post-parse check covers them.
             # Sprint 993: the recorded dimension includes the header row; compare data rows.
             if max_rows is not None:
-                recorded_rows = max((ws.max_row or 0) - 1, 0)
-                if recorded_rows > max_rows:
-                    log_secure_operation(
-                        "pre_parse_row_limit",
-                        f"File '{filename}' has {recorded_rows:,} rows in metadata (limit {max_rows:,})",
-                    )
-                    raise HTTPException(
-                        status_code=400,
-                        detail=f"File appears to exceed the maximum row limit of {max_rows:,} rows "
-                        f"(estimated {recorded_rows:,} rows). Please reduce the file size.",
-                    )
+                _refuse_recorded_rows_past_limit(max((ws.max_row or 0) - 1, 0), max_rows, filename)
             data = ws.values
             headers = next(data, None)
             if headers is None:

@@ -82,30 +82,51 @@ def _sheet_index(book: Any, sheet: str | int) -> int:
     return names.index(sheet)
 
 
-def sheet_dimensions(book: Any, sheet: str | int) -> tuple[int, int]:
+def sheet_dimensions(book: Any, sheet: str | int, *, keep_loaded: bool = False) -> tuple[int, int]:
     """(rows including the header, columns) of one sheet, from the reader's sheet dimensions.
 
-    Loads the sheet's cells into xlrd (bounded by BIFF8 at 65,536 x 256) and unloads them
-    again, so only one sheet is held at a time. No DataFrame or row dictionaries are built.
+    Loads the sheet's cells into xlrd (bounded by BIFF8 at 65,536 x 256). They are unloaded
+    again unless ``keep_loaded`` (a caller about to read this one sheet keeps it, so it is
+    not parsed twice); a caller checking several sheets holds only one at a time. No
+    DataFrame or row dictionaries are built.
     """
+    index = _sheet_index(book, sheet)
+    loaded = False
+    try:
+        ws = book.sheet_by_index(index)
+        loaded = True
+        return int(ws.nrows), int(ws.ncols)
+    except Exception as exc:  # noqa: BLE001
+        _reraise_unless_parse_error(exc)
+        raise XlsReadError(type(exc).__name__) from exc
+    finally:
+        if not (keep_loaded and loaded):
+            try:
+                book.unload_sheet(index)
+            except Exception:  # noqa: BLE001 — unloading a sheet that never loaded
+                pass
+
+
+def sheet_summary(book: Any, sheet: str | int) -> tuple[int, int, list[Any]]:
+    """(rows including the header, columns, header cell values) of one sheet, loaded once."""
     index = _sheet_index(book, sheet)
     try:
         ws = book.sheet_by_index(index)
-        dims = (int(ws.nrows), int(ws.ncols))
+        header = list(ws.row_values(0)) if ws.nrows > 0 else []
+        return int(ws.nrows), int(ws.ncols), header
     except Exception as exc:  # noqa: BLE001
         _reraise_unless_parse_error(exc)
         raise XlsReadError(type(exc).__name__) from exc
     finally:
         try:
             book.unload_sheet(index)
-        except Exception:  # noqa: BLE001 — unloading a sheet that never loaded
+        except Exception:  # noqa: BLE001
             pass
-    return dims
 
 
-def sheet_data_rows(book: Any, sheet: str | int) -> int:
+def sheet_data_rows(book: Any, sheet: str | int, *, keep_loaded: bool = False) -> int:
     """Data rows (the header row excluded) of one sheet."""
-    rows, _cols = sheet_dimensions(book, sheet)
+    rows, _cols = sheet_dimensions(book, sheet, keep_loaded=keep_loaded)
     return max(rows - 1, 0)
 
 

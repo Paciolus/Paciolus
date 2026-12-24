@@ -91,7 +91,7 @@ class TestExplicitEngine:
             tree = ast.parse((BACKEND / rel).read_text(encoding="utf-8"), filename=rel)
             if _excel_calls(tree):
                 sites.add(rel)
-        assert {"security_utils.py", "routes/currency.py", "shared/upload_pipeline.py"} <= sites
+        assert {"security_utils.py", "routes/currency.py", "shared/xls_reader.py"} <= sites
 
     def test_xlrd_is_opened_only_by_the_reader_module(self) -> None:
         offenders = []
