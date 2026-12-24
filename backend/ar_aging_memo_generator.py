@@ -99,7 +99,9 @@ def _build_ar_scope_section(
 
     scope_lines.append(create_leader_dots("Tests Applied", str(tests_run)))
     if tests_skipped > 0:
-        scope_lines.append(create_leader_dots("Tests Skipped", f"{tests_skipped} (require sub-ledger)"))
+        # Sprint 1032: tests skip for a missing sub-ledger and for missing run
+        # inputs (prior-period DSO, roll-forward figures); Section II gives each reason.
+        scope_lines.append(create_leader_dots("Tests Not Executed", f"{tests_skipped} (Section II; not in the score)"))
 
     scope_lines.append(
         create_leader_dots(

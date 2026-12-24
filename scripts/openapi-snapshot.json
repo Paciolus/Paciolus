@@ -13283,6 +13283,22 @@
             "title": "Severity",
             "type": "string"
           },
+          "skip_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Reason"
+          },
+          "skipped": {
+            "default": false,
+            "title": "Skipped",
+            "type": "boolean"
+          },
           "test_key": {
             "title": "Test Key",
             "type": "string"
@@ -16830,6 +16846,22 @@
             ],
             "title": "Severity",
             "type": "string"
+          },
+          "skip_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Reason"
+          },
+          "skipped": {
+            "default": false,
+            "title": "Skipped",
+            "type": "boolean"
           },
           "test_key": {
             "title": "Test Key",

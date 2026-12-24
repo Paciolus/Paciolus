@@ -51,7 +51,7 @@ export interface RepresentativeGroup {
   text: string
 }
 
-/** Shared shape for per-test results (6/7 tools; AR adds skipped fields). */
+/** Shared shape for per-test results (6/7 tools). */
 export interface BaseTestResult<TFlagged> {
   test_name: string
   test_key: string
@@ -62,7 +62,7 @@ export interface BaseTestResult<TFlagged> {
   severity: TestingSeverity
   description: string
   flagged_entries: TFlagged[]
-  /** Sprint 998: the test did not run (disabled, a needed column absent, population below its minimum). */
+  /** Sprint 998 (JE, AP, payroll, revenue, AR) and Sprint 1032 (fixed assets, inventory): the test did not run (disabled, a needed column absent, population below its minimum). It is not in the composite score. */
   skipped?: boolean
   skip_reason?: string | null
   /** Sprint 1015: present when the flagged list was cut at its cap ("50 of 812 shown"). */

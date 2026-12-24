@@ -148,6 +148,8 @@ def calculate_composite_score(
     """Calculate composite diagnostic score from test results.
 
     Algorithm (canonical — used identically by 7 engines):
+    0. Leave out results marked ``skipped`` (Sprint 1032): a test that did not
+       run is not in the score, its multi-flag counts or the top findings
     1. Collect flagged entries, count by severity
     2. Track row→test count mapping for multi-flag detection
     3. Weighted base score via chosen normalization
@@ -171,6 +173,8 @@ def calculate_composite_score(
     Returns:
         CompositeScoreResult with score, risk tier, flags, and findings
     """
+    if normalization not in ("max_possible", "total_entries"):
+        raise ValueError(f"Unknown normalization: {normalization}")
     if row_accessor is None:
         row_accessor = lambda fe: fe.entry.row_number
     if severity_accessor is None:
@@ -180,9 +184,14 @@ def calculate_composite_score(
 
     # Sprint 998: ``tests_run`` counts the tests that ran. A result marked
     # ``skipped`` (disabled, a needed column absent, population below the
-    # test's minimum) is listed but not counted. The score below still takes
-    # every result as before.
-    tests_run = sum(1 for tr in test_results if not getattr(tr, "skipped", False))
+    # test's minimum) is listed but not counted.
+    # Sprint 1032 (owner decision 2026-12-23): it is not in the score either. A
+    # test that did not run is no evidence of "no exceptions", so it is left
+    # out of the base score's denominator, the multi-flag counts and the top
+    # findings, as AR Aging already did. With no test that ran the score is 0
+    # and the tier LOW, as for an empty population; the memo says no test ran.
+    test_results = [tr for tr in test_results if not getattr(tr, "skipped", False)]
+    tests_run = len(test_results)
 
     if total_entries == 0:
         return CompositeScoreResult(
@@ -192,6 +201,16 @@ def calculate_composite_score(
             total_entries=0,
             total_flagged=0,
             flag_rate=0.0,
+        )
+    if tests_run == 0:
+        return CompositeScoreResult(
+            score=0.0,
+            risk_tier=RiskTier.LOW,
+            tests_run=0,
+            total_entries=total_entries,
+            total_flagged=0,
+            flag_rate=0.0,
+            flags_by_severity={"high": 0, "medium": 0, "low": 0},
         )
 
     # Collect flagged entry info

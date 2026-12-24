@@ -60,7 +60,7 @@ export const REVENUE_TESTING_GUIDE: ToolGuide = {
     'RT-15 Modification Treatment Mismatch (contract-aware)': 'Contracts whose entries record modifications in more than one way.',
     'RT-16 Allocation Inconsistency (contract-aware)': 'Contracts whose entries use more than one basis for allocating the price, or record it only on some entries.',
     'RT-17 Contract Data Completeness': 'Entries whose contract data is incomplete, such as a contract with no obligation, or point-in-time revenue with no satisfaction date.',
-    'Composite score': 'One 0–100 score that summarises the tests that ran. Skipped tests are left out, and any high-severity entry lifts it to at least Moderate.',
+    'Composite score': 'One 0–100 score that summarises the tests. Tests that did not run are left out of the score. Any high-severity entry lifts it to at least Moderate.',
   },
   reading: {
     quick: [
@@ -71,7 +71,7 @@ export const REVENUE_TESTING_GUIDE: ToolGuide = {
     sections: [
       {
         heading: 'The composite score',
-        body: 'Each test that ran contributes its flag rate, weighted by severity (high 3, medium 2, low 1), and the result is a score from 0 to 100. Entries flagged by three or more tests push it up. High-severity entries set a minimum: any one gives at least 11; at least 1% of entries (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. When a minimum applies, the score card says so under "Why this score". The score places the file in one of four tiers:',
+        body: 'Tests that did not run are left out of the score. Each test that ran contributes its flag rate, weighted by severity (high 3, medium 2, low 1), and the result is a score from 0 to 100. Entries flagged by three or more tests push it up. High-severity entries set a minimum: any one gives at least 11; at least 1% of entries (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. When a minimum applies, the score card says so under "Why this score". The score places the file in one of four tiers:',
         bands: riskTierBands({
           low: 'Few or minor flags. Usual follow-up on what was flagged.',
           moderate: 'Some patterns worth a closer look.',

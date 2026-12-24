@@ -232,7 +232,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: 'Uses the shared test-battery score (see Composite risk score). In addition, any unbalanced entry floors the score at 11 (Moderate), and an unbalanced entry over $1,000 floors it at 26 (Elevated).',
+        rule: 'Tests that did not run are left out of the score. Uses the shared test-battery score (see Composite risk score). In addition, any unbalanced entry floors the score at 11 (Moderate), and an unbalanced entry over $1,000 floors it at 26 (Elevated).',
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -358,7 +358,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: `Each test's flag rate is weighted by its severity (HIGH 3, MEDIUM 2, LOW 1); the weighted sum is divided by the maximum possible and scaled to 0-100. It is then multiplied by 1 + 0.25 x (share of payments flagged by 3 or more tests) and capped at 100. HIGH-severity floors: any HIGH-severity payment lifts the score to at least 11 (Moderate); HIGH payments that are at least 1% of the population and at least 2 lift it to at least 26 (Elevated); at least 5% and at least 5 lift it to at least 51 (High). Tiers: ${RISK_TIER_SCALE_TEXT}.`,
+        rule: `Tests that did not run are left out of the score. Each test's flag rate is weighted by its severity (HIGH 3, MEDIUM 2, LOW 1); the weighted sum is divided by the maximum possible and scaled to 0-100. It is then multiplied by 1 + 0.25 x (share of payments flagged by 3 or more tests) and capped at 100. HIGH-severity floors: any HIGH-severity payment lifts the score to at least 11 (Moderate); HIGH payments that are at least 1% of the population and at least 2 lift it to at least 26 (Elevated); at least 5% and at least 5 lift it to at least 51 (High). Tiers: ${RISK_TIER_SCALE_TEXT}.`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -476,7 +476,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: `Each flag is weighted by its severity (HIGH 3, MEDIUM 2, LOW 1); the total is divided by the number of payroll entries and scaled to 0-100. It is then multiplied by 1 + 0.25 x (share of entries flagged by 3 or more tests) and capped at 100. HIGH-severity floors: any HIGH-severity entry lifts the score to at least 11 (Moderate); HIGH entries that are at least 1% of the population and at least 2 lift it to at least 26 (Elevated); at least 5% and at least 5 lift it to at least 51 (High). Tiers: ${RISK_TIER_SCALE_TEXT}.`,
+        rule: `Tests that did not run are left out of the score. For payroll this changes nothing: a test that did not run raises no flags. Each flag is weighted by its severity (HIGH 3, MEDIUM 2, LOW 1); the total is divided by the number of payroll entries and scaled to 0-100. It is then multiplied by 1 + 0.25 x (share of entries flagged by 3 or more tests) and capped at 100. HIGH-severity floors: any HIGH-severity entry lifts the score to at least 11 (Moderate); HIGH entries that are at least 1% of the population and at least 2 lift it to at least 26 (Elevated); at least 5% and at least 5 lift it to at least 51 (High). Tiers: ${RISK_TIER_SCALE_TEXT}.`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -642,7 +642,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: `Each test that ran (skipped tests are left out) contributes its flag rate, weighted by test severity (HIGH 3, MEDIUM 2, LOW 1) and scaled to 0-100. The score is then multiplied by 1 + 0.25 x the share of entries flagged by 3 or more tests, capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Minimum scores apply when HIGH-severity rows exist: any HIGH row gives at least 11 (Moderate); HIGH rows that are at least 1% of entries and at least 2 rows give at least 26 (Elevated); at least 5% and at least 5 rows give at least 51 (High).`,
+        rule: `Tests that did not run are left out of the score. Each test that ran contributes its flag rate, weighted by test severity (HIGH 3, MEDIUM 2, LOW 1) and scaled to 0-100. The score is then multiplied by 1 + 0.25 x the share of entries flagged by 3 or more tests, capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Minimum scores apply when HIGH-severity rows exist: any HIGH row gives at least 11 (Moderate); HIGH rows that are at least 1% of entries and at least 2 rows give at least 26 (Elevated); at least 5% and at least 5 rows give at least 51 (High).`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -760,7 +760,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: `Only tests that ran count (without a sub-ledger, only the trial-balance tests AR-01, AR-02, AR-07 and AR-09 can run). Each test contributes its flag rate, weighted by test severity (HIGH 3, MEDIUM 2, LOW 1) and scaled to 0-100. The score is then multiplied by 1 + 0.25 x the share of items flagged by 2 or more tests (AR uses 2, not 3), capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Minimum scores apply when HIGH-severity rows exist: any HIGH row gives at least 11 (Moderate); HIGH rows that are at least 1% of items and at least 2 rows give at least 26 (Elevated); at least 5% and at least 5 rows give at least 51 (High).`,
+        rule: `Tests that did not run are left out of the score. Without a sub-ledger, only the trial-balance tests AR-01, AR-02, AR-07 and AR-09 can run. Each test that ran contributes its flag rate, weighted by test severity (HIGH 3, MEDIUM 2, LOW 1) and scaled to 0-100. The score is then multiplied by 1 + 0.25 x the share of items flagged by 2 or more tests (AR uses 2, not 3), capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Minimum scores apply when HIGH-severity rows exist: any HIGH row gives at least 11 (Moderate); HIGH rows that are at least 1% of items and at least 2 rows give at least 26 (Elevated); at least 5% and at least 5 rows give at least 51 (High).`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -862,7 +862,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: `For each test, the flag rate is multiplied by the test's severity weight (HIGH 3, MEDIUM 2, LOW 1). The total is divided by the sum of the weights and scaled to 0-100. It is then multiplied by 1 + 0.25 x the share of rows flagged by 3 or more tests, and capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Floors for HIGH-severity rows: any HIGH row sets a minimum of 11 (Moderate). HIGH rows that are at least 1% of rows and at least 2 in number set a minimum of 26 (Elevated). At least 5% and at least 5 set a minimum of 51 (High).`,
+        rule: `Tests that did not run are left out of the score. For each test that ran, the flag rate is multiplied by the test's severity weight (HIGH 3, MEDIUM 2, LOW 1). The total is divided by the sum of the weights and scaled to 0-100. It is then multiplied by 1 + 0.25 x the share of rows flagged by 3 or more tests, and capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Floors for HIGH-severity rows: any HIGH row sets a minimum of 11 (Moderate). HIGH rows that are at least 1% of rows and at least 2 in number set a minimum of 26 (Elevated). At least 5% and at least 5 set a minimum of 51 (High).`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -956,7 +956,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: `For each test, the flag rate is multiplied by the test's severity weight (HIGH 3, MEDIUM 2, LOW 1). The total is divided by the sum of the weights and scaled to 0-100. It is then multiplied by 1 + 0.25 x the share of rows flagged by 3 or more tests, and capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Floors for HIGH-severity rows: any HIGH row sets a minimum of 11 (Moderate). HIGH rows that are at least 1% of rows and at least 2 in number set a minimum of 26 (Elevated). At least 5% and at least 5 set a minimum of 51 (High).`,
+        rule: `Tests that did not run are left out of the score. For each test that ran, the flag rate is multiplied by the test's severity weight (HIGH 3, MEDIUM 2, LOW 1). The total is divided by the sum of the weights and scaled to 0-100. It is then multiplied by 1 + 0.25 x the share of rows flagged by 3 or more tests, and capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Floors for HIGH-severity rows: any HIGH row sets a minimum of 11 (Moderate). HIGH rows that are at least 1% of rows and at least 2 in number set a minimum of 26 (Elevated). At least 5% and at least 5 set a minimum of 51 (High).`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -1870,7 +1870,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
     rules: [
       {
         test: 'Base score',
-        rule: 'For Journal Entry, AP, Revenue, AR Aging, Fixed Asset and Inventory testing: each test\'s flag rate is weighted by the test\'s severity (HIGH 3, MEDIUM 2, LOW 1), summed, and divided by the sum of the weights, giving 0-100. Payroll instead divides the severity-weighted count of flags by the number of rows. The score is then multiplied by 1 + 0.25 x (share of rows flagged by 3 or more tests) and capped at 100.',
+        rule: 'Tests that did not run are left out of the score. For Journal Entry, AP, Revenue, AR Aging, Fixed Asset and Inventory testing: each test\'s flag rate is weighted by the test\'s severity (HIGH 3, MEDIUM 2, LOW 1), summed, and divided by the sum of the weights, giving 0-100. Payroll instead divides the severity-weighted count of flags by the number of rows. The score is then multiplied by 1 + 0.25 x (share of rows flagged by 3 or more tests) and capped at 100.',
         kind: 'convention',
         sources: [],
         configurable: false,

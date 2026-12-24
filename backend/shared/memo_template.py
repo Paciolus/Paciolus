@@ -139,8 +139,12 @@ def build_testing_results_summary(composite: dict[str, Any], test_results: list[
                 f"({flags:,} flags: {int(sev.get('high') or 0):,} high, {int(sev.get('medium') or 0):,} medium, "
                 f"{int(sev.get('low') or 0):,} low severity)."
             )
-        if skipped:
-            parts.append(f"{skipped} {'test was' if skipped == 1 else 'tests were'} not executed (Section II).")
+    if skipped:
+        # Sprint 1032: the score leaves them out (Section III names them).
+        parts.append(
+            f"{skipped} {'test was' if skipped == 1 else 'tests were'} not executed (Section II) "
+            f"and {'is' if skipped == 1 else 'are'} not in the score."
+        )
     parts.append("The auditor evaluates these results.")
     return " ".join(parts)
 

@@ -53,7 +53,7 @@ export const AR_AGING_GUIDE: ToolGuide = {
     'AR-09 DSO Trend Variance': 'A large change in days sales outstanding against the prior period, when the prior figure is supplied.',
     'AR-10 Roll-Forward Reconciliation': 'Whether beginning receivables plus revenue less collections arrives at ending receivables, when those figures are supplied.',
     'AR-11 Credit Limit Breaches': 'Customers whose balance is above their credit limit.',
-    'Composite score': 'One 0–100 score that summarises the tests that ran. Items flagged by two or more tests push it up, and any high-severity item lifts it to at least Moderate.',
+    'Composite score': 'One 0–100 score that summarises the tests. Tests that did not run are left out of the score. Items flagged by two or more tests push it up, and any high-severity item lifts it to at least Moderate.',
   },
   reading: {
     quick: [
@@ -64,7 +64,7 @@ export const AR_AGING_GUIDE: ToolGuide = {
     sections: [
       {
         heading: 'The composite score',
-        body: 'Only tests that ran count. Each contributes its flag rate, weighted by severity (high 3, medium 2, low 1), and the result is a score from 0 to 100. Items flagged by two or more tests push it up. Whole-balance tests (reconciliation, allowance ratio, DSO, roll-forward) count as fully flagged or not at all, so one of them can move the score a long way. High-severity items set a minimum: any one gives at least 11; at least 1% of items (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. The score places the run in one of four tiers:',
+        body: 'Tests that did not run are left out of the score. Each test that ran contributes its flag rate, weighted by severity (high 3, medium 2, low 1), and the result is a score from 0 to 100. Items flagged by two or more tests push it up. Whole-balance tests (reconciliation, allowance ratio, DSO, roll-forward) count as fully flagged or not at all, so one of them can move the score a long way. High-severity items set a minimum: any one gives at least 11; at least 1% of items (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. The score places the run in one of four tiers:',
         bands: riskTierBands({
           low: 'Few or minor flags. Usual follow-up on what was flagged.',
           moderate: 'Some patterns worth a closer look.',

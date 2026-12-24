@@ -59,7 +59,7 @@ export const JOURNAL_ENTRY_TESTING_GUIDE: ToolGuide = {
     'T18 Unusual Account Combinations': 'Debit-and-credit account pairings that appear only once or twice in the file.',
     'T19 Holiday Postings': 'Lines dated on a US federal holiday.',
     'Stratified sample selection': 'An optional random sample of entries, stratified by account, amount, period or user, with the seed recorded so it can be re-performed.',
-    'Composite score': 'One 0–100 score that summarises all the tests. Any unbalanced entry lifts it to at least Moderate.',
+    'Composite score': 'One 0–100 score that summarises the tests. Tests that did not run are left out of the score. Any unbalanced entry lifts it to at least Moderate.',
   },
   reading: {
     quick: [
@@ -70,7 +70,7 @@ export const JOURNAL_ENTRY_TESTING_GUIDE: ToolGuide = {
     sections: [
       {
         heading: 'The composite score',
-        body: 'Each test\'s flag rate is weighted by severity (high 3, medium 2, low 1) and combined into a score from 0 to 100. Entries flagged by three or more tests push it up, and a few serious items cannot be averaged away in a large file. The score places the file in one of four tiers:',
+        body: 'Tests that did not run are left out of the score. Each test\'s flag rate is weighted by severity (high 3, medium 2, low 1) and combined into a score from 0 to 100. Entries flagged by three or more tests push it up, and a few serious items cannot be averaged away in a large file. The score places the file in one of four tiers:',
         bands: riskTierBands({
           low: 'Few or minor flags. Usual follow-up on what was flagged.',
           moderate: 'Some patterns worth a closer look.',

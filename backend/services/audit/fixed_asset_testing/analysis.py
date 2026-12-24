@@ -441,6 +441,19 @@ class FATestResult:
     description: str
     flagged_entries: list[FlaggedFixedAsset] = field(default_factory=list)
 
+    # Sprint 1032: a test that did not run (disabled, a column it needs is
+    # absent, or no row it can test) says so, as JE, AP and payroll results do
+    # since Sprint 998, so no count reports it as run and clear and the
+    # composite score leaves it out. ``skip_reason`` defaults to the description.
+    skipped: bool = False
+    skip_reason: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        if self.skipped and not self.skip_reason:
+            self.skip_reason = self.description
+        if not self.skipped:
+            self.skip_reason = None
+
     def to_dict(self) -> dict:
         return {
             "test_name": self.test_name,
@@ -452,6 +465,8 @@ class FATestResult:
             "severity": self.severity.value,
             "description": self.description,
             "flagged_entries": [f.to_dict() for f in self.flagged_entries],
+            "skipped": self.skipped,
+            "skip_reason": self.skip_reason,
         }
 
 
@@ -679,6 +694,7 @@ def test_fully_depreciated_assets(
             severity=Severity.LOW,
             description="Test disabled.",
             flagged_entries=[],
+            skipped=True,
         )
 
     flagged: list[FlaggedFixedAsset] = []
@@ -740,6 +756,7 @@ def test_missing_required_fields(
             severity=Severity.LOW,
             description="Test disabled.",
             flagged_entries=[],
+            skipped=True,
         )
 
     flagged: list[FlaggedFixedAsset] = []
@@ -804,6 +821,7 @@ def test_negative_values(
             severity=Severity.LOW,
             description="Test disabled.",
             flagged_entries=[],
+            skipped=True,
         )
 
     flagged: list[FlaggedFixedAsset] = []
@@ -870,6 +888,7 @@ def test_over_depreciation(
             severity=Severity.LOW,
             description="Test disabled.",
             flagged_entries=[],
+            skipped=True,
         )
 
     flagged: list[FlaggedFixedAsset] = []
@@ -948,6 +967,7 @@ def test_useful_life_outliers(
             severity=Severity.LOW,
             description="No useful life data available for analysis.",
             flagged_entries=[],
+            skipped=True,
         )
 
     flagged: list[FlaggedFixedAsset] = []
@@ -1019,6 +1039,7 @@ def test_cost_zscore_outliers(
             severity=Severity.LOW,
             description=f"Requires at least {config.zscore_min_entries} entries for statistical analysis.",
             flagged_entries=[],
+            skipped=True,
         )
 
     mean = statistics.mean(costs)
@@ -1034,6 +1055,7 @@ def test_cost_zscore_outliers(
             severity=Severity.LOW,
             description="All costs identical — no variance to analyze.",
             flagged_entries=[],
+            skipped=True,
         )
 
     flagged: list[FlaggedFixedAsset] = []
@@ -1121,6 +1143,7 @@ def test_age_concentration(
             severity=Severity.LOW,
             description="No acquisition dates available for age concentration analysis.",
             flagged_entries=[],
+            skipped=True,
         )
 
     total_cost = sum((abs(e.cost) for e, _ in dated_entries), Decimal("0"))
@@ -1135,6 +1158,7 @@ def test_age_concentration(
             severity=Severity.LOW,
             description="Zero total cost — age concentration not applicable.",
             flagged_entries=[],
+            skipped=True,
         )
 
     # Group by acquisition year
@@ -1213,6 +1237,7 @@ def test_duplicate_assets(
             severity=Severity.LOW,
             description="Test disabled.",
             flagged_entries=[],
+            skipped=True,
         )
 
     groups: dict[tuple, list[FixedAssetEntry]] = {}
@@ -1286,6 +1311,7 @@ def test_residual_value_anomalies(
             severity=Severity.LOW,
             description="Test disabled.",
             flagged_entries=[],
+            skipped=True,
         )
 
     flagged: list[FlaggedFixedAsset] = []
@@ -1372,6 +1398,22 @@ def test_lease_indicators(
     If found, flags for confirmation of ASC 842 treatment (right-of-use asset
     recognition, lease classification, and amortization schedule).
     """
+    # Sprint 1032: with no description on any asset there is nothing to scan;
+    # the test did not run (it used to report "no keywords detected").
+    if not any((e.description or "").strip() for e in entries):
+        return FATestResult(
+            test_name="Lease Asset Indicators",
+            test_key="lease_indicators",
+            test_tier=TestTier.ADVANCED,
+            entries_flagged=0,
+            total_entries=len(entries),
+            flag_rate=0.0,
+            severity=Severity.LOW,
+            description="No asset descriptions to scan for lease keywords.",
+            flagged_entries=[],
+            skipped=True,
+        )
+
     flagged: list[FlaggedFixedAsset] = []
     for e in entries:
         desc = (e.description or "").strip()
@@ -1432,6 +1474,26 @@ def test_lease_indicators(
 # =============================================================================
 
 
+def _recognised_method(method: str) -> bool:
+    """A method FA-T11 can recalculate: straight-line or declining balance."""
+    m = method.lower()
+    return "straight" in m or m in ("sl", "s/l", "s-l") or "declining" in m or "ddb" in m or "double" in m
+
+
+def _recalculable(e: FixedAssetEntry) -> bool:
+    """The asset carries every input FA-T11 needs (Sprint 1032)."""
+    return bool(
+        e.useful_life
+        and e.useful_life > 0
+        and e.cost > 0
+        and e.acquisition_date
+        and e.depreciation_method
+        and _recognised_method(e.depreciation_method)
+        and e.cost - e.residual_value > 0
+        and _acquisition_date(e) is not None
+    )
+
+
 def test_depreciation_recalculation(
     entries: list[FixedAssetEntry],
     config: FixedAssetTestingConfig,
@@ -1473,6 +1535,26 @@ def test_depreciation_recalculation(
 
     flagged: list[FlaggedFixedAsset] = []
     as_of = config.reference_date or _dt.now(_UTC).date()
+
+    # Sprint 1032: with no asset carrying every input below (commonly: no
+    # depreciation-method column) nothing is recalculated; the test did not
+    # run. It used to report itself as run with nothing flagged.
+    if not any(_recalculable(e) for e in entries):
+        return FATestResult(
+            test_name="Depreciation Recalculation",
+            test_key="depreciation_recalc",
+            test_tier=TestTier.STATISTICAL,
+            entries_flagged=0,
+            total_entries=len(entries),
+            flag_rate=0.0,
+            severity=Severity.LOW,
+            description=(
+                "No asset has the cost, useful life, acquisition date and straight-line or "
+                "declining-balance depreciation method the recalculation needs."
+            ),
+            flagged_entries=[],
+            skipped=True,
+        )
 
     for e in entries:
         if not e.useful_life or e.useful_life <= 0:

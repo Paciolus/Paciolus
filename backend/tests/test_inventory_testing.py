@@ -1144,7 +1144,10 @@ class TestCompositeScore:
         score = calculate_inv_composite_score(results, len(entries))
         assert score.score < 25
         assert score.risk_tier in (RiskTier.LOW, RiskTier.ELEVATED)
-        assert score.tests_run == 10  # Sprint 682: IN-T10 LCM/NRV added
+        # Sprint 1032: tests_run counts the tests that ran (IN-T10 has no selling
+        # price here, among others, and is listed as not run).
+        assert len(results) == 10  # Sprint 682: IN-T10 LCM/NRV added
+        assert score.tests_run == sum(1 for r in results if not r.skipped) < 10
         assert score.total_entries == 5
 
     def test_zero_entries(self):
@@ -1226,7 +1229,9 @@ class TestFullPipeline:
         columns = list(rows[0].keys())
         result = run_inventory_testing(rows, columns)
         assert result.composite_score.total_entries == 100
-        assert result.composite_score.tests_run == 10  # Sprint 682: IN-T10 LCM/NRV added
+        assert len(result.test_results) == 10  # Sprint 682: IN-T10 LCM/NRV added
+        # Sprint 1032: IN-T10 (no selling price) is listed as not run.
+        assert result.composite_score.tests_run == sum(1 for r in result.test_results if not r.skipped) == 9
 
     def test_custom_config(self):
         rows = sample_inv_rows()

@@ -1183,6 +1183,9 @@ class FATestResultResponse(BaseModel):
     severity: Literal["high", "medium", "low"]
     description: str
     flagged_entries: list[FAFlaggedEntryResponse]
+    # Sprint 1032: a test that did not run says so (as JE, AP and payroll results do).
+    skipped: bool = False
+    skip_reason: Optional[str] = None
 
 
 class FAColumnDetectionResponse(BaseModel):
@@ -1263,6 +1266,9 @@ class InvTestResultResponse(BaseModel):
     severity: Literal["high", "medium", "low"]
     description: str
     flagged_entries: list[InvFlaggedEntryResponse]
+    # Sprint 1032: a test that did not run says so (as JE, AP and payroll results do).
+    skipped: bool = False
+    skip_reason: Optional[str] = None
 
 
 class InvColumnDetectionResponse(BaseModel):

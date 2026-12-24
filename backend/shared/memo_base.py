@@ -598,6 +598,25 @@ def build_saved_settings_disclosure(
     story.append(Spacer(1, 8))
 
 
+def score_coverage_line(test_results: list[dict]) -> Optional[str]:
+    """The Section III line naming the tests left out of the score (Sprint 1032).
+
+    The composite score leaves out every test that did not run. None when
+    every test ran.
+    """
+    skipped = [t for t in test_results if t.get("skipped")]
+    if not skipped:
+        return None
+    ran = len(test_results) - len(skipped)
+    names = ", ".join(str(t.get("test_name") or t.get("test_key") or "") for t in skipped)
+    did_not_run = f"{len(skipped)} {'test' if len(skipped) == 1 else 'tests'} did not run"
+    if ran == 0:
+        covers = "No test ran, so the score of 0 does not mean no exceptions."
+    else:
+        covers = f"The score covers the {ran} {'test' if ran == 1 else 'tests'} that ran."
+    return f"Not in the score: {did_not_run}: {names}. {covers}"
+
+
 def build_results_summary_section(
     story: list,
     styles: dict,
@@ -634,6 +653,10 @@ def build_results_summary_section(
     # Sprint 831: every floor that raised the score, so the page explains its own number.
     for reason in composite.get("score_basis") or []:
         story.append(Paragraph(f"<i>{xml_escape(str(reason))}</i>", styles["MemoBodySmall"]))
+    # Sprint 1032: the score leaves out the tests that did not run; say which.
+    not_in_score = score_coverage_line(test_results)
+    if not_in_score:
+        story.append(Paragraph(f"<i>{xml_escape(not_in_score)}</i>", styles["MemoBodySmall"]))
     story.append(Spacer(1, 2))
     # Sprint 886: name each count's unit. The flagged total counts distinct items; the
     # severity counts and the CSV count flags (an item can be flagged by several tests).

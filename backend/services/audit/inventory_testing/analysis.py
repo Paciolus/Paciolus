@@ -435,6 +435,19 @@ class InvTestResult:
     description: str
     flagged_entries: list[FlaggedInventoryItem] = field(default_factory=list)
 
+    # Sprint 1032: a test that did not run (disabled, a column it needs is
+    # absent, or no row it can test) says so, as JE, AP and payroll results do
+    # since Sprint 998, so no count reports it as run and clear and the
+    # composite score leaves it out. ``skip_reason`` defaults to the description.
+    skipped: bool = False
+    skip_reason: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        if self.skipped and not self.skip_reason:
+            self.skip_reason = self.description
+        if not self.skipped:
+            self.skip_reason = None
+
     def to_dict(self) -> dict:
         return {
             "test_name": self.test_name,
@@ -446,6 +459,8 @@ class InvTestResult:
             "severity": self.severity.value,
             "description": self.description,
             "flagged_entries": [f.to_dict() for f in self.flagged_entries],
+            "skipped": self.skipped,
+            "skip_reason": self.skip_reason,
         }
 
 
@@ -648,6 +663,7 @@ def test_missing_required_fields(
             severity=Severity.LOW,
             description="Test disabled.",
             flagged_entries=[],
+            skipped=True,
         )
 
     flagged: list[FlaggedInventoryItem] = []
@@ -712,6 +728,7 @@ def test_negative_values(
             severity=Severity.LOW,
             description="Test disabled.",
             flagged_entries=[],
+            skipped=True,
         )
 
     flagged: list[FlaggedInventoryItem] = []
@@ -778,6 +795,7 @@ def test_extended_value_mismatch(
             severity=Severity.LOW,
             description="Test disabled.",
             flagged_entries=[],
+            skipped=True,
         )
 
     flagged: list[FlaggedInventoryItem] = []
@@ -786,6 +804,23 @@ def test_extended_value_mismatch(
     # not caught by IN-09 either (that needs a zero unit cost too). When no row
     # has an extended value the column is absent and there is nothing to test.
     has_extended = any(e.extended_value != 0 for e in entries)
+    # Sprint 1032: with no row to compare (no extended values, or no row with
+    # both a quantity and a unit cost) the test did not run; it used to report
+    # itself as run with nothing flagged.
+    if not has_extended or not any(e.unit_cost != 0 and e.quantity != 0 for e in entries):
+        return InvTestResult(
+            test_name="Extended Value Mismatch",
+            test_key="value_mismatch",
+            test_tier=TestTier.STRUCTURAL,
+            entries_flagged=0,
+            total_entries=len(entries),
+            flag_rate=0.0,
+            severity=Severity.LOW,
+            description="No item has a quantity, unit cost and extended value to compare.",
+            flagged_entries=[],
+            skipped=True,
+        )
+
     for e in entries:
         if e.unit_cost == 0 or e.quantity == 0 or (e.extended_value == 0 and not has_extended):
             continue
@@ -865,6 +900,7 @@ def test_unit_cost_outliers(
             severity=Severity.LOW,
             description=f"Requires at least {config.cost_zscore_min_entries} entries for statistical analysis.",
             flagged_entries=[],
+            skipped=True,
         )
 
     mean = statistics.mean(costs)
@@ -880,6 +916,7 @@ def test_unit_cost_outliers(
             severity=Severity.LOW,
             description="All unit costs identical — no variance to analyze.",
             flagged_entries=[],
+            skipped=True,
         )
 
     flagged: list[FlaggedInventoryItem] = []
@@ -941,6 +978,7 @@ def test_quantity_outliers(
             severity=Severity.LOW,
             description=f"Requires at least {config.qty_zscore_min_entries} entries for statistical analysis.",
             flagged_entries=[],
+            skipped=True,
         )
 
     mean = statistics.mean(qtys)
@@ -956,6 +994,7 @@ def test_quantity_outliers(
             severity=Severity.LOW,
             description="All quantities identical — no variance to analyze.",
             flagged_entries=[],
+            skipped=True,
         )
 
     flagged: list[FlaggedInventoryItem] = []
@@ -1018,6 +1057,22 @@ def test_slow_moving_inventory(
             severity=Severity.LOW,
             description="No movement dates available for slow-moving analysis.",
             flagged_entries=[],
+            skipped=True,
+        )
+
+    # Sprint 1032: when no movement date can be read there is nothing to age.
+    if all(_days_since(e.last_movement_date, config.reference_date) is None for e in entries_with_dates):
+        return InvTestResult(
+            test_name="Slow-Moving Inventory",
+            test_key="slow_moving",
+            test_tier=TestTier.STATISTICAL,
+            entries_flagged=0,
+            total_entries=len(entries),
+            flag_rate=0.0,
+            severity=Severity.LOW,
+            description="No movement date could be read for slow-moving analysis.",
+            flagged_entries=[],
+            skipped=True,
         )
 
     flagged: list[FlaggedInventoryItem] = []
@@ -1092,6 +1147,7 @@ def test_category_concentration(
             severity=Severity.LOW,
             description="No category data available for concentration analysis.",
             flagged_entries=[],
+            skipped=True,
         )
 
     total_value = sum(
@@ -1109,6 +1165,7 @@ def test_category_concentration(
             severity=Severity.LOW,
             description="Zero total value — category concentration not applicable.",
             flagged_entries=[],
+            skipped=True,
         )
 
     cat_values: dict[str, Decimal] = {}
@@ -1189,6 +1246,7 @@ def test_duplicate_items(
             severity=Severity.LOW,
             description="Test disabled.",
             flagged_entries=[],
+            skipped=True,
         )
 
     def _norm(x: Optional[str]) -> str:
@@ -1282,6 +1340,7 @@ def test_zero_value_items(
             severity=Severity.LOW,
             description="Test disabled.",
             flagged_entries=[],
+            skipped=True,
         )
 
     flagged: list[FlaggedInventoryItem] = []
@@ -1362,11 +1421,28 @@ def test_lcm_nrv_indicator(
             flag_rate=0.0,
             severity=Severity.LOW,
             description=(
-                "Test skipped — no Selling Price / NRV column detected. "
+                "No Selling Price / NRV column detected. "
                 "IN-T10 requires selling_price (or NRV) to evaluate IAS 2.9 / "
                 "ASC 330-10 carrying-amount compliance."
             ),
             flagged_entries=[],
+            skipped=True,
+        )
+
+    # Sprint 1032: a selling-price column with no positive price beside a
+    # positive unit cost leaves nothing to compare; the test did not run.
+    if not any(e.selling_price is not None and e.selling_price > 0 and e.unit_cost > 0 for e in entries):
+        return InvTestResult(
+            test_name="LCM / NRV Indicator",
+            test_key="lcm_nrv_indicator",
+            test_tier=TestTier.ADVANCED,
+            entries_flagged=0,
+            total_entries=len(entries),
+            flag_rate=0.0,
+            severity=Severity.LOW,
+            description="No item has both a positive selling price and a positive unit cost to compare.",
+            flagged_entries=[],
+            skipped=True,
         )
 
     margin_floor = Decimal("0.10")  # 10% default — tunable per engagement

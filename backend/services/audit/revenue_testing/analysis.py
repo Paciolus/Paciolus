@@ -508,11 +508,6 @@ class RevenueTestResult:
     # serialized: the cap bounds the response.
     listing: Optional[dict[str, Any]] = None
     uncapped_flags: Optional[list[FlagRecord]] = field(default=None, repr=False, compare=False)
-    # Sprint 998: the composite score has always left out only the contract
-    # tests skipped for missing contract columns. Tests now also marked
-    # ``skipped`` stay in the score as before (whether they should is the
-    # owner's call). Internal only; not serialized.
-    excluded_from_score: bool = field(default=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if self.skipped and not self.skip_reason:
@@ -2094,7 +2089,6 @@ def _skipped_contract_result(
         description=description,
         skipped=True,
         skip_reason=reason,
-        excluded_from_score=True,
     )
 
 
@@ -2583,12 +2577,10 @@ def calculate_revenue_composite_score(
 ) -> RevenueCompositeScore:
     """Calculate composite diagnostic score from revenue test results.
 
-    Filters out the contract tests skipped for missing contract columns before
-    scoring, as before Sprint 998; other not-run tests stay in the score and are
-    left out of ``tests_run`` only. Delegates to shared test aggregator (Sprint 152).
+    Delegates to shared test aggregator (Sprint 152), which leaves every test
+    that did not run out of the score (Sprint 1032).
     """
-    active_results = [r for r in test_results if not r.excluded_from_score]
-    result = _shared_calc_cs(active_results, total_entries)
+    result = _shared_calc_cs(test_results, total_entries)
 
     return RevenueCompositeScore(
         score=result.score,

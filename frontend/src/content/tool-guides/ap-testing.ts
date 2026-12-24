@@ -52,7 +52,7 @@ export const AP_TESTING_GUIDE: ToolGuide = {
     'AP-T12 Just-Below-Threshold': 'Payments just under a common approval limit, and same-day payments to one vendor that together pass one.',
     'AP-T13 Suspicious Descriptions': 'Descriptions with words such as "petty cash", "manual check", "override" or "rush".',
     'AP-T14 Invoice Without PO': 'Large payments with no purchase-order number, when the file has a PO column.',
-    'Composite score': 'One 0–100 score that summarises all the tests. Any high-severity payment lifts it to at least Moderate.',
+    'Composite score': 'One 0–100 score that summarises the tests. Tests that did not run are left out of the score. Any high-severity payment lifts it to at least Moderate.',
   },
   reading: {
     quick: [
@@ -63,7 +63,7 @@ export const AP_TESTING_GUIDE: ToolGuide = {
     sections: [
       {
         heading: 'The composite score',
-        body: 'Each test\'s flag rate is weighted by severity (high 3, medium 2, low 1) and combined into a score from 0 to 100. Payments flagged by three or more tests push it up. High-severity payments set a minimum: any one gives at least 11; at least 1% of payments (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. When a minimum applies, the score card says so under "Why this score". The score places the file in one of four tiers:',
+        body: 'Tests that did not run are left out of the score. Each test\'s flag rate is weighted by severity (high 3, medium 2, low 1) and combined into a score from 0 to 100. Payments flagged by three or more tests push it up. High-severity payments set a minimum: any one gives at least 11; at least 1% of payments (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. When a minimum applies, the score card says so under "Why this score". The score places the file in one of four tiers:',
         bands: riskTierBands({
           low: 'Few or minor flags. Usual follow-up on what was flagged.',
           moderate: 'Some patterns worth a closer look.',

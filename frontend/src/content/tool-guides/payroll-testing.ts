@@ -53,7 +53,7 @@ export const PAYROLL_TESTING_GUIDE: ToolGuide = {
     'PR-T11 Duplicate Tax IDs': 'One tax ID shared by two or more employee names.',
     'PR-T12 Duplicate Employee Names': 'One employee name that appears under two or more employee IDs.',
     'PR-T13 Gross-to-Net Reconciliation': 'Entries where gross pay less deductions does not equal net pay.',
-    'Composite score': 'One 0–100 score that summarises all the tests, measured against the number of payroll entries. Any high-severity entry lifts it to at least Moderate.',
+    'Composite score': 'One 0–100 score that summarises the tests, measured against the number of payroll entries. Tests that did not run are left out of the score. Any high-severity entry lifts it to at least Moderate.',
   },
   reading: {
     quick: [
@@ -64,7 +64,7 @@ export const PAYROLL_TESTING_GUIDE: ToolGuide = {
     sections: [
       {
         heading: 'The composite score',
-        body: 'Every flag is weighted by severity (high 3, medium 2, low 1). Payroll divides that total by the number of payroll entries, where the other testing tools average each test\'s flag rate. Entries flagged by three or more tests push the score up, and it is capped at 100. High-severity entries set a minimum: any one gives at least 11; at least 1% of entries (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. When a minimum applies, the score card says so under "Why this score". The score places the file in one of four tiers:',
+        body: 'Tests that did not run are left out of the score. For payroll this changes nothing: a test that did not run raises no flags. Every flag is weighted by severity (high 3, medium 2, low 1). Payroll divides that total by the number of payroll entries, where the other testing tools average each test\'s flag rate. Entries flagged by three or more tests push the score up, and it is capped at 100. High-severity entries set a minimum: any one gives at least 11; at least 1% of entries (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. When a minimum applies, the score card says so under "Why this score". The score places the file in one of four tiers:',
         bands: riskTierBands({
           low: 'Few or minor flags. Usual follow-up on what was flagged.',
           moderate: 'Some patterns worth a closer look.',

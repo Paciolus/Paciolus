@@ -7,7 +7,7 @@ export const FIXED_ASSETS_GUIDE: ToolGuide = {
   toolKey: 'fixed_asset_testing',
   steps: {
     load: 'Drop in your fixed asset register. Start from the template if your columns are unclear.',
-    generate: `All ${testCountFor('fixed_asset_testing')} tests run over every asset. Some need optional columns.`,
+    generate: `Up to ${testCountFor('fixed_asset_testing')} tests run over every asset. A test that needs an optional column you did not supply is shown as not run.`,
     interpret: 'Read the risk tier, then the flagged assets. The reference guide explains every test.',
   },
   whatItDoes: [
@@ -51,7 +51,7 @@ export const FIXED_ASSETS_GUIDE: ToolGuide = {
     'FA-09 Residual Value Anomalies': 'Residual values that are negative or a large share of cost.',
     'FA-10 Lease Indicators': 'Descriptions with lease words such as "leased", "right-of-use" or "finance lease", so the lease accounting can be confirmed.',
     'FA-T11 Depreciation Recalculation': 'Accumulated depreciation that differs from a straight-line or declining-balance recalculation by more than a tolerance.',
-    'Composite score': 'One 0–100 score that summarises all the tests. Any high-severity asset lifts it to at least Moderate.',
+    'Composite score': 'One 0–100 score that summarises the tests. Tests that did not run are left out of the score. Any high-severity asset lifts it to at least Moderate.',
   },
   reading: {
     quick: [
@@ -62,7 +62,7 @@ export const FIXED_ASSETS_GUIDE: ToolGuide = {
     sections: [
       {
         heading: 'The composite score',
-        body: 'Each test\'s flag rate is weighted by severity (high 3, medium 2, low 1) and combined into a score from 0 to 100. Assets flagged by three or more tests push it up. High-severity assets set a minimum: any one gives at least 11; at least 1% of assets (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. When a minimum applies, the score card says so under "Why this score". The score places the register in one of four tiers:',
+        body: 'Tests that did not run are left out of the score. Each test\'s flag rate is weighted by severity (high 3, medium 2, low 1) and combined into a score from 0 to 100. Assets flagged by three or more tests push it up. High-severity assets set a minimum: any one gives at least 11; at least 1% of assets (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. When a minimum applies, the score card says so under "Why this score". The score places the register in one of four tiers:',
         bands: riskTierBands({
           low: 'Few or minor flags. Usual follow-up on what was flagged.',
           moderate: 'Some patterns worth a closer look.',
