@@ -390,8 +390,10 @@ export const faqItems: FaqItem[] = [
     answer: 'Files can be up to 100 MB and 500,000 rows. The platform reads these file types: CSV, TSV, TXT, Excel (.xlsx, .xls), Word (.docx, tables), QBO, OFX, IIF and PDF (tables). The Free plan accepts CSV, TSV, TXT and Excel.',
   },
   {
+    // Pre-launch order 26 (16A, decision 8): says what the product does today. The app
+    // offers cancellation, not a scheduled downgrade; other plan changes go through us.
     question: 'Can I downgrade my plan?',
-    answer: 'Yes. You can downgrade at any time. When downgrading, your current plan remains active until the end of the billing period. After that, your account transitions to the lower tier. Your client list, analysis summaries and engagement entries stay in your account; upload limits adjust to the new tier. Exports are sent to your browser and not saved by Paciolus (except a report you share by link, which is deleted after 24 or 48 hours), so keep the ones you downloaded.',
+    answer: `To move from Solo to Free, cancel in Settings → Billing. Solo stays on until the end of the period you have paid for, then your account moves to Free. You can undo the cancellation before then. To switch between monthly and annual billing, to move to or between Professional and Enterprise, or to add seats, contact us. When a firm's plan ends, its members move to Free unless they pay for a plan of their own. Your client list, analysis summaries and engagement entries stay in your account. On Free you can use TB Diagnostics and Flux Analysis with up to ${uploadsPerMonth('free')} uploads a month; you cannot add clients beyond ${clientsLimit('free')} or export. Exports are sent to your browser and not saved by Paciolus (except a report you share by link, which is deleted after 24 or 48 hours), so keep the ones you downloaded.`,
   },
   {
     question: 'Does Paciolus keep my workpapers?',

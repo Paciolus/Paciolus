@@ -95,6 +95,21 @@ describe('Pricing page (Sprint 953)', () => {
     expect(container.querySelectorAll('.ps-pricing-faq > div')).toHaveLength(2)
   })
 
+  // Pre-launch order 26 (16A): the app has no scheduled downgrade, so the answer must
+  // not promise one; cancellation is the way to Free, and the Free limits come from the plan file.
+  it('the downgrade answer names cancellation as the way to Free and promises no end-of-period plan change', () => {
+    const item = faqItems.find(f => f.question === 'Can I downgrade my plan?')!
+    expect(item.answer).not.toMatch(/end of the billing period/i)
+    expect(item.answer).not.toMatch(/transitions to the lower tier/i)
+    expect(item.answer).toMatch(/To move from Solo to Free, cancel in Settings → Billing/)
+    expect(item.answer).toMatch(/undo the cancellation/)
+    expect(item.answer).toContain(`up to ${uploadsPerMonth('free')} uploads a month`)
+    expect(item.answer).toContain(`beyond ${clientsLimit('free')} or export`)
+    expect(item.answer).toContain('keep the ones you downloaded')
+    const { container } = render(<PricingPage />)
+    expect(container.textContent).toContain(item.answer)
+  })
+
   it('the storage statement appears once', () => {
     const { container } = render(<PricingPage />)
     expect(container.textContent!.split(STORAGE_STATEMENT).length - 1).toBe(1)

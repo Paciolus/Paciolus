@@ -1105,14 +1105,20 @@ Manage seats from **Settings > Billing > Manage Seats**.
 
 ### 21.4 Upgrading and Managing Your Plan
 
+Solo can be bought online. Professional and Enterprise are set up with us: use **Contact us**.
+
 1. Go to **Settings > Billing** or use the command palette (Cmd+K > "Billing")
-2. Click "Upgrade" on the desired plan
+2. Click **"Start Free Trial"** (or **"Choose a Plan"**) and choose Solo
 3. Complete checkout via Stripe (secure payment processing)
 4. Your plan activates immediately
 
-To manage payment methods, view invoices, or cancel, click **"Manage Billing"** to open the Stripe Customer Portal.
+To manage payment methods or view invoices, click **"Manage Payment Details"** to open the Stripe Customer Portal.
 
-**Cancellation:** Plans cancel at the end of the current billing period. You retain access until then. You can reactivate before the period ends.
+**Moving to Free (cancellation):** To move from Solo to Free, click **"Cancel Subscription"** in Settings > Billing. Solo stays on until the end of the period you have paid for, then your account moves to Free. You can click **"Reactivate Subscription"** to undo the cancellation before then.
+
+**Other plan changes:** To switch between monthly and annual billing, to move to or between Professional and Enterprise, or to add seats, contact us. The app does not schedule a downgrade for the end of a period.
+
+**When a firm's plan ends**, its members move to Free unless they pay for a plan of their own. Your client list, analysis summaries and engagement entries stay in your account. On Free you can use TB Diagnostics and Flux Analysis within the Free upload allowance; you cannot add clients beyond the Free limit or export. Exports are sent to your browser and not saved by Paciolus, so keep the ones you downloaded.
 
 ---
 
@@ -1276,7 +1282,7 @@ Email changes require re-verification. A security notification is sent to your p
 
 ### 26.3 Billing Settings
 
-**Settings > Billing:** View current plan, usage metrics, upgrade/downgrade, manage seats, access Stripe portal.
+**Settings > Billing:** View current plan and usage, start a plan or cancel it (see §21.4), see seats on a firm plan, and open the Stripe portal for payment details and invoices.
 
 ---
 
@@ -1387,7 +1393,7 @@ A: 100 MB and 500,000 rows per upload, across all formats.
 A: Professional and Enterprise plans support multiple seats. Go to Settings > Billing > Manage Seats to add users.
 
 **Q: Can I change my plan?**
-A: Yes. Upgrade or downgrade at any time from Settings > Billing. Plan changes take effect immediately for upgrades and at the end of the billing period for downgrades/cancellations.
+A: Solo can be bought online from Settings > Billing, and it starts at once. To move from Solo to Free, cancel in Settings > Billing: Solo stays on until the end of the period you have paid for, then your account moves to Free, and you can undo the cancellation before then. To switch between monthly and annual billing, to move to or between Professional and Enterprise, or to add seats, contact us. See §21.4.
 
 ---
 

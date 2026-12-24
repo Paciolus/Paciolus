@@ -180,7 +180,7 @@ export default function SettingsHubPage() {
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="w-1.5 h-px bg-obsidian-800"></span>
-                    Upgrade or downgrade
+                    Upgrade or cancel
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="w-1.5 h-px bg-obsidian-800"></span>

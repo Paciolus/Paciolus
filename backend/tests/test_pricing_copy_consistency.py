@@ -118,6 +118,43 @@ def test_retired_billing_claims_stay_retired():
     assert not hits, hits
 
 
+def _guide_section(heading: str) -> str:
+    start = USER_GUIDE.index(heading)
+    end = USER_GUIDE.find("\n#", start + len(heading))
+    return USER_GUIDE[start : end if end > 0 else None]
+
+
+# Pre-launch order 26 (16A, decision 8): the app offers cancellation (Solo stays on to
+# the end of the paid period, then Free) and no scheduled downgrade; the one plan change
+# the backend makes (/billing/change-plan) is immediate and prorated, and nothing calls it.
+RETIRED_PLAN_CHANGE_CLAIMS = (
+    "at the end of the billing period for downgrades",
+    "upgrade or downgrade at any time",
+    "upgrade/downgrade",
+    '"manage billing"',
+)
+
+
+def test_user_guide_describes_plan_changes_the_product_makes():
+    text = USER_GUIDE.lower()
+    hits = [p for p in RETIRED_PLAN_CHANGE_CLAIMS if p in text]
+    assert not hits, hits
+    plan = _guide_section("### 21.4")
+    assert 'To move from Solo to Free, click **"Cancel Subscription"**' in plan
+    assert "until the end of the period you have paid for, then your account moves to Free" in plan
+    assert '**"Manage Payment Details"**' in plan
+    faq = USER_GUIDE[USER_GUIDE.index("**Q: Can I change my plan?**") :]
+    faq = faq[: faq.index("\n\n")]
+    assert "To move from Solo to Free, cancel in Settings > Billing" in faq
+    assert "end of the billing period" not in faq
+
+
+def test_settings_billing_card_offers_no_downgrade():
+    page = (REPO / "frontend/src/app/settings/page.tsx").read_text(encoding="utf-8")
+    assert "Upgrade or downgrade" not in page
+    assert "Upgrade or cancel" in page
+
+
 def test_standard_setter_count_matches_the_registry():
     """The proof band shows the number of standard-setters cited (Sprint 843; Sprint 950).
 
