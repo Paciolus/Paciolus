@@ -52,6 +52,16 @@ integrity check flags it. Override with `BACKUP_KEEP_DAILY` /
 `BACKUP_KEEP_MONTHLY` or the manual-run inputs; `dry_run_retention` lists what
 would go without deleting.
 
+**How long a deleted record stays in R2** (Sprint 1064): with the defaults and
+one healthy backup a day, at most **63 days** after the deletion. The worst case
+is a deletion just after the last backup of a 30-day month (30 June, 30
+November): that backup is the month's monthly copy until the first backup three
+months on (1 September, 1 February). `tests/test_backup_scripts.py` simulates two
+years of daily backups and fails if a retention change moves the figure.
+Retention runs only after a successful backup and counts days that have one, so
+while backups fail nothing ages out and the figure grows by the length of the
+outage. Neon's own history window (7 days, read 2026-12-24) is separate.
+
 ### Verdicts
 
 Every script and workflow uses the same three outcomes, and the job status
@@ -101,7 +111,7 @@ cron job → **Trigger Run**; the log ends `PASS — dispatched …`, and a `wor
 to R2 (Daily)* appears in Actions within a minute (it skips if a backup under 20 h old exists).
 
 Optional repository **variables** are not used; the defaults (26 h freshness,
-1-day PITR floor, 30/12 retention) live in the scripts and can be overridden
+1-day PITR floor, retention of 30 daily + 3 monthly copies) live in the scripts and can be overridden
 with env vars `BACKUP_MAX_AGE_HOURS`, `PITR_MIN_DAYS`, `BACKUP_KEEP_DAILY`,
 `BACKUP_KEEP_MONTHLY`.
 
