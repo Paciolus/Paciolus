@@ -94,7 +94,10 @@ class AdminOverviewResponse(BaseModel):
 
 
 class TeamActivityEntryResponse(BaseModel):
-    """Single entry in the team-activity list."""
+    """Single entry in the team-activity list.
+
+    Parked, not offered at launch: no route or screen uses this (owner decision, 2026-12-23). Kept on purpose; don't delete as unused.
+    """
 
     id: int
     organization_id: int

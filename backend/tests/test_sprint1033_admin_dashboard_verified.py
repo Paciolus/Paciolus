@@ -26,6 +26,7 @@ _ROUTES = (
     "/admin/usage-by-member",
     "/admin/export-activity-csv",
 )
+_PARKED = {"/admin/team-activity", "/admin/export-activity-csv"}
 
 
 @pytest.fixture
@@ -65,7 +66,10 @@ class TestTeamDashboardRequiresVerifiedEmail:
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("path", _ROUTES)
-    async def test_verified_owner_gets_200(self, api, db_session, make_user, path):
+    async def test_verified_owner_gets_through(self, api, db_session, make_user, path):
+        # Team activity history is parked (order 32, owner decision 2026-12-23): a verified
+        # owner passes the checks and gets its 501; the other two routes answer 200.
         user = _professional_owner(db_session, make_user, email="verified-1033@example.com", verified=True)
         r = await api.get(path, headers=_auth(user))
-        assert r.status_code == 200, r.text
+        expected = 501 if path in _PARKED else 200
+        assert r.status_code == expected, r.text

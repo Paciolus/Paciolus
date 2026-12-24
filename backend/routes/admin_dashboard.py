@@ -1,7 +1,8 @@
 """
 Admin Dashboard Routes — Phase LXIX: Pricing v3 (Phase 7).
 
-Team activity overview, member usage, and activity export.
+Team overview and member usage. Team activity history (list and CSV export) is
+parked: both routes answer 501 (owner decision, 2026-12-23).
 Gated to Professional+ tiers with admin_dashboard entitlement.
 
 Route group prefix: /admin
@@ -26,7 +27,6 @@ from shared.export_helpers import MEDIA_CSV, attachment_response
 from shared.filenames import safe_csv_writer, sanitize_csv_value
 from shared.organization_schemas import (
     AdminOverviewResponse,
-    TeamActivityEntryResponse,
     UsageByMemberResponse,
 )
 from shared.rate_limits import RATE_LIMIT_DEFAULT, RATE_LIMIT_EXPORT, limiter
@@ -134,8 +134,17 @@ def get_overview(
     }
 
 
-# Parked, not offered at launch: no route or screen uses this (owner decision, 2026-12-23). Kept on purpose; don't delete as unused.
-@router.get("/team-activity", response_model=list[TeamActivityEntryResponse])
+# Team activity history is parked (owner decision, 2026-12-23): nothing records a
+# TeamActivityLog row yet, so these two routes answer 501 after the access checks
+# (401 / 403 / 422 still come first). The query code stays in the helpers below.
+TEAM_ACTIVITY_NOT_AVAILABLE = "Team activity history is not available yet."
+
+
+@router.get(
+    "/team-activity",
+    status_code=501,
+    responses={501: {"description": TEAM_ACTIVITY_NOT_AVAILABLE}},
+)
 @limiter.limit(RATE_LIMIT_DEFAULT)
 def get_team_activity(
     request: Request,
@@ -144,10 +153,17 @@ def get_team_activity(
     days: int = Query(default=30, ge=1, le=90),
     tool_name: str | None = Query(default=None),
     member_id: int | None = Query(default=None),
-) -> list[dict[str, Any]]:
-    """Filterable team activity log."""
-    org = _get_admin_org(db, user)
+) -> None:
+    """Not available yet: nothing records team activity, so there is no history to list."""
+    _get_admin_org(db, user)
+    raise HTTPException(status_code=501, detail=TEAM_ACTIVITY_NOT_AVAILABLE)
 
+
+# Parked, not offered at launch: no route or screen uses this (owner decision, 2026-12-23). Kept on purpose; don't delete as unused.
+def _team_activity_rows(
+    db: Session, org: Organization, days: int, tool_name: str | None, member_id: int | None
+) -> list[dict[str, Any]]:
+    """Filterable team activity log (the body of GET /admin/team-activity before it was parked)."""
     query = db.query(TeamActivityLog).filter(
         TeamActivityLog.organization_id == org.id,
         TeamActivityLog.created_at >= datetime.now(UTC) - timedelta(days=days),
@@ -210,18 +226,26 @@ def get_usage_by_member(
     ]
 
 
-# Parked, not offered at launch: no route or screen uses this (owner decision, 2026-12-23). Kept on purpose; don't delete as unused.
-@router.get("/export-activity-csv")
+@router.get(
+    "/export-activity-csv",
+    status_code=501,
+    responses={501: {"description": TEAM_ACTIVITY_NOT_AVAILABLE}},
+)
 @limiter.limit(RATE_LIMIT_EXPORT)
 def export_activity_csv(
     request: Request,
     user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
     days: int = Query(default=90, ge=1, le=90),
-) -> Response:
-    """Export team activity as CSV."""
-    org = _get_admin_org(db, user)
+) -> None:
+    """Not available yet: nothing records team activity, so there is nothing to export."""
+    _get_admin_org(db, user)
+    raise HTTPException(status_code=501, detail=TEAM_ACTIVITY_NOT_AVAILABLE)
 
+
+# Parked, not offered at launch: no route or screen uses this (owner decision, 2026-12-23). Kept on purpose; don't delete as unused.
+def _team_activity_csv(db: Session, org: Organization, days: int) -> Response:
+    """Team activity as CSV (the body of GET /admin/export-activity-csv before it was parked)."""
     activities = (
         db.query(TeamActivityLog)
         .filter(

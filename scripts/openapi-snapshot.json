@@ -29099,74 +29099,6 @@
         "title": "TaxFigureSourcesResponse",
         "type": "object"
       },
-      "TeamActivityEntryResponse": {
-        "description": "Single entry in the team-activity list.",
-        "properties": {
-          "action_type": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Action Type"
-          },
-          "created_at": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Created At"
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "organization_id": {
-            "title": "Organization Id",
-            "type": "integer"
-          },
-          "tool_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tool Name"
-          },
-          "user_id": {
-            "title": "User Id",
-            "type": "integer"
-          },
-          "user_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "User Name"
-          }
-        },
-        "required": [
-          "id",
-          "organization_id",
-          "user_id"
-        ],
-        "title": "TeamActivityEntryResponse",
-        "type": "object"
-      },
       "TerminateRequest": {
         "description": "A fixed reason code only; no free text is stored with a termination.",
         "properties": {
@@ -33385,7 +33317,7 @@
     },
     "/admin/export-activity-csv": {
       "get": {
-        "description": "Export team activity as CSV.",
+        "description": "Not available yet: nothing records team activity, so there is nothing to export.",
         "operationId": "export_activity_csv_admin_export_activity_csv_get",
         "parameters": [
           {
@@ -33402,14 +33334,6 @@
           }
         ],
         "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
           "422": {
             "content": {
               "application/json": {
@@ -33419,6 +33343,14 @@
               }
             },
             "description": "Validation Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Team activity history is not available yet."
           }
         },
         "security": [
@@ -33461,7 +33393,7 @@
     },
     "/admin/team-activity": {
       "get": {
-        "description": "Filterable team activity log.",
+        "description": "Not available yet: nothing records team activity, so there is no history to list.",
         "operationId": "get_team_activity_admin_team_activity_get",
         "parameters": [
           {
@@ -33510,20 +33442,6 @@
           }
         ],
         "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/TeamActivityEntryResponse"
-                  },
-                  "title": "Response Get Team Activity Admin Team Activity Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
           "422": {
             "content": {
               "application/json": {
@@ -33533,6 +33451,14 @@
               }
             },
             "description": "Validation Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Team activity history is not available yet."
           }
         },
         "security": [
