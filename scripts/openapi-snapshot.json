@@ -26140,6 +26140,17 @@
               }
             ]
           },
+          "high_severity_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High Severity Amount"
+          },
           "test_results": {
             "items": {
               "$ref": "#/components/schemas/RevenueTestResultResponse"

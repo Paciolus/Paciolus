@@ -1117,6 +1117,8 @@ class RevenueTestingResponse(BaseModel):
     # these; without them here extra="ignore" dropped both on the way to the page.
     total_revenue: Optional[ExactMoney] = None
     amount_tested: Optional[ExactMoney] = None
+    # Sprint 1017 (decision 6): the memo's High-Risk Entries amount (entries by their own severity).
+    high_severity_amount: Optional[ExactMoney] = None
 
 
 # ═══════════════════════════════════════════════════════════════

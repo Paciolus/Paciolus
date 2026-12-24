@@ -210,6 +210,32 @@ def _sum_flagged_amounts_once(test_results: list[dict]) -> Decimal:
     return total
 
 
+def _sum_high_severity_entries_once(test_results: list[dict]) -> Decimal:
+    """HIGH-severity entries of the listed flags, every test, each source row once, no aggregates."""
+    entries = [
+        {"flagged_entries": [fe for fe in tr.get("flagged_entries", []) if _is_high_entry(fe)]} for tr in test_results
+    ]
+    return _sum_flagged_amounts_once(entries)
+
+
+def _is_high_entry(fe: dict[str, Any]) -> bool:
+    return fe.get("severity") == "high" and not (fe.get("details") or {}).get("is_aggregate")
+
+
+def high_severity_amount_of(result: dict[str, Any]) -> Decimal:
+    """The High-Risk Entries amount: entries whose own severity is HIGH (Sprint 1017, decision 6).
+
+    The engine computes it (``high_severity_amount``), counting HIGH round
+    amounts the list cap left out. An export without the field (from a page
+    loaded before Sprint 1017) is summed the same way from the flags it lists,
+    which differs only when more than the cap of round amounts are HIGH.
+    """
+    figure = result.get("high_severity_amount")
+    if figure is not None:
+        return abs(safe_decimal(figure))
+    return _sum_high_severity_entries_once(result.get("test_results", []))
+
+
 def period_end_concentration_label(basis: Optional[dict[str, Any]]) -> str:
     """RT-02 heading from the period end and window the analysis applied (Sprint 998).
 
@@ -276,9 +302,9 @@ def _build_revenue_quality_indicators(
     concentration_amount = 0.0
     concentration_label = concentration_grouping_label(None)
 
-    high_risk_amount = _sum_flagged_amounts_once(
-        [tr for tr in test_results if tr.get("severity", "") == "high" and tr.get("entries_flagged", 0) > 0]
-    )
+    # Sprint 1017 (decision 6): entries by their own severity, from the engine's
+    # figure (it counts HIGH round amounts beyond the list cap).
+    high_risk_amount = high_severity_amount_of(result)
 
     for tr in test_results:
         test_key = tr.get("test_key", "")

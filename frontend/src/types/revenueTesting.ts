@@ -104,6 +104,8 @@ export interface RevenueTestingResult {
   total_revenue?: number | null
   /** Absolute amount of every entry tested (Sprint 884). */
   amount_tested?: number | null
+  /** Sprint 1017: entries whose own severity is HIGH, each row once (the memo's High-Risk Entries). */
+  high_severity_amount?: number | null
 }
 
 // Re-export standardized color maps (backward compat)

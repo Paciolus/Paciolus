@@ -672,6 +672,10 @@ class RevenueTestingResult:
     # ``amount_tested`` and cannot exceed 100%.
     total_revenue: Optional[Decimal] = None
     amount_tested: Optional[Decimal] = None
+    # Sprint 1017 (decision 6): the absolute amount of every entry whose own
+    # severity is HIGH, across every test, each source row once; aggregate
+    # findings left out; HIGH round amounts beyond the list cap included.
+    high_severity_amount: Optional[Decimal] = None
 
     def to_dict(self) -> dict:
         return {
@@ -682,6 +686,9 @@ class RevenueTestingResult:
             "contract_evidence": self.contract_evidence.to_dict() if self.contract_evidence else None,
             "total_revenue": round(self.total_revenue, 2) if self.total_revenue is not None else None,
             "amount_tested": round(self.amount_tested, 2) if self.amount_tested is not None else None,
+            "high_severity_amount": (
+                round(self.high_severity_amount, 2) if self.high_severity_amount is not None else None
+            ),
         }
 
 
@@ -1066,6 +1073,46 @@ def _revenue_totals(entries: list[RevenueEntry]) -> dict[str, Decimal]:
         "total_revenue": sum((abs(e.amount) for e in entries if e.amount * sign > 0), Decimal("0")),
         "amount_tested": sum((abs(e.amount) for e in entries), Decimal("0")),
     }
+
+
+def high_severity_amount(test_results: list[RevenueTestResult]) -> Decimal:
+    """Sum the entries whose own severity is HIGH, across every test, each source row once.
+
+    Sprint 1017 (pre-launch order 21, item 10C, decision 6). The memo's
+    "High-Risk Entries (HIGH severity)" summed every entry of the tests whose
+    *test* severity was HIGH, MEDIUM and LOW entries included, and never the
+    HIGH entries of MEDIUM or LOW tests. Now each entry's own severity decides.
+
+    - Each source row counts once (the Sprint 884 rule); an entry without a row
+      number counts as its own item.
+    - Aggregate findings are left out: RT-07's "[Aggregate Revenue]" entry
+      (``details.is_aggregate``) carries the period's total revenue and is not
+      an entry.
+    - A round-amount list cut at its cap is summed from its records of every
+      flag, so the figure does not depend on the cap.
+    """
+    total = Decimal("0")
+    seen: set[int] = set()
+
+    def add(row: Any, amount: Decimal) -> None:
+        nonlocal total
+        if isinstance(row, int) and row > 0:
+            if row in seen:
+                return
+            seen.add(row)
+        total += abs(amount)
+
+    for tr in test_results:
+        if tr.uncapped_flags is not None:
+            for record in tr.uncapped_flags:
+                if record.severity == Severity.HIGH.value:
+                    add(record.row, record.amount)
+            continue
+        for fe in tr.flagged_entries:
+            if fe.severity != Severity.HIGH or (fe.details or {}).get("is_aggregate"):
+                continue
+            add(fe.entry.row_number, fe.entry.amount)
+    return total
 
 
 def test_sign_anomalies(
@@ -2623,6 +2670,7 @@ class RevenueTestingEngine(AuditEngineBase):
             column_detection=detection,
             contract_evidence=self.evidence,
             **_revenue_totals(entries),
+            high_severity_amount=high_severity_amount(test_output),
         )
 
 
