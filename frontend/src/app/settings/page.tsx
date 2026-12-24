@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { FeatureGate } from '@/components/shared/FeatureGate'
+import { useExportSharing } from '@/hooks/useExportSharing'
 import { shareLinkHours } from '@/domain/pricing'
 import { fadeUp, staggerContainerTight } from '@/lib/motion'
 
@@ -22,6 +23,15 @@ export default function SettingsHubPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
   // Sprint 997 (6D): the signed-in plan's share-link lifetime, from the plan file.
   const shareHours = shareLinkHours(user?.tier ?? 'free')
+  // Sprint 1041 (pre-launch order 36D): a downgrade doesn't end a link, so a plan
+  // without sharing still sees the card while it has a live link to manage.
+  const planHasSharing = shareHours > 0
+  const { shares, listShares } = useExportSharing()
+  const isVerifiedUser = user?.is_verified !== false
+  useEffect(() => {
+    if (isAuthenticated && isVerifiedUser && !planHasSharing) listShares()
+  }, [isAuthenticated, isVerifiedUser, planHasSharing, listShares])
+  const showShareCard = planHasSharing || shares.length > 0
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -257,8 +267,8 @@ export default function SettingsHubPage() {
               </motion.div>
             </FeatureGate>
 
-            {/* Export Sharing Card — Professional+ */}
-            <FeatureGate feature="export_sharing" hidden>
+            {/* Export Sharing Card — plans with sharing, and (Sprint 1041) anyone with a live link */}
+            {showShareCard && (
               <motion.div
                 variants={fadeUp}
                 whileHover={{ y: -4 }}
@@ -298,7 +308,7 @@ export default function SettingsHubPage() {
                   </ul>
                 </Link>
               </motion.div>
-            </FeatureGate>
+            )}
           </motion.div>
         </div>
       </div>

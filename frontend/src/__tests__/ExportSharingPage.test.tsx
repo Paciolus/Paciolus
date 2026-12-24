@@ -14,6 +14,9 @@ jest.mock('next/navigation', () => ({
 }))
 
 const mockUser = { tier: 'professional', is_verified: true }
+function setTier(tier: string) {
+  mockUser.tier = tier
+}
 jest.mock('@/contexts/AuthSessionContext', () => ({
   useAuthSession: () => ({ user: mockUser, token: 'tok', isAuthenticated: true, isLoading: false }),
 }))
@@ -47,6 +50,7 @@ function row(id: number, tool_name: string, export_format: string) {
 describe('Export sharing page with the real list response', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    setTier('professional')
   })
 
   it('shows the tool and format of each row', async () => {
@@ -95,5 +99,20 @@ describe('Export sharing page with the real list response', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong. Please try again.'))
     expect(screen.getByText('ap_testing')).toBeInTheDocument()
     expect(mockApiDelete).toHaveBeenCalledWith('/export-sharing/shares/11', 'tok')
+  })
+
+  it('a downgraded Solo user sees a live link and can revoke it, with no share control (36D)', async () => {
+    setTier('solo')
+    mockApiGet.mockResolvedValue({ ok: true, data: [row(21, 'revenue_testing', 'csv')] })
+    mockApiDelete.mockResolvedValue({ ok: true })
+    render(<ExportSharingPage />)
+
+    await waitFor(() => expect(screen.getByText('revenue_testing')).toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: 'Share link' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Upgrade/i)).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Revoke' }))
+    await waitFor(() => expect(screen.queryByText('revenue_testing')).not.toBeInTheDocument())
+    expect(mockApiDelete).toHaveBeenCalledWith('/export-sharing/shares/21', 'tok')
   })
 })

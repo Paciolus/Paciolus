@@ -4,14 +4,15 @@
  * Export Sharing Page — Sprint 545c
  *
  * List active share links with revoke, expiry countdown, access count.
- * Professional+ tier (gated by FeatureGate).
+ * Creating links is Professional+ (the Share link control on tool pages).
+ * Sprint 1041 (pre-launch order 36D): seeing and revoking them needs only a
+ * signed-in account, because a downgrade doesn't end a live link.
  */
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
-import { FeatureGate } from '@/components/shared/FeatureGate'
 import { Reveal } from '@/components/ui/Reveal'
 import { useExportSharing } from '@/hooks/useExportSharing'
 
@@ -85,7 +86,7 @@ export default function ExportSharingPage() {
             </p>
           </div>
 
-          <FeatureGate feature="export_sharing">
+          <>
             {/* Error Banner */}
             {error && (
               <div className="bg-clay-50 border border-clay-200 text-clay-700 rounded-lg p-3 mb-6 text-sm font-sans" role="alert">
@@ -167,7 +168,7 @@ export default function ExportSharingPage() {
                 )}
               </div>
             </Reveal>
-          </FeatureGate>
+          </>
         </div>
       </div>
     </main>
