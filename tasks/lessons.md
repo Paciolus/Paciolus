@@ -543,3 +543,16 @@
   every key read, run on real analysis results, found reads a static scan missed (revenue memo's `posted_by`, the three-way
   memo's `row.get("document", row)` fallback) and showed fields never read (three-way match's full match list). Kept as a
   test, it fails the moment a generator starts reading a field the browser no longer sends.
+- **Don't chain `git commit` after a test run in one command (Sprint 1017, 2026-12-23).** A `pytest ...; git commit`
+  line committed while one test was red: the memo started reading `details.is_aggregate`, which the compact memo
+  spec did not send (`test_every_field_the_generator_reads_is_sent`). Fixed in a follow-up commit. Read the test
+  result, then commit; and when a memo reads a new key, add it to `shared/export_compact.py` and regenerate
+  `exportSpecs.generated.ts` in the same change.
+- **`generate_sample_reports.py` writes the committed sample PDFs (Sprint 1017).** Calling its `gen_*` functions
+  to capture a result dict (with the memo generator stubbed) overwrote `sample-reports/06_revenue_testing.pdf` with
+  an empty file; restored from git. Capture sample inputs by patching the writer too, or copy the fixture, and run
+  `git status` after any measurement script.
+- **Sample fixtures without per-entry severity disappear from severity-based sections (Sprint 1018).** The
+  hand-built sample results give flags no `severity`, so once the High Severity sections chose entries by their own
+  severity, the AP and JE samples lost theirs (6 → 5 pages). Real engine flags always carry a severity; build sample
+  data from engine output (see the Sprint 886 lesson above).
