@@ -2,6 +2,8 @@
 Tests for shared.pdf_parser — PDF table extraction with quality gates.
 
 Fixtures generated programmatically using reportlab (already in requirements.txt).
+The scanned-page fixture is a raster image drawn with Pillow (a reportlab
+dependency) and placed on the page with no text layer, as a scanner produces.
 """
 
 import io
@@ -157,17 +159,37 @@ def _make_multi_page_table_pdf(pages: int = 3) -> bytes:
     return buf.getvalue()
 
 
-def _make_image_only_pdf() -> bytes:
-    """PDF with canvas drawing, no extractable text tables."""
+def _make_scanned_table_pdf() -> bytes:
+    """A trial balance as a scanner produces it: one raster image, no text layer.
+
+    The table is drawn into pixels with Pillow and the image is the page's only
+    content, so there is no text object and no vector ruling for an extractor to read.
+    """
+    from PIL import Image, ImageDraw
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen import canvas
+
+    rows = [
+        ["Account", "Debit", "Credit"],
+        ["1000 Cash", "50,000.00", ""],
+        ["2000 Accounts Payable", "", "18,000.00"],
+        ["3000 Equity", "", "32,000.00"],
+    ]
+    image = Image.new("L", (900, 240), color=255)
+    draw = ImageDraw.Draw(image)
+    widths = (420, 240, 240)
+    for r, row in enumerate(rows):
+        x = 0
+        for c, cell in enumerate(row):
+            draw.rectangle([x, r * 60, x + widths[c] - 1, r * 60 + 59], outline=0, width=2)
+            draw.text((x + 10, r * 60 + 22), cell, fill=0)
+            x += widths[c]
+
     buf = io.BytesIO()
-    from reportlab.graphics.shapes import Drawing, Rect, String
-
-    d = Drawing(400, 200)
-    d.add(Rect(10, 10, 380, 180, fillColor=colors.lightblue, strokeColor=colors.black))
-    d.add(String(100, 100, "This is a drawing, not a table", fontSize=14))
-
-    doc = SimpleDocTemplate(buf, pagesize=letter)
-    doc.build([d])
+    pdf = canvas.Canvas(buf, pagesize=letter)
+    pdf.drawImage(ImageReader(image), 0.5 * inch, 6 * inch, width=7.5 * inch, height=2 * inch)
+    pdf.showPage()
+    pdf.save()
     return buf.getvalue()
 
 
@@ -255,6 +277,57 @@ class TestPdfTableExtraction:
         pdf_bytes = _make_clean_table_pdf()
         result = extract_pdf_tables(pdf_bytes, "clean.pdf")
         assert result.is_preview is False
+
+    def test_messy_table_is_extracted_with_missing_cells_as_blanks(self):
+        """Inconsistent rows: a short row, a blank row, text in number columns.
+
+        Supported behaviour: the header is read, every data row is aligned to the
+        header's width with a missing cell as "", and text is kept as written
+        rather than dropped or coerced. The extractor scores it above the
+        confidence threshold, so parse_pdf accepts it.
+        """
+        pdf_bytes = _make_messy_table_pdf()
+        result = extract_pdf_tables(pdf_bytes, "messy.pdf")
+        assert result.metadata.tables_found == 1
+        assert [c.strip() for c in result.column_names] == ["Col A", "Col B", "Col C"]
+        assert all(len(row) == 3 for row in result.rows)
+        filled = [[c.strip() for c in row] for row in result.rows if any(c.strip() for c in row)]
+        assert filled == [
+            ["text", "123", "456"],
+            ["more text", "789", ""],
+            ["abc", "not a number", "also not"],
+        ]
+        assert result.metadata.extraction_confidence >= CONFIDENCE_THRESHOLD
+
+        df = parse_pdf(pdf_bytes, "messy.pdf")
+        assert [c.strip() for c in df.columns] == ["Col A", "Col B", "Col C"]
+        assert "not a number" in df.iloc[:, 1].str.strip().tolist()
+
+    def test_scanned_fixture_has_no_text_layer(self):
+        """The fixture really is image-only: the next two tests depend on it."""
+        import pdfplumber
+
+        with pdfplumber.open(io.BytesIO(_make_scanned_table_pdf())) as pdf:
+            page = pdf.pages[0]
+            assert page.chars == []
+            assert len(page.images) == 1
+            assert page.lines == [] and page.rects == []
+
+    def test_scanned_page_yields_no_table_and_says_why(self):
+        result = extract_pdf_tables(_make_scanned_table_pdf(), "scanned.pdf")
+        assert result.metadata.tables_found == 0
+        assert result.column_names == []
+        assert result.rows == []
+        assert any("scanned content" in h for h in result.metadata.remediation_hints)
+        assert any("CSV or Excel" in h for h in result.metadata.remediation_hints)
+
+    def test_scanned_page_upload_is_refused_with_422(self):
+        with pytest.raises(HTTPException) as exc_info:
+            parse_pdf(_make_scanned_table_pdf(), "scanned.pdf")
+        assert exc_info.value.status_code == 422
+        detail = str(exc_info.value.detail)
+        assert "No tables could be extracted from the PDF 'scanned.pdf'" in detail
+        assert "scanned content" in detail
 
 
 # ─────────────────────────────────────────────────────────────────────
