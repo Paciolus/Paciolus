@@ -25,8 +25,8 @@ WORKDIR /app
 COPY requirements.txt .
 
 # Install to isolated prefix — avoids copying pip/setuptools/wheel to production (~20MB savings)
-RUN pip install --no-cache-dir --prefix=/install -r requirements.txt \
-    && cp /install/bin/alembic /install/bin/alembic 2>/dev/null || true
+# No fallback here: a failed install must fail the build.
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
 # -----------------------------------------------------------------------------
 # Stage 2: Production — clean image, no compiler toolchain
