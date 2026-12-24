@@ -1097,7 +1097,7 @@ Professional and Enterprise plans include a base number of seats. Additional sea
 - **Enterprise:** 20 seats included; additional seats $45/month ($450/year) each, up to 100 seats in total
 - **More than 100 seats:** contact us
 
-Manage seats from **Settings > Billing > Manage Seats**.
+On a Professional or Enterprise plan, **Settings > Billing** shows your seats. To add seats, use **Contact us to add seats** there; you can remove additional seats yourself with **Remove Seat**. Firm owners and admins invite members from **Settings > Team**.
 
 > **Professional and Enterprise are not sold online yet.** Solo can be bought at checkout today. To start a
 > Professional or Enterprise plan, or to add seats to one, use **Contact us** on the pricing page and we will set
@@ -1391,7 +1391,7 @@ A: Ten formats: CSV, Excel (.xlsx/.xls), TSV, TXT, Word (.docx tables), OFX, QBO
 A: 100 MB and 500,000 rows per upload, across all formats.
 
 **Q: How do I add team members?**
-A: Professional and Enterprise plans support multiple seats. Go to Settings > Billing > Manage Seats to add users.
+A: Professional and Enterprise plans support multiple seats. Firm owners and admins invite members from Settings > Team. To add seats beyond those your plan includes, contact us (Settings > Billing shows **Contact us to add seats**).
 
 **Q: Can I change my plan?**
 A: Solo can be bought online from Settings > Billing, and it starts at once. To move from Solo to Free, cancel in Settings > Billing: Solo stays on until the end of the period you have paid for, then your account moves to Free, and you can undo the cancellation before then. To switch between monthly and annual billing, to move to or between Professional and Enterprise, or to add seats, contact us. See §21.4.

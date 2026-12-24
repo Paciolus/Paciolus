@@ -237,7 +237,7 @@ export function HeritageTimeline({ activities, onReRun }: HeritageTimelineProps)
       {/* Footer note */}
       <div className="pt-2">
         <p className="text-content-secondary text-xs font-sans">
-          History is stored locally on your device. Clearing browser data will remove this history.
+          History is saved to your account, not your browser. Deleting your account (Settings &rarr; Profile &rarr; Your Data) deletes it.
         </p>
       </div>
     </div>
