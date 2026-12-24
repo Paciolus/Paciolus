@@ -1,8 +1,21 @@
 """Documentation Consistency Guard — Sprint 593.
 
 Stdlib-only static analysis verifying documentation claims match code truth.
-Checks tier names, pricing, JWT expiration, share TTL, and aggregate tool counts
-across docs and code.
+Checks tier names, JWT expiration, aggregate and per-tool test counts, and the
+published plan prices, seat prices and share-link lifetimes.
+
+Prices and share lifetimes (pre-launch order 29, 29A): the truth is
+backend/shared/plans.json, read with the JSON parser. They are compared with the
+surfaces a customer reads: the Terms page
+(frontend/src/app/(marketing)/terms/page.tsx), the user guide
+(docs/07-user-facing/USER_GUIDE.md) and the pricing data
+(frontend/src/content/plans.generated.ts and frontend/src/domain/pricing.ts).
+A required source that is missing, unreadable or yields no records is itself a
+violation, so the check cannot pass by finding nothing. Before 29A this check
+searched billing/price_config.py for dictionary literals (prices moved to
+plans.json in Sprint 891) and a Terms markdown table (now a pointer to the Terms
+page), found nothing, and passed; the share-lifetime parser was never called.
+The guard reports mismatches. It never rewrites published or legal text.
 
 Sprint 784 added the tool-count check. Sprint 689 expanded the catalog 12 -> 18 and
 Sprint 717 reconciled the frontend ledger, but the prose did not follow: the FastAPI
@@ -29,9 +42,10 @@ Exit codes:
 
 from __future__ import annotations
 
+import json
 import re
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 # Documents whose aggregate tool counts must match the registry (Sprint 784).
@@ -93,21 +107,6 @@ def _parse_jwt_default(backend_root: Path) -> int | None:
     return None
 
 
-def _parse_price_table(backend_root: Path) -> dict[str, dict[str, int]]:
-    """Extract PRICE_TABLE from billing/price_config.py."""
-    config_path = backend_root / "billing" / "price_config.py"
-    text = config_path.read_text(encoding="utf-8")
-    prices: dict[str, dict[str, int]] = {}
-    # Match lines like:  "solo": {"monthly": 10000, "annual": 100000},
-    for m in re.finditer(
-        r'"(\w+)":\s*\{\s*"monthly":\s*(\d+)\s*,\s*"annual":\s*(\d+)\s*\}',
-        text,
-    ):
-        tier = m.group(1)
-        prices[tier] = {"monthly": int(m.group(2)), "annual": int(m.group(3))}
-    return prices
-
-
 def _parse_marketing_tool_count(backend_root: Path) -> int | None:
     """Count tools flagged is_marketing_audit_tool in tools_registry.py.
 
@@ -125,23 +124,6 @@ def _parse_marketing_tool_count(backend_root: Path) -> int | None:
     text = registry_path.read_text(encoding="utf-8")
     count = len(re.findall(r"is_marketing_audit_tool\s*=\s*True", text))
     return count or None
-
-
-def _parse_share_ttl(backend_root: Path) -> dict[str, int]:
-    """Extract share_ttl_hours values from shared/entitlements.py."""
-    ent_path = backend_root / "shared" / "entitlements.py"
-    text = ent_path.read_text(encoding="utf-8")
-    ttls: dict[str, int] = {}
-    # Parse TIER_ENTITLEMENTS blocks
-    current_tier = None
-    for line in text.splitlines():
-        tier_match = re.match(r"\s+UserTier\.(\w+):", line)
-        if tier_match:
-            current_tier = tier_match.group(1).lower()
-        ttl_match = re.match(r"\s+share_ttl_hours\s*=\s*(\d+)", line)
-        if ttl_match and current_tier:
-            ttls[current_tier] = int(ttl_match.group(1))
-    return ttls
 
 
 # ---------------------------------------------------------------------------
@@ -694,62 +676,382 @@ def _check_api_description(code_count: int, backend_root: Path) -> list[Violatio
     return violations
 
 
-def _check_pricing_in_doc(
-    code_prices: dict[str, dict[str, int]],
-    doc_path: Path,
-    doc_rel: str,
-) -> list[Violation]:
-    """Check base plan pricing table in docs matches code PRICE_TABLE.
+# ---------------------------------------------------------------------------
+# Plan facts: prices, seat prices and share lifetimes (pre-launch order 29, 29A)
+# ---------------------------------------------------------------------------
 
-    Only checks lines within the '### 8.1 Pricing Tiers' section to avoid
-    matching seat add-on pricing in Section 8.2.
+PLANS_JSON = "backend/shared/plans.json"
+TERMS_PAGE = "frontend/src/app/(marketing)/terms/page.tsx"
+USER_GUIDE = "docs/07-user-facing/USER_GUIDE.md"
+PLANS_GENERATED_TS = "frontend/src/content/plans.generated.ts"
+PRICING_TS = "frontend/src/domain/pricing.ts"
+
+_TIER_WORD = r"(?P<tier>Free|Solo|Professional|Enterprise)"
+
+
+@dataclass
+class PlanFacts:
+    """Plan facts read from plans.json. All money in cents."""
+
+    prices: dict[str, dict[str, int]] = field(default_factory=dict)
+    seat_prices: dict[str, dict[str, int]] = field(default_factory=dict)
+    share_ttl_hours: dict[str, int] = field(default_factory=dict)
+
+    @property
+    def live_share_hours(self) -> set[int]:
+        """Share lifetimes of the plans that can share (0 means no sharing)."""
+        return {h for h in self.share_ttl_hours.values() if h > 0}
+
+
+def _source_violation(rule: str, rel: str, message: str) -> Violation:
+    return Violation(rule=rule, file=rel, line=0, message=message)
+
+
+def _read_required(path: Path, rel: str, rule: str) -> tuple[str | None, list[Violation]]:
+    """Read a required source, or return a violation saying why it could not be read."""
+    try:
+        return path.read_text(encoding="utf-8"), []
+    except (OSError, UnicodeDecodeError) as exc:
+        return None, [
+            _source_violation(rule, rel, f"Required source could not be read ({exc.__class__.__name__}: {exc}).")
+        ]
+
+
+def _plan_facts_from_mapping(data: object) -> PlanFacts:
+    """Build PlanFacts from a parsed plans mapping. Raises ValueError on a bad shape."""
+    if not isinstance(data, dict) or not isinstance(data.get("tiers"), dict) or not data["tiers"]:
+        raise ValueError('no "tiers" records')
+    facts = PlanFacts()
+    for tier, plan in data["tiers"].items():
+        try:
+            price = plan["price_cents"]
+            facts.prices[tier] = {"monthly": int(price["monthly"]), "annual": int(price["annual"])}
+            facts.share_ttl_hours[tier] = int(plan["entitlements"]["share_ttl_hours"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError(
+                f"tier {tier!r} has no price_cents.monthly/annual or entitlements.share_ttl_hours ({exc})"
+            ) from exc
+    seats = data.get("seat_price_cents")
+    if not isinstance(seats, dict) or not seats:
+        raise ValueError('no "seat_price_cents" records')
+    for tier, price in seats.items():
+        try:
+            facts.seat_prices[tier] = {"monthly": int(price["monthly"]), "annual": int(price["annual"])}
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError(f"seat price for {tier!r} has no monthly/annual ({exc})") from exc
+    return facts
+
+
+def _load_plan_facts(project_root: Path) -> tuple[PlanFacts | None, list[Violation]]:
+    """Load backend/shared/plans.json with the JSON parser."""
+    text, errors = _read_required(project_root / PLANS_JSON, PLANS_JSON, "plan_source")
+    if text is None:
+        return None, errors
+    try:
+        return _plan_facts_from_mapping(json.loads(text)), []
+    except (json.JSONDecodeError, ValueError) as exc:
+        return None, [
+            _source_violation("plan_source", PLANS_JSON, f"Required source yields no usable plan records: {exc}.")
+        ]
+
+
+def _cents(raw: str) -> int:
+    return int(raw.replace(",", "")) * 100
+
+
+def _line_of(text: str, offset: int) -> int:
+    return text.count("\n", 0, offset) + 1
+
+
+def _price_violation(rel: str, line: int, what: str, claimed: int, expected: int) -> Violation:
+    return Violation(
+        rule="pricing_consistency",
+        file=rel,
+        line=line,
+        message=f"{what}: published ${claimed / 100:,.0f}, plans.json has ${expected / 100:,.0f}.",
+    )
+
+
+_TERMS_TIER_ROW = re.compile(
+    r"<tr>\s*<td[^>]*>\s*" + _TIER_WORD + r"\s*</td>\s*<td[^>]*>(?P<price>[^<]*)</td>",
+    re.IGNORECASE,
+)
+_MONTHLY = re.compile(r"\$(?P<n>[0-9][0-9,]*)\s*/\s*mo(?:nth)?\b", re.IGNORECASE)
+_ANNUAL = re.compile(r"\$(?P<n>[0-9][0-9,]*)\s*/\s*(?:yr|year)\b", re.IGNORECASE)
+
+
+def _check_terms_prices(facts: PlanFacts, text: str, rel: str) -> list[Violation]:
+    """Compare the Terms page's subscription-tier table (section 8.1) with plans.json."""
+    violations: list[Violation] = []
+    seen: set[str] = set()
+    for m in _TERMS_TIER_ROW.finditer(text):
+        tier = m.group("tier").lower()
+        if tier not in facts.prices:
+            continue
+        seen.add(tier)
+        cell = m.group("price").strip()
+        line = _line_of(text, m.start("price"))
+        expected = facts.prices[tier]
+        monthly, annual = _MONTHLY.search(cell), _ANNUAL.search(cell)
+        if monthly is None and annual is None:
+            plain = re.fullmatch(r"\$(?P<n>[0-9][0-9,]*)", cell)
+            if plain is None:
+                violations.append(
+                    Violation(
+                        "pricing_consistency",
+                        rel,
+                        line,
+                        f"{tier} price cell {cell!r} states no price the guard can read.",
+                    )
+                )
+                continue
+            claimed = _cents(plain.group("n"))
+            for interval in ("monthly", "annual"):
+                if claimed != expected[interval]:
+                    violations.append(_price_violation(rel, line, f"{tier} {interval}", claimed, expected[interval]))
+            continue
+        for interval, found in (("monthly", monthly), ("annual", annual)):
+            if found is None:
+                violations.append(
+                    Violation(
+                        "pricing_consistency", rel, line, f"{tier} price cell {cell!r} gives no {interval} price."
+                    )
+                )
+            elif _cents(found.group("n")) != expected[interval]:
+                violations.append(
+                    _price_violation(rel, line, f"{tier} {interval}", _cents(found.group("n")), expected[interval])
+                )
+    missing = sorted(set(facts.prices) - seen)
+    if missing:
+        violations.append(
+            _source_violation(
+                "pricing_consistency",
+                rel,
+                f"Subscription-tier table yields no price row for {missing}; every plan in plans.json must be stated.",
+            )
+        )
+    return violations
+
+
+def _guide_cells(line: str) -> list[str]:
+    return [c.strip() for c in line.strip().strip("|").split("|")]
+
+
+def _check_guide_prices(facts: PlanFacts, text: str, rel: str) -> list[Violation]:
+    """Compare the user guide's plan table and seat-price lines with plans.json."""
+    violations: list[Violation] = []
+    columns: dict[int, str] | None = None
+    compared: dict[str, set[str]] = {"monthly": set(), "annual": set()}
+    seats_seen: set[str] = set()
+    for i, line in enumerate(text.splitlines(), 1):
+        if _HISTORICAL_MARKER.search(line):
+            continue
+        if line.strip().startswith("|"):
+            cells = _guide_cells(line)
+            header = {idx: c.lower() for idx, c in enumerate(cells) if c.lower() in facts.prices}
+            if len(header) >= 2:
+                columns = header
+                continue
+            if columns is None:
+                continue
+            label = cells[0].lower()
+            interval = "monthly" if "price (monthly)" in label else "annual" if "price (annual)" in label else None
+            if interval is None:
+                continue
+            for idx, tier in columns.items():
+                if idx >= len(cells):
+                    continue
+                m = re.search(r"\$(?P<n>[0-9][0-9,]*)", cells[idx])
+                if m is None:
+                    violations.append(
+                        Violation(
+                            "pricing_consistency", rel, i, f"{tier} {interval} cell {cells[idx]!r} states no price."
+                        )
+                    )
+                    continue
+                compared[interval].add(tier)
+                if _cents(m.group("n")) != facts.prices[tier][interval]:
+                    violations.append(
+                        _price_violation(
+                            rel, i, f"{tier} {interval}", _cents(m.group("n")), facts.prices[tier][interval]
+                        )
+                    )
+            continue
+        seat = re.match(r"\s*[-*]\s+\*\*" + _TIER_WORD + r":\*\*.*\bseats?\b", line, re.IGNORECASE)
+        if seat:
+            tier = seat.group("tier").lower()
+            if tier not in facts.seat_prices:
+                continue
+            monthly = re.search(r"\$(?P<n>[0-9][0-9,]*)\s*/\s*month", line)
+            annual = re.search(r"\$(?P<n>[0-9][0-9,]*)\s*/\s*year", line)
+            if monthly is None or annual is None:
+                continue
+            seats_seen.add(tier)
+            for interval, found in (("monthly", monthly), ("annual", annual)):
+                if _cents(found.group("n")) != facts.seat_prices[tier][interval]:
+                    violations.append(
+                        _price_violation(
+                            rel,
+                            i,
+                            f"{tier} seat {interval}",
+                            _cents(found.group("n")),
+                            facts.seat_prices[tier][interval],
+                        )
+                    )
+    for interval, tiers in compared.items():
+        missing = sorted(set(facts.prices) - tiers)
+        if missing:
+            violations.append(
+                _source_violation(
+                    "pricing_consistency",
+                    rel,
+                    f"Plan table yields no {interval} price for {missing}; every plan in plans.json must be stated.",
+                )
+            )
+    missing_seats = sorted(set(facts.seat_prices) - seats_seen)
+    if missing_seats:
+        violations.append(
+            _source_violation("pricing_consistency", rel, f"No additional-seat price line found for {missing_seats}.")
+        )
+    return violations
+
+
+# "24 hours on Professional", "48 on Enterprise", "24-hour ... on the Professional plan"
+_SHARE_ON_TIER = re.compile(
+    r"(?P<n>\d+)(?:[\s-]+hours?)?\s+(?:on|for)\s+(?:the\s+)?" + _TIER_WORD + r"\b", re.IGNORECASE
+)
+# "24 hours (Professional)"
+_SHARE_PAREN_TIER = re.compile(r"(?P<n>\d+)[\s-]+hours?\s*\(\s*" + _TIER_WORD + r"\s*\)", re.IGNORECASE)
+# "up to 48 hours": the longest lifetime any plan has
+_SHARE_UP_TO = re.compile(r"\bup\s+to\s+(?P<n>\d+)[\s-]+hours?\b", re.IGNORECASE)
+# "24 or 48 hours", "24 hours": each number must be a lifetime some plan has
+_SHARE_ANY = re.compile(r"(?P<nums>\d+(?:\s*(?:,|or|and)\s*\d+)*)[\s-]+hours?\b", re.IGNORECASE)
+_SHARE_CONTEXT = re.compile(r"\bshar(?:e|ed|ing)\b", re.IGNORECASE)
+
+
+def _check_share_hours(facts: PlanFacts, text: str, rel: str, *, required: bool) -> list[Violation]:
+    """Compare share-link lifetimes stated on share-related lines with plans.json.
+
+    A lifetime attributed to a plan must equal that plan's share_ttl_hours. "Up to N
+    hours" must equal the longest lifetime. Any other stated number of hours on a
+    share line must be the lifetime of some plan that can share.
     """
     violations: list[Violation] = []
-    lines = doc_path.read_text(encoding="utf-8").splitlines()
-    in_pricing_section = False
-    for i, line in enumerate(lines, 1):
-        # Enter section 8.1
-        if re.match(r"###\s+8\.1\b", line):
-            in_pricing_section = True
+    live = facts.live_share_hours
+    records = 0
+
+    def flag(line: int, msg: str) -> None:
+        violations.append(Violation("share_ttl_consistency", rel, line, msg))
+
+    for i, line in enumerate(text.splitlines(), 1):
+        if _HISTORICAL_MARKER.search(line) or not _SHARE_CONTEXT.search(line):
             continue
-        # Exit on next heading
-        if in_pricing_section and re.match(r"###\s+", line):
-            break
-        if not in_pricing_section or not line.strip().startswith("|"):
-            continue
-        # Extract tier from bold text in the line
-        tier_m = re.search(r"\*\*(\w+)\*\*", line)
-        if not tier_m:
-            continue
-        tier = tier_m.group(1).lower()
-        if tier not in code_prices:
-            continue
-        # Check monthly price
-        monthly_m = re.search(r"\$([0-9,]+)/month", line)
-        if monthly_m:
-            claimed_monthly = int(monthly_m.group(1).replace(",", "")) * 100  # to cents
-            if claimed_monthly != code_prices[tier].get("monthly", 0):
-                violations.append(
-                    Violation(
-                        rule="pricing_consistency",
-                        file=doc_rel,
-                        line=i,
-                        message=f"{tier} monthly: doc claims ${claimed_monthly // 100}, code has ${code_prices[tier]['monthly'] // 100}",
+        taken: list[tuple[int, int]] = []
+
+        def overlaps(span: tuple[int, int]) -> bool:
+            return any(span[0] < b and a < span[1] for a, b in taken)
+
+        for pattern in (_SHARE_PAREN_TIER, _SHARE_ON_TIER):
+            for m in pattern.finditer(line):
+                if overlaps(m.span()):
+                    continue
+                taken.append(m.span())
+                records += 1
+                tier = m.group("tier").lower()
+                claimed = int(m.group("n"))
+                expected = facts.share_ttl_hours.get(tier)
+                if expected is None:
+                    continue
+                if claimed != expected:
+                    flag(
+                        i,
+                        f"Share links on {tier}: published {claimed} hours, plans.json share_ttl_hours is {expected}.",
                     )
+        for m in _SHARE_UP_TO.finditer(line):
+            if overlaps(m.span()):
+                continue
+            taken.append(m.span())
+            records += 1
+            claimed = int(m.group("n"))
+            longest = max(live, default=0)
+            if claimed != longest:
+                flag(
+                    i,
+                    f"Share links kept 'up to {claimed} hours': the longest share_ttl_hours in plans.json is {longest}.",
                 )
-        # Check annual price
-        annual_m = re.search(r"\$([0-9,]+)/year", line)
-        if annual_m:
-            claimed_annual = int(annual_m.group(1).replace(",", "")) * 100
-            if claimed_annual != code_prices[tier].get("annual", 0):
-                violations.append(
-                    Violation(
-                        rule="pricing_consistency",
-                        file=doc_rel,
-                        line=i,
-                        message=f"{tier} annual: doc claims ${claimed_annual // 100}, code has ${code_prices[tier]['annual'] // 100}",
+        for m in _SHARE_ANY.finditer(line):
+            if overlaps(m.span()):
+                continue
+            taken.append(m.span())
+            for raw in re.findall(r"\d+", m.group("nums")):
+                records += 1
+                if int(raw) not in live:
+                    flag(
+                        i,
+                        f"Share-link lifetime of {raw} hours is not a share_ttl_hours value in plans.json ({sorted(live)}).",
                     )
+    if required and records == 0:
+        violations.append(
+            _source_violation(
+                "share_ttl_consistency", rel, "Required source states no share-link lifetime the guard can read."
+            )
+        )
+    return violations
+
+
+def _check_generated_plans(facts: PlanFacts, text: str, rel: str) -> list[Violation]:
+    """The frontend's generated plan data must carry the same prices and lifetimes."""
+    marker = "export const PLANS: PlanFile = "
+    idx = text.find(marker)
+    if idx < 0:
+        return [_source_violation("plan_source", rel, f"Required source has no {marker.strip()!r} literal.")]
+    try:
+        generated = _plan_facts_from_mapping(json.loads(text[idx + len(marker) :]))
+    except (json.JSONDecodeError, ValueError) as exc:
+        return [_source_violation("plan_source", rel, f"Required source yields no usable plan records: {exc}.")]
+    violations: list[Violation] = []
+    for name in ("prices", "seat_prices", "share_ttl_hours"):
+        if getattr(generated, name) != getattr(facts, name):
+            violations.append(
+                _source_violation(
+                    "pricing_consistency" if name != "share_ttl_hours" else "share_ttl_consistency",
+                    rel,
+                    f"{name} differs from plans.json ({getattr(generated, name)} vs {getattr(facts, name)}). Run scripts/generate_plans_ts.py.",
                 )
+            )
+    return violations
+
+
+def _check_plan_facts(project_root: Path) -> list[Violation]:
+    """Compare plans.json with the Terms page, the user guide and the pricing data."""
+    facts, violations = _load_plan_facts(project_root)
+    if facts is None:
+        return violations
+
+    terms, errors = _read_required(project_root / TERMS_PAGE, TERMS_PAGE, "plan_source")
+    violations += errors
+    if terms is not None:
+        violations += _check_terms_prices(facts, terms, TERMS_PAGE)
+        violations += _check_share_hours(facts, terms, TERMS_PAGE, required=True)
+
+    guide, errors = _read_required(project_root / USER_GUIDE, USER_GUIDE, "plan_source")
+    violations += errors
+    if guide is not None:
+        violations += _check_guide_prices(facts, guide, USER_GUIDE)
+        violations += _check_share_hours(facts, guide, USER_GUIDE, required=True)
+
+    generated, errors = _read_required(project_root / PLANS_GENERATED_TS, PLANS_GENERATED_TS, "plan_source")
+    violations += errors
+    if generated is not None:
+        violations += _check_generated_plans(facts, generated, PLANS_GENERATED_TS)
+
+    # pricing.ts takes its prices from plans.generated.ts; its FAQ prose states share
+    # lifetimes in words, so those are checked wherever they appear.
+    pricing, errors = _read_required(project_root / PRICING_TS, PRICING_TS, "plan_source")
+    violations += errors
+    if pricing is not None:
+        violations += _check_share_hours(facts, pricing, PRICING_TS, required=False)
+
     return violations
 
 
@@ -789,7 +1091,6 @@ def run_checks(backend_root: Path) -> list[Violation]:
     # Parse code truth
     code_tiers = _parse_user_tier_enum(backend_root)
     jwt_default = _parse_jwt_default(backend_root)
-    code_prices = _parse_price_table(backend_root)
     tool_count = _parse_marketing_tool_count(backend_root)
 
     # Doc files to check
@@ -824,15 +1125,8 @@ def run_checks(backend_root: Path) -> list[Violation]:
             )
         )
 
-    # 3. Pricing consistency
-    if terms_of_service.exists():
-        violations.extend(
-            _check_pricing_in_doc(
-                code_prices,
-                terms_of_service,
-                "docs/04-compliance/TERMS_OF_SERVICE.md",
-            )
-        )
+    # 3. Plan prices, seat prices and share lifetimes (pre-launch order 29, 29A)
+    violations.extend(_check_plan_facts(project_root))
 
     # 4. Aggregate tool-count consistency (Sprint 784; customer copy added 789b)
     if tool_count is not None:

@@ -1,33 +1,43 @@
 """Sprint 644 — tests for guards.doc_consistency_guard.
 
 Covers each parser and checker plus the run_checks + formatting entry points.
-Uses temporary backend/ and docs/ trees so the tests are self-contained and
-don't depend on the live repo contents.
+Most tests use temporary backend/ and docs/ trees. The plan-fact tests (pre-launch
+order 29, 29A) also run the guard against the real repository and against copies
+of the real published files with a wrong price or share lifetime planted, so the
+guard cannot pass merely because a source moved.
 """
 
 from __future__ import annotations
 
+import json
 import re
+import shutil
 from pathlib import Path
+
+import pytest
 
 from guards.doc_consistency_guard import (
     CODE_SURFACE_CHECKS,
     CUSTOMER_COPY_GLOBS,
     GUIDE_TOOL_HEADINGS,
+    PLANS_GENERATED_TS,
+    PLANS_JSON,
+    PRICING_TS,
+    TERMS_PAGE,
+    USER_GUIDE,
     Violation,
     _check_api_description,
     _check_code_surfaces,
     _check_customer_copy,
     _check_jwt_expiry_in_doc,
-    _check_pricing_in_doc,
+    _check_plan_facts,
     _check_tier_names_in_doc,
     _check_tool_count_in_doc,
     _check_tool_test_counts_in_guide,
     _claimed_count,
+    _load_plan_facts,
     _parse_jwt_default,
     _parse_marketing_tool_count,
-    _parse_price_table,
-    _parse_share_ttl,
     _parse_tool_test_counts,
     _parse_user_tier_enum,
     format_github_annotations,
@@ -45,14 +55,10 @@ def _make_backend_tree(
     *,
     tiers: list[str] = ("free", "solo", "professional", "enterprise"),
     jwt_minutes: int = 30,
-    monthly_solo: int = 10000,
-    annual_solo: int = 100000,
-    share_ttls: dict[str, int] = None,
 ) -> Path:
     backend = root / "backend"
     backend.mkdir()
     (backend / "guards").mkdir()
-    (backend / "billing").mkdir()
     (backend / "shared").mkdir()
 
     tier_lines = "\n".join(f'    {t.upper()} = "{t}"' for t in tiers)
@@ -64,23 +70,76 @@ def _make_backend_tree(
         f'JWT_EXPIRATION_MINUTES = _load_optional("JWT_EXPIRATION_MINUTES", "{jwt_minutes}")\n',
         encoding="utf-8",
     )
-    (backend / "billing" / "price_config.py").write_text(
-        "PRICE_TABLE = {\n"
-        '    "free": {"monthly": 0, "annual": 0},\n'
-        f'    "solo": {{"monthly": {monthly_solo}, "annual": {annual_solo}}},\n'
-        '    "professional": {"monthly": 50000, "annual": 500000},\n'
-        "}\n",
-        encoding="utf-8",
-    )
-    share_ttls = share_ttls or {"free": 24, "solo": 168}
-    ent_lines = ["TIER_ENTITLEMENTS = {"]
-    for tier, ttl in share_ttls.items():
-        ent_lines.append(f"    UserTier.{tier.upper()}:")
-        ent_lines.append(f"        share_ttl_hours = {ttl}")
-    ent_lines.append("}")
-    (backend / "shared" / "entitlements.py").write_text("\n".join(ent_lines) + "\n", encoding="utf-8")
-
     return backend
+
+
+# A small plan file in the plans.json shape, and published surfaces that agree with it.
+_PLANS = {
+    "tiers": {
+        "free": {"price_cents": {"monthly": 0, "annual": 0}, "entitlements": {"share_ttl_hours": 0}},
+        "solo": {"price_cents": {"monthly": 10000, "annual": 100000}, "entitlements": {"share_ttl_hours": 0}},
+        "professional": {"price_cents": {"monthly": 50000, "annual": 500000}, "entitlements": {"share_ttl_hours": 24}},
+    },
+    "seat_price_cents": {"professional": {"monthly": 6500, "annual": 65000}},
+}
+
+_TERMS_PAGE_TEXT = """<li><span>Reports you choose to share by link, stored for up to 24 hours and then deleted</span></li>
+<h3>8.1 Subscription Tiers</h3>
+<table><tbody>
+            <tr>
+              <td className="ps-legal-k">Free</td>
+              <td className="ps-legal-num">$0</td>
+              <td>Basic</td>
+            </tr>
+            <tr>
+              <td className="ps-legal-k">Solo</td>
+              <td className="ps-legal-num">$100/mo or $1,000/yr</td>
+              <td>All tools</td>
+            </tr>
+            <tr>
+              <td className="ps-legal-k">Professional</td>
+              <td className="ps-legal-num">$500/mo or $5,000/yr</td>
+              <td>Seats</td>
+            </tr>
+</tbody></table>
+"""
+
+_GUIDE_TEXT = """## 21. Billing & Plans
+
+| Feature | Free | Solo | Professional |
+|---------|------|------|-------------|
+| **Price (monthly)** | $0 | $100/mo | $500/mo |
+| **Price (annual)** | $0 | $1,000/yr | $5,000/yr |
+
+- **Professional:** 7 seats included; additional seats $65/month ($650/year) each
+
+- **Shared report links are temporary.** The link stops working after 24 hours on Professional.
+"""
+
+_PRICING_TS_TEXT = "answer: 'A report you share by link is deleted after 24 hours.',\n"
+
+
+def _write_plan_surfaces(
+    root: Path,
+    *,
+    plans: dict | None = None,
+    terms: str = _TERMS_PAGE_TEXT,
+    guide: str = _GUIDE_TEXT,
+    generated_plans: dict | None = None,
+    pricing: str = _PRICING_TS_TEXT,
+) -> None:
+    plans = _PLANS if plans is None else plans
+    files = {
+        PLANS_JSON: json.dumps(plans),
+        TERMS_PAGE: terms,
+        USER_GUIDE: guide,
+        PLANS_GENERATED_TS: "export const PLANS: PlanFile = " + json.dumps(generated_plans or plans, indent=2) + "\n",
+        PRICING_TS: pricing,
+    }
+    for rel, text in files.items():
+        path = root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
 
 
 def _make_docs(root: Path, *, security_text: str, terms_text: str) -> None:
@@ -109,19 +168,6 @@ def test_parse_jwt_default_none_when_missing(tmp_path):
     backend = _make_backend_tree(tmp_path)
     (backend / "config.py").write_text("# no JWT setting here\n", encoding="utf-8")
     assert _parse_jwt_default(backend) is None
-
-
-def test_parse_price_table_extracts_cents(tmp_path):
-    backend = _make_backend_tree(tmp_path)
-    prices = _parse_price_table(backend)
-    assert prices["solo"] == {"monthly": 10000, "annual": 100000}
-    assert prices["professional"] == {"monthly": 50000, "annual": 500000}
-
-
-def test_parse_share_ttl(tmp_path):
-    backend = _make_backend_tree(tmp_path, share_ttls={"free": 12, "solo": 168})
-    ttls = _parse_share_ttl(backend)
-    assert ttls == {"free": 12, "solo": 168}
 
 
 # ---------------------------------------------------------------------------
@@ -185,42 +231,6 @@ def test_jwt_expiry_check_ignores_non_auth_minutes(tmp_path):
     assert _check_jwt_expiry_in_doc(30, doc_path, "sec.md") == []
 
 
-def test_pricing_check_flags_monthly_mismatch(tmp_path):
-    doc_path = tmp_path / "tos.md"
-    doc_path.write_text(
-        "### 8.1 Pricing Tiers\n\n| Tier | Price |\n| **Solo** | $99/month |\n### 8.2 Other\n",
-        encoding="utf-8",
-    )
-    code_prices = {"solo": {"monthly": 10000, "annual": 100000}}
-    violations = _check_pricing_in_doc(code_prices, doc_path, "tos.md")
-    assert len(violations) == 1
-    assert violations[0].rule == "pricing_consistency"
-    assert "solo monthly" in violations[0].message
-
-
-def test_pricing_check_ignores_section_8_2(tmp_path):
-    doc_path = tmp_path / "tos.md"
-    # Monthly mismatch placed in 8.2 (seat pricing) — should not flag.
-    doc_path.write_text(
-        "### 8.1 Pricing Tiers\n\n| **Solo** | $100/month |\n### 8.2 Seats\n| **Solo** | $30/month seat add-on |\n",
-        encoding="utf-8",
-    )
-    code_prices = {"solo": {"monthly": 10000, "annual": 100000}}
-    assert _check_pricing_in_doc(code_prices, doc_path, "tos.md") == []
-
-
-def test_pricing_check_annual_mismatch(tmp_path):
-    doc_path = tmp_path / "tos.md"
-    doc_path.write_text(
-        "### 8.1 Pricing Tiers\n\n| **Solo** | $100/month — $999/year |\n",
-        encoding="utf-8",
-    )
-    code_prices = {"solo": {"monthly": 10000, "annual": 100000}}
-    violations = _check_pricing_in_doc(code_prices, doc_path, "tos.md")
-    # Only annual mismatch
-    assert any("annual" in v.message for v in violations)
-
-
 # ---------------------------------------------------------------------------
 # run_checks integration + formatter tests
 # ---------------------------------------------------------------------------
@@ -231,29 +241,35 @@ def test_run_checks_clean_tree_returns_no_violations(tmp_path):
     _make_docs(
         tmp_path,
         security_text=("| **Solo** | rate |\n| **Professional** | rate |\nAccess tokens use a 30-minute expiration.\n"),
-        terms_text=("### 8.1 Pricing Tiers\n\n| **Solo** | $100/month — $1,000/year |\n### 8.2 Other\n"),
+        terms_text="See the Terms page.\n",
     )
+    _write_plan_surfaces(tmp_path)
     assert run_checks(backend) == []
 
 
 def test_run_checks_dirty_tree_collects_all_rules(tmp_path):
-    backend = _make_backend_tree(tmp_path, jwt_minutes=30, monthly_solo=10000, annual_solo=100000)
+    backend = _make_backend_tree(tmp_path, jwt_minutes=30)
     _make_docs(
         tmp_path,
         security_text=("| **Team** | unknown tier |\nAccess tokens use a 45-minute expiration.\n"),
-        terms_text=("### 8.1 Pricing Tiers\n\n| **Solo** | $200/month |\n### 8.2 Seats\n"),
+        terms_text="See the Terms page.\n",
+    )
+    _write_plan_surfaces(
+        tmp_path, terms=_TERMS_PAGE_TEXT.replace("$100/mo", "$200/mo").replace("up to 24 hours", "up to 72 hours")
     )
     violations = run_checks(backend)
     rules = {v.rule for v in violations}
     assert "tier_name_consistency" in rules
     assert "jwt_expiry_consistency" in rules
     assert "pricing_consistency" in rules
+    assert "share_ttl_consistency" in rules
 
 
-def test_run_checks_missing_docs_is_safe(tmp_path):
+def test_run_checks_missing_sources_fail_instead_of_passing(tmp_path):
+    """29A: a tree with no plan file must not pass. It did, because nothing was read."""
     backend = _make_backend_tree(tmp_path)
-    # No docs directory at all — run_checks must not raise.
-    assert run_checks(backend) == []
+    violations = run_checks(backend)
+    assert [(v.rule, v.file) for v in violations] == [("plan_source", PLANS_JSON)]
 
 
 def test_format_summary_no_violations():
@@ -962,3 +978,202 @@ def test_user_guide_tier_table_lists_every_catalog_tool():
     catalog = {t.display_name for t in tools_registry.TOOLS if t.is_marketing_audit_tool}
     missing = catalog - normalised
     assert not missing, f"the tier table is missing {len(missing)} of {len(catalog)} catalog tools: {sorted(missing)}"
+
+
+# ---------------------------------------------------------------------------
+# Plan facts: prices and share lifetimes (pre-launch order 29, 29A)
+# ---------------------------------------------------------------------------
+
+REPO = Path(__file__).resolve().parents[2]
+
+
+def _rules(violations: list[Violation]) -> list[tuple[str, str]]:
+    return [(v.rule, v.file) for v in violations]
+
+
+def test_plan_facts_read_plans_json(tmp_path):
+    _write_plan_surfaces(tmp_path)
+    facts, errors = _load_plan_facts(tmp_path)
+    assert errors == []
+    assert facts.prices["solo"] == {"monthly": 10000, "annual": 100000}
+    assert facts.seat_prices == {"professional": {"monthly": 6500, "annual": 65000}}
+    assert facts.share_ttl_hours == {"free": 0, "solo": 0, "professional": 24}
+
+
+def test_plan_facts_from_the_real_plans_json_are_the_backend_s():
+    """The guard's reading of plans.json equals what the billing code loads from it."""
+    facts, errors = _load_plan_facts(REPO)
+    assert errors == []
+    from billing.price_config import PRICE_TABLE
+    from shared.entitlements import TIER_ENTITLEMENTS
+
+    assert facts.prices == PRICE_TABLE
+    assert facts.share_ttl_hours == {t.value: e.share_ttl_hours for t, e in TIER_ENTITLEMENTS.items()}
+    assert facts.live_share_hours, "no plan can share, so the share-lifetime check would compare nothing"
+
+
+@pytest.mark.parametrize(
+    "content",
+    [None, "{not json", json.dumps({"tiers": {}}), json.dumps({"tiers": {"solo": {"price_cents": {}}}})],
+    ids=["missing", "invalid-json", "no-tiers", "no-prices"],
+)
+def test_unreadable_or_empty_plan_file_is_a_violation(tmp_path, content):
+    _write_plan_surfaces(tmp_path)
+    if content is None:
+        (tmp_path / PLANS_JSON).unlink()
+    else:
+        (tmp_path / PLANS_JSON).write_text(content, encoding="utf-8")
+    assert _rules(_check_plan_facts(tmp_path)) == [("plan_source", PLANS_JSON)]
+
+
+@pytest.mark.parametrize("rel", [TERMS_PAGE, USER_GUIDE, PLANS_GENERATED_TS, PRICING_TS])
+def test_missing_published_source_is_a_violation(tmp_path, rel):
+    _write_plan_surfaces(tmp_path)
+    (tmp_path / rel).unlink()
+    assert ("plan_source", rel) in _rules(_check_plan_facts(tmp_path))
+
+
+def test_agreeing_surfaces_pass(tmp_path):
+    _write_plan_surfaces(tmp_path)
+    assert _check_plan_facts(tmp_path) == []
+
+
+def test_terms_page_with_no_price_table_is_a_violation(tmp_path):
+    _write_plan_surfaces(tmp_path, terms="<p>Reports you share by link are kept for up to 24 hours.</p>\n")
+    violations = _check_plan_facts(tmp_path)
+    assert _rules(violations) == [("pricing_consistency", TERMS_PAGE)]
+    assert "no price row" in violations[0].message
+
+
+@pytest.mark.parametrize(
+    "old,new,expected",
+    [
+        ("$100/mo or", "$150/mo or", "solo monthly: published $150"),
+        ("or $5,000/yr", "or $4,000/yr", "professional annual: published $4,000"),
+        (">$0<", ">$9<", "free monthly: published $9"),
+    ],
+)
+def test_wrong_price_on_terms_page_fails(tmp_path, old, new, expected):
+    _write_plan_surfaces(tmp_path, terms=_TERMS_PAGE_TEXT.replace(old, new))
+    messages = [v.message for v in _check_plan_facts(tmp_path)]
+    assert any(expected in m for m in messages), messages
+
+
+def test_wrong_share_lifetime_on_terms_page_fails(tmp_path):
+    _write_plan_surfaces(tmp_path, terms=_TERMS_PAGE_TEXT.replace("up to 24 hours", "up to 48 hours"))
+    violations = _check_plan_facts(tmp_path)
+    assert _rules(violations) == [("share_ttl_consistency", TERMS_PAGE)]
+
+
+def test_terms_page_with_no_share_lifetime_is_a_violation(tmp_path):
+    _write_plan_surfaces(tmp_path, terms=_TERMS_PAGE_TEXT.replace("up to 24 hours", "for a while"))
+    violations = _check_plan_facts(tmp_path)
+    assert _rules(violations) == [("share_ttl_consistency", TERMS_PAGE)]
+    assert "no share-link lifetime" in violations[0].message
+
+
+@pytest.mark.parametrize(
+    "old,new,rule",
+    [
+        ("| $100/mo |", "| $120/mo |", "pricing_consistency"),
+        ("| $5,000/yr |", "| $5,500/yr |", "pricing_consistency"),
+        ("$65/month", "$60/month", "pricing_consistency"),
+        ("24 hours on Professional", "72 hours on Professional", "share_ttl_consistency"),
+    ],
+)
+def test_wrong_fact_in_user_guide_fails(tmp_path, old, new, rule):
+    _write_plan_surfaces(tmp_path, guide=_GUIDE_TEXT.replace(old, new))
+    assert _rules(_check_plan_facts(tmp_path)) == [(rule, USER_GUIDE)]
+
+
+def test_user_guide_with_no_plan_table_is_a_violation(tmp_path):
+    guide = "\n".join(line for line in _GUIDE_TEXT.splitlines() if "Price (" not in line)
+    _write_plan_surfaces(tmp_path, guide=guide)
+    violations = _check_plan_facts(tmp_path)
+    assert {v.rule for v in violations} == {"pricing_consistency"}
+    assert all("no monthly price" in v.message or "no annual price" in v.message for v in violations)
+
+
+def test_wrong_share_lifetime_in_pricing_faq_fails(tmp_path):
+    _write_plan_surfaces(tmp_path, pricing=_PRICING_TS_TEXT.replace("24 hours", "24 or 72 hours"))
+    violations = _check_plan_facts(tmp_path)
+    assert _rules(violations) == [("share_ttl_consistency", PRICING_TS)]
+    assert "72 hours" in violations[0].message
+
+
+def test_share_lifetime_attributed_in_parentheses_is_checked(tmp_path):
+    _write_plan_surfaces(tmp_path, pricing="A report you share by link is stored for up to 48 hours (Professional).\n")
+    violations = _check_plan_facts(tmp_path)
+    assert _rules(violations) == [("share_ttl_consistency", PRICING_TS)]
+    assert "on professional" in violations[0].message
+
+
+def test_generated_plan_data_that_drifts_fails(tmp_path):
+    drifted = json.loads(json.dumps(_PLANS))
+    drifted["tiers"]["professional"]["entitlements"]["share_ttl_hours"] = 12
+    drifted["tiers"]["solo"]["price_cents"]["monthly"] = 9900
+    _write_plan_surfaces(tmp_path, generated_plans=drifted)
+    assert sorted(_rules(_check_plan_facts(tmp_path))) == [
+        ("pricing_consistency", PLANS_GENERATED_TS),
+        ("share_ttl_consistency", PLANS_GENERATED_TS),
+    ]
+
+
+def test_guard_passes_on_the_real_repository():
+    """The whole guard, as CI runs it, against the repository as it is."""
+    assert run_checks(REPO / "backend") == []
+
+
+def _copy_real_plan_surfaces(dest: Path) -> None:
+    for rel in (PLANS_JSON, TERMS_PAGE, USER_GUIDE, PLANS_GENERATED_TS, PRICING_TS):
+        target = dest / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(REPO / rel, target)
+
+
+def _plant(path: Path, old: str, new: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    assert old in text, f"{old!r} is no longer in {path.name}; update this test's plant"
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+
+def test_real_published_files_agree_with_plans_json(tmp_path):
+    _copy_real_plan_surfaces(tmp_path)
+    assert _check_plan_facts(tmp_path) == []
+
+
+def _real_price_text(cents: int) -> str:
+    return f"${cents // 100:,}"
+
+
+@pytest.mark.parametrize("rel", [TERMS_PAGE, USER_GUIDE])
+def test_a_wrong_price_planted_in_real_published_text_fails(tmp_path, rel):
+    _copy_real_plan_surfaces(tmp_path)
+    facts, _ = _load_plan_facts(REPO)
+    solo = _real_price_text(facts.prices["solo"]["monthly"])
+    _plant(tmp_path / rel, f"{solo}/mo", f"{_real_price_text(facts.prices['solo']['monthly'] + 5000)}/mo")
+    violations = _check_plan_facts(tmp_path)
+    assert _rules(violations) == [("pricing_consistency", rel)]
+    assert "solo monthly" in violations[0].message
+
+
+@pytest.mark.parametrize("rel", [TERMS_PAGE, USER_GUIDE, PRICING_TS])
+def test_a_wrong_share_lifetime_planted_in_real_published_text_fails(tmp_path, rel):
+    _copy_real_plan_surfaces(tmp_path)
+    facts, _ = _load_plan_facts(REPO)
+    longest = max(facts.live_share_hours)
+    _plant(tmp_path / rel, f"{longest} hours", f"{longest * 3} hours")
+    violations = _check_plan_facts(tmp_path)
+    assert violations and {v.rule for v in violations} == {"share_ttl_consistency"}
+    assert {v.file for v in violations} == {rel}
+
+
+def test_a_wrong_price_planted_in_the_real_plan_file_fails_against_every_surface(tmp_path):
+    """Changing plans.json without the published text is caught on each surface."""
+    _copy_real_plan_surfaces(tmp_path)
+    plans_path = tmp_path / PLANS_JSON
+    plans = json.loads(plans_path.read_text(encoding="utf-8"))
+    plans["tiers"]["solo"]["price_cents"]["monthly"] += 5000
+    plans_path.write_text(json.dumps(plans), encoding="utf-8")
+    files = {v.file for v in _check_plan_facts(tmp_path) if v.rule == "pricing_consistency"}
+    assert files == {TERMS_PAGE, USER_GUIDE, PLANS_GENERATED_TS}
