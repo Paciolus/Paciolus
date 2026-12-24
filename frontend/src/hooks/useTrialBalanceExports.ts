@@ -10,9 +10,11 @@ import { useOptionalEngagementContext } from '@/contexts/EngagementContext'
 import { useToast } from '@/contexts/ToastContext'
 import type { EngagementMetadata } from '@/components/diagnostic/EngagementDetailsPanel'
 import type { AuditResult } from '@/types/diagnostic'
+import type { ShareFormat } from '@/types/exportSharing'
 import type { PreFlightReport } from '@/types/preflight'
 import { apiDownload } from '@/utils/apiClient'
 import { deliverDownload } from '@/utils/deliverDownload'
+import type { ApiDownloadResult } from '@/utils/downloadAdapter'
 import { memoCoverFields } from '@/utils/engagementCoverFields'
 import { withLinkedEngagement } from '@/utils/linkedEngagement'
 
@@ -25,7 +27,16 @@ interface UseTrialBalanceExportsInput {
   engagementMetadata?: EngagementMetadata | null
 }
 
+/** Sprint 1038: the TB exports a Share link control can share. */
+export type TbShareKind = 'preflight' | 'population_profile' | 'expense_category' | 'accrual_completeness'
+
 export interface UseTrialBalanceExportsReturn {
+  /**
+   * Sprint 1038 (pre-launch order 36A): runs one TB export (memo = pdf, table = csv)
+   * with the same request as its download button and returns the bytes and export
+   * token without downloading, for the Share link control.
+   */
+  shareExport: (kind: TbShareKind, format: ShareFormat) => Promise<ApiDownloadResult>
   handlePreflightExportPDF: () => Promise<void>
   handlePreflightExportCSV: () => Promise<void>
   handlePopulationProfileExportPDF: () => Promise<void>
@@ -50,79 +61,53 @@ export function useTrialBalanceExports({
   // Sprint 983: memo covers print what the user entered in Engagement Details.
   const cover = useMemo(() => memoCoverFields(engagementMetadata), [engagementMetadata])
 
-  const handlePreflightExportPDF = useCallback(async () => {
-    if (!preflightReport || !token) return
-    const result = await apiDownload('/export/preflight-memo', token, {
-      method: 'POST',
-      body: withLinkedEngagement({ ...preflightReport, ...cover, filename: selectedFile?.name || 'preflight_report' }, engagementId),
-    })
-    deliverDownload(result, 'PreFlight_Memo.pdf', 'PDF memo', toast)
-  }, [preflightReport, token, selectedFile, engagementId, toast, cover])
+  // Sprint 1038: one request builder for each export's download and its Share link.
+  const buildRequest = useCallback((kind: TbShareKind, format: ShareFormat): { endpoint: string; body: Record<string, unknown>; fallback: string; label: string } | null => {
+    const stem = selectedFile?.name
+    const memo = format === 'pdf'
+    const label = memo ? 'PDF memo' : 'CSV export'
+    if (kind === 'preflight') {
+      if (!preflightReport) return null
+      return memo
+        ? { endpoint: '/export/preflight-memo', body: withLinkedEngagement({ ...preflightReport, ...cover, filename: stem || 'preflight_report' }, engagementId), fallback: 'PreFlight_Memo.pdf', label }
+        : { endpoint: '/export/csv/preflight-issues', body: { issues: preflightReport.issues, filename: stem || 'preflight_issues' }, fallback: 'PreFlight_Issues.csv', label }
+    }
+    const spec = {
+      population_profile: { source: auditResult?.population_profile, memo: '/export/population-profile-memo', csv: '/export/csv/population-profile', file: 'PopProfile' },
+      expense_category: { source: auditResult?.expense_category_analytics, memo: '/export/expense-category-memo', csv: '/export/csv/expense-category-analytics', file: 'ExpenseCategory' },
+      accrual_completeness: { source: auditResult?.accrual_completeness, memo: '/export/accrual-completeness-memo', csv: '/export/csv/accrual-completeness', file: 'AccrualCompleteness' },
+    }[kind]
+    if (!spec.source) return null
+    return memo
+      ? { endpoint: spec.memo, body: withLinkedEngagement({ ...spec.source, ...cover, filename: stem || kind }, engagementId), fallback: `${spec.file}_Memo.pdf`, label }
+      : { endpoint: spec.csv, body: { ...spec.source, filename: stem || kind }, fallback: `${spec.file}.csv`, label }
+  }, [selectedFile, preflightReport, auditResult?.population_profile, auditResult?.expense_category_analytics, auditResult?.accrual_completeness, cover, engagementId])
 
-  const handlePreflightExportCSV = useCallback(async () => {
-    if (!preflightReport || !token) return
-    const result = await apiDownload('/export/csv/preflight-issues', token, {
-      method: 'POST',
-      body: { issues: preflightReport.issues, filename: selectedFile?.name || 'preflight_issues' },
-    })
-    deliverDownload(result, 'PreFlight_Issues.csv', 'CSV export', toast)
-  }, [preflightReport, token, selectedFile, toast])
+  const download = useCallback(async (kind: TbShareKind, format: ShareFormat) => {
+    const request = buildRequest(kind, format)
+    if (!request || !token) return
+    const result = await apiDownload(request.endpoint, token, { method: 'POST', body: request.body })
+    deliverDownload(result, request.fallback, request.label, toast)
+  }, [buildRequest, token, toast])
 
-  const handlePopulationProfileExportPDF = useCallback(async () => {
-    if (!auditResult?.population_profile || !token) return
-    const result = await apiDownload('/export/population-profile-memo', token, {
-      method: 'POST',
-      body: withLinkedEngagement({ ...auditResult.population_profile, ...cover, filename: selectedFile?.name || 'population_profile' }, engagementId),
-    })
-    deliverDownload(result, 'PopProfile_Memo.pdf', 'PDF memo', toast)
-  }, [auditResult?.population_profile, token, selectedFile, engagementId, toast, cover])
+  const shareExport = useCallback(async (kind: TbShareKind, format: ShareFormat): Promise<ApiDownloadResult> => {
+    if (!token) return { ok: false, error: 'Sign in to share this export.' }
+    const request = buildRequest(kind, format)
+    if (!request) return { ok: false, error: 'Nothing to share yet.' }
+    return apiDownload(request.endpoint, token, { method: 'POST', body: request.body })
+  }, [buildRequest, token])
 
-  const handlePopulationProfileExportCSV = useCallback(async () => {
-    if (!auditResult?.population_profile || !token) return
-    const result = await apiDownload('/export/csv/population-profile', token, {
-      method: 'POST',
-      body: { ...auditResult.population_profile, filename: selectedFile?.name || 'population_profile' },
-    })
-    deliverDownload(result, 'PopProfile.csv', 'CSV export', toast)
-  }, [auditResult?.population_profile, token, selectedFile, toast])
-
-  const handleExpenseCategoryExportPDF = useCallback(async () => {
-    if (!auditResult?.expense_category_analytics || !token) return
-    const result = await apiDownload('/export/expense-category-memo', token, {
-      method: 'POST',
-      body: withLinkedEngagement({ ...auditResult.expense_category_analytics, ...cover, filename: selectedFile?.name || 'expense_category' }, engagementId),
-    })
-    deliverDownload(result, 'ExpenseCategory_Memo.pdf', 'PDF memo', toast)
-  }, [auditResult?.expense_category_analytics, token, selectedFile, engagementId, toast, cover])
-
-  const handleExpenseCategoryExportCSV = useCallback(async () => {
-    if (!auditResult?.expense_category_analytics || !token) return
-    const result = await apiDownload('/export/csv/expense-category-analytics', token, {
-      method: 'POST',
-      body: { ...auditResult.expense_category_analytics, filename: selectedFile?.name || 'expense_category' },
-    })
-    deliverDownload(result, 'ExpenseCategory.csv', 'CSV export', toast)
-  }, [auditResult?.expense_category_analytics, token, selectedFile, toast])
-
-  const handleAccrualCompletenessExportPDF = useCallback(async () => {
-    if (!auditResult?.accrual_completeness || !token) return
-    const result = await apiDownload('/export/accrual-completeness-memo', token, {
-      method: 'POST',
-      body: withLinkedEngagement({ ...auditResult.accrual_completeness, ...cover, filename: selectedFile?.name || 'accrual_completeness' }, engagementId),
-    })
-    deliverDownload(result, 'AccrualCompleteness_Memo.pdf', 'PDF memo', toast)
-  }, [auditResult?.accrual_completeness, token, selectedFile, engagementId, toast, cover])
-
-  const handleAccrualCompletenessExportCSV = useCallback(async () => {
-    if (!auditResult?.accrual_completeness || !token) return
-    const result = await apiDownload('/export/csv/accrual-completeness', token, {
-      method: 'POST',
-      body: { ...auditResult.accrual_completeness, filename: selectedFile?.name || 'accrual_completeness' },
-    })
-    deliverDownload(result, 'AccrualCompleteness.csv', 'CSV export', toast)
-  }, [auditResult?.accrual_completeness, token, selectedFile, toast])
+  const handlePreflightExportPDF = useCallback(() => download('preflight', 'pdf'), [download])
+  const handlePreflightExportCSV = useCallback(() => download('preflight', 'csv'), [download])
+  const handlePopulationProfileExportPDF = useCallback(() => download('population_profile', 'pdf'), [download])
+  const handlePopulationProfileExportCSV = useCallback(() => download('population_profile', 'csv'), [download])
+  const handleExpenseCategoryExportPDF = useCallback(() => download('expense_category', 'pdf'), [download])
+  const handleExpenseCategoryExportCSV = useCallback(() => download('expense_category', 'csv'), [download])
+  const handleAccrualCompletenessExportPDF = useCallback(() => download('accrual_completeness', 'pdf'), [download])
+  const handleAccrualCompletenessExportCSV = useCallback(() => download('accrual_completeness', 'csv'), [download])
 
   return {
+    shareExport,
     handlePreflightExportPDF,
     handlePreflightExportCSV,
     handlePopulationProfileExportPDF,

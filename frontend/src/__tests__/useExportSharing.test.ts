@@ -38,6 +38,7 @@ const shareA = {
   has_passcode: false,
 }
 const shareB = { ...shareA, id: 2 }
+const PDF = new Blob(['%PDF-1.4 a'], { type: 'application/pdf' })
 
 describe('useExportSharing', () => {
   beforeEach(() => {
@@ -78,9 +79,9 @@ describe('useExportSharing', () => {
     expect(result.current.shares).toEqual([])
   })
 
-  it('createShare: prepends new share to state', async () => {
+  it('createShare: prepends the new share (without its raw token) to state', async () => {
     mockApiGet.mockResolvedValue({ ok: true, data: [shareA] })
-    mockApiPost.mockResolvedValue({ ok: true, data: shareB })
+    mockApiPost.mockResolvedValue({ ok: true, data: { ...shareB, share_token: 'raw-b' } })
 
     const { result } = renderHook(() => useExportSharing())
     await act(async () => {
@@ -88,27 +89,30 @@ describe('useExportSharing', () => {
     })
 
     await act(async () => {
-      const created = await result.current.createShare('tb', 'pdf', 'Zm9v')
-      expect(created).toEqual(shareB)
+      const created = await result.current.createShare('tb', 'pdf', PDF, 'export.sig')
+      expect(created).toEqual({ ...shareB, share_token: 'raw-b' })
     })
 
     expect(result.current.shares[0]).toEqual(shareB)
     expect(result.current.shares[1]).toEqual(shareA)
   })
 
-  it('createShare: forwards passcode and single_use opts', async () => {
-    mockApiPost.mockResolvedValue({ ok: true, data: shareA })
+  it('createShare: sends CreateShareRequest field names with passcode and single_use', async () => {
+    mockApiPost.mockResolvedValue({ ok: true, data: { ...shareA, share_token: 'raw-a' } })
     const { result } = renderHook(() => useExportSharing())
 
     await act(async () => {
-      await result.current.createShare('tb', 'pdf', 'Zm9v', { passcode: 'secret', singleUse: true })
+      await result.current.createShare('tb', 'pdf', PDF, 'export.sig', { passcode: 'Str0ng-Passcode', singleUse: true })
     })
 
-    expect(mockApiPost).toHaveBeenCalledWith(
-      '/export-sharing/create',
-      'tok-xyz',
-      expect.objectContaining({ tool: 'tb', format: 'pdf', data: 'Zm9v', passcode: 'secret', single_use: true }),
-    )
+    expect(mockApiPost).toHaveBeenCalledWith('/export-sharing/create', 'tok-xyz', {
+      tool_name: 'tb',
+      export_format: 'pdf',
+      export_data_b64: btoa('%PDF-1.4 a'),
+      export_token: 'export.sig',
+      passcode: 'Str0ng-Passcode',
+      single_use: true,
+    })
   })
 
   it('createShare: surfaces error and returns null on failure', async () => {
@@ -116,7 +120,7 @@ describe('useExportSharing', () => {
     const { result } = renderHook(() => useExportSharing())
 
     await act(async () => {
-      const created = await result.current.createShare('tb', 'pdf', 'Zm9v')
+      const created = await result.current.createShare('tb', 'pdf', PDF, 'export.sig')
       expect(created).toBeNull()
     })
 

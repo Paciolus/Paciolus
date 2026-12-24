@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useMemo } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
+import { ShareLinkControl } from '@/components/export/ShareLinkControl'
 import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, DisclaimerBox, ToolStatePresence, FileDropZone, PrimaryActionButton, TemplateDownloadLink, UpgradeGate, ToolSettingsDrawer, CitationFooter, SavedSettingsNotice } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractTWMProof } from '@/components/shared/proof'
 import { MatchSummaryCard, MatchResultsTable, UnmatchedDocumentsPanel, VarianceDetailCard } from '@/components/threeWayMatch'
@@ -45,7 +46,7 @@ export default function ThreeWayMatchPage() {
   )
   const { status, result, error, runMatch, reset } = useThreeWayMatch(validatedRun.overrides)
   useCanvasAccentSync(status)
-  const { exporting, handleExportMemo, handleExportCSV } = useTestingExport(
+  const { exporting, handleExportMemo, handleExportCSV, fetchExport } = useTestingExport(
     '/export/three-way-match-memo',
     '/export/csv/three-way-match',
     'three_way_match_memo.pdf',
@@ -255,6 +256,20 @@ export default function ThreeWayMatchPage() {
                       >
                         {exporting === 'csv' ? 'Exporting...' : 'Export CSV'}
                       </button>
+{/* Sprint 1038: Professional and Enterprise only (hidden for other plans). */}
+<ShareLinkControl
+  toolName="three_way_match"
+  options={[
+    { format: 'pdf', label: 'Match memo (PDF)' },
+    { format: 'csv', label: 'Match results (CSV)' },
+  ]}
+  runExport={format =>
+    result
+      ? fetchExport(format === 'csv' ? 'csv' : 'pdf', format === 'csv' ? result : result)
+      : Promise.resolve({ ok: false, error: 'Run the tests first.' })
+  }
+  disabled={!!exporting}
+/>
                       <button
                         onClick={handleNewMatch}
                         className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xs text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"

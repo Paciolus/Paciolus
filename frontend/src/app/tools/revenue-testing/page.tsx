@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
+import { ShareLinkControl } from '@/components/export/ShareLinkControl'
 import { RevenueScoreCard, RevenueTestResultGrid, RevenueDataQualityBadge, FlaggedRevenueTable } from '@/components/revenueTesting'
 import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, TemplateDownloadLink, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractRevenueProof } from '@/components/shared/proof'
@@ -70,7 +71,7 @@ export default function RevenueTestingPage() {
   const [priorTotal, setPriorTotal] = useState('')
   const [periodStart, setPeriodStart] = useState('')
   const [periodEnd, setPeriodEnd] = useState('')
-  const { exporting, handleExportMemo, handleExportCSV } = useTestingExport(
+  const { exporting, handleExportMemo, handleExportCSV, fetchExport } = useTestingExport(
     '/export/revenue-testing-memo', '/export/csv/revenue-testing',
     'RevenueTesting_Memo.pdf', 'RevenueTesting_Flagged.csv',
   )
@@ -256,6 +257,20 @@ export default function RevenueTestingPage() {
                     >
                       {exporting === 'csv' ? 'Exporting...' : 'Export Flagged CSV'}
                     </Button>
+{/* Sprint 1038: Professional and Enterprise only (hidden for other plans). */}
+<ShareLinkControl
+  toolName="revenue_testing"
+  options={[
+    { format: 'pdf', label: 'Testing memo (PDF)' },
+    { format: 'csv', label: 'Flagged entries (CSV)' },
+  ]}
+  runExport={format =>
+    exportBody
+      ? fetchExport(format === 'csv' ? 'csv' : 'pdf', format === 'csv' ? exportBody : exportBody)
+      : Promise.resolve({ ok: false, error: 'Run the tests first.' })
+  }
+  disabled={exporting !== null || !result}
+/>
                     <Button variant="secondary" onClick={handleNewTest}>
                       New Test
                     </Button>

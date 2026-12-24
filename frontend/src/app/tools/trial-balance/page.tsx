@@ -50,6 +50,7 @@ function HomeContent() {
     handleExpenseCategoryExportPDF, handleExpenseCategoryExportCSV,
     // Accrual Completeness (Sprint 290)
     handleAccrualCompletenessExportPDF, handleAccrualCompletenessExportCSV,
+    shareTbExport,
     // Audit state
     auditStatus, auditResult, auditError, isDuplicate, showPlansLink, forceRerunAudit,
     selectedFile, isRecalculating, elapsedSeconds,
@@ -164,6 +165,7 @@ function HomeContent() {
                     onProceed={handlePreflightProceed}
                     onExportPDF={handlePreflightExportPDF}
                     onExportCSV={handlePreflightExportCSV}
+                    shareExport={format => shareTbExport('preflight', format)}
                   />
                 )}
 
@@ -216,6 +218,7 @@ function HomeContent() {
                     onExportExpenseCategoryCSV={handleExpenseCategoryExportCSV}
                     onExportAccrualCompletenessPDF={handleAccrualCompletenessExportPDF}
                     onExportAccrualCompletenessCSV={handleAccrualCompletenessExportCSV}
+                    shareTbExport={shareTbExport}
                   />
                 )}
 

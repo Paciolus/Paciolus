@@ -22,3 +22,30 @@ export interface ExportShareInfo {
   single_use: boolean
   has_passcode: boolean
 }
+
+/** Formats the share route accepts (CreateShareRequest.export_format). */
+export type ShareFormat = 'pdf' | 'xlsx' | 'csv'
+
+/**
+ * Sprint 1038 (pre-launch order 36A): the body of POST /export-sharing/create,
+ * key for key the backend's CreateShareRequest. A frontend contract test
+ * compares these keys with the OpenAPI snapshot.
+ */
+export interface CreateShareRequestBody {
+  tool_name: string
+  export_format: ShareFormat
+  /** Base64 of the exact export bytes. */
+  export_data_b64: string
+  /** The X-Paciolus-Export-Token header from the export response (15 minutes). */
+  export_token: string
+  passcode?: string
+  single_use?: boolean
+}
+
+/**
+ * POST /export-sharing/create response (ExportShareCreateResponse): the share
+ * plus its raw token, shown to the user once and never stored.
+ */
+export interface ExportShareCreated extends ExportShareInfo {
+  share_token: string
+}

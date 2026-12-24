@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { ARScoreCard, ARTestResultGrid, ARDataQualityBadge, FlaggedARTable } from '@/components/arAging'
+import { ShareLinkControl } from '@/components/export/ShareLinkControl'
 import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, TemplateDownloadLink, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractARProof } from '@/components/shared/proof'
 import { BatteryInfoCards } from '@/components/shared/testing/BatteryInfoCards'
@@ -43,7 +44,7 @@ export default function ARAgingPage() {
   const tbInputRef = useRef<HTMLInputElement>(null)
   const slInputRef = useRef<HTMLInputElement>(null)
 
-  const { exporting, handleExportMemo, handleExportCSV } = useTestingExport(
+  const { exporting, handleExportMemo, handleExportCSV, fetchExport } = useTestingExport(
     '/export/ar-aging-memo', '/export/csv/ar-aging',
     'ARAging_Memo.pdf', 'ARAging_Flagged.csv',
   )
@@ -356,6 +357,20 @@ export default function ARAgingPage() {
                     >
                       {exporting === 'csv' ? 'Exporting...' : 'Export Flagged CSV'}
                     </button>
+{/* Sprint 1038: Professional and Enterprise only (hidden for other plans). */}
+<ShareLinkControl
+  toolName="ar_aging"
+  options={[
+    { format: 'pdf', label: 'Testing memo (PDF)' },
+    { format: 'csv', label: 'Flagged entries (CSV)' },
+  ]}
+  runExport={format =>
+    exportBody
+      ? fetchExport(format === 'csv' ? 'csv' : 'pdf', format === 'csv' ? exportBody : exportBody)
+      : Promise.resolve({ ok: false, error: 'Run the tests first.' })
+  }
+  disabled={exporting !== null || !result}
+/>
                     <button
                       onClick={handleNewTest}
                       className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xs text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"

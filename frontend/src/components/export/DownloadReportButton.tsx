@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { EngagementMetadata } from '@/components/diagnostic/EngagementDetailsPanel'
+import { ShareLinkControl } from '@/components/export/ShareLinkControl'
 import type { AuditResult } from '@/types/diagnostic'
 import { apiDownload, downloadBlob } from '@/utils/apiClient'
 import { diagnosticCoverFields } from '@/utils/engagementCoverFields'
@@ -59,6 +60,13 @@ export function DownloadReportButton({
     }, 1500)
   }, [])
 
+  // Sprint 1038: one request for the download and the Share link control.
+  const requestReport = () =>
+    apiDownload('/export/pdf', token ?? null, {
+      method: 'POST',
+      body: { ...auditResult, ...diagnosticCoverFields(engagementMetadata), filename } as Record<string, unknown>,
+    })
+
   const handleDownload = async () => {
     if (isGenerating || isComplete || disabled) return
 
@@ -66,18 +74,7 @@ export function DownloadReportButton({
     setError(null)
 
     try {
-      // Prepare the request body
-      const requestBody = {
-        ...auditResult,
-        ...diagnosticCoverFields(engagementMetadata),
-        filename,
-      }
-
-      const { blob, filename: downloadFilename, error: downloadError, ok } = await apiDownload(
-        '/export/pdf',
-        token ?? null,
-        { method: 'POST', body: requestBody as Record<string, unknown> }
-      )
+      const { blob, filename: downloadFilename, error: downloadError, ok } = await requestReport()
 
       if (!ok || !blob) {
         throw new Error(downloadError || 'Failed to generate report')
@@ -125,6 +122,7 @@ export function DownloadReportButton({
 
   return (
     <div className="flex flex-col items-start gap-2">
+      <div className="flex items-center gap-3">
       <motion.button
         onClick={handleDownload}
         disabled={disabled || isGenerating}
@@ -237,6 +235,14 @@ export function DownloadReportButton({
           )}
         </AnimatePresence>
       </motion.button>
+      {/* Sprint 1038: Professional and Enterprise only (hidden for other plans). */}
+      <ShareLinkControl
+        toolName={toolName}
+        options={[{ format: 'pdf', label: 'Diagnostic summary (PDF)' }]}
+        runExport={() => requestReport()}
+        disabled={disabled || isGenerating}
+      />
+      </div>
 
       {/* Error message */}
       <AnimatePresence>

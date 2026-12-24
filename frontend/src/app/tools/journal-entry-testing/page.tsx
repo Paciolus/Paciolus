@@ -3,6 +3,7 @@
 import { useState, useCallback } from 'react'
 import dynamic from 'next/dynamic'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
+import { ShareLinkControl } from '@/components/export/ShareLinkControl'
 import { JEScoreCard, TestResultGrid, GLDataQualityBadge, FlaggedEntryTable, PairGroupsTable, SamplingPanel, HolidayCalendarPanel } from '@/components/jeTesting'
 import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, TemplateDownloadLink, DisclaimerBox, ToolStatePresence, ToolSettingsDrawer, Citation, CitationFooter, UpgradeGate, SavedSettingsNotice } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractJEProof } from '@/components/shared/proof'
@@ -39,7 +40,7 @@ export default function JournalEntryTestingPage() {
   const { status, result, error, runTests, reset } = useJETesting(holidayCalendar)
   useCanvasAccentSync(status)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const { exporting, handleExportMemo, handleExportCSV } = useTestingExport(
+  const { exporting, handleExportMemo, handleExportCSV, fetchExport } = useTestingExport(
     '/export/je-testing-memo', '/export/csv/je-testing',
     'JE_Testing_Memo.pdf', 'JE_Flagged_Entries.csv',
   )
@@ -224,6 +225,20 @@ export default function JournalEntryTestingPage() {
                 >
                   {exporting === 'csv' ? 'Exporting...' : 'Export Flagged CSV'}
                 </button>
+{/* Sprint 1038: Professional and Enterprise only (hidden for other plans). */}
+<ShareLinkControl
+  toolName="journal_entry_testing"
+  options={[
+    { format: 'pdf', label: 'Testing memo (PDF)' },
+    { format: 'csv', label: 'Flagged entries (CSV)' },
+  ]}
+  runExport={format =>
+    jeExportBody
+      ? fetchExport(format === 'csv' ? 'csv' : 'pdf', format === 'csv' ? jeExportBody : { ...jeExportBody, client_name: null, period_tested: null, prepared_by: null, reviewed_by: null, workpaper_date: null })
+      : Promise.resolve({ ok: false, error: 'Run the tests first.' })
+  }
+  disabled={exporting !== null || !result}
+/>
                 <button
                   onClick={handleNewTest}
                   className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xs text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"

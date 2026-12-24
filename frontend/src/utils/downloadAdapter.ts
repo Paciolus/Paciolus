@@ -22,6 +22,22 @@ import {
 } from '@/utils/transport'
 import { markResultsExported } from '@/lib/unexportedResults'
 
+/** Sprint 1038: the signed header the server puts on every export it builds for a signed-in user. */
+export const EXPORT_TOKEN_HEADER = 'X-Paciolus-Export-Token'
+
+export interface ApiDownloadResult {
+  blob?: Blob
+  filename?: string
+  error?: string
+  ok: boolean
+  /**
+   * Sprint 1038 (pre-launch order 36A): the export token from the response, when present.
+   * Share creation needs it to prove the bytes are this export. Kept in memory only:
+   * never written to browser storage, a log line or a URL.
+   */
+  exportToken?: string
+}
+
 /**
  * Download a file from an API endpoint.
  */
@@ -29,7 +45,7 @@ export async function apiDownload(
   endpoint: string,
   token: string | null,
   options: ApiRequestOptions = {}
-): Promise<{ blob?: Blob; filename?: string; error?: string; ok: boolean }> {
+): Promise<ApiDownloadResult> {
   const {
     method = 'GET',
     body,
@@ -146,8 +162,9 @@ export async function apiDownload(
         }
       }
 
+      const exportToken = response.headers.get(EXPORT_TOKEN_HEADER);
       const blob = await response.blob();
-      return { blob, filename, ok: true };
+      return exportToken ? { blob, filename, ok: true, exportToken } : { blob, filename, ok: true };
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') {
         lastError = 'Download timed out';

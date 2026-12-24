@@ -101,7 +101,7 @@ export default function ExportSharingPage() {
                   <div className="px-4 py-12 text-center">
                     <p className="text-content-tertiary text-sm font-sans mb-2">No active share links.</p>
                     <p className="text-content-tertiary text-xs font-sans">
-                      Share links are created from the export toolbar on any tool page.
+                      Create one with Share link, beside the export buttons on a tool page.
                     </p>
                   </div>
                 ) : (
