@@ -337,6 +337,6 @@ describe('CurrencyRatePanel', () => {
     render(<CurrencyRatePanel />)
     await user.click(screen.getByText('Multi-Currency Conversion'))
 
-    expect(screen.getByText(/Rates are kept for up to 2 hours, then deleted/)).toBeInTheDocument()
+    expect(screen.getByText(/Rates can be used for 2 hours, then are deleted within 30 minutes/)).toBeInTheDocument()
   })
 })

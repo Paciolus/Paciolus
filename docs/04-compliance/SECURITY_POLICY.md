@@ -1,8 +1,10 @@
 # Security Policy
 
-**Version:** 3.1 · **Effective:** 2026-11-14 · **Owner:** security@paciolus.com · **Classification:** Public
+**Version:** 3.2 · **Effective:** 2026-12-24 · **Owner:** security@paciolus.com · **Classification:** Public
 
-Version 3.1 (2026-11-14) adds the database backups that went live that day and narrows four sentences
+Version 3.2 (2026-12-24) checks §3 against the code: flagged account names are saved with an engagement's
+tool run, not with every analysis summary, and the currency rate table (the one upload whose rows are stored)
+is listed. Version 3.1 (2026-11-14) adds the database backups that went live that day and narrows four sentences
 to what the code shows (CSRF scope, query scoping, upload limits, transport). It replaces version 2.6, which described an organization Paciolus is not (a CISO, an on-call
 rotation, annual penetration tests, monthly encryption verification, a database "architecturally
 impossible" to breach). This version describes what is actually in place, so a customer can rely on
@@ -27,7 +29,9 @@ Security issues are handled by the founder as soon as they are seen. Report one 
 |------|-------|-------|
 | Uploaded files | Server memory, for the request | Not saved to the database or file storage. A previewed PDF or workbook is held in memory for up to 10 minutes so the tool can reuse it. |
 | Accounts, client metadata, settings | Neon PostgreSQL (US East, us-east-1) | |
-| Analysis summaries | Neon | Category totals, ratios, row counts, total debits/credits, materiality, flagged account names (no amounts). |
+| Analysis summaries | Neon | Category totals, ratios, row counts, total debits/credits, materiality, anomaly counts. |
+| Engagement tool runs | Neon | When a run is recorded in an engagement: its status, score and the names of flagged accounts (no amounts). |
+| Currency rate tables | Neon | The rates in a table a user loads into the currency tool (date, currencies, rate): usable for 2 hours, then deleted within 30 minutes. |
 | Engagement entries | Neon | What the user types: materiality, follow-ups, intercompany mappings, analytical expectations, uncorrected misstatements (with amounts). |
 | Shared report files | Cloudflare R2 (`paciolus-exports`) | Only reports a user chooses to share by link; 24 h (Professional) or 48 h (Enterprise), then deleted. |
 | Rate-limit counters | Render Key Value | Request counts keyed by user or IP. |

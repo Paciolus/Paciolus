@@ -1129,10 +1129,10 @@ To manage payment methods or view invoices, click **"Manage Payment Details"** t
 Your uploaded files are processed in memory and not kept after analysis. Paciolus does keep your account, your client list, a summary of each analysis and anything you enter in an engagement:
 
 - **Your uploaded files are not kept.** Files are processed in memory and released after analysis. (If you preview a PDF or workbook first, its contents are held in memory for up to 10 minutes so the tool can reuse them.)
-- **Line-level data from your uploads is not saved.** Trial balance rows, journal entries, invoices, payments and payroll records are not written to disk or to the database
+- **Line-level data from your uploads is not saved.** Trial balance rows, journal entries, invoices, payments and payroll records are not written to disk or to the database. The one exception is a currency rate table you load into Multi-Currency Conversion: its rates are saved so the conversion can be re-run, usable for 2 hours, then deleted within 30 minutes
 - **Aggregate results are retained.** Category totals, financial ratios, row counts, total debits and credits, and the names of accounts a tool flagged (without amounts) are stored for your activity history and workspace continuity
 - **What you type into an engagement is retained.** Materiality, follow-up notes, intercompany account mappings, analytical expectations (expected and actual values) and uncorrected misstatements (account, debit or credit, amount) are workpaper content you enter, and they are stored so the engagement persists
-- **Shared report links are temporary.** When you share a report by link, the generated file is held encrypted and the link stops working after 24 hours on Professional or 48 hours on Enterprise, or as soon as you revoke it. The file is then deleted by an hourly cleanup; if the storage service does not confirm the deletion, it is retried on the next pass
+- **Shared report links are temporary.** When you share a report by link, the generated file is held encrypted and the link stops working after 24 hours on Professional or 48 hours on Enterprise, or as soon as you revoke it. The file is then deleted by a cleanup that runs every 10 minutes; if the storage service does not confirm the deletion, it is retried on the next pass
 
 ### 22.2 What Is Stored vs. What Is Not
 
@@ -1143,8 +1143,9 @@ Your uploaded files are processed in memory and not kept after analysis. Paciolu
 | Aggregate results (ratio values, category totals, row counts) | Ledger entries or journal lines from uploads |
 | Names of accounts a tool flagged (no amounts) | Bank statement line items |
 | Engagement content you enter: materiality, follow-up notes, analytical expectations, uncorrected misstatements | Invoice, payment and payroll records from uploads |
-| Shared report files, until the link expires (24 hours on Professional, 48 on Enterprise) or is revoked, then deleted by an hourly cleanup | Flagged-entry details from uploads |
+| Shared report files, until the link expires (24 hours on Professional, 48 on Enterprise) or is revoked, then deleted by a cleanup that runs every 10 minutes | Flagged-entry details from uploads |
 | Billing and subscription records | |
+| A currency rate table you load (usable for 2 hours, then deleted within 30 minutes) | |
 | Activity log (filename prefix, timestamp) | |
 
 ### 22.3 Implications for You
@@ -1316,7 +1317,7 @@ Shows a chronological list of all diagnostics run:
 - Balanced status, anomaly count, total debits and credits
 - Individual account balances from the upload are not stored
 
-**Clear History:** Settings > Privacy > "Clear All Activity History" removes the entries from your history view. They are archived rather than deleted; to have your data deleted, email privacy@paciolus.com.
+**Keeping and deleting history:** The app has no button to clear your history. Entries are kept while your account is open; after 365 days they are archived (hidden from this page), not deleted. To delete your history with the rest of your data, delete your account at **Settings > Profile > Your Data**, or email privacy@paciolus.com.
 
 ---
 

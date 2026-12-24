@@ -182,3 +182,18 @@ def test_standard_setter_count_matches_the_registry():
     proof = (REPO / "frontend/src/components/marketing/stage/ProofBand.tsx").read_text(encoding="utf-8")
     assert "STANDARD_SETTERS.length" in proof
     assert "STANDARD_SETTERS.join(" in proof
+
+
+def test_user_guide_history_passage_names_both_ways_to_delete():
+    """Pre-launch order 26 (16B): no app control clears history (DELETE /activity/clear
+    has no caller), and self-service deletion exists at Settings > Profile > Your Data."""
+    assert "Clear All Activity History" not in USER_GUIDE
+    passage = USER_GUIDE[USER_GUIDE.index("**Keeping and deleting history:**") :]
+    passage = passage[: passage.index("\n\n")]
+    assert "Settings > Profile > Your Data" in passage
+    assert "privacy@paciolus.com" in passage
+    frontend = REPO / "frontend/src"
+    callers = [
+        p for p in frontend.rglob("*.ts*") if "__tests__" not in p.parts and "/activity/clear" in p.read_text("utf-8")
+    ]
+    assert not callers, f"an app control now clears history; update the guide: {callers}"

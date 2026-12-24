@@ -1,8 +1,9 @@
 # Data Handling Architecture
 
-**Version:** 3.3 · **Effective:** 2026-12-07 · **Owner:** security@paciolus.com · **Classification:** Public
+**Version:** 3.4 · **Effective:** 2026-12-24 · **Owner:** security@paciolus.com · **Classification:** Public
 
-*(v3.3, 2026-12-07: "delete client" archives the client, its workspaces and their records, like "delete
+*(v3.4, 2026-12-24: the currency rate table's lifetime stated from the code — usable for 2 hours, then
+deleted within 30 minutes (it said "1–2 hours"). v3.3, 2026-12-07: "delete client" archives the client, its workspaces and their records, like "delete
 engagement". v3.2, 2026-11-20: checked against the code — flagged account names are saved with engagement tool runs,
 not every summary; adjusting entries are saved without their accounts and amounts; the currency tool's
 rate rows named as the one upload kept; Render Key Value's security counters listed. v3.1, 2026-11-14: renamed from its earlier filename, database backups added, and the deletion section
@@ -76,7 +77,9 @@ Per analysis: category totals (assets, liabilities, revenue, expenses …), rati
 
 #### Tool Sessions Table
 
-Currency rate tables you load: each rate (date, currencies, rate). For 1–2 hours.
+Currency rate tables you load: each rate (date, currencies, rate). Usable for 2 hours after you load the table; a
+read after that deletes it, and a cleanup that runs every 30 minutes deletes it otherwise, so it is deleted within
+30 minutes of expiring.
 
 #### Engagements Table
 

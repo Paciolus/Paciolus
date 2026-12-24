@@ -74,8 +74,8 @@ export default function MultiCurrencyPage() {
                 <div className="ledger-panel p-6">
                   <h3 className="font-serif text-content-primary text-sm mb-2">Session-Scoped Rates</h3>
                   <p className="font-sans text-content-secondary text-xs">
-                    Rate tables are saved with your session for up to 2 hours so the next upload can use
-                    them, then deleted.
+                    Rate tables are saved with your session for 2 hours so the next upload can use
+                    them, then deleted within 30 minutes.
                   </p>
                 </div>
               </div>

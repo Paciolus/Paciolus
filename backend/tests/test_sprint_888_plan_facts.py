@@ -99,4 +99,9 @@ def test_user_guide_states_share_lifetimes_per_plan():
     assert (pro, ent) == (24, 48)
     assert "up to 48 hours" not in USER_GUIDE
     assert f"after {pro} hours on Professional or {ent} hours on Enterprise" in USER_GUIDE
-    assert "hourly cleanup" in USER_GUIDE
+    # Pre-launch order 26 (16B): the purge that deletes a dead link's file runs every
+    # EXPORT_SHARE_PURGE_INTERVAL_MINUTES (it said "an hourly cleanup").
+    from cleanup_scheduler import EXPORT_SHARE_PURGE_INTERVAL_MINUTES
+
+    assert "hourly cleanup" not in USER_GUIDE
+    assert f"a cleanup that runs every {EXPORT_SHARE_PURGE_INTERVAL_MINUTES} minutes" in USER_GUIDE
