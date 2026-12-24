@@ -28,6 +28,13 @@ old path produced:
   used to surface after the route returned, as a 500. They are raised as ``ResponseBuildError``,
   which is not a ``ValueError``, so a route's ``except ValueError`` cannot turn them into a 400.
 
+- **In pieces.** Sprint 1074 (pre-launch order 40A): a result of more than a few thousand values is
+  validated and encoded a part at a time (``shared/json_pieces.py``), because one call over a
+  whole large result holds the GIL for over a second and two at once stopped the worker
+  answering anything. The parts join to the same bytes. If any part fails, the parts are thrown
+  away and the whole result goes through the single calls, so a malformed result raises exactly
+  the error it did.
+
 Compression is unchanged: ``GZipMiddleware`` compresses the body as before.
 
 One difference remains: a float NaN or infinity. ``json.dumps`` refused it (a 500); ``dump_json``
@@ -48,6 +55,7 @@ from pydantic import TypeAdapter, ValidationError
 from starlette.responses import Response
 
 from shared.exact_json import restore_exact_numbers
+from shared.json_pieces import encoded_pieces, is_large
 
 # A float Pydantic writes differently from ``json.dumps`` always contains one of these.
 _FLOAT_TEXT_MAY_DIFFER = re.compile(rb"[0-9]e-|0\.0000")
@@ -158,14 +166,37 @@ def _validated(adapter: TypeAdapter[Any], content: Any) -> Any:
         raise ResponseValidationError(errors=errors, body=content) from None
 
 
+def _finished(body: bytes) -> bytes:
+    """Encoded JSON (a whole body or a self-contained part) with its final number text."""
+    return restore_exact_numbers(_with_json_dumps_floats(body))
+
+
+def _body_in_pieces(model: Any, content: Any) -> list[bytes] | None:
+    """The body in parts, or None if any part failed: the caller then raises the whole result's error."""
+    try:
+        return list(encoded_pieces(model, content, _finished))
+    except MemoryError:
+        raise
+    except Exception:  # noqa: BLE001 — whatever failed, the single calls over the whole result report it
+        return None
+
+
 def prebuilt_json_response(model: Any, produce_content: Callable[[], Any]) -> Response:
     """Validate and encode a route's result into a finished JSON response. Call it in the worker thread.
 
     ``produce_content`` returns the dict the route used to return. It is called here, so the
-    dict's only reference is dropped once it is validated and before the body is written.
+    dict's only reference is dropped before the body is joined (a large result, built in pieces)
+    or before it is written (a small one).
     """
+    content = produce_content()
+    if is_large(content):
+        pieces = _body_in_pieces(model, content)
+        if pieces is not None:
+            del content
+            return Response(content=b"".join(pieces), media_type="application/json")
     adapter = _adapter(model)
-    value = _validated(adapter, produce_content())
+    value = _validated(adapter, content)
+    del content
     try:
         body = _with_json_dumps_floats(adapter.dump_json(value, by_alias=True))
     except Exception as exc:  # noqa: BLE001 — every encoding failure was a 500 before
