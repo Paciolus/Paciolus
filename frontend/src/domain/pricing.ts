@@ -253,7 +253,7 @@ export const tiers: Tier[] = [
       { text: 'All export formats' },
       { text: `${ENT.professional.seats_included} seats included (up to ${ENT.professional.max_team_seats})` },
       { text: 'Export sharing' },
-      { text: 'Admin dashboard & activity logs' },
+      { text: 'Admin dashboard' },
       { text: 'Email support (we aim to reply within 1–2 business days)' },
       // Sprint 858: no self-serve trial while the plan is sales-only.
       ...(isSelfServePlan('professional') ? [{ text: '7-day free trial' }] : []),
@@ -306,7 +306,6 @@ export const comparisonRows: ComparisonRow[] = [
   { feature: 'Team Seats', free: seatsLabel('free'), solo: seatsLabel('solo'), professional: seatsLabel('professional'), enterprise: seatsLabel('enterprise') },
   { feature: 'Export Sharing', free: ENT.free.export_sharing, solo: ENT.solo.export_sharing, professional: ENT.professional.export_sharing, enterprise: ENT.enterprise.export_sharing },
   { feature: 'Admin Dashboard', free: ENT.free.admin_dashboard, solo: ENT.solo.admin_dashboard, professional: ENT.professional.admin_dashboard, enterprise: ENT.enterprise.admin_dashboard },
-  { feature: 'Activity Logs', free: ENT.free.activity_logs, solo: ENT.solo.activity_logs, professional: ENT.professional.activity_logs, enterprise: ENT.enterprise.activity_logs },
   { feature: 'Custom PDF Branding', free: ENT.free.custom_branding, solo: ENT.solo.custom_branding, professional: ENT.professional.custom_branding, enterprise: ENT.enterprise.custom_branding },
   { feature: 'Support', free: 'Email', solo: 'Email', professional: 'Email', enterprise: 'Email' },
   {
@@ -372,7 +371,7 @@ export const faqItems: FaqItem[] = [
   },
   {
     question: 'What is the difference between Solo and Professional?',
-    answer: 'Both Solo and Professional include all 18 diagnostic tools and all export formats. Professional adds team collaboration (7 seats included), export sharing, and an admin dashboard with activity logs. Professional is ideal for growing firms that need team-level visibility and collaboration.',
+    answer: 'Both Solo and Professional include all 18 diagnostic tools and all export formats. Professional adds team collaboration (7 seats included), export sharing, and an admin dashboard. Professional is ideal for growing firms that need team-level visibility and collaboration.',
   },
   {
     question: 'What does Enterprise include beyond Professional?',

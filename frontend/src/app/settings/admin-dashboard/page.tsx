@@ -3,11 +3,15 @@
 /**
  * Admin Dashboard Page — Sprint 545a
  *
- * Team overview metrics, tool usage table, team activity with filters, CSV export.
+ * Team overview metrics and the member usage table.
  * Professional+ tier (gated by FeatureGate).
+ *
+ * Team activity history (its table, filters, CSV export and the "Active (30d)"
+ * and "Top Tool" cards it fed) is parked, not offered at launch: nothing
+ * records team activity yet (owner decision, 2026-12-23).
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
@@ -20,20 +24,12 @@ export default function AdminDashboardPage() {
   const { isAuthenticated, isLoading: authLoading } = useAuthSession()
   const {
     overview,
-    teamActivity,
     memberUsage,
     isLoading,
     error,
     fetchOverview,
-    fetchTeamActivity,
     fetchUsageByMember,
-    exportActivityCsv,
   } = useAdminDashboard()
-
-  const [daysFilter, setDaysFilter] = useState(30)
-  const [toolFilter, setToolFilter] = useState('')
-  const [memberFilter, setMemberFilter] = useState('')
-  const [exporting, setExporting] = useState(false)
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -44,24 +40,9 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     if (isAuthenticated) {
       fetchOverview()
-      fetchTeamActivity(daysFilter)
       fetchUsageByMember()
     }
-  }, [isAuthenticated, fetchOverview, fetchTeamActivity, fetchUsageByMember, daysFilter])
-
-  function handleApplyFilters() {
-    fetchTeamActivity(
-      daysFilter,
-      toolFilter || undefined,
-      memberFilter || undefined,
-    )
-  }
-
-  async function handleExport() {
-    setExporting(true)
-    await exportActivityCsv()
-    setExporting(false)
-  }
+  }, [isAuthenticated, fetchOverview, fetchUsageByMember])
 
   if (authLoading) {
     return (
@@ -88,7 +69,7 @@ export default function AdminDashboardPage() {
               Team Dashboard
             </h1>
             <p className="text-content-secondary font-sans">
-              Monitor team usage, activity, and tool adoption.
+              Monitor team usage.
             </p>
           </div>
 
@@ -102,12 +83,10 @@ export default function AdminDashboardPage() {
 
             {/* Overview Cards */}
             <Reveal className="mb-8">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 gap-4">
                 {[
                   { label: 'Total Members', value: overview?.total_members ?? '—' },
                   { label: 'Uploads (30d)', value: overview?.total_uploads_30d ?? '—' },
-                  { label: 'Active (30d)', value: overview?.active_members_30d ?? '—' },
-                  { label: 'Top Tool', value: overview?.top_tool ?? '—' },
                 ].map(card => (
                   <div key={card.label} className="bg-surface-card border border-theme rounded-xl p-4">
                     <p className="text-content-tertiary text-xs font-sans mb-1">{card.label}</p>
@@ -148,89 +127,6 @@ export default function AdminDashboardPage() {
                           <td className="px-4 py-3 text-content-secondary">{m.top_tool ?? '—'}</td>
                           <td className="px-4 py-3 text-content-tertiary">
                             {m.last_active ? new Date(m.last_active).toLocaleDateString() : '—'}
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-                </div>
-              </div>
-            </Reveal>
-
-            {/* Team Activity */}
-            <Reveal delay={0.12}>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-serif font-semibold text-content-primary">
-                  Team Activity
-                </h2>
-                <button
-                  onClick={handleExport}
-                  disabled={exporting}
-                  className="px-4 py-2 border border-theme rounded-lg font-sans text-sm font-medium text-content-secondary hover:bg-surface-input transition-colors disabled:opacity-50"
-                >
-                  {exporting ? 'Exporting...' : 'Export CSV'}
-                </button>
-              </div>
-
-              {/* Filters */}
-              <div className="flex flex-wrap gap-3 mb-4">
-                <select
-                  value={daysFilter}
-                  onChange={e => setDaysFilter(Number(e.target.value))}
-                  className="bg-surface-input border border-theme rounded-lg px-3 py-2 text-sm font-sans text-content-primary"
-                >
-                  <option value={7}>Last 7 days</option>
-                  <option value={30}>Last 30 days</option>
-                  <option value={90}>Last 90 days</option>
-                </select>
-                <input
-                  type="text"
-                  placeholder="Filter by tool..."
-                  value={toolFilter}
-                  onChange={e => setToolFilter(e.target.value)}
-                  className="bg-surface-input border border-theme rounded-lg px-3 py-2 text-sm font-sans text-content-primary placeholder:text-content-tertiary"
-                />
-                <input
-                  type="text"
-                  placeholder="Filter by member..."
-                  value={memberFilter}
-                  onChange={e => setMemberFilter(e.target.value)}
-                  className="bg-surface-input border border-theme rounded-lg px-3 py-2 text-sm font-sans text-content-primary placeholder:text-content-tertiary"
-                />
-                <button
-                  onClick={handleApplyFilters}
-                  className="px-4 py-2 bg-sage-600 text-oatmeal-50 rounded-lg font-sans text-sm font-medium hover:bg-sage-700 transition-colors"
-                >
-                  Apply
-                </button>
-              </div>
-
-              {/* Activity Table */}
-              <div className="bg-surface-card border border-theme rounded-xl overflow-hidden">
-                <div className="overflow-x-auto">
-                <table className="w-full text-sm font-sans">
-                  <thead>
-                    <tr className="border-b border-theme bg-surface-input/50">
-                      <th className="text-left px-4 py-3 font-medium text-content-secondary">Member</th>
-                      <th className="text-left px-4 py-3 font-medium text-content-secondary">Tool</th>
-                      <th className="text-right px-4 py-3 font-medium text-content-secondary">Records</th>
-                      <th className="text-left px-4 py-3 font-medium text-content-secondary">Date</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {isLoading && !teamActivity.length ? (
-                      <tr><td colSpan={4} className="px-4 py-8 text-center text-content-tertiary">Loading...</td></tr>
-                    ) : teamActivity.length === 0 ? (
-                      <tr><td colSpan={4} className="px-4 py-8 text-center text-content-tertiary">No activity in this period.</td></tr>
-                    ) : (
-                      teamActivity.map(a => (
-                        <tr key={a.id} className="border-b border-theme last:border-0">
-                          <td className="px-4 py-3 text-content-primary">{a.member_email}</td>
-                          <td className="px-4 py-3 text-content-secondary">{a.tool_name}</td>
-                          <td className="px-4 py-3 text-right font-mono text-content-primary">{a.record_count.toLocaleString()}</td>
-                          <td className="px-4 py-3 text-content-tertiary">
-                            {new Date(a.timestamp).toLocaleDateString()}
                           </td>
                         </tr>
                       ))

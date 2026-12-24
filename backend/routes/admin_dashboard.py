@@ -134,6 +134,7 @@ def get_overview(
     }
 
 
+# Parked, not offered at launch: no route or screen uses this (owner decision, 2026-12-23). Kept on purpose; don't delete as unused.
 @router.get("/team-activity", response_model=list[TeamActivityEntryResponse])
 @limiter.limit(RATE_LIMIT_DEFAULT)
 def get_team_activity(
@@ -209,6 +210,7 @@ def get_usage_by_member(
     ]
 
 
+# Parked, not offered at launch: no route or screen uses this (owner decision, 2026-12-23). Kept on purpose; don't delete as unused.
 @router.get("/export-activity-csv")
 @limiter.limit(RATE_LIMIT_EXPORT)
 def export_activity_csv(

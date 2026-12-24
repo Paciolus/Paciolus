@@ -209,14 +209,6 @@ export default function SettingsHubPage() {
                       <span className="w-1.5 h-px bg-obsidian-800"></span>
                       Team usage metrics
                     </li>
-                    <li className="flex items-center gap-2">
-                      <span className="w-1.5 h-px bg-obsidian-800"></span>
-                      Tool adoption
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <span className="w-1.5 h-px bg-obsidian-800"></span>
-                      Activity export
-                    </li>
                   </ul>
                 </Link>
               </motion.div>
