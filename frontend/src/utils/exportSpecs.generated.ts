@@ -161,7 +161,10 @@ export const EXPORT_SPECS: Readonly<Record<string, ExportSpecNode>> = {
               "other": false
             }
           },
-          "other": true
+          "other": true,
+          "drop": [
+            "shared_account_groups"
+          ]
         }
       }
     },
@@ -590,7 +593,10 @@ export const EXPORT_SPECS: Readonly<Record<string, ExportSpecNode>> = {
               "other": false
             }
           },
-          "other": true
+          "other": true,
+          "drop": [
+            "shared_account_groups"
+          ]
         }
       }
     },

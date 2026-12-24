@@ -47,7 +47,23 @@ export type PayrollEntryData = {
 
 export interface FlaggedPayrollEntry extends BaseFlaggedEntry<PayrollEntryData> {}
 
-export interface PayrollTestResult extends BaseTestResult<FlaggedPayrollEntry> {}
+/**
+ * Sprint 1037: one bank account used by more than one employee name (PR-T10), listed
+ * once. Each PR-T10 bank-account flag names its group in `details.account_group`.
+ */
+export interface PayrollSharedAccountGroup {
+  group_id: string
+  match_type: 'bank_account'
+  account_masked: string
+  employees: string[]
+  employee_count: number
+  flagged_rows: number
+  rule: string
+}
+
+export interface PayrollTestResult extends BaseTestResult<FlaggedPayrollEntry> {
+  shared_account_groups?: PayrollSharedAccountGroup[] | null
+}
 
 export interface PayrollTopFinding {
   employee: string

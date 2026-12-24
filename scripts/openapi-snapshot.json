@@ -21473,6 +21473,54 @@
         "title": "PayrollFlaggedEntryResponse",
         "type": "object"
       },
+      "PayrollSharedAccountGroupResponse": {
+        "description": "One bank account used by more than one employee name, listed once (Sprint 1037).\n\nEach PR-T10 bank-account flag names its group in ``details.account_group`` and\ncarries ``details.employee_count``; the names are listed here, not on every flag.\n``account_masked`` is the same masked value the flags carry.",
+        "properties": {
+          "account_masked": {
+            "title": "Account Masked",
+            "type": "string"
+          },
+          "employee_count": {
+            "title": "Employee Count",
+            "type": "integer"
+          },
+          "employees": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Employees",
+            "type": "array"
+          },
+          "flagged_rows": {
+            "title": "Flagged Rows",
+            "type": "integer"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "match_type": {
+            "const": "bank_account",
+            "title": "Match Type",
+            "type": "string"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group_id",
+          "match_type",
+          "account_masked",
+          "employees",
+          "employee_count",
+          "flagged_rows",
+          "rule"
+        ],
+        "title": "PayrollSharedAccountGroupResponse",
+        "type": "object"
+      },
       "PayrollTestResultResponse": {
         "description": "Single payroll test result with flagged entries.",
         "properties": {
@@ -21513,6 +21561,20 @@
             ],
             "title": "Severity",
             "type": "string"
+          },
+          "shared_account_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PayrollSharedAccountGroupResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shared Account Groups"
           },
           "skip_reason": {
             "anyOf": [

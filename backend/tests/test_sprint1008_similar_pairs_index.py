@@ -8,6 +8,12 @@ functions verbatim. Each test requires the serialized results to be
 identical: every flagged row, its issue text, severity, confidence, details,
 and the order of the flags.
 
+Sprint 1037 (order 35B): PR-T10 lists each shared bank account once
+(``shared_account_groups``) instead of putting ``shared_employees`` on every flag,
+while the reference still writes the old format. The payroll comparisons rebuild
+the old per-flag lists from the groups (``to_old_format``, which also checks the
+groups) and compare the whole serialization as before.
+
 ``pairs_that_flag`` is also checked against a direct reading of its contract:
 the all-pairs walk's hits, keeping each hit with a member not in an earlier
 hit.
@@ -34,6 +40,7 @@ from tests.reference_impls.fuzzy_pairs_before_order15 import (
     duplicate_bank_accounts_reference,
     vendor_name_variations_reference,
 )
+from tests.test_sprint1037_payroll_shared_account_groups import to_old_format
 
 BASE_NAMES = [
     "Acme Supply Co",
@@ -113,6 +120,11 @@ def serialized(result) -> str:
     return json.dumps(result.to_dict(), default=str)
 
 
+def serialized_pr_t10(result) -> str:
+    """PR-T10 in the reference's (pre-Sprint 1037) format, rebuilt from the groups."""
+    return json.dumps(to_old_format(json.loads(json.dumps(result.to_dict(), default=str))), default=str)
+
+
 @pytest.mark.parametrize("seed", range(120))
 def test_ap_vendor_variations_match_reference(seed: int) -> None:
     rng = random.Random(seed)
@@ -135,7 +147,7 @@ def test_payroll_address_matching_matches_reference(seed: int) -> None:
         has_bank_accounts=rng.random() < 0.5,
     )
     expected = duplicate_bank_accounts_reference(entries, config, detection)
-    assert serialized(_test_duplicate_bank_accounts(entries, config, detection)) == serialized(expected)
+    assert serialized_pr_t10(_test_duplicate_bank_accounts(entries, config, detection)) == serialized(expected)
 
 
 def test_larger_populations_match_reference() -> None:
@@ -152,7 +164,7 @@ def test_larger_populations_match_reference() -> None:
         employee_name_column="name", gross_pay_column="pay", address_column="addr", has_addresses=True
     )
     pconfig = PayrollTestingConfig()
-    assert serialized(_test_duplicate_bank_accounts(entries, pconfig, detection)) == serialized(
+    assert serialized_pr_t10(_test_duplicate_bank_accounts(entries, pconfig, detection)) == serialized(
         duplicate_bank_accounts_reference(entries, pconfig, detection)
     )
 
@@ -168,7 +180,7 @@ def test_many_employees_at_one_address_match_reference() -> None:
     )
     config = PayrollTestingConfig()
     actual = _test_duplicate_bank_accounts(entries, config, detection)
-    assert serialized(actual) == serialized(duplicate_bank_accounts_reference(entries, config, detection))
+    assert serialized_pr_t10(actual) == serialized(duplicate_bank_accounts_reference(entries, config, detection))
     assert actual.entries_flagged == 400
 
 

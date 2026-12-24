@@ -706,6 +706,10 @@ class PayrollTestResult:
     # serialized: the cap bounds the response.
     listing: Optional[dict[str, Any]] = None
     uncapped_flags: Optional[list[FlagRecord]] = field(default=None, repr=False, compare=False)
+    # Sprint 1037 (pre-launch order 35, 35B): PR-T10 lists each shared bank account once
+    # (``SHARED_ACCOUNT_RULE``); each bank-account flag names its group in
+    # ``details.account_group``. Present only when PR-T10 found a shared account.
+    shared_account_groups: Optional[list[dict[str, Any]]] = None
 
     def __post_init__(self) -> None:
         if self.skipped and not self.skip_reason:
@@ -727,6 +731,7 @@ class PayrollTestResult:
             "skipped": self.skipped,
             "skip_reason": self.skip_reason,
             **({"listing": self.listing} if self.listing is not None else {}),
+            **({"shared_account_groups": self.shared_account_groups} if self.shared_account_groups is not None else {}),
         }
 
 
@@ -1919,6 +1924,13 @@ def _test_ghost_employee_indicators(
     )
 
 
+# Sprint 1037 (pre-launch order 35, 35B): how PR-T10 forms a shared-account group.
+SHARED_ACCOUNT_RULE = (
+    "Rows whose bank account matches exactly, after trimming and lower-casing, "
+    "where more than one employee name uses the account."
+)
+
+
 def _test_duplicate_bank_accounts(
     entries: list[PayrollEntry],
     config: PayrollTestingConfig,
@@ -1938,6 +1950,7 @@ def _test_duplicate_bank_accounts(
         )
 
     flagged_rows: set[int] = set()
+    account_groups: list[dict[str, Any]] = []
 
     # Part A: Duplicate bank accounts (exact match)
     if detection.has_bank_accounts:
@@ -1956,9 +1969,15 @@ def _test_duplicate_bank_accounts(
                     emp_names.add(name)
 
             if len(emp_names) > 1:
+                # Sprint 1037: the account and its names are listed once, in the
+                # group; each flag points at it (the names used to ride on every flag).
+                group_id = f"B{len(account_groups) + 1}"
+                masked = acct[:4] + "****"
+                group_flags = 0
                 for entry in group:
                     if entry._row_index not in flagged_rows:
                         flagged_rows.add(entry._row_index)
+                        group_flags += 1
                         flagged.append(
                             FlaggedEmployee(
                                 entry=entry,
@@ -1970,11 +1989,26 @@ def _test_duplicate_bank_accounts(
                                 confidence=0.90,
                                 details={
                                     "match_type": "bank_account",
-                                    "shared_employees": sorted(emp_names),
-                                    "account_masked": acct[:4] + "****",
+                                    "account_masked": masked,
+                                    "account_group": group_id,
+                                    "employee_count": len(emp_names),
                                 },
                             )
                         )
+                # A group whose rows were all flagged already (repeated row numbers,
+                # which parsed uploads never have) has no flag to point at it.
+                if group_flags:
+                    account_groups.append(
+                        {
+                            "group_id": group_id,
+                            "match_type": "bank_account",
+                            "account_masked": masked,
+                            "employees": sorted(emp_names),
+                            "employee_count": len(emp_names),
+                            "flagged_rows": group_flags,
+                            "rule": SHARED_ACCOUNT_RULE,
+                        }
+                    )
 
     # Part B: Duplicate addresses (fuzzy match)
     if detection.has_addresses:
@@ -2034,6 +2068,7 @@ def _test_duplicate_bank_accounts(
         severity=Severity.HIGH.value,
         description="Flag employees sharing bank accounts or addresses",
         flagged_entries=flagged,
+        shared_account_groups=account_groups or None,
     )
 
 

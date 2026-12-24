@@ -911,6 +911,7 @@ def gen_ap_testing() -> None:
 # ─────────────────────────────────────────────────────────────────────
 def gen_payroll_testing() -> None:
     from payroll_testing_memo_generator import generate_payroll_testing_memo
+    from services.audit.payroll_testing.analysis import SHARED_ACCOUNT_RULE
 
     # Flagged entries for HIGH severity tests (BUG-02: detail tables)
     pr_t1_flagged = [
@@ -999,8 +1000,9 @@ def gen_payroll_testing() -> None:
             "issue": "Bank account shared by 2 employees",
             "details": {
                 "match_type": "bank_account",
-                "shared_employees": ["lisa chen", "david chen"],
                 "account_masked": "****7743",
+                "account_group": "B1",
+                "employee_count": 2,
             },
         },
         {
@@ -1017,8 +1019,9 @@ def gen_payroll_testing() -> None:
             "issue": "Bank account shared by 2 employees",
             "details": {
                 "match_type": "bank_account",
-                "shared_employees": ["lisa chen", "david chen"],
                 "account_masked": "****7743",
+                "account_group": "B1",
+                "employee_count": 2,
             },
         },
     ]
@@ -1033,7 +1036,21 @@ def gen_payroll_testing() -> None:
         _test("Pay Frequency Anomalies", "PR-T7", "statistical", 3, 0.006, "medium"),
         _test("Benford's Law — Gross Pay", "PR-T8", "statistical", 0, 0.000, "low"),
         _test("Ghost Employee Indicators", "PR-T9", "advanced", 1, 0.002, "high", flagged_entries=pr_t9_flagged),
-        _test("Duplicate Bank Accounts", "PR-T10", "advanced", 2, 0.004, "high", flagged_entries=pr_t10_flagged),
+        {
+            **_test("Duplicate Bank Accounts", "PR-T10", "advanced", 2, 0.004, "high", flagged_entries=pr_t10_flagged),
+            # Sprint 1037: the shared account is listed once; each flag names its group.
+            "shared_account_groups": [
+                {
+                    "group_id": "B1",
+                    "match_type": "bank_account",
+                    "account_masked": "****7743",
+                    "employees": ["david chen", "lisa chen"],
+                    "employee_count": 2,
+                    "flagged_rows": 2,
+                    "rule": SHARED_ACCOUNT_RULE,
+                }
+            ],
+        },
         _test("Duplicate Tax IDs", "PR-T11", "advanced", 0, 0.000, "low"),
     ]
 

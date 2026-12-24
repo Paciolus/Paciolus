@@ -97,19 +97,24 @@ def _flag_rows(entry_fields: tuple[str, ...], *, pool: str, extra: dict[str, Any
     }
 
 
-def _testing_spec(entry_fields: tuple[str, ...], *, pool: str, **extra: Any) -> dict[str, Any]:
-    """A flagged-entry tool: every field kept except the flags, which are trimmed and pooled."""
-    return {
-        "fields": {
-            "test_results": {
-                "list": {
-                    "fields": {"flagged_entries": _flag_rows(entry_fields, pool=pool, extra=extra)},
-                    "other": True,
-                }
-            }
-        },
+def _testing_spec(
+    entry_fields: tuple[str, ...], *, pool: str, result_drop: tuple[str, ...] = (), **extra: Any
+) -> dict[str, Any]:
+    """A flagged-entry tool: every field kept except the flags, which are trimmed and pooled.
+
+    ``result_drop`` names test-result fields the generator never reads, left out of the request.
+    """
+    result: dict[str, Any] = {
+        "fields": {"flagged_entries": _flag_rows(entry_fields, pool=pool, extra=extra)},
         "other": True,
     }
+    if result_drop:
+        result["drop"] = list(result_drop)
+    return {"fields": {"test_results": {"list": result}}, "other": True}
+
+
+# Sprint 1037 (35B): PR-T10's shared-account groups; neither payroll export reads them.
+_PAYROLL_RESULT_DROP = ("shared_account_groups",)
 
 
 # Memo field lists (14A). The entry fields are the tool's entry fields its memo module
@@ -335,7 +340,11 @@ def build_export_specs() -> dict[str, dict[str, Any]]:
         ),
         "/export/ap-testing-memo": _testing_spec(_AP_MEMO_ENTRY, pool="entries", details=_details(*_AP_MEMO_DETAILS)),
         "/export/payroll-testing-memo": _testing_spec(
-            _PAYROLL_MEMO_ENTRY, pool="entries", issue=True, details=_details(*_PAYROLL_MEMO_DETAILS)
+            _PAYROLL_MEMO_ENTRY,
+            pool="entries",
+            result_drop=_PAYROLL_RESULT_DROP,
+            issue=True,
+            details=_details(*_PAYROLL_MEMO_DETAILS),
         ),
         "/export/revenue-testing-memo": _testing_spec(
             _REVENUE_MEMO_ENTRY, pool="entries", issue=True, details=_details(*_REVENUE_MEMO_DETAILS)
@@ -356,7 +365,9 @@ def build_export_specs() -> dict[str, dict[str, Any]]:
             details=_details("partner_count", "pair_group"),
         ),
         "/export/csv/ap-testing": _testing_spec(_AP_CSV_ENTRY, pool="entries", **_CSV_FLAG),
-        "/export/csv/payroll-testing": _testing_spec(_PAYROLL_CSV_ENTRY, pool="entries", **_CSV_FLAG),
+        "/export/csv/payroll-testing": _testing_spec(
+            _PAYROLL_CSV_ENTRY, pool="entries", result_drop=_PAYROLL_RESULT_DROP, **_CSV_FLAG
+        ),
         "/export/csv/revenue-testing": _testing_spec(_REVENUE_CSV_ENTRY, pool="entries", **_CSV_FLAG),
         "/export/csv/ar-aging": _testing_spec(_AR_CSV_ENTRY, pool="entries", **_CSV_FLAG),
         "/export/csv/fixed-assets": _testing_spec(_FA_CSV_ENTRY, pool="entries", **_CSV_FLAG),

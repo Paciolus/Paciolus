@@ -917,6 +917,23 @@ class PayrollFlaggedEntryResponse(BaseModel):
     details: Optional[dict[str, Any]] = None
 
 
+class PayrollSharedAccountGroupResponse(BaseModel):
+    """One bank account used by more than one employee name, listed once (Sprint 1037).
+
+    Each PR-T10 bank-account flag names its group in ``details.account_group`` and
+    carries ``details.employee_count``; the names are listed here, not on every flag.
+    ``account_masked`` is the same masked value the flags carry.
+    """
+
+    group_id: str
+    match_type: Literal["bank_account"]
+    account_masked: str
+    employees: list[str]
+    employee_count: int
+    flagged_rows: int
+    rule: str
+
+
 class PayrollTestResultResponse(BaseModel):
     """Single payroll test result with flagged entries."""
 
@@ -933,6 +950,8 @@ class PayrollTestResultResponse(BaseModel):
     skip_reason: Optional[str] = None
     # Sprint 1015 (10A): present when the list was cut at its cap.
     listing: Optional[FlagListingResponse] = None
+    # Sprint 1037 (35B): PR-T10's shared bank accounts, each listed once.
+    shared_account_groups: Optional[list[PayrollSharedAccountGroupResponse]] = None
 
 
 class PayrollColumnDetectionResponse(BaseModel):
