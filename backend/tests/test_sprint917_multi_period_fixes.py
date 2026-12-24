@@ -349,10 +349,21 @@ class TestLabelledTotalsRow:
 
 
 class TestAllAmountsZero:
-    def test_european_format_refused(self):
+    def test_european_format_refused_or_read_correctly(self):
+        """1.234,50 is one thousand two hundred thirty-four and a half.
+
+        Pre-launch order 29 (29B): a successful parse used to skip this test, so a wrong
+        read (1.23, 1234.5 on one side only, 0) would have passed. A success must carry
+        the right amounts; a failure must be the all-amounts-zero refusal.
+        """
         result = _upload(['1010,Cash,"1.234,50",', '4000,Revenue,,"1.234,50"'])
-        if result["status"] == "success":  # the parser read the amounts after all
-            pytest.skip("amounts parsed; nothing to refuse")
+        if result["status"] == "success":
+            assert result["total_debits"] == "1234.50"
+            assert result["total_credits"] == "1234.50"
+            amounts = {a["account"]: (a["debit"], a["credit"]) for a in result["all_accounts"]}
+            assert amounts["1010 — Cash"] == (Decimal("1234.50"), Decimal("0"))
+            assert amounts["4000 — Revenue"] == (Decimal("0"), Decimal("1234.50"))
+            return
         assert result["status"] == "failed"
         assert result["failure_reason"] == "all_amounts_zero"
         assert "read as zero" in result["message"]

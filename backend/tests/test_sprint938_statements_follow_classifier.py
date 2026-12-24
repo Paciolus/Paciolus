@@ -151,13 +151,33 @@ class TestUnclassified:
         api = _api(self._CSV)
         assert _sheet_of(api, "Zorbex") == "Z"
 
+    # Pre-launch order 29 (29B): one explicitly unclassified account and nothing else that
+    # could move the balance. Without it the same TB balances (the control below), so the
+    # imbalance asserted here can only come from that account. The old test skipped when
+    # the statement balanced, which an unrelated offsetting error could also cause.
+    _ONE_UNCLASSIFIED = b"Account Name,Debit,Credit\nCash,30000,\nZorbex Holding,1000,\nCommon Stock,,31000\n"
+    _CONTROL = b"Account Name,Debit,Credit\nCash,30000,\nCommon Stock,,30000\n"
+
     def test_an_out_of_balance_statement_says_why(self):
-        api = _api(self._CSV)
+        api = _api(self._ONE_UNCLASSIFIED)
+        assert _sheet_of(api, "Zorbex") == "Z"
         fs = FinancialStatementBuilder(api["lead_sheet_grouping"]).build()
-        if fs.is_balanced:
-            pytest.skip("every account classified")
-        note = unclassified_note(fs)
-        assert "unclassified" in note and "lead sheet Z" in note
+        assert fs.is_balanced is False
+        assert fs.unclassified_count == 1
+        assert fs.unclassified_net == 1000
+        assert fs.total_assets == 30000
+        assert fs.total_equity == 31000
+        assert fs.balance_difference == -1000  # assets short by exactly the unclassified debit
+        assert unclassified_note(fs) == (
+            "1 unclassified account (net $1,000.00, lead sheet Z) is in no statement line, as in the "
+            "diagnostic totals. Assign an account type to them and re-run the analysis."
+        )
+
+    def test_the_same_tb_without_the_unclassified_account_balances(self):
+        fs = FinancialStatementBuilder(_api(self._CONTROL)["lead_sheet_grouping"]).build()
+        assert fs.is_balanced is True
+        assert fs.unclassified_count == 0
+        assert unclassified_note(fs) == ""
 
 
 class TestDefaultCallersUnchanged:
