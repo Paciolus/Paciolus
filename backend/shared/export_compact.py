@@ -165,6 +165,7 @@ _REVENUE_MEMO_DETAILS = (
     "period_end",
     "account",
     "account_total",
+    "is_aggregate",
 )
 _FA_MEMO_ENTRY = ("asset_id", "description", "category", "cost", "accumulated_depreciation", "acquisition_date")
 _FA_MEMO_DETAILS = ("excess", "description", "cost", "acquisition_date", "amount")

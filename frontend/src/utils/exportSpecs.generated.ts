@@ -185,7 +185,8 @@ export const EXPORT_SPECS: Readonly<Record<string, ExportSpecNode>> = {
                     "entry_date": true,
                     "period_end": true,
                     "account": true,
-                    "account_total": true
+                    "account_total": true,
+                    "is_aggregate": true
                   },
                   "other": false
                 },
