@@ -2151,6 +2151,48 @@
         "title": "AccountDeleteRequest",
         "type": "object"
       },
+      "AccountEntry": {
+        "description": "One trial-balance account. Debit and credit are finite JSON numbers and may be negative.",
+        "properties": {
+          "account": {
+            "maxLength": 500,
+            "title": "Account",
+            "type": "string"
+          },
+          "credit": {
+            "title": "Credit",
+            "type": "number"
+          },
+          "debit": {
+            "title": "Debit",
+            "type": "number"
+          },
+          "subtype": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtype"
+          },
+          "type": {
+            "default": "unknown",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account",
+          "debit",
+          "credit"
+        ],
+        "title": "AccountEntry",
+        "type": "object"
+      },
       "AccountMovementResponse": {
         "description": "Account movement between two periods.",
         "properties": {
@@ -9195,8 +9237,7 @@
           "current_accounts": {
             "description": "Current period account list",
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/AccountEntry"
             },
             "title": "Current Accounts",
             "type": "array"
@@ -9231,8 +9272,7 @@
           "prior_accounts": {
             "description": "Prior period account list",
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/AccountEntry"
             },
             "title": "Prior Accounts",
             "type": "array"
@@ -19241,8 +19281,7 @@
             "anyOf": [
               {
                 "items": {
-                  "additionalProperties": true,
-                  "type": "object"
+                  "$ref": "#/components/schemas/AccountEntry"
                 },
                 "type": "array"
               },
@@ -19264,8 +19303,7 @@
           "current_accounts": {
             "description": "Current period account list",
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/AccountEntry"
             },
             "title": "Current Accounts",
             "type": "array"
@@ -19300,8 +19338,7 @@
           "prior_accounts": {
             "description": "Prior period account list",
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/AccountEntry"
             },
             "title": "Prior Accounts",
             "type": "array"
@@ -29217,8 +29254,7 @@
           "budget_accounts": {
             "description": "Budget/forecast account list",
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/AccountEntry"
             },
             "title": "Budget Accounts",
             "type": "array"
@@ -29234,8 +29270,7 @@
           "current_accounts": {
             "description": "Current period account list",
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/AccountEntry"
             },
             "title": "Current Accounts",
             "type": "array"
@@ -29270,8 +29305,7 @@
           "prior_accounts": {
             "description": "Prior period account list",
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/AccountEntry"
             },
             "title": "Prior Accounts",
             "type": "array"
