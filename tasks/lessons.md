@@ -594,3 +594,9 @@
   someone to look for a log line, check the level it is written at and that it is written when the count is zero.
   Also: `tests/test_email_secret_resolution.py` reloads `email_service`, so a test that raises one of its exceptions
   must look the class up on the module when it raises, not import it at the top (it passed alone, failed in the suite).
+- **2026-12-24 (Sprints 1079–1082, pre-launch order 38):** the Team Dashboard had the same fault as export sharing
+  (order 36): its hook test mocked the frontend's own wrong type, so blank cells passed. Two rules added. A figure's
+  field name is not its definition: "uploads" counted browser-written `ActivityLog` rows, so seed the cases that
+  separate the definitions (failed run, cleared row, other tool, previous month) before renaming anything. And a page
+  test's fixture is asserted equal to a real response by a backend test. Also: `frontend/.env.local` points at the
+  production API, so a local browser run needs `NEXT_PUBLIC_API_URL=http://localhost:8000` set at build time.
