@@ -202,6 +202,7 @@ def get_usage_by_member(
 
     Sprint 1080 (owner decision 2026-12-24): counted from ToolActivity, which the server writes
     for each tool run, failed ones included; the metered count is not split by member.
+    Every member has a row, with 0 for no runs; most runs first, then by name (Sprint 1081).
     """
     org = _get_admin_org(db, user)
     member_ids = _org_member_ids(db, org.id)
@@ -227,21 +228,22 @@ def get_usage_by_member(
 
     users = {u.id: u for u in db.query(User).filter(User.id.in_(member_ids)).all()}
 
-    usage = []
-    for uid, tools in by_member.items():
+    usage: list[dict[str, Any]] = []
+    for uid in member_ids:
+        tools = by_member.get(uid, [])
         # Most runs; between equals, the tool used last.
-        top_tool = max(tools)[2]
+        top_tool = max(tools)[2] if tools else None
         usage.append(
             {
                 "user_id": uid,
                 "user_name": users[uid].name or users[uid].email if uid in users else "Unknown",
                 "analyses_run": sum(count for count, _, _ in tools),
-                "top_tool": TOOL_LABELS.get(top_tool, top_tool),
+                "top_tool": TOOL_LABELS.get(top_tool, top_tool) if top_tool else None,
                 # The column holds naive UTC; say so, or a browser reads it as local time.
-                "last_active": max(latest for _, latest, _ in tools).replace(tzinfo=UTC),
+                "last_active": max(latest for _, latest, _ in tools).replace(tzinfo=UTC) if tools else None,
             }
         )
-    return usage
+    return sorted(usage, key=lambda row: (-row["analyses_run"], row["user_name"].casefold()))
 
 
 @router.get(

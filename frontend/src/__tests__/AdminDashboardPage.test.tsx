@@ -117,6 +117,19 @@ describe('Team Dashboard', () => {
     ).toBeInTheDocument()
   })
 
+  it('lists a member with no runs, with 0 and no top tool or date', async () => {
+    mockApi(OVERVIEW, [
+      ...USAGE,
+      { user_id: 2, user_name: 'Max Member', analyses_run: 0, top_tool: null, last_active: null },
+    ])
+    render(<AdminDashboardPage />)
+    const row = (await screen.findByText('Max Member')).closest('tr') as HTMLElement
+    expect(cell(row, 'Analyses run')).toHaveTextContent(/^0$/)
+    expect(cell(row, 'Top tool')).toHaveTextContent('—')
+    expect(cell(row, 'Last active')).toHaveTextContent('—')
+    expect(screen.getByText('Olive Owner')).toBeInTheDocument()
+  })
+
   it('keeps Total Members, Uploads and the member usage table', async () => {
     render(<AdminDashboardPage />)
     await screen.findByText('3')

@@ -185,3 +185,37 @@ async def test_a_tie_goes_to_the_tool_used_last(api, db_session, firm):
     _run(db_session, member, "trial_balance", PERIOD_START + timedelta(hours=1))
     _run(db_session, member, "ap_testing", PERIOD_START + timedelta(hours=2))
     assert (await _member_row(api, owner, member))["top_tool"] == "AP Testing"
+
+
+# ---------------------------------------------------------------------------
+# Sprint 1081 (38D): one row per member, most runs first
+# ---------------------------------------------------------------------------
+
+
+async def _table(api: httpx.AsyncClient, owner: User) -> list[tuple]:
+    rows = await _get(api, owner, "/admin/usage-by-member")
+    return [(r["user_name"], r["analyses_run"], r["top_tool"], r["last_active"]) for r in rows]
+
+
+@pytest.mark.asyncio
+async def test_a_member_with_no_runs_is_listed_with_zero(api, db_session, firm):
+    owner, _ = firm
+    _run(db_session, owner, "ap_testing", PERIOD_START)
+    assert await _table(api, owner) == [
+        ("Olive Owner", 1, "AP Testing", PERIOD_START.isoformat() + "Z"),
+        ("Max Member", 0, None, None),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_with_no_runs_every_member_is_listed_by_name(api, firm):
+    assert await _table(api, firm[0]) == [("Max Member", 0, None, None), ("Olive Owner", 0, None, None)]
+
+
+@pytest.mark.asyncio
+async def test_most_runs_come_first(api, db_session, firm):
+    owner, member = firm
+    _run(db_session, owner, "ap_testing", PERIOD_START)
+    for hour in (1, 2):
+        _run(db_session, member, "ap_testing", PERIOD_START + timedelta(hours=hour))
+    assert [row[:2] for row in await _table(api, owner)] == [("Max Member", 2), ("Olive Owner", 1)]

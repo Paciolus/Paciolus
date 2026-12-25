@@ -33543,7 +33543,7 @@
     },
     "/admin/usage-by-member": {
       "get": {
-        "description": "Per-member analysis runs in the firm's current allowance period.\n\nSprint 1080 (owner decision 2026-12-24): counted from ToolActivity, which the server writes\nfor each tool run, failed ones included; the metered count is not split by member.",
+        "description": "Per-member analysis runs in the firm's current allowance period.\n\nSprint 1080 (owner decision 2026-12-24): counted from ToolActivity, which the server writes\nfor each tool run, failed ones included; the metered count is not split by member.\nEvery member has a row, with 0 for no runs; most runs first, then by name (Sprint 1081).",
         "operationId": "get_usage_by_member_admin_usage_by_member_get",
         "responses": {
           "200": {
