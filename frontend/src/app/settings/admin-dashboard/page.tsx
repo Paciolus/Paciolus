@@ -108,7 +108,7 @@ export default function AdminDashboardPage() {
                 <table className="w-full text-sm font-sans">
                   <thead>
                     <tr className="border-b border-theme bg-surface-input/50">
-                      <th className="text-left px-4 py-3 font-medium text-content-secondary">Email</th>
+                      <th className="text-left px-4 py-3 font-medium text-content-secondary">Member</th>
                       <th className="text-right px-4 py-3 font-medium text-content-secondary">Uploads (30d)</th>
                       <th className="text-left px-4 py-3 font-medium text-content-secondary">Top Tool</th>
                       <th className="text-left px-4 py-3 font-medium text-content-secondary">Last Active</th>
@@ -122,7 +122,7 @@ export default function AdminDashboardPage() {
                     ) : (
                       memberUsage.map(m => (
                         <tr key={m.user_id} className="border-b border-theme last:border-0">
-                          <td className="px-4 py-3 text-content-primary">{m.email}</td>
+                          <td className="px-4 py-3 text-content-primary">{m.user_name}</td>
                           <td className="px-4 py-3 text-right font-mono text-content-primary">{m.uploads_30d}</td>
                           <td className="px-4 py-3 text-content-secondary">{m.top_tool ?? '—'}</td>
                           <td className="px-4 py-3 text-content-tertiary">

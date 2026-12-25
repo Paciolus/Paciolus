@@ -21,7 +21,8 @@ export interface TeamActivity {
 
 export interface MemberUsage {
   user_id: number
-  email: string
+  /** The member's name, or their email if they have no name. */
+  user_name: string
   uploads_30d: number
   last_active: string | null
   top_tool: string | null

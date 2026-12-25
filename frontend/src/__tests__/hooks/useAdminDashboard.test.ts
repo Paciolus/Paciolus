@@ -44,9 +44,10 @@ describe('useAdminDashboard', () => {
   it('fetchOverview sets overview data on success', async () => {
     const mockOverview = {
       total_members: 5,
-      total_uploads_30d: 42,
+      uploads_this_month: 42,
       active_members_30d: 3,
-      top_tool: 'trial_balance',
+      tool_usage: {},
+      organization_name: 'Test Firm',
     }
     mockApiGet.mockResolvedValueOnce({ data: mockOverview, ok: true })
 
@@ -89,10 +90,8 @@ describe('useAdminDashboard', () => {
     )
   })
 
-  it('fetchUsageByMember returns member usage', async () => {
-    const mockUsage = [
-      { user_id: 1, email: 'a@test.com', uploads_30d: 10, last_active: '2026-03-17', top_tool: 'ap_testing' },
-    ]
+  it('fetchUsageByMember stores the UsageByMemberResponse rows unchanged', async () => {
+    const mockUsage = [{ user_id: 1, user_name: 'Olive Owner', uploads: 10 }]
     mockApiGet.mockResolvedValueOnce({ data: mockUsage, ok: true })
 
     const { result } = renderHook(() => useAdminDashboard())
