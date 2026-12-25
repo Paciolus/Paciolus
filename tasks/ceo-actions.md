@@ -27,14 +27,17 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
 5. [ ] Optional: Sentry → monitor 11126252 → Edit → assertion `$.status` equals `healthy` (catches "degraded"). Still no assertion (checked 2026-12-12).
 6. [ ] **Every Monday:** `docs/runbooks/account-deletion.md`. One-time superadmin: **done 2026-12-12** (CEO ran
       `set_superadmin.py` in the Render Shell; production shows the CEO account as superadmin).
-6b. [ ] **Switch the account deletion job on** (pre-launch orders 37 and 41, Sprints 1062 and 1076): on Render, set
+6b. [ ] **Switch the account deletion job on** (pre-launch orders 37 and 41, Sprints 1062, 1076 and 1077): on Render, set
       `ACCOUNT_DELETION_JOB_MODE=on` (it ships as `dry_run`). **Approved; may be done once** the `prelaunch-queue`
-      branch is deployed **and** one dry run has been checked in the Render logs (search `account_deletion: mode=dry_run`;
-      the job writes that line only when an account is due, so if there is none, run
-      `python scripts/purge_terminated_accounts.py` in the Render Shell, which prints the same counts). You answered the order-37 question on 2026-12-24: the 2026-10-24 approval to erase activity
-      logs and workpaper records covers the user's own request **and** a recorded termination the user didn't ask for,
-      because the Terms promise deletion within 30 days of any termination and the HMAC chain is per user, so one
-      user's erasure doesn't break another's.
+      branch is deployed **and** one dry run has been checked in the Render logs: search `unverified_accounts:
+      mode=dry_run`, written every hour, and check `failed=0` and that `would_erase` is a number you expect. For
+      terminated accounts the line is `account_deletion: mode=dry_run`, written only when one is due; if there is none,
+      `python scripts/purge_terminated_accounts.py` in the Render Shell prints the same counts. The first run in `on`
+      erases accounts already unverified for 30 days without a reminder, so verify any test account you want to keep.
+      You answered the order-37 question on 2026-12-24: the 2026-10-24 approval to erase activity logs and workpaper
+      records covers the user's own request **and** a recorded termination the user didn't ask for, because the Terms
+      promise deletion within 30 days of any termination and the HMAC chain is per user, so one user's erasure
+      doesn't break another's.
 - [x] **A2 — finish:** DMARC `rua=` done 2026-12-12. Gmail sends as `support@paciolus.com` through Resend SMTP (use it
       to answer customers: choose support@ in From). **Auto-reply: tried and switched off 2026-12-12.** A Gmail template
       reply came from `+canned.response@gmail.com` (your personal address) and went to ImprovMX's bounce address, not the

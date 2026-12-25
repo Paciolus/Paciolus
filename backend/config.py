@@ -710,6 +710,8 @@ CLEANUP_RETENTION_INTERVAL_HOURS = _load_optional_int("CLEANUP_RETENTION_INTERVA
 #   dry_run — selects and checks each due account and logs counts of what it
 #             would erase; deletes nothing and calls neither R2 nor Stripe.
 #   on      — erases each due account through services.account_erasure.
+# The same setting governs accounts whose email is never verified (Sprint 1077):
+# one reminder 23 days after sign-up (sent only when "on") and erasure at 30 days.
 # Defaults to dry_run. Switching it to "on" is an owner decision
 # (tasks/ceo-actions.md).
 ACCOUNT_DELETION_JOB_MODES = ("off", "dry_run", "on")

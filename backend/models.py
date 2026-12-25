@@ -139,6 +139,10 @@ class User(Base):
     terminated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     termination_reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
+    # Sprint 1077 (pre-launch order 41B): when the account was told, once, that it
+    # will be deleted unless its email is verified (day 23 of 30 after sign-up).
+    unverified_reminder_sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
     # Sprint 881 (AZ-16): when Stripe first confirmed a subscription on a trial for
     # this account. One introductory trial per account, whatever happens to the
     # subscription afterwards; checkout offers no trial once this is set.

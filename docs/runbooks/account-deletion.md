@@ -39,6 +39,7 @@ HMAC chain is per user, so one user's erasure doesn't break another's.
 | We terminate under Terms §12.2 (violation, abuse, unpaid) | Your own decision — write it down the day you make it | 30 days from the decision |
 | A Stripe dispute (`charge.dispute.created`) | **Not** a termination by itself: the webhook pauses the plan and drops the account to Free. It becomes one only if you decide to terminate (row above) | — |
 | A cancelled or lapsed subscription | **Not** a termination: the account continues on Free | — |
+| The email address was never verified | **Not** a termination: the hourly job handles it (§6). Nothing to record | 30 days from sign-up |
 
 ## 2. Keep a register — outside the repository
 
@@ -139,3 +140,21 @@ partial cleanup is retried on the next run from where it stopped. It logs counts
 neither R2 nor Stripe), `on` (erases). The owner approved switching it on (2026-12-24), once the release that carries
 it is deployed and one dry run has been checked in the logs (`tasks/ceo-actions.md` 6b). Until then
 §3 step 4 is the control; keep this runbook on the Monday list either way.
+
+## 6. Accounts that never verify their email
+
+The same hourly job and the same mode setting (`cleanup_scheduler.purge_unverified_accounts`, Sprint 1077; owner
+decision 2026-12-24):
+
+- **Day 23 after sign-up:** one reminder email, with a fresh verification link and the deletion date. Sent once
+  (`users.unverified_reminder_sent_at`); a refused send is retried each hour.
+- **Day 30:** still unverified, the account is erased through `erase_account`, whether or not a reminder went out.
+- An account that verifies is never touched. A terminated account follows the 29.5-day clock above instead. A
+  reinstated account that never verified is back on this clock, counted from sign-up.
+- `dry_run` counts both groups, sends nothing and erases nothing. So on the first run after switching to `on`,
+  accounts already past day 30 are erased without a reminder, and accounts past day 23 get one that states the days
+  they really have left.
+
+It logs `unverified_accounts: mode=… reminders_due=… reminded=… due=… erased=… would_erase=… failed=… errors=…`:
+counts and codes only, at ERROR when something failed, and on every run in `dry_run`. Counter:
+`paciolus_unverified_accounts_total{action="reminded"|"erased"}`. The CLI in §4 covers terminated accounts only.

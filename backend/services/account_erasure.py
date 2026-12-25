@@ -20,6 +20,10 @@ Erasure is the exception, in two approved cases:
   and the HMAC chain is per user, so erasing one user's rows does not break
   another user's chain.
 
+The owner also approved, on 2026-12-24, erasing an account whose email is still
+unverified 30 days after sign-up (Sprint 1077). The tools need a verified email,
+so such an account normally has no rows in these tables.
+
 The exemption is narrow: this file is listed in
 ``guards/accounting_policy.toml`` ``no_hard_delete.exclude_patterns`` with this
 justification, and nothing else is.
@@ -337,7 +341,9 @@ def _delete_logo_objects(db: Session, org_ids: list[int], shares_removed: int) -
     return removed
 
 
-def erase_account(db: Session, user: Any, *, scheduled_termination_at: datetime | None = None) -> dict[str, int]:
+def erase_account(
+    db: Session, user: Any, *, scheduled_termination_at: datetime | None = None, never_verified: bool = False
+) -> dict[str, int]:
     """Physically delete ``user`` and everything they own. Returns row counts.
 
     Call ``check_erasable`` first. Commits on success; on any failure nothing is
@@ -351,7 +357,9 @@ def erase_account(db: Session, user: Any, *, scheduled_termination_at: datetime 
     ``scheduled_termination_at`` is passed only by the scheduled deletion of a
     terminated account (Sprint 1062). The ``account_erased`` security event then
     records the source, the erased user ID and the termination date, and
-    nothing else.
+    nothing else. ``never_verified`` is passed only by the scheduled deletion of
+    accounts whose email was never verified (Sprint 1077), and is recorded as
+    the source.
     """
     import_all_models()
     check_erasable(db, user)
@@ -461,7 +469,9 @@ def erase_account(db: Session, user: Any, *, scheduled_termination_at: datetime 
 
     from security_utils import log_secure_operation
 
-    if scheduled_termination_at is None:
+    if never_verified:
+        details = f"Account erased; source=unverified 30 days after sign-up; {sum(counts.values())} rows removed"
+    elif scheduled_termination_at is None:
         details = f"Account erased; {sum(counts.values())} rows removed"
     else:
         details = (

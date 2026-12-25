@@ -157,3 +157,12 @@ terminated_account_oldest_seconds = Gauge(
     "Age of the oldest terminated account not yet erased, measured from its termination",
     registry=PARSER_REGISTRY,
 )
+
+# Accounts whose email was never verified (Sprint 1077): "reminded" at day 23,
+# "erased" at day 30, by the same job.
+unverified_accounts_total = Counter(
+    "paciolus_unverified_accounts_total",
+    "Never-verified accounts the deletion job reminded or erased",
+    ["action"],
+    registry=PARSER_REGISTRY,
+)
