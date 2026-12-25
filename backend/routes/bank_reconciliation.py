@@ -31,10 +31,12 @@ from models import User
 from security_utils import log_secure_operation
 from shared.entitlement_checks import check_export_access
 from shared.error_messages import sanitize_error
+from shared.export_compact import CompactExportInput
 from shared.export_helpers import csv_response
 from shared.export_schemas import BankRecExportResult
 from shared.filenames import safe_download_filename
 from shared.helpers import parse_json_mapping
+from shared.json_response_builder import prebuilt_json_response
 from shared.rate_limits import RATE_LIMIT_AUDIT, RATE_LIMIT_EXPORT, limiter
 from shared.testing_response_schemas import BankRecResponse
 from shared.tool_run_recorder import maybe_record_tool_run, record_failed_run
@@ -60,7 +62,7 @@ async def audit_bank_reconciliation(
     engagement_id: Optional[int] = Form(default=None),
     current_user: User = Depends(require_verified_user),
     session_scope: SessionScope = Depends(get_session_scope),
-) -> dict[str, Any]:
+) -> Response:
     """Reconcile bank statement against general ledger."""
     # Sprint 986 (council C-04): the tier/quota gate and the run recording run in the thread
     # pool, each in a session of its own (``database.get_session_scope``).
@@ -116,10 +118,10 @@ async def audit_bank_reconciliation(
             # defaults.  Memos / PDFs render this in the workpaper.
             materiality_source = "caller" if config_kwargs else "default"
 
-            def _analyze() -> Any:
+            def _analyze() -> dict[str, Any]:
                 bank_columns, bank_rows = parse_uploaded_file(bank_bytes, bank_filename)
                 ledger_columns, ledger_rows = parse_uploaded_file(ledger_bytes, ledger_filename)
-                return reconcile_bank_statement(
+                result = reconcile_bank_statement(
                     bank_rows=bank_rows,
                     ledger_rows=ledger_rows,
                     bank_columns=bank_columns,
@@ -129,21 +131,19 @@ async def audit_bank_reconciliation(
                     ledger_mapping=ledger_mapping_dict,
                     materiality_source=materiality_source,
                 )
+                # Sprint 1009: the parsed rows are released before the response is built.
+                del bank_rows, ledger_rows
+                # Sprint 839: ``materiality_source`` is "caller" when either value
+                # was supplied; say per threshold which one this run supplied, so a
+                # run that set only one does not present the other as entered.
+                if result.active_thresholds is not None:
+                    result.active_thresholds["threshold_sources"] = {
+                        "materiality": "caller" if materiality is not None else "default",
+                        "performance_materiality": "caller" if performance_materiality is not None else "default",
+                    }
 
-            result = await asyncio.to_thread(_analyze)
-            # Sprint 839: ``materiality_source`` is "caller" when either value
-            # was supplied; say per threshold which one this run supplied, so a
-            # run that set only one does not present the other as entered.
-            if result.active_thresholds is not None:
-                result.active_thresholds["threshold_sources"] = {
-                    "materiality": "caller" if materiality is not None else "default",
-                    "performance_materiality": "caller" if performance_materiality is not None else "default",
-                }
-
-            # Sprint 887 (OUT-20): the run's flagged-item count, for the anomaly summary.
-            bank_flags = (result.composite_score or {}).get("total_flagged")
-
-            def _record() -> None:
+                # Sprint 887 (OUT-20): the run's flagged-item count, for the anomaly summary.
+                bank_flags = (result.composite_score or {}).get("total_flagged")
                 with session_scope() as db:
                     maybe_record_tool_run(
                         db,
@@ -155,9 +155,12 @@ async def audit_bank_reconciliation(
                         flag_count=bank_flags if isinstance(bank_flags, int) else None,
                     )
 
-            await asyncio.to_thread(_record)
+                response: dict[str, Any] = result.to_dict()
+                return response
 
-            return result.to_dict()  # type: ignore[no-any-return]
+            # Sprint 1009 (PERF B-01): validated and encoded in the worker thread, not on the
+            # event loop. See shared/json_response_builder.py.
+            return await asyncio.to_thread(prebuilt_json_response, BankRecResponse, _analyze)
 
         except (ValueError, KeyError, TypeError) as e:
             logger.exception("Bank reconciliation failed")
@@ -165,11 +168,13 @@ async def audit_bank_reconciliation(
             raise HTTPException(status_code=400, detail=sanitize_error(e, "analysis", "bank_rec_error"))
 
 
-class BankRecExportInput(BankRecExportResult):
+class BankRecExportInput(CompactExportInput, BankRecExportResult):
     """Input model for bank reconciliation CSV export.
 
     Sprint 886 (OUT-10): the same result model as the memo, plus the match list.
     """
+
+    compact_routes = ("/export/csv/bank-rec",)
 
     matches: list
     filename: str = "bank_reconciliation"

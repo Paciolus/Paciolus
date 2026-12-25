@@ -57,15 +57,6 @@ def override_verified(db_session, auth_user):
 
 
 @pytest.fixture
-def override_current(db_session, auth_user):
-    """Override require_current_user + get_db."""
-    app.dependency_overrides[require_current_user] = lambda: auth_user
-    app.dependency_overrides[get_db] = lambda: db_session
-    yield auth_user
-    app.dependency_overrides.clear()
-
-
-@pytest.fixture
 def user_engagement(db_session, auth_user, make_engagement):
     """Create an engagement owned by auth_user."""
     client = Client(
@@ -112,7 +103,7 @@ class TestConvergenceCsvExport:
     """Tests for POST /engagements/{id}/export/convergence-csv."""
 
     @pytest.mark.asyncio
-    async def test_convergence_csv_success(self, override_current, user_engagement):
+    async def test_convergence_csv_success(self, override_verified, user_engagement):
         """Export convergence index as CSV."""
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(f"/engagements/{user_engagement.id}/export/convergence-csv")
@@ -123,7 +114,7 @@ class TestConvergenceCsvExport:
             assert "Convergence Count" in content
 
     @pytest.mark.asyncio
-    async def test_convergence_csv_not_found(self, override_current):
+    async def test_convergence_csv_not_found(self, override_verified):
         """Non-existent engagement returns 404."""
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post("/engagements/999999/export/convergence-csv")

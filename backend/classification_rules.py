@@ -920,8 +920,8 @@ def classify_round_number_tier(
 ) -> str | None:
     """Classify a round-balance account into Tier 1/2/3 + Informational.
 
-    Sprint 536: DEPLOY-VERIFY-536
-    Sprint 537: DEPLOY-VERIFY-537 — Informational tier for transactional accounts
+    Sprint 536: three-tier framework.
+    Sprint 537: Informational tier for transactional accounts.
 
     Returns:
         None            — Tier 1, suppress entirely (no finding generated)

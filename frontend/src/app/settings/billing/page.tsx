@@ -60,6 +60,13 @@ export default function BillingSettingsPage() {
   const isFree = tier === 'free'
   const isTrialing = status === 'trialing'
   const isPaid = !isFree && (status === 'active' || status === 'trialing')
+  const isPastDue = status === 'past_due'
+  // Sprint 997 (6A): trial copy follows the server (one trial per account).
+  const hasLiveSubscription = !!subscription?.id && status !== 'canceled'
+  const trialEligible = subscription?.trial_eligible === true && !hasLiveSubscription
+  // Sprint 997 (6B): reaching the payment portal is separate from having paid
+  // features — a past-due owner needs it most. The server says when it would open.
+  const canManagePayment = subscription?.can_manage_payment === true
 
   async function handlePortalClick() {
     setPortalLoading(true)
@@ -144,7 +151,7 @@ export default function BillingSettingsPage() {
                   onClick={() => setShowUpgradeModal(true)}
                   className="btn-primary px-5 py-2.5"
                 >
-                  Start Free Trial
+                  {trialEligible ? 'Start Free Trial' : 'Choose a Plan'}
                 </button>
               )}
               {isPaid && !subscription?.cancel_at_period_end && (
@@ -294,11 +301,16 @@ export default function BillingSettingsPage() {
           )}
 
           {/* Payment Method */}
-          {isPaid && (
+          {canManagePayment && (
             <Reveal delay={0.2}>
               <h2 className="text-xl font-serif font-bold text-content-primary border-b-4 border-obsidian-800 pb-2.5 mb-4">
                 Payment Method
               </h2>
+              {isPastDue && (
+                <p className="text-clay-700 font-sans text-sm font-bold mb-2" data-testid="past-due-notice">
+                  Your last payment didn&apos;t go through. Update your payment details so the next retry succeeds.
+                </p>
+              )}
               <p className="text-content-secondary font-sans text-sm mb-4">
                 Manage your payment method, view invoices, and update billing information through our secure payment partner.
               </p>
@@ -317,6 +329,8 @@ export default function BillingSettingsPage() {
       {/* Modals */}
       <UpgradeModal
         currentTier={tier}
+        trialEligible={trialEligible}
+        trialDays={subscription?.trial_days ?? 0}
         isOpen={showUpgradeModal}
         onClose={() => setShowUpgradeModal(false)}
       />

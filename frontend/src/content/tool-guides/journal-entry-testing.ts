@@ -1,3 +1,4 @@
+import { riskTierBands } from './riskTierBands'
 import type { ToolGuide } from './types'
 
 /** Journal Entry Testing — reviewed against `backend/services/audit/je_testing/analysis.py` and METHODOLOGY_SOURCES. */
@@ -5,7 +6,7 @@ export const JOURNAL_ENTRY_TESTING_GUIDE: ToolGuide = {
   toolKey: 'journal_entry_testing',
   steps: {
     load: 'Drop in your general-ledger export. Start from the template if your columns are unclear.',
-    generate: 'All 19 tests run over every line of the file.',
+    generate: 'Up to 19 tests run over every line of the file. A test that lacks a column it needs, or its minimum population, is shown as not run and is not counted.',
     interpret: 'Read the risk tier, then the flagged entries. The reference guide explains every test.',
   },
   whatItDoes: [
@@ -31,6 +32,7 @@ export const JOURNAL_ENTRY_TESTING_GUIDE: ToolGuide = {
     ],
     notes: [
       'Benford\'s Law needs at least 300 eligible amounts. That minimum is a Paciolus convention, not a requirement of the standards.',
+      'Unusual account combinations needs at least 300 journal entries with an entry ID. In a smaller ledger almost every pairing is rare, so the test is not run. That minimum is a Paciolus convention.',
       'Holiday postings use US federal holidays. Before you upload, you can exclude holidays the client works and add its own closure days.',
     ],
   },
@@ -68,12 +70,12 @@ export const JOURNAL_ENTRY_TESTING_GUIDE: ToolGuide = {
       {
         heading: 'The composite score',
         body: 'Each test\'s flag rate is weighted by severity (high 3, medium 2, low 1) and combined into a score from 0 to 100. Entries flagged by three or more tests push it up, and a few serious items cannot be averaged away in a large file. The score places the file in one of four tiers:',
-        bands: [
-          { range: '0–10', label: 'Low', meaning: 'Few or minor flags. Usual follow-up on what was flagged.', tone: 'low' },
-          { range: '11–25', label: 'Moderate', meaning: 'Some patterns worth a closer look.', tone: 'neutral' },
-          { range: '26–50', label: 'Elevated', meaning: 'Several tests flag the same entries or accounts.', tone: 'raised' },
-          { range: '51–100', label: 'High', meaning: 'Widespread or severe flags. Plan the follow-up first.', tone: 'high' },
-        ],
+        bands: riskTierBands({
+          low: 'Few or minor flags. Usual follow-up on what was flagged.',
+          moderate: 'Some patterns worth a closer look.',
+          elevated: 'Several tests flag the same entries or accounts.',
+          high: 'Widespread or severe flags. Plan the follow-up first.',
+        }),
         footnote: 'The weights and tier boundaries are Paciolus conventions. The score summarises the tests; it is not your assessment of the risk of material misstatement.',
       },
       {

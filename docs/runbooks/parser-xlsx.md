@@ -14,7 +14,7 @@ The XLSX/XLS parser handles Microsoft Excel workbook files (.xlsx, .xls) uploade
 | `Cell limit exceeded` | 422 | The workbook exceeds the maximum allowed cell count (rows x columns) | The user needs to trim the data. Check the cell limit configuration. Large workbooks should be split or exported as CSV. |
 | `Column limit exceeded` | 422 | The sheet has more columns than the configured maximum | Often caused by accidental data in far-right columns. Ask the user to clean up the sheet and remove empty columns. |
 | `No suitable sheet found` | 422 | Multi-sheet workbook where no sheet passes the column detection confidence threshold | Verify the workbook has a sheet with recognizable financial column headers. The user may need to rename columns or specify the target sheet. |
-| `Legacy .xls format error` | 422 | The .xls file uses a legacy BIFF format that openpyxl cannot read, or the file is corrupt | Ask the user to re-save as .xlsx from Excel. If they cannot, check if xlrd fallback is available. |
+| `The Excel file could not be read. Please verify it is a valid .xls file.` | 400 | Legacy .xls files are read with xlrd (not openpyxl). The file is corrupt, is not a real .xls workbook, or xlrd cannot read it | Ask the user to re-save as .xlsx from Excel and upload again. |
 
 ## Metrics to Watch
 - `paciolus_parse_total{format="xlsx",stage="parse"}` -- successful parses
@@ -29,10 +29,10 @@ From `guards/parser_alerts.toml`:
 - Max concurrent: 50
 
 ## Rollback Procedure
-1. Set `FORMAT_XLSX_ENABLED=false` in `.env`
-2. Restart the backend service
-3. Verify `/metrics` shows zero active parses for format
-4. Investigate root cause
+XLSX (and legacy XLS) has no runtime disable switch. `is_format_enabled` (`backend/shared/file_formats.py`) treats any format without a `FORMAT_*_ENABLED` flag as enabled, so disabling XLSX (and legacy XLS) takes a reviewed code change and deployment.
+1. Investigate root cause and decide whether a parser fix or a reviewed change that removes the format is needed
+2. Deploy the reviewed change
+3. Verify `GET /upload/capabilities` and the rejection of a representative upload
 
 ## Escalation
 - **P3**: Error rate >8% but <16% -- monitor, investigate. Check if a specific Excel version or export tool is producing files the parser cannot handle.

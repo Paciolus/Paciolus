@@ -112,7 +112,6 @@ class CustomerDetailResponse(BaseModel):
 class PlanOverrideRequest(BaseModel):
     new_plan: str = Field(pattern="^(solo|professional|enterprise)$")
     reason: str = Field(min_length=1, max_length=500)
-    effective_immediately: bool = True
     # Sprint 848 (security review L5): see ImpersonationRequest.
     target_user_id: int = Field(..., ge=1)
 

@@ -26,10 +26,10 @@ From `guards/parser_alerts.toml`:
 - Max concurrent: 50
 
 ## Rollback Procedure
-1. Set `FORMAT_CSV_ENABLED=false` in `.env`
-2. Restart the backend service
-3. Verify `/metrics` shows zero active parses for format
-4. Investigate root cause
+CSV has no runtime disable switch. `is_format_enabled` (`backend/shared/file_formats.py`) treats any format without a `FORMAT_*_ENABLED` flag as enabled, so disabling CSV takes a reviewed code change and deployment.
+1. Investigate root cause and decide whether a parser fix or a reviewed change that removes the format is needed
+2. Deploy the reviewed change
+3. Verify `GET /upload/capabilities` and the rejection of a representative upload
 
 ## Escalation
 - **P3**: Error rate >5% but <10% -- monitor, investigate. Check if a batch of malformed files is being uploaded by a single user or integration.

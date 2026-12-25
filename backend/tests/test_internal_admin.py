@@ -346,7 +346,6 @@ class TestPlanOverride:
                     "target_user_id": customer_with_org["owner"].id,
                     "new_plan": "enterprise",
                     "reason": "VIP customer upgrade",
-                    "effective_immediately": True,
                 },
             )
             assert response.status_code == 200
@@ -370,7 +369,6 @@ class TestPlanOverride:
                     "target_user_id": customer_with_org["owner"].id,
                     "new_plan": "invalid_tier",
                     "reason": "test",
-                    "effective_immediately": True,
                 },
             )
             assert response.status_code == 422
@@ -412,7 +410,10 @@ class TestForceCancel:
             )
             assert response.status_code == 200
             data = response.json()
-            assert "canceled" in data["message"].lower()
+            # Sprint 1001: local only, and the message says so.
+            assert data["message"] == (
+                "Access revoked in Paciolus. Billing continues until the subscription is cancelled in Stripe."
+            )
 
             entry = db_session.query(AdminAuditLog).filter(AdminAuditLog.id == data["audit_log_id"]).first()
             assert entry.action_type == AdminActionType.FORCE_CANCEL
@@ -431,6 +432,11 @@ class TestForceCancel:
                 },
             )
             assert response.status_code == 200
+
+            assert response.json()["message"] == (
+                "End-of-period cancellation recorded in Paciolus. "
+                "Billing continues until the subscription is cancelled in Stripe."
+            )
 
             sub = customer_with_org["sub"]
             db_session.refresh(sub)
@@ -669,7 +675,6 @@ class TestCustomerServiceLayer:
             customer_with_org["org"].id,
             "enterprise",
             "VIP upgrade",
-            effective_immediately=True,
             admin_user_id=superadmin_user.id,
         )
 

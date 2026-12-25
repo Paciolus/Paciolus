@@ -16,15 +16,14 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
-from config import _load_optional
-
-logger = logging.getLogger(__name__)
-
-# Configurable retention window (days). Applies to:
+# Retention window (days). Applies to:
 #   - activity_logs.timestamp
 #   - diagnostic_summaries.timestamp
-# Default: 365 days (1 year).  Override via RETENTION_DAYS env var.
-RETENTION_DAYS = int(_load_optional("RETENTION_DAYS", "365"))
+# Default: 365 days (1 year).  Override via RETENTION_DAYS env var; config
+# refuses to start on zero or a negative value.
+from config import RETENTION_DAYS
+
+logger = logging.getLogger(__name__)
 
 
 def cleanup_expired_activity_logs(db: Session, *, cutoff: datetime | None = None) -> int:

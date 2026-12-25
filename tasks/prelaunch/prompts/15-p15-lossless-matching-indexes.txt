@@ -1,0 +1,74 @@
+TASK: Make four matching routines finish on large and adverse inputs without changing one match. Every index or pruning rule you add must be mathematically unable to exclude a pair the current code would accept.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (21-22 December 2026, around commit 0b4e1f3) produced the findings below. I'm relaying them and haven't verified them, so treat every path, line number and snippet as a lead to check. Line numbers will have moved, and earlier fix prompts have changed nearby code.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- For each item, find the code by function name and snippet and reproduce the timing before changing anything. If the code doesn't match the description, say so and skip that item.
+- Before you change an item, copy the current routine into the test tree as a reference implementation. Add a seeded randomized test that runs the reference and the new routine on generated inputs and requires identical output: every matched pair, score or confidence, variance, flag, unmatched collection, and the order of all of them.
+- Also save the complete serialized result of the current code on the fixtures listed. After the change it must be identical, field for field and in the same order. Show me any difference instead of accepting it.
+- For each pruning rule, state in a code comment why it cannot exclude an eligible pair.
+- No fixed top-N cutoff, no first-letter or prefix filter, no time budget, no sampling.
+- One commit per item. Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+ITEM 15A: three-way match fuzzy fallback (both review runs)
+Where: backend/three_way_match_engine.py, around lines 1475-1583: _best_fuzzy_invoice, _best_fuzzy_receipt, _match_fuzzy. Also backend/shared/fuzzy_match.py, around 18-26.
+What was found:
+    for po in unmatched_pos_list:
+        best_inv, best_inv_score = _best_fuzzy_invoice(...)
+        best_rec, best_rec_score = _best_fuzzy_receipt(...)
+Both helpers walk their whole candidate list for every unmatched purchase order. The similarity upper bounds added earlier make each comparison cheaper but the number of comparisons is still quadratic.
+Measured by the review, with unmatched references: 250 documents per file 0.45 s, 500 took 1.83 s, 1,000 took about 7 s.
+Change: group candidates by normalized vendor. Compute the directional vendor similarity once per distinct vendor pair per request. Parse dates once. Work out the highest composite score a candidate could reach and skip candidates that cannot beat the current best. Skip receipt scoring when no invoice can pass the required threshold.
+Keep exactly as now: the SequenceMatcher argument order (it is directional), input order on tied scores, the composite score, every threshold.
+Fixtures: 1,000 documents per file with diverse names, similar spellings, reordered names, ambiguous references and tied scores. Then benchmark 10,000 unmatched documents, once with identical vendors and once with varied vendors.
+Existing tests: test_three_way_match.py, test_sprint_829_round2.py, test_sprint886_twm_classification.py, test_sprint_815_parse_memo.py.
+
+ITEM 15B: bank reconciliation matching with repeated amounts (both review runs)
+Where: backend/bank_reconciliation.py, around lines 564-685: match_transactions.
+What was found:
+    candidates.extend(bucket)
+    candidates.sort(key=lambda x: abs(x[1].amount), reverse=True)
+For every bank entry the engine copies the matching amount buckets, sorts them and walks past ledger entries already consumed.
+Measured by the review, identical $34.12 amounts on one date: 500 rows per side 0.034 s, 1,000 took 0.120 s, 2,000 took 0.555 s.
+Change: build the cent and date indexes once. Keep ordered collections of unmatched ledger entries and remove consumed ones. Merge neighboring amount buckets in the same stable order the current sort produces.
+Keep exactly as now: the Decimal tolerance check, missing-date behavior, and which ledger entry each bank entry consumes. Candidate order decides that.
+Fixtures: the 2,000-row identical-amount case, missing dates, one-cent differences. Then benchmark 10,000 and 50,000 rows per side.
+
+ITEM 15C: bank split matching (one review run)
+Where: backend/bank_reconciliation.py, around lines 696-812: _find_split_subset and _split_match_pass.
+What was found:
+    for match_idx, bank_match in bank_only:
+        ...
+        for ledger_match_idx, ledger_match in ledger_only:
+            ...
+            candidates.append((ledger_match_idx, ltx))
+The 20-candidate cap is applied after every eligible candidate has been collected.
+Measured by the review: 3,000 unmatched items per side, every ledger amount too large to be a component, 5.47 s in the split phase.
+Change: build one index of unmatched ledger entries by sign, date and Decimal amount, and retrieve only eligible dates and amounts by ordered range. Use bounded selection in place of sorting every candidate when the pool is larger than 20.
+Keep exactly as now: split order, the same-sign rule, date tolerance, component selection, the exact ranking that picks the first 20 candidates, the split_search_limited flag and its disclosure, undated-item behavior, and the exclusion of consumed entries.
+Fixtures: all-rejected, overlapping dates, undated items and valid splits, at 3,000 and 50,000 items per side.
+Existing tests for 15B and 15C: test_bank_reconciliation.py, test_bank_rec_split_and_jes.py, test_bank_rec_split_bound.py, test_bank_rec_export_838.py, test_bank_rec_decimal_port.py.
+
+ITEM 15D: vendor-name and employee-address similarity (both review runs)
+Where: backend/services/audit/ap_testing/analysis.py, around lines 1483-1548. backend/services/audit/payroll_testing/analysis.py, around 1921-1964. backend/shared/fuzzy_match.py.
+What was found:
+    for i in range(len(unique_vendors)):
+        for j in range(i + 1, len(unique_vendors)):
+            ratio = similarity_at_least(...)
+The same shape exists for employee addresses.
+Measured by the review: 500 vendors 0.46 s. 100,000 distinct names would be 5 billion comparisons.
+Change: compute normalized strings, lengths and character counts once. Generate candidates from conditions the similarity threshold makes necessary, such as a length bound and a character-count bound. Group equal normalized values and reuse their result.
+Keep exactly as now: directional similarity, final iteration order, thresholds, which pairs are flagged and in what order.
+Fixtures: 1,000 names with similar spellings, reordered words, shared addresses and exact duplicates. Then benchmark 10,000 and 50,000 distinct vendors and employees.
+Existing tests: test_ap_tier3.py, test_payroll_tier3.py.
+
+IF A WORST CASE STILL CANNOT FINISH
+Lossless pruning may leave an all-distinct population quadratic. Don't add a cutoff. Give me the measured time at each benchmark size, and I'll decide whether to publish a separate population limit for that test. Above such a limit the test would be reported as not run, never as partly run.
+
+DECISIONS ALREADY MADE
+- Lossless only. A change that could alter one match is out of scope.
+
+FINISH WITH
+A table: item, outcome (fixed, not reproduced, blocked), time before and after at each size, files changed, tests added, the argument for each pruning rule in one line, and anything that needs my decision.

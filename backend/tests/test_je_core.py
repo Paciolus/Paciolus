@@ -599,7 +599,8 @@ class TestRunJETesting:
         result = run_je_testing(rows, cols)
         assert isinstance(result, JETestingResult)
         assert result.composite_score is not None
-        assert result.composite_score.tests_run == 19
+        assert len(result.test_results) == 19
+        assert result.composite_score.tests_run == sum(1 for t in result.test_results if not t.skipped)  # Sprint 998
         assert result.data_quality is not None
         assert result.column_detection is not None
 
@@ -608,7 +609,8 @@ class TestRunJETesting:
         cols = sample_gl_columns()
         config = JETestingConfig(balance_tolerance=0.001)
         result = run_je_testing(rows, cols, config=config)
-        assert result.composite_score.tests_run == 19
+        assert len(result.test_results) == 19
+        assert result.composite_score.tests_run == sum(1 for t in result.test_results if not t.skipped)  # Sprint 998
 
     def test_full_pipeline_with_column_mapping(self):
         rows = [

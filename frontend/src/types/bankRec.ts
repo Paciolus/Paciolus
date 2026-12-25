@@ -148,6 +148,10 @@ export interface BankRecActiveThresholds {
   amount_tolerance: string
   date_tolerance_days: number
   split_match_max_candidates?: number
+  /** Sprint 999: same-day transfer pairs — each side at or above this amount. */
+  interbank_transfer_threshold?: string
+  /** Sprint 999: the two amounts of a transfer pair agree within this. */
+  interbank_pair_tolerance?: string
   materiality_source: ThresholdSource
   threshold_sources?: {
     materiality: ThresholdSource
@@ -155,14 +159,44 @@ export interface BankRecActiveThresholds {
   }
 }
 
+/** Sprint 1004: one transaction of a same-day transfer pair group. */
+export interface BankRecPairGroupMember {
+  source: 'bank' | 'ledger'
+  row_number: number
+  side: 'debit' | 'credit'
+  amount: number
+  description: string
+}
+
+/**
+ * Sprint 1004: transactions of one date whose amounts can pair, listed once.
+ * Every pair follows from `members` and `rule` (a debit and a credit pair when
+ * their amounts agree within `tolerance`).
+ */
+export interface BankRecPairGroup {
+  group_id: string
+  date: string
+  amount_min: number
+  amount_max: number
+  threshold: number
+  tolerance: number
+  rule: string
+  members: BankRecPairGroupMember[]
+  pair_count: number
+}
+
 /** Sprint 886 (OUT-10): one reconciliation test of the run. */
 export interface BankRecTest {
   test_name: string
   /** Sprint 887: the identifier the memo's procedure library is keyed by. */
   test_key?: string
+  /** Sprint 1004: for the same-day transfer test, the number of pairs. */
   flagged_count: number
   severity: string
   flagged_items?: Array<Record<string, unknown>>
+  /** Sprint 1004: the same-day transfer test's pair groups (each transaction once). */
+  pair_groups?: BankRecPairGroup[] | null
+  pair_flags_by_severity?: { high: number; medium: number; low: number } | null
 }
 
 /** Sprint 886 (OUT-10): aging of one category of unmatched items, to the statement's closing date. */
@@ -203,12 +237,14 @@ export interface BankRecResult {
 /**
  * Sprint 886 (OUT-10): the body of both bank rec exports — every result of the
  * run, so the memo and CSV show what the screen shows. The memo omits the
- * match list (the CSV lists every item).
+ * match list (the CSV lists every item). Sprint 1011: the CSV carries the match
+ * list once, in `matches`; `summary` holds the totals only (it carried the list
+ * a second time).
  */
 export function bankRecExportBody(result: BankRecResult, filename: string, withMatches: boolean): Record<string, unknown> {
   const { matches, ...summaryTotals } = result.summary
   const body: Record<string, unknown> = {
-    summary: withMatches ? result.summary : summaryTotals,
+    summary: summaryTotals,
     bank_column_detection: result.bank_column_detection,
     ledger_column_detection: result.ledger_column_detection,
     split_search: result.split_search ?? null,

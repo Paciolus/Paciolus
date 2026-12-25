@@ -1,8 +1,8 @@
 # System Architecture
 
 **Document Classification:** Internal (Technical Teams)
-**Version:** 3.0
-**Last Updated:** February 16, 2026
+**Version:** 4.1
+**Last Updated:** December 23, 2026
 **Owner:** Chief Technology Officer
 **Review Cycle:** Quarterly
 
@@ -17,8 +17,8 @@ Paciolus is a cloud-hosted audit intelligence platform with an 18-tool diagnosti
 **Key Architectural Decisions:**
 - ✅ **Uploads not kept** — uploaded files are processed in memory and not kept after analysis; summaries and engagement entries are saved (`docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md`)
 - ✅ **Serverless Frontend** — Next.js on Vercel CDN for global performance
-- ✅ **Stateless API** — FastAPI with JWT authentication, horizontally scalable
-- ✅ **Multi-Tenant Database** — PostgreSQL with row-level user isolation
+- ✅ **API** — FastAPI with JWT access tokens in HttpOnly cookies; sign-ins are tracked as refresh-token rows in the database
+- ✅ **Multi-Tenant Database** — PostgreSQL; tenant isolation is enforced in application code (each query is scoped to the user or firm)
 - ✅ **Streaming Processing** — Handles large files (50K+ rows) via chunked processing
 
 **Target Audience:** Engineering teams, technical leadership, DevOps, security auditors
@@ -66,7 +66,7 @@ The term "Diagnostic Workspace" is retired. Use "Workspace" throughout.
 │  │ Next.js Frontend (React 19, TypeScript)                  │ │
 │  │ - Static pages (marketing, login, register)              │ │
 │  │ - Client-side state (React Context, hooks)               │ │
-│  │ - Session storage (JWT token, ephemeral)                 │ │
+│  │ - Auth tokens in HttpOnly cookies (not readable by JS)   │ │
 │  └───────────────────────┬──────────────────────────────────┘ │
 └────────────────────────────┼─────────────────────────────────┘
                              │ HTTPS (TLS 1.3)
@@ -100,7 +100,7 @@ The term "Diagnostic Workspace" is retired. Use "Workspace" throughout.
 
 **Key Characteristics:**
 - **3-tier architecture**: Frontend (Next.js) → API (FastAPI) → Database (PostgreSQL)
-- **Stateless backend**: No session storage on server (JWT-based auth)
+- **Sign-in sessions**: short-lived JWT access token plus a refresh token; each refresh token is a row in the database (see 4.4)
 - **Upload processing**: uploaded files are processed in memory and not kept after analysis; summaries and engagement entries are saved
 
 ### 1.2 Design Principles
@@ -108,9 +108,9 @@ The term "Diagnostic Workspace" is retired. Use "Workspace" throughout.
 | Principle | Implementation | Benefit |
 |-----------|---------------|---------|
 | **Uploads not kept** | Uploaded files processed in memory and not kept after analysis; summaries and engagement entries saved | Security, privacy |
-| **Stateless** | JWT authentication, no server sessions | Horizontal scalability |
+| **Short-lived tokens** | 15-minute JWT access token; refresh tokens stored as database rows so a sign-in can be revoked | Instances share no in-process session state |
 | **API-First** | Backend as REST API, frontend as consumer | Flexibility, future mobile apps |
-| **Multi-Tenant** | User-level data isolation (PostgreSQL RLS equivalent) | Security, SaaS-ready |
+| **Multi-Tenant** | Isolation enforced in application code: routes scope queries by user or firm (`backend/shared/client_access.py`); no database row-level security | Security, SaaS-ready |
 | **Immutable Infrastructure** | Docker containers, no manual server config | Reliability, reproducibility |
 
 ---
@@ -159,11 +159,12 @@ The term "Diagnostic Workspace" is retired. Use "Workspace" throughout.
 | Component | Provider | Purpose |
 |-----------|----------|---------|
 | **Frontend Hosting** | Vercel | Next.js deployment, CDN |
-| **Backend Hosting** | Render / DigitalOcean | FastAPI deployment |
-| **Database** | PostgreSQL (managed) | Metadata storage |
+| **Backend Hosting** | Render (`https://api.paciolus.com`) | FastAPI deployment |
+| **Database** | Neon PostgreSQL | Accounts, clients, summaries, engagement records |
+| **Cache / rate limits** | Render Key Value (Redis) | Rate limiting, shared counters |
 | **DNS** | Vercel / Cloudflare | Domain management |
 | **Monitoring** | Sentry | Error tracking |
-| **Analytics** | (TBD) | Usage analytics |
+| **Analytics** | None | No analytics provider is connected. |
 
 ---
 
@@ -370,8 +371,8 @@ backend/
 ├── lead_sheet_mapping.py         # A-Z lead sheet categories
 ├── financial_statement_builder.py # Balance Sheet + Income Statement from lead sheets
 ├── multi_period_comparison.py    # 2-way + 3-way period comparison
-├── je_testing_engine.py          # 18 JE tests (structural + statistical + advanced)
-├── ap_testing_engine.py          # 13 AP tests (structural + statistical + fraud)
+├── je_testing_engine.py          # JE tests (count: backend/tools_registry.py)
+├── ap_testing_engine.py          # AP tests (count: backend/tools_registry.py)
 ├── bank_reconciliation.py        # Transaction matching + reconciliation
 ├── prior_period_comparison.py    # Prior period movement analysis
 ├── adjusting_entries.py          # Multi-line journal entry validation
@@ -462,14 +463,14 @@ backend/
 |----------|--------|------|-------------|
 | `/health` | GET | No | Health check |
 | `/auth/register` | POST | No | User registration |
-| `/auth/login` | POST | No | User login (returns JWT) |
+| `/auth/login` | POST | No | User login (sets HttpOnly auth cookies) |
 | `/auth/me` | GET | Yes | Get current user info |
 | `/audit/trial-balance` | POST | Verified | Upload & analyze trial balance |
 | `/audit/inspect-workbook` | POST | Verified | Inspect Excel workbook sheets |
 | `/audit/compare-periods` | POST | Verified | Two-way period comparison |
 | `/audit/compare-three-way` | POST | Verified | Three-way period + budget comparison |
-| `/audit/journal-entries` | POST | Verified | JE Testing (18-test battery) |
-| `/audit/ap-payments` | POST | Verified | AP Payment Testing (13-test battery) |
+| `/audit/journal-entries` | POST | Verified | JE Testing (19 tests; `backend/tools_registry.py`) |
+| `/audit/ap-payments` | POST | Verified | AP Payment Testing (14 tests; `backend/tools_registry.py`) |
 | `/audit/bank-reconciliation` | POST | Verified | Bank statement reconciliation |
 | `/export/pdf` | POST | Verified | Generate PDF report |
 | `/export/excel` | POST | Verified | Generate Excel workpaper |
@@ -535,40 +536,27 @@ for chunk in pd.read_csv(buffer, chunksize=10000):
 
 ### 4.4 Authentication Flow
 
-**JWT-based authentication:**
+**JWT access token in an HttpOnly cookie, plus a refresh token stored in the database.**
 
-```
-1. User sends credentials to /auth/login
-   POST /auth/login
-   { "email": "user@example.com", "password": "..." }
+1. The user posts email and password to `/auth/login`.
+2. The backend checks the bcrypt hash. Repeated failures lock the account for a while.
+3. The backend issues two tokens:
+   - an **access token** (JWT, HS256). It lasts 15 minutes by default (`JWT_EXPIRATION_MINUTES`).
+   - a **refresh token**. It lasts 7 days by default (`REFRESH_TOKEN_EXPIRATION_DAYS`). Only its hash is saved, as a row in the `refresh_tokens` table.
+4. Both tokens go back as HttpOnly cookies. JavaScript cannot read them.
+   - `paciolus_access` is sent on every API path. It expires with the JWT.
+   - the refresh cookie is sent only on `/auth` paths.
+   - In production the cookies are `Secure` and `SameSite=None`, because the frontend and API are on different origins.
+5. The JSON response carries the user, the expiry and a CSRF token. It does not carry the access token.
+6. When the access token expires, the browser calls `/auth/refresh`. The backend rotates the refresh token: the old row is revoked and a new one is saved.
+7. One sign-in ends after `REFRESH_SESSION_MAX_DAYS` (default 7 days), or `REFRESH_SESSION_MAX_DAYS_REMEMBER_ME` (default 30 days) with "Remember me", however often it refreshes.
+8. On every request the backend reads the token from an `Authorization: Bearer` header if present, else from the cookie. It checks the signature and expiry. It also rejects tokens issued before the last password change or before the user's sessions were revoked.
 
-2. Backend validates credentials
-   - Query User table
-   - Verify bcrypt hash: passlib.verify(password, user.password_hash)
+**Non-browser clients.** A client that sends `X-Token-Response: bearer` on `/auth/login`, `/auth/register` or `/auth/refresh` gets the access token in the JSON body. It then sends it as `Authorization: Bearer ...`.
 
-3. Generate JWT access token (30-min) + refresh token (7-day)
-   token = jwt.encode({
-     "sub": user.id,
-     "email": user.email,
-     "exp": datetime.now(UTC) + timedelta(minutes=30),
-     "jti": unique_token_id,
-   }, secret_key, algorithm="HS256")
+**CSRF.** State-changing requests (POST, PUT, PATCH, DELETE) need a valid `X-CSRF-Token` header. The token is HMAC-signed with a separate `CSRF_SECRET_KEY` and bound to the user. The Origin or Referer, when present, must be on the allow-list. Pre-sign-in and public paths are exempt. `/auth/refresh` and `/auth/logout` also accept an allowed Origin plus `X-Requested-With`.
 
-4. Return token to client
-   { "access_token": "eyJ...", "token_type": "bearer", ... }
-
-5. Client stores in sessionStorage (ephemeral)
-   sessionStorage.setItem('token', access_token)
-
-6. Client includes token in subsequent requests
-   Authorization: Bearer eyJ...
-
-7. Backend validates token on every request
-   - Decode JWT
-   - Verify signature
-   - Check expiration
-   - Extract user_id
-```
+Code: `backend/routes/auth_routes.py`, `backend/auth.py` (`resolve_access_token`), `backend/models.py` (`RefreshToken`), `backend/security_middleware.py` (CSRF), `backend/config.py` (lifetimes).
 
 ---
 
@@ -576,79 +564,14 @@ for chunk in pd.read_csv(buffer, chunksize=10000):
 
 ### 5.1 Database Schema
 
-**PostgreSQL database** with 7 core tables (users, clients, activity_logs, diagnostic_summaries, email_verification_tokens, refresh_tokens, tool_sessions):
+The schema is not written out here, because a hand-written copy goes stale. The sources are:
 
-```sql
--- Users table (authentication)
-CREATE TABLE users (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    email VARCHAR(255) UNIQUE NOT NULL,
-    password_hash VARCHAR(255) NOT NULL,
-    created_at TIMESTAMP DEFAULT NOW(),
-    last_login TIMESTAMP,
-    settings JSONB DEFAULT '{}'
-);
+- **Models:** `backend/models.py` and the `backend/*_model.py` files (engagements, organizations, subscriptions, tool sessions and others).
+- **Migrations:** the Alembic chain in `backend/migrations/alembic/versions/`.
 
--- Clients table (metadata only, multi-tenant)
-CREATE TABLE clients (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    name VARCHAR(100) NOT NULL,
-    industry VARCHAR(50),
-    fiscal_year_end VARCHAR(5),  -- MM-DD format
-    created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW(),
-    settings JSONB DEFAULT '{}'
-);
+**Tenant isolation** is enforced in application code. PostgreSQL row-level security is not used. Routes and managers scope every query to the caller. Client records and their child records (engagements, follow-up items, tool runs, saved summaries, exports) go through `client_scope()` in `backend/shared/client_access.py`. A firm client is reachable by the firm's current members. A personal client is reachable only by its creator. Other per-user records filter on `user_id`.
 
--- Activity logs (aggregate summaries, GDPR-compliant)
-CREATE TABLE activity_logs (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    filename_hash VARCHAR(64) NOT NULL,  -- SHA-256
-    filename_display VARCHAR(20),  -- First 12 chars only
-    timestamp TIMESTAMP DEFAULT NOW(),
-    record_count INTEGER,
-    total_debits NUMERIC(15, 2),  -- Summary only
-    total_credits NUMERIC(15, 2),  -- Summary only
-    materiality_threshold NUMERIC(15, 2),
-    was_balanced BOOLEAN,
-    anomaly_count INTEGER,  -- Count only, no details
-    material_count INTEGER,
-    immaterial_count INTEGER,
-    is_consolidated BOOLEAN DEFAULT FALSE,
-    sheet_count INTEGER
-);
-
--- Diagnostic summaries (ratio engine, aggregate category totals)
-CREATE TABLE diagnostic_summaries (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    client_id UUID REFERENCES clients(id) ON DELETE SET NULL,
-    created_at TIMESTAMP DEFAULT NOW(),
-    -- Category totals (aggregate only, no account details)
-    total_assets NUMERIC(15, 2),
-    total_liabilities NUMERIC(15, 2),
-    total_equity NUMERIC(15, 2),
-    total_revenue NUMERIC(15, 2),
-    total_expenses NUMERIC(15, 2),
-    -- Financial ratios (calculated from category totals)
-    current_ratio NUMERIC(10, 4),
-    quick_ratio NUMERIC(10, 4),
-    debt_to_equity NUMERIC(10, 4),
-    gross_margin NUMERIC(10, 4),
-    row_count INTEGER
-);
-```
-
-**Indexes for performance:**
-
-```sql
-CREATE INDEX idx_clients_user_id ON clients(user_id);
-CREATE INDEX idx_activity_logs_user_id ON activity_logs(user_id);
-CREATE INDEX idx_activity_logs_timestamp ON activity_logs(timestamp DESC);
-CREATE INDEX idx_diagnostic_summaries_user_id ON diagnostic_summaries(user_id);
-```
+**What is saved, and for how long:** `docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md`.
 
 ### 5.2 Data Flow: Trial Balance Upload
 
@@ -683,9 +606,9 @@ CREATE INDEX idx_diagnostic_summaries_user_id ON diagnostic_summaries(user_id);
                        │
                        ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ Step 5: Database writes (AGGREGATE METADATA ONLY)           │
+│ Step 5: Database writes (summaries)                         │
 │ INSERT INTO activity_logs + diagnostic_summaries            │
-│ - Category totals, ratios, row counts — NO line-level data  │
+│ - Totals, ratios, counts; see DATA_HANDLING_ARCHITECTURE.md │
 └──────────────────────┬──────────────────────────────────────┘
                        │
                        ▼
@@ -698,7 +621,7 @@ CREATE INDEX idx_diagnostic_summaries_user_id ON diagnostic_summaries(user_id);
 ┌─────────────────────────────────────────────────────────────┐
 │ Step 7: Memory cleanup (backend)                            │
 │ del df; del buffer; gc.collect()                            │
-│ Raw trial balance data is DESTROYED                         │
+│ The uploaded file is not kept after analysis                │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -716,13 +639,13 @@ CREATE INDEX idx_diagnostic_summaries_user_id ON diagnostic_summaries(user_id);
 | Layer | Control | Implementation |
 |-------|---------|----------------|
 | **Transport** | TLS 1.3 encryption | All HTTPS connections |
-| **Authentication** | JWT tokens (HS256) | 15-min access + 7-day refresh token rotation; one sign-in ends after 7 days (30 with "Remember me") however often it refreshes (Sprint 914) |
-| **Authorization** | Multi-tenant isolation | User-level database filtering |
+| **Authentication** | JWT tokens (HS256) in HttpOnly cookies | 15-min access + 7-day refresh token rotation, refresh tokens stored as database rows; one sign-in ends after 7 days (30 with "Remember me") however often it refreshes (Sprint 914) |
+| **Authorization** | Multi-tenant isolation | Enforced in application code: queries scoped by user or firm (`shared/client_access.py`) |
 | **Password** | bcrypt hashing | Work factor 12, auto-salted |
 | **Input Validation** | Server-side validation | All user inputs sanitized |
 | **SQL Injection** | ORM parameterization | SQLAlchemy (no raw SQL) |
 | **XSS** | React auto-escaping | No dangerouslySetInnerHTML |
-| **CSRF** | Stateless HMAC tokens | Separate CSRF_SECRET_KEY, exempt policy for bearer-auth paths |
+| **CSRF** | Stateless HMAC tokens | Separate CSRF_SECRET_KEY, user-bound; exempt only for pre-sign-in and public paths (`security_middleware.py`) |
 | **Data** | Uploads not kept | Uploaded files not kept after analysis; summaries and engagement entries saved |
 
 ### 6.2 Threat Model
@@ -764,20 +687,19 @@ CREATE INDEX idx_diagnostic_summaries_user_id ON diagnostic_summaries(user_id);
                          │ HTTPS
                          ▼
 ┌──────────────────────────────────────────────────────────────┐
-│ Render / DigitalOcean App Platform                           │
+│ Render (https://api.paciolus.com)                            │
 │ - FastAPI backend (Docker container)                         │
 │ - Gunicorn + Uvicorn (ASGI)                                  │
-│ - Auto-scaling (1-10 instances)                              │
+│ - Render Key Value (Redis): rate limits, shared counters     │
 │ - Health checks: GET /health                                 │
 └────────────────────────┬─────────────────────────────────────┘
                          │ Internal network
                          ▼
 ┌──────────────────────────────────────────────────────────────┐
-│ PostgreSQL (Managed Database)                                │
-│ - Render/DigitalOcean managed instance                       │
-│ - Automatic backups (daily)                                  │
+│ Neon PostgreSQL (managed)                                    │
+│ - Pooled connection                                          │
+│ - Backups: see DEPLOYMENT_ARCHITECTURE.md                    │
 │ - Encryption at rest                                         │
-│ - Connection pooling                                         │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -841,7 +763,7 @@ NEXT_PUBLIC_API_URL=http://localhost:8000
 | `/export/pdf` | 1.2s | 2.5s | \u003c3s |
 
 **Scalability:**
-- Stateless backend → Horizontal scaling (add more instances)
+- No in-process session state → horizontal scaling (add more instances)
 - Database connection pooling (SQLAlchemy, max 10 connections/instance)
 - Streaming processing prevents memory spikes
 
@@ -943,7 +865,7 @@ jobs:
 | **Next.js over Create React App** | SSG/SSR capabilities, Vercel integration | CRA, Vite |
 | **FastAPI over Flask** | Auto-generated docs, type safety, async | Flask, Django |
 | **PostgreSQL over MongoDB** | Relational data model, ACID compliance | MongoDB, MySQL |
-| **JWT over sessions** | Stateless, scalable | Server sessions, OAuth |
+| **JWT access token + stored refresh token** | Short-lived access token checked without a database lookup; refresh tokens in the database so a sign-in can be revoked | Server sessions only, OAuth |
 | **bcrypt over argon2** | Industry standard, mature | argon2, scrypt |
 
 ### Appendix B: Glossary
@@ -963,6 +885,7 @@ jobs:
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 4.1 | 2026-12-23 | CTO | Auth section rewritten for HttpOnly cookies, 15-min access token and stored refresh tokens; hand-written schema replaced by pointers to models and Alembic; tenant isolation described as application-code scoping; test counts from `tools_registry.py`; Render/Neon/Render Key Value as the only production targets; no analytics provider |
 | 4.0 | 2026-03-17 | CTO | Updated for v2.1.0 (12-tool suite, 35 routers, cohesion remediation, tech stack versions corrected) |
 | 3.0 | 2026-02-16 | CTO | Updated for Phase XXXIV (11-tool suite, 30 routers, v1.3.0, 3,100+ tests, PyJWT, CSRF separation, CI pipeline, retention cleanup) |
 | 2.0 | 2026-02-06 | CTO | Updated for Phase VII (5-tool suite, 17 routers, v0.70.0) |

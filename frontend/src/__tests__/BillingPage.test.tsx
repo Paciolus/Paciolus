@@ -115,7 +115,7 @@ describe('BillingSettingsPage', () => {
       isLoading: false,
     })
     mockUseBilling.mockReturnValue({
-      subscription: null,
+      subscription: { id: null, tier: 'free', status: 'active', trial_eligible: true, trial_days: 7, can_manage_payment: false },
       usage: usageResponse('free', 4, 1),
       isLoading: false,
       error: null,
@@ -132,6 +132,62 @@ describe('BillingSettingsPage', () => {
     // The real UsageMeter shows the Free allowance from the response.
     expect(screen.getByText('4 / 10')).toBeInTheDocument()
     expect(screen.getByText('1 / 3')).toBeInTheDocument()
+  })
+
+  // ── Sprint 997 (6A): trial button follows the server ──────────
+
+  it('a free account that used its trial is not offered a free trial', () => {
+    mockUseAuthSession.mockReturnValue({ user: { is_verified: true, tier: 'free' }, isAuthenticated: true, isLoading: false })
+    mockUseBilling.mockReturnValue({
+      ...mockUseBilling(),
+      subscription: { id: null, tier: 'free', status: 'active', trial_eligible: false, trial_days: 0, can_manage_payment: false },
+    })
+    render(<BillingSettingsPage />)
+    expect(screen.queryByText('Start Free Trial')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Choose a Plan' })).toBeInTheDocument()
+  })
+
+  // ── Sprint 997 (6B): the payment recovery action ──────────────
+
+  it('a past-due owner sees Manage Payment Details and the failed-payment notice', () => {
+    mockUseBilling.mockReturnValue({
+      ...mockUseBilling(),
+      subscription: { id: 1, tier: 'solo', status: 'past_due', billing_interval: 'monthly', cancel_at_period_end: false, total_seats: 1, seat_count: 1, additional_seats: 0, can_manage_payment: true },
+    })
+    render(<BillingSettingsPage />)
+    expect(screen.getByRole('button', { name: 'Manage Payment Details' })).toBeInTheDocument()
+    expect(screen.getByTestId('past-due-notice')).toHaveTextContent(/last payment didn.t go through/)
+  })
+
+  it('an active owner keeps Manage Payment Details, without the notice', () => {
+    mockUseBilling.mockReturnValue({
+      ...mockUseBilling(),
+      subscription: { id: 1, tier: 'solo', status: 'active', billing_interval: 'monthly', cancel_at_period_end: false, total_seats: 1, seat_count: 1, additional_seats: 0, can_manage_payment: true },
+    })
+    render(<BillingSettingsPage />)
+    expect(screen.getByRole('button', { name: 'Manage Payment Details' })).toBeInTheDocument()
+    expect(screen.queryByTestId('past-due-notice')).not.toBeInTheDocument()
+  })
+
+  it('a firm member without billing authority does not see the payment button', () => {
+    mockUseAuthSession.mockReturnValue({ user: { is_verified: true, tier: 'professional' }, isAuthenticated: true, isLoading: false })
+    mockUseBilling.mockReturnValue({
+      ...mockUseBilling(),
+      // A member has no subscription row of their own: the API sends the cached tier, no id.
+      subscription: { id: null, tier: 'professional', status: 'active', cancel_at_period_end: false, total_seats: 1, seat_count: 1, additional_seats: 0, trial_eligible: true, trial_days: 7, can_manage_payment: false },
+    })
+    render(<BillingSettingsPage />)
+    expect(screen.queryByRole('button', { name: 'Manage Payment Details' })).not.toBeInTheDocument()
+  })
+
+  it('an account with no billing record does not see the payment button', () => {
+    mockUseAuthSession.mockReturnValue({ user: { is_verified: true, tier: 'free' }, isAuthenticated: true, isLoading: false })
+    mockUseBilling.mockReturnValue({
+      ...mockUseBilling(),
+      subscription: { id: null, tier: 'free', status: 'active', trial_eligible: true, trial_days: 7, can_manage_payment: false },
+    })
+    render(<BillingSettingsPage />)
+    expect(screen.queryByRole('button', { name: 'Manage Payment Details' })).not.toBeInTheDocument()
   })
 
   it('a Professional subscription gets Contact us, not Add Seat, while team tiers are sales-only (Sprint 858)', () => {

@@ -11,7 +11,7 @@ Self-Serve Checkout: Base Plan + Seat Add-On dual line items, seat validation.
 
 import asyncio
 import logging
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
@@ -33,6 +33,9 @@ from schemas.billing_schemas import (  # noqa: F401 — backward compat re-expor
     WeeklyReviewResponse,
 )
 from shared.rate_limits import RATE_LIMIT_DEFAULT, RATE_LIMIT_WEBHOOK, RATE_LIMIT_WRITE, limiter
+
+if TYPE_CHECKING:
+    from subscription_model import Subscription
 
 logger = logging.getLogger(__name__)
 
@@ -173,11 +176,14 @@ def get_subscription_status(
     """Get the current user's subscription details."""
     from billing.subscription_manager import get_subscription
 
+    trial_days = _trial_days_for(user)
     sub = get_subscription(db, user.id)
     if sub is None:
         return SubscriptionResponse(
             tier=user.tier.value if user.tier else "free",
             status="active",
+            trial_eligible=trial_days > 0,
+            trial_days=trial_days,
         )
 
     return SubscriptionResponse(
@@ -193,7 +199,35 @@ def get_subscription_status(
         total_seats=sub.total_seats,
         dpa_accepted_at=sub.dpa_accepted_at.isoformat() if sub.dpa_accepted_at else None,
         dpa_version=sub.dpa_version,
+        trial_eligible=trial_days > 0,
+        trial_days=trial_days,
+        can_manage_payment=can_manage_payment(request, sub),
     )
+
+
+def _trial_days_for(user: User) -> int:
+    """Trial days the next checkout would grant (Sprint 997, 6A).
+
+    The same account rule as ``orchestrate_checkout`` step 7: one introductory trial
+    per account, recorded in ``users.trial_used_at``. Every self-serve tier is in
+    ``TRIAL_ELIGIBLE_TIERS``, so the account answer is the answer for any plan the
+    checkout page can sell. Checkout still decides for itself.
+    """
+    from billing.price_config import TRIAL_PERIOD_DAYS
+
+    return 0 if user.trial_used_at is not None else TRIAL_PERIOD_DAYS
+
+
+def can_manage_payment(request: Request, sub: "Subscription | None") -> bool:
+    """True when GET /billing/portal-session would open the portal (Sprint 997, 6B).
+
+    Mirrors that route's refusals: a subscription row of the account's own with a
+    payment-provider customer, and not an impersonation session. A firm member
+    without billing authority has no subscription row of their own, so False.
+    """
+    if sub is None or not sub.stripe_customer_id:
+        return False
+    return not getattr(request.state, "impersonation", False)
 
 
 @router.post("/cancel", response_model=BillingMessageResponse)

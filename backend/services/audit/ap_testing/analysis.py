@@ -23,17 +23,18 @@ Audit Standards References:
 
 import re
 import statistics
+from bisect import bisect_left, bisect_right
 from collections import Counter
 from dataclasses import dataclass, field
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any, Optional
 
 from engine_framework import AuditEngineBase
 from shared.column_detector import ColumnFieldConfig, detect_columns
 from shared.data_quality import FieldQualityConfig
 from shared.data_quality import assess_data_quality as _shared_assess_dq
-from shared.fuzzy_match import similarity_at_least
-from shared.monetary import decimals_to_floats
+from shared.fuzzy_match import pairs_that_flag
+from shared.monetary import decimals_to_floats, quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal, safe_str, with_parse_memo
 from shared.test_aggregator import calculate_composite_score as _shared_calc_cs
 
@@ -476,6 +477,18 @@ class APTestResult:
     description: str
     flagged_entries: list[FlaggedPayment] = field(default_factory=list)
 
+    # Sprint 998: a test that did not run (disabled, a column it needs is
+    # absent, or the population is below its minimum) says so, so no count
+    # reports it as run and clear. ``skip_reason`` defaults to the description.
+    skipped: bool = False
+    skip_reason: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        if self.skipped and not self.skip_reason:
+            self.skip_reason = self.description
+        if not self.skipped:
+            self.skip_reason = None
+
     def to_dict(self) -> dict:
         return {
             "test_name": self.test_name,
@@ -487,6 +500,8 @@ class APTestResult:
             "severity": self.severity.value,
             "description": self.description,
             "flagged_entries": [f.to_dict() for f in self.flagged_entries],
+            "skipped": self.skipped,
+            "skip_reason": self.skip_reason,
         }
 
 
@@ -847,6 +862,7 @@ def test_check_number_gaps(
             total_entries=len(payments),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -866,6 +882,7 @@ def test_check_number_gaps(
             total_entries=len(payments),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Requires check number column with numeric sequence (not available or insufficient data).",
             flagged_entries=[],
         )
@@ -988,11 +1005,13 @@ def test_payment_before_invoice(
             total_entries=len(payments),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
 
     flagged: list[FlaggedPayment] = []
+    compared = 0
 
     for p in payments:
         pay_date = parse_date(p.payment_date)
@@ -1000,6 +1019,7 @@ def test_payment_before_invoice(
 
         if not pay_date or not inv_date:
             continue
+        compared += 1
 
         if pay_date < inv_date:
             days_early = (inv_date - pay_date).days
@@ -1042,6 +1062,9 @@ def test_payment_before_invoice(
         severity=Severity.MEDIUM,
         description="Flags payments made before the invoice date, which may indicate prepayment errors or fraud.",
         flagged_entries=flagged,
+        # Sprint 998: with no payment carrying both dates nothing was compared.
+        skipped=compared == 0,
+        skip_reason="No payment has both a payment date and an invoice date to compare." if compared == 0 else None,
     )
 
 
@@ -1054,15 +1077,62 @@ _RECURRING_MIN_PAYMENTS = 3
 _RECURRING_MIN_SPACING_DAYS = 25  # roughly monthly or longer
 
 
+def _amount_bucket(amount: Decimal, tolerance: Decimal) -> Optional[Decimal]:
+    """Index key for amounts: two amounts within ``tolerance`` of each other
+    have equal or adjacent keys (``key ± 1``). Only narrows the search — the
+    exact Decimal tolerance check still decides every match.
+
+    ``//`` truncates toward zero; every key covers an interval at least one
+    tolerance wide, so amounts one tolerance apart never skip a key. With a
+    zero or negative tolerance the amount itself is the key (only equal
+    amounts can match). ``None`` means the quotient is too large to compute
+    exactly — the caller then puts every amount under one key.
+    """
+    if tolerance <= 0:
+        return amount
+    try:
+        return amount // tolerance
+    except InvalidOperation:
+        return None
+
+
+def _bucket_keys(amounts: list[Decimal], tolerance: Decimal) -> tuple[list[Decimal], tuple[int, ...]]:
+    """Bucket key per amount, and the key offsets to probe for a match."""
+    keys: list[Decimal] = []
+    for a in amounts:
+        key = _amount_bucket(a, tolerance)
+        if key is None:
+            return [Decimal(0)] * len(amounts), (0,)
+        keys.append(key)
+    return keys, ((-1, 0, 1) if tolerance > 0 else (0,))
+
+
 def _recurring_rows(group: list[APPayment], tolerance: Decimal) -> set[int]:
     """Row numbers of payments that belong to a fixed-amount recurring series.
 
     A series is 3+ payments of the same amount (within tolerance) whose
-    consecutive dates are all at least ~a month apart.
+    consecutive dates are all at least ~a month apart. Each payment joins the
+    first series (in order of creation) whose anchor amount is within
+    tolerance; the anchors are indexed by amount bucket instead of scanned
+    (Sprint 996).
     """
     by_amount: dict[Decimal, list[APPayment]] = {}
-    for p in group:
-        anchor = next((k for k in by_amount if abs(k - p.amount) <= tolerance), p.amount)
+    anchor_order: dict[Decimal, int] = {}
+    anchors_by_bucket: dict[Decimal, list[Decimal]] = {}
+    keys, offsets = _bucket_keys([p.amount for p in group], tolerance)
+    for p, key in zip(group, keys):
+        anchor: Optional[Decimal] = None
+        for off in offsets:
+            for k in anchors_by_bucket.get(key + off, ()):
+                if abs(k - p.amount) <= tolerance:
+                    if anchor is None or anchor_order[k] < anchor_order[anchor]:
+                        anchor = k
+                    break  # a bucket's anchors are in creation order
+        if anchor is None:
+            anchor = p.amount
+            if anchor not in by_amount:
+                anchor_order[anchor] = len(anchor_order)
+                anchors_by_bucket.setdefault(key, []).append(anchor)
         by_amount.setdefault(anchor, []).append(p)
     rows: set[int] = set()
     for series in by_amount.values():
@@ -1075,6 +1145,70 @@ def _recurring_rows(group: list[APPayment], tolerance: Decimal) -> set[int]:
     return rows
 
 
+def _first_fuzzy_partners(
+    group: list[APPayment],
+    tolerance: Decimal,
+    days_window: int,
+    recurring: set[int],
+) -> list[tuple[int, int, int]]:
+    """For each payment with a fuzzy-duplicate partner: ``(index, partner, days_apart)``,
+    in the order the all-pairs loop would first flag it.
+
+    The all-pairs loop flags a payment at the first qualifying pair ``(i, j)``
+    (``i < j``) that contains it, so its partner is its lowest-index qualifying
+    partner, and flags are ordered by ``(i, j)`` then ``i`` before ``j``.
+    Payments are indexed by amount bucket and payment date, so only payments
+    within the tolerance range and the date window are compared (Sprint 996).
+    """
+    ordinals: list[Optional[int]] = []
+    for p in group:
+        d = parse_date(p.payment_date)
+        ordinals.append(d.toordinal() if d is not None else None)
+    keys, offsets = _bucket_keys([p.amount for p in group], tolerance)
+
+    # bucket -> date ordinal -> indices (ascending); bucket -> sorted ordinals
+    cells: dict[Decimal, dict[int, list[int]]] = {}
+    for idx, (key, o) in enumerate(zip(keys, ordinals)):
+        if o is not None:
+            cells.setdefault(key, {}).setdefault(o, []).append(idx)
+    days_by_bucket = {key: sorted(by_day) for key, by_day in cells.items()}
+
+    picks: list[tuple[tuple[int, int, int], int, int, int]] = []
+    for k, p in enumerate(group):
+        o = ordinals[k]
+        if o is None:
+            continue
+        k_recurring = p.row_number in recurring
+        best: Optional[int] = None
+        best_day = o
+        for off in offsets:
+            bucket = keys[k] + off
+            days = days_by_bucket.get(bucket)
+            if not days:
+                continue
+            by_day = cells[bucket]
+            for pos in range(bisect_left(days, o - days_window), bisect_right(days, o + days_window)):
+                day = days[pos]
+                if day == o:
+                    continue  # same date: exact duplicates are T1's
+                for j in by_day[day]:
+                    if best is not None and j >= best:
+                        break
+                    q = group[j]
+                    if abs(p.amount - q.amount) > tolerance:
+                        continue
+                    # Sprint 829: a fixed amount paid on a schedule is not a duplicate.
+                    if k_recurring and q.row_number in recurring:
+                        continue
+                    best, best_day = j, day
+                    break
+        if best is not None:
+            order = (min(k, best), max(k, best), 0 if k < best else 1)
+            picks.append((order, k, best, abs(o - best_day)))
+    picks.sort()
+    return [(k, j, days_apart) for _, k, j, days_apart in picks]
+
+
 def test_fuzzy_duplicate_payments(
     payments: list[APPayment],
     config: APTestingConfig,
@@ -1083,9 +1217,8 @@ def test_fuzzy_duplicate_payments(
 
     Same vendor + same amount (±tolerance) + different dates within window.
     Unlike T1, this catches near-duplicates across different payment dates.
+    Each payment is flagged once, against its first qualifying partner.
     """
-    flagged: list[FlaggedPayment] = []
-
     # Group by vendor (lowercase)
     vendor_groups: dict[str, list[APPayment]] = {}
     for p in payments:
@@ -1095,60 +1228,44 @@ def test_fuzzy_duplicate_payments(
 
     tolerance = Decimal(str(config.duplicate_tolerance))  # Sprint 815: once, not per pair
 
+    # Sprint 996: one flag per payment, built only for its first qualifying pair,
+    # instead of two flags for every qualifying pair deduplicated afterwards
+    # (1,500 equal payments built ~1.1 million flags to keep 1,500).
+    seen: set[int] = set()
+    unique_flagged: list[FlaggedPayment] = []
     for vendor, group in vendor_groups.items():
         if len(group) < 2:
             continue
         recurring = _recurring_rows(group, tolerance)
 
-        for i in range(len(group)):
-            for j in range(i + 1, len(group)):
-                a, b = group[i], group[j]
-                # Amount match within tolerance
-                if abs(a.amount - b.amount) > tolerance:
-                    continue
-                # Sprint 829: a fixed amount paid on a schedule (rent, a lease,
-                # insurance) is not a duplicate — 12 monthly lease payments
-                # were 20 HIGH flags and $129K of "recovery value".
-                if a.row_number in recurring and b.row_number in recurring:
-                    continue
-                # Must be different dates
-                date_a = parse_date(a.payment_date)
-                date_b = parse_date(b.payment_date)
-                if not date_a or not date_b:
-                    continue
-                if date_a == date_b:
-                    continue  # Exact duplicates handled by T1
-                days_apart = abs((date_a - date_b).days)
-                if days_apart > config.duplicate_days_window:
-                    continue
-
-                severity = Severity.HIGH if abs(a.amount) > 10000 else Severity.MEDIUM
-                for p in (a, b):
-                    flagged.append(
-                        FlaggedPayment(
-                            entry=p,
-                            test_name="Fuzzy Duplicate Payments",
-                            test_key="fuzzy_duplicate_payments",
-                            test_tier=TestTier.STATISTICAL,
-                            severity=severity,
-                            issue=f"Near-duplicate: vendor={p.vendor_name}, amount=${abs(p.amount):,.2f}, {days_apart} days apart",
-                            confidence=0.85,
-                            details={
-                                "vendor": vendor,
-                                "amount": round(p.amount, 2),
-                                "days_apart": days_apart,
-                                "matched_row": b.row_number if p is a else a.row_number,
-                            },
-                        )
-                    )
-
-    # Deduplicate (a payment may match multiple others)
-    seen: set[int] = set()
-    unique_flagged: list[FlaggedPayment] = []
-    for f in flagged:
-        if f.entry.row_number not in seen:
-            seen.add(f.entry.row_number)
-            unique_flagged.append(f)
+        for k, j, days_apart in _first_fuzzy_partners(group, tolerance, config.duplicate_days_window, recurring):
+            p = group[k]
+            if p.row_number in seen:
+                continue
+            seen.add(p.row_number)
+            a = group[min(k, j)]  # severity follows the pair's first payment, as before
+            severity = Severity.HIGH if abs(a.amount) > 10000 else Severity.MEDIUM
+            unique_flagged.append(
+                FlaggedPayment(
+                    entry=p,
+                    test_name="Fuzzy Duplicate Payments",
+                    test_key="fuzzy_duplicate_payments",
+                    test_tier=TestTier.STATISTICAL,
+                    severity=severity,
+                    issue=(
+                        f"Near-duplicate: vendor={p.vendor_name}, "
+                        f"amount=${quantize_monetary(abs(p.amount)):,.2f}, {days_apart} days apart"
+                    ),
+                    confidence=0.85,
+                    details={
+                        "vendor": vendor,
+                        # Sprint 995: half-up to the cent, not round()'s half-to-even.
+                        "amount": quantize_monetary(p.amount),
+                        "days_apart": days_apart,
+                        "matched_row": group[j].row_number,
+                    },
+                )
+            )
 
     flag_rate = len(unique_flagged) / max(len(payments), 1)
     return APTestResult(
@@ -1182,6 +1299,7 @@ def test_invoice_number_reuse(
             total_entries=len(payments),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -1318,6 +1436,7 @@ def test_weekend_payments(
             total_entries=len(payments),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -1382,6 +1501,7 @@ def test_high_frequency_vendors(
             total_entries=len(payments),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -1477,6 +1597,7 @@ def test_vendor_name_variations(
             total_entries=len(payments),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -1501,6 +1622,7 @@ def test_vendor_name_variations(
             total_entries=len(payments),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Not enough unique vendors for variation analysis.",
             flagged_entries=[],
         )
@@ -1508,39 +1630,39 @@ def test_vendor_name_variations(
     flagged_rows: set[int] = set()
     flagged: list[FlaggedPayment] = []
 
-    for i in range(len(unique_vendors)):
-        for j in range(i + 1, len(unique_vendors)):
-            name_a = unique_vendors[i]
-            name_b = unique_vendors[j]
-            if name_a == name_b:
-                continue
-            ratio = similarity_at_least(name_a, name_b, config.vendor_variation_threshold)
-            if ratio is None:
-                continue
+    # Pairs (i, j) of distinct names in sorted order whose similarity
+    # (directional: name i against name j) clears the threshold, in (i, j)
+    # order. Pre-launch order 15: ``pairs_that_flag`` leaves out only pairs
+    # that cannot flag a payment (no hit, or both names already flagged by an
+    # earlier hit), so the flags, their issue text and their order are those
+    # of the all-pairs walk.
+    for i, j, ratio in pairs_that_flag(unique_vendors, config.vendor_variation_threshold):
+        name_a = unique_vendors[i]
+        name_b = unique_vendors[j]
 
-            combined_amount = vendor_totals[name_a] + vendor_totals[name_b]
-            severity = Severity.HIGH if combined_amount > 50000 else Severity.MEDIUM
+        combined_amount = vendor_totals[name_a] + vendor_totals[name_b]
+        severity = Severity.HIGH if combined_amount > 50000 else Severity.MEDIUM
 
-            for p in vendor_payments[name_a] + vendor_payments[name_b]:
-                if p.row_number not in flagged_rows:
-                    flagged_rows.add(p.row_number)
-                    flagged.append(
-                        FlaggedPayment(
-                            entry=p,
-                            test_name="Vendor Name Variations",
-                            test_key="vendor_name_variations",
-                            test_tier=TestTier.ADVANCED,
-                            severity=severity,
-                            issue=f"Similar vendor names: '{name_a}' vs '{name_b}' (similarity: {ratio:.0%})",
-                            confidence=round(ratio, 2),
-                            details={
-                                "name_a": name_a,
-                                "name_b": name_b,
-                                "similarity": round(ratio, 2),
-                                "combined_amount": round(combined_amount, 2),
-                            },
-                        )
+        for p in vendor_payments[name_a] + vendor_payments[name_b]:
+            if p.row_number not in flagged_rows:
+                flagged_rows.add(p.row_number)
+                flagged.append(
+                    FlaggedPayment(
+                        entry=p,
+                        test_name="Vendor Name Variations",
+                        test_key="vendor_name_variations",
+                        test_tier=TestTier.ADVANCED,
+                        severity=severity,
+                        issue=f"Similar vendor names: '{name_a}' vs '{name_b}' (similarity: {ratio:.0%})",
+                        confidence=round(ratio, 2),
+                        details={
+                            "name_a": name_a,
+                            "name_b": name_b,
+                            "similarity": round(ratio, 2),
+                            "combined_amount": round(combined_amount, 2),
+                        },
                     )
+                )
 
     flag_rate = len(flagged) / max(len(payments), 1)
     return APTestResult(
@@ -1574,6 +1696,7 @@ def test_just_below_threshold(
             total_entries=len(payments),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -1678,6 +1801,7 @@ def test_suspicious_descriptions(
             total_entries=len(payments),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -1772,6 +1896,7 @@ def test_invoice_without_po(
             total_entries=len(payments),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description=(
                 "Test skipped — no PO Number column detected in the AP file. "
                 "AP-T14 requires a ``PO Number`` (or equivalent) column to "

@@ -40,7 +40,8 @@ services:
       - GUNICORN_TIMEOUT=${GUNICORN_TIMEOUT:-120}
       - GUNICORN_MAX_REQUESTS=${GUNICORN_MAX_REQUESTS:-1000}
     volumes:
-      # Persist SQLite database (metadata only, not financial data)
+      # Persist the SQLite application database. This volume contains the
+      # application database. Treat it as confidential.
       - paciolus-db:/app/data
     # Health checks defined in Dockerfiles — no duplication here.
     # Compose uses the Dockerfile HEALTHCHECK automatically.
@@ -123,8 +124,8 @@ services:
 volumes:
   paciolus-db:
     driver: local
-    # Note: This volume stores ONLY user metadata, settings, and activity logs.
-    # Financial data is NEVER persisted (Zero-Storage Architecture).
+    # This volume contains the application database. Treat it as confidential.
+    # What the database stores: docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md
   # paciolus-redis:
   #   driver: local
   #   # Uncomment when using the optional Redis service above.

@@ -63,6 +63,7 @@ def csv_export_handler(
     error_log_prefix: str,
     error_code: str,
     summary_writer: SummaryWriter = None,
+    section_writer: Any = None,
 ) -> Response:
     """Testing-tool flagged-entry CSV pipeline (header → rows → summary → encode → respond).
 
@@ -77,6 +78,8 @@ def csv_export_handler(
         error_code: Error code slug for sanitize_error.
         summary_writer: Optional custom summary writer. If None, uses the
             standard write_testing_csv_summary. Receives (writer, composite_score).
+        section_writer: Optional writer of a section between the rows and the
+            summary (Sprint 1003: reciprocal pair groups). Receives (writer, test_results).
     """
     try:
         output = StringIO()
@@ -87,6 +90,8 @@ def csv_export_handler(
 
         # Data rows
         _write_flagged_rows(writer, test_results, schema)
+        if section_writer is not None:
+            section_writer(writer, test_results)
 
         # Summary section
         if summary_writer is not None:

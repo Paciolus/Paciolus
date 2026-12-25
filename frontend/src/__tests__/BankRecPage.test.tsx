@@ -168,8 +168,10 @@ describe('BankRecPage', () => {
       await waitFor(() => expect(apiDownload).toHaveBeenCalled())
       const [path, , opts] = (apiDownload as jest.Mock).mock.calls[0]
       expect(path).toBe('/export/bank-rec-memo')
-      for (const key of resultKeys) expect(opts.body[key]).toEqual(result[key])
-      expect(opts.body.summary.matches).toBeUndefined()
+      // Sprint 1012: the request is serialized once, size-checked, and sent as that text.
+      const body = JSON.parse(opts.jsonBody)
+      for (const key of resultKeys) expect(body[key]).toEqual(result[key])
+      expect(body.summary.matches).toBeUndefined()
     })
 
     it('sends the same results and the match list to the CSV', async () => {
@@ -178,8 +180,13 @@ describe('BankRecPage', () => {
       await waitFor(() => expect(apiDownload).toHaveBeenCalled())
       const [path, , opts] = (apiDownload as jest.Mock).mock.calls[0]
       expect(path).toBe('/export/csv/bank-rec')
-      for (const key of resultKeys) expect(opts.body[key]).toEqual(result[key])
-      expect(opts.body.matches).toEqual(result.summary.matches)
+      const body = JSON.parse(opts.jsonBody)
+      for (const key of resultKeys) expect(body[key]).toEqual(result[key])
+      // Sprint 1011: the match list travels once, as a compact table; the summary carries the totals.
+      expect(body.$compact).toBe(1)
+      expect(body.matches).toEqual({ n: 1, k: { match_type: 'bank_only' } })
+      expect(body.summary.matches).toBeUndefined()
+      expect(body.summary.total_bank).toBe(15)
     })
   })
 

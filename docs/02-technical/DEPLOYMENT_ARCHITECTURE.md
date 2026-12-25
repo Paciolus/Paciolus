@@ -1,10 +1,10 @@
-> ⚠️ **This document is outdated.** It reflects an earlier version of the deployment configuration. Use with caution and verify against the current `docker-compose.yml` and CI configuration before relying on any instructions here. A full update is pending.
+> ⚠️ **Parts of this document are outdated.** On 2026-12-23 the hosting, environment, backup, recovery and token sections (1–3, 5, 9, 12, 13, 16 and 17, plus the database lines in 10 and 11) were checked against `backend/config.py`, the live Render service and `docs/runbooks/backup-restore.md`. The other sections (Docker, database schema setup, scaling, cost) still reflect an earlier configuration. Verify them against `backend/Dockerfile`, `docker-compose.yml` and CI before relying on them.
 
 # Deployment & Operations Architecture
 
 **Document Classification:** Internal (DevOps, SRE)  
-**Version:** 1.0  
-**Last Updated:** February 4, 2026  
+**Version:** 1.3  
+**Last Updated:** December 23, 2026  
 **Owner:** Chief Technology Officer / DevOps Lead  
 **Review Cycle:** Monthly
 
@@ -14,17 +14,21 @@
 
 This document provides comprehensive deployment and operational procedures for Paciolus. The platform follows a **stateless, cloud-native architecture** designed for reliability, scalability, and zero-downtime deployments.
 
-**Recommended Production Stack:**
-- ✅ **Frontend:** Vercel (Next.js, global CDN)
-- ✅ **Backend:** Render / DigitalOcean App Platform (FastAPI, Docker)
-- ✅ **Database:** PostgreSQL (managed service)
-- ✅ **Monitoring:** Sentry (error tracking)
+**Production Stack:**
+- **Frontend:** Vercel (Next.js) — `https://paciolus.com`
+- **Backend:** Render web service `paciolus-api` (FastAPI, Docker) — `https://api.paciolus.com`. `paciolus-api.onrender.com` is the rollback hostname.
+- **Database:** Neon PostgreSQL
+- **Rate-limit storage:** Render Key Value (Redis)
+- **Email:** Resend
+- **Monitoring:** Sentry (error tracking)
+
+DigitalOcean is not a maintained deployment target.
 
 **Key Capabilities:**
 - Zero-downtime deployments via blue-green strategy
 - Automatic HTTPS with Let's Encrypt
 - Horizontal scaling (backend instances)
-- Daily automated database backups
+- Neon point-in-time recovery plus a daily database dump in Cloudflare R2 (see `docs/runbooks/backup-restore.md`)
 - 99.9% uptime SLA target
 
 **Target Audience:** DevOps engineers, SRE teams, technical leadership
@@ -38,20 +42,19 @@ This document provides comprehensive deployment and operational procedures for P
 3. [Environment Configuration](#3-environment-configuration)
 4. [Frontend Deployment (Vercel)](#4-frontend-deployment-vercel)
 5. [Backend Deployment (Render)](#5-backend-deployment-render)
-6. [Backend Deployment (DigitalOcean)](#6-backend-deployment-digitalocean)
-7. [Docker Deployment](#7-docker-deployment)
-8. [Database Configuration](#8-database-configuration)
-9. [Monitoring and Observability](#9-monitoring-and-observability)
-10. [Backup and Recovery](#10-backup-and-recovery)
-11. [Scaling Strategies](#11-scaling-strategies)
-12. [Security Hardening](#12-security-hardening)
-13. [Runbook: Common Operations](#13-runbook-common-operations)
-14. [Disaster Recovery](#14-disaster-recovery)
-15. [Cost Optimization](#15-cost-optimization)
-16. [Post-Deployment Checklist](#16-post-deployment-checklist)
-17. [Troubleshooting](#17-troubleshooting)
-18. [Disaster Recovery](#18-disaster-recovery)
-19. [Dependency Compliance Gate](#19-dependency-compliance-gate)
+6. [Docker Deployment](#6-docker-deployment)
+7. [Database Configuration](#7-database-configuration)
+8. [Monitoring and Observability](#8-monitoring-and-observability)
+9. [Backup and Recovery](#9-backup-and-recovery)
+10. [Scaling Strategies](#10-scaling-strategies)
+11. [Security Hardening](#11-security-hardening)
+12. [Runbook: Common Operations](#12-runbook-common-operations)
+13. [Disaster Recovery](#13-disaster-recovery)
+14. [Cost Optimization](#14-cost-optimization)
+15. [Post-Deployment Checklist](#15-post-deployment-checklist)
+16. [Troubleshooting](#16-troubleshooting)
+17. [Disaster Recovery Documents and Drills](#17-disaster-recovery-documents-and-drills)
+18. [Dependency Compliance Gate](#18-dependency-compliance-gate)
 
 ---
 
@@ -60,56 +63,34 @@ This document provides comprehensive deployment and operational procedures for P
 ### 1.1 Deployment Topology
 
 ```
-┌───────────────────────────────────────────────────────────────┐
-│ DNS (Cloudflare / Vercel DNS)                                 │
-│ paciolus.com → Vercel Edge Network                            │
-│ api.paciolus.com → Render/DigitalOcean Load Balancer          │
-└────────────────────────┬──────────────────────────────────────┘
-                         │
-         ┌───────────────┴────────────────┐
-         │                                │
-         ▼                                ▼
-┌─────────────────────┐          ┌──────────────────────┐
-│ VERCEL CDN          │          │ BACKEND CLUSTER      │
-│ (Global Edge)       │          │ (Render/DO)          │
-│                     │          │                      │
-│ ┌─────────────────┐ │          │ ┌────────────────┐  │
-│ │ Next.js         │ │          │ │ Instance 1     │  │
-│ │ Static Assets   │ │          │ │ FastAPI+Uvicorn│  │
-│ │ Serverless Fns  │ │          │ └────────────────┘  │
-│ └─────────────────┘ │          │ ┌────────────────┐  │
-│                     │          │ │ Instance 2     │  │
-│ Features:           │          │ │ FastAPI+Uvicorn│  │
-│ - Auto-HTTPS        │          │ └────────────────┘  │
-│ - DDoS Protection   │          │                      │
-│ - Cache Control     │          │ Load Balancer:       │
-│ - Analytics         │          │ - Round-robin        │
-└─────────────────────┘          │ - Health checks      │
-         │                       │                      │
-         │                       └──────────┬───────────┘
-         │                                  │
-         │ HTTPS API Calls                  │ PostgreSQL
-         │                                  │ Connection Pool
-         │                                  ▼
-         │                       ┌──────────────────────┐
-         │                       │ POSTGRESQL (Managed) │
-         │                       │                      │
-         │                       │ - Primary instance   │
-         │                       │ - Daily backups      │
-         │                       │ - Encryption at rest │
-         │                       │ - Connection pooling │
-         └──────────────────────→└──────────────────────┘
+Browser
+  │
+  ├── https://paciolus.com ──────► Vercel (Next.js frontend)
+  │
+  └── https://api.paciolus.com ──► Render web service `paciolus-api`
+                                   (Docker image from backend/Dockerfile,
+                                    Gunicorn + Uvicorn workers, Virginia region)
+                                     │
+                                     ├──► Neon PostgreSQL (TLS required)
+                                     ├──► Render Key Value (Redis: rate-limit counters)
+                                     ├──► Resend (email)
+                                     ├──► Stripe (billing)
+                                     └──► Sentry (errors)
+
+Backups: Neon point-in-time recovery + a daily pg_dump in Cloudflare R2.
 ```
 
 ### 1.2 Infrastructure Providers
 
-| Component | Provider (Primary) | Provider (Alternative) | Rationale |
-|-----------|-------------------|------------------------|-----------|
-| **Frontend** | Vercel | Netlify | Best Next.js integration, global CDN |
-| **Backend** | Render | DigitalOcean App Platform | Ease of use, Docker support |
-| **Database** | Render PostgreSQL | DigitalOcean Managed DB | Integrated with backend provider |
-| **DNS** | Vercel DNS | Cloudflare | Automatic HTTPS, simple setup |
-| **Monitoring** | Sentry | Datadog | Error tracking, APM |
+| Component | Provider | Notes |
+|-----------|----------|-------|
+| **Frontend** | Vercel | `https://paciolus.com` |
+| **Backend** | Render web service `paciolus-api` | Docker runtime, root directory `backend`, Standard plan. `https://api.paciolus.com`; `paciolus-api.onrender.com` is the rollback hostname |
+| **Database** | Neon PostgreSQL | Backups and recovery: `docs/runbooks/backup-restore.md` |
+| **Redis** | Render Key Value | Shared rate-limit counters (`REDIS_URL`) |
+| **Email** | Resend | `RESEND_API_KEY` |
+| **Billing** | Stripe | Optional at startup; see §3.1 |
+| **Monitoring** | Sentry | `SENTRY_DSN` (empty disables it) |
 
 ---
 
@@ -119,15 +100,18 @@ This document provides comprehensive deployment and operational procedures for P
 
 - [ ] GitHub account (code repository)
 - [ ] Vercel account (frontend hosting)
-- [ ] Render or DigitalOcean account (backend hosting)
-- [ ] Domain registrar (optional but recommended)
+- [ ] Render account (backend hosting and Key Value)
+- [ ] Neon account (PostgreSQL)
+- [ ] Resend account (email; production refuses to start without it)
+- [ ] Cloudflare account (R2 buckets for backups and shared exports)
+- [ ] Domain registrar
 - [ ] Sentry account (error monitoring, optional)
 
 ### 2.2 Local Development Tools
 
 **Required:**
 - Node.js 20+ (`node --version`)
-- Python 3.11+ (`python --version`)
+- Python 3.12 (`python --version`; the production image uses 3.12)
 - Git (`git --version`)
 
 **Optional:**
@@ -141,35 +125,79 @@ This document provides comprehensive deployment and operational procedures for P
 
 ### 3.1 Backend Environment Variables
 
-**Production `.env`:**
+`backend/config.py` checks the environment when the backend starts. If a check fails, the process exits. On Render, a failed start leaves the previous image running, so confirm the live deploy after changing variables. The full inventory is in `docs/ops/ENVIRONMENT_VARIABLES.md`; production names and owners are in `docs/runbooks/backup-restore.md` §6.
+
+**`ENV_MODE`** must be `development`, `test` or `production`. Values are case-sensitive; anything else refuses to start. On Render (the `RENDER` variable is set), `ENV_MODE` must be `production`.
+
+**Required in every mode:**
+
+| Variable | Rule |
+|----------|------|
+| `API_HOST` | For example `0.0.0.0` |
+| `API_PORT` | Required by config. The Docker image binds Gunicorn to port 8000, so use `8000` |
+| `CORS_ORIGINS` | Comma-separated. In production every origin must start with `https://`, and `*` is refused |
+
+**Production refuses to start without:**
+
+| Variable | Rule |
+|----------|------|
+| `JWT_SECRET_KEY` | At least 32 characters |
+| `CSRF_SECRET_KEY` | At least 32 characters. Must differ from `JWT_SECRET_KEY` |
+| `AUDIT_CHAIN_SECRET_KEY` | At least 32 characters. Must differ from `JWT_SECRET_KEY` |
+| `RESEND_API_KEY` | Email sending (verification and password reset) |
+| `DATABASE_URL` | PostgreSQL only; SQLite is refused. `DB_TLS_REQUIRED` defaults to `true` in production, so the URL must include `sslmode=require`, `verify-ca` or `verify-full`. Break-glass: `DB_TLS_OVERRIDE=TICKET:YYYY-MM-DD` (ignored after that date) |
+| `REDIS_URL` | `RATE_LIMIT_STRICT_MODE` defaults to `true` in production, and strict mode without `REDIS_URL` refuses to start. `RATE_LIMIT_STRICT_MODE=false` is refused in production unless `RATE_LIMIT_STRICT_OVERRIDE=TICKET:YYYY-MM-DD` is set and not expired |
+
+**Other startup checks:**
+
+- `RETENTION_DAYS` must be a positive whole number (default 365). Zero or a negative number refuses to start.
+- **Stripe is optional.** If `STRIPE_SECRET_KEY` is set in production, the backend exits unless `STRIPE_WEBHOOK_SECRET` and the monthly and annual price IDs of every self-service tier are set. Solo is the only self-service tier today, so that means `STRIPE_PRICE_SOLO_MONTHLY` and `STRIPE_PRICE_SOLO_ANNUAL` (`required_price_tiers()` in `backend/billing/price_config.py`). Professional and Enterprise price IDs are needed only when those tiers become self-service.
+- Stripe test-mode credentials (a test-mode secret or publishable key, or a test webhook secret) refuse to start in production.
+
+**Set in production, though not checked at startup:**
+
+| Variable | Default | Why |
+|----------|---------|-----|
+| `FRONTEND_URL` | `http://localhost:3000` | Links in emails and Stripe Checkout redirects |
+| `TRUSTED_PROXY_IPS` | empty | Empty in production makes `/health/ready` report `degraded` (rate-limit client key unreliable) |
+| `SENTRY_DSN` | empty | Empty disables Sentry. `SENTRY_TRACES_SAMPLE_RATE` defaults to 0.1 |
+| `DEBUG` | `false` | Keep `false`. It also sets the log level (DEBUG when true, INFO otherwise) |
+
+There is no log-level or log-format variable. Production logs are JSON automatically.
+
+**Token lifetimes:**
+
+| Variable | Default | Meaning |
+|----------|---------|---------|
+| `JWT_EXPIRATION_MINUTES` | 15 | Access token lifetime |
+| `REFRESH_TOKEN_EXPIRATION_DAYS` | 7 | Refresh token lifetime. The token rotates on every refresh |
+| `REFRESH_SESSION_MAX_DAYS` | same as `REFRESH_TOKEN_EXPIRATION_DAYS` | A sign-in without "Remember me" ends this many days after sign-in, however often it refreshes |
+| `REFRESH_SESSION_MAX_DAYS_REMEMBER_ME` | 30 | The same limit with "Remember me" |
+
+The JWT algorithm is fixed at HS256 in code; there is no `JWT_ALGORITHM` setting. Browsers receive tokens as HttpOnly cookies. A client that sends the header `X-Token-Response: bearer` can receive the access token in the response body instead.
+
+**Production example (values are placeholders):**
 
 ```bash
-# === ENVIRONMENT ===
 ENV_MODE=production
-DEBUG=false
 API_HOST=0.0.0.0
-API_PORT=8000  # Or ${PORT} for Render auto-detection
-
-# === SECURITY ===
-CORS_ORIGINS=https://paciolus.com,https://www.paciolus.com
-JWT_SECRET_KEY=<64-character-hex-string>  # ROTATE EVERY 90 DAYS
-JWT_ALGORITHM=HS256
-JWT_EXPIRATION_MINUTES=480  # 8 hours
-
-# === DATABASE ===
-DATABASE_URL=postgresql://user:password@host:5432/paciolus
-# Example: postgresql://paciolus_user:abc123@dpg-xxx.render.com:5432/paciolus_db
-
-# === OPTIONAL ===
-SENTRY_DSN=https://xxx@sentry.io/xxx  # Error tracking
-LOG_LEVEL=INFO  # INFO, WARNING, ERROR
+API_PORT=8000
+CORS_ORIGINS=https://paciolus.com
+FRONTEND_URL=https://paciolus.com
+JWT_SECRET_KEY=<64 hex characters>
+CSRF_SECRET_KEY=<64 hex characters, different from JWT_SECRET_KEY>
+AUDIT_CHAIN_SECRET_KEY=<64 hex characters, different from JWT_SECRET_KEY>
+DATABASE_URL=postgresql://<role>:<password>@<neon-pooled-host>/<database>?sslmode=require
+REDIS_URL=<Render Key Value internal URL>
+RESEND_API_KEY=<Resend API key>
+TRUSTED_PROXY_IPS=<proxy IPs or CIDRs; see docs/ops/ENVIRONMENT_VARIABLES.md>
+SENTRY_DSN=<optional>
 ```
 
-**Generate JWT secret:**
+**Generate a secret** (run once per key; each key must be different):
 
 ```bash
 python -c "import secrets; print(secrets.token_hex(32))"
-# Output: e4a2b1c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1
 ```
 
 ### 3.2 Frontend Environment Variables
@@ -179,10 +207,9 @@ python -c "import secrets; print(secrets.token_hex(32))"
 ```bash
 # === API Configuration ===
 NEXT_PUBLIC_API_URL=https://api.paciolus.com
-# Or: https://paciolus-api.onrender.com
+# Rollback hostname: https://paciolus-api.onrender.com
 
-# === Analytics (optional) ===
-NEXT_PUBLIC_GA_ID=G-XXXXXXXXXX  # Google Analytics
+# === Error tracking (optional) ===
 NEXT_PUBLIC_SENTRY_DSN=https://xxx@sentry.io/xxx
 ```
 
@@ -193,14 +220,13 @@ NEXT_PUBLIC_SENTRY_DSN=https://xxx@sentry.io/xxx
 | Environment | Storage Method | Access Control |
 |-------------|----------------|----------------|
 | **Local Dev** | `.env` files (gitignored) | Developer machine only |
-| **Staging** | Render/Vercel env vars | Team access |
-| **Production** | Render/Vercel env vars (encrypted) | Admin access only |
+| **Production** | Render (`paciolus-api` → Environment) and Vercel environment variables | Admin access only |
 
-**Security best practices:**
-- ✅ Never commit `.env` files to Git
-- ✅ Rotate `JWT_SECRET_KEY` every 90 days
-- ✅ Use different secrets per environment
-- ✅ Limit access to production secrets
+**Security practices:**
+- Never commit `.env` files to Git
+- Use different secrets per environment
+- Limit access to production secrets
+- Rotation dates, owners and the effect of rotating each secret are in `docs/runbooks/backup-restore.md` §6 (yearly review on November 1)
 
 ---
 
@@ -303,57 +329,22 @@ Project Settings → Git → Uncheck "Production Branch: main"
 
 ## 5. Backend Deployment (Render)
 
-### 5.1 Initial Setup
+### 5.1 Service Configuration
 
-**Step 1: Create Web Service**
+The production service is configured in the Render dashboard; the repository has no `render.yaml`. As of 2026-12-23 the live service `paciolus-api` is:
 
-1. Go to [dashboard.render.com](https://dashboard.render.com)
-2. Click "New +" → "Web Service"
-3. Connect GitHub repository
-4. Configure:
-   - **Name:** `paciolus-api`
-   - **Region:** Oregon (US West) or closest to users
-   - **Branch:** `main`
-   - **Root Directory:** `backend`
-   - **Runtime:** Python 3
-   - **Build Command:** `pip install -r requirements.txt`
-   - **Start Command:**
-     ```bash
-     gunicorn main:app --bind 0.0.0.0:$PORT --workers 4 --worker-class uvicorn.workers.UvicornWorker --timeout 120 --error-logfile -
-     ```
+- **Runtime:** Docker, root directory `backend`, Dockerfile `backend/Dockerfile`
+- **Branch:** `main`, auto-deploy on commit
+- **Region:** Virginia (US East); **Plan:** Standard; **Instances:** 1
+- **Port:** 8000. The image runs `alembic upgrade head`, then Gunicorn with `WEB_CONCURRENCY` Uvicorn workers (default 2)
+- **Health check path:** `/health/live`
+- **URLs:** `https://api.paciolus.com` (custom domain); `https://paciolus-api.onrender.com` (rollback hostname)
 
-**Step 2: Create Database**
+**Database:** Render does not host the database. Production uses Neon PostgreSQL. Follow `docs/runbooks/backup-restore.md` for point-in-time recovery, dump verification, isolated restoration and recovery drills.
 
-1. Click "New +" → "PostgreSQL"
-2. Configure:
-   - **Name:** `paciolus-db`
-   - **Database:** `paciolus`
-   - **User:** `paciolus_user`
-   - **Region:** Oregon (same as web service)
-   - **Plan:** Free (starter) or Starter ($7/month production)
-3. Copy "Internal Database URL" for next step
+**Redis:** Render Key Value `paciolus-ratelimit`. Use its internal URL as `REDIS_URL`.
 
-**Step 3: Set Environment Variables**
-
-In Render dashboard → Web Service → Environment:
-
-```
-API_HOST=0.0.0.0
-API_PORT=10000
-ENV_MODE=production
-DEBUG=false
-CORS_ORIGINS=https://paciolus.com,https://www.paciolus.com
-JWT_SECRET_KEY=<your-generated-secret>
-JWT_ALGORITHM=HS256
-JWT_EXPIRATION_MINUTES=480
-DATABASE_URL=<internal-database-url-from-step-2>
-```
-
-**Step 4: Deploy**
-
-Click "Create Web Service" → Render builds and deploys automatically.
-
-**API URL:** `https://paciolus-api.onrender.com`
+**Environment variables:** set them in Render → `paciolus-api` → Environment. §3.1 lists what production requires.
 
 ### 5.2 Health Checks
 
@@ -368,96 +359,19 @@ Use the **liveness** probe `/health/live` (static, no I/O), not `/health/ready`:
 readiness checks the database and Redis, and a Redis blip must not put the
 service into a restart loop. `/health/ready` is for external uptime monitors,
 which must match the body (`"status":"healthy"`), not only the status code — it
-answers `degraded` behind a 200 (Sprint 774). Sprint 897 (O-1) found the live
-service had **no** health check path configured, so a hung worker was never
-restarted; set it in the dashboard (Settings → Health Checks).
+answers `degraded` behind a 200 (Sprint 774). History: Sprint 897 (O-1) found the
+live service had **no** health check path configured, so a hung worker was never
+restarted. The path is now set to `/health/live` (confirmed 2026-12-23).
 
-### 5.3 Auto-Scaling (Paid Plans)
+### 5.3 Auto-Scaling
 
-Render Starter plan and above support auto-scaling:
-
-- **Min instances:** 1
-- **Max instances:** 5
-- **Scale up on:** CPU >80% for 2 minutes
-- **Scale down on:** CPU <30% for 5 minutes
+Not in use. The service runs one instance (confirmed 2026-12-23).
 
 ---
 
-## 6. Backend Deployment (DigitalOcean)
+## 6. Docker Deployment
 
-### 6.1 DigitalOcean App Platform Setup
-
-**Step 1: Create App**
-
-1. Go to [cloud.digitalocean.com](https://cloud.digitalocean.com)
-2. Click "Apps" → "Create App"
-3. Connect GitHub repository
-4. Configure Components:
-
-**API Component:**
-
-```yaml
-name: paciolus-api
-type: service  # Web service
-source:
-  repo: your-github-org/paciolus
-  branch: main
-  deploy_on_push: true
-build:
-  context: backend
-  dockerfile_path: backend/Dockerfile
-run:
-  command: |
-    gunicorn main:app --bind 0.0.0.0:8080 --workers 4 --worker-class uvicorn.workers.UvicornWorker --timeout 120
-http_port: 8080
-instance_count: 1
-instance_size: basic-xs  # $5/month (512MB RAM, 1 vCPU)
-health_check:
-  http_path: /health
-```
-
-**Database Component:**
-
-```yaml
-name: paciolus-db
-type: database
-engine: postgresql
-version: 15
-size: db-s-dev-database  # $7/month (Development tier)
-```
-
-**Step 2: Environment Variables**
-
-```
-API_HOST=0.0.0.0
-API_PORT=8080
-ENV_MODE=production
-CORS_ORIGINS=https://paciolus.com
-JWT_SECRET_KEY=<your-secret>
-DATABASE_URL=${db.DATABASE_URL}  # Auto-injected by DO
-```
-
-**Step 3: Custom Domain**
-
-Add custom domain: `api.paciolus.com`
-
-**DNS Configuration:**
-- **CNAME:** `api` → `paciolus-api.ondigitalocean.app`
-
-### 6.2 DigitalOcean Auto-Scaling
-
-Configure in App → Settings → Resources:
-
-- **Instance size:** Basic ($5-12/month per instance)
-- **Autoscaling:** Enable
-- **Min instances:** 1
-- **Max instances:** 3
-
----
-
-## 7. Docker Deployment
-
-### 7.1 Backend Dockerfile
+### 6.1 Backend Dockerfile
 
 **`backend/Dockerfile` (multi-stage build):**
 
@@ -518,7 +432,7 @@ docker run -p 8000:8000 --env-file backend/.env paciolus-backend:latest
 curl http://localhost:8000/health
 ```
 
-### 7.2 Docker Compose (Local Development)
+### 6.2 Docker Compose (Local Development)
 
 **`docker-compose.yml`:**
 
@@ -590,9 +504,9 @@ docker-compose up --build
 
 ---
 
-## 8. Database Configuration
+## 7. Database Configuration
 
-### 8.1 Initial Schema Setup
+### 7.1 Initial Schema Setup
 
 **Automatic schema creation:**
 
@@ -620,7 +534,7 @@ psql $DATABASE_URL
 # - diagnostic_summaries
 ```
 
-### 8.2 Database Migrations (Alembic)
+### 7.2 Database Migrations (Alembic)
 
 Alembic is installed and configured since Phase XXI (Sprint 181). The baseline migration
 covers the full current schema.
@@ -643,7 +557,7 @@ alembic downgrade -1
 **Note:** `init_db()` still calls `Base.metadata.create_all()` at startup for fresh
 installs. For existing databases, use Alembic migrations to apply schema changes.
 
-### 8.3 Connection Pooling
+### 7.3 Connection Pooling
 
 Implemented in Sprint 274. PostgreSQL connections use SQLAlchemy's QueuePool with
 tunable parameters via environment variables. SQLite bypasses pooling automatically.
@@ -669,9 +583,9 @@ engine = create_engine(
 
 ---
 
-## 9. Monitoring and Observability
+## 8. Monitoring and Observability
 
-### 9.1 Error Tracking (Sentry)
+### 8.1 Error Tracking (Sentry)
 
 Implemented in Sprint 275. Both backend and frontend initialize Sentry only when
 the DSN environment variable is set. Zero-Storage compliant: no PII, no request
@@ -691,7 +605,7 @@ bodies, no session replays.
 - `replaysSessionSampleRate: 0`, `replaysOnErrorSampleRate: 0`
 - `next.config.js` conditionally wraps with `withSentryConfig` only when DSN set
 
-### 9.2 Application Metrics
+### 8.2 Application Metrics
 
 **Custom metrics to track:**
 
@@ -703,7 +617,7 @@ bodies, no session replays.
 | **Memory usage** | RAM consumption | >85% |
 | **Failed login attempts** | Potential brute force | >100/minute |
 
-### 9.3 Logging Strategy
+### 8.3 Logging Strategy
 
 **Log levels:**
 
@@ -722,27 +636,20 @@ bodies, no session replays.
 
 ---
 
-## 10. Backup and Recovery
+## 9. Backup and Recovery
 
-### 10.1 Database Backup Strategy
+### 9.1 Database Backup Strategy
 
-> **Superseded (Sprint 778b).** Production Postgres is on **Neon**, not Render. The two
-> recovery mechanisms are Neon PITR (window is plan-dependent — read it live with
-> `python scripts/verify_backup_integrity.py --only neon_pitr_window`, never from this page)
-> and a daily `pg_dump` to Cloudflare R2 `paciolus-backups` with a monthly restore drill.
-> See `docs/runbooks/backup-restore.md`.
+Production uses Neon PostgreSQL. Follow `docs/runbooks/backup-restore.md` for point-in-time recovery, dump verification, isolated restoration and recovery drills.
 
-**Manual backup:**
+In short, two independent mechanisms protect the database:
 
-```bash
-# Export database
-pg_dump $DATABASE_URL > backup_$(date +%Y%m%d).sql
+- **Neon point-in-time recovery.** The window depends on the Neon plan. Read it live with `python scripts/verify_backup_integrity.py --only neon_pitr_window`, not from any document.
+- **A daily `pg_dump` in Cloudflare R2** (`paciolus-backups`). Each dump is custom format (`pg_dump --format=custom`) with a manifest that records its sha256, alembic revision, schema fingerprint and row counts. A backup exists only once its manifest exists.
 
-# Restore from backup
-psql $DATABASE_URL < backup_20260204.sql
-```
+Do not restore a dump with `psql`. Dumps are custom format and restore with `pg_restore` into an empty database, as the runbook describes.
 
-### 10.2 Zero-Storage Advantage
+### 9.2 Zero-Storage Advantage
 
 **What needs backup:**
 - ✅ User accounts (credentials)
@@ -750,13 +657,13 @@ psql $DATABASE_URL < backup_20260204.sql
 - ✅ Activity logs (aggregate summaries)
 - ❌ **Trial balance data (never stored, no backup needed)**
 
-**Recovery time:** \u003c15 minutes (small database size)
+**Recovery time:** see `docs/runbooks/backup-restore.md` §5. A Neon point-in-time restore takes minutes. Restoring from an R2 dump loses whatever was written after that dump (up to about 24 hours on the daily schedule).
 
 ---
 
-## 11. Scaling Strategies
+## 10. Scaling Strategies
 
-### 11.1 Horizontal Scaling (Backend)
+### 10.1 Horizontal Scaling (Backend)
 
 **Stateless backend** enables easy horizontal scaling:
 
@@ -779,17 +686,16 @@ Before:                    After (scaled 1 → 3):
 - API response time (p95) >2 seconds
 - Queue depth >100 requests
 
-### 11.2 Database Scaling
+### 10.2 Database Scaling
 
 **Vertical scaling (current):**
-- Increase instance size (RAM, CPU)
-- Render: Free → Starter ($7) → Standard ($50)
+- Increase the Neon compute size (RAM, CPU)
 
 **Horizontal scaling (future):**
 - Read replicas for analytical queries
 - Connection pooling (PgBouncer)
 
-### 11.3 Frontend Scaling
+### 10.3 Frontend Scaling
 
 **Vercel automatic scaling:**
 - Global CDN (automatic)
@@ -798,15 +704,15 @@ Before:                    After (scaled 1 → 3):
 
 ---
 
-## 12. Security Hardening
+## 11. Security Hardening
 
-### 12.1 Production Security Checklist
+### 11.1 Production Security Checklist
 
 **Backend:**
 - [ ] `ENV_MODE=production` (disables debug endpoints)
 - [ ] `DEBUG=false` (no stack traces in responses)
 - [ ] CORS origins set to production domains only
-- [ ] JWT secret rotated (not using dev key)
+- [ ] `JWT_SECRET_KEY`, `CSRF_SECRET_KEY` and `AUDIT_CHAIN_SECRET_KEY` set, each different (production refuses to start otherwise)
 - [ ] Database password is strong (32+ characters)
 - [ ] TLS 1.3 enforced (default on Render/Vercel)
 - [ ] `user` in Docker container is non-root
@@ -819,9 +725,9 @@ Before:                    After (scaled 1 → 3):
 
 ---
 
-## 13. Runbook: Common Operations
+## 12. Runbook: Common Operations
 
-### 13.1 Deploy New Version
+### 12.1 Deploy New Version
 
 **Automatic (recommended):**
 
@@ -846,7 +752,7 @@ vercel --prod
 # Dashboard → Manual Deploy → Deploy latest commit
 ```
 
-### 13.2 Rollback Deployment
+### 12.2 Rollback Deployment
 
 **Vercel:**
 1. Dashboard → Deployments
@@ -858,16 +764,13 @@ vercel --prod
 2. Find previous deployment
 3. Click "Rollback"
 
-### 13.3 Restart Backend
+### 12.3 Restart Backend
 
 **Render:**
 1. Dashboard → Manual Deploy → "Clear build cache & deploy"
 2. Or: Settings → "Suspend" then "Resume"
 
-**DigitalOcean:**
-1. App → Components → API → "Force Rebuild and Deploy"
-
-### 13.4 View Logs
+### 12.4 View Logs
 
 **Backend logs (Render):**
 
@@ -889,7 +792,7 @@ vercel logs paciolus.vercel.app
 Dashboard → Runtime Logs
 ```
 
-### 13.5 Database Maintenance
+### 12.5 Database Maintenance
 
 **Vacuum (optimize storage):**
 
@@ -905,46 +808,37 @@ psql $DATABASE_URL -c "SELECT pg_size_pretty(pg_database_size('paciolus'));"
 
 ---
 
-## 14. Disaster Recovery
+## 13. Disaster Recovery
 
-### 14.1 Failure Scenarios
+### 13.1 Failure Scenarios
 
 | Scenario | Impact | Recovery Time | Recovery Procedure |
 |----------|--------|---------------|-------------------|
 | **Vercel outage** | Frontend down | 0s (auto-failover to edge) | Wait for Vercel recovery |
 | **Backend instance crash** | API unavailable | 30s | Auto-restart via health check |
-| **Database crash** | All services degraded | 2-5 min | Managed service auto-recovery |
-| **Complete data loss** | User accounts lost | 15 min | Restore from latest backup |
+| **Database outage** | All services degraded | Depends on Neon | Neon recovers its own service; watch `/health/ready` |
+| **Data damaged or deleted** | Wrong or missing records | Minutes | Neon point-in-time restore (runbook §5.A) |
+| **Neon project or account lost** | All stored data unavailable | Not measured; up to ~24 h of data lost | Restore the newest R2 dump into a new database (runbook §5.B) |
 | **Zero-Storage violation** | **CRITICAL** | 1 hour | Delete data, external audit |
 
-### 14.2 Recovery Procedures
+### 13.2 Recovery Procedures
 
-**Database restore:**
-
-```bash
-# 1. Download latest backup from Render/DO dashboard
-# 2. Restore to database
-psql $DATABASE_URL < backup_latest.sql
-
-# 3. Verify restoration
-psql $DATABASE_URL -c "SELECT COUNT(*) FROM users;"
-```
+**Database restore:** Production uses Neon PostgreSQL. Follow `docs/runbooks/backup-restore.md` for point-in-time recovery, dump verification, isolated restoration and recovery drills.
 
 **Complete infrastructure rebuild:**
 
-```bash
-# 1. Re-deploy backend (Render/DO dashboard)
-# 2. Re-deploy frontend (Vercel dashboard)
-# 3. Restore database from backup
-# 4. Update DNS if needed (5-60 min propagation)
-# 5. Verify all services: https://paciolus.com/health
-```
+1. Restore the database as the runbook describes (§5.B if the Neon project is gone).
+2. Set `DATABASE_URL` and the other §3.1 variables on Render → `paciolus-api` → Environment, then deploy.
+3. Confirm the live Render deploy SHA matches `main` (`scripts/latest_live_deploy_sha.py`).
+4. Re-deploy the frontend from the Vercel dashboard if needed.
+5. If the public API hostname changed, update DNS and re-register the Stripe webhook (§17.4).
+6. Check the backend: `curl https://api.paciolus.com/health/ready` and confirm the body says `healthy`. Then sign in and open an engagement.
 
 ---
 
-## 15. Cost Optimization
+## 14. Cost Optimization
 
-### 15.1 Current Monthly Costs (Estimated)
+### 14.1 Current Monthly Costs (Estimated)
 
 | Service | Tier | Cost |
 |---------|------|------|
@@ -955,7 +849,7 @@ psql $DATABASE_URL -c "SELECT COUNT(*) FROM users;"
 | **Sentry** | Developer | Free (up to 5K errors/month) |
 | **Total** | | **~$35/month** |
 
-### 15.2 Cost Scaling
+### 14.2 Cost Scaling
 
 **At 1,000 users:**
 - Backend: Render Standard ($50/month) for more CPU
@@ -970,9 +864,9 @@ psql $DATABASE_URL -c "SELECT COUNT(*) FROM users;"
 
 ---
 
-## 16. Post-Deployment Checklist
+## 15. Post-Deployment Checklist
 
-### 16.1 Functional Verification
+### 15.1 Functional Verification
 
 - [ ] Frontend loads: `https://paciolus.com`
 - [ ] User can register: `https://paciolus.com/register`
@@ -983,7 +877,7 @@ psql $DATABASE_URL -c "SELECT COUNT(*) FROM users;"
 - [ ] Activity history displays
 - [ ] Client management works (create, edit, delete)
 
-### 16.2 Security Verification
+### 15.2 Security Verification
 
 - [ ] HTTPS enforced (no HTTP access)
 - [ ] JWT token required for protected endpoints
@@ -992,7 +886,7 @@ psql $DATABASE_URL -c "SELECT COUNT(*) FROM users;"
 - [ ] No sensitive data in logs
 - [ ] Zero-Storage compliance verified (no files on disk)
 
-### 16.3 Performance Verification
+### 15.3 Performance Verification
 
 - [ ] Home page loads in \u003c2 seconds
 - [ ] API health check responds in \u003c200ms: `GET /health`
@@ -1001,9 +895,9 @@ psql $DATABASE_URL -c "SELECT COUNT(*) FROM users;"
 
 ---
 
-## 17. Troubleshooting
+## 16. Troubleshooting
 
-### 17.1 Common Issues
+### 16.1 Common Issues
 
 **Issue: CORS errors in browser**
 
@@ -1026,9 +920,9 @@ Access to fetch at 'https://api.paciolus.com/audit/trial-balance' from origin
 ```
 
 **Solution:**
-1. Check JWT_SECRET_KEY is the same across all backend instances
-2. Verify token hasn't expired (8-hour lifetime)
-3. Clear browser sessionStorage and re-login
+1. Check `JWT_SECRET_KEY` is the same across all backend instances. Changing it invalidates outstanding access tokens
+2. Access tokens last 15 minutes by default (`JWT_EXPIRATION_MINUTES`). The browser renews them with the refresh cookie (7 days by default, `REFRESH_TOKEN_EXPIRATION_DAYS`), so a 401 after a long idle period is expected
+3. Sign out and sign in again. Tokens are HttpOnly cookies, so clearing browser storage does not remove them; clear the site's cookies instead
 
 ---
 
@@ -1040,7 +934,7 @@ sqlalchemy.exc.OperationalError: could not connect to server
 
 **Solution:**
 1. Verify `DATABASE_URL` is correct
-2. Check database is running (Render/DO dashboard)
+2. Check the database is running (Neon Console) and the URL includes `sslmode=require`
 3. Verify network allows connection (firewall rules)
 4. Check connection pool isn't exhausted
 
@@ -1073,9 +967,9 @@ docker system prune -a  # Remove unused images
 
 ---
 
-## 18. Disaster Recovery
+## 17. Disaster Recovery Documents and Drills
 
-### 18.1 Documentation Locations
+### 17.1 Documentation Locations
 
 | Document | Location | Purpose |
 |----------|----------|---------|
@@ -1083,46 +977,24 @@ docker system prune -a  # Remove unused images
 | Environment Variable Inventory | `docs/ops/ENVIRONMENT_VARIABLES.md` | All env vars with classification, storage, and rotation owners |
 | Semi-Annual DR Test Template | `docs/08-internal/dr-test-2026-Q1.md` | Structured test report for manual restore tests |
 
-### 18.2 Automated DR Validation
+### 17.2 Automated DR Validation
 
-The monthly DR workflow (`.github/workflows/dr-test-monthly.yml`) runs on two triggers:
+Production uses Neon PostgreSQL. Follow `docs/runbooks/backup-restore.md` for point-in-time recovery, dump verification, isolated restoration and recovery drills. Its §1 lists the schedules; in short:
 
-| Trigger | Scope | Jobs Executed |
-|---------|-------|---------------|
-| **Scheduled** (1st of each month, 06:00 UTC) | Provider health + row counts | `dr-test` only |
-| **Manual** (`workflow_dispatch`) | Provider health + row counts + **full restore validation** | `dr-test` + `restore-validation` |
+| Workflow | When | What it checks |
+|----------|------|----------------|
+| `backup-pg-dump.yml` | Daily | Takes the `pg_dump` to Cloudflare R2, writes its manifest, applies retention |
+| `backup-integrity-check.yml` | Mondays 06:00 UTC | Newest dump is complete, under 26 h old and matches its manifest sha256; Neon's live PITR window meets the floor |
+| `dr-test-monthly.yml` | 1st of the month 06:00 UTC | The integrity checks plus `backup-restore-drill.yml`: restores a dump into an isolated Postgres container and compares tables, row counts, schema fingerprint and alembic revision with the manifest |
+| `neon-pitr-drill.yml` | 2nd of the month 06:00 UTC | Branches production at a past backup's snapshot time and compares it with that backup's manifest, then deletes the branch |
 
-**`dr-test` job (automated, monthly):**
-- Validates Render PostgreSQL instance status (`available`)
-- Checks backup metadata availability via Render API
-- Runs DB liveness probe with table row counts (if `DATABASE_URL_READONLY` secret is set)
-- Creates a GitHub issue labeled `dr-failure` on any check failure
+A failed check opens or updates a GitHub issue labeled `dr-failure`.
 
-**`restore-validation` job (manual trigger only, minimum quarterly):**
-- Provisions an isolated PostgreSQL 17 container
-- Downloads a backup artifact from `RESTORE_TEST_BACKUP_URL`
-- Executes `pg_restore` into the isolated target
-- Validates schema integrity (key tables present)
-- Validates row counts (users, clients, subscriptions)
-- Runs Alembic migration check against the restored DB
-- Executes a backend smoke check (DB connectivity)
-- Tears down the isolated instance on completion
+### 17.3 RPO
 
-### 18.3 RPO Validation Status
+Data written after the newest R2 dump is not in that dump, so restoring from R2 can lose up to about 24 hours. A Neon point-in-time restore can go to any moment inside Neon's retention window. Read the current window live (§9.1); do not rely on a figure in a document.
 
-The claimed RPO of near-continuous (via WAL archiving) is **claimed-but-unproven**
-until a `workflow_dispatch` restore-validation run has been completed and its
-result archived. The monthly automated workflow verifies provider API availability
-but does not confirm the most recent backup timestamp or execute a restore.
-
-RPO is considered **validated** only after:
-1. A manual `workflow_dispatch` run of `dr-test-monthly.yml` completes successfully.
-2. The restore-validation job confirms schema integrity and row counts in the
-   restored database.
-3. The result is archived as a GitHub Actions artifact and referenced in the
-   semi-annual DR test report.
-
-### 18.4 Stripe Webhook Re-Registration
+### 17.4 Stripe Webhook Re-Registration
 
 Any recovery that changes the public backend endpoint URL requires:
 
@@ -1134,27 +1006,22 @@ Failure to re-register the webhook will cause all Stripe-initiated events
 (subscription changes, payment confirmations, invoice updates) to fail silently.
 See `BUSINESS_CONTINUITY_DISASTER_RECOVERY.md` §5.6 Step 6 for the full procedure.
 
-### 18.5 Required GitHub Actions Secrets for DR
+### 17.5 Required GitHub Actions Secrets for DR
 
-| Secret | Required By | Description |
-|--------|-------------|-------------|
-| `RENDER_API_KEY` | `dr-test` job | Render API token for instance status check |
-| `RENDER_POSTGRES_ID` | `dr-test` job | PostgreSQL service ID |
-| `DATABASE_URL_READONLY` | `dr-test` job (optional) | Read-only DB connection for liveness probe |
-| `RESTORE_TEST_BACKUP_URL` | `restore-validation` job | URL to downloadable `pg_dump` backup artifact |
+The backup and DR workflows use `NEON_BACKUP_DATABASE_URL`, `NEON_API_KEY`, `NEON_PROJECT_ID` and the four `R2_BACKUPS_*` secrets. `docs/runbooks/backup-restore.md` §1 shows which workflow uses which, and §6 records each secret's scope, issuer and expiry.
 
 ---
 
-## 19. Dependency Compliance Gate
+## 18. Dependency Compliance Gate
 
-### 19.1 Overview
+### 18.1 Overview
 
 The `dependency-compliance` workflow (`.github/workflows/dependency-compliance.yml`) enforces two automated gates on every PR, push to `main`, and on a weekly schedule (Monday 07:00 UTC):
 
 1. **CVE Audit** — `pip-audit` (Python) and `npm audit` (Node) fail the build if any HIGH or CRITICAL vulnerability is found in production dependencies.
 2. **License Policy Check** — `scripts/check_license_policy.py` compares the full license inventory of both ecosystems against the policy file and fails if any prohibited license is detected.
 
-### 19.2 What It Enforces
+### 18.2 What It Enforces
 
 | Check | Tool | Threshold |
 |-------|------|-----------|
@@ -1163,7 +1030,7 @@ The `dependency-compliance` workflow (`.github/workflows/dependency-compliance.y
 | Python licenses | `pip-licenses` → policy check | Prohibited license → fail |
 | Node licenses | `license-checker` → policy check | Prohibited license → fail |
 
-### 19.3 Policy File
+### 18.3 Policy File
 
 **Location:** `docs/compliance/LICENSE_POLICY.json`
 
@@ -1172,7 +1039,7 @@ The policy file defines:
 - **`manual_review_required`** — Licenses that should be reviewed but do not block CI (LGPL, MPL, EUPL, CC-BY-SA).
 - **`allowlist`** — Dependencies that have been flagged by automated checks but manually reviewed and approved. Each entry requires a justification, reviewer name, and review date.
 
-### 19.4 Allowlist Process
+### 18.4 Allowlist Process
 
 When a dependency is flagged by the license policy check:
 
@@ -1190,11 +1057,11 @@ When a dependency is flagged by the license policy check:
    ```
 4. The allowlist entry and its justification are committed to version control and visible in PR review.
 
-### 19.5 Weekly Advisory Scan
+### 18.5 Weekly Advisory Scan
 
 The scheduled weekly run (`cron: '0 7 * * 1'`) catches newly published CVEs between PRs. If a new advisory is published for a dependency already in `main`, the weekly run will fail and surface the issue without waiting for a new PR.
 
-### 19.6 License Inventory Artifacts
+### 18.6 License Inventory Artifacts
 
 Each CI run uploads two artifacts (retained 30 days):
 - `python-licenses` — Full JSON inventory from `pip-licenses`
@@ -1202,7 +1069,7 @@ Each CI run uploads two artifacts (retained 30 days):
 
 These serve as point-in-time license audit records.
 
-### 19.7 Required Status Check (Manual Post-Deployment Step)
+### 18.7 Required Status Check (Manual Post-Deployment Step)
 
 > **Action required:** After merging the `dependency-compliance` workflow, enable it as a **required status check** on the `main` branch in GitHub repository settings (Settings → Branches → Branch protection rules → Require status checks → add `Python CVE & License Audit`, `Node CVE & License Audit`, and `License Policy Check`).
 
@@ -1214,6 +1081,7 @@ This is a GitHub repository settings change and cannot be automated via CI confi
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.3 | 2026-12-23 | Engineering | Neon replaces Render-hosted database setup and restore steps (pointer to `docs/runbooks/backup-restore.md`); §3.1 matches backend startup validation; token lifetimes corrected; DR workflows and secrets corrected; DigitalOcean section removed and sections renumbered (old §7–§19 are now §6–§18) |
 | 1.2 | 2026-03-20 | Engineering | Added §18 Disaster Recovery governance section (AUDIT-10); renumbered §18→§19 Dependency Compliance Gate |
 | 1.1 | 2026-03-20 | Engineering | Added §19 Dependency Compliance Gate (AUDIT-09) |
 | 1.0 | 2026-02-04 | CTO | Initial publication, migrated from DEPLOYMENT.md |

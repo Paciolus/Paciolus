@@ -12,7 +12,7 @@ describes the controls that actually gate a change. The previous text is in
 
 1. Work happens on a branch and is opened as a pull request into `main`.
 2. **Required status checks** (branch protection, enforced by GitHub): secrets scan; backend tests on
-   Python 3.11, 3.12 and PostgreSQL 15; backend lint (ruff) and type check (mypy); lint baseline gate;
+   Python 3.12 with SQLite and with PostgreSQL 15 (Python 3.11 is checked separately each week); backend lint (ruff) and type check (mypy); lint baseline gate;
    frontend build + lint and tests (Jest); Python and Node dependency audits; Bandit SAST. CI also runs
    an OpenAPI drift check and the accounting-policy guard (no float money columns, no hard deletes of
    audit tables, adjustment gating and more).

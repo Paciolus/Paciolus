@@ -36,7 +36,7 @@ from shared.benford import BENFORD_EXPECTED, analyze_benford, get_first_digit  #
 from shared.column_detector import ColumnFieldConfig, detect_columns
 from shared.data_quality import FieldQualityConfig
 from shared.data_quality import assess_data_quality as _shared_assess_dq
-from shared.fuzzy_match import similarity_at_least
+from shared.fuzzy_match import pairs_that_flag
 from shared.monetary import decimals_to_floats, quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal, safe_float, safe_str, with_parse_memo
 from shared.round_amounts import ROUND_AMOUNT_PATTERNS_4TIER, keep_most_severe, match_round_amount
@@ -695,6 +695,18 @@ class PayrollTestResult:
     description: str = ""
     flagged_entries: list[FlaggedEmployee] = field(default_factory=list)
 
+    # Sprint 998: a test that did not run (disabled, a column it needs is
+    # absent, or the population is below its minimum) says so, so no count
+    # reports it as run and clear. ``skip_reason`` defaults to the description.
+    skipped: bool = False
+    skip_reason: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        if self.skipped and not self.skip_reason:
+            self.skip_reason = self.description
+        if not self.skipped:
+            self.skip_reason = None
+
     def to_dict(self) -> dict:
         return {
             "test_name": self.test_name,
@@ -706,6 +718,8 @@ class PayrollTestResult:
             "severity": self.severity,
             "description": self.description,
             "flagged_entries": [f.to_dict() for f in self.flagged_entries],
+            "skipped": self.skipped,
+            "skip_reason": self.skip_reason,
         }
 
 
@@ -1116,6 +1130,13 @@ def _test_gross_to_net_reconciliation(
             "An arithmetic integrity check (Paciolus convention)."
         ),
         flagged_entries=flagged,
+        # Sprint 998: with no row carrying all three amounts nothing was reconciled.
+        skipped=reconcilable == 0,
+        skip_reason=(
+            "No row has gross pay, deductions and net pay all reported, so nothing could be reconciled."
+            if reconcilable == 0
+            else None
+        ),
     )
 
 
@@ -1237,6 +1258,7 @@ def _test_pay_after_termination(
             test_key="PR-T4",
             test_tier=TestTier.STRUCTURAL.value,
             total_entries=len(entries),
+            skipped=True,
             description="Disabled by configuration",
         )
 
@@ -1294,6 +1316,7 @@ def _test_check_number_gaps(
             test_key="PR-T5",
             test_tier=TestTier.STRUCTURAL.value,
             total_entries=len(entries),
+            skipped=True,
             description="Disabled by configuration",
         )
 
@@ -1314,6 +1337,7 @@ def _test_check_number_gaps(
             test_key="PR-T5",
             test_tier=TestTier.STRUCTURAL.value,
             total_entries=len(entries),
+            skipped=True,
             description="Insufficient check numbers for gap analysis",
         )
 
@@ -1442,6 +1466,7 @@ def _test_pay_frequency_anomalies(
             test_key="PR-T7",
             test_tier=TestTier.STATISTICAL.value,
             total_entries=len(entries),
+            skipped=True,
             description="Disabled by configuration",
         )
 
@@ -1470,6 +1495,7 @@ def _test_pay_frequency_anomalies(
             test_key="PR-T7",
             test_tier=TestTier.STATISTICAL.value,
             total_entries=len(entries),
+            skipped=True,
             description="Insufficient date data for frequency analysis",
         )
 
@@ -1572,6 +1598,7 @@ def _test_benford_gross_pay(
             test_key="PR-T8",
             test_tier=TestTier.STATISTICAL.value,
             total_entries=len(entries),
+            skipped=True,
             description="Disabled by configuration",
         )
 
@@ -1601,6 +1628,7 @@ def _test_benford_gross_pay(
             test_key="PR-T8",
             test_tier=TestTier.STATISTICAL.value,
             total_entries=total,
+            skipped=True,
             description=benford.precheck_message or "Benford prechecks failed",
         )
 
@@ -1763,6 +1791,7 @@ def _test_ghost_employee_indicators(
             test_key="PR-T9",
             test_tier=TestTier.ADVANCED.value,
             total_entries=len(entries),
+            skipped=True,
             description="Disabled by configuration",
         )
 
@@ -1785,6 +1814,7 @@ def _test_ghost_employee_indicators(
             test_key="PR-T9",
             test_tier=TestTier.ADVANCED.value,
             total_entries=len(entries),
+            skipped=True,
             description="No date data for ghost employee analysis",
         )
 
@@ -1874,6 +1904,7 @@ def _test_duplicate_bank_accounts(
             test_key="PR-T10",
             test_tier=TestTier.ADVANCED.value,
             total_entries=len(entries),
+            skipped=True,
             description="Disabled by configuration",
         )
 
@@ -1931,35 +1962,37 @@ def _test_duplicate_bank_accounts(
                 emp_entries.setdefault(name, []).append(entry)
 
         unique_emps = sorted(emp_addresses.keys())
-        for i in range(len(unique_emps)):
-            for j in range(i + 1, len(unique_emps)):
-                name_a = unique_emps[i]
-                name_b = unique_emps[j]
-                addr_a = emp_addresses[name_a]
-                addr_b = emp_addresses[name_b]
-
-                ratio = similarity_at_least(addr_a, addr_b, config.address_similarity_threshold)
-                if ratio is not None:
-                    for entry in emp_entries[name_a] + emp_entries[name_b]:
-                        if entry._row_index not in flagged_rows:
-                            flagged_rows.add(entry._row_index)
-                            flagged.append(
-                                FlaggedEmployee(
-                                    entry=entry,
-                                    test_name="Duplicate Bank Accounts / Addresses",
-                                    test_key="PR-T10",
-                                    test_tier=TestTier.ADVANCED.value,
-                                    severity=Severity.MEDIUM.value,
-                                    issue=f"Address similarity {ratio:.0%} between '{name_a}' and '{name_b}'",
-                                    confidence=round(ratio, 2),
-                                    details={
-                                        "match_type": "address",
-                                        "name_a": name_a,
-                                        "name_b": name_b,
-                                        "similarity": round(ratio, 2),
-                                    },
-                                )
-                            )
+        # Pairs (i, j) of employees in sorted name order whose addresses
+        # (directional: employee i's against employee j's) clear the
+        # threshold, in (i, j) order. Pre-launch order 15: ``pairs_that_flag``
+        # leaves out only pairs that cannot flag an entry (no hit, or both
+        # employees already flagged by an earlier hit), and compares each
+        # distinct address pair once, so the flags, their issue text and their
+        # order are those of the all-pairs walk.
+        addresses = [emp_addresses[name] for name in unique_emps]
+        for i, j, ratio in pairs_that_flag(addresses, config.address_similarity_threshold):
+            name_a = unique_emps[i]
+            name_b = unique_emps[j]
+            for entry in emp_entries[name_a] + emp_entries[name_b]:
+                if entry._row_index not in flagged_rows:
+                    flagged_rows.add(entry._row_index)
+                    flagged.append(
+                        FlaggedEmployee(
+                            entry=entry,
+                            test_name="Duplicate Bank Accounts / Addresses",
+                            test_key="PR-T10",
+                            test_tier=TestTier.ADVANCED.value,
+                            severity=Severity.MEDIUM.value,
+                            issue=f"Address similarity {ratio:.0%} between '{name_a}' and '{name_b}'",
+                            confidence=round(ratio, 2),
+                            details={
+                                "match_type": "address",
+                                "name_a": name_a,
+                                "name_b": name_b,
+                                "similarity": round(ratio, 2),
+                            },
+                        )
+                    )
 
     total = len(entries)
     return PayrollTestResult(
@@ -1989,6 +2022,7 @@ def _test_duplicate_tax_ids(
             test_key="PR-T11",
             test_tier=TestTier.ADVANCED.value,
             total_entries=len(entries),
+            skipped=True,
             description="Disabled by configuration",
         )
 
@@ -1998,6 +2032,7 @@ def _test_duplicate_tax_ids(
             test_key="PR-T11",
             test_tier=TestTier.ADVANCED.value,
             total_entries=len(entries),
+            skipped=True,
             description="No tax ID column detected",
         )
 

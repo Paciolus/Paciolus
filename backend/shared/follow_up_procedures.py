@@ -17,6 +17,8 @@ ENHANCE-01: Suggested Follow-Up Procedures.
 """
 
 import zlib
+from collections.abc import Mapping
+from typing import Optional
 
 # tool -> test_key -> suggestions (the first is the primary; the others are alternates)
 
@@ -411,18 +413,19 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
                 "system interface), and assessing the compensating controls in place for manual overrides."
             ),
         ),
+        # Sprint 998: RT-02 tests the last days before the applied period end
+        # (configured, or the month-end of the last entry), not December.
         "year_end_concentration": (
             (
-                "The auditor may consider evaluating whether December revenue concentration reflects genuine "
-                "business activity (e.g., seasonal contracts, milestone completions) or potential period-end "
-                "earnings management, and obtaining delivery or acceptance documentation for material December "
-                "entries."
+                "The auditor may consider evaluating whether the revenue concentrated in the final days before "
+                "period end reflects genuine business activity (e.g., seasonal contracts, milestone completions) "
+                "or potential period-end earnings management, and obtaining delivery or acceptance documentation "
+                "for material entries in that window."
             ),
             (
-                "The auditor may consider performing a period-over-period comparison of December revenue as a "
-                "percentage of annual revenue. Where the current-year percentage is significantly higher than the"
-                " prior period, it may also consider inquiring of management and corroborating with shipping or "
-                "delivery records."
+                "The auditor may consider comparing the share of revenue recorded in the same closing window of "
+                "the prior period. Where the current-period share is significantly higher, it may also consider "
+                "inquiring of management and corroborating with shipping or delivery records."
             ),
         ),
         "cutoff_risk": (
@@ -440,17 +443,18 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
                 " absent."
             ),
         ),
+        # Sprint 998: RT-08 groups by ledger account. A concentrated account may
+        # hold one customer or thousands, so the first step is to find out which.
         "concentration_risk": (
             (
-                "The auditor may consider assessing single-customer concentration for both revenue recognition "
-                "and credit risk implications, obtaining the master contract with this customer, and evaluating "
-                "whether the concentration represents a going concern or business continuity risk calling for "
-                "disclosure under ASC 275-10."
+                "The auditor may consider obtaining the customer-level detail behind the concentrated revenue "
+                "account. Where one customer or contract carries most of it, it may also consider obtaining that "
+                "contract and evaluating whether the concentration calls for disclosure under ASC 275-10."
             ),
             (
-                "The auditor may consider performing a trend analysis of the top customer's revenue share over "
-                "the past 3 periods. Where concentration is increasing, it may also consider inquiring of "
-                "management about customer diversification strategy and assessing going-concern implications per "
+                "The auditor may consider comparing the concentrated account's share of revenue over the past 3 "
+                "periods and inquiring of management what the account holds. Where a single customer drives an "
+                "increasing share, it may also consider assessing the credit and going-concern implications per "
                 "ASC 205-40."
             ),
         ),
@@ -780,8 +784,8 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
         ),
         "interbank_transfers": (
             (
-                "The auditor may consider investigating same-day matching debit/credit pairs above $10,000 as "
-                "potential check kiting indicators (a fraud risk considered under ISA 240), obtaining "
+                "The auditor may consider investigating same-day matching debit/credit pairs with each side "
+                "{interbank_scope}, as potential check kiting indicators (a fraud risk considered under ISA 240), obtaining "
                 "management's explanation and checking the business purpose of each transfer, and checking "
                 "whether both sides of the transfer are properly recorded in the correct period."
             ),
@@ -1108,18 +1112,29 @@ BENCHMARKS: dict[str, dict[str, str]] = {
 }
 
 
-def get_follow_up_procedure(tool: str, test_key: str, *, seed: str = "") -> str:
+def get_follow_up_procedure(
+    tool: str, test_key: str, *, seed: str = "", values: Optional[Mapping[str, str]] = None
+) -> str:
     """The suggested follow-up for one (tool, test), or "" when none is defined.
 
     ``seed`` (the client, when known) varies the wording between clients; the
     same seed, tool and test always give the same suggestion.
+
+    ``values`` fills the run's own figures into a text that names them (Sprint
+    999: ``{interbank_scope}`` in the bank transfer pair follow-up, from the
+    run's applied thresholds). A text with a placeholder and no value raises
+    ``KeyError`` rather than print the placeholder.
     """
     variants = PROCEDURES.get(tool, {}).get(test_key, ())
     if not variants:
         return ""
     if len(variants) == 1:
-        return variants[0]
-    return variants[zlib.crc32(f"{seed}{tool}{test_key}".encode("utf-8")) % len(variants)]
+        text = variants[0]
+    else:
+        text = variants[zlib.crc32(f"{seed}{tool}{test_key}".encode("utf-8")) % len(variants)]
+    if "{" in text:
+        text = text.format_map(dict(values or {}))
+    return text
 
 
 def get_finding_benchmark(tool: str, test_key: str) -> str:

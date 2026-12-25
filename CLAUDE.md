@@ -57,7 +57,7 @@ Before declaring a directive complete:
 - [ ] Run `npm run build` in frontend (must pass with no errors)
 - [ ] Run `npm test` in frontend (must pass with no errors)
 - [ ] Run `pytest` in backend if tests were modified
-- [ ] Verify Zero-Storage compliance for any new data handling
+- [ ] Verify the data-handling and retention rules for every new data flow
 
 ### 4. Lesson Learned (END of directive)
 After directive completion:
@@ -124,25 +124,22 @@ Both are mechanically enforced — not discipline-dependent. Hotfix commits (`fi
 | 854–871 | Launch Prep & Website Claims | Backup + restore drill live (778), Solo-only checkout (858), website claims review: unprovable claims removed from site, app and every memo PDF, compliance documents published (`/security`, `/subprocessors`, `/data-handling`), decorative layer removed (861–866) — **Tests: 10,634 backend + 2,108 frontend (2026-11-15)**. Current plan: the START HERE block in `tasks/todo.md` |
 
 ### Compliance Documentation
-Located in `docs/04-compliance/`:
-- Security Policy v2.6, Privacy Policy v2.1, Terms of Service v2.0
-- Zero-Storage Architecture v2.1, DPA v1.0, Subprocessor List v1.0
-- IRP v1.0, BCP/DR v1.2, Access Control v1.2, Secure SDL v1.1
-- VDP v1.1, Audit Logging v1.1
+Located in `docs/04-compliance/`. Use `docs/04-compliance/README.md` for current document names, versions and status. The data-handling policy is `docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md`.
 
 ### Key Capabilities
 - 17 core ratios (ROA / ROE with optional prior-period average-balance per Sprint 681) + 8 industry ratios across 6 benchmark industries + DuPont decomposition (math.isclose verification)
 - 18 audit tools (Sprint 689 + Sprint 717 catalog reconciliation): JE (19 tests — Benford MAD bands per Nigrini 2012; 300-entry minimum is a Paciolus convention), AP (14 tests incl. AP-T14 Invoice-Without-PO per ACFE 2024), Payroll (13 tests incl. PR-T12 Duplicate Names ghost-employee, PR-T13 Gross-to-Net Reconciliation), Revenue (18 tests — 14 core incl. split RT-09 cut-off / RT-09b prior-period-timing + RT-17 Contract Data Completeness; 4 contract-aware ASC 606/IFRS 15), AR Aging (12 tests incl. AR-01b SL negative invoice), Fixed Assets (11 tests incl. FA-T11 Depreciation Recalculation), Inventory (10 tests incl. IN-T10 LCM/NRV), Bank Rec, Three-Way Match, Multi-Period TB, TB Diagnostics, Statistical Sampling (ISA 530 — AICPA Audit Sampling Guide confidence factors per Sprint 684), Segregation of Duties (689b), Intercompany Elimination (689c), W-2/W-3 Reconciliation (689d), 1099 Vendor Threshold Review (689e), Book-to-Tax Reconciliation (689f), Cash Flow Projector (689g). Multi-Currency Conversion is a side-car (defense-in-depth validation per Sprint 699), not a separate audit tool. **Single source of truth: `backend/tools_registry.py`.**
-- TB Diagnostics: classification validator, lead sheets (A-Z), adjusting entries (approval-gated), lease/cutoff/going concern indicators (6+ indicators incl. cash flow + covenant breach — Sprint 685), going concern PDF section
+- TB Diagnostics: classification validator, lead sheets (A-Z), lease/cutoff/going concern indicators (6+ indicators incl. cash flow + covenant breach — Sprint 685), going concern PDF section
 - Composite Risk Scoring: a **Paciolus 4×4 RMM convention** (Sprint 680 — not `max(IR, CR)`; Sprint 843 removed the "ISA 315 Appendix 1" attribution — ISA 315 prescribes no matrix) — auditor-input workflow, inherent/control/fraud risk per account/assertion, combined with automated TB/testing data
 - Financial Statements: Balance Sheet + Income Statement + Cash Flow (indirect, ASC 230/IAS 7)
 - **18 memo PDFs + 3 report PDFs** (combined audit, financial statements, anomaly summary). Procedure standards cited in memos: PCAOB AS 2401/2501/2305/2310/2315, ISA 240/500/501/505/520/530/540/570/580. (PCAOB AS 1215 governs documentation/retention of all exports — see `backend/standards_registry.py`; it is **not** a procedure standard for any individual tool.) All memo PDFs support Enterprise-tier custom branding (logo + header/footer) via ContextVar propagation from the route (Sprint 679). Excel/CSV export available on all tiers above Free.
-- ~49 export endpoints across 7 route modules: 10 diagnostic (PDF/Excel/CSV TB, anomalies, leadsheets, FS, preflight, population profile, expense category, accrual completeness), 18 memo PDFs, 5 export-sharing (Professional+ with Argon2id passcode hashing + per-IP + per-token brute-force throttle per Sprints 697/698), 9 testing-tool CSVs, 3 engagement-export endpoints (anomaly summary, diagnostic package, convergence CSV), 4 loan amortization (calc + CSV/XLSX/PDF).
-- JWT auth (HttpOnly cookie refresh, in-memory access tokens), CSRF, account lockout
-- Free/Solo/Professional/Enterprise tiers: all paid tiers get all 18 tools. Solo ($100/$1,000), Professional ($500/$5,000, org features), Enterprise ($1,000/$10,000, PDF branding, bulk upload)
+- Adjusting entries: an adjusting-entry engine exists (`backend/adjusting_entries.py`) without a registered application workflow. Do not assume adjustment posting is available.
+- Exports: derive the export inventory from `scripts/openapi-snapshot.json` and the registered export routers. Export sharing is Professional+ with Argon2id passcode hashing + per-IP + per-token brute-force throttle (Sprints 697/698).
+- JWT auth: browser access and refresh tokens use HttpOnly cookies. Explicit bearer-response clients (`X-Token-Response: bearer`) can request an access token in the response. CSRF, account lockout
+- Free/Solo/Professional/Enterprise tiers: all paid tiers get all 18 tools. Solo ($100/$1,000), Professional ($500/$5,000, org features), Enterprise ($1,000/$10,000). Enterprise includes custom PDF branding. Bulk upload is reserved and unavailable; its endpoint returns an explicit unavailable response (501). Solo is available for self-service checkout. Professional and Enterprise require sales assistance.
 - Engagement Layer: materiality cascade, follow-up tracker, workpaper index, diagnostic package ZIP, completion gate
 - Universal command palette (Cmd+K), Workspace Shell ("Audit OS"), Proof Architecture
-- 10 file formats: XLSX, XLS, CSV, TSV, TXT, OFX, QBO, IIF, PDF, ODS
+- File formats: read available formats from `GET /upload/capabilities` (`backend/routes/upload_capabilities.py`; the format profiles are in `backend/shared/file_formats.py`, and some are off by default behind flags).
 
 ### Unresolved Tensions
 | Tension | Resolution | Status |

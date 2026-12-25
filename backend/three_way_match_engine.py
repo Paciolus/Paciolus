@@ -20,6 +20,8 @@ Audit Standards References:
 - PCAOB AS 1105: Audit Evidence
 """
 
+import bisect
+import math
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -28,7 +30,7 @@ from enum import Enum
 from typing import Any, Optional, TypeVar
 
 from shared.column_detector import ColumnFieldConfig, detect_columns
-from shared.fuzzy_match import similarity_at_least
+from shared.fuzzy_match import SimilarityCandidateIndex, similarity_at_least
 from shared.monetary import MONETARY_NEAR_ZERO, quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal, safe_float, safe_str, with_parse_memo
 
@@ -1472,68 +1474,240 @@ def _match_exact_po(
             state.record(match, linked_invoice is not None and linked_receipt is not None, variances)
 
 
-def _best_fuzzy_invoice(
-    po: PurchaseOrder,
-    candidates: list[Invoice],
-    config: ThreeWayMatchConfig,
-    taken: set[int],
-) -> tuple[Optional[Invoice], float]:
-    """Highest-scoring open invoice for ``po``: vendor 40% + amount 30% + date 30%."""
-    best_inv, best_inv_score = None, 0.0
-    for inv in candidates:
-        if inv.row_number in taken:
-            continue
-        # Sprint 815: a candidate below the vendor threshold can never be
-        # selected (see the guard below), so skip its amount/date work.
-        vendor_score = _vendor_similarity_at_least(po.vendor, inv.vendor, config.fuzzy_vendor_threshold)
-        if vendor_score is None:
-            continue
-        amt_diff = abs(po.total_amount - inv.total_amount)
-        amount_score = (
-            1.0
-            if amt_diff <= Decimal(str(config.amount_tolerance))
-            else (float(max(Decimal("0"), Decimal("1") - amt_diff / max(abs(po.total_amount), Decimal("0.01")))))
-        )
-        # Date score: order_date vs invoice_date proximity
-        date_score = 0.5  # default if no dates
-        if po.order_date and inv.invoice_date:
-            po_date = parse_date(po.order_date)
-            inv_date = parse_date(inv.invoice_date)
-            if po_date and inv_date:
-                days = abs((inv_date - po_date).days)
-                date_score = max(0.0, 1.0 - days / max(config.date_window_days, 1))
-
-        composite = vendor_score * 0.40 + amount_score * 0.30 + date_score * 0.30
-        if composite > best_inv_score and vendor_score >= config.fuzzy_vendor_threshold:
-            best_inv = inv
-            best_inv_score = composite
-    return best_inv, best_inv_score
+def _invoice_amount_score(po: PurchaseOrder, inv: Invoice, config: ThreeWayMatchConfig) -> float:
+    """Amount part of the invoice score (unchanged formula). Never rises as |PO - invoice| grows."""
+    amt_diff = abs(po.total_amount - inv.total_amount)
+    return (
+        1.0
+        if amt_diff <= Decimal(str(config.amount_tolerance))
+        else (float(max(Decimal("0"), Decimal("1") - amt_diff / max(abs(po.total_amount), Decimal("0.01")))))
+    )
 
 
-def _best_fuzzy_receipt(
-    po: PurchaseOrder,
-    candidates: list[Receipt],
-    config: ThreeWayMatchConfig,
-    taken: set[int],
-) -> tuple[Optional[Receipt], float]:
-    """Highest-scoring open receipt for ``po``: vendor 50% + quantity 50%."""
-    best_rec, best_rec_score = None, 0.0
-    for rec in candidates:
-        if rec.row_number in taken:
-            continue
-        vendor_score = _vendor_similarity_at_least(po.vendor, rec.vendor, config.fuzzy_vendor_threshold)
-        if vendor_score is None:
-            continue
-        qty_score = (
-            1.0
-            if abs(po.quantity - rec.quantity_received) <= config.quantity_tolerance
-            else (max(0.0, 1.0 - abs(po.quantity - rec.quantity_received) / max(abs(po.quantity), 0.01)))
-        )
-        composite = vendor_score * 0.50 + qty_score * 0.50
-        if composite > best_rec_score:
-            best_rec = rec
-            best_rec_score = composite
-    return best_rec, best_rec_score
+def _receipt_quantity_score(po: PurchaseOrder, rec: Receipt, config: ThreeWayMatchConfig) -> float:
+    """Quantity part of the receipt score (unchanged formula). Never rises as |PO - receipt| grows."""
+    return (
+        1.0
+        if abs(po.quantity - rec.quantity_received) <= config.quantity_tolerance
+        else (max(0.0, 1.0 - abs(po.quantity - rec.quantity_received) / max(abs(po.quantity), 0.01)))
+    )
+
+
+def _vendor_key(vendor: Optional[str]) -> Optional[str]:
+    """What ``_vendor_similarity_at_least`` compares: None for a blank cell, else lower().strip()."""
+    return vendor.lower().strip() if vendor else None
+
+
+class _Bucket:
+    """Open documents of one vendor group that share a value and a tie key, so they all score the same."""
+
+    __slots__ = ("value", "members", "cursor", "open_count")
+
+    def __init__(self, value: Any, members: list[int]) -> None:
+        self.value = value
+        self.members = members  # input positions, ascending
+        self.cursor = 0  # members before the cursor are consumed
+        self.open_count = len(members)
+
+
+class _FuzzyCandidates:
+    """Open invoices or receipts for the fuzzy phase, indexed so each PO's best is found without a full scan.
+
+    Pre-launch order 15 (item 15A). The fuzzy phase picks, for each open PO,
+    the open document with the highest composite score, the earliest in input
+    order on a tie, and the old code scored every open document for every PO.
+    ``best`` returns exactly that document and score. Why nothing it skips
+    could have been picked:
+
+    1. Vendor groups. The vendor part depends only on the two vendor strings,
+       so documents are grouped by ``_vendor_key`` and the directional
+       similarity ``_vendor_similarity_at_least(po.vendor, doc.vendor)`` is
+       computed at most once per distinct pair. Groups the similarity index
+       leaves out fail difflib's own guards, so ``similarity_at_least`` returns
+       None for every document in them, and the old code skipped those
+       documents too (see ``SimilarityCandidateIndex``).
+    2. Upper bounds. Groups are visited in falling order of an upper bound on
+       their vendor score (the index's guard values, which ``ratio()`` never
+       exceeds). The amount, date and quantity parts are at most 1.0 (the date
+       part is exactly 0.5 for every candidate when the PO has no usable date),
+       and float multiplication and addition never decrease when an operand
+       grows, so ``vendor * w1 + 1.0 * w2 + date_cap * w3``, computed the same
+       way, is at least every composite in the group. A group or document
+       whose bound is below the current best can neither beat nor tie it. One
+       whose bound is below the composite threshold cannot be the pick of a PO
+       that matches, because that pick scores at least the threshold; and if
+       no document reaches the threshold the PO stays unmatched either way.
+    3. Ordered search. Within a group, documents are bucketed by value (amount
+       or quantity) and tie key (everything else the score reads: the parsed
+       invoice date, or nothing for receipts). Documents in one bucket score
+       the same, so only the earliest open one can be picked. Buckets are kept
+       in value order and visited outward from the PO's value in order of the
+       absolute difference. The amount and quantity scores never rise as that
+       difference grows (Decimal and float rounding are monotone), so the
+       bound at the nearest unvisited bucket covers every unvisited bucket,
+       and the search stops once it falls below the best or the threshold.
+    4. Consumed documents. ``remove_row`` closes every document with the row
+       number, as the old ``taken`` set did; a bucket with none left is
+       dropped.
+
+    Documents are visited out of input order, so the best is kept as the pair
+    (score, input position): a higher score wins, and an equal score wins only
+    from an earlier position. That is the document the old first-maximum scan
+    returned. A group holding a value that cannot be ordered (a NaN or infinite
+    amount or quantity), or searched from such a PO value, is scanned in full.
+    """
+
+    def __init__(self, docs: list[Any], value_of: Any, tie_of: Any, threshold: float) -> None:
+        self._docs = docs
+        self._threshold = threshold
+        self._open_rows: set[int] = {doc.row_number for doc in docs}
+        self._buckets_of_row: dict[int, list[tuple[Optional[str], _Bucket]]] = {}
+        groups: dict[Optional[str], list[int]] = {}
+        for pos, doc in enumerate(docs):
+            groups.setdefault(_vendor_key(doc.vendor), []).append(pos)
+        # Per vendor group: (bucket values ascending, buckets, True), or
+        # (None, input positions, False) when a value cannot be ordered.
+        self._groups: dict[Optional[str], tuple[Optional[list[Any]], Any, bool]] = {}
+        for key, positions in groups.items():
+            values = [value_of(docs[p]) for p in positions]
+            if not all(_finite(v) for v in values):
+                self._groups[key] = (None, positions, False)
+                continue
+            by_key: dict[tuple[Any, Any], list[int]] = {}
+            for p, v in zip(positions, values):
+                by_key.setdefault((v, tie_of(docs[p])), []).append(p)
+            buckets = sorted(
+                (_Bucket(bucket_key[0], members) for bucket_key, members in by_key.items()),
+                key=lambda b: (b.value, b.members[0]),
+            )
+            for bucket in buckets:
+                for p in bucket.members:
+                    self._buckets_of_row.setdefault(docs[p].row_number, []).append((key, bucket))
+            self._groups[key] = ([b.value for b in buckets], buckets, True)
+        self._keys = [key for key in self._groups if key is not None]
+        self._index = SimilarityCandidateIndex(self._keys, threshold)
+        self._vendor_cache: dict[Optional[str], list[tuple[Optional[str], float]]] = {}
+        self._score_cache: dict[tuple[Optional[str], Optional[str]], Optional[float]] = {}
+
+    def remove_row(self, row_number: int) -> None:
+        """A match consumed ``row_number``: every document with it is no longer open (as ``taken`` did)."""
+        if row_number not in self._open_rows:
+            return
+        self._open_rows.discard(row_number)
+        for key, bucket in self._buckets_of_row.get(row_number, ()):
+            bucket.open_count -= 1
+            if bucket.open_count == 0:
+                values, buckets, _ = self._groups[key]
+                assert values is not None
+                k = bisect.bisect_left(values, bucket.value)
+                while buckets[k] is not bucket:
+                    k += 1
+                del values[k]
+                del buckets[k]
+
+    def _vendor_groups(self, po: PurchaseOrder) -> list[tuple[Optional[str], float]]:
+        """(group key, upper bound on the vendor score) for every group the PO's vendor could match.
+
+        Highest bound first. The exact score comes from ``_vendor_score``.
+        """
+        po_key = _vendor_key(po.vendor)
+        if po_key not in self._vendor_cache:
+            found: list[tuple[Optional[str], float]] = []
+            if po_key is not None:
+                found = [(self._keys[i], bound) for i, bound in self._index.candidates_with_bounds(po_key)]
+            if None in self._groups or po_key is None:
+                # A blank vendor on either side scores 0.0, which passes only a threshold <= 0.
+                blank = _vendor_similarity_at_least(po.vendor or "", "", self._threshold)
+                if blank is not None:
+                    if po_key is None:
+                        found = [(key, blank) for key in self._groups]
+                    else:
+                        found.append((None, blank))
+            found.sort(key=lambda kb: -kb[1])
+            self._vendor_cache[po_key] = found
+        return self._vendor_cache[po_key]
+
+    def _vendor_score(self, po: PurchaseOrder, key: Optional[str]) -> Optional[float]:
+        """``_vendor_similarity_at_least(po.vendor, doc.vendor)`` for any document in group ``key``."""
+        po_key = _vendor_key(po.vendor)
+        cache_key = (po_key, key)
+        if cache_key not in self._score_cache:
+            if po_key is None or key is None:
+                score = _vendor_similarity_at_least(po.vendor or "", "", self._threshold)
+            else:
+                score = similarity_at_least(po_key, key, self._threshold)
+            self._score_cache[cache_key] = score
+        return self._score_cache[cache_key]
+
+    def best(
+        self,
+        po: PurchaseOrder,
+        po_value: Any,
+        score_of: Any,
+        bound_of: Any,
+        group_cap: Any,
+        floor: float,
+    ) -> tuple[Optional[Any], float]:
+        """The old scan's (document, score). ``score_of(doc, vendor)`` is the exact composite.
+
+        ``bound_of(doc, vendor)`` is at least the composite of every document
+        whose value is at least as far from ``po_value`` as ``doc``'s.
+        ``group_cap(vendor)`` is at least every composite in a group and rises
+        with ``vendor``. ``floor`` is the composite threshold.
+        """
+        best_doc: Optional[Any] = None
+        best_score = 0.0
+        best_pos = -1
+
+        def consider(pos: int, vendor: float) -> None:
+            nonlocal best_doc, best_score, best_pos
+            doc = self._docs[pos]
+            score = score_of(doc, vendor)
+            if score > best_score or (best_doc is not None and score == best_score and pos < best_pos):
+                best_doc, best_score, best_pos = doc, score, pos
+
+        for key, vendor_bound in self._vendor_groups(po):
+            cap = group_cap(vendor_bound)
+            if cap < best_score or cap < floor:
+                break  # groups come in falling bound order: no later group can win
+            vendor = self._vendor_score(po, key)
+            if vendor is None:
+                continue  # below the vendor threshold: the old code skipped every document here
+            cap = group_cap(vendor)
+            if cap < best_score or cap < floor:
+                continue
+            values, buckets, orderable = self._groups[key]
+            if values is None or not _finite(po_value):
+                positions = buckets if values is None else sorted(p for b in buckets for p in b.members)
+                for pos in positions:
+                    if self._docs[pos].row_number in self._open_rows:
+                        consider(pos, vendor)
+                continue
+            right = bisect.bisect_left(values, po_value)
+            left = right - 1
+            while left >= 0 or right < len(values):
+                if right >= len(values) or (left >= 0 and po_value - values[left] <= values[right] - po_value):
+                    bucket = buckets[left]
+                    left -= 1
+                else:
+                    bucket = buckets[right]
+                    right += 1
+                members = bucket.members
+                bound = bound_of(self._docs[members[0]], vendor)
+                if bound < best_score or bound < floor:
+                    break  # every unvisited bucket is at least this far from the PO's value
+                cursor = bucket.cursor
+                while self._docs[members[cursor]].row_number not in self._open_rows:
+                    cursor += 1  # an open member exists: empty buckets are dropped
+                bucket.cursor = cursor
+                consider(members[cursor], vendor)
+        return best_doc, best_score
+
+
+def _finite(value: Any) -> bool:
+    if isinstance(value, Decimal):
+        return value.is_finite()
+    return isinstance(value, (int, float)) and math.isfinite(value)
 
 
 def _match_fuzzy(
@@ -1543,28 +1717,81 @@ def _match_fuzzy(
     config: ThreeWayMatchConfig,
     state: _MatchState,
 ) -> None:
-    """Phase 2: pair still-open documents by vendor, amount, date and quantity."""
+    """Phase 2: pair still-open documents by vendor, amount, date and quantity.
+
+    Each open PO takes the open invoice with the highest composite (vendor 40%
+    + amount 30% + date 30%), the earliest in input order on a tie, if that
+    composite reaches the threshold; then the open receipt with the highest
+    vendor 50% + quantity 50% composite, kept only if it reaches the
+    threshold too. Pre-launch order 15: the search is indexed
+    (``_FuzzyCandidates``); the picks are the ones the full scan made.
+    """
     unmatched_pos_list = [po for po in pos if po.row_number not in state.po_ids]
     unmatched_inv_list = [inv for inv in invoices if inv.row_number not in state.inv_ids]
     unmatched_rec_list = [rec for rec in receipts if rec.row_number not in state.rec_ids]
+
+    threshold = config.fuzzy_composite_threshold
+    # Dates parsed once per document (parse_date is deterministic).
+    inv_dates = {id(inv): (parse_date(inv.invoice_date) if inv.invoice_date else None) for inv in unmatched_inv_list}
+    inv_pool = _FuzzyCandidates(
+        unmatched_inv_list,
+        lambda inv: inv.total_amount,
+        lambda inv: inv_dates[id(inv)],
+        config.fuzzy_vendor_threshold,
+    )
+    rec_pool = _FuzzyCandidates(
+        unmatched_rec_list,
+        lambda rec: rec.quantity_received,
+        lambda rec: None,
+        config.fuzzy_vendor_threshold,
+    )
+    window = max(config.date_window_days, 1)
 
     for po in unmatched_pos_list:
         if po.row_number in state.po_ids:
             continue
 
-        best_inv, best_inv_score = _best_fuzzy_invoice(po, unmatched_inv_list, config, state.inv_ids)
-        best_rec, best_rec_score = _best_fuzzy_receipt(po, unmatched_rec_list, config, state.rec_ids)
+        po_date = parse_date(po.order_date) if po.order_date else None
+        # Every candidate's date part is exactly 0.5 when the PO has no usable date.
+        date_cap = 1.0 if po_date else 0.5
 
-        # Apply composite threshold
-        if not (best_inv and best_inv_score >= config.fuzzy_composite_threshold):
+        def inv_score(inv: Invoice, vendor_score: float) -> float:
+            amount_score = _invoice_amount_score(po, inv, config)
+            date_score = 0.5  # default if no dates
+            inv_date = inv_dates[id(inv)]
+            if po_date and inv_date:
+                days = abs((inv_date - po_date).days)
+                date_score = max(0.0, 1.0 - days / window)
+            return vendor_score * 0.40 + amount_score * 0.30 + date_score * 0.30
+
+        best_inv, best_inv_score = inv_pool.best(
+            po,
+            po.total_amount,
+            inv_score,
+            lambda inv, v: v * 0.40 + _invoice_amount_score(po, inv, config) * 0.30 + date_cap * 0.30,
+            lambda v: v * 0.40 + 1.0 * 0.30 + date_cap * 0.30,
+            threshold,
+        )
+
+        # Apply composite threshold. (The receipt is only used when the
+        # invoice passes, so it is searched only then.)
+        if not (best_inv and best_inv_score >= threshold):
             continue
+        best_rec, best_rec_score = rec_pool.best(
+            po,
+            po.quantity,
+            lambda rec, v: v * 0.50 + _receipt_quantity_score(po, rec, config) * 0.50,
+            lambda rec, v: v * 0.50 + _receipt_quantity_score(po, rec, config) * 0.50,
+            lambda v: v * 0.50 + 1.0 * 0.50,
+            threshold,
+        )
         variances = _compute_variances(
             po,
             best_inv,
-            best_rec if best_rec and best_rec_score >= config.fuzzy_composite_threshold else None,
+            best_rec if best_rec and best_rec_score >= threshold else None,
             config,
         )
-        is_full = best_inv is not None and best_rec is not None and best_rec_score >= config.fuzzy_composite_threshold
+        is_full = best_inv is not None and best_rec is not None and best_rec_score >= threshold
         match = ThreeWayMatch(
             po=po,
             invoice=best_inv,
@@ -1576,8 +1803,10 @@ def _match_fuzzy(
 
         state.po_ids.add(po.row_number)
         state.inv_ids.add(best_inv.row_number)
+        inv_pool.remove_row(best_inv.row_number)
         if is_full and best_rec:
             state.rec_ids.add(best_rec.row_number)
+            rec_pool.remove_row(best_rec.row_number)
 
         state.record(match, is_full, variances)
 

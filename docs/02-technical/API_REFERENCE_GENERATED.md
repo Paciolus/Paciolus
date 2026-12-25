@@ -1,7 +1,11 @@
 # API Reference (Generated)
 
+> **OUT OF DATE.** Generated in March 2026 and not maintained: it is missing 79 of the 252 operations
+> in the current API (checked 2026-12-22). The current API reference is `scripts/openapi-snapshot.json`,
+> which CI checks against the live app (`scripts/check_openapi_drift.py`).
+
 > **Generated from route registry on 2026-03-17.**
-> This is the canonical API reference. For each router, endpoint signatures are extracted
+> This was the canonical API reference when generated. For each router, endpoint signatures are extracted
 > from the codebase. Narrative sections marked "Narrative pending" need human-written
 > context.
 

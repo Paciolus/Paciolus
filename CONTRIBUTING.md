@@ -14,8 +14,10 @@ All PRs must pass the following CI checks before merging. The authoritative sour
 
 | Job | Requirement |
 |-----|-------------|
-| `backend-tests` | All pytest tests pass (Python 3.11 + 3.12 matrix, `-m "not slow"`) |
-| `backend-tests-postgres` | All pytest tests pass against PostgreSQL 15 |
+| `backend-tests` | All pytest tests pass on Python 3.12 with SQLite (`-m "not slow"`) |
+| `backend-tests-postgres` | All pytest tests pass on Python 3.12 against PostgreSQL 15 |
+
+PR CI runs Python 3.12 on SQLite and PostgreSQL 15. Python 3.11 is checked separately each week (`.github/workflows/backend-py311-weekly.yml`).
 | `frontend-build` | `npm run build` succeeds, ESLint error/warning counts extracted |
 | `frontend-tests` | All Jest tests pass with coverage |
 | `backend-lint` | Ruff error count extracted for baseline gate |
@@ -31,7 +33,7 @@ All PRs must pass the following CI checks before merging. The authoritative sour
 
 **Advisory (non-blocking):** the all-severity step inside `pip-audit-blocking`, `npm-audit-advisory`, `merge-revert-guard`, `backend-tests-slow` (main-only).
 
-**E2E smoke tests:** Run on push to main and PRs targeting main. Requires `SMOKE_USER` and `SMOKE_PASS` repository secrets. When secrets are unavailable (external PRs), the job skips gracefully with a notice.
+**E2E smoke tests (`e2e-smoke`, required):** Run on push to main and PRs targeting main. CI seeds an isolated E2E account and runs both Playwright specifications on the runner (`scripts/seed_e2e_user.py`, a fresh SQLite database and a local backend). No repository secrets are needed.
 
 ## Architectural Patterns
 
@@ -231,12 +233,11 @@ only in a later release. `tests/test_destructive_migration_guard.py` fails
 on a destructive `upgrade()` without the marker — see
 `docs/runbooks/database-migrations.md`.
 
-**Drift exceptions:** A small number of tables and columns are
-documented as pre-existing drift (model exists, no migration). See
+**Drift exceptions:** None. The allow-lists are
 `PRE_EXISTING_DRIFT_TABLES` and `PRE_EXISTING_DRIFT_COLUMNS` in
-`backend/tests/test_alembic_models_parity.py`. Sprint 738 will close
-these out; new drift should be fixed at write time, not added to the
-allow-list.
+`backend/tests/test_alembic_models_parity.py`. Migration drift allowlists
+must remain empty: the parity test fails if anything is added to them.
+Fix drift with a migration at write time.
 
 ---
 

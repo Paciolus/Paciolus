@@ -7,10 +7,11 @@ All 18 export input models live here; routes/export.py re-exports them for backw
 
 from datetime import date
 from decimal import Decimal
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
+from shared.export_compact import CompactExportInput
 from shared.schemas import ExportAmount, _ExportItem
 
 # --- Workpaper Metadata Base ---
@@ -243,8 +244,10 @@ class _CompletenessInRange(BaseModel):
         return value
 
 
-class JETestingExportInput(_CompletenessInRange, SavedSettingsDisclosure, WorkpaperMetadata):
+class JETestingExportInput(CompactExportInput, _CompletenessInRange, SavedSettingsDisclosure, WorkpaperMetadata):
     """Input model for JE testing exports."""
+
+    compact_routes = ("/export/je-testing-memo", "/export/csv/je-testing")
 
     composite_score: dict
     test_results: list
@@ -255,8 +258,10 @@ class JETestingExportInput(_CompletenessInRange, SavedSettingsDisclosure, Workpa
     filename: str = "je_testing"
 
 
-class APTestingExportInput(_CompletenessInRange, SavedSettingsDisclosure, WorkpaperMetadata):
+class APTestingExportInput(CompactExportInput, _CompletenessInRange, SavedSettingsDisclosure, WorkpaperMetadata):
     """Input model for AP testing exports."""
+
+    compact_routes = ("/export/ap-testing-memo", "/export/csv/ap-testing")
 
     composite_score: dict
     test_results: list
@@ -266,8 +271,10 @@ class APTestingExportInput(_CompletenessInRange, SavedSettingsDisclosure, Workpa
     filename: str = "ap_testing"
 
 
-class PayrollTestingExportInput(_CompletenessInRange, SavedSettingsDisclosure, WorkpaperMetadata):
+class PayrollTestingExportInput(CompactExportInput, _CompletenessInRange, SavedSettingsDisclosure, WorkpaperMetadata):
     """Input model for payroll testing exports."""
+
+    compact_routes = ("/export/payroll-testing-memo", "/export/csv/payroll-testing")
 
     composite_score: dict
     test_results: list
@@ -279,8 +286,10 @@ class PayrollTestingExportInput(_CompletenessInRange, SavedSettingsDisclosure, W
     filename: str = "payroll_testing"
 
 
-class ThreeWayMatchExportInput(SavedSettingsDisclosure, WorkpaperMetadata):
+class ThreeWayMatchExportInput(CompactExportInput, SavedSettingsDisclosure, WorkpaperMetadata):
     """Input model for three-way match exports."""
+
+    compact_routes = ("/export/three-way-match-memo", "/export/csv/three-way-match")
 
     summary: dict
     full_matches: list
@@ -296,8 +305,10 @@ class ThreeWayMatchExportInput(SavedSettingsDisclosure, WorkpaperMetadata):
     filename: str = "three_way_match"
 
 
-class RevenueTestingExportInput(_CompletenessInRange, WorkpaperMetadata):
+class RevenueTestingExportInput(CompactExportInput, _CompletenessInRange, WorkpaperMetadata):
     """Input model for revenue testing exports."""
+
+    compact_routes = ("/export/revenue-testing-memo", "/export/csv/revenue-testing")
 
     composite_score: dict
     test_results: list
@@ -309,8 +320,10 @@ class RevenueTestingExportInput(_CompletenessInRange, WorkpaperMetadata):
     filename: str = "revenue_testing"
 
 
-class ARAgingExportInput(_CompletenessInRange, WorkpaperMetadata):
+class ARAgingExportInput(CompactExportInput, _CompletenessInRange, WorkpaperMetadata):
     """Input model for AR aging exports."""
+
+    compact_routes = ("/export/ar-aging-memo", "/export/csv/ar-aging")
 
     composite_score: dict
     test_results: list
@@ -322,8 +335,10 @@ class ARAgingExportInput(_CompletenessInRange, WorkpaperMetadata):
     filename: str = "ar_aging"
 
 
-class FixedAssetExportInput(_CompletenessInRange, WorkpaperMetadata):
+class FixedAssetExportInput(CompactExportInput, _CompletenessInRange, WorkpaperMetadata):
     """Input model for fixed asset testing exports."""
+
+    compact_routes = ("/export/fixed-asset-memo", "/export/csv/fixed-assets")
 
     composite_score: dict
     test_results: list
@@ -332,8 +347,10 @@ class FixedAssetExportInput(_CompletenessInRange, WorkpaperMetadata):
     filename: str = "fixed_asset_testing"
 
 
-class InventoryExportInput(_CompletenessInRange, WorkpaperMetadata):
+class InventoryExportInput(CompactExportInput, _CompletenessInRange, WorkpaperMetadata):
     """Input model for inventory testing exports."""
+
+    compact_routes = ("/export/inventory-memo", "/export/csv/inventory")
 
     composite_score: dict
     test_results: list
@@ -358,6 +375,9 @@ class RecTestInput(_ExportItem):
     flagged_count: int = Field(ge=0)
     severity: str = "low"
     flagged_items: list[RecFlaggedItemInput] = []
+    # Sprint 1004: the same-day transfer test's pair groups (each transaction once).
+    pair_groups: Optional[list[dict[str, Any]]] = None
+    pair_flags_by_severity: Optional[dict[str, int]] = None
 
 
 class OutstandingAgingInput(_ExportItem):
@@ -400,6 +420,10 @@ class BankRecThresholdsInput(_ExportItem):
     amount_tolerance: Optional[Decimal] = None
     date_tolerance_days: Optional[int] = None
     split_match_max_candidates: Optional[int] = None
+    # Sprint 999: the same-day transfer pair test (each side at or above the
+    # threshold; amounts agree within the tolerance). Absent on older exports.
+    interbank_transfer_threshold: Optional[Decimal] = None
+    interbank_pair_tolerance: Optional[Decimal] = None
     materiality_source: Literal["caller", "default"]
     threshold_sources: Optional[BankRecThresholdSourcesInput] = None
 
@@ -424,8 +448,10 @@ class BankRecExportResult(BaseModel):
     active_thresholds: Optional[BankRecThresholdsInput] = None
 
 
-class BankRecMemoInput(BankRecExportResult, WorkpaperMetadata):
+class BankRecMemoInput(CompactExportInput, BankRecExportResult, WorkpaperMetadata):
     """Input model for bank reconciliation memo export."""
+
+    compact_routes = ("/export/bank-rec-memo",)
 
     filename: str = "bank_reconciliation"
 

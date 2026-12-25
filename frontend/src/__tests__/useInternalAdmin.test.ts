@@ -83,7 +83,6 @@ describe('useInternalAdmin', () => {
       const res = await result.current.planOverride(1, {
         new_plan: 'professional',
         reason: 'manual',
-        effective_immediately: true,
         target_user_id: 7,
       })
       expect(res).toEqual({ applied: true })
@@ -92,7 +91,7 @@ describe('useInternalAdmin', () => {
     expect(mockApiPost).toHaveBeenCalledWith(
       '/internal/admin/customers/1/plan-override',
       'admin-tok',
-      { new_plan: 'professional', reason: 'manual', effective_immediately: true, target_user_id: 7 },
+      { new_plan: 'professional', reason: 'manual', target_user_id: 7 },
     )
   })
 
@@ -101,7 +100,7 @@ describe('useInternalAdmin', () => {
     const { result } = renderHook(() => useInternalAdmin())
 
     await expect(
-      result.current.planOverride(1, { new_plan: 'x', reason: '', effective_immediately: false, target_user_id: 7 }),
+      result.current.planOverride(1, { new_plan: 'x', reason: '', target_user_id: 7 }),
     ).rejects.toThrow('boom')
   })
 

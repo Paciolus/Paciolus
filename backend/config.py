@@ -705,6 +705,40 @@ CLEANUP_TOOL_SESSION_INTERVAL_MINUTES = _load_optional_int("CLEANUP_TOOL_SESSION
 CLEANUP_RETENTION_INTERVAL_HOURS = _load_optional_int("CLEANUP_RETENTION_INTERVAL_HOURS", 24)
 
 # =============================================================================
+# DATA RETENTION
+# =============================================================================
+# activity_logs and diagnostic_summaries older than RETENTION_DAYS are archived
+# (retention_cleanup.py, at startup and on the scheduler). There is no "off"
+# value: zero or a negative number would put every record past the cutoff and
+# archive all of it, so either refuses to start.
+
+DEFAULT_RETENTION_DAYS = 365
+
+
+def parse_retention_days(raw: str | None) -> int:
+    """Return the retention window in days; raise ValueError unless it is a positive integer."""
+    if raw is None or raw.strip() == "":
+        return DEFAULT_RETENTION_DAYS
+    try:
+        days = int(raw.strip())
+    except ValueError:
+        raise ValueError(f"RETENTION_DAYS={raw!r} is not a whole number of days.") from None
+    if days <= 0:
+        raise ValueError(
+            f"RETENTION_DAYS={days} would archive every activity log and diagnostic summary "
+            "(records older than RETENTION_DAYS are archived). Zero does not disable cleanup. "
+            f"Use a positive number of days (default {DEFAULT_RETENTION_DAYS})."
+        )
+    return days
+
+
+try:
+    RETENTION_DAYS = parse_retention_days(_resolve_secret("RETENTION_DAYS"))
+except ValueError as _retention_error:
+    _hard_fail(str(_retention_error))
+    raise SystemExit(1)  # unreachable, but satisfies mypy
+
+# =============================================================================
 # CONFIGURATION SUMMARY (logged at startup)
 # =============================================================================
 

@@ -18,6 +18,12 @@ interface UpgradeModalProps {
   currentTier: string
   isOpen: boolean
   onClose: () => void
+  /**
+   * Sprint 997 (6A): the server's trial answer from GET /billing/subscription
+   * (one trial per account). Absent means no trial is promised.
+   */
+  trialEligible?: boolean
+  trialDays?: number
 }
 
 // Sprint 818: prices, seat counts and seat rates come from `@/domain/pricing`;
@@ -26,17 +32,17 @@ const TIERS = [
   {
     id: 'solo',
     name: 'Solo',
-    features: [`${uploadsPerMonth('solo')} uploads/mo`, 'Unlimited clients', 'All 18 tools', 'PDF, Excel & CSV exports', '7-day free trial'],
+    features: [`${uploadsPerMonth('solo')} uploads/mo`, 'Unlimited clients', 'All 18 tools', 'PDF, Excel & CSV exports'],
   },
   {
     id: 'professional',
     name: 'Professional',
-    features: [`${uploadsPerMonth('professional')} uploads/mo`, 'Unlimited clients', 'All 18 tools', 'All exports', `${seatsLabel('professional').replace(' (', ' seats (')}`, 'Export sharing', 'Admin dashboard', '7-day free trial'],
+    features: [`${uploadsPerMonth('professional')} uploads/mo`, 'Unlimited clients', 'All 18 tools', 'All exports', `${seatsLabel('professional').replace(' (', ' seats (')}`, 'Export sharing', 'Admin dashboard'],
   },
   {
     id: 'enterprise',
     name: 'Enterprise',
-    features: ['Unlimited uploads', 'Unlimited clients', 'All 18 tools', 'All exports', `${seatsLabel('enterprise').replace(' (', ' seats (')}`, 'Export sharing', 'Admin dashboard', 'Custom PDF branding', '7-day free trial'],
+    features: ['Unlimited uploads', 'Unlimited clients', 'All 18 tools', 'All exports', `${seatsLabel('enterprise').replace(' (', ' seats (')}`, 'Export sharing', 'Admin dashboard', 'Custom PDF branding'],
   },
 ]
 
@@ -45,7 +51,7 @@ function priceLabel(tierId: string, interval: BillingInterval): string {
   return tier ? `${formatPrice(tier, interval)}/${interval === 'annual' ? 'yr' : 'mo'}` : ''
 }
 
-export function UpgradeModal({ currentTier, isOpen, onClose }: UpgradeModalProps) {
+export function UpgradeModal({ currentTier, isOpen, onClose, trialEligible = false, trialDays = 0 }: UpgradeModalProps) {
   // Council 2026-11-25 D-5: dialog semantics, focus trap and Escape.
   const focusTrapRef = useFocusTrap(isOpen, onClose)
   const [interval, setInterval] = useState<BillingInterval>('monthly')
@@ -53,7 +59,7 @@ export function UpgradeModal({ currentTier, isOpen, onClose }: UpgradeModalProps
 
   const tierOrder = ['free', 'solo', 'professional', 'enterprise']
   const currentIndex = tierOrder.indexOf(currentTier)
-  const isTrialEligible = currentTier === 'free'
+  const isTrialEligible = trialEligible && trialDays > 0
 
   return (
     <AnimatePresence>
@@ -124,7 +130,8 @@ export function UpgradeModal({ currentTier, isOpen, onClose }: UpgradeModalProps
             const isDowngrade = tierIndex <= currentIndex
             // Sprint 858: Professional/Enterprise are sales-only until Sprint 853.
             const isSelfServe = isSelfServePlan(tier.id)
-            const features = isSelfServe ? tier.features : tier.features.filter((f) => !f.includes('free trial'))
+            // Sales-only plans start without a self-serve trial.
+            const features = isSelfServe && isTrialEligible ? [...tier.features, `${trialDays}-day free trial`] : tier.features
 
             return (
               <div

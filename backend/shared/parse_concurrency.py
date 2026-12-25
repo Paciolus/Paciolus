@@ -25,6 +25,10 @@ file stayed near its peak (the 2026-12-18 load test saw 465 MB grow to
 a low baseline. The Dockerfile also sets ``MALLOC_ARENA_MAX=2`` so threads
 do not each grow their own arena. On systems without glibc the trim is
 skipped.
+
+Sprint 1013: a request admitted by ``shared.heavy_admission`` holds its slot through the
+engine and the response, so the release here is skipped while ``admission_held`` is set; the
+admission slot runs it once the response has been sent and the large objects are unreachable.
 """
 
 from __future__ import annotations
@@ -38,6 +42,7 @@ import os
 import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import ParamSpec, TypeVar
 
 from fastapi import HTTPException
@@ -82,6 +87,10 @@ _semaphore = threading.BoundedSemaphore(PARSE_CONCURRENCY)
 _held = threading.local()
 _active_lock = threading.Lock()
 _active = 0
+
+# Set by shared.heavy_admission while a heavy request holds its admission slot. Worker threads
+# started with asyncio.to_thread copy the context, so the parse sees it.
+admission_held: ContextVar[bool] = ContextVar("admission_held", default=False)
 
 _UNSET = object()
 _malloc_trim: object = _UNSET
@@ -172,7 +181,7 @@ def parse_slot() -> Iterator[None]:
         with _active_lock:
             _active -= 1
             last_out = _active == 0
-        if last_out:
+        if last_out and not admission_held.get():
             release_memory()
 
 

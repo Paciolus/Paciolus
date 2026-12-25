@@ -48,8 +48,8 @@ export function trackEvent(name: BillingEvent | HeroEvent | CommandPaletteEvent,
     return
   }
 
-  // Future: send to analytics endpoint
-  // For now, beacon to a simple endpoint if configured
+  // Beacon to /api/telemetry, which validates the shape and acknowledges it.
+  // No downstream analytics delivery is configured.
   try {
     const payload = {
       event: name,

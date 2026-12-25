@@ -19,10 +19,10 @@ from enum import Enum
 class RiskTier(str, Enum):
     """Composite risk tier for testing results (4-tier scale)."""
 
-    LOW = "low"  # Score 0-10
-    MODERATE = "moderate"  # Score 11-25
-    ELEVATED = "elevated"  # Score 26-50
-    HIGH = "high"  # Score 51-100
+    LOW = "low"  # Score 0 through 10
+    MODERATE = "moderate"  # Score above 10 through 25
+    ELEVATED = "elevated"  # Score above 25 through 50
+    HIGH = "high"  # Score above 50 through 100
 
 
 class TestTier(str, Enum):
@@ -51,20 +51,50 @@ SEVERITY_WEIGHTS: dict[Severity, float] = {
 }
 
 
-def score_to_risk_tier(score: float) -> RiskTier:
-    """Map a composite score (0-100) to a risk tier.
+# Sprint 999 (pre-launch prompt 8, CHG-37): the one definition of the tier bands.
+# Each band runs from above the previous upper bound through its own upper bound,
+# so every score on the 0-100 scale falls in exactly one band. The tier lookup, the
+# memo legend (shared.memo_base) and the frontend (frontend/src/content/
+# risk-tiers.generated.ts, written by scripts/generate_risk_tiers_ts.py) all read
+# it. The tier is assigned from the unrounded score. PACIOLUS CONVENTION.
+RISK_TIER_BANDS: tuple[tuple[float, RiskTier, str], ...] = (
+    (10, RiskTier.LOW, "Low"),
+    (25, RiskTier.MODERATE, "Moderate"),
+    (50, RiskTier.ELEVATED, "Elevated"),
+    (100, RiskTier.HIGH, "High"),
+)
 
-    4-tier scale: 0–10 Low | 11–25 Moderate | 26–50 Elevated | 51–100 High Risk.
-    Used by all testing engines for consistent tier assignment.
+
+def _bound(value: float) -> str:
+    return f"{value:g}"
+
+
+def risk_tier_band_ranges() -> list[tuple[RiskTier, str, str]]:
+    """``(tier, label, range)`` per band, e.g. ``(MODERATE, "Moderate", "above 10 through 25")``."""
+    rows: list[tuple[RiskTier, str, str]] = []
+    lower: float | None = None
+    for upper, tier, label in RISK_TIER_BANDS:
+        span = f"0 through {_bound(upper)}" if lower is None else f"above {_bound(lower)} through {_bound(upper)}"
+        rows.append((tier, label, span))
+        lower = upper
+    return rows
+
+
+def risk_tier_scale_text(separator: str = ", ") -> str:
+    """The bands as one line: ``Low: 0 through 10, Moderate: above 10 through 25, ...``."""
+    return separator.join(f"{label}: {span}" for _, label, span in risk_tier_band_ranges())
+
+
+def score_to_risk_tier(score: float) -> RiskTier:
+    """Map a composite score (0-100) to a risk tier using ``RISK_TIER_BANDS``.
+
+    Low 0 through 10 | Moderate above 10 through 25 | Elevated above 25 through 50 |
+    High above 50 through 100. Used by all testing engines for consistent tier assignment.
     """
-    if score <= 10:
-        return RiskTier.LOW
-    elif score <= 25:
-        return RiskTier.MODERATE
-    elif score <= 50:
-        return RiskTier.ELEVATED
-    else:
-        return RiskTier.HIGH
+    for upper, tier, _label in RISK_TIER_BANDS[:-1]:
+        if score <= upper:
+            return tier
+    return RISK_TIER_BANDS[-1][1]
 
 
 # ---------------------------------------------------------------------------

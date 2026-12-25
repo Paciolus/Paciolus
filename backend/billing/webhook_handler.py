@@ -739,10 +739,13 @@ def handle_invoice_payment_failed(db: Session, event_data: dict) -> None:
         )
 
         # Sprint 591: Advance dunning state machine
-        from billing.dunning_engine import handle_payment_failed
+        from billing.dunning_engine import failed_invoice_amount_text, handle_payment_failed
 
         stripe_invoice_id = event_data.get("id")
-        handle_payment_failed(db, sub, stripe_invoice_id=stripe_invoice_id)
+        # Sprint 997 (6C): the email states this invoice's own amount, not a list price.
+        handle_payment_failed(
+            db, sub, stripe_invoice_id=stripe_invoice_id, amount=failed_invoice_amount_text(event_data)
+        )
 
 
 def _restore_plan_tier(db: Session, sub: Subscription, event: str) -> None:
@@ -787,9 +790,9 @@ def handle_invoice_paid(db: Session, event_data: dict) -> None:
         )
 
         # Sprint 591: Resolve dunning episode on payment recovery
-        from billing.dunning_engine import handle_payment_recovered
+        from billing.dunning_engine import handle_payment_recovered, invoice_amount_text
 
-        handle_payment_recovered(db, sub)
+        handle_payment_recovered(db, sub, amount=invoice_amount_text(event_data, "amount_paid"))
     elif sub and sub.status == SubscriptionStatus.CANCELED:
         _alert_if_paid_after_dunning_cancel(db, sub, event_data)
 

@@ -1,4 +1,5 @@
 import { fileTooLargeMessage, unsupportedFormatMessage } from '@/utils/fileFormats'
+import { SERVER_BUSY_CODE } from '@/utils/serverBusy'
 
 /**
  * Map an upload failure to a message that says what to do next.
@@ -38,6 +39,10 @@ export function getActionableError(
   }
   if (status === 429) {
     return 'Too many requests. Please wait a moment before trying again.'
+  }
+  if (errorCode === SERVER_BUSY_CODE && serverError) {
+    // Sprint 1013: the server stayed busy through every automatic retry.
+    return serverError
   }
   if (status >= 500) {
     // Sprint 906 (UX-4): say where support is and what to send.

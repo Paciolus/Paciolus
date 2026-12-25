@@ -1,4 +1,4 @@
-import type { BankRecResult } from '@/types/bankRec'
+import type { BankRecPairGroupMember, BankRecResult, BankRecTest } from '@/types/bankRec'
 
 /**
  * Sprint 886 (review OUT-10): the run's reconciliation tests, composite score
@@ -12,6 +12,74 @@ const AGING_LABELS: Record<string, string> = { bank_only: 'Bank only', ledger_on
 
 function formatAmount(value: number): string {
   return `$${Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+}
+
+/** Row numbers as ranges ("2-6, 9, 12-20"). */
+function compressRows(rows: number[]): string {
+  const sorted = [...rows].sort((a, b) => a - b)
+  const parts: string[] = []
+  let i = 0
+  while (i < sorted.length) {
+    let j = i
+    while (j + 1 < sorted.length && sorted[j + 1] === sorted[j]! + 1) j++
+    parts.push(i === j ? String(sorted[i]) : `${sorted[i]}-${sorted[j]}`)
+    i = j + 1
+  }
+  return parts.join(', ')
+}
+
+function rowsBySource(members: BankRecPairGroupMember[], side: 'debit' | 'credit'): string {
+  const bySource: Record<string, number[]> = {}
+  for (const m of members) {
+    if (m.side === side) (bySource[m.source] ??= []).push(m.row_number)
+  }
+  return Object.keys(bySource).sort().map((src) => `${src} ${compressRows(bySource[src]!)}`).join('; ')
+}
+
+/**
+ * Sprint 1004: a pair test's groups. The test's count is the number of pairs;
+ * each transaction is listed once, through its group, with the rule that pairs them.
+ */
+function TransferGroups({ test }: { test: BankRecTest }) {
+  const groups = test.pair_groups ?? []
+  const transactions = groups.reduce((sum, g) => sum + g.members.length, 0)
+  return (
+    <div className="mb-3" data-testid="bank-rec-pair-groups">
+      <h4 className="font-serif text-xs text-content-primary mb-1">{test.test_name}: pair groups</h4>
+      <p className="font-sans text-xs text-content-secondary mb-1">
+        <span className="font-mono">{test.flagged_count.toLocaleString()}</span> pairs among{' '}
+        <span className="font-mono">{transactions.toLocaleString()}</span> transactions in{' '}
+        <span className="font-mono">{groups.length.toLocaleString()}</span> {groups.length === 1 ? 'group' : 'groups'}.{' '}
+        {groups[0]!.rule}
+      </p>
+      <table className="w-full text-xs font-sans">
+        <thead>
+          <tr className="text-left text-content-secondary">
+            <th className="font-medium py-1">Group</th>
+            <th className="font-medium py-1">Date</th>
+            <th className="font-medium py-1 text-right">Amounts</th>
+            <th className="font-medium py-1">Debits (rows)</th>
+            <th className="font-medium py-1">Credits (rows)</th>
+            <th className="font-medium py-1 text-right">Pairs</th>
+          </tr>
+        </thead>
+        <tbody>
+          {groups.map((g) => (
+            <tr key={g.group_id} className="border-t border-theme align-top">
+              <td className="py-1 font-mono text-content-primary">{g.group_id}</td>
+              <td className="py-1 font-mono text-content-secondary">{g.date}</td>
+              <td className="py-1 text-right font-mono text-content-primary">
+                {g.amount_min === g.amount_max ? formatAmount(g.amount_min) : `${formatAmount(g.amount_min)} to ${formatAmount(g.amount_max)}`}
+              </td>
+              <td className="py-1 font-mono text-content-secondary break-words">{rowsBySource(g.members, 'debit')}</td>
+              <td className="py-1 font-mono text-content-secondary break-words">{rowsBySource(g.members, 'credit')}</td>
+              <td className="py-1 text-right font-mono text-content-primary">{g.pair_count.toLocaleString()}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
 }
 
 export function BankRecTestsPanel({ result }: { result: BankRecResult }) {
@@ -62,6 +130,10 @@ export function BankRecTestsPanel({ result }: { result: BankRecResult }) {
       ) : (
         <p className="font-sans text-xs text-content-secondary mb-3">Reconciliation tests: Not available</p>
       )}
+
+      {tests?.filter((t) => t.pair_groups && t.pair_groups.length > 0).map((t) => (
+        <TransferGroups key={t.test_name} test={t} />
+      ))}
 
       <h4 className="font-serif text-xs text-content-primary mb-1">Outstanding items aging</h4>
       {aging ? (

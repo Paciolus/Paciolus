@@ -20,6 +20,8 @@
  * from a statute or standard is a `convention`, and its `note` says so.
  */
 
+import { INTERBANK_TRANSFER, RISK_TIER_SCALE_TEXT } from './engine-wording.generated'
+
 export type SourceKind =
   /** A standard or statute requires or defines it (e.g. a filing threshold, a classification rule). */
   | 'requirement'
@@ -86,7 +88,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'T4 Round Dollar Amounts',
-        rule: 'Considers lines of $10,000 or more and flags those that are exact multiples of $100,000 (HIGH), $50,000 (MEDIUM) or $10,000 (LOW). Every round line is counted; the 50 largest are listed.',
+        rule: 'Considers lines of $10,000 or more and flags those that are exact multiples of $100,000 (HIGH), $50,000 (MEDIUM) or $10,000 (LOW). Every round line is counted; when more than 50 qualify, the 50 listed are the most severe, largest first within each severity.',
         kind: 'guidance',
         sources: ['ISA 240', 'AS 2401'],
         configurable: true,
@@ -206,11 +208,11 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'T18 Unusual Account Combinations',
-        rule: 'When at least 20 entry IDs are present, counts each debit-account / credit-account pairing and flags entries whose pairing appears 2 times or fewer. HIGH only when the line exceeds $10,000 and the file has at least 100 entries (rarity means little in a small file); otherwise MEDIUM.',
+        rule: 'When at least 300 distinct entry IDs are present, counts each debit-account / credit-account pairing and flags entries whose pairing appears 2 times or fewer. HIGH only when the line exceeds $10,000 and the file has at least 100 entries (rarity means little in a small file); otherwise MEDIUM.',
         kind: 'guidance',
         sources: ['ISA 240', 'AS 2401'],
         configurable: false,
-        note: 'Both standards list entries made to unrelated, unusual or seldom-used accounts among the characteristics of inappropriate journal entries; a rare pairing is Paciolus\'s proxy for that. The 2-occurrence, 20-entry, 100-entry and $10,000 cut-offs are Paciolus defaults.',
+        note: 'Both standards list entries made to unrelated, unusual or seldom-used accounts among the characteristics of inappropriate journal entries; a rare pairing is Paciolus\'s proxy for that. Below 300 entry IDs the test is not run and is reported as not run. The 2-occurrence, 300-entry, 100-entry and $10,000 cut-offs are Paciolus defaults.',
       },
       {
         test: 'T19 Holiday Postings',
@@ -268,7 +270,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'AP-T4 Round Dollar Amounts',
-        rule: 'Flags payments of $10,000 or more that are exact multiples of $100K (HIGH), $50K (HIGH), $25K (MEDIUM) or $10K (LOW); only the largest matching multiple counts. All round payments are counted; the 50 largest are listed.',
+        rule: 'Flags payments of $10,000 or more that are exact multiples of $100K (HIGH), $50K (HIGH), $25K (MEDIUM) or $10K (LOW); only the largest matching multiple counts. All round payments are counted; when more than 50 qualify, the 50 listed are the most severe, largest first within each severity.',
         kind: 'convention',
         sources: ['ISA 240', 'AS 2401'],
         configurable: true,
@@ -356,7 +358,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: 'Each test\'s flag rate is weighted by its severity (HIGH 3, MEDIUM 2, LOW 1); the weighted sum is divided by the maximum possible and scaled to 0-100. It is then multiplied by 1 + 0.25 x (share of payments flagged by 3 or more tests) and capped at 100. HIGH-severity floors: any HIGH-severity payment lifts the score to at least 11 (Moderate); HIGH payments that are at least 1% of the population and at least 2 lift it to at least 26 (Elevated); at least 5% and at least 5 lift it to at least 51 (High). Tiers: 0-10 Low, 11-25 Moderate, 26-50 Elevated, 51-100 High.',
+        rule: `Each test's flag rate is weighted by its severity (HIGH 3, MEDIUM 2, LOW 1); the weighted sum is divided by the maximum possible and scaled to 0-100. It is then multiplied by 1 + 0.25 x (share of payments flagged by 3 or more tests) and capped at 100. HIGH-severity floors: any HIGH-severity payment lifts the score to at least 11 (Moderate); HIGH payments that are at least 1% of the population and at least 2 lift it to at least 26 (Elevated); at least 5% and at least 5 lift it to at least 51 (High). Tiers: ${RISK_TIER_SCALE_TEXT}.`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -386,7 +388,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'PR-T3 Round Salary Amounts',
-        rule: 'Flags gross pay of $10,000 or more that is an exact multiple of $100K (HIGH), $50K (HIGH), $25K (MEDIUM) or $10K (LOW). Lists at most the 50 largest.',
+        rule: 'Flags gross pay of $10,000 or more that is an exact multiple of $100K (HIGH), $50K (HIGH), $25K (MEDIUM) or $10K (LOW). All round amounts are counted; when more than 50 qualify, the 50 listed are the most severe, largest first within each severity.',
         kind: 'convention',
         sources: ['ISA 240', 'AS 2401'],
         configurable: true,
@@ -474,7 +476,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: 'Each flag is weighted by its severity (HIGH 3, MEDIUM 2, LOW 1); the total is divided by the number of payroll entries and scaled to 0-100. It is then multiplied by 1 + 0.25 x (share of entries flagged by 3 or more tests) and capped at 100. HIGH-severity floors: any HIGH-severity entry lifts the score to at least 11 (Moderate); HIGH entries that are at least 1% of the population and at least 2 lift it to at least 26 (Elevated); at least 5% and at least 5 lift it to at least 51 (High). Tiers: 0-10 Low, 11-25 Moderate, 26-50 Elevated, 51-100 High.',
+        rule: `Each flag is weighted by its severity (HIGH 3, MEDIUM 2, LOW 1); the total is divided by the number of payroll entries and scaled to 0-100. It is then multiplied by 1 + 0.25 x (share of entries flagged by 3 or more tests) and capped at 100. HIGH-severity floors: any HIGH-severity entry lifts the score to at least 11 (Moderate); HIGH entries that are at least 1% of the population and at least 2 lift it to at least 26 (Elevated); at least 5% and at least 5 lift it to at least 51 (High). Tiers: ${RISK_TIER_SCALE_TEXT}.`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -512,7 +514,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'RT-03 Round Amount Revenue Entries',
-        rule: 'Flags entries of $10,000 or more that are exact multiples of $100,000 (HIGH), $50,000 (HIGH), $25,000 (MEDIUM) or $10,000 (LOW). Each entry is matched to the largest of these that applies. At most 50 entries are listed.',
+        rule: 'Flags entries of $10,000 or more that are exact multiples of $100,000 (HIGH), $50,000 (HIGH), $25,000 (MEDIUM) or $10,000 (LOW). Each entry is matched to the largest of these that applies. All round entries are counted; when more than 50 qualify, the 50 listed are the most severe, largest first within each severity.',
         kind: 'guidance',
         sources: ['ISA 240', 'AS 2401'],
         configurable: false,
@@ -556,7 +558,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: [],
         configurable: false,
-        note: 'The 50% / 70% bands are Paciolus defaults.',
+        note: 'The grouping is the ledger account, not the customer: one revenue account can hold many customers, so a flag says one account dominates, not one customer. The 50% / 70% bands are Paciolus defaults.',
       },
       {
         test: 'RT-09 Cut-Off Risk (period end)',
@@ -640,7 +642,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: 'Each test that ran (skipped tests are left out) contributes its flag rate, weighted by test severity (HIGH 3, MEDIUM 2, LOW 1) and scaled to 0-100. The score is then multiplied by 1 + 0.25 x the share of entries flagged by 3 or more tests, capped at 100. Tiers: 0-10 Low, 11-25 Moderate, 26-50 Elevated, 51-100 High. Minimum scores apply when HIGH-severity rows exist: any HIGH row gives at least 11 (Moderate); HIGH rows that are at least 1% of entries and at least 2 rows give at least 26 (Elevated); at least 5% and at least 5 rows give at least 51 (High).',
+        rule: `Each test that ran (skipped tests are left out) contributes its flag rate, weighted by test severity (HIGH 3, MEDIUM 2, LOW 1) and scaled to 0-100. The score is then multiplied by 1 + 0.25 x the share of entries flagged by 3 or more tests, capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Minimum scores apply when HIGH-severity rows exist: any HIGH row gives at least 11 (Moderate); HIGH rows that are at least 1% of entries and at least 2 rows give at least 26 (Elevated); at least 5% and at least 5 rows give at least 51 (High).`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -758,7 +760,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: 'Only tests that ran count (without a sub-ledger, only the trial-balance tests AR-01, AR-02, AR-07 and AR-09 can run). Each test contributes its flag rate, weighted by test severity (HIGH 3, MEDIUM 2, LOW 1) and scaled to 0-100. The score is then multiplied by 1 + 0.25 x the share of items flagged by 2 or more tests (AR uses 2, not 3), capped at 100. Tiers: 0-10 Low, 11-25 Moderate, 26-50 Elevated, 51-100 High. Minimum scores apply when HIGH-severity rows exist: any HIGH row gives at least 11 (Moderate); HIGH rows that are at least 1% of items and at least 2 rows give at least 26 (Elevated); at least 5% and at least 5 rows give at least 51 (High).',
+        rule: `Only tests that ran count (without a sub-ledger, only the trial-balance tests AR-01, AR-02, AR-07 and AR-09 can run). Each test contributes its flag rate, weighted by test severity (HIGH 3, MEDIUM 2, LOW 1) and scaled to 0-100. The score is then multiplied by 1 + 0.25 x the share of items flagged by 2 or more tests (AR uses 2, not 3), capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Minimum scores apply when HIGH-severity rows exist: any HIGH row gives at least 11 (Moderate); HIGH rows that are at least 1% of items and at least 2 rows give at least 26 (Elevated); at least 5% and at least 5 rows give at least 51 (High).`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -860,7 +862,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: 'For each test, the flag rate is multiplied by the test\'s severity weight (HIGH 3, MEDIUM 2, LOW 1). The total is divided by the sum of the weights and scaled to 0-100. It is then multiplied by 1 + 0.25 x the share of rows flagged by 3 or more tests, and capped at 100. Tiers: 0-10 Low, 11-25 Moderate, 26-50 Elevated, 51-100 High. Floors for HIGH-severity rows: any HIGH row sets a minimum of 11 (Moderate). HIGH rows that are at least 1% of rows and at least 2 in number set a minimum of 26 (Elevated). At least 5% and at least 5 set a minimum of 51 (High).',
+        rule: `For each test, the flag rate is multiplied by the test's severity weight (HIGH 3, MEDIUM 2, LOW 1). The total is divided by the sum of the weights and scaled to 0-100. It is then multiplied by 1 + 0.25 x the share of rows flagged by 3 or more tests, and capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Floors for HIGH-severity rows: any HIGH row sets a minimum of 11 (Moderate). HIGH rows that are at least 1% of rows and at least 2 in number set a minimum of 26 (Elevated). At least 5% and at least 5 set a minimum of 51 (High).`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -954,7 +956,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: 'For each test, the flag rate is multiplied by the test\'s severity weight (HIGH 3, MEDIUM 2, LOW 1). The total is divided by the sum of the weights and scaled to 0-100. It is then multiplied by 1 + 0.25 x the share of rows flagged by 3 or more tests, and capped at 100. Tiers: 0-10 Low, 11-25 Moderate, 26-50 Elevated, 51-100 High. Floors for HIGH-severity rows: any HIGH row sets a minimum of 11 (Moderate). HIGH rows that are at least 1% of rows and at least 2 in number set a minimum of 26 (Elevated). At least 5% and at least 5 set a minimum of 51 (High).',
+        rule: `For each test, the flag rate is multiplied by the test's severity weight (HIGH 3, MEDIUM 2, LOW 1). The total is divided by the sum of the weights and scaled to 0-100. It is then multiplied by 1 + 0.25 x the share of rows flagged by 3 or more tests, and capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Floors for HIGH-severity rows: any HIGH row sets a minimum of 11 (Moderate). HIGH rows that are at least 1% of rows and at least 2 in number set a minimum of 26 (Elevated). At least 5% and at least 5 set a minimum of 51 (High).`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -1094,11 +1096,11 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Same-day transfer pairs',
-        rule: 'Flags a debit and a credit of $10,000 or more on the same date whose amounts agree within $1.00, rated HIGH, as a possible interbank transfer or check-kiting pattern.',
+        rule: `Flags a debit and a credit on the same date, each ${INTERBANK_TRANSFER.scope}, rated HIGH, as a possible interbank transfer or check-kiting pattern.`,
         kind: 'convention',
         sources: [],
         configurable: false,
-        note: 'The $10,000 threshold and $1.00 tolerance are Paciolus defaults. Most such pairs are legitimate transfers between the entity\'s own accounts. The memo cites a specific ISA 240 paragraph for kiting. We could not confirm that citation, so it is not repeated here.',
+        note: `The ${INTERBANK_TRANSFER.thresholdText} threshold and ${INTERBANK_TRANSFER.pairToleranceText} tolerance are Paciolus defaults. Most such pairs are legitimate transfers between the entity's own accounts. The memo cites a specific ISA 240 paragraph for kiting. We could not confirm that citation, so it is not repeated here.`,
       },
       {
         test: 'High-value transactions',
@@ -1118,7 +1120,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Diagnostic score',
-        rule: 'Additive points, capped at 100. Reconciling difference 15, or 25 when above performance materiality. More than 20 outstanding items 8, more than 10 outstanding items 4. Any stale deposit 6. Any stale check 4. Any NSF item 10. Any same-day transfer pair 15. Any high-value item 5. Tiers: 0-10 Low, 11-25 Moderate, 26-50 Elevated, 51-100 High.',
+        rule: `Additive points, capped at 100. Reconciling difference 15, or 25 when above performance materiality. More than 20 outstanding items 8, more than 10 outstanding items 4. Any stale deposit 6. Any stale check 4. Any NSF item 10. Any same-day transfer pair 15. Any high-value item 5. Tiers: ${RISK_TIER_SCALE_TEXT}.`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -1876,7 +1878,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Risk tier bands',
-        rule: 'Score 0-10 Low, 11-25 Moderate, 26-50 Elevated, 51-100 High.',
+        rule: `${RISK_TIER_SCALE_TEXT}.`,
         kind: 'convention',
         sources: [],
         configurable: false,

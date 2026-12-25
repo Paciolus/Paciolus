@@ -19,6 +19,7 @@ from models import User
 from sampling_engine import InsufficientPopulationResult, SamplingConfig, design_sample, evaluate_sample
 from shared.error_messages import sanitize_error
 from shared.helpers import parse_json_mapping
+from shared.monetary import quantize_monetary
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.testing_response_schemas import SamplingDesignResponse, SamplingEvaluationResponse
 from shared.tool_run_recorder import maybe_record_tool_run
@@ -30,6 +31,15 @@ from shared.upload_pipeline import (
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["sampling"])
+
+
+def _money(value: float) -> float:
+    """An amount in the response: half-up to the cent (Sprint 995).
+
+    round() was half-to-even on an exact binary tie (2.125 -> 2.12); the
+    workpaper rule is half-up (2.13). The engine computes from unrounded values.
+    """
+    return float(quantize_monetary(value))
 
 
 def _run_design(
@@ -78,10 +88,10 @@ def _run_design(
                 "row_index": sel.item.row_index,
                 "item_id": sel.item.item_id,
                 "description": sel.item.description[:200],
-                "recorded_amount": round(sel.item.recorded_amount, 2),
+                "recorded_amount": _money(sel.item.recorded_amount),
                 "stratum": sel.item.stratum,
                 "selection_method": sel.selection_method,
-                "interval_position": (round(sel.interval_position, 2) if sel.interval_position is not None else None),
+                "interval_position": (_money(sel.interval_position) if sel.interval_position is not None else None),
             }
         )
 
@@ -89,8 +99,8 @@ def _run_design(
         "method": result.method,
         "confidence_level": result.confidence_level,
         "confidence_factor": round(result.confidence_factor, 4),
-        "tolerable_misstatement": round(result.tolerable_misstatement, 2),
-        "expected_misstatement": round(result.expected_misstatement, 2),
+        "tolerable_misstatement": _money(result.tolerable_misstatement),
+        "expected_misstatement": _money(result.expected_misstatement),
         "population_size": result.population_size,
         "population_value": result.population_value,
         "sampling_interval": result.sampling_interval,
@@ -144,9 +154,9 @@ def _run_evaluation(
             {
                 "row_index": err.row_index,
                 "item_id": err.item_id,
-                "recorded_amount": round(err.recorded_amount, 2),
-                "audited_amount": round(err.audited_amount, 2),
-                "misstatement": round(err.misstatement, 2),
+                "recorded_amount": _money(err.recorded_amount),
+                "audited_amount": _money(err.audited_amount),
+                "misstatement": _money(err.misstatement),
                 "tainting": round(err.tainting, 4),
             }
         )
@@ -154,17 +164,17 @@ def _run_evaluation(
     return {
         "method": result.method,
         "confidence_level": result.confidence_level,
-        "tolerable_misstatement": round(result.tolerable_misstatement, 2),
-        "expected_misstatement": round(result.expected_misstatement, 2),
-        "population_value": round(result.population_value, 2),
+        "tolerable_misstatement": _money(result.tolerable_misstatement),
+        "expected_misstatement": _money(result.expected_misstatement),
+        "population_value": _money(result.population_value),
         "sample_size": result.sample_size,
-        "sample_value": round(result.sample_value, 2),
+        "sample_value": _money(result.sample_value),
         "errors_found": result.errors_found,
-        "total_misstatement": round(result.total_misstatement, 2),
-        "projected_misstatement": round(result.projected_misstatement, 2),
-        "basic_precision": round(result.basic_precision, 2),
-        "incremental_allowance": round(result.incremental_allowance, 2),
-        "upper_error_limit": round(result.upper_error_limit, 2),
+        "total_misstatement": _money(result.total_misstatement),
+        "projected_misstatement": _money(result.projected_misstatement),
+        "basic_precision": _money(result.basic_precision),
+        "incremental_allowance": _money(result.incremental_allowance),
+        "upper_error_limit": _money(result.upper_error_limit),
         "conclusion": result.conclusion,
         "conclusion_detail": result.conclusion_detail,
         "errors": errors_list,
@@ -175,12 +185,12 @@ def _run_evaluation(
         # Sprint 825 (S6): understatement side, evaluated separately.
         "overstatement_errors_found": result.overstatement_errors_found,
         "understatement_errors_found": result.understatement_errors_found,
-        "total_overstatement": round(result.total_overstatement, 2),
-        "total_understatement": round(result.total_understatement, 2),
-        "understatement_projected_misstatement": round(result.understatement_projected_misstatement, 2),
-        "understatement_basic_precision": round(result.understatement_basic_precision, 2),
-        "understatement_incremental_allowance": round(result.understatement_incremental_allowance, 2),
-        "understatement_upper_error_limit": round(result.understatement_upper_error_limit, 2),
+        "total_overstatement": _money(result.total_overstatement),
+        "total_understatement": _money(result.total_understatement),
+        "understatement_projected_misstatement": _money(result.understatement_projected_misstatement),
+        "understatement_basic_precision": _money(result.understatement_basic_precision),
+        "understatement_incremental_allowance": _money(result.understatement_incremental_allowance),
+        "understatement_upper_error_limit": _money(result.understatement_upper_error_limit),
         "understatement_taintings_ranked": [round(t, 4) for t in result.understatement_taintings_ranked],
     }
 

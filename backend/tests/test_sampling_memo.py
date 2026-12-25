@@ -1040,3 +1040,49 @@ def test_sample_size_change_reads_in_the_right_direction(design_result):
     text = _pdf_text(generate_sampling_design_memo(design_result))
     assert "decreased from calculated 291 to 207 (-84 items, -28.9%)" in text
     assert "+-" not in text
+
+
+# ═══════════════════════════════════════════════════════════════
+# Sprint 995: printed amounts round half-up
+# ═══════════════════════════════════════════════════════════════
+
+
+class TestSprint995HalfUpMemo:
+    """``f"{x:,.2f}"`` rounds an exact binary tie half-to-even (2.125 -> 2.12).
+    The memo prints every amount half-up, including the ones it derives."""
+
+    def test_design_memo_prints_population_value_half_up(self, design_result):
+        text = _pdf_text(generate_sampling_design_memo({**design_result, "population_value": 4_850_000.125}))
+        assert "$4,850,000.13" in text
+        assert "$4,850,000.12" not in text
+
+    def test_evaluation_memo_prints_error_amounts_half_up(self, evaluation_result, design_result):
+        errors = [
+            {
+                **evaluation_result["errors"][0],
+                "recorded_amount": 1_000.125,
+                "audited_amount": 1_002.25,
+                "misstatement": -2.125,
+            },
+            {**evaluation_result["errors"][1], "recorded_amount": 2.125, "audited_amount": 0.0, "misstatement": 2.125},
+        ]
+        text = _pdf_text(
+            generate_sampling_evaluation_memo({**evaluation_result, "errors": errors}, design_result, "s.csv")
+        )
+        assert "$1,000.13" in text
+        assert "$-2.13" in text
+        assert "$2.13" in text
+        assert "$-2.12" not in text and "$1,000.12" not in text
+
+    def test_derived_headroom_prints_half_up(self, evaluation_result, design_result):
+        """Headroom is computed in the memo: 75,000.25 - 64,171.625 = 10,828.625."""
+        result = {**evaluation_result, "tolerable_misstatement": 75_000.25, "upper_error_limit": 64_171.625}
+        text = _pdf_text(generate_sampling_evaluation_memo(result, design_result, "s.csv"))
+        assert "$64,171.63" in text
+        assert "= $10,828.63" in text
+        assert "$64,171.62" not in text
+
+    def test_non_finite_amount_still_renders(self, design_result):
+        """The export payload accepts inf; the memo printed "$inf" before and still does."""
+        text = _pdf_text(generate_sampling_design_memo({**design_result, "population_value": float("inf")}))
+        assert "$inf" in text

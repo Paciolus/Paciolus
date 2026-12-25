@@ -10,7 +10,7 @@ from typing import Any, Optional
 
 logger = logging.getLogger(__name__)
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 
 from auth import require_verified_user
 from database import SessionScope, get_session_scope
@@ -18,6 +18,7 @@ from models import User
 from security_utils import log_secure_operation
 from shared.error_messages import sanitize_error
 from shared.exact_json import exact_numbers
+from shared.json_response_builder import prebuilt_json_response
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.saved_testing_config import (
     TWM_CONFIG_BOUNDS,
@@ -159,7 +160,7 @@ async def audit_three_way_match(
     fuzzy_composite_threshold: Optional[float] = Form(default=None),
     current_user: User = Depends(require_verified_user),
     session_scope: SessionScope = Depends(get_session_scope),
-) -> dict[str, Any]:
+) -> Response:
     """Run three-way match validation across PO, Invoice, and Receipt files."""
     # Sprint 986 (council C-04): the tier/quota gate and the run recording run in the thread
     # pool, each in a session of its own (``database.get_session_scope``).
@@ -226,7 +227,7 @@ async def audit_three_way_match(
             inv_filename = invoice_file.filename or ""
             rec_filename = receipt_file.filename or ""
 
-            def _analyze() -> Any:
+            def _analyze() -> dict[str, Any]:
                 po_columns, po_rows = parse_uploaded_file(po_bytes, po_filename)
                 inv_columns, inv_rows = parse_uploaded_file(inv_bytes, inv_filename)
                 rec_columns, rec_rows = parse_uploaded_file(rec_bytes, rec_filename)
@@ -257,27 +258,31 @@ async def audit_three_way_match(
                 with session_scope() as db:
                     maybe_record_tool_run(db, engagement_id, user_id, "three_way_match", True, consumes_upload=True)
 
-                return result
+                # Sprint 1009: the parsed rows and documents, then the engine's objects, are
+                # released before the response is built.
+                del po_rows, inv_rows, rec_rows, pos, invoices, receipts
+                response: dict[str, Any] = result.to_dict()
+                del result
+                # Sprint 886: an unmatched document is a free-form dict in the response
+                # model, where a Decimal amount went out as a string ("1000.00") — the
+                # memo then 500'd on any unmatched PO or invoice. Send exact JSON numbers,
+                # as Sprint 884 did for the lead-sheet grouping.
+                for key in ("unmatched_pos", "unmatched_invoices", "unmatched_receipts"):
+                    if response.get(key) is not None:
+                        response[key] = exact_numbers(response[key])
+                response.update(saved.result_fields())
+                # Sprint 839: disclose every value supplied for this run, as
+                # applied (the saved value it replaced is in settings_ignored).
+                # settings_applied stays the saved settings that took effect, so
+                # each value's source is explicit (refines the PR #229 fix).
+                response["settings_run_overrides"] = {
+                    name: getattr(config, name) for name in sorted(supplied_run_overrides)
+                }
+                return response
 
-            result = await asyncio.to_thread(_analyze)
-
-            response: dict[str, Any] = result.to_dict()
-            # Sprint 886: an unmatched document is a free-form dict in the response
-            # model, where a Decimal amount went out as a string ("1000.00") — the
-            # memo then 500'd on any unmatched PO or invoice. Send exact JSON numbers,
-            # as Sprint 884 did for the lead-sheet grouping.
-            for key in ("unmatched_pos", "unmatched_invoices", "unmatched_receipts"):
-                if response.get(key) is not None:
-                    response[key] = exact_numbers(response[key])
-            response.update(saved.result_fields())
-            # Sprint 839: disclose every value supplied for this run, as
-            # applied (the saved value it replaced is in settings_ignored).
-            # settings_applied stays the saved settings that took effect, so
-            # each value's source is explicit (refines the PR #229 fix).
-            response["settings_run_overrides"] = {
-                name: getattr(config, name) for name in sorted(supplied_run_overrides)
-            }
-            return response
+            # Sprint 1009 (PERF B-01): validated and encoded in the worker thread, not on the
+            # event loop. See shared/json_response_builder.py.
+            return await asyncio.to_thread(prebuilt_json_response, ThreeWayMatchResponse, _analyze)
 
         except HTTPException:
             # Preserve 400 bounds-check errors raised upstream of the thread.

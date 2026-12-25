@@ -375,6 +375,22 @@
             "title": "Severity",
             "type": "string"
           },
+          "skip_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Reason"
+          },
+          "skipped": {
+            "default": false,
+            "title": "Skipped",
+            "type": "boolean"
+          },
           "test_key": {
             "title": "Test Key",
             "type": "string"
@@ -5169,6 +5185,34 @@
               }
             ],
             "title": "Date Tolerance Days"
+          },
+          "interbank_pair_tolerance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interbank Pair Tolerance"
+          },
+          "interbank_transfer_threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interbank Transfer Threshold"
           },
           "materiality": {
             "anyOf": [
@@ -17376,6 +17420,101 @@
         "title": "JEFlaggedEntryResponse",
         "type": "object"
       },
+      "JEPairGroupMemberResponse": {
+        "description": "One row of a reciprocal pair group (Sprint 1003).",
+        "properties": {
+          "account": {
+            "title": "Account",
+            "type": "string"
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "entry_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Id"
+          },
+          "row_number": {
+            "title": "Row Number",
+            "type": "integer"
+          },
+          "side": {
+            "enum": [
+              "debit",
+              "credit",
+              "both"
+            ],
+            "title": "Side",
+            "type": "string"
+          }
+        },
+        "required": [
+          "row_number",
+          "side",
+          "date",
+          "account"
+        ],
+        "title": "JEPairGroupMemberResponse",
+        "type": "object"
+      },
+      "JEPairGroupResponse": {
+        "description": "Rows of one amount that pair with one another, listed once (Sprint 1003).\n\nEvery pair is rebuilt from ``members`` with ``rule``: each flagged entry of\nthe test names its group in ``details.pair_group`` and carries its\n``details.partner_count``; no pair is listed separately.",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "number"
+          },
+          "dates": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dates",
+            "type": "array"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/JEPairGroupMemberResponse"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "pair_count": {
+            "title": "Pair Count",
+            "type": "integer"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "group_id",
+          "amount",
+          "window_days",
+          "dates",
+          "rule",
+          "members",
+          "pair_count"
+        ],
+        "title": "JEPairGroupResponse",
+        "type": "object"
+      },
       "JETestResultResponse": {
         "description": "Single JE test result with flagged entries.",
         "properties": {
@@ -17398,6 +17537,20 @@
             "title": "Flagged Entries",
             "type": "array"
           },
+          "pair_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/JEPairGroupResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pair Groups"
+          },
           "severity": {
             "enum": [
               "high",
@@ -17406,6 +17559,22 @@
             ],
             "title": "Severity",
             "type": "string"
+          },
+          "skip_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Reason"
+          },
+          "skipped": {
+            "default": false,
+            "title": "Skipped",
+            "type": "boolean"
           },
           "test_key": {
             "title": "Test Key",
@@ -21212,6 +21381,22 @@
             "title": "Severity",
             "type": "string"
           },
+          "skip_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Reason"
+          },
+          "skipped": {
+            "default": false,
+            "title": "Skipped",
+            "type": "boolean"
+          },
           "test_key": {
             "title": "Test Key",
             "type": "string"
@@ -22267,11 +22452,6 @@
       },
       "PlanOverrideRequest": {
         "properties": {
-          "effective_immediately": {
-            "default": true,
-            "title": "Effective Immediately",
-            "type": "boolean"
-          },
           "new_plan": {
             "pattern": "^(solo|professional|enterprise)$",
             "title": "New Plan",
@@ -22866,7 +23046,20 @@
         "type": "object"
       },
       "PracticeSettingsInput": {
+        "additionalProperties": false,
         "properties": {
+          "ap_testing_config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ap Testing Config"
+          },
           "auto_save_summaries": {
             "anyOf": [
               {
@@ -22915,6 +23108,30 @@
               }
             ]
           },
+          "je_testing_config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Je Testing Config"
+          },
+          "payroll_testing_config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payroll Testing Config"
+          },
           "show_immaterial_by_default": {
             "anyOf": [
               {
@@ -22936,6 +23153,30 @@
               }
             ],
             "title": "Theme Preference"
+          },
+          "three_way_match_config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Three Way Match Config"
+          },
+          "weighted_materiality": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weighted Materiality"
           }
         },
         "title": "PracticeSettingsInput",
@@ -22943,6 +23184,18 @@
       },
       "PracticeSettingsResponse": {
         "properties": {
+          "ap_testing_config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ap Testing Config"
+          },
           "auto_save_summaries": {
             "title": "Auto Save Summaries",
             "type": "boolean"
@@ -22960,6 +23213,30 @@
             "title": "Default Materiality",
             "type": "object"
           },
+          "je_testing_config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Je Testing Config"
+          },
+          "payroll_testing_config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payroll Testing Config"
+          },
           "show_immaterial_by_default": {
             "title": "Show Immaterial By Default",
             "type": "boolean"
@@ -22967,6 +23244,23 @@
           "theme_preference": {
             "title": "Theme Preference",
             "type": "string"
+          },
+          "three_way_match_config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Three Way Match Config"
+          },
+          "weighted_materiality": {
+            "additionalProperties": true,
+            "title": "Weighted Materiality",
+            "type": "object"
           }
         },
         "required": [
@@ -22975,7 +23269,8 @@
           "default_fiscal_year_end",
           "theme_preference",
           "default_export_format",
-          "auto_save_summaries"
+          "auto_save_summaries",
+          "weighted_materiality"
         ],
         "title": "PracticeSettingsResponse",
         "type": "object"
@@ -24150,6 +24445,35 @@
             },
             "title": "Flagged Items",
             "type": "array"
+          },
+          "pair_flags_by_severity": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pair Flags By Severity"
+          },
+          "pair_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pair Groups"
           },
           "severity": {
             "default": "low",
@@ -25424,6 +25748,18 @@
       "RevenueTestResultResponse": {
         "description": "Single revenue test result with flagged entries.",
         "properties": {
+          "analysis_basis": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis Basis"
+          },
           "description": {
             "title": "Description",
             "type": "string"
@@ -27924,6 +28260,11 @@
             ],
             "title": "Billing Interval"
           },
+          "can_manage_payment": {
+            "default": false,
+            "title": "Can Manage Payment",
+            "type": "boolean"
+          },
           "cancel_at_period_end": {
             "default": false,
             "title": "Cancel At Period End",
@@ -28001,6 +28342,16 @@
             "default": 1,
             "title": "Total Seats",
             "type": "integer"
+          },
+          "trial_days": {
+            "default": 0,
+            "title": "Trial Days",
+            "type": "integer"
+          },
+          "trial_eligible": {
+            "default": false,
+            "title": "Trial Eligible",
+            "type": "boolean"
           }
         },
         "required": [
@@ -30984,6 +31335,10 @@
             "title": "Max File Size Mb",
             "type": "integer"
           },
+          "max_request_body_bytes": {
+            "title": "Max Request Body Bytes",
+            "type": "integer"
+          },
           "max_rows": {
             "title": "Max Rows",
             "type": "integer"
@@ -30994,6 +31349,7 @@
           "max_file_size_mb",
           "max_rows",
           "bulk_max_files",
+          "max_request_body_bytes",
           "formats"
         ],
         "title": "UploadCapabilitiesResponse",
@@ -42379,7 +42735,7 @@
     },
     "/internal/admin/customers/{org_id}/cancel": {
       "post": {
-        "description": "Force cancel a customer's subscription.",
+        "description": "Revoke access, or record an end-of-period cancellation, in Paciolus only.\n\nNo Stripe call is made: billing continues until the subscription is\ncancelled in Stripe.",
         "operationId": "force_cancel_internal_admin_customers__org_id__cancel_post",
         "parameters": [
           {
@@ -42611,7 +42967,7 @@
     },
     "/internal/admin/customers/{org_id}/plan-override": {
       "post": {
-        "description": "Override a customer's plan.",
+        "description": "Immediately change the plan in Paciolus. This does not change what Stripe bills.",
         "operationId": "plan_override_internal_admin_customers__org_id__plan_override_post",
         "parameters": [
           {

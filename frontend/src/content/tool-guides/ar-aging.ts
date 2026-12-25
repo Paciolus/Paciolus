@@ -1,3 +1,4 @@
+import { riskTierBands } from './riskTierBands'
 import type { ToolGuide } from './types'
 
 /** AR Aging — reviewed against `backend/services/audit/ar_aging/analysis.py`, `backend/routes/ar_aging.py` and METHODOLOGY_SOURCES. */
@@ -60,12 +61,12 @@ export const AR_AGING_GUIDE: ToolGuide = {
       {
         heading: 'The composite score',
         body: 'Only tests that ran count. Each contributes its flag rate, weighted by severity (high 3, medium 2, low 1), and the result is a score from 0 to 100. Items flagged by two or more tests push it up. Whole-balance tests (reconciliation, allowance ratio, DSO, roll-forward) count as fully flagged or not at all, so one of them can move the score a long way. High-severity items set a minimum: any one gives at least 11; at least 1% of items (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. The score places the run in one of four tiers:',
-        bands: [
-          { range: '0–10', label: 'Low', meaning: 'Few or minor flags. Usual follow-up on what was flagged.', tone: 'low' },
-          { range: '11–25', label: 'Moderate', meaning: 'Some patterns worth a closer look.', tone: 'neutral' },
-          { range: '26–50', label: 'Elevated', meaning: 'Several tests flag the same customers or balances.', tone: 'raised' },
-          { range: '51–100', label: 'High', meaning: 'Widespread or severe flags. Plan the follow-up first.', tone: 'high' },
-        ],
+        bands: riskTierBands({
+          low: 'Few or minor flags. Usual follow-up on what was flagged.',
+          moderate: 'Some patterns worth a closer look.',
+          elevated: 'Several tests flag the same customers or balances.',
+          high: 'Widespread or severe flags. Plan the follow-up first.',
+        }),
         footnote: 'The weights, minimums and tier boundaries are Paciolus conventions. The score summarises the tests; it is not your assessment of the risk of material misstatement.',
       },
       {

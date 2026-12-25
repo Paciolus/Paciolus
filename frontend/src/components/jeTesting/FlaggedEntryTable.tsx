@@ -47,6 +47,21 @@ const columns: ColumnDef<JournalEntryData>[] = [
     },
     sortValue: (fe) => Math.abs(fe.entry.debit || fe.entry.credit || 0),
   },
+  {
+    // Sprint 1003: a reciprocal row's partner count and the pair group that lists them.
+    field: 'partners',
+    label: 'Partners',
+    render: (fe) => {
+      const partners = fe.details?.partner_count
+      if (typeof partners !== 'number') return <span className="font-mono text-xs text-content-tertiary">{'\u2014'}</span>
+      return (
+        <span className="font-mono text-xs text-content-primary text-right block">
+          {partners.toLocaleString()} <span className="text-content-tertiary">({String(fe.details?.pair_group ?? '')})</span>
+        </span>
+      )
+    },
+    sortValue: (fe) => (typeof fe.details?.partner_count === 'number' ? fe.details.partner_count : -1),
+  },
 ]
 
 const SEARCH_FIELDS = ['account', 'description', 'entry_id', 'issue']

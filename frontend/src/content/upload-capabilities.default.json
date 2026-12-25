@@ -3,6 +3,7 @@
   "max_file_size_mb": 100,
   "max_rows": 500000,
   "bulk_max_files": 5,
+  "max_request_body_bytes": 115343360,
   "formats": [
     {
       "format": "csv",

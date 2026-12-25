@@ -15,6 +15,7 @@ from fastapi import APIRouter, Response
 from pydantic import BaseModel
 
 from routes.bulk_upload import BULK_MAX_FILES
+from security_middleware import MAX_REQUEST_BODY_BYTES
 from shared.file_formats import FORMAT_PROFILES, is_format_enabled
 from shared.upload_pipeline import MAX_FILE_SIZE_BYTES, MAX_FILE_SIZE_MB, MAX_ROW_COUNT
 
@@ -33,6 +34,9 @@ class UploadCapabilitiesResponse(BaseModel):
     max_file_size_mb: int
     max_rows: int
     bulk_max_files: int
+    # Sprint 1012: the largest request body the server accepts (MaxBodySizeMiddleware). The
+    # browser checks an export request against it before sending.
+    max_request_body_bytes: int
     formats: list[UploadFormatResponse]
 
 
@@ -53,6 +57,7 @@ def upload_capabilities() -> UploadCapabilitiesResponse:
         max_file_size_mb=MAX_FILE_SIZE_MB,
         max_rows=MAX_ROW_COUNT,
         bulk_max_files=BULK_MAX_FILES,
+        max_request_body_bytes=MAX_REQUEST_BODY_BYTES,
         formats=formats,
     )
 

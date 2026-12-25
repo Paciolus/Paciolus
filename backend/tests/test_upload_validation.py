@@ -247,8 +247,8 @@ class TestRowCountProtection:
         with pytest.raises(HTTPException) as exc_info:
             parse_uploaded_file(content, "test.csv", max_rows=1000)
         assert exc_info.value.status_code == 400
-        assert "1,001" in exc_info.value.detail  # formatted row count
-        assert "1,000" in exc_info.value.detail  # formatted limit
+        # Sprint 993: the read stops at limit + 1 records, so the message gives the limit, not a count
+        assert "more than 1,000 rows" in exc_info.value.detail
 
     def test_file_at_exact_limit(self):
         """Files at exactly the row limit should parse normally."""
@@ -1176,13 +1176,13 @@ class TestTxtParsing:
         assert len(rows) == 2
 
     def test_txt_row_limit(self):
-        """TXT parser should respect row limit via _validate_and_convert_df."""
+        """TXT parser should respect the row limit (bounded read, Sprint 993)."""
         lines = "col1\tcol2\n" + "\n".join(f"{i}\t{i}" for i in range(1001))
         content = lines.encode("utf-8")
         with pytest.raises(HTTPException) as exc_info:
             parse_uploaded_file_by_format(content, "test.txt", max_rows=1000)
         assert exc_info.value.status_code == 400
-        assert "1,001" in exc_info.value.detail
+        assert "more than 1,000 rows" in exc_info.value.detail
 
 
 # =============================================================================

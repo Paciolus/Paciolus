@@ -4,7 +4,7 @@ Paciolus API — Revenue Testing Routes (Sprint 104)
 
 from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, Response, UploadFile
 
 from auth import require_verified_user
 from database import SessionScope, get_session_scope
@@ -31,7 +31,7 @@ async def audit_revenue(
     period_end: Optional[str] = Form(default=None),
     current_user: User = Depends(require_verified_user),
     session_scope: SessionScope = Depends(get_session_scope),
-) -> dict[str, object]:
+) -> Response:
     """Run automated revenue recognition testing on a revenue GL extract.
 
     ISA 240: Presumed fraud risk in revenue recognition.
@@ -53,6 +53,7 @@ async def audit_revenue(
         mapping_key="revenue_testing",
         log_label="revenue",
         error_key="revenue_testing_error",
+        response_model=RevenueTestingResponse,
         run_engine=lambda rows, cols, mapping, fn: run_revenue_testing(
             rows=rows,
             column_names=cols,

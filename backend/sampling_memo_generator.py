@@ -15,6 +15,7 @@ Custom PDF structure (NOT using testing_memo_template — different workflow):
     VII. Next Steps (evaluation-phase), Signoff, Disclaimer
 """
 
+import math
 from typing import Any, Optional
 
 from reportlab.lib.units import inch
@@ -39,6 +40,7 @@ from shared.memo_base import (
     source_line,
 )
 from shared.memo_template import _roman
+from shared.monetary import quantize_monetary
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 from shared.scope_methodology import (
@@ -75,6 +77,18 @@ _FIGURE_SOURCE: str = (
 # table to the practitioner, so a wrong factor here is a wrong figure under a
 # citation. Both the values and the confidence level now come from the engine's
 # own accessor, so the memo cannot disagree with the computation it documents.
+
+
+def _usd(value: Any) -> str:
+    """An amount as the memo prints it: half-up to the cent, with separators.
+
+    Sprint 995: ``f"{x:,.2f}"`` rounds an exact binary tie half-to-even
+    (2.125 -> "2.12"); the workpaper rule is half-up ("2.13"). A non-finite
+    float (the export payload does not refuse one) prints as it did before.
+    """
+    if isinstance(value, float) and not math.isfinite(value):
+        return f"{value:,.2f}"
+    return f"{quantize_monetary(value):,.2f}"
 
 
 def _has_understatement_bound(evaluation_result: dict[str, Any]) -> bool:
@@ -366,9 +380,9 @@ def _build_evaluation_next_steps(
         # Sprint 825 (S6): two bounds, each compared with TM; never netted.
         under_uel = evaluation_result.get("understatement_upper_error_limit") or 0
         sides = (
-            f"The overstatement upper error limit of ${uel:,.2f} "
+            f"The overstatement upper error limit of ${_usd(uel)} "
             f"{'does not exceed' if uel <= tm else 'exceeds'} the tolerable misstatement of "
-            f"${tm:,.2f}, and the understatement upper error limit of ${under_uel:,.2f} "
+            f"${_usd(tm)}, and the understatement upper error limit of ${_usd(under_uel)} "
             f"{'does not exceed' if under_uel <= tm else 'exceeds'} it, at the "
             f"{conf_level:.0%} confidence level (the two directions are evaluated separately "
             "and not netted, per the AICPA Audit Sampling Guide). "
@@ -389,8 +403,8 @@ def _build_evaluation_next_steps(
             )
     elif conclusion == "pass":
         intro = (
-            f"Sampling evaluation is complete. The upper error limit of ${uel:,.2f} does not exceed "
-            f"the tolerable misstatement of ${tm:,.2f} at the "
+            f"Sampling evaluation is complete. The upper error limit of ${_usd(uel)} does not exceed "
+            f"the tolerable misstatement of ${_usd(tm)} at the "
             f"{conf_level:.0%} confidence level. "
             "The auditor should evaluate this result in the context of other audit evidence "
             "obtained and the overall engagement risk assessment before concluding on the "
@@ -399,8 +413,8 @@ def _build_evaluation_next_steps(
         )
     else:
         intro = (
-            f"Sampling evaluation is complete. The upper error limit of ${uel:,.2f} exceeds "
-            f"the tolerable misstatement of ${tm:,.2f} at the "
+            f"Sampling evaluation is complete. The upper error limit of ${_usd(uel)} exceeds "
+            f"the tolerable misstatement of ${_usd(tm)} at the "
             f"{conf_level:.0%} confidence level. "
             "The auditor should consider expanding the sample, performing alternative "
             "procedures, or evaluating the implications for the overall audit approach "
@@ -420,7 +434,7 @@ def _build_evaluation_next_steps(
             "title": "Step 1 — Communicate Identified Errors to Management",
             "body": (
                 f"Present the {errors_found} identified errors "
-                f"(${total_misstatement:,.2f} total) to management for their response. "
+                f"(${_usd(total_misstatement)} total) to management for their response. "
                 "Request confirmation of whether management agrees the items are "
                 "misstated and whether correcting entries will be posted. Document "
                 "management's response in the engagement file."
@@ -586,7 +600,7 @@ def _generate_sampling_memo(
 
             scope_lines = [
                 create_leader_dots("Population Size", f"{design_result.get('population_size', 0):,}"),
-                create_leader_dots("Population Value", f"${design_result.get('population_value', 0):,.2f}"),
+                create_leader_dots("Population Value", f"${_usd(design_result.get('population_value', 0))}"),
             ]
 
             for line in scope_lines:
@@ -626,8 +640,10 @@ def _generate_sampling_memo(
                 story.append(Spacer(1, 4))
 
             tm_em_lines = [
-                create_leader_dots("Tolerable Misstatement", f"${design_result.get('tolerable_misstatement', 0):,.2f}"),
-                create_leader_dots("Expected Misstatement", f"${design_result.get('expected_misstatement', 0):,.2f}"),
+                create_leader_dots(
+                    "Tolerable Misstatement", f"${_usd(design_result.get('tolerable_misstatement', 0))}"
+                ),
+                create_leader_dots("Expected Misstatement", f"${_usd(design_result.get('expected_misstatement', 0))}"),
             ]
             for line in tm_em_lines:
                 story.append(Paragraph(line, styles["MemoLeader"]))
@@ -635,7 +651,7 @@ def _generate_sampling_memo(
             interval = design_result.get("sampling_interval")
             if interval is not None:
                 story.append(
-                    Paragraph(create_leader_dots("Sampling Interval", f"${interval:,.2f}"), styles["MemoLeader"])
+                    Paragraph(create_leader_dots("Sampling Interval", f"${_usd(interval)}"), styles["MemoLeader"])
                 )
 
             story.append(
@@ -692,7 +708,7 @@ def _generate_sampling_memo(
             story.append(Paragraph("<b>Tolerable Misstatement Derivation</b>", styles["MemoBody"]))
             story.append(
                 Paragraph(
-                    f"The tolerable misstatement of ${tm_value:,.2f} was entered by the practitioner "
+                    f"The tolerable misstatement of ${_usd(tm_value)} was entered by the practitioner "
                     "based on the engagement's overall materiality assessment. ISA 530 defines "
                     "tolerable misstatement as a monetary amount set by the auditor in respect of which "
                     "the auditor seeks an appropriate level of assurance that it is not exceeded by the "
@@ -714,8 +730,8 @@ def _generate_sampling_memo(
                 elif tm_value > 0:
                     em_pct = em_value / tm_value * 100
                     em_text = (
-                        f"The expected misstatement of ${em_value:,.2f} was entered by the practitioner. "
-                        f"This represents {em_pct:.1f}% of tolerable misstatement (${tm_value:,.2f}), "
+                        f"The expected misstatement of ${_usd(em_value)} was entered by the practitioner. "
+                        f"This represents {em_pct:.1f}% of tolerable misstatement (${_usd(tm_value)}), "
                         "which is a common planning estimate when no prior year misstatement history is "
                         "available. ISA 530 application material indicates that the expected misstatement "
                         "be based on the auditor's knowledge of the client, including misstatements "
@@ -723,7 +739,7 @@ def _generate_sampling_memo(
                         "available, it should be used to refine this estimate."
                     )
                 else:
-                    em_text = f"The expected misstatement of ${em_value:,.2f} was entered by the practitioner."
+                    em_text = f"The expected misstatement of ${_usd(em_value)} was entered by the practitioner."
                 story.append(Paragraph(em_text, styles["MemoBody"]))
                 story.append(
                     Paragraph(
@@ -743,7 +759,7 @@ def _generate_sampling_memo(
                 story.append(
                     Paragraph(
                         f"{neg_count:,} item{'s' if neg_count != 1 else ''} with credit balances totalling "
-                        f"${neg_value:,.2f} could not be selected: monetary unit sampling selects in proportion "
+                        f"${_usd(neg_value)} could not be selected: monetary unit sampling selects in proportion "
                         "to debit value. They are included in the population value above, but no sample item "
                         "represents them. The practitioner determines how to test them, for example as a "
                         "separate stratum for understatement.",
@@ -765,7 +781,7 @@ def _generate_sampling_memo(
                             s.get("stratum", ""),
                             s.get("threshold", ""),
                             str(s.get("count", 0)),
-                            f"${s.get('total_value', 0):,.2f}",
+                            f"${_usd(s.get('total_value', 0))}",
                             str(s.get("sample_size", 0)),
                         ]
                     )
@@ -809,51 +825,51 @@ def _generate_sampling_memo(
             eval_lines = [
                 create_leader_dots("Sample Size", str(evaluation_result.get("sample_size", 0))),
                 create_leader_dots("Errors Found", str(evaluation_result.get("errors_found", 0))),
-                create_leader_dots("Total Misstatement", f"${evaluation_result.get('total_misstatement', 0):,.2f}"),
+                create_leader_dots("Total Misstatement", f"${_usd(evaluation_result.get('total_misstatement', 0))}"),
                 create_leader_dots(
-                    f"Projected Misstatement{side}", f"${evaluation_result.get('projected_misstatement', 0):,.2f}"
+                    f"Projected Misstatement{side}", f"${_usd(evaluation_result.get('projected_misstatement', 0))}"
                 ),
-                create_leader_dots("Basic Precision", f"${evaluation_result.get('basic_precision', 0):,.2f}"),
+                create_leader_dots("Basic Precision", f"${_usd(evaluation_result.get('basic_precision', 0))}"),
             ]
 
             if evaluation_result.get("incremental_allowance", 0) > 0:
                 eval_lines.append(
                     create_leader_dots(
                         f"Incremental Allowance{side}",
-                        f"${evaluation_result.get('incremental_allowance', 0):,.2f}",
+                        f"${_usd(evaluation_result.get('incremental_allowance', 0))}",
                     )
                 )
 
             eval_lines.append(
                 create_leader_dots(
                     f"Upper Error Limit (UEL){side}",
-                    f"${evaluation_result.get('upper_error_limit', 0):,.2f}",
+                    f"${_usd(evaluation_result.get('upper_error_limit', 0))}",
                 )
             )
             if has_under:
                 eval_lines.append(
                     create_leader_dots(
                         "Projected Misstatement — Understatements",
-                        f"${evaluation_result.get('understatement_projected_misstatement') or 0:,.2f}",
+                        f"${_usd(evaluation_result.get('understatement_projected_misstatement') or 0)}",
                     )
                 )
                 if (evaluation_result.get("understatement_incremental_allowance") or 0) > 0:
                     eval_lines.append(
                         create_leader_dots(
                             "Incremental Allowance — Understatements",
-                            f"${evaluation_result.get('understatement_incremental_allowance') or 0:,.2f}",
+                            f"${_usd(evaluation_result.get('understatement_incremental_allowance') or 0)}",
                         )
                     )
                 eval_lines.append(
                     create_leader_dots(
                         "Upper Error Limit (UEL) — Understatements",
-                        f"${evaluation_result.get('understatement_upper_error_limit') or 0:,.2f}",
+                        f"${_usd(evaluation_result.get('understatement_upper_error_limit') or 0)}",
                     )
                 )
             eval_lines.append(
                 create_leader_dots(
                     "Tolerable Misstatement",
-                    f"${evaluation_result.get('tolerable_misstatement', 0):,.2f}",
+                    f"${_usd(evaluation_result.get('tolerable_misstatement', 0))}",
                 )
             )
 
@@ -904,9 +920,9 @@ def _generate_sampling_memo(
                             [
                                 str(i),
                                 Paragraph(user_text(str(err.get("item_id", ""))), styles["MemoTableCell"]),
-                                f"${err.get('recorded_amount', 0):,.2f}",
-                                f"${err.get('audited_amount', 0):,.2f}",
-                                f"${err.get('misstatement', 0):,.2f}",
+                                f"${_usd(err.get('recorded_amount', 0))}",
+                                f"${_usd(err.get('audited_amount', 0))}",
+                                f"${_usd(err.get('misstatement', 0))}",
                                 f"{err.get('tainting', 0):.1%}",
                                 Paragraph(user_text(str(nature)), styles["MemoTableCell"]),
                                 Paragraph(user_text(str(direction)), styles["MemoTableCell"]),
@@ -925,7 +941,7 @@ def _generate_sampling_memo(
                             Paragraph("<b>Total</b>", styles["MemoTableCell"]),
                             "",
                             "",
-                            f"${total_misstatement_sum:,.2f}",
+                            f"${_usd(total_misstatement_sum)}",
                             "",
                             "",
                             Paragraph(f"<b>{user_text(dir_summary)}</b>", styles["MemoTableCell"]),
@@ -979,9 +995,9 @@ def _generate_sampling_memo(
                             [
                                 str(i),
                                 Paragraph(user_text(str(err.get("item_id", ""))), styles["MemoTableCell"]),
-                                f"${err.get('recorded_amount', 0):,.2f}",
-                                f"${err.get('audited_amount', 0):,.2f}",
-                                f"${err.get('misstatement', 0):,.2f}",
+                                f"${_usd(err.get('recorded_amount', 0))}",
+                                f"${_usd(err.get('audited_amount', 0))}",
+                                f"${_usd(err.get('misstatement', 0))}",
                                 f"{err.get('tainting', 0):.1%}",
                             ]
                         )
@@ -993,7 +1009,7 @@ def _generate_sampling_memo(
                             Paragraph("<b>Total</b>", styles["MemoTableCell"]),
                             "",
                             "",
-                            f"${total_misstatement_sum:,.2f}",
+                            f"${_usd(total_misstatement_sum)}",
                             "",
                         ]
                     )
@@ -1224,7 +1240,7 @@ def _generate_sampling_memo(
                             str(i),
                             Paragraph(user_text(str(item.get("item_id", ""))), styles["MemoTableCell"]),
                             Paragraph(desc, styles["MemoTableCell"]),
-                            f"${item.get('recorded_amount', 0):,.2f}",
+                            f"${_usd(item.get('recorded_amount', 0))}",
                             _format_stratum(item.get("stratum", "")),
                         ]
                     )
@@ -1301,7 +1317,7 @@ def _generate_sampling_memo(
                 if tm_value > 0 and "Tolerable Misstatement" in body:
                     body = body.replace(
                         "exceeds Tolerable Misstatement",
-                        f"exceeds ${tm_value:,.2f} (Tolerable Misstatement)",
+                        f"exceeds ${_usd(tm_value)} (Tolerable Misstatement)",
                     )
                 story.append(Paragraph(body, styles["MemoBody"]))
                 story.append(Spacer(1, 4))
@@ -1440,11 +1456,11 @@ def _build_pass_fail_block(
         border_color = ClassicalColors.CLAY
         text_color = ClassicalColors.CLAY
     if under_uel is None:
-        comparison = f"UEL ${uel:,.2f}  {_cmp(uel)}  TM ${tm:,.2f}"
+        comparison = f"UEL ${_usd(uel)}  {_cmp(uel)}  TM ${_usd(tm)}"
     else:
         comparison = (
-            f"Overstatement UEL ${uel:,.2f}  {user_text(_cmp(uel))}  TM ${tm:,.2f}<br/>"
-            f"Understatement UEL ${under_uel:,.2f}  {user_text(_cmp(under_uel))}  TM ${tm:,.2f}"
+            f"Overstatement UEL ${_usd(uel)}  {user_text(_cmp(uel))}  TM ${_usd(tm)}<br/>"
+            f"Understatement UEL ${_usd(under_uel)}  {user_text(_cmp(under_uel))}  TM ${_usd(tm)}"
         )
 
     conclusion_line = f"EVALUATION RESULT:  {symbol} {label}"
@@ -1546,7 +1562,7 @@ def _build_error_summary(
         create_leader_dots(
             "Errors Found", f"{errors_found} of {sample_size} items tested   ({error_rate:.1f}% error rate)"
         ),
-        create_leader_dots("Total Actual Misstatement", f"${total_misstatement:,.2f}"),
+        create_leader_dots("Total Actual Misstatement", f"${_usd(total_misstatement)}"),
         create_leader_dots("All errors", dir_text),
     ]
 
@@ -1567,7 +1583,7 @@ def _build_error_summary(
         summary_lines.append(
             create_leader_dots(
                 "Largest single error",
-                f"{largest_error.get('item_id', '')}  ${largest_amount:,.2f}  "
+                f"{largest_error.get('item_id', '')}  ${_usd(largest_amount)}  "
                 f"({largest_pct:.1f}% of gross misstatement)",
             )
         )
@@ -1577,14 +1593,14 @@ def _build_error_summary(
     summary_lines.append(
         create_leader_dots(
             "Projected misstatement (overstatements)" if has_under else "Projected misstatement",
-            f"${projected:,.2f}",
+            f"${_usd(projected)}",
         )
     )
     if has_under:
         summary_lines.append(
             create_leader_dots(
                 "Projected misstatement (understatements)",
-                f"${evaluation_result.get('understatement_projected_misstatement') or 0:,.2f}",
+                f"${_usd(evaluation_result.get('understatement_projected_misstatement') or 0)}",
             )
         )
     if expected > 0:
@@ -1594,7 +1610,7 @@ def _build_error_summary(
         summary_lines.append(
             create_leader_dots(
                 "Projection vs. expected",
-                f"${abs(diff):,.2f} {direction_word} expected \u2014 {favorability}",
+                f"${_usd(abs(diff))} {direction_word} expected \u2014 {favorability}",
             )
         )
 
@@ -1609,7 +1625,7 @@ def _build_error_summary(
         summary_lines.append(
             create_leader_dots(
                 "UEL headroom",
-                f"${tm:,.2f} - ${uel:,.2f} = ${headroom:,.2f}",
+                f"${_usd(tm)} - ${_usd(uel)} = ${_usd(headroom)}",
             )
         )
         summary_lines.append(
@@ -1683,12 +1699,12 @@ def _build_uel_derivation(
         if population_value > 0 and n > 0 and abs(population_value * conf_factor / n - bp) < 0.01:
             story.append(
                 Paragraph(
-                    f"Computation: ${population_value:,.2f} × {conf_factor:.4f} ÷ {user_text(n)} = ${bp:,.2f}",
+                    f"Computation: ${_usd(population_value)} × {conf_factor:.4f} ÷ {user_text(n)} = ${_usd(bp)}",
                     styles["MemoBody"],
                 )
             )
         else:
-            story.append(Paragraph(f"Basic Precision = ${bp:,.2f}", styles["MemoBody"]))
+            story.append(Paragraph(f"Basic Precision = ${_usd(bp)}", styles["MemoBody"]))
         story.append(
             Paragraph(
                 "<i>Sampling risk remains when no misstatement is found (ISA 530; PCAOB AS 2315), "
@@ -1711,7 +1727,7 @@ def _build_uel_derivation(
         )
         story.append(
             Paragraph(
-                f"Computation: ${si:,.2f} × {conf_factor:.4f} = ${bp_computed:,.2f}",
+                f"Computation: ${_usd(si)} × {conf_factor:.4f} = ${_usd(bp_computed)}",
                 styles["MemoBody"],
             )
         )
@@ -1724,7 +1740,7 @@ def _build_uel_derivation(
             )
         )
     else:
-        story.append(Paragraph(f"Basic Precision = ${bp:,.2f}", styles["MemoBody"]))
+        story.append(Paragraph(f"Basic Precision = ${_usd(bp)}", styles["MemoBody"]))
     if has_under:
         story.append(
             Paragraph(
@@ -1787,8 +1803,8 @@ def _build_uel_derivation(
             if sample_value > 0:
                 story.append(
                     Paragraph(
-                        f"Computation: ${total:,.2f} ÷ ${sample_value:,.2f} × "
-                        f"${population_value:,.2f} = ${projected:,.2f}",
+                        f"Computation: ${_usd(total)} ÷ ${_usd(sample_value)} × "
+                        f"${_usd(population_value)} = ${_usd(projected)}",
                         styles["MemoBody"],
                     )
                 )
@@ -1806,7 +1822,7 @@ def _build_uel_derivation(
                     story.append(
                         Paragraph(
                             f"Error {user_text(i)} ({user_text(item_id)}, recorded amount at or above the interval, "
-                            f"examined rather than sampled): actual misstatement ${proj_amount:,.2f}",
+                            f"examined rather than sampled): actual misstatement ${_usd(proj_amount)}",
                             styles["MemoBody"],
                         )
                     )
@@ -1815,19 +1831,19 @@ def _build_uel_derivation(
                     story.append(
                         Paragraph(
                             f"Error {user_text(i)} ({user_text(item_id)}, tainting {tainting:.1%}): "
-                            f"{tainting:.4f} × ${si:,.2f} = ${proj_amount:,.2f}",
+                            f"{tainting:.4f} × ${_usd(si)} = ${_usd(proj_amount)}",
                             styles["MemoBody"],
                         )
                     )
                 projected_sum += proj_amount
             story.append(
                 Paragraph(
-                    f"Total Projected Misstatement{user_text(suffix)}: ${projected_sum:,.2f}",
+                    f"Total Projected Misstatement{user_text(suffix)}: ${_usd(projected_sum)}",
                     styles["MemoBody"],
                 )
             )
         else:
-            story.append(Paragraph(f"Projected Misstatement = ${projected:,.2f}", styles["MemoBody"]))
+            story.append(Paragraph(f"Projected Misstatement = ${_usd(projected)}", styles["MemoBody"]))
         story.append(Spacer(1, 6))
 
         # Incremental Allowance
@@ -1845,7 +1861,7 @@ def _build_uel_derivation(
                 )
                 story.append(
                     Paragraph(
-                        f"Incremental Allowance = ${incremental:,.2f}. <i>This allowance for "
+                        f"Incremental Allowance = ${_usd(incremental)}. <i>This allowance for "
                         "misstatements found is a Paciolus convention, not prescribed by the "
                         "standard.</i>",
                         styles["MemoBody"],
@@ -1883,15 +1899,15 @@ def _build_uel_derivation(
                     story.append(
                         Paragraph(
                             f"Error {user_text(i + 1)} ({user_text(item_id)}): factor {factor:.2f} − 1.0 = {factor - 1.0:.2f}; "
-                            f"{tainting:.4f} × ${si:,.2f} × {factor - 1.0:.2f} = ${inc_amount:,.2f}",
+                            f"{tainting:.4f} × ${_usd(si)} × {factor - 1.0:.2f} = ${_usd(inc_amount)}",
                             styles["MemoBody"],
                         )
                     )
                 story.append(
-                    Paragraph(f"Total Incremental Allowance{user_text(suffix)}: ${inc_sum:,.2f}", styles["MemoBody"])
+                    Paragraph(f"Total Incremental Allowance{user_text(suffix)}: ${_usd(inc_sum)}", styles["MemoBody"])
                 )
             else:
-                story.append(Paragraph(f"Incremental Allowance = ${incremental:,.2f}", styles["MemoBody"]))
+                story.append(Paragraph(f"Incremental Allowance = ${_usd(incremental)}", styles["MemoBody"]))
             story.append(Spacer(1, 6))
 
         # Upper Error Limit
@@ -1899,10 +1915,10 @@ def _build_uel_derivation(
         step += 1
         if incremental > 0:
             formula = "UEL = Basic Precision + Projected Misstatement + Incremental Allowance"
-            computation = f"UEL = ${bp:,.2f} + ${projected:,.2f} + ${incremental:,.2f} = ${uel:,.2f}"
+            computation = f"UEL = ${_usd(bp)} + ${_usd(projected)} + ${_usd(incremental)} = ${_usd(uel)}"
         else:
             formula = "UEL = Basic Precision + Projected Misstatement"
-            computation = f"UEL = ${bp:,.2f} + ${projected:,.2f} = ${uel:,.2f}"
+            computation = f"UEL = ${_usd(bp)} + ${_usd(projected)} = ${_usd(uel)}"
         story.append(Paragraph(formula, styles["MemoBody"]))
         story.append(Paragraph(computation, styles["MemoBody"]))
 
@@ -1915,7 +1931,7 @@ def _build_uel_derivation(
         operator = "≤" if within else "&gt;"
         story.append(
             Paragraph(
-                f'<font color="{user_text(color.hexval())}">UEL (${uel:,.2f}) {user_text(operator)} TM (${tm:,.2f}) → {user_text(verdict)}</font>',
+                f'<font color="{user_text(color.hexval())}">UEL (${_usd(uel)}) {user_text(operator)} TM (${_usd(tm)}) → {user_text(verdict)}</font>',
                 styles["MemoBody"],
             )
         )

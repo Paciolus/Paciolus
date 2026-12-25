@@ -14,6 +14,13 @@ export const DEFAULT_REQUEST_TIMEOUT = 30_000
 /** Extended timeout for file downloads (ms) */
 export const DOWNLOAD_TIMEOUT = 60_000
 
+/**
+ * Sprint 1012: upload speed assumed when sizing an export's timeout (1 Mbit/s). An export
+ * waits DOWNLOAD_TIMEOUT plus the time its request body takes to upload at this speed,
+ * so the largest request the server accepts (110 MB) gets about 16 minutes, not 60 seconds.
+ */
+export const EXPORT_UPLOAD_BYTES_PER_SECOND = 125_000
+
 /** Maximum retry attempts for transient failures */
 export const MAX_RETRIES = 3
 

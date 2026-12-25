@@ -53,22 +53,23 @@ paciolus/
 ├── backend/                 # FastAPI Python backend
 │   ├── main.py             # API endpoints
 │   ├── audit_engine.py     # Core diagnostic logic
-│   ├── flux_engine.py      # Period-over-period analysis
-│   ├── recon_engine.py     # Reconciliation scoring
+│   ├── flux_engine.py      # Compatibility shim (flux analysis)
+│   ├── recon_engine.py     # Compatibility shim (reconciliation scoring)
+│   ├── services/audit/flux/ # Flux and reconciliation implementations
 │   ├── ratio_engine.py     # Financial ratio calculations
 │   └── models.py           # SQLAlchemy models
 ├── frontend/               # Next.js React frontend
 │   ├── src/app/           # App router pages
 │   ├── src/components/    # Reusable UI components
 │   ├── src/hooks/         # Custom React hooks
-│   └── src/context/       # React context providers
+│   └── src/contexts/      # React context providers
 └── docs/                   # Additional documentation
 ```
 
 ## Documentation
 
 - [CLAUDE.md](./CLAUDE.md) — Development protocol and project state
-- [DEPLOYMENT.md](./DEPLOYMENT.md) — Production deployment guide
+- [DEPLOYMENT_ARCHITECTURE.md](./docs/02-technical/DEPLOYMENT_ARCHITECTURE.md) — Production deployment guide
 - [tasks/todo.md](./tasks/todo.md) — Sprint planning and progress
 - [tasks/lessons.md](./tasks/lessons.md) — Development patterns and learnings
 

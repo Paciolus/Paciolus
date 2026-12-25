@@ -503,3 +503,43 @@
 - **2026-12-19: anchor a scripted edit on the line, not the first match.** Replacing from the first `**Main SHA:**`
   hit the format-rule sentence above the real line and deleted both; `check_state_docs.py` caught it. Match the full
   line (`^\*\*Main SHA:\*\*`) and run the docs guards before every docs push.
+- **2026-12-22 (Sprint 996): to speed up an all-pairs loop that keeps the first flag per row, keep the old loop as a test
+  oracle.** The first pair `(i, j)` containing row k in loop order is the one with k's lowest-index qualifying partner,
+  so an index only has to find that partner and sort by `(min, max, side)`. Copy the old loop verbatim into the test and
+  compare randomized cases field for field — two of my own hand-written expectations were wrong, the oracle was not.
+- **2026-12-22 (Sprint 997): when a screen promises what the server decides, send the server's answer — don't mirror
+  its rule.** Checkout copy guessed trial eligibility from the subscription record while the server used
+  `users.trial_used_at`; the billing page tied the payment button to "has paid features" while the portal route checks
+  for a Stripe customer. Both drifted. `GET /billing/subscription` now returns `trial_eligible`/`trial_days`/
+  `can_manage_payment` computed beside the rule they mirror, and an absent field means "promise nothing".
+- **2026-12-22 (Sprint 999): before fixing a memo passage, check it prints on the live path.** The bank memo's
+  methodology table (where "pairs above $10,000" lived) renders only when the result carries `test_results`; the screen
+  never sends it, so live memos print a one-line methodology and only `generate_sample_reports.py` reached the table.
+  The follow-up text and Thresholds applied were the live copies. Render the memo through the export route in the test,
+  and pin the other path separately. Also: publish score bands as "above X through Y" from the lookup's own upper
+  bounds — integer ranges ("11–25") leave gaps once a score prints with a decimal.
+- **2026-12-23 (Sprint 1000): overriding `require_current_user` in a test does not cover `require_verified_user`.**
+  `require_verified_user` calls `require_current_user(...)` as a plain function, not through `Depends`, so a test that
+  overrides only `require_current_user` passes on a route that forgot verification and fails (401) once the route is
+  fixed. Prove a verification rule with a real access token for an unverified user (`create_access_token`, no auth
+  overrides), and enforce "every export requires a verified user" with a route walk over the dependency tree.
+- **2026-12-23 (Sprints 1005–1008): measure an index's candidate pool before trusting it, and make every bound the same
+  float expression as the score it bounds.** A character prefix filter (the textbook set-similarity join) left 31,000 of
+  50,000 names in the pool on a small alphabet; a numpy scan of the query's own character columns over the length-eligible
+  slice was about 15× faster and exact. Lossless pruning held because each bound was computed with the same `*`/`+` order
+  as the score (float rounding is monotone) and the best was kept as (score, input position) so ties still went to the
+  earliest row. Two traps: a fixture built from a `set` and then shuffled differs per process (hash randomization), so
+  sort first; and generators built in a loop and handed to `heapq.merge(*...)` all see the last loop values unless a
+  function binds them.
+- **2026-12-23 (Sprint 1009): moving work into a thread does not free the event loop if one native call holds the GIL.**
+  Pydantic's `validate_python` / `dump_json` and freeing a large object graph never yield the GIL, so a 50,000-row JE
+  response still stalled the loop 0.85 s after serialization moved to `asyncio.to_thread` (from 3.0 s). Measure with a
+  10 ms `asyncio.sleep` ticker and time each phase, rather than assuming "in a thread" means "not blocking". Two more:
+  `dump_json` is not byte-identical to `json.dumps` (floats below 1e-4 and exponent padding differ), so fuzz the formats
+  and fall back where they can differ; and check what the stack already does — Starlette's `GZipMiddleware` was already
+  compressing large bodies in a thread, and the app's `default_response_class` keeps FastAPI off its own direct-to-bytes path.
+
+- **2026-12-23 · Trace what a generator reads; don't read its code (order 17 / Sprint 1010).** A dict/list proxy that records
+  every key read, run on real analysis results, found reads a static scan missed (revenue memo's `posted_by`, the three-way
+  memo's `row.get("document", row)` fallback) and showed fields never read (three-way match's full match list). Kept as a
+  test, it fails the moment a generator starts reading a field the browser no longer sends.

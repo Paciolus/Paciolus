@@ -1,0 +1,65 @@
+TASK: Remove code that nothing uses, in six stages, one commit per stage, with every test suite passing after each stage. Nothing a customer can reach changes.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (22 December 2026, commit 0b4e1f3) listed the items below after searching for each name across production code, tests, scripts, configuration, migrations and documents. It did not run the tests against the deletions. I'm relaying its list and haven't verified it. Many fix prompts have run since, so line numbers have moved and a few items are already gone.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- Baseline: run the full backend suite, the frontend type check, lint, Jest and the production build. Record the counts of tests passed and skipped. If the baseline isn't green, stop.
+- Before deleting any item, repeat the search yourself: the exact identifier in production code, tests, scripts, workflows, configuration, migrations and documents, plus indirect use. Indirect use includes getattr and string-based imports, dependency injection, pytest fixtures resolved by name and scope, barrel exports, Next.js file conventions, and the compatibility modules that copy private names dynamically, such as backend/je_testing_engine.py. If you find a use the review missed, keep the item and tell me.
+- One stage per commit. After each stage run its verification, then the full suites. The test count may fall only by tests you removed on purpose, and you list each one.
+- Delete nothing that isn't listed here. List other candidates at the end.
+- Never edit an existing Alembic migration. No table or column is dropped in this prompt.
+- If an item is already gone, note it and move on.
+
+STAGE 1: disabled blocks
+- frontend/jest.setup.js, around lines 57-72: the commented-out ReactDOM warning suppression.
+- docker-compose.yml, around 52-71, 74-97 and 128-133: the commented-out Redis and PostgreSQL services and their volumes. If a setup guide tells developers to uncomment them, don't delete; tell me.
+Verify: the frontend test setup and the documentation guards.
+
+STAGE 2: standalone unused declarations
+Backend: _PAST_DUE_STATUSES (backend/billing/internal_metrics.py:36). format_percentage and format_ratio (backend/format_utils.py:199-206). validate_production_secrets (backend/secrets_manager.py:157 on; first confirm the startup validations in config.py stay covered). RiskFactorResponse (backend/shared/diagnostic_response_schemas.py:755). ClearResponse (backend/shared/response_schemas.py:14-16). _BCRYPT_ROUNDS and _BCRYPT_MAX_BYTES (backend/shared/passcode_security.py:118-128; the constants only, the bcrypt verification path stays). is_multi_sheet_file (backend/workbook_inspector.py:297). render_csv (backend/scripts/invalidate_legacy_passcode_shares.py:139). _AMBER (backend/flux_expectations_memo.py:46). _NON_MONETARY_KEYWORDS and its comment (backend/currency_memo_generator.py:53-69). DISPLAY_PRECISION (backend/currency_engine.py:201; keep INTERNAL_PRECISION). validate_risk_tier_coverage (backend/shared/memo_base.py:166-175).
+Scripts: _AnyDict (scripts/check_coverage_floors.py:218-220). summarize_metric (scripts/weekly_security_digest.py:110-137).
+Frontend: FeatureErrorBoundary (frontend/src/components/ErrorBoundary.tsx:118). hasIcon (frontend/src/components/shared/BrandIcon/iconRegistry.ts:47). resetUploadCapabilitiesForTests (frontend/src/hooks/useUploadCapabilities.ts:38-41). outcomeToLegacyPair (frontend/src/utils/trialBalanceUpload.ts:189-196).
+Verify: Python import collection, static typing, the focused tests for each module, the frontend type check, and an unchanged OpenAPI snapshot apart from the two removed schemas.
+
+STAGE 3: unused test infrastructure
+Under backend/tests/: test_dialect (conftest.py:181-183; keep db_engine). override_auth_b (qa/test_activity_recent.py:85; keep user_b). mixed_numbers_csv (test_audit_anomalies.py:666). override_auth_unverified (test_audit_chain.py:66-71). The local small_balanced_csv (test_audit_validation.py:29; keep the one in test_audit_core.py). override_auth (test_benchmark_api.py:40). override_auth (test_compare_periods_api.py:56). The extract_pdf_text fixture wrapper (test_export_pdf_contract.py:644-647; keep _extract_pdf_text). override_auth_b (test_session_endpoints.py:73; keep user_b). The module anomaly_framework/fixtures/meridian_loader.py (keep the QA CSV inputs). get_generator (anomaly_framework/registry.py:253). assert_returns_dict_with (helpers/contract_assertions.py:66). _apply_patches and _COMMON_PATCHES (test_checkout_saga.py:58-83). _balanced_tb (test_flag_regressions.py:290-301). _renamed (test_sprint819_output_snapshots.py:682-683). _SentryCapture (test_sprint_879_log_redaction.py:83-88). _patch_bucket (test_sprint_880_share_lifecycle.py:402-407; keep _FakeR2).
+Frontend: sampleAuditResult (frontend/src/test-utils/fixtures.ts:134). The file frontend/src/test-utils/motionAssertions.ts.
+One item to use, not delete: override_solo and solo_user in test_bulk_upload_api.py (around 55 and 80). Add a test that a Solo account gets the same unavailable response from the parked endpoint.
+Verify: pytest collection, the affected directories, Jest, then the full backend suite.
+
+STAGE 4: disconnected frontend modules, in this order
+1. The exports of ComparisonTable and its prior-period types (frontend/src/components/comparison/index.ts:7).
+2. The disconnected comparison component (frontend/src/components/comparison/ComparisonTable.tsx, around 23-24 and 188-293) and its private types (frontend/src/types/priorPeriod.ts, around 14-185). The live multi-period comparison uses a different implementation; leave it.
+3. The aggregate types barrel frontend/src/types/index.ts. Keep the type modules it re-exports.
+4. frontend/src/components/ui/motionClient.tsx and the stale path example at frontend/src/lib/motion.ts:86.
+5. frontend/src/data/demoData.ts. The live demo page is frontend/src/app/(marketing)/demo/page.tsx and doesn't import it.
+Verify: the type check, lint, Jest, the production build, and a smoke test of the multi-period comparison and demo pages.
+
+STAGE 5: move tests to the live code, then delete the old helper
+For each row: move the assertions to the live function, see them pass, then delete the old helper. One commit per row.
+1. check_format_access, check_activity_log_access and check_seat_limit (backend/shared/entitlement_checks.py, around 476-500, 616-632 and 806-821). Live paths: enforce_format_access; _get_admin_org, which calls check_admin_dashboard_access; check_seat_limit_for_org. Tests: test_entitlement_checks_unit.py, around 337-412, 471 on and 878 on. Keep check_diagnostic_limit.
+2. _extract_hour and _extract_hour_uncached (backend/services/audit/je_testing/analysis.py, around 1609-1621). The after-hours detector (around 1794-1810) calls _extract_time. Move the cases in test_je_tier2.py (around 41-64) to _extract_time and assert against the real detector: date-only input, midnight, mixed columns.
+3. _vendor_similarity (backend/three_way_match_engine.py, around 1304-1315). Matching calls _vendor_similarity_at_least, which can return None below its threshold. Replace the cases in test_three_way_match.py (around 47 and 108-114) with: exact and case-insensitive matches, empty names, zero and positive thresholds, scores just below, at and above the threshold, and an actual vendor selection. An independent reference calculation may stay inside the tests.
+4. create_checkout_session (backend/billing/checkout.py, around 51-78). Production calls open_checkout_session and the orchestrator (backend/billing/checkout_orchestrator.py, around 125-139 and 266-282). The review counted 74 test references to the old wrapper across test_billing_routes.py, test_pricing_integration.py, test_pricing_launch_validation.py, test_seat_management.py, test_stripe_sdk_contract.py and test_trial_promo.py. Keep coverage of the attempt identifier, expiry, idempotency, rollback and promotional codes.
+5. get_service_status (backend/email_service.py, around 805-814). Its only caller is test_resend_sender.py (around 155-158). Replace that test with ones that exercise real email configuration and sending behavior.
+6. The dashboard icon. The dashboard no longer imports frontend/src/components/dashboard/ToolIcon.tsx, but icon data remains in backend/tools_registry.py (around 44), scripts/generate_tool_catalog_ts.py (around 39) and frontend/src/content/dashboard-tools.ts, and backend/tests/test_sprint_891_tool_catalog.py (around 31-50) checks the unused component's source text. Replace that check with a rendered dashboard test of the registry-driven labels, destinations and tool list. Then remove the icon data, generated fields, icon-key type and component together, and regenerate the catalog with its script. Keep the separate icon component in frontend/src/components/engagement/ToolStatusGrid.tsx.
+
+STAGE 6: configuration
+- The redundant psutil>=5.9.0 line in backend/requirements-dev.txt (around 10).
+- PRICING_V2_ENABLED in backend/config.py (around 665-666), the stale gating note in backend/routes/billing.py (around 7-9), and the tests that describe it in backend/tests/test_pricing_integration.py (around 25-64). Delete the obsolete gating class, or rename the schema checks worth keeping to test_checkout_request_accepts_promo_code and test_checkout_request_accepts_seat_count.
+- The redundant module-level coupon ID loads in backend/config.py (around 633-635). backend/billing/price_config.py (around 179-186) loads both. Keep the environment variable names.
+Verify: a cold dependency install, the production image build, the dependency audit, application startup and the format capability tests.
+
+LIST, DON'T DELETE
+Tell me what refers to each of these: the root files PaciolusLogo.jpg, PaciolusLogo_DarkBG.png and PaciolusLogo_LightBG.png; images/TILO.jpeg and images/TILO_enhanced.png; frontend/public/screenshots/je-memo-proof-summary.png, tb-flagged-accounts.png and tb-upload-columns.png.
+
+LEAVE ALONE
+These need my decision or a check of the database: the export-share bcrypt verifier; TeamActivityLog; Engagement.intercompany_counterparties; adjusting_entries.py and the adjustment session fields; engagement_dashboard_engine.py and its memo; the compatibility modules backend/column_detector.py, backend/flux_engine.py and backend/recon_engine.py; the billing gauges in backend/shared/parser_metrics.py; check_bulk_upload_access and the parked bulk-upload components; STRIPE_PUBLISHABLE_KEY; the analytics environment names; security-related dependency floors; the fallback for previously stored export bytes; duplicate QA input files.
+
+DECISIONS ALREADY MADE
+- The old demo dataset, the email status helper and the unused dashboard icon data are deleted. The current dashboard design stays.
+
+FINISH WITH
+A table for each stage: items removed, items kept and why, tests moved, test counts before and after, lines removed. Then the answers under LIST, DON'T DELETE, other unused code you noticed, and anything that needs my decision.

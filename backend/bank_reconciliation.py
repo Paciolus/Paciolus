@@ -16,19 +16,23 @@ Audit Standards References:
 confirmation under ISA 505 / AS 2310 is a separate procedure, not this tool.)
 """
 
+import heapq
 import math
 import re
+from bisect import bisect_left, bisect_right
+from collections.abc import Iterator
 from dataclasses import dataclass, field
-from datetime import date
-from decimal import Decimal
+from datetime import date, timedelta
+from decimal import Decimal, getcontext
 from enum import Enum
 from io import StringIO
-from typing import Optional
+from typing import Any, Optional
 
 from shared.column_detector import ColumnFieldConfig, detect_columns
 from shared.filenames import number_cell, safe_csv_writer, sanitize_csv_value
 from shared.monetary import quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal, safe_str, with_parse_memo
+from shared.testing_enums import score_to_risk_tier
 
 
 def _money(value: Decimal | float | int | None) -> float:
@@ -79,6 +83,53 @@ DEFAULT_AMOUNT_TOLERANCE: Decimal = Decimal("0.01")
 DEFAULT_BANK_REC_MATERIALITY: Decimal = Decimal("50000.00")
 DEFAULT_BANK_REC_PERFORMANCE_MATERIALITY: Decimal = Decimal("50000.00")
 
+# Sprint 999 (pre-launch prompt 8, CHG-08): the same-day transfer pair test
+# (``_test_interbank_transfers``). Both sides of a pair must be AT OR ABOVE the
+# threshold (inclusive: a $10,000.00 pair is in scope), and the two amounts must
+# agree within the pairing tolerance. The memo, the follow-up text, the CSV and
+# the applied-thresholds object all read these. PACIOLUS CONVENTION.
+DEFAULT_INTERBANK_TRANSFER_THRESHOLD: Decimal = Decimal("10000.00")
+DEFAULT_INTERBANK_PAIR_TOLERANCE: Decimal = Decimal("1.00")
+INTERBANK_THRESHOLD_COMPARISON: str = "at or above"
+
+
+def meets_interbank_threshold(amount: Decimal, threshold: Decimal) -> bool:
+    """The inclusive comparison the transfer pair test applies to each side."""
+    return amount >= threshold
+
+
+def dollars_text(value: Decimal) -> str:
+    """``$10,000`` for a whole-dollar amount, ``$10,000.50`` otherwise."""
+    value = safe_decimal(value)
+    return f"${value:,.0f}" if value == value.to_integral_value() else f"${value:,.2f}"
+
+
+def describe_interbank_scope(
+    threshold: Decimal = DEFAULT_INTERBANK_TRANSFER_THRESHOLD,
+    tolerance: Decimal = DEFAULT_INTERBANK_PAIR_TOLERANCE,
+) -> str:
+    """``at or above $10,000, with the two amounts agreeing within $1.00``."""
+    return (
+        f"{INTERBANK_THRESHOLD_COMPARISON} {dollars_text(threshold)}, "
+        f"with the two amounts agreeing within ${safe_decimal(tolerance):,.2f}"
+    )
+
+
+def interbank_thresholds_applied(active_thresholds: Optional[dict]) -> tuple[Decimal, Decimal]:
+    """``(threshold, tolerance)`` from a run's applied thresholds.
+
+    A result exported before Sprint 999 has neither key; the engine applied the
+    defaults then (they were hard-coded), so the defaults are what it used.
+    """
+    thresholds = active_thresholds or {}
+    threshold = thresholds.get("interbank_transfer_threshold")
+    tolerance = thresholds.get("interbank_pair_tolerance")
+    return (
+        safe_decimal(threshold) if threshold is not None else DEFAULT_INTERBANK_TRANSFER_THRESHOLD,
+        safe_decimal(tolerance) if tolerance is not None else DEFAULT_INTERBANK_PAIR_TOLERANCE,
+    )
+
+
 # Sprint 833 (CEO decision 2, Sprint 815 item 2): the split-match pass
 # combines 2-4 ledger items per bank item, so its cost grows with the fourth
 # power of the candidate pool -- 80 same-day candidates took ~2s per bank
@@ -110,6 +161,9 @@ class BankRecConfig:
     # DEFAULT_SPLIT_MATCH_MAX_CANDIDATES). The split date window is
     # ``date_tolerance_days`` -- 0 means same day, as in the one-to-one pass.
     split_match_max_candidates: int = DEFAULT_SPLIT_MATCH_MAX_CANDIDATES
+    # Sprint 999: the same-day transfer pair test (see DEFAULT_INTERBANK_*).
+    interbank_transfer_threshold: Decimal = field(default_factory=lambda: DEFAULT_INTERBANK_TRANSFER_THRESHOLD)
+    interbank_pair_tolerance: Decimal = field(default_factory=lambda: DEFAULT_INTERBANK_PAIR_TOLERANCE)
 
     def __post_init__(self) -> None:
         # Coerce float / int / str inputs to Decimal so monetary
@@ -119,6 +173,14 @@ class BankRecConfig:
         self.amount_tolerance = safe_decimal(self.amount_tolerance)
         self.materiality = safe_decimal(self.materiality)
         self.performance_materiality = safe_decimal(self.performance_materiality)
+        self.interbank_transfer_threshold = safe_decimal(self.interbank_transfer_threshold)
+        self.interbank_pair_tolerance = safe_decimal(self.interbank_pair_tolerance)
+        if self.interbank_transfer_threshold < 0 or self.interbank_pair_tolerance < 0:
+            raise ValueError(
+                "BankRecConfig interbank thresholds must be non-negative; got "
+                f"interbank_transfer_threshold={self.interbank_transfer_threshold}, "
+                f"interbank_pair_tolerance={self.interbank_pair_tolerance}"
+            )
         if self.amount_tolerance < 0 or self.materiality < 0 or self.performance_materiality < 0:
             raise ValueError(
                 "BankRecConfig thresholds must be non-negative; got "
@@ -561,6 +623,81 @@ def parse_ledger_transactions(
 # =============================================================================
 
 
+def _cent_key(amount: Decimal) -> int:
+    """Whole cents of ``amount``, rounded half-up (the matching bucket key)."""
+    return int(quantize_monetary(amount) * 100)
+
+
+class _OpenLedgerRun:
+    """Ledger entries of one cent bucket, date and sign, in the one-to-one pass's candidate order.
+
+    Pre-launch order 15 (item 15B). Entries are sorted by (-abs(amount),
+    ledger index), the order the old pass tried them in within a bucket, and
+    stay in place when consumed: ``_next_open`` (union-find with path halving)
+    jumps over consumed entries, so a run of consumed entries is crossed in
+    near-constant time instead of one by one.
+
+    Every entry has the same sign, so -abs(amount) order is amount order
+    (descending for a non-negative run, ascending for a negative one). The
+    entries passing ``abs(bank - ledger) <= tolerance`` (Decimal, rounding is
+    monotone) are therefore one contiguous stretch of the run, and the first
+    open entry at or after the stretch's start is the run's first passing
+    entry, or there is none.
+    """
+
+    __slots__ = ("entries", "negative", "_parent")
+
+    def __init__(self, entries: list[tuple[int, LedgerTransaction]], negative: bool) -> None:
+        entries.sort(key=lambda e: (-abs(e[1].amount), e[0]))
+        self.entries = entries
+        self.negative = negative
+        self._parent = list(range(len(entries) + 1))
+
+    def _next_open(self, i: int) -> int:
+        parent = self._parent
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    def consume(self, position: int) -> None:
+        self._parent[position] = position + 1
+
+    def first_passing(self, bank_amount: Decimal, tolerance: Decimal) -> Optional[int]:
+        """Position of the first open entry within ``tolerance`` of ``bank_amount``, or None."""
+        entries = self.entries
+
+        def before_stretch(i: int) -> bool:
+            # True on the run's leading entries that are too far on the run's
+            # far side of the bank amount (too large when non-negative, too
+            # negative when negative); monotone along the run.
+            diff = bank_amount - entries[i][1].amount
+            return diff > tolerance if self.negative else diff < -tolerance
+
+        lo, hi = 0, len(entries)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if before_stretch(mid):
+                lo = mid + 1
+            else:
+                hi = mid
+        position = self._next_open(lo)
+        if position < len(entries) and not abs(bank_amount - entries[position][1].amount) > tolerance:
+            return position
+        return None
+
+
+_ANY_DATE = object()  # run key for "every date" (used when the bank row has no date)
+
+
+def _shift_date(day: date, days: int) -> date:
+    """``day`` moved by ``days``, clamped to the representable range."""
+    try:
+        return day + timedelta(days=days)
+    except OverflowError:
+        return date.max if days > 0 else date.min
+
+
 def match_transactions(
     bank_txns: list[BankTransaction],
     ledger_txns: list[LedgerTransaction],
@@ -574,6 +711,16 @@ def match_transactions(
       - Amount within tolerance
       - Dates match (within date_tolerance_days)
     - Remaining unmatched → BANK_ONLY / LEDGER_ONLY entries
+
+    "First" is the candidate order the pass has always used: ledger entries
+    whose half-up cent key is within ``ceil(tolerance * 100)`` cents of the
+    bank amount's, by descending abs(amount), then cent key, then ledger
+    order. Pre-launch order 15 (item 15B): the candidates are no longer
+    copied and sorted per bank row. Unmatched ledger entries are indexed once
+    by (cent key, date, sign) in that order (``_OpenLedgerRun``); each index
+    run yields its first open entry within tolerance by binary search, and
+    the bank row takes the earliest of those in the same order, which is the
+    entry the old scan stopped at.
     """
     if config is None:
         config = BankRecConfig()
@@ -586,19 +733,61 @@ def match_transactions(
     bank_dates: list[Optional[date]] = [parse_date(txn.date) for txn in bank_txns]
     ledger_dates: list[Optional[date]] = [parse_date(txn.date) for txn in ledger_txns]
 
-    # Build amount-bucketed index of ledger transactions (cent-level keys).
-    # Each bucket contains ledger entries in descending abs(amount) order
-    # to preserve the greedy largest-first matching behavior.
+    # Sprint 995: keys are cents rounded half-up (quantize_monetary). round()
+    # was half-to-even, so 1250.005 and 1250.015 landed two cents apart and a
+    # pair exactly one cent apart fell outside a one-cent probe.
     tolerance_cents = int(math.ceil(config.amount_tolerance * 100))
-    ledger_buckets: dict[int, list[tuple[int, LedgerTransaction]]] = {}
-    sorted_ledger = sorted(
-        enumerate(ledger_txns),
-        key=lambda x: abs(x[1].amount),
-        reverse=True,
-    )
-    for ledger_idx, ledger_txn in sorted_ledger:
-        bucket_key = round(ledger_txn.amount * 100)
-        ledger_buckets.setdefault(bucket_key, []).append((ledger_idx, ledger_txn))
+    tolerance = Decimal(str(config.amount_tolerance))
+    date_tolerance = config.date_tolerance_days
+    ledger_keys = [_cent_key(txn.amount) for txn in ledger_txns]
+
+    # Runs per (cent key, date or None or _ANY_DATE, negative). Every entry is
+    # in its own date's run and in the _ANY_DATE run of its bucket.
+    grouped: dict[tuple[int, Any, bool], list[tuple[int, LedgerTransaction]]] = {}
+    dates_by_key: dict[int, set[date]] = {}
+    for ledger_idx, ledger_txn in enumerate(ledger_txns):
+        key = ledger_keys[ledger_idx]
+        negative = ledger_txn.amount < 0
+        ledger_date = ledger_dates[ledger_idx]
+        grouped.setdefault((key, ledger_date, negative), []).append((ledger_idx, ledger_txn))
+        grouped.setdefault((key, _ANY_DATE, negative), []).append((ledger_idx, ledger_txn))
+        if ledger_date is not None:
+            dates_by_key.setdefault(key, set()).add(ledger_date)
+    runs = {run_key: _OpenLedgerRun(entries, run_key[2]) for run_key, entries in grouped.items()}
+    sorted_dates = {key: sorted(dates) for key, dates in dates_by_key.items()}
+    # The cent keys that hold ledger entries; the probe range only visits these.
+    ledger_key_list = sorted(set(ledger_keys))
+    # Where each ledger entry sits, to consume it from both of its runs.
+    placements: dict[int, list[tuple[_OpenLedgerRun, int]]] = {}
+    for run in runs.values():
+        for position, (ledger_idx, _txn) in enumerate(run.entries):
+            placements.setdefault(ledger_idx, []).append((run, position))
+
+    def eligible_runs(key: int, bank_date: Optional[date]) -> list[_OpenLedgerRun]:
+        """Runs whose entries all pass the date check against ``bank_date``.
+
+        No bank date, or no ledger date: the pair is allowed (dates not
+        required). Otherwise a zero tolerance needs the same date and a
+        positive one needs at most that many days apart (a negative one
+        allows no dated pair).
+        """
+        found: list[_OpenLedgerRun] = []
+        date_keys: list[Any]
+        if bank_date is None:
+            date_keys = [_ANY_DATE]
+        else:
+            date_keys = [None]
+            dates = sorted_dates.get(key)
+            if dates and date_tolerance >= 0:
+                lo = bisect_left(dates, _shift_date(bank_date, -date_tolerance))
+                hi = bisect_right(dates, _shift_date(bank_date, date_tolerance))
+                date_keys.extend(dates[lo:hi])
+        for date_key in date_keys:
+            for negative in (False, True):
+                run = runs.get((key, date_key, negative))
+                if run is not None:
+                    found.append(run)
+        return found
 
     # Sort bank transactions by absolute amount descending (greedy — largest first)
     sorted_bank = sorted(
@@ -609,52 +798,37 @@ def match_transactions(
 
     for bank_idx, bank_txn in sorted_bank:
         bank_date = bank_dates[bank_idx]
-        target_cents = round(bank_txn.amount * 100)
+        target_cents = _cent_key(bank_txn.amount)
 
-        # Collect candidates from buckets within amount tolerance
-        candidates: list[tuple[int, LedgerTransaction]] = []
-        for probe_key in range(target_cents - tolerance_cents, target_cents + tolerance_cents + 1):
-            bucket = ledger_buckets.get(probe_key)
-            if bucket:
-                candidates.extend(bucket)
-
-        # Sort candidates by descending abs(amount) to preserve greedy behavior
-        if len(candidates) > 1:
-            candidates.sort(key=lambda x: abs(x[1].amount), reverse=True)
-
-        for ledger_idx, ledger_txn in candidates:
-            if ledger_idx in matched_ledger_indices:
-                continue
-
-            # Amount match within tolerance (exact check — bucket is approximate)
-            if abs(bank_txn.amount - ledger_txn.amount) > Decimal(str(config.amount_tolerance)):
-                continue
-
-            # Date match within tolerance
-            ledger_date = ledger_dates[ledger_idx]
-            if config.date_tolerance_days == 0:
-                # Exact date match required
-                if bank_date and ledger_date and bank_date != ledger_date:
+        best: Optional[tuple[tuple[Decimal, int, int], int]] = None
+        first = bisect_left(ledger_key_list, target_cents - tolerance_cents)
+        last = bisect_right(ledger_key_list, target_cents + tolerance_cents)
+        for probe_key in ledger_key_list[first:last]:
+            for run in eligible_runs(probe_key, bank_date):
+                found_at = run.first_passing(bank_txn.amount, tolerance)
+                if found_at is None:
                     continue
-                # If either date is None, allow match (date not required)
-            else:
-                if bank_date and ledger_date:
-                    days_diff = abs((bank_date - ledger_date).days)
-                    if days_diff > config.date_tolerance_days:
-                        continue
+                ledger_idx, ledger_txn = run.entries[found_at]
+                order = (-abs(ledger_txn.amount), probe_key, ledger_idx)
+                if best is None or order < best[0]:
+                    best = (order, ledger_idx)
+        if best is None:
+            continue
 
-            # Match found
-            matches.append(
-                ReconciliationMatch(
-                    bank_txn=bank_txn,
-                    ledger_txn=ledger_txn,
-                    match_type=MatchType.MATCHED,
-                    match_confidence=1.0,
-                )
+        ledger_idx = best[1]
+        ledger_txn = ledger_txns[ledger_idx]
+        matches.append(
+            ReconciliationMatch(
+                bank_txn=bank_txn,
+                ledger_txn=ledger_txn,
+                match_type=MatchType.MATCHED,
+                match_confidence=1.0,
             )
-            matched_bank_indices.add(bank_idx)
-            matched_ledger_indices.add(ledger_idx)
-            break
+        )
+        matched_bank_indices.add(bank_idx)
+        matched_ledger_indices.add(ledger_idx)
+        for run, position in placements[ledger_idx]:
+            run.consume(position)
 
     # Unmatched bank transactions → BANK_ONLY
     for bank_idx, bank_txn in enumerate(bank_txns):
@@ -696,6 +870,22 @@ def match_transactions(
 _MAX_SPLIT_SET_SIZE = 4
 
 
+def _sums_are_exact(amounts: list[Decimal]) -> bool:
+    """True when every sum of these amounts is exact in the current Decimal context.
+
+    All finite, and the largest possible sum (of every magnitude) spans fewer
+    digits, from its leading digit down to the finest exponent present, than
+    the context precision: then no addition among them rounds.
+    """
+    if not all(a.is_finite() for a in amounts):
+        return False
+    finest = min(int(a.as_tuple().exponent) for a in amounts)
+    largest = sum((abs(a) for a in amounts), Decimal("0"))
+    if largest == 0:
+        return True
+    return largest.adjusted() - finest + 1 < getcontext().prec
+
+
 def _find_split_subset(
     target_amount: Decimal,
     candidates: list[tuple[int, LedgerTransaction]],
@@ -708,17 +898,202 @@ def _find_split_subset(
     830) -- the caller narrows and caps the pool -- so brute-force
     combinations up to ``max_size`` stay bounded. Returns None when no
     subset reconciles.
-    """
-    from itertools import combinations
 
+    The answer is the first subset in the order of ``itertools.combinations``
+    over sizes 2, 3, 4. Pre-launch order 15 (item 15C): when every amount has
+    one sign and every sum is exact (``_sums_are_exact``), the same order is
+    walked depth-first and a prefix is skipped when no completion can land in
+    [target - tolerance, target + tolerance]: its partial magnitude is already
+    above the range's far end (each further piece only adds magnitude), or it
+    plus the largest magnitudes still available cannot reach the near end.
+    Every subset reached is checked in the old order, so the first in range is
+    the old answer. Otherwise the old exhaustive loop runs.
+    """
     amounts = [c[1].amount for c in candidates]
     lo, hi = target_amount - tolerance, target_amount + tolerance
+    n = len(candidates)
+    positive = all(a > 0 for a in amounts)
+    negative = not positive and all(a < 0 for a in amounts)
+    if n and (positive or negative) and _sums_are_exact(amounts + [lo, hi]):
+        # Work with magnitudes; a negative split mirrors the range.
+        mags = amounts if positive else [-a for a in amounts]
+        low, high = (lo, hi) if positive else (-hi, -lo)
+        # best[i][k]: the k largest magnitudes among positions >= i, summed.
+        best: list[list[Decimal]] = []
+        for i in range(n + 1):
+            top = sorted(mags[i:], reverse=True)
+            sums = [Decimal("0")]
+            for m in top[:max_size]:
+                sums.append(sums[-1] + m)
+            best.append(sums)
+
+        def first(start: int, remaining: int, partial: Decimal, chosen: list[int]) -> list[int] | None:
+            for i in range(start, n - remaining + 1):
+                total = partial + mags[i]
+                if remaining == 1:
+                    if low <= total <= high:
+                        return [*chosen, i]
+                    continue
+                if total > high:
+                    continue  # every completion only grows
+                rest = best[i + 1]
+                if len(rest) <= remaining - 1 or total + rest[remaining - 1] < low:
+                    continue  # even the largest pieces left cannot reach the range
+                found = first(i + 1, remaining - 1, total, [*chosen, i])
+                if found is not None:
+                    return found
+            return None
+
+        for size in range(2, min(max_size, n) + 1):
+            picked = first(0, size, Decimal("0"), [])
+            if picked is not None:
+                return [candidates[i] for i in picked]
+        return None
+
+    from itertools import combinations
+
     for size in range(2, min(max_size, len(candidates)) + 1):
         for combo in combinations(range(len(candidates)), size):
             total = sum((amounts[i] for i in combo), Decimal("0"))
             if lo <= total <= hi:
                 return [candidates[i] for i in combo]
     return None
+
+
+def _run_items(keys: list[tuple[Decimal, int]], txns: list[LedgerTransaction], start: int) -> Iterator[tuple]:
+    """(key, transaction) pairs of a split-index run from ``start`` on."""
+    for k in range(start, len(keys)):
+        yield keys[k], txns[k]
+
+
+class _SplitCandidateIndex:
+    """Open LEDGER_ONLY entries for the split pass, by sign and date, each run in (-abs(amount), position) order.
+
+    Pre-launch order 15 (item 15C). The old pass walked every LEDGER_ONLY
+    entry for every BANK_ONLY entry and then sorted the eligible ones. Here a
+    bank entry reads only what can be eligible:
+
+    - sign: a piece has the bank amount's sign and is never zero, so only the
+      run for that sign is read (zero amounts are not indexed);
+    - amount: a piece is at most abs(bank) + tolerance, and in -abs order the
+      entries at or under that bound are one contiguous tail of the run
+      (found by binary search);
+    - date: with a bank date, only the undated run and the runs whose date is
+      within ``date_tolerance_days`` (none when it is negative) are read;
+      without one, the run holding every date.
+
+    Each run is kept in the order the old pass ranked candidates by when the
+    pool was over the cap (nearest date first, then larger pieces, then
+    ledger order), so the first ``cap`` by that rank are read off the front of
+    the runs, nearest dates first, without sorting the pool. Consumed entries
+    are deleted from their runs.
+    """
+
+    def __init__(self, ledger_only: list[tuple[int, LedgerTransaction]], dates: dict[int, Optional[date]]) -> None:
+        self._dates = dates
+        self._runs: dict[tuple[bool, Any], tuple[list[tuple[Decimal, int]], list[LedgerTransaction]]] = {}
+        grouped: dict[tuple[bool, Any], list[tuple[Decimal, int, LedgerTransaction]]] = {}
+        dated: dict[bool, set[date]] = {False: set(), True: set()}
+        self._where: dict[int, list[tuple[bool, Any]]] = {}
+        for match_idx, ltx in ledger_only:
+            if ltx.amount == 0:
+                continue  # never a piece
+            negative = ltx.amount < 0
+            ldate = dates[match_idx]
+            entry = (-abs(ltx.amount), match_idx, ltx)
+            for run_key in ((negative, ldate), (negative, _ANY_DATE)):
+                grouped.setdefault(run_key, []).append(entry)
+            self._where[match_idx] = [(negative, ldate), (negative, _ANY_DATE)]
+            if ldate is not None:
+                dated[negative].add(ldate)
+        for run_key, entries in grouped.items():
+            entries.sort(key=lambda e: (e[0], e[1]))
+            self._runs[run_key] = ([(e[0], e[1]) for e in entries], [e[2] for e in entries])
+        self._sorted_dates = {sign: sorted(days) for sign, days in dated.items()}
+
+    def remove(self, match_idx: int, amount: Decimal) -> None:
+        key = (-abs(amount), match_idx)
+        for run_key in self._where.pop(match_idx, ()):
+            keys, txns = self._runs[run_key]
+            k = bisect_left(keys, key)
+            del keys[k]
+            del txns[k]
+
+    def _tail(self, run_key: tuple[bool, Any], limit: Decimal) -> tuple[int, list[tuple[Decimal, int]], list]:
+        """Start of the run's entries with abs(amount) <= ``limit``, and the run."""
+        run = self._runs.get(run_key)
+        if run is None:
+            return 0, [], []
+        keys, txns = run
+        # (-limit, -1) sorts before every (-limit, position): the first entry
+        # with -abs(amount) >= -limit, i.e. abs(amount) <= limit.
+        return bisect_left(keys, (-limit, -1)), keys, txns
+
+    def candidates(
+        self,
+        target: Decimal,
+        bank_date: Optional[date],
+        limit: Decimal,
+        date_tolerance: int,
+        cap: int,
+    ) -> tuple[list[tuple[int, LedgerTransaction]], bool]:
+        """The old pass's candidate list for one bank entry, and whether the cap bit.
+
+        At most ``cap`` eligible: all of them in ledger order. More: the first
+        ``cap`` by the old rank (nearest date, undated last; larger pieces;
+        ledger order).
+        """
+        negative = target < 0
+        # Date-groups in rank order: (distance, [run keys at that distance]).
+        groups: list[tuple[int, list[Any]]] = []
+        if bank_date is None:
+            groups.append((10**9, [_ANY_DATE]))
+        else:
+            if date_tolerance >= 0:
+                days = self._sorted_dates[negative]
+                lo = bisect_left(days, _shift_date(bank_date, -date_tolerance))
+                hi = bisect_right(days, _shift_date(bank_date, date_tolerance))
+                # Walk outward from the bank date: nearest first, both sides
+                # of one distance together.
+                mid = bisect_left(days, bank_date, lo, hi)
+                left, right = mid - 1, mid
+                while left >= lo or right < hi:
+                    dl = (bank_date - days[left]).days if left >= lo else None
+                    dr = (days[right] - bank_date).days if right < hi else None
+                    distance = min(d for d in (dl, dr) if d is not None)
+                    at: list[Any] = []
+                    if dl == distance:
+                        at.append(days[left])
+                        left -= 1
+                    if dr == distance:
+                        at.append(days[right])
+                        right += 1
+                    groups.append((distance, at))
+            groups.append((10**9, [None]))  # undated pieces pass the date filter and rank last
+
+        tails = [[(date_key, *self._tail((negative, date_key), limit)) for date_key in keys] for _, keys in groups]
+        total = sum(len(keys) - start for group in tails for _, start, keys, _ in group)
+        if total <= cap:
+            pool = [
+                (keys[k][1], txns[k])
+                for group in tails
+                for _, start, keys, txns in group
+                for k in range(start, len(keys))
+            ]
+            pool.sort(key=lambda pair: pair[0])
+            return pool, False
+        chosen: list[tuple[int, LedgerTransaction]] = []
+        for group in tails:
+            # Same distance: merge the runs by (-abs(amount), position).
+            merged = heapq.merge(
+                *(_run_items(keys, txns, start) for _, start, keys, txns in group),
+                key=lambda item: item[0],
+            )
+            for (_neg_abs, match_idx), ltx in merged:
+                chosen.append((match_idx, ltx))
+                if len(chosen) == cap:
+                    return chosen, True
+        return chosen, True
 
 
 def _split_match_pass(
@@ -736,6 +1111,12 @@ def _split_match_pass(
     cap bites and no split is found, the BANK_ONLY entry is flagged
     ``split_search_limited`` -- it stays an open reconciling item, never
     cleared, and the result discloses the count.
+
+    Eligible pieces (Sprint 829/833): the bank amount's sign and never zero;
+    each at most abs(bank) + tolerance; with a bank date, undated or within
+    ``date_tolerance_days`` of it (0 = same day). Pre-launch order 15 (item
+    15C): the pool comes from ``_SplitCandidateIndex`` instead of a walk over
+    every LEDGER_ONLY entry; the pool, its order and the cap are unchanged.
     """
     tolerance = Decimal(str(config.amount_tolerance))
     bank_only: list[tuple[int, ReconciliationMatch]] = [
@@ -747,62 +1128,27 @@ def _split_match_pass(
     if not bank_only or not ledger_only:
         return
 
-    ledger_date_cache: dict[int, Optional[date]] = {}
-    for _idx, m in ledger_only:
-        if m.ledger_txn:
-            ledger_date_cache[id(m.ledger_txn)] = parse_date(m.ledger_txn.date)
+    ledger_entries = [(i, m.ledger_txn) for i, m in ledger_only if m.ledger_txn is not None]
+    index = _SplitCandidateIndex(ledger_entries, {i: parse_date(ltx.date) for i, ltx in ledger_entries})
 
     consumed_ledger_indices: set[int] = set()
-    consumed_bank_indices: set[int] = set()
 
-    for match_idx, bank_match in bank_only:
+    for _match_idx, bank_match in bank_only:
         bank_txn = bank_match.bank_txn
         if bank_txn is None:
             continue
-        bank_date = parse_date(bank_txn.date)
         target = bank_txn.amount
-
-        # Build date-filtered candidate pool.
-        candidates: list[tuple[int, LedgerTransaction]] = []
-        for ledger_match_idx, ledger_match in ledger_only:
-            if ledger_match_idx in consumed_ledger_indices:
-                continue
-            ltx = ledger_match.ledger_txn
-            if ltx is None:
-                continue
-            # Sprint 829: a split is one deposit (or one payment) recorded in
-            # pieces, so every piece has the bank amount's sign. Mixed signs let
-            # a $1,000 deposit "reconcile" against +$1,500 and a −$500 cheque.
-            if target == 0 or (ltx.amount > 0) != (target > 0) or ltx.amount == 0:
-                continue
-            # Sprint 829: a zero date tolerance means the same date, as in the
-            # one-to-one pass — it was skipping the date filter altogether, so
-            # splits paired rows from any day of the period.
-            if bank_date:
-                ldate = ledger_date_cache.get(id(ltx))
-                if ldate and abs((bank_date - ldate).days) > config.date_tolerance_days:
-                    continue
-            # Sprint 833 (lossless): every piece has the bank amount's sign,
-            # so no single piece can exceed the bank amount plus tolerance.
-            if abs(ltx.amount) > abs(target) + tolerance:
-                continue
-            candidates.append((ledger_match_idx, ltx))
-
+        if target == 0:
+            continue  # no piece can have the sign of zero
+        candidates, limited = index.candidates(
+            target,
+            parse_date(bank_txn.date),
+            abs(target) + tolerance,
+            config.date_tolerance_days,
+            config.split_match_max_candidates,
+        )
         if len(candidates) < 2:
             continue
-
-        limited = False
-        cap = config.split_match_max_candidates
-        if len(candidates) > cap:
-            # Nearest-dated first (undated last), then larger pieces, then
-            # ledger order -- deterministic for a given input.
-            def _rank(pair: tuple[int, LedgerTransaction], _bank_date: Optional[date] = bank_date) -> tuple:
-                ldate = ledger_date_cache.get(id(pair[1]))
-                distance = abs((_bank_date - ldate).days) if (_bank_date and ldate) else 10**9
-                return (distance, -abs(pair[1].amount), pair[0])
-
-            candidates = sorted(candidates, key=_rank)[:cap]
-            limited = True
 
         subset = _find_split_subset(target, candidates, tolerance)
         if subset is None:
@@ -815,9 +1161,9 @@ def _split_match_pass(
         bank_match.match_confidence = 0.85
         bank_match.ledger_txns = [pair[1] for pair in subset]
         bank_match.ledger_txn = subset[0][1]  # keep first for legacy consumers
-        for ledger_match_idx, _ledger_txn in subset:
+        for ledger_match_idx, ledger_txn in subset:
             consumed_ledger_indices.add(ledger_match_idx)
-        consumed_bank_indices.add(match_idx)
+            index.remove(ledger_match_idx, ledger_txn.amount)
 
     # Remove consumed ledger_only rows (in reverse order so indices stay valid).
     for idx in sorted(consumed_ledger_indices, reverse=True):
@@ -1242,6 +1588,50 @@ def export_reconciliation_results_csv(
     for t in rec_tests or []:
         writer.writerow([t["test_name"], t["flagged_count"], str(t.get("severity", "")).upper()])
 
+    # Sprint 1004: a pair test's groups (each transaction once), so every pair can be rebuilt.
+    for t in rec_tests or []:
+        groups = t.get("pair_groups")
+        if not groups:
+            continue
+        writer.writerow([])
+        writer.writerow([f"{str(t['test_name']).upper()}: PAIR GROUPS"])
+        writer.writerow(["Rule", sanitize_csv_value(str(groups[0].get("rule", "")))])
+        writer.writerow(["Group", "Date", "Lowest Amount", "Highest Amount", "Tolerance", "Transactions", "Pairs"])
+        for g in groups:
+            writer.writerow(
+                [
+                    sanitize_csv_value(str(g.get("group_id", ""))),
+                    g.get("date", ""),
+                    number_cell(g.get("amount_min", 0), ".2f"),
+                    number_cell(g.get("amount_max", 0), ".2f"),
+                    number_cell(g.get("tolerance", 0), ".2f"),
+                    len(g.get("members") or []),
+                    g.get("pair_count", 0),
+                ]
+            )
+        writer.writerow([])
+        writer.writerow([f"{str(t['test_name']).upper()}: PAIR GROUP TRANSACTIONS"])
+        writer.writerow(["Group", "Source", "Row", "Side", "Amount", "Partners", "Description"])
+        partners = {
+            (str((i.get("details") or {}).get("source")), (i.get("details") or {}).get("row_number")): (
+                i.get("details") or {}
+            ).get("partner_count", "")
+            for i in t.get("flagged_items") or []
+        }
+        for g in groups:
+            for m in g.get("members") or []:
+                writer.writerow(
+                    [
+                        sanitize_csv_value(str(g.get("group_id", ""))),
+                        m.get("source", ""),
+                        m.get("row_number", ""),
+                        m.get("side", ""),
+                        number_cell(m.get("amount", 0), ".2f"),
+                        partners.get((str(m.get("source")), m.get("row_number")), ""),
+                        sanitize_csv_value(str(m.get("description", ""))),
+                    ]
+                )
+
     writer.writerow([])
     writer.writerow(["OUTSTANDING ITEMS AGING"])
     writer.writerow(
@@ -1297,6 +1687,18 @@ def export_reconciliation_results_csv(
             )
         if active_thresholds.get("date_tolerance_days") is not None:
             writer.writerow(["Date tolerance (days)", active_thresholds["date_tolerance_days"], "Paciolus default"])
+        # Sprint 999: the transfer pair test's threshold (inclusive) and pairing tolerance.
+        interbank_threshold, interbank_tolerance = interbank_thresholds_applied(active_thresholds)
+        writer.writerow(
+            [
+                f"Same-day transfer pairs: each side {INTERBANK_THRESHOLD_COMPARISON}",
+                number_cell(interbank_threshold, ".2f"),
+                "Paciolus default",
+            ]
+        )
+        writer.writerow(
+            ["Same-day transfer pairs: pairing tolerance", number_cell(interbank_tolerance, ".2f"), "Paciolus default"]
+        )
 
     return output.getvalue()
 
@@ -1355,15 +1757,36 @@ class RecTestResult:
     # Sprint 887 (OUT-17): the identifier the procedure library is keyed by.
     test_key: str = ""
     flagged_items: list[RecFlaggedItem] = field(default_factory=list)
+    # Sprint 1004: a pair test (same-day transfers) lists each transaction once
+    # in ``flagged_items`` and each group of transactions that pair with one
+    # another once here, with the rule that rebuilds every pair. ``flagged_count``
+    # stays the number of pairs, and ``pair_flags_by_severity`` the flags the
+    # pairs stand for (one per pair), which the score's severity counts read.
+    pair_groups: Optional[list[dict]] = None
+    pair_flags_by_severity: Optional[dict[str, int]] = None
 
     def to_dict(self) -> dict:
-        return {
+        result: dict = {
             "test_name": self.test_name,
             "test_key": self.test_key,
             "flagged_count": self.flagged_count,
             "severity": self.severity,
             "flagged_items": [item.to_dict() for item in self.flagged_items],
         }
+        if self.pair_groups is not None:
+            result["pair_groups"] = [
+                {
+                    **g,
+                    "amount_min": _money(g["amount_min"]),
+                    "amount_max": _money(g["amount_max"]),
+                    "threshold": _money(g["threshold"]),
+                    "tolerance": _money(g["tolerance"]),
+                    "members": [{**m, "amount": _money(m["amount"])} for m in g["members"]],
+                }
+                for g in self.pair_groups
+            ]
+            result["pair_flags_by_severity"] = self.pair_flags_by_severity
+        return result
 
 
 @dataclass
@@ -1524,12 +1947,36 @@ def _test_nsf_items(
     )
 
 
+# The rule that rebuilds every pair of a same-day transfer group from its members.
+INTERBANK_PAIR_RULE = (
+    "On the group's date, a debit member and a credit member pair when their amounts "
+    "agree within the tolerance (each side {comparison} the threshold)."
+)
+
+
 def _test_interbank_transfers(
     all_items: list[ReconciliationMatch],
-    threshold: float = 10_000.0,
+    threshold: Decimal = DEFAULT_INTERBANK_TRANSFER_THRESHOLD,
+    tolerance: Decimal = DEFAULT_INTERBANK_PAIR_TOLERANCE,
 ) -> RecTestResult:
-    """Flag same-day debit/credit pairs exceeding threshold (potential interbank transfers)."""
+    """Flag same-day debit/credit pairs with both sides at or above ``threshold``
+    whose amounts agree within ``tolerance`` (potential interbank transfers).
+
+    Sprint 1004 (pre-launch prompt 9B): transactions from both sources are
+    considered, as before. Each transaction that pairs is reported once with its
+    partner count, and each date's transactions are split into groups wherever
+    two neighbouring amounts are further apart than the tolerance (no pair can
+    cross such a gap), so a group lists its members once and every pair follows
+    from them and the rule. Partners are counted by binary search on the sorted
+    amounts: cost and output grow with transactions, not pairs (300 + 300 rows
+    of one amount built 90,000 flags before). ``flagged_count`` is still the
+    number of pairs.
+    """
+    threshold = safe_decimal(threshold)
+    tolerance = safe_decimal(tolerance)
     flagged: list[RecFlaggedItem] = []
+    groups: list[dict] = []
+    pair_total = 0
 
     # Collect all transactions with dates
     txns_by_date: dict[str, list[tuple[str, BankTransaction | LedgerTransaction]]] = {}
@@ -1539,43 +1986,99 @@ def _test_interbank_transfers(
                 txns_by_date.setdefault(txn.date, []).append((source, txn))
 
     for txn_date, day_txns in txns_by_date.items():
-        debits = [(s, t) for s, t in day_txns if t.amount < 0 and abs(t.amount) >= threshold]
+        # (absolute amount, side, source, txn) of each in-scope transaction.
+        debits = [
+            (abs(t.amount), "debit", s, t)
+            for s, t in day_txns
+            if t.amount < 0 and meets_interbank_threshold(abs(t.amount), threshold)
+        ]
+        credits = [
+            (t.amount, "credit", s, t)
+            for s, t in day_txns
+            if t.amount > 0 and meets_interbank_threshold(t.amount, threshold)
+        ]
+        if not debits or not credits or tolerance < 0:
+            continue
+        debit_amounts = sorted(a for a, *_ in debits)
+        credit_amounts = sorted(a for a, *_ in credits)
 
-        # Build dollar-bucketed index of credits for this date
-        credit_buckets: dict[int, list[tuple[str, BankTransaction | LedgerTransaction]]] = {}
-        for s, t in day_txns:
-            if t.amount > 0 and t.amount >= threshold:
-                credit_buckets.setdefault(int(t.amount), []).append((s, t))
+        def partners(amount: Decimal, side: str) -> int:
+            others = credit_amounts if side == "debit" else debit_amounts
+            return bisect_right(others, amount + tolerance) - bisect_left(others, amount - tolerance)
 
-        for d_src, d_txn in debits:
-            abs_amount = abs(d_txn.amount)
-            # Probe buckets covering the $1.00 tolerance window
-            lo = int(abs_amount - 1)
-            hi = int(abs_amount + 1)
-            for bucket_key in range(lo, hi + 1):
-                for c_src, c_txn in credit_buckets.get(bucket_key, []):
-                    if abs(abs_amount - c_txn.amount) <= 1.00:
-                        flagged.append(
-                            RecFlaggedItem(
-                                test_name="Interbank Transfers",
-                                description=(f"Same-day debit/credit pair on {txn_date}: ${abs_amount:,.2f}"),
-                                amount=float(abs_amount),
-                                date=txn_date,
-                                severity="high",
-                                details={
-                                    "debit_description": d_txn.description[:40],
-                                    "credit_description": c_txn.description[:40],
-                                },
-                            )
-                        )
+        counted = [(a, side, s, t, partners(a, side)) for a, side, s, t in debits + credits]
+        paired = sorted(
+            (c for c in counted if c[4] > 0),
+            key=lambda c: (c[0], 0 if c[1] == "debit" else 1),
+        )
+        # Split where neighbouring amounts are further apart than the tolerance.
+        runs: list[list[tuple]] = []
+        for c in paired:
+            if runs and c[0] - runs[-1][-1][0] <= tolerance:
+                runs[-1].append(c)
+            else:
+                runs.append([c])
+        for run in runs:
+            group_id = f"T{len(groups) + 1}"
+            members = []
+            group_pairs = 0
+            for amount, side, source, txn, n in run:
+                if side == "debit":
+                    group_pairs += n
+                flagged.append(
+                    RecFlaggedItem(
+                        test_name="Interbank Transfers",
+                        description=(
+                            f"Same-day {side} on {txn_date}: ${amount:,.2f} ({source} row {txn.row_number}) "
+                            f"with {n} {'partner' if n == 1 else 'partners'} in group {group_id}"
+                        ),
+                        amount=amount,
+                        date=txn_date,
+                        reference=txn.reference,
+                        severity="high",
+                        details={
+                            "source": source,
+                            "row_number": txn.row_number,
+                            "side": side,
+                            "partner_count": n,
+                            "pair_group": group_id,
+                            "description": txn.description[:40],
+                        },
+                    )
+                )
+                members.append(
+                    {
+                        "source": source,
+                        "row_number": txn.row_number,
+                        "side": side,
+                        "amount": amount,
+                        "description": txn.description[:40],
+                    }
+                )
+            pair_total += group_pairs
+            groups.append(
+                {
+                    "group_id": group_id,
+                    "date": txn_date,
+                    "amount_min": run[0][0],
+                    "amount_max": run[-1][0],
+                    "threshold": threshold,
+                    "tolerance": tolerance,
+                    "rule": INTERBANK_PAIR_RULE.format(comparison=INTERBANK_THRESHOLD_COMPARISON),
+                    "members": members,
+                    "pair_count": group_pairs,
+                }
+            )
 
-    severity = "high" if len(flagged) > 0 else "low"
+    severity = "high" if pair_total > 0 else "low"
     return RecTestResult(
         test_name="Interbank Transfers",
         test_key="interbank_transfers",
-        flagged_count=len(flagged),
+        flagged_count=pair_total,
         severity=severity,
         flagged_items=flagged,
+        pair_groups=groups,
+        pair_flags_by_severity={"high": pair_total, "medium": 0, "low": 0},
     )
 
 
@@ -1618,6 +2121,8 @@ def run_reconciliation_tests(
     matches: list[ReconciliationMatch],
     materiality: Decimal = DEFAULT_BANK_REC_MATERIALITY,
     reference_date: Optional[date] = None,
+    interbank_threshold: Decimal = DEFAULT_INTERBANK_TRANSFER_THRESHOLD,
+    interbank_tolerance: Decimal = DEFAULT_INTERBANK_PAIR_TOLERANCE,
 ) -> list[RecTestResult]:
     """Run all 5 reconciliation tests on the match results."""
     ledger_only = [m for m in matches if m.match_type == MatchType.LEDGER_ONLY]
@@ -1626,7 +2131,7 @@ def run_reconciliation_tests(
         _test_stale_deposits(ledger_only, reference_date),
         _test_stale_checks(ledger_only, reference_date),
         _test_nsf_items(matches),
-        _test_interbank_transfers(matches),
+        _test_interbank_transfers(matches, interbank_threshold, interbank_tolerance),
         _test_high_value_transactions(matches, materiality),
     ]
 
@@ -1734,15 +2239,8 @@ def compute_bank_rec_diagnostic_score(
 
     score = min(score, 100)
 
-    # Risk tier (global scale)
-    if score <= 10:
-        tier = "low"
-    elif score <= 25:
-        tier = "moderate"
-    elif score <= 50:
-        tier = "elevated"
-    else:
-        tier = "high"
+    # Risk tier (the shared bands, Sprint 999)
+    tier = score_to_risk_tier(score).value
 
     # Aggregate severity counts
     high_sev = 0
@@ -1755,6 +2253,12 @@ def compute_bank_rec_diagnostic_score(
         total_flagged += t.flagged_count
         if t.flagged_count > 0:
             top_findings.append(f"{t.test_name}: {t.flagged_count} items flagged")
+        if t.pair_flags_by_severity is not None:
+            # Sprint 1004: one flag per pair, as before the items became transactions.
+            high_sev += t.pair_flags_by_severity.get("high", 0)
+            med_sev += t.pair_flags_by_severity.get("medium", 0)
+            low_sev += t.pair_flags_by_severity.get("low", 0)
+            continue
         for item in t.flagged_items:
             sev = item.severity if hasattr(item, "severity") else "medium"
             if sev == "high":
@@ -1867,7 +2371,13 @@ def reconcile_bank_statement(
     statement_end = max(statement_dates) if statement_dates else None
 
     # 5. Run reconciliation tests
-    rec_tests = run_reconciliation_tests(matches, materiality=config.materiality, reference_date=statement_end)
+    rec_tests = run_reconciliation_tests(
+        matches,
+        materiality=config.materiality,
+        reference_date=statement_end,
+        interbank_threshold=config.interbank_transfer_threshold,
+        interbank_tolerance=config.interbank_pair_tolerance,
+    )
 
     # 6. Compute outstanding items aging
     outstanding_aging = compute_outstanding_items_aging(matches, reference_date=statement_end)
@@ -1889,6 +2399,8 @@ def reconcile_bank_statement(
         "amount_tolerance": str(config.amount_tolerance),
         "date_tolerance_days": config.date_tolerance_days,
         "split_match_max_candidates": config.split_match_max_candidates,
+        "interbank_transfer_threshold": str(config.interbank_transfer_threshold),
+        "interbank_pair_tolerance": str(config.interbank_pair_tolerance),
         "materiality_source": materiality_source,
     }
 

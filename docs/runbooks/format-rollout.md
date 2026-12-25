@@ -6,22 +6,23 @@ This playbook covers the operational procedures for enabling a new file format p
 ## Enabling a New Format
 
 ### Step 1: Feature Flag Activation
-Each format has a feature flag in the environment configuration:
+ODS, PDF, IIF, OFX, QBO and DOCX have independent feature flags. CSV, XLSX, XLS, TSV and TXT are always enabled: they have no flag, and `is_format_enabled` (`backend/shared/file_formats.py`) treats a format without a flag as enabled.
 
 ```
-FORMAT_CSV_ENABLED=true
-FORMAT_XLSX_ENABLED=true
-FORMAT_ODS_ENABLED=true
+FORMAT_ODS_ENABLED=false   # default off
 FORMAT_PDF_ENABLED=true
-FORMAT_OFX_ENABLED=true
 FORMAT_IIF_ENABLED=true
-FORMAT_TSV_ENABLED=true
+FORMAT_OFX_ENABLED=true
+FORMAT_QBO_ENABLED=true
+FORMAT_DOCX_ENABLED=true
 ```
 
-To enable a new format:
-1. Set `FORMAT_<X>_ENABLED=true` in the `.env` file
-2. Restart the backend service
-3. Verify the format appears in the `/health` endpoint's supported formats list
+To enable a configurable format:
+1. Set `FORMAT_<X>_ENABLED=true` in the service environment (Render dashboard in production; `.env` locally)
+2. Restart or redeploy the backend service; flags are read at startup
+3. Use `GET /upload/capabilities` to inspect enabled formats. The response is publicly cached for five minutes, so a change can take that long to show
+
+A new format with no flag is enabled as soon as its code is deployed. Add a flag in `backend/config.py` and `is_format_enabled` first if the format needs a staged rollout.
 
 ### Step 2: Tier Gating via Entitlements
 New formats can be gated by user tier using the entitlements system:
@@ -65,8 +66,8 @@ Monitor these metrics in the first 48 hours after enabling a new format:
 | `paciolus_active_parses{format="X"}` | Concurrency -- any stuck parses? |
 
 ### Health Checks
-- `/health` endpoint includes parser status for each enabled format
-- `/metrics` endpoint exposes Prometheus metrics for dashboards and alerting
+- The health endpoint has no parser status. Use `GET /upload/capabilities` to inspect enabled formats (publicly cached for five minutes)
+- `/metrics` exposes Prometheus metrics. Production metrics are available only to a loopback peer
 
 ### What to Look For
 1. **Error clustering**: Are errors coming from a single user/client, or distributed?
@@ -77,18 +78,16 @@ Monitor these metrics in the first 48 hours after enabling a new format:
 
 ## Rollback Procedure
 
-### Immediate Rollback (< 5 minutes)
-1. Set `FORMAT_<X>_ENABLED=false` in `.env`
-2. Restart the backend service
-3. Verify `/metrics` shows zero active parses for the format
-4. Verify `/health` no longer lists the format as supported
+### Configurable formats (ODS, PDF, IIF, OFX, QBO, DOCX)
+For a configurable format, update the environment, restart or redeploy the service, then verify capabilities and the rejection of a representative upload.
+1. Set `FORMAT_<X>_ENABLED=false` in the service environment. Nothing changes until the restart: flags are read at startup
+2. Restart or redeploy the backend service
+3. Verify `GET /upload/capabilities` no longer lists the format (allow up to five minutes for the public cache)
+4. Upload a representative file of that format and confirm it is rejected
 5. Notify affected users via support channels if the format was publicly available
 
-### Graceful Rollback (allowing in-flight parses to complete)
-1. Set `FORMAT_<X>_ENABLED=false` in `.env` (new uploads rejected)
-2. Wait for `paciolus_active_parses{format="X"}` to reach zero (in-flight parses complete)
-3. Restart the backend service
-4. Verify the format is fully disabled
+### Always-enabled formats (CSV, XLSX, XLS, TSV, TXT)
+These have no runtime disable switch. Disabling one takes a reviewed code change and deployment.
 
 ### Post-Rollback Actions
 1. Collect sample files that caused failures for reproduction

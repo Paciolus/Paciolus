@@ -4,9 +4,9 @@ Paciolus API — Prometheus Metrics Endpoint
 Sprint 435: Exposes parser metrics at /metrics for Prometheus scraping.
 Excluded from OpenAPI schema.
 
-Security: In production, access is restricted to localhost/internal IPs only.
-External Prometheus scrapers should use a reverse proxy or VPN to reach the
-backend's internal address.
+Security: Production metrics are available only to a loopback peer
+(127.0.0.1, ::1). Any other peer, including other hosts on an internal
+network, gets 404.
 """
 
 import logging
@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["metrics"])
 
-# Internal/loopback addresses allowed to scrape metrics in production
+# Loopback peers: the only addresses allowed to read metrics in production
 _METRICS_ALLOWED_PEERS = frozenset({"127.0.0.1", "::1", "localhost"})
 
 
@@ -35,9 +35,8 @@ _METRICS_ALLOWED_PEERS = frozenset({"127.0.0.1", "::1", "localhost"})
 def get_metrics(request: Request) -> PlainTextResponse:
     """Prometheus metrics endpoint. Returns text/plain with parser metrics.
 
-    Production: restricted to loopback/internal IPs to prevent operational
-    data leakage. Configure your Prometheus scraper to reach the backend's
-    internal address (e.g. via Render internal network or Docker bridge).
+    Production metrics are available only to a loopback peer; every other
+    peer gets 404.
     """
     from config import ENV_MODE
 

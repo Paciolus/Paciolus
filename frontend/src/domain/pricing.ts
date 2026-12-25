@@ -31,10 +31,10 @@ export function isSelfServePlan(id: string): boolean {
   return SELF_SERVE_TEAM_TIERS_ENABLED || !SALES_ONLY_TIER_IDS.has(id)
 }
 
-/** The date the first charge lands when a trial starts on `start` (Sprint 842). */
-export function trialChargeDate(start: Date): Date {
+/** The date the first charge lands when a trial of `days` starts on `start` (Sprint 842). */
+export function trialChargeDate(start: Date, days: number = TRIAL_DAYS): Date {
   const d = new Date(start.getTime())
-  d.setDate(d.getDate() + TRIAL_DAYS)
+  d.setDate(d.getDate() + days)
   return d
 }
 
@@ -143,6 +143,14 @@ export function clientsLimit(tier: PlanTier): string {
 export function seatsLabel(tier: PlanTier): string {
   const e = ENT[tier]
   return e.max_team_seats > 0 ? `${e.seats_included} (up to ${e.max_team_seats})` : String(e.seats_included)
+}
+
+/**
+ * Hours a share link lasts on `tier`, from the plan file (Sprint 997, 6D);
+ * 0 when the plan has no export sharing.
+ */
+export function shareLinkHours(tier: string): number {
+  return Object.hasOwn(ENT, tier) ? ENT[tier as PlanTier].share_ttl_hours : 0
 }
 
 /* ────────────────────────────────────────────────

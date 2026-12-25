@@ -12,6 +12,7 @@ import { useOptionalEngagementContext } from '@/contexts/EngagementContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useSonification } from '@/hooks/useSonification'
 import { exportFailureMessage } from '@/utils/deliverDownload'
+import { exportTooLargeMessage, prepareExportRequest } from '@/utils/exportRequest'
 import { withLinkedEngagement } from '@/utils/linkedEngagement'
 import { apiDownload, downloadBlob } from '@/utils'
 
@@ -55,12 +56,19 @@ export function useTestingExport(
 
   const handleExportMemo = useCallback(async (body: unknown) => {
     if (!token) return
+    // Sprint 1010: only the fields the memo reads, in the compact form. Sprint 1012: not
+    // sent when the server would refuse its size.
+    const request = prepareExportRequest(memoEndpoint, withLinkedEngagement(body as Record<string, unknown>, engagementId))
+    if (!request.ok) {
+      toast.error('Export too large', exportTooLargeMessage('PDF memo', request.bytes, request.limit))
+      return
+    }
     setExporting('pdf')
     try {
       const { blob, filename, ok, error } = await apiDownload(
         memoEndpoint,
         token,
-        { method: 'POST', body: withLinkedEngagement(body as Record<string, unknown>, engagementId) },
+        { method: 'POST', jsonBody: request.json, timeout: request.timeout },
       )
       if (ok && blob) {
         downloadBlob(blob, filename || fallbackMemoFilename)
@@ -79,12 +87,17 @@ export function useTestingExport(
 
   const handleExportCSV = useCallback(async (body: unknown) => {
     if (!token) return
+    const request = prepareExportRequest(csvEndpoint, body as Record<string, unknown>)
+    if (!request.ok) {
+      toast.error('Export too large', exportTooLargeMessage('CSV export', request.bytes, request.limit))
+      return
+    }
     setExporting('csv')
     try {
       const { blob, filename, ok, error } = await apiDownload(
         csvEndpoint,
         token,
-        { method: 'POST', body: body as Record<string, unknown> },
+        { method: 'POST', jsonBody: request.json, timeout: request.timeout },
       )
       if (ok && blob) {
         downloadBlob(blob, filename || fallbackCsvFilename)

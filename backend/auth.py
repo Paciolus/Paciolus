@@ -873,8 +873,9 @@ def rotate_refresh_token(db: Session, raw_token: str, csrf_user_id: Optional[str
     Uses a conditional UPDATE (compare-and-swap) to atomically claim the token,
     preventing concurrent rotation from issuing duplicate successor tokens.
 
-    Implements reuse detection: if a revoked token is presented,
-    ALL of that user's tokens are revoked (indicates theft).
+    A revoked token without a successor is rejected as stale. Reuse of an
+    already rotated token triggers revocation of active refresh sessions
+    (all of that user's active refresh tokens).
 
     Returns:
         Tuple of (new_access_token, new_raw_refresh_token, user)

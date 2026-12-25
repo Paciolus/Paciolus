@@ -30,6 +30,20 @@ from subscription_model import (
 
 logger = logging.getLogger(__name__)
 
+# Sprint 1001: admin cancellation and plan override act on Paciolus only.
+BILLING_CONTINUES_NOTE = "Billing continues until the subscription is cancelled in Stripe."
+STRIPE_UNCHANGED_NOTE = "This does not change what Stripe bills."
+REVOKE_ACCESS_ACTION = "Revoke access in Paciolus"
+RECORD_PERIOD_END_ACTION = "Record end-of-period cancellation in Paciolus"
+
+
+class PaymentProviderUnavailable(Exception):
+    """Stripe is not configured, so a refund or credit cannot be made."""
+
+
+class PaymentProviderRejected(Exception):
+    """Stripe answered, but did not confirm the refund or credit."""
+
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -358,11 +372,10 @@ def admin_plan_override(
     org_id: int,
     new_plan: str,
     reason: str,
-    effective_immediately: bool,
     admin_user_id: int,
     ip_address: str | None = None,
 ) -> dict:
-    """Override a customer's plan. Updates local DB (Stripe sync deferred to webhook)."""
+    """Immediately change the plan in Paciolus and record the administrator's reason. This does not change what Stripe bills."""
     org = db.query(Organization).filter(Organization.id == org_id).first()
     owner = (
         db.query(User).filter(User.id == org.owner_user_id).first()
@@ -390,11 +403,15 @@ def admin_plan_override(
         AdminActionType.PLAN_OVERRIDE,
         target_org_id=org.id if org else None,
         target_user_id=owner.id,
-        details={"old_plan": old_plan, "new_plan": new_plan, "reason": reason, "immediate": effective_immediately},
+        details={"old_plan": old_plan, "new_plan": new_plan, "reason": reason, "note": STRIPE_UNCHANGED_NOTE},
         ip_address=ip_address,
     )
 
-    return {"success": True, "message": f"Plan changed from {old_plan} to {new_plan}", "audit_log_id": entry.id}
+    return {
+        "success": True,
+        "message": f"Plan changed in Paciolus from {old_plan} to {new_plan}. {STRIPE_UNCHANGED_NOTE}",
+        "audit_log_id": entry.id,
+    }
 
 
 def admin_extend_trial(
@@ -448,25 +465,36 @@ def admin_issue_credit(
     admin_user_id: int,
     ip_address: str | None = None,
 ) -> dict:
-    """Issue a credit to a customer's Stripe balance."""
+    """Issue a credit to a customer's Stripe balance.
+
+    Sprint 1001: a real Stripe operation or a failure. Raises
+    ``PaymentProviderUnavailable`` when Stripe is not configured; a Stripe
+    error propagates. The audit entry is written only after Stripe answers.
+    """
     org = db.query(Organization).filter(Organization.id == org_id).first()
     owner = db.query(User).filter(User.id == (org.owner_user_id if org else org_id)).first()
     if not owner:
         raise ValueError("Customer not found")
 
+    from billing.stripe_client import get_stripe, is_stripe_enabled, to_plain_dict
+
+    if not is_stripe_enabled():
+        raise PaymentProviderUnavailable("credit")
+
     sub = db.query(Subscription).filter(Subscription.user_id == owner.id).first()
     if not sub or not sub.stripe_customer_id:
         raise ValueError("No Stripe customer found — cannot issue credit")
 
-    # Stripe API call
-    from billing.stripe_client import get_stripe, is_stripe_enabled
-
-    if is_stripe_enabled():
-        stripe = get_stripe()
+    stripe = get_stripe()
+    customer = to_plain_dict(
         stripe.Customer.modify(
             sub.stripe_customer_id,
             balance=-amount_cents,  # Negative = credit to customer
         )
+    )
+    if customer.get("id") != sub.stripe_customer_id:
+        raise PaymentProviderRejected("Stripe did not confirm the customer balance change.")
+    balance_after = customer.get("balance")
 
     entry = _create_audit_entry(
         db,
@@ -474,13 +502,21 @@ def admin_issue_credit(
         AdminActionType.CREDIT_ISSUED,
         target_org_id=org.id if org else None,
         target_user_id=owner.id,
-        details={"amount_cents": amount_cents, "reason": reason},
+        details={
+            "amount_cents": amount_cents,
+            "reason": reason,
+            "stripe_customer_id": sub.stripe_customer_id,
+            "stripe_balance_after_cents": balance_after,
+        },
         ip_address=ip_address,
     )
 
     return {
         "success": True,
-        "message": f"Credit of ${amount_cents / 100:.2f} issued",
+        "message": (
+            f"Credit of ${amount_cents / 100:.2f} applied in Stripe "
+            f"(customer {sub.stripe_customer_id}, balance now {balance_after} cents)"
+        ),
         "audit_log_id": entry.id,
     }
 
@@ -494,21 +530,36 @@ def admin_issue_refund(
     admin_user_id: int,
     ip_address: str | None = None,
 ) -> dict:
-    """Issue a partial or full refund via Stripe."""
+    """Issue a partial or full refund via Stripe.
+
+    Sprint 1001: a real Stripe operation or a failure. Raises
+    ``PaymentProviderUnavailable`` when Stripe is not configured and
+    ``PaymentProviderRejected`` when Stripe returns a failed or canceled
+    refund; a Stripe error propagates. The audit entry is written only after
+    Stripe confirms.
+    """
     org = db.query(Organization).filter(Organization.id == org_id).first()
     owner = db.query(User).filter(User.id == (org.owner_user_id if org else org_id)).first()
     if not owner:
         raise ValueError("Customer not found")
 
-    from billing.stripe_client import get_stripe, is_stripe_enabled
+    from billing.stripe_client import get_stripe, is_stripe_enabled, to_plain_dict
 
-    if is_stripe_enabled():
-        stripe = get_stripe()
+    if not is_stripe_enabled():
+        raise PaymentProviderUnavailable("refund")
+
+    stripe = get_stripe()
+    refund = to_plain_dict(
         stripe.Refund.create(
             payment_intent=payment_intent_id,
             amount=amount_cents,
             reason="requested_by_customer",
         )
+    )
+    refund_id = refund.get("id")
+    refund_status = refund.get("status")
+    if not refund_id or refund_status in (None, "failed", "canceled"):
+        raise PaymentProviderRejected(f"Stripe did not confirm the refund (status: {refund_status}).")
 
     entry = _create_audit_entry(
         db,
@@ -516,13 +567,19 @@ def admin_issue_refund(
         AdminActionType.REFUND_ISSUED,
         target_org_id=org.id if org else None,
         target_user_id=owner.id,
-        details={"payment_intent_id": payment_intent_id, "amount_cents": amount_cents, "reason": reason},
+        details={
+            "payment_intent_id": payment_intent_id,
+            "amount_cents": amount_cents,
+            "reason": reason,
+            "stripe_refund_id": refund_id,
+            "stripe_refund_status": refund_status,
+        },
         ip_address=ip_address,
     )
 
     return {
         "success": True,
-        "message": f"Refund of ${amount_cents / 100:.2f} issued",
+        "message": f"Refund of ${amount_cents / 100:.2f} issued in Stripe (refund {refund_id}, status {refund_status})",
         "audit_log_id": entry.id,
     }
 
@@ -535,7 +592,11 @@ def admin_force_cancel(
     admin_user_id: int,
     ip_address: str | None = None,
 ) -> dict:
-    """Force cancel a customer's subscription."""
+    """Revoke access, or record an end-of-period cancellation, in Paciolus only.
+
+    Sprint 1001: no Stripe call is made. Billing continues until the
+    subscription is cancelled in Stripe; the response and the audit entry say so.
+    """
     org = db.query(Organization).filter(Organization.id == org_id).first()
     owner = db.query(User).filter(User.id == (org.owner_user_id if org else org_id)).first()
     if not owner:
@@ -569,12 +630,18 @@ def admin_force_cancel(
         AdminActionType.FORCE_CANCEL,
         target_org_id=org.id if org else None,
         target_user_id=owner.id,
-        details={"reason": reason, "immediate": immediate, "old_status": old_status},
+        details={
+            "action": REVOKE_ACCESS_ACTION if immediate else RECORD_PERIOD_END_ACTION,
+            "note": BILLING_CONTINUES_NOTE,
+            "reason": reason,
+            "immediate": immediate,
+            "old_status": old_status,
+        },
         ip_address=ip_address,
     )
 
-    mode = "immediately" if immediate else "at period end"
-    return {"success": True, "message": f"Subscription canceled {mode}", "audit_log_id": entry.id}
+    done = "Access revoked in Paciolus." if immediate else "End-of-period cancellation recorded in Paciolus."
+    return {"success": True, "message": f"{done} {BILLING_CONTINUES_NOTE}", "audit_log_id": entry.id}
 
 
 def admin_revoke_sessions(

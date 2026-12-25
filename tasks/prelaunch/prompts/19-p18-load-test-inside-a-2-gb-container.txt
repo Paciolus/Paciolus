@@ -1,0 +1,38 @@
+TASK: Measure what the production container can carry now that the capacity fixes are in, and give me the numbers I need to choose the published row limits. Change no application code.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. Two independent reviews (21-22 December 2026, around commit 0b4e1f3) measured single requests at the 500,000-row limit peaking between 2,118 and 4,669 MiB, against a production instance documented as 2 GB of memory and one CPU shared by two workers. Since then, fixes have changed the pair tests, the matching routines, response encoding, export requests and admission control. I need the same measurements on the current code, inside the real memory limit.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- Build the production image from backend/Dockerfile unchanged. Run it with a hard 2 GB memory limit, no additional swap and one CPU, with the worker count and environment settings the Dockerfile sets. Use PostgreSQL, not SQLite. If Docker isn't available on this machine, stop and tell me. Don't substitute an unconstrained process.
+- Put the harness and data generators where the repository's conventions put scripts, excluded from the production image. Generate all data at run time. Commit no data files.
+- All data is synthetic. Use no real client files.
+- If a run kills a worker or the container, record it and continue with the next size. Don't change application code to make a run pass.
+
+INPUTS
+Generators for journal entries (balanced two-line journals), AP payments (up to 1,000 vendors), payroll (up to 1,000 employees with addresses), three-way match (purchase orders, invoices, receipts), bank reconciliation (bank and ledger) and trial balance.
+Sizes: 1,000, 50,000, 100,000, 250,000 and 500,000 rows. Trial balance up to its own limit. Pad one file per tool to the 100 MiB upload limit.
+Adverse shapes: 340 journal entries of one amount on one date; 300-row bank files of alternating equal transfers; 1,500 equal payments to one vendor; 1,000 three-way documents with unmatched references; 3,000 unmatched bank items per side; 10,000 distinct vendor names; one compound journal of 1,000 lines.
+
+SCENARIOS, for each tool and size
+A. One request end to end: analysis, then the PDF export, then the CSV export.
+B. Two heavy requests at once.
+C. Four heavy requests at once. Two should be admitted; two should get the busy response and succeed on retry.
+D. During B, sign-in and a light authenticated page request, timed.
+E. An upload cancelled mid-analysis, followed by a new request.
+F. A request in flight when a worker is recycled.
+
+RECORD
+The container's peak memory from the cgroup, each worker's peak resident memory, worker exits and out-of-memory kills, wall time for each step, the longest gap in a GET /health/live probe sent every 250 ms, response size, export request size, HTTP statuses, the highest number of database connections in use, and the upload-allowance counters before and after.
+
+PASS RULE FOR A SIZE
+Every scenario completes, no worker exits, the container's peak memory stays at or below 85% of the limit, no health-probe gap exceeds 2 seconds, and both exports complete.
+
+FINISH WITH
+1. A table for each tool: each size, pass or fail for scenarios A to F, peak memory, wall time, and the constraint that failed first.
+2. The largest size that passes scenario B for each tool, and the single largest size that passes for all ledger tools.
+3. The adverse shapes: pass or fail, with peak memory and time.
+4. Wall time at each passing size, so I can compare it with the hosting proxy's timeout.
+5. The exact commands to repeat the test, so I can re-measure before raising a limit.
+6. Anything that failed and where in the code it failed. Don't fix it in this session.

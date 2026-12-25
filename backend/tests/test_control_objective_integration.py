@@ -328,9 +328,14 @@ class TestRevenueContractRecognitionTiming:
         from revenue_testing_engine import calculate_revenue_composite_score
 
         score = calculate_revenue_composite_score(self.results, len(self.entries))
-        # With full evidence, all 18 tests run — tests_run should be 18
-        # (Sprint 683: 12 core -> 14 core after RT-09 split + RT-17 add)
-        assert score.tests_run == 18
+        # With full evidence all 18 tests are listed (Sprint 683: 12 core -> 14
+        # core after RT-09 split + RT-17 add). Sprint 998: tests_run counts the
+        # ones that ran — trend variance (no prior-period total) and Benford
+        # (10 entries, minimum 50) are listed as not run.
+        assert len(self.results) == 18
+        skipped = {r.test_key for r in self.results if r.skipped}
+        assert skipped == {"trend_variance", "benford_law"}
+        assert score.tests_run == 18 - len(skipped) == 16
 
     def test_no_evidence_skips_all_contract_tests(self):
         """When evidence.level == 'none', all 4 contract tests are skipped."""

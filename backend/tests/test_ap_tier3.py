@@ -400,7 +400,10 @@ class TestAPScoringCalibration:
     def test_fourteen_tests_always_run(self):
         # Sprint 682: AP test count grew 13 -> 14 (AP-T14 Invoice Without PO).
         result = run_ap_testing(sample_ap_rows(), sample_ap_columns())
-        assert result.composite_score.tests_run == 14
+        assert len(result.test_results) == 14
+        # Sprint 998: tests_run counts the tests that ran; the sample has no
+        # PO column, so AP-T14 is listed as not run.
+        assert result.composite_score.tests_run == sum(1 for t in result.test_results if not t.skipped) == 13
 
 
 class TestAPTestingAPI:

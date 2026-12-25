@@ -33,8 +33,6 @@ def detect_rounding_anomalies(
     Sprint 536: Three-tier framework (Suppress / Minor / Material).
     """
     log_secure_operation("rounding_detection", f"Analyzing {len(account_balances)} accounts for rounding anomalies")
-    log_secure_operation("DEPLOY-VERIFY-536", "tiered round-number detection active")
-    log_secure_operation("DEPLOY-VERIFY-537", "informational severity tier active")
 
     tb_total = sum(abs(b["debit"] - b["credit"]) for b in account_balances.values())
 

@@ -136,7 +136,7 @@ class User(Base):
 
     # User settings (JSON string) - for future preferences
     # IMPORTANT: This is for UI preferences only, NOT financial data
-    settings: Mapped[str] = mapped_column(String(2000), default="{}")
+    settings: Mapped[str] = mapped_column(Text, default="{}")
 
     # Reverse relationships (Sprint 280: backref → back_populates)
     # Sprint 345: foreign_keys needed to disambiguate from SoftDeleteMixin.archived_by FK
@@ -324,7 +324,7 @@ class Client(Base):
 
     # Optional: Client-specific settings (JSON string)
     # For future features like default materiality threshold per client
-    settings: Mapped[str] = mapped_column(String(2000), default="{}")
+    settings: Mapped[str] = mapped_column(Text, default="{}")
 
     def __repr__(self) -> str:
         return f"<Client(id={self.id}, name={self.name[:20]}..., user_id={self.user_id})>"

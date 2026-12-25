@@ -1,0 +1,43 @@
+# Pre-launch prompt queue
+
+One row per pre-launch prompt, in run order. The prompt text is in the file named in each row; nothing here repeats it.
+
+- **Run** says how a row may be run. `batch`: it can run unattended. `you`: it needs you first, for the reason under Needs first. `waiting`: the prompt isn't written yet.
+- **After** lists the orders that must be finished before this one starts. Blank means only the order of the table matters.
+- A row is finished when `reports/` holds its report and the report's first line is `STATUS: done`.
+
+To let a `you` row run in a batch once you've supplied what it needs, change its Run cell to `batch`.
+
+| Order | Prompt | File | Run | After | Needs first | Stage | Codex findings |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1 · Two security patches | prompts/01-p01-two-security-patches.txt | batch |  |  | Fixes | DEP-01, DEP-02 |
+| 2 | 19 · Agent instructions and sprint verification | prompts/02-p19-agent-instructions-and-sprint-verification.txt | batch |  |  | Fixes | ROT-01, ROT-12, ROT-14, ROT-58, ROT-59, ROT-70, ROT-71, ROT-74 |
+| 3 | 2 · Exact CSV row count | prompts/03-p02-exact-csv-row-count.txt | batch |  |  | Fixes | PERF A-07, B-08 |
+| 4 | 3 · Practice settings that save | prompts/04-p03-practice-settings-that-save.txt | batch |  |  | Fixes | CHG-30 |
+| 5 | 4 · Half-up rounding in matching and sampling | prompts/05-p04-half-up-rounding-in-matching-and-sampling.txt | batch |  |  | Fixes | PERF A-09, CHG-07 |
+| 6 | 5 · AP duplicate pairs and journal account pairs | prompts/06-p05-ap-duplicate-pairs-and-journal-account-pairs.txt | batch |  |  | Fixes | PERF A-04, B-05, B-10 |
+| 7 | 6 · Billing promises | prompts/07-p06-billing-promises.txt | batch |  |  | Fixes | CHG-01, CHG-02, CHG-03, part of CHG-05 |
+| 8 | 7 · Skipped tests and revenue labels | prompts/08-p07-skipped-tests-and-revenue-labels.txt | batch |  |  | Fixes | CHG-31, CHG-33 |
+| 9 | 8 · Wording that matches the engines | prompts/09-p08-wording-that-matches-the-engines.txt | batch |  |  | Fixes | CHG-35, CHG-37, CHG-08 |
+| 10 | 21 · Safeguards that say more than they do | prompts/10-p21-safeguards-that-say-more-than-they-do.txt | batch |  |  | Fixes | ROT-02, ROT-06, ROT-07, ROT-08, ROT-57 |
+| 11 | 22 · Admin billing actions | prompts/11-p22-admin-billing-actions.txt | batch |  |  | Fixes | ROT-10, ROT-11, ROT-26 |
+| 12 | 20 · Operations documents and environment examples | prompts/12-p20-operations-documents-and-environment-examples.txt | batch |  |  | Fixes | ROT-03, ROT-04, ROT-05, ROT-15, ROT-18, ROT-19, ROT-21, ROT-33, ROT-55, ROT-60, ROT-61 |
+| 13 | Security fixes |  | waiting |  | Not written yet: waits on Codex’s security report | Fixes | Codex Prompt 1 |
+| 14 | 9 · Grouped evidence for pair tests | prompts/14-p09-grouped-evidence-for-pair-tests.txt | batch | 5, 6 | Decision 2 approved 2026-12-22 | Capacity | PERF A-01, B-03, B-04 |
+| 15 | 15 · Lossless matching indexes | prompts/15-p15-lossless-matching-indexes.txt | batch | 5 |  | Capacity | PERF A-05, A-06, B-06, B-07, B-14, B-15 |
+| 16 | 23 · Large responses built off the event loop | prompts/16-p23-large-responses-built-off-the-event-loop.txt | batch |  |  | Capacity | PERF B-01 |
+| 17 | 14 · Exports that always fit | prompts/17-p14-exports-that-always-fit.txt | batch | 14 | Decision 17 approved 2026-12-22. It still stops at item 14D for your go-ahead | Capacity | PERF A-02, B-02 |
+| 18 | 12 · Memory admission through the whole request | prompts/18-p12-memory-admission-through-the-whole-request.txt | batch |  |  | Capacity | PERF A-03, B-09 |
+| 19 | 18 · Load test inside a 2 GB container | prompts/19-p18-load-test-inside-a-2-gb-container.txt | batch | 14-18 | Docker confirmed running 2026-12-22. You read the results and choose the row limit (that choice gates order 20) | Capacity | Both efficiency reports |
+| 20 | 13 · Row limits and every statement of them | prompts/20-p13-row-limits-and-every-statement-of-them.txt | you | 19 | The LIMITS block in the prompt file filled in from the load test report. Also decide order 17's deferred 14D server rebuild: needed only if the row limit is above 250,000 | Capacity | PERF A-12 |
+| 21 | 10 · Flag counts and severity in workpapers |  | waiting |  | Not written yet: waits on decisions 5 and 6 | Workpapers | CHG-36, CHG-32 |
+| 22 | 24 · A methodology record in every workpaper | prompts/22-p24-a-methodology-record-in-every-workpaper.txt | you |  | Nothing to supply, but it stops after journal entry testing for your approval of the layout | Workpapers | CHG-19 |
+| 23 | 25 · Test counts taken from the registry | prompts/23-p25-test-counts-taken-from-the-registry.txt | batch |  |  | Workpapers | ROT-73 |
+| 24 | 11 · Legacy .xls reader |  | waiting |  | Not written yet: waits on decision 3 | Workpapers | PERF A-08, B-11, DEP-04, ROT-56 |
+| 25 | 27 · Two input checks | prompts/25-p27-two-input-checks.txt | batch |  |  | Workpapers | PERF A-15, ROT-63 |
+| 26 | 16 · Published facts: Terms, guide, retention, plan changes |  | waiting |  | Not written yet: waits on wording approval and decision 8 | Workpapers | CHG-04, CHG-06, CHG-09, CHG-15 |
+| 27 | 17 · Public sample reports |  | waiting | 8, 9, 14, 21, 22 | Not written yet: waits on Prompt 10 | Workpapers | CHG-34 |
+| 28 | 26 · Monitoring and build safety | prompts/28-p26-monitoring-and-build-safety.txt | batch |  |  | Operations | DEP-03, DEP-12, DEP-13, ROT-37, ROT-69 |
+| 29 | 29 · Tests and guards that check what they claim | prompts/29-p29-tests-and-guards-that-check-what-they-claim.txt | batch |  |  | Clean-up | ROT-13, CHG-11, ROT-28, ROT-29, ROT-30, ROT-31, ROT-68 |
+| 30 | 28 · Unused code, removed in stages | prompts/30-p28-unused-code-removed-in-stages.txt | batch | 1-29 |  | Clean-up | ROT-22, ROT-27, ROT-38 to ROT-51, ROT-64 to ROT-67, ROT-71, ROT-72, ROT-75 to ROT-107 |
+| 31 | 30 · History out of the comments | prompts/31-p30-history-out-of-the-comments.txt | batch | 1-30 |  | Clean-up | ROT-20, ROT-34, ROT-35, ROT-36 |

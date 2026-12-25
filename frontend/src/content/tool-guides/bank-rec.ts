@@ -1,3 +1,5 @@
+import { INTERBANK_TRANSFER } from '../engine-wording.generated'
+import { riskTierBands } from './riskTierBands'
 import type { ToolGuide } from './types'
 
 /** Bank Reconciliation — reviewed against `backend/bank_reconciliation.py`, the tool page and METHODOLOGY_SOURCES. */
@@ -39,7 +41,7 @@ export const BANK_REC_GUIDE: ToolGuide = {
     'Stale deposits in transit': 'Deposits recorded in the books but not yet on the bank statement, dated more than 10 days before the latest statement date.',
     'Stale outstanding checks': 'Payments recorded in the books but not yet cleared at the bank, dated more than 90 days before the latest statement date.',
     'NSF / returned items': 'Items whose description points to a returned or dishonoured payment, such as "NSF", "returned" or "chargeback".',
-    'Same-day transfer pairs': 'A debit and a credit of $10,000 or more on the same day for about the same amount. Most are transfers between the entity\'s own accounts; the pattern is also one used in check kiting.',
+    'Same-day transfer pairs': `A debit and a credit on the same day, each ${INTERBANK_TRANSFER.scope}. Most are transfers between the entity's own accounts; the pattern is also one used in check kiting.`,
     'High-value transactions': 'Single bank or ledger items at or above materiality.',
     'Suggested journal entries': 'Proposed entries for bank-only items such as bank fees, interest and returned items, for you to review — never posted for you.',
     'Diagnostic score': 'One 0–100 score that adds points for each kind of exception found.',
@@ -54,12 +56,12 @@ export const BANK_REC_GUIDE: ToolGuide = {
       {
         heading: 'The diagnostic score',
         body: 'Points are added for each kind of exception: a reconciling difference (15, or 25 above performance materiality), a large number of open items, stale deposits or checks, returned items, same-day transfer pairs and high-value items. The total, capped at 100, places the run in one of four tiers:',
-        bands: [
-          { range: '0–10', label: 'Low', meaning: 'Few kinds of exception. Review any flagged items.', tone: 'low' },
-          { range: '11–25', label: 'Moderate', meaning: 'Some exceptions worth a closer look.', tone: 'neutral' },
-          { range: '26–50', label: 'Elevated', meaning: 'Several kinds of exception at once.', tone: 'raised' },
-          { range: '51–100', label: 'High', meaning: 'Many kinds of exception. Plan the follow-up first.', tone: 'high' },
-        ],
+        bands: riskTierBands({
+          low: 'Few kinds of exception. Review any flagged items.',
+          moderate: 'Some exceptions worth a closer look.',
+          elevated: 'Several kinds of exception at once.',
+          high: 'Many kinds of exception. Plan the follow-up first.',
+        }),
         footnote: 'The points and tier boundaries are Paciolus conventions. The score counts kinds of exception; a Low tier does not mean no item was flagged.',
       },
       {

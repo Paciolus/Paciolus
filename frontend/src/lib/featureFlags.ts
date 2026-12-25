@@ -5,8 +5,8 @@
  * Follows the USE_BESPOKE_ICONS pattern from constants.ts but with
  * a typed, centralized lookup via isFeatureEnabled().
  *
- * All flags default OFF — features are muted by default.
- * Toggle to true to enable during development or for specific builds.
+ * Build-time feature availability is defined by FLAG_REGISTRY: the value
+ * set there is the value every build ships with. Both flags are currently on.
  */
 
 export type FeatureFlag =

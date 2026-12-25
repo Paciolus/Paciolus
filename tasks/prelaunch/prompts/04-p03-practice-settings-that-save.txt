@@ -1,0 +1,41 @@
+TASK: Make the practice settings API save and return the five methodology settings the settings screen already sends, and prove it with a test that goes through the real endpoint.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (21-22 December 2026, around commit 0b4e1f3) produced the finding below. I'm relaying it and haven't verified it, so treat every path, line number and snippet as a lead to check. Line numbers will have moved.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- Confirm the problem exists before changing anything, with a failing test that saves through the real endpoint. If the code doesn't match the description, say so and stop.
+- Make the smallest change that fixes it. If you notice a related problem, list it at the end instead of fixing it.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+WHAT WAS FOUND
+The frontend sends five methodology fields when practice settings are saved: weighted_materiality, je_testing_config, ap_testing_config, payroll_testing_config and three_way_match_config. The backend request model (PracticeSettingsInput, in the settings schemas, around lines 19-34) declares only default_materiality, show_immaterial_by_default, default_fiscal_year_end, theme_preference, default_export_format and auto_save_summaries. The update handler (settings routes, around 43-115) writes those six and the response model omits the five methodology fields too. The hook treats HTTP 200 as success and the screen shows "Settings saved successfully!".
+
+The pieces on either side already exist. backend/practice_settings.py holds the PracticeSettings model (around 265-306). backend/shared/saved_testing_config.py has apply_saved_config and load_saved_testing_config (around 234-334), and the JE, AP, payroll and three-way match routes read saved configuration through them. The public settings API is the part that doesn't connect them.
+
+Frontend locations: the practice settings page save handler (around 193-218 and 407-413), components/shared/ToolSettingsDrawer.tsx handleSave (around 108-122 and 250), hooks/useSettings.ts updatePracticeSettings (around 62-89), components/settings/MaterialitySection.tsx (around 179-182).
+
+Why the tests didn't catch it: backend/tests/test_sprint_836_saved_thresholds.py (around 232-334) writes the user's settings directly before calling the audit routes, and the frontend tests mock the API. Nothing exercises save, reload and run together.
+
+CHANGE
+- Add the five fields to the request and response contracts, using the existing PracticeSettings model as the source of what is supported. Persist them in the update handler and return them from both GET and PUT.
+- Validate them with the validators the saved-config loader already uses, so a value the engines would ignore or reject is refused at save time with a clear message.
+- Reject unknown keys where that is feasible, so the next omission is visible. Before turning that on, check every key the frontend sends today and make sure each one is accepted.
+
+DECISIONS ALREADY MADE
+- Settings stay per user, stored where they are now (User.settings). Firm-wide settings are a later decision; don't add an organization-level model.
+
+TESTS
+- A parameterized integration test: for each of the five fields, change a value through the real settings endpoint, read it back, run the corresponding analysis route and check that the result discloses the changed setting.
+- A frontend test that the screen reports failure when the API rejects a setting.
+- Keep the existing saved-threshold, practice-settings, three-way override and memo-disclosure tests passing.
+
+RISK TO CHECK
+Inputs that were silently ignored will start to affect analyses. Tell me whether any existing account could already hold values in these fields from another path, and what they would now do.
+
+RELATED, LEAVE ALONE
+The review also says payroll's duplicate_name_similarity is accepted by the validator while the engine matches names exactly, so a saved value has no effect. Don't fix that here. Tell me whether the settings screen exposes it.
+
+FINISH WITH
+A table: what changed, files changed, tests added, and anything that needs my decision.

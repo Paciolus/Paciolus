@@ -28,6 +28,7 @@ from fastapi import HTTPException
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from shared.testing_response_schemas import APTestingResponse
 from shared.testing_route import parse_uploaded_file, run_single_file_testing
 
 
@@ -78,6 +79,7 @@ async def test_testing_route_maps_arithmetic_error_to_400_at_warning(caplog):
                 log_label="AP",
                 error_key="ap_testing_error",
                 run_engine=_engine,
+                response_model=APTestingResponse,
             )
 
     assert exc_info.value.status_code == 400

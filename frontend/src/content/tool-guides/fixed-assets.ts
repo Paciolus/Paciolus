@@ -1,3 +1,4 @@
+import { riskTierBands } from './riskTierBands'
 import type { ToolGuide } from './types'
 
 /** Fixed Assets — reviewed against `backend/services/audit/fixed_asset_testing/analysis.py`, `backend/routes/fixed_asset_testing.py` and METHODOLOGY_SOURCES. */
@@ -61,12 +62,12 @@ export const FIXED_ASSETS_GUIDE: ToolGuide = {
       {
         heading: 'The composite score',
         body: 'Each test\'s flag rate is weighted by severity (high 3, medium 2, low 1) and combined into a score from 0 to 100. Assets flagged by three or more tests push it up. High-severity assets set a minimum: any one gives at least 11; at least 1% of assets (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. When a minimum applies, the score card says so under "Why this score". The score places the register in one of four tiers:',
-        bands: [
-          { range: '0–10', label: 'Low', meaning: 'Few or minor flags. Usual follow-up on what was flagged.', tone: 'low' },
-          { range: '11–25', label: 'Moderate', meaning: 'Some patterns worth a closer look.', tone: 'neutral' },
-          { range: '26–50', label: 'Elevated', meaning: 'Several tests flag the same assets.', tone: 'raised' },
-          { range: '51–100', label: 'High', meaning: 'Widespread or severe flags. Plan the follow-up first.', tone: 'high' },
-        ],
+        bands: riskTierBands({
+          low: 'Few or minor flags. Usual follow-up on what was flagged.',
+          moderate: 'Some patterns worth a closer look.',
+          elevated: 'Several tests flag the same assets.',
+          high: 'Widespread or severe flags. Plan the follow-up first.',
+        }),
         footnote: 'The weights, minimums and tier boundaries are Paciolus conventions. The score ranks where to look first; it is not your assessment of the risk of material misstatement.',
       },
       {

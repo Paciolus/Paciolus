@@ -80,7 +80,8 @@ class TestReciprocalEntries:
     def test_row_matched_to_several_partners_counts_once(self):
         """Sprint 816: 3 debits x 3 credits of one amount form 9 pairs. The count
         and rate are of rows — it reported 18 of 6 entries, a 300% flag rate.
-        Each pair keeps its own flag in ``flagged_entries``."""
+        Sprint 1003: each row is reported once with its 3 partners (the pairs
+        are rebuilt from the row's pair group, not listed one flag each)."""
         entries = [
             JournalEntry(account="Expense", debit=5000, credit=0, posting_date="2025-06-10", row_number=n)
             for n in (1, 2, 3)
@@ -91,7 +92,9 @@ class TestReciprocalEntries:
         result = run_reciprocal_test(entries, JETestingConfig())
         assert result.entries_flagged == 6
         assert result.flag_rate == 1.0
-        assert len(result.flagged_entries) == 18
+        assert len(result.flagged_entries) == 6
+        assert all(fe.details["partner_count"] == 3 for fe in result.flagged_entries)
+        assert result.pair_groups[0]["pair_count"] == 9
 
     def test_same_account_pair_medium_severity(self):
         """Same-account reciprocal pair gets MEDIUM severity."""
@@ -670,8 +673,10 @@ class TestUnusualAccountCombinations:
         result = run_unusual_combo_test(entries, JETestingConfig())
         assert JETestingConfig().unusual_combo_min_total_entries == 300
         assert result.entries_flagged == 0
-        assert "population too small" in result.description
+        assert "population too small" in result.description.lower()
         assert "found 58" in result.description
+        assert result.skipped is True  # Sprint 998: not run, so not counted as run and clear
+        assert result.skip_reason == result.description
 
     def test_disabled_config(self):
         """Disabled config returns zero flags."""
