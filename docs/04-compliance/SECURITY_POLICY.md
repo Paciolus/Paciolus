@@ -1,9 +1,9 @@
 # Security Policy
 
-**Version:** 3.2 · **Effective:** 2026-12-24 · **Owner:** security@paciolus.com · **Classification:** Public
+**Version:** 3.3 · **Effective:** 2026-12-24 · **Owner:** security@paciolus.com · **Classification:** Public
 
-Version 3.2 (2026-12-24) checks §3 against the code: flagged account names are saved with an engagement's
-tool run, not with every analysis summary, and the currency rate table (the one upload whose rows are stored)
+Version 3.3 (2026-12-24) states the upload row limits per tool in §4. Version 3.2 (2026-12-24) checks §3
+against the code: flagged account names are saved with an engagement's tool run, not with every analysis summary, and the currency rate table (the one upload whose rows are stored)
 is listed. Version 3.1 (2026-11-14) adds the database backups that went live that day and narrows four sentences
 to what the code shows (CSRF scope, query scoping, upload limits, transport). It replaces version 2.6, which described an organization Paciolus is not (a CISO, an on-call
 rotation, annual penetration tests, monthly encryption verification, a database "architecturally
@@ -67,7 +67,9 @@ platform-administrator routes in §4 are deliberately not). There is
 no database row-level security. This is designed to prevent one customer reading another's data;
 no isolation guarantee beyond that is made.
 
-**Uploads.** Size (100 MB), row (500,000), column (1,000) and cell-length (100,000 characters) limits; file-signature checks; archive-bomb
+**Uploads.** Size (100 MB per file), row (set per tool, from 25,000 to 150,000 rows per file, and 50,000 rows for a
+trial balance across its selected sheets; the current figures are in the user guide and at `GET /upload/capabilities`),
+column (1,000) and cell-length (100,000 characters) limits; file-signature checks; archive-bomb
 limits (uncompressed size and ratio, per format); `defusedxml` for XML; a 500-page cap on PDFs.
 
 **Exports.** Every CSV cell is escaped against spreadsheet formula injection by one shared writer.

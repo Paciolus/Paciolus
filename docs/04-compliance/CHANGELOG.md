@@ -18,6 +18,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Each entry speci
   names, the currency rate rows and the database backups; what is kept after an account is deleted; the
   billing history and security log rows replace "Usage Statistics (aggregated)"; an account whose email
   is not verified within 30 days of signing up is deleted.
+- **Security Policy** 3.3 and **Data Handling Architecture** 3.5: the upload row limits stated per tool.
 - **Data Processing Addendum** 2.1-draft: the same deletion and backup terms in §6; §2 lists flagged account
   names only for runs recorded in an engagement, the currency rate rows, the backup and the 365-day
   security events. Still a draft, not offered for signature.

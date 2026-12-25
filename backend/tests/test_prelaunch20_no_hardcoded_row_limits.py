@@ -31,13 +31,12 @@ PATTERNS = (
 
 # (repo-relative path, matched text) → why it may stay.
 ALLOWED: dict[tuple[str, str], str] = {
-    ("frontend/src/content/policies.generated.ts", "row (500,000)"): (
-        "Security Policy text (docs/04-compliance/SECURITY_POLICY.md, published at /security). Policy text "
-        "is not edited without the owner: corrected wording proposed in the order 20 report."
+    ("frontend/src/content/policies.generated.ts", "150,000 rows"): (
+        "Security Policy §4 (/security) and Data Handling Architecture step 1 (/data-handling): wording the owner "
+        "approved 2026-12-24. test_the_policy_documents_state_the_limits_in_force checks it against row_limits."
     ),
-    ("frontend/src/content/policies.generated.ts", "500,000\\n   rows"): (
-        "Data Handling Architecture text (docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md, published at "
-        "/data-handling). Policy text: corrected wording proposed in the order 20 report."
+    ("frontend/src/content/policies.generated.ts", "50,000 rows"): (
+        "Security Policy §4 (/security): the trial-balance limit, approved and checked as above."
     ),
     ("frontend/src/utils/constants.ts", "10K rows"): (
         "A comment citing the performance target in DEPLOYMENT_ARCHITECTURE.md, not an upload limit."
@@ -100,6 +99,26 @@ def test_no_customer_facing_source_hard_codes_a_row_limit():
     )
     stale = set(ALLOWED) - seen_allowed
     assert not stale, f"allowed entries no longer found; remove them: {sorted(stale)}"
+
+
+def test_the_policy_documents_state_the_limits_in_force():
+    """The two policy passages allowed above follow ``shared/row_limits.py`` (pre-launch order 42)."""
+    from shared.row_limits import TRIAL_BALANCE, UPLOAD_TOOLS, max_rows_for
+
+    ledger = [max_rows_for(tool) for tool in UPLOAD_TOOLS if tool != TRIAL_BALANCE]
+    lowest, highest, tb = min(ledger), max(ledger), max_rows_for(TRIAL_BALANCE)
+    expected = {
+        "SECURITY_POLICY.md": (
+            f"row (set per tool, from {lowest:,} to {highest:,} rows per file, and {tb:,} rows for a trial balance "
+            "across its selected sheets;"
+        ),
+        "DATA_HANDLING_ARCHITECTURE.md": (
+            f"at the tool's row limit: {lowest:,} to {highest:,} rows per file, {tb:,} for a trial balance)"
+        ),
+    }
+    for name, passage in expected.items():
+        text = " ".join((REPO / "docs" / "04-compliance" / name).read_text(encoding="utf-8").split())
+        assert passage in text, f"{name} no longer states the limits in force: {passage!r}"
 
 
 def test_the_check_catches_the_old_statements():
