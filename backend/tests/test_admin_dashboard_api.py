@@ -4,7 +4,7 @@ Tests for Admin Dashboard API Endpoints — Route-level integration tests.
 Tests cover:
 - GET /admin/overview — org overview stats
 - GET /admin/team-activity — parked: 501 after the access checks
-- GET /admin/usage-by-member — per-member upload counts
+- GET /admin/usage-by-member — per-member analysis runs
 - GET /admin/export-activity-csv — parked: 501 after the access checks
 - Auth/role/entitlement enforcement (401, 403)
 """
@@ -186,7 +186,8 @@ class TestAdminOverview:
             assert response.status_code == 200
             data = response.json()
             assert "total_members" in data
-            assert "uploads_this_month" in data
+            assert "uploads_this_period" in data
+            assert "uploads_limit" in data
             assert "active_members_30d" in data
             assert "tool_usage" in data
             assert "organization_name" in data

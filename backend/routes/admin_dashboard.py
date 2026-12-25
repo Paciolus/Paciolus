@@ -20,9 +20,15 @@ from sqlalchemy.orm import Session
 
 from auth import require_verified_user
 from database import get_db
-from models import ActivityLog, User
+from models import ToolActivity, User
 from organization_model import Organization, OrganizationMember
-from shared.entitlement_checks import check_admin_dashboard_access
+from routes.activity import TOOL_LABELS
+from shared.entitlement_checks import (
+    check_admin_dashboard_access,
+    get_effective_entitlements,
+    upload_window_start_for,
+    uploads_used_this_period,
+)
 from shared.export_helpers import MEDIA_CSV, attachment_response
 from shared.filenames import safe_csv_writer, sanitize_csv_value
 from shared.organization_schemas import (
@@ -82,25 +88,19 @@ def get_overview(
     user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Overview: seats, uploads this month, active members."""
+    """Overview: seats, the firm's metered uploads this allowance period, active members."""
     org = _get_admin_org(db, user)
     member_ids = _org_member_ids(db, org.id)
 
     # Seat count
     total_members = len(member_ids)
 
-    # Uploads this month (from ActivityLog — uses .timestamp, not .created_at)
+    # The firm has one upload counter, on its owner's subscription. Sprint 1080 (owner decision
+    # 2026-12-24): show that number, the one billing enforces, not browser-written ActivityLog rows.
+    owner = db.query(User).filter(User.id == org.owner_user_id).one()
+
     now = datetime.now(UTC)
     month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    uploads_this_month = (
-        db.query(func.count(ActivityLog.id))
-        .filter(
-            ActivityLog.user_id.in_(member_ids),
-            ActivityLog.timestamp >= month_start,
-        )
-        .scalar()
-        or 0
-    )
 
     # Active members (any activity in last 30 days)
     thirty_days_ago = now - timedelta(days=30)
@@ -127,7 +127,8 @@ def get_overview(
 
     return {
         "total_members": total_members,
-        "uploads_this_month": uploads_this_month,
+        "uploads_this_period": uploads_used_this_period(db, owner.id),
+        "uploads_limit": get_effective_entitlements(owner, db).uploads_per_month,
         "active_members_30d": active_members,
         "tool_usage": {name: count for name, count in tool_usage if name},
         "organization_name": org.name,
@@ -197,33 +198,50 @@ def get_usage_by_member(
     user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> list[dict[str, Any]]:
-    """Per-member upload counts for the current month."""
+    """Per-member analysis runs in the firm's current allowance period.
+
+    Sprint 1080 (owner decision 2026-12-24): counted from ToolActivity, which the server writes
+    for each tool run, failed ones included; the metered count is not split by member.
+    """
     org = _get_admin_org(db, user)
     member_ids = _org_member_ids(db, org.id)
 
-    now = datetime.now(UTC)
-    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-
-    usage = (
-        db.query(ActivityLog.user_id, func.count(ActivityLog.id))
-        .filter(
-            ActivityLog.user_id.in_(member_ids),
-            ActivityLog.timestamp >= month_start,
+    runs = (
+        db.query(
+            ToolActivity.user_id,
+            ToolActivity.tool_name,
+            func.count(ToolActivity.id),
+            func.max(ToolActivity.timestamp),
         )
-        .group_by(ActivityLog.user_id)
+        .filter(
+            ToolActivity.user_id.in_(member_ids),
+            ToolActivity.timestamp >= upload_window_start_for(db, org.owner_user_id),
+        )
+        .group_by(ToolActivity.user_id, ToolActivity.tool_name)
         .all()
     )
 
+    by_member: dict[int, list[tuple[int, datetime, str]]] = {}
+    for uid, tool_name, count, latest in runs:
+        by_member.setdefault(uid, []).append((count, latest, tool_name))
+
     users = {u.id: u for u in db.query(User).filter(User.id.in_(member_ids)).all()}
 
-    return [
-        {
-            "user_id": uid,
-            "user_name": users[uid].name or users[uid].email if uid in users else "Unknown",
-            "uploads": count,
-        }
-        for uid, count in usage
-    ]
+    usage = []
+    for uid, tools in by_member.items():
+        # Most runs; between equals, the tool used last.
+        top_tool = max(tools)[2]
+        usage.append(
+            {
+                "user_id": uid,
+                "user_name": users[uid].name or users[uid].email if uid in users else "Unknown",
+                "analyses_run": sum(count for count, _, _ in tools),
+                "top_tool": TOOL_LABELS.get(top_tool, top_tool),
+                # The column holds naive UTC; say so, or a browser reads it as local time.
+                "last_active": max(latest for _, latest, _ in tools).replace(tzinfo=UTC),
+            }
+        )
+    return usage
 
 
 @router.get(

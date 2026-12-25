@@ -3349,14 +3349,19 @@
             "title": "Total Members",
             "type": "integer"
           },
-          "uploads_this_month": {
-            "title": "Uploads This Month",
+          "uploads_limit": {
+            "title": "Uploads Limit",
+            "type": "integer"
+          },
+          "uploads_this_period": {
+            "title": "Uploads This Period",
             "type": "integer"
           }
         },
         "required": [
           "total_members",
-          "uploads_this_month",
+          "uploads_this_period",
+          "uploads_limit",
           "active_members_30d",
           "organization_name"
         ],
@@ -31777,11 +31782,34 @@
         "type": "object"
       },
       "UsageByMemberResponse": {
-        "description": "Single entry in the usage-by-member list.",
+        "description": "Single entry in the usage-by-member list.\n\nSprint 1080: computed from the member's ``ToolActivity`` rows in the firm's current allowance\nwindow. Those rows include failed runs, so ``analyses_run`` is not the metered unit and does\nnot add up to ``AdminOverviewResponse.uploads_this_period``.",
         "properties": {
-          "uploads": {
-            "title": "Uploads",
+          "analyses_run": {
+            "title": "Analyses Run",
             "type": "integer"
+          },
+          "last_active": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Active"
+          },
+          "top_tool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Tool"
           },
           "user_id": {
             "title": "User Id",
@@ -31795,7 +31823,7 @@
         "required": [
           "user_id",
           "user_name",
-          "uploads"
+          "analyses_run"
         ],
         "title": "UsageByMemberResponse",
         "type": "object"
@@ -33407,7 +33435,7 @@
     },
     "/admin/overview": {
       "get": {
-        "description": "Overview: seats, uploads this month, active members.",
+        "description": "Overview: seats, the firm's metered uploads this allowance period, active members.",
         "operationId": "get_overview_admin_overview_get",
         "responses": {
           "200": {
@@ -33515,7 +33543,7 @@
     },
     "/admin/usage-by-member": {
       "get": {
-        "description": "Per-member upload counts for the current month.",
+        "description": "Per-member analysis runs in the firm's current allowance period.\n\nSprint 1080 (owner decision 2026-12-24): counted from ToolActivity, which the server writes\nfor each tool run, failed ones included; the metered count is not split by member.",
         "operationId": "get_usage_by_member_admin_usage_by_member_get",
         "responses": {
           "200": {

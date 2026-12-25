@@ -18,6 +18,12 @@ import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { FeatureGate } from '@/components/shared/FeatureGate'
 import { Reveal } from '@/components/ui/Reveal'
 import { useAdminDashboard } from '@/hooks/useAdminDashboard'
+import type { AdminOverview } from '@/types/adminDashboard'
+
+/** The metered count, against the plan's allowance where there is one (0 = unlimited). */
+function uploadsLabel({ uploads_this_period: used, uploads_limit: limit }: AdminOverview) {
+  return limit > 0 ? `${used} of ${limit}` : String(used)
+}
 
 export default function AdminDashboardPage() {
   const router = useRouter()
@@ -86,7 +92,7 @@ export default function AdminDashboardPage() {
               <div className="grid grid-cols-2 gap-4">
                 {[
                   { label: 'Total Members', value: overview?.total_members ?? '—' },
-                  { label: 'Uploads (30d)', value: overview?.total_uploads_30d ?? '—' },
+                  { label: 'Uploads this period', value: overview ? uploadsLabel(overview) : '—' },
                 ].map(card => (
                   <div key={card.label} className="bg-surface-card border border-theme rounded-xl p-4">
                     <p className="text-content-tertiary text-xs font-sans mb-1">{card.label}</p>
@@ -109,9 +115,9 @@ export default function AdminDashboardPage() {
                   <thead>
                     <tr className="border-b border-theme bg-surface-input/50">
                       <th className="text-left px-4 py-3 font-medium text-content-secondary">Member</th>
-                      <th className="text-right px-4 py-3 font-medium text-content-secondary">Uploads (30d)</th>
-                      <th className="text-left px-4 py-3 font-medium text-content-secondary">Top Tool</th>
-                      <th className="text-left px-4 py-3 font-medium text-content-secondary">Last Active</th>
+                      <th className="text-right px-4 py-3 font-medium text-content-secondary">Analyses run</th>
+                      <th className="text-left px-4 py-3 font-medium text-content-secondary">Top tool</th>
+                      <th className="text-left px-4 py-3 font-medium text-content-secondary">Last active</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -123,7 +129,7 @@ export default function AdminDashboardPage() {
                       memberUsage.map(m => (
                         <tr key={m.user_id} className="border-b border-theme last:border-0">
                           <td className="px-4 py-3 text-content-primary">{m.user_name}</td>
-                          <td className="px-4 py-3 text-right font-mono text-content-primary">{m.uploads_30d}</td>
+                          <td className="px-4 py-3 text-right font-mono text-content-primary">{m.analyses_run}</td>
                           <td className="px-4 py-3 text-content-secondary">{m.top_tool ?? '—'}</td>
                           <td className="px-4 py-3 text-content-tertiary">
                             {m.last_active ? new Date(m.last_active).toLocaleDateString() : '—'}
@@ -135,6 +141,9 @@ export default function AdminDashboardPage() {
                 </table>
                 </div>
               </div>
+              <p className="mt-2 text-xs font-sans text-content-tertiary">
+                Runs in the current allowance period, including failed runs, so these numbers won&apos;t add up to Uploads this period.
+              </p>
             </Reveal>
           </FeatureGate>
         </div>
