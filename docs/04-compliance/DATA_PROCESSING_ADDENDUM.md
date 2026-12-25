@@ -1,6 +1,6 @@
 # Data Processing Addendum — DRAFT
 
-**Version:** 2.0-draft · **Status:** draft, not yet offered for signature · **Owner:** privacy@paciolus.com
+**Version:** 2.1-draft · **Status:** draft, not yet offered for signature · **Owner:** privacy@paciolus.com
 
 > **This is a draft.** It has not been reviewed by counsel and no customer has signed it. Counsel
 > reviews it with the Terms and Privacy Policy once the website is finalized (`tasks/ceo-actions.md`).
@@ -21,10 +21,12 @@ documented instructions (this addendum, the Terms and the Customer's use of the 
 - **Uploaded files** are processed in memory for the request and not kept. A previewed file may be held
   in memory for up to 10 minutes so the tool can reuse it.
 - **Stored:** account data; client metadata; a summary of each analysis (category totals, ratios, row
-  counts, total debits and credits, materiality, anomaly counts, the names of flagged accounts without
-  amounts); Customer-entered engagement content, including analytical expectations (expected and
-  actual values) and uncorrected misstatements (account, debit or credit, amount); activity history;
-  security events.
+  counts, total debits and credits, materiality, anomaly counts); for a run recorded in an engagement,
+  the names of flagged accounts without amounts; Customer-entered engagement content, including
+  analytical expectations (expected and actual values) and uncorrected misstatements (account, debit or
+  credit, amount); activity history; security events (365 days); the rates in a currency rate table the
+  Customer loads (usable for 2 hours, then deleted within 30 minutes); a daily database backup of the
+  above (30 daily and 3 monthly copies).
 - **Shared reports:** a report the Customer chooses to share by link is stored in Cloudflare R2 for
   24–48 hours and then deleted.
 
@@ -50,7 +52,9 @@ notification duties.
 
 The Customer can export everything stored about its account (Settings → Profile → Your Data) and
 delete the account there at any time; deletion is immediate. On termination, stored data is deleted
-within 30 days. Stripe keeps the payment records the law requires.
+within 30 days of termination and removed from database backups within 90 days after it is deleted.
+Cancelling a subscription is not termination; the account continues on the Free plan. Stripe keeps the
+payment records the law requires.
 
 ## 7. Assistance and audits
 
