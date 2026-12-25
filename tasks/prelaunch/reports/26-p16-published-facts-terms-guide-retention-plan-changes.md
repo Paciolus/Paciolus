@@ -1,4 +1,6 @@
-STATUS: needs-owner
+STATUS: done
+
+> 2026-12-24: the owner approved every row of the wording table below (T1–T7, P1–P7, D1–D2), the backup clock counted from deletion, T1's pricing-page alternative and P7's table row. The edits are made by order 42 (`prompts/42-p41-approved-legal-and-policy-wording.txt`).
 
 1. **Order 26 · Prompt 16 · Published facts: Terms, guide, retention, plan changes** (`prompts/26-p16-published-facts-terms-guide-retention-plan-changes.txt`). Run 2026-12-24, unattended.
    - **Branch:** `prelaunch-queue`. **HEAD before:** `0f09a826`. **HEAD after my commits:** `26b96022`. **Branch HEAD when I ended:** `eb7d0baa`. Three commits I did not make landed on top of mine during the run, from another process working on this branch: `d4f9b724` ("fix: records — pre-launch order 26 stopped …"), which committed an early draft of this report at 11:13, before the test results were filled in; `dd4aad5e` (Sprint 994 settings columns to TEXT + a billing portal test fix); and `eb7d0baa` (Sprint 1060 migration re-parented onto `c1015a7d3e20`, one Alembic head). None of them touches a file this order changed.

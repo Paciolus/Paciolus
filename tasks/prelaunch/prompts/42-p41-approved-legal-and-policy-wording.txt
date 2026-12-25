@@ -1,0 +1,41 @@
+TASK: Put the owner's approved wording into the Terms of Service, the Privacy Policy, the Data Processing Addendum and the two published policy documents. Every row was approved on 2026-12-24 as proposed, with the one choice noted in item 42A. Don't propose new wording: copy the approved text, fitted only to the page's markup.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. Order 26 (tasks/prelaunch/reports/26-p16-published-facts-terms-guide-retention-plan-changes.md, "Needs the owner") proposed rows T1–T7 (Terms), P1–P7 (Privacy) and D1–D2 (DPA), and a decision on how the backup clause is measured. Order 20 (tasks/prelaunch/reports/20-p13-row-limits-and-every-statement-of-them.md, "Legal passages that need your approval") proposed two passages for SECURITY_POLICY.md and DATA_HANDLING_ARCHITECTURE.md. Order 41 (tasks/prelaunch/reports/41-p40-terminations-and-unverified-accounts.md) proposes one Privacy Policy sentence for the unverified-account rule. The owner approved all of it on 2026-12-24:
+- The backup clause counts from the deletion ("removed from database backups within 90 days after it is deleted"), not from the termination. DEFAULT_KEEP_MONTHLY stays 3.
+- T1 uses order 26's alternative that never drifts: "accepting the file formats listed on our pricing page".
+- P7 includes the optional §1.3 table row ("Database Backups ...") as well as P5.
+- Every other row exactly as proposed.
+Read those three reports before you start. Line numbers in them will have moved.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- Gate: order 41's report must exist. If its first line is not STATUS: done, or it proposes no Privacy sentence, do everything else and list 42C's sentence as not applied.
+- Before each edit, check that the "Current wording" in the report is still on the page. If a passage has changed since the report (another order edited it), don't guess: skip that row and list it with the text you found.
+- Before each edit, re-check the "Code that proves it" column against the code at HEAD. Orders 20, 37, 40 and 41 ran after order 26. If a number no longer matches the code (a retention period, a lifetime, a row limit), skip that row and list it. Don't change behaviour to fit the wording.
+- Files: frontend/src/app/(marketing)/terms/page.tsx (and its sections.ts), frontend/src/app/(marketing)/privacy/page.tsx (and its sections.ts), docs/04-compliance/DATA_PROCESSING_ADDENDUM.md, docs/04-compliance/SECURITY_POLICY.md, docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md. Change the "last updated" or effective date on the Terms and Privacy pages and the DPA's version line if each has one. For the two policy documents, bump the version line, add a change-log entry as each file already does, and re-run scripts/sync_policy_docs.py so frontend/src/content/policies.generated.ts matches. Update docs/04-compliance/README.md if it lists versions.
+- Don't change billing, retention, deletion or row-limit behaviour. Leave dated historical records alone (reports/, tasks/archive/, docs/archive/, docs/04-compliance/archive/).
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md). One commit per item. Keep test runs within RUNNER.md's machine limits.
+
+ITEM 42A: Terms of Service
+Rows T1–T7 of order 26's table, T1 with the alternative wording above.
+
+ITEM 42B: Data Processing Addendum
+Rows D1–D2.
+
+ITEM 42C: Privacy Policy
+Rows P1–P7 (P7: the §1.3 table row), and order 41's proposed sentence for unverified accounts if the gate allows.
+
+ITEM 42D: the two policy documents (order 20)
+The SECURITY_POLICY.md "Uploads." passage and the DATA_HANDLING_ARCHITECTURE.md "The life of an upload" step 1, as order 20 proposed. Check the figures against backend/shared/row_limits.py first.
+
+ITEM 42E: the guards see the new text
+Run the guards that read these pages: the 16E published-facts guard, backend/guards/doc_consistency_guard.py, the policy-docs sync test, the pricing copy and plan facts tests, the storage-claim and zero-storage disclosure tests, test_published_formats.py, and test_prelaunch20_no_hardcoded_row_limits.py. If a guard fails on approved wording, report the exact message. Change the guard only where it pins the old wording (the old text is the thing being replaced); never loosen a check of a number against its configuration. Add a test that each approved figure on the pages (90 days after deletion, 30 days, 365 days, 2 hours / 30 minutes, 30 daily and 3 monthly copies) is read from or checked against its configuration, if the 16E guard doesn't already cover it.
+
+DECISIONS ALREADY MADE
+- All rows approved as above (owner, 2026-12-24).
+- "Deleted within 30 days" holds only once ACCOUNT_DELETION_JOB_MODE is on in Render (ceo-actions 6b). The owner turns it on after the order-37 code is deployed. Don't change the default; say this in the report.
+- Order 29 owns prices and share lifetimes. Don't touch the 48-hour figure beyond carrying it unchanged inside P3.
+
+FINISH WITH
+A table: row (T1–T7, P1–P7, D1–D2, 42C sentence, the two policy passages), applied or skipped, and why if skipped. Then the files changed, the tests run with counts, and anything that needs my decision.
