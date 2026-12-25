@@ -14,6 +14,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Each entry speci
   bulk upload removed from the Enterprise row; what cancelling a subscription does; stored data deleted
   within 30 days of termination and out of the database backups within 90 days after it is deleted;
   cancelling is not termination; the currency rate table exception; the daily backup.
+- **Privacy Policy** (website page), effective 2026-12-24: retention of analysis summaries, flagged account
+  names, the currency rate rows and the database backups; what is kept after an account is deleted; the
+  billing history and security log rows replace "Usage Statistics (aggregated)"; an account whose email
+  is not verified within 30 days of signing up is deleted.
 - **Data Processing Addendum** 2.1-draft: the same deletion and backup terms in §6; §2 lists flagged account
   names only for runs recorded in an engagement, the currency rate rows, the backup and the 365-day
   security events. Still a draft, not offered for signature.

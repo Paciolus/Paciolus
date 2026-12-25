@@ -17,7 +17,7 @@ export default function PrivacyPolicy() {
     <LegalLayout
       href="/privacy"
       title="Privacy Policy"
-      meta={[<Fragment key="effective"><b>Effective Date:</b> February 4, 2026</Fragment>]}
+      meta={[<Fragment key="effective"><b>Effective Date:</b> December 24, 2026</Fragment>]}
       brief={{ label: 'In brief', items: PRIVACY_COMMITMENTS }}
       toc={PRIVACY_SECTIONS}
     >
@@ -140,7 +140,7 @@ export default function PrivacyPolicy() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                   </svg>
                 </td>
-                <td>Not kept</td>
+                <td>Not kept (except a currency rate table you load: 2 hours, then deleted within 30 minutes)</td>
               </tr>
               <tr>
                 <td className="ps-legal-k">Analysis Summaries</td>
@@ -150,7 +150,7 @@ export default function PrivacyPolicy() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
                 </td>
-                <td>Until you clear history or close your account (archived after the retention period)</td>
+                <td>While your account is open: archived (hidden) after 365 days, deleted when you delete your account</td>
               </tr>
               <tr>
                 <td className="ps-legal-k">Flagged Account Names</td>
@@ -160,7 +160,7 @@ export default function PrivacyPolicy() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
                 </td>
-                <td>With the analysis summary</td>
+                <td>With the engagement tool run they belong to, until you delete your account</td>
               </tr>
               <tr>
                 <td className="ps-legal-k">What You Enter in an Engagement</td>
@@ -171,6 +171,16 @@ export default function PrivacyPolicy() {
                   </svg>
                 </td>
                 <td>Until you delete it or close your account</td>
+              </tr>
+              <tr>
+                <td className="ps-legal-k">Database Backups</td>
+                <td>A daily copy of the stored data above</td>
+                <td className="ps-legal-c">
+                  <svg className="ps-legal-icon ps-legal-yes" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-label="Kept" role="img">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                </td>
+                <td>30 daily and 3 monthly copies; deleted data leaves them within 90 days</td>
               </tr>
               <tr>
                 <td className="ps-legal-k">Reports Shared by Link</td>
@@ -323,7 +333,7 @@ export default function PrivacyPolicy() {
         </div>
 
         <p>
-          <strong>Technical Details:</strong> Uploaded files are held in server memory for the duration of the request and are not written to disk. Two exceptions hold a file a little longer: when you preview a PDF or workbook before running a tool, its contents are kept in memory for up to 10 minutes so the tool can reuse them; and a report you choose to share by link is stored, encrypted, with our storage provider (Cloudflare R2) for up to 48 hours and then deleted. Otherwise PDF, Excel and CSV exports are generated on request and sent to your browser without being saved.
+          <strong>Technical Details:</strong> Uploaded files are held in server memory for the duration of the request and are not written to disk. Three exceptions hold data from an upload a little longer: when you preview a PDF or workbook before running a tool, its contents are kept in memory for up to 10 minutes so the tool can reuse them; the rates in a currency rate table you load are stored so the conversion can be re-run, usable for 2 hours and then deleted within 30 minutes; and a report you choose to share by link is stored, encrypted, with our storage provider (Cloudflare R2) for up to 48 hours and then deleted. Otherwise PDF, Excel and CSV exports are generated on request and sent to your browser without being saved.
         </p>
       </section>
 
@@ -460,9 +470,12 @@ export default function PrivacyPolicy() {
                 <li>Your subscription (cancelled with Stripe)</li>
               </ul>
               <p className="ps-legal-small">
-                <strong>What we keep:</strong> Stripe retains the invoice and payment records the law requires; we keep billing history with your identity removed, and a security-log entry that a deletion happened. Uploaded files are not kept after analysis, so there are none to delete. &ldquo;Clear history&rdquo; in Settings hides history entries (it archives them); deleting your account removes them.
+                <strong>What we keep:</strong> Stripe retains the invoice and payment records the law requires; we keep billing history with your identity removed; security-log entries about your account are kept, no longer linked to it, until they are 365 days old; and copies in our database backups are removed as those backups age out, within 90 days of the deletion. Uploaded files are not kept after analysis, so there are none to delete. History entries older than 365 days are archived (hidden); deleting your account removes them.
               </p>
             </div>
+            <p>
+              If you don&apos;t verify your email address within 30 days of signing up, we delete your account and the information in it. We email you a reminder about 7 days before.
+            </p>
           </div>
 
           {/* Objection and Restriction */}
@@ -966,7 +979,7 @@ export default function PrivacyPolicy() {
               <td className="ps-legal-c">Until you delete them or your account</td>
             </tr>
             <tr>
-              <td className="ps-legal-k">Usage Statistics (aggregated)</td>
+              <td className="ps-legal-k">Billing History (plan changes, payments)</td>
               <td className="ps-legal-c">
                 <svg className="ps-legal-icon ps-legal-yes" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -977,7 +990,21 @@ export default function PrivacyPolicy() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
               </td>
-              <td className="ps-legal-c">Indefinitely (anonymized)</td>
+              <td className="ps-legal-c">Kept with your identity removed after you delete your account</td>
+            </tr>
+            <tr>
+              <td className="ps-legal-k">Security Log (sign-ins, lockouts, account changes; hashed IP)</td>
+              <td className="ps-legal-c">
+                <svg className="ps-legal-icon ps-legal-yes" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+              </td>
+              <td className="ps-legal-c">
+                <svg className="ps-legal-icon ps-legal-yes" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+              </td>
+              <td className="ps-legal-c">365 days, then deleted</td>
             </tr>
             <tr>
               <td className="ps-legal-k">Trial Balance Data</td>
@@ -1033,7 +1060,7 @@ export default function PrivacyPolicy() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
               </td>
-              <td className="ps-legal-c">With the analysis summary</td>
+              <td className="ps-legal-c">With the engagement tool run they belong to, until you delete your account</td>
             </tr>
           </tbody>
         </table>
@@ -1049,7 +1076,7 @@ export default function PrivacyPolicy() {
           We're committed to transparency and protecting your privacy. If you have questions or concerns about this Privacy Policy, contact us at <a href="mailto:privacy@paciolus.com">privacy@paciolus.com</a>.
         </p>
         <p className="ps-legal-small">
-          Last updated: February 4, 2026
+          Last updated: December 24, 2026
         </p>
       </div>
     </LegalLayout>

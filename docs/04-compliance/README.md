@@ -13,7 +13,7 @@ are authoritative; the files here point to them.
 | Document | Version | Effective | Classification |
 |----------|---------|-----------|----------------|
 | [Terms of Service](TERMS_OF_SERVICE.md) — pointer to paciolus.com/terms | — | 2026-12-24 | Legal |
-| [Privacy Policy](PRIVACY_POLICY.md) — pointer to paciolus.com/privacy | — | 2026-10-24 | Public |
+| [Privacy Policy](PRIVACY_POLICY.md) — pointer to paciolus.com/privacy | — | 2026-12-24 | Public |
 | [Security Policy](SECURITY_POLICY.md) | 3.2 | 2026-12-24 | Public |
 | [Data Handling Architecture](DATA_HANDLING_ARCHITECTURE.md) | 3.4 | 2026-12-24 | Public |
 | [Data Processing Addendum](DATA_PROCESSING_ADDENDUM.md) | 2.1-draft | not yet offered | Draft |
