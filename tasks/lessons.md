@@ -589,3 +589,8 @@
   sheet unbounded when it was missing. Rule: read at most limit + 1 rows, refuse on that count, then chunk; and prove
   it with a test that fails if a row reaches the engine (`StreamingAuditor.process_chunk`, `DataFrame.to_dict`
   patched to raise) and with an `.xlsx` whose `<dimension>` is stripped.
+- **2026-12-24 (Sprints 1076–1077, pre-launch order 41):** "check one dry run in the logs" was an owner step that could
+  not be done: with nothing due the job logged at DEBUG and production logs start at INFO. Rule: when a step tells
+  someone to look for a log line, check the level it is written at and that it is written when the count is zero.
+  Also: `tests/test_email_secret_resolution.py` reloads `email_service`, so a test that raises one of its exceptions
+  must look the class up on the module when it raises, not import it at the top (it passed alone, failed in the suite).
