@@ -585,6 +585,136 @@ def tb_rows(rows: int, seed: int) -> Rows:
     return headers, out, 1
 
 
+def revenue_rows(rows: int, seed: int) -> Rows:
+    """Revenue postings: mostly automated sales, a few manual entries and returns."""
+    rng = random.Random(seed)
+    headers = ["Entry Date", "Account Number", "Account Name", "Description", "Amount", "Entry Type", "Reference",
+               "Posted By"]  # fmt: skip
+    accounts = (
+        ("4000", "Product Sales"),
+        ("4010", "Online Sales"),
+        ("4100", "Service Revenue"),
+        ("4200", "Subscription Revenue"),
+    )
+    customers = _vendor_names(rng, min(1_000, max(1, rows)))
+    out = []
+    for i in range(rows):
+        cents = _amount(rng, 1_000, 5_000_000)
+        returned = rng.random() < 0.02
+        number, name = (
+            ("4900", "Sales Returns") if returned else accounts[rng.randrange(4)]
+        )
+        manual = returned or rng.random() < 0.05
+        out.append([
+            _day(rng).isoformat(), number, name, f"Invoice {i} {rng.choice(customers)}",
+            _money(-cents if returned else cents), "Manual" if manual else "Automated", f"SI-{seed}-{i:07d}",
+            rng.choice(PREPARERS) if manual else "system",
+        ])  # fmt: skip
+    return headers, out, 3
+
+
+def ar_rows(rows: int, seed: int) -> Rows:
+    """AR sub-ledger: open invoices of up to 1,000 customers, most not yet due or recently due."""
+    rng = random.Random(seed)
+    headers = ["Customer ID", "Customer Name", "Invoice Number", "Invoice Date", "Due Date", "Outstanding Balance",
+               "Credit Limit"]  # fmt: skip
+    names = _vendor_names(rng, min(1_000, max(1, rows)))
+    limits = [
+        rng.randint(50, 500) * 10_000_000 for _ in names
+    ]  # cents: rarely breached
+    out = []
+    for i in range(rows):
+        c = rng.randrange(len(names))
+        invoiced = date(YEAR, 12, 31) - timedelta(days=int(rng.expovariate(1 / 45)))
+        cents = _amount(rng, 1_000, 2_000_000)
+        out.append([
+            f"C{c:05d}", names[c], f"SI-{seed}-{i:07d}", invoiced.isoformat(),
+            (invoiced + timedelta(days=30)).isoformat(), _money(-cents if rng.random() < 0.01 else cents),
+            _money(limits[c]),
+        ])  # fmt: skip
+    return headers, out, 1
+
+
+FA_CLASSES = (
+    ("Vehicles", 5),
+    ("Computer Equipment", 3),
+    ("Furniture & Fixtures", 10),
+    ("Machinery", 15),
+    ("Buildings", 39),
+)
+
+
+def fa_rows(rows: int, seed: int) -> Rows:
+    """Asset register: straight-line, accumulated depreciation recomputable to year end for 97%."""
+    rng = random.Random(seed)
+    headers = ["Asset ID", "Description", "Asset Category", "Location", "Acquisition Date", "Original Cost",
+               "Useful Life", "Depreciation Method", "Residual Value", "Accumulated Depreciation",
+               "Net Book Value"]  # fmt: skip
+    out = []
+    for i in range(rows):
+        category, life = rng.choice(FA_CLASSES)
+        cost = _amount(rng, 50_000, 20_000_000)
+        residual = cost // 10
+        acquired = date(YEAR, 12, 31) - timedelta(days=rng.randrange(30, 365 * 12))
+        years = (date(YEAR, 12, 31) - acquired).days / 365.25
+        dep = min(cost - residual, int((cost - residual) * years / life))
+        if rng.random() < 0.03:
+            dep = dep * rng.randint(110, 150) // 100
+        out.append([
+            f"FA-{seed}-{i:07d}", f"{category} {_word(rng)} {i}", category, rng.choice(CITIES)[0],
+            acquired.isoformat(), _money(cost), str(life), "Straight-Line", _money(residual), _money(dep),
+            _money(cost - dep),
+        ])  # fmt: skip
+    return headers, out, 1
+
+
+INV_CATEGORIES = (
+    "Raw Materials",
+    "Components",
+    "Finished Goods",
+    "Packaging",
+    "Spares",
+)
+
+
+def inventory_rows(rows: int, seed: int) -> Rows:
+    """Stock listing: value = quantity x cost for 98%, a few slow movers and prices under cost."""
+    rng = random.Random(seed)
+    headers = ["Item ID", "Description", "Item Category", "Location", "Quantity", "Unit Cost", "Extended Value",
+               "Selling Price", "Last Movement Date"]  # fmt: skip
+    out = []
+    for i in range(rows):
+        qty = rng.randint(1, 2_000)
+        cost = _amount(rng, 100, 500_000)
+        value = qty * cost
+        if rng.random() < 0.02:
+            value += rng.randint(100, 100_000)
+        price = cost * rng.randint(120, 180) // 100
+        if rng.random() < 0.03:
+            price = cost * 9 // 10
+        moved = date(YEAR, 12, 31) - timedelta(days=int(rng.expovariate(1 / 60)))
+        out.append([
+            f"SKU-{seed}-{i:07d}", f"{_word(rng)} {rng.choice(WORDS)} {i}", rng.choice(INV_CATEGORIES),
+            rng.choice(CITIES)[0], str(qty), _money(cost), _money(value), _money(price), moved.isoformat(),
+        ])  # fmt: skip
+    return headers, out, 1
+
+
+def sampling_rows(rows: int, seed: int) -> Rows:
+    """A sampling population: one recorded amount per item."""
+    rng = random.Random(seed)
+    headers = ["Invoice Number", "Description", "Amount"]
+    out = [
+        [
+            f"INV-{seed}-{i:07d}",
+            f"Item {i} {rng.choice(WORDS)}",
+            _money(_amount(rng, 1_000, 2_000_000)),
+        ]
+        for i in range(rows)
+    ]
+    return headers, out, 1
+
+
 # ---------------------------------------------------------------------------
 # Adverse shapes
 # ---------------------------------------------------------------------------
@@ -745,7 +875,24 @@ SINGLE: dict[str, Callable[[int, int], Rows]] = {
     "ap": ap_rows,
     "payroll": payroll_rows,
     "tb": tb_rows,
+    "revenue": revenue_rows,
+    "fa": fa_rows,
+    "inventory": inventory_rows,
+    "sampling": sampling_rows,
 }
+
+
+def form_fields(tool: str, rows: int) -> dict[str, str]:
+    """Form values a tool's page sends beside its files (only the ones the analysis needs)."""
+    if tool == "ar":
+        return {"as_of_date": date(YEAR, 12, 31).isoformat()}
+    if tool == "sampling":  # tolerable misstatement near 4% of the population's value
+        return {
+            "method": "mus",
+            "confidence_level": "0.95",
+            "tolerable_misstatement": str(rows * 100),
+        }
+    return {}
 
 
 def generate(
@@ -770,6 +917,21 @@ def generate(
             write_csv(paths["ledger_file"], led)
             # Padded: the bank file is padded to the upload limit; the ledger stays as generated.
             write_csv(paths["bank_file"], b, UPLOAD_LIMIT_BYTES if padded else None)
+        return paths
+    if (
+        tool == "ar"
+    ):  # the row limit is per file: the trial balance has as many rows as the sub-ledger
+        paths = {
+            "tb_file": out_dir / f"{tag}-tb.csv",
+            "subledger_file": out_dir / f"{tag}-subledger.csv",
+        }
+        if not all(p.exists() for p in paths.values()):
+            write_csv(paths["tb_file"], tb_rows(rows, seed))
+            write_csv(
+                paths["subledger_file"],
+                ar_rows(rows, seed),
+                UPLOAD_LIMIT_BYTES if padded else None,
+            )
         return paths
     if tool == "twm":
         paths = {
@@ -838,7 +1000,7 @@ def generate_adverse(
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--tool", required=True, choices=[*SINGLE, "bank", "twm"])
+    p.add_argument("--tool", required=True, choices=[*SINGLE, "ar", "bank", "twm"])
     p.add_argument("--rows", type=int, required=True)
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--padded", action="store_true")

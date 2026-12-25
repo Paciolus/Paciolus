@@ -22,6 +22,10 @@ Commands (from the repo root, with the backend venv's Python)::
   python scripts/loadtest/run_loadtest.py summary      # markdown tables from results.jsonl
     python scripts/loadtest/run_loadtest.py teardown     # remove the containers and network
 
+Sizes above a tool's row limit (``backend/shared/row_limits.py``) can only be measured with the
+limits out of the way, so the container gets a copy of that file with the numbers raised
+(``raised_limits_file``). Everything else is the image as built.
+
 ``run`` is resumable: a (tool, size, scenario) already in results.jsonl is skipped.
 Delete the results file (or pass --fresh) to measure again.
 
@@ -66,7 +70,6 @@ sys.path.insert(0, str(BACKEND))
 import gen_data
 
 from shared.export_compact import build_export_specs, compact_request
-from shared.row_limits import TRIAL_BALANCE, max_rows_for
 
 WORK = Path(os.environ.get("LOADTEST_WORK", Path.home() / "paciolus-loadtest"))
 DATA = WORK / "data"
@@ -86,11 +89,32 @@ PROBE_GAP_LIMIT = 2.0
 CLIENT_TIMEOUT = 1800.0
 BUSY_RETRIES = 30  # frontend/src/utils/serverBusy.ts
 
-SIZES = [1_000, 50_000, 100_000, 250_000, 500_000]
-TB_LIMIT = max_rows_for(TRIAL_BALANCE)  # shared/row_limits.py (pre-launch order 20)
+# Per tool (pre-launch order 40B): its order-20 row limit and the next two sizes above it. The
+# tools orders 19 and 39 did not measure step up from 10,000 until two at once fails.
+NEW_SIZES = [10_000, 25_000, 50_000, 75_000, 100_000]
+SIZES: dict[str, list[int]] = {
+    "je": [50_000, 75_000, 100_000],
+    "ap": [150_000, 250_000, 500_000],
+    "payroll": [150_000, 250_000, 500_000],
+    "twm": [25_000, 50_000, 75_000],
+    "bank": [75_000, 100_000, 150_000],
+    "tb": [50_000, 75_000, 100_000],
+    "revenue": NEW_SIZES,
+    "ar": NEW_SIZES,
+    "fa": NEW_SIZES,
+    "inventory": NEW_SIZES,
+    "sampling": NEW_SIZES,
+}
 PADDED_ROWS = 100_000
-TOOLS = ["je", "ap", "payroll", "twm", "bank", "tb"]
-LEDGER_TOOLS = ["je", "ap", "payroll", "twm", "bank"]
+TOOLS = list(SIZES)
+PADDED_TOOLS = [
+    "je",
+    "ap",
+    "payroll",
+    "twm",
+    "bank",
+    "tb",
+]  # the padded files order 19 ran
 
 ANALYSIS = {
     "je": "/audit/journal-entries",
@@ -99,6 +123,11 @@ ANALYSIS = {
     "twm": "/audit/three-way-match",
     "bank": "/audit/bank-reconciliation",
     "tb": "/audit/trial-balance",
+    "revenue": "/audit/revenue-testing",
+    "ar": "/audit/ar-aging",
+    "fa": "/audit/fixed-assets",
+    "inventory": "/audit/inventory-testing",
+    "sampling": "/audit/sampling/design",
 }
 
 APP_ENV = {
@@ -200,6 +229,27 @@ def stop_app() -> None:
     sh("docker", "rm", "-f", APP, check=False)
 
 
+ROW_LIMITS = "shared/row_limits.py"
+
+
+def raised_limits_file() -> Path:
+    """HEAD's row limits with every number raised, mounted over the image's copy.
+
+    Order 20's limits refuse the sizes above them, which are the ones to measure. Nothing else
+    in the image differs, and the limit's own checks still run.
+    """
+    source = sh("git", "-C", str(REPO), "show", f"HEAD:backend/{ROW_LIMITS}")
+    path = WORK / "row_limits_raised.py"
+    path.write_text(
+        source + "\n\n# Load test only (scripts/loadtest/run_loadtest.py).\n"
+        "DEFAULT_MAX_ROWS = 1_000_000\n"
+        "MAX_ROWS_BY_TOOL = dict.fromkeys(UPLOAD_TOOLS, 1_000_000)\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    return path
+
+
 def start_app(extra_env: dict[str, str] | None = None) -> float:
     """Fresh app container (fresh cgroup, so memory.peak starts over); returns the start time."""
     stop_app()
@@ -207,7 +257,8 @@ def start_app(extra_env: dict[str, str] | None = None) -> float:
         "docker", "exec", REDIS, "redis-cli", "FLUSHALL"
     )  # rate-limit counters start empty each scenario
     args = ["docker", "run", "-d", "--name", APP, "--network", NET, "--memory", "2g", "--memory-swap", "2g",
-            "--cpus", "1", "-p", f"127.0.0.1:{APP_PORT}:8000"]  # fmt: skip
+            "--cpus", "1", "-p", f"127.0.0.1:{APP_PORT}:8000",
+            "-v", f"{raised_limits_file()}:/app/{ROW_LIMITS}:ro"]  # fmt: skip
     for k, v in {**APP_ENV, **(extra_env or {})}.items():
         args += ["-e", f"{k}={v}"]
     args.append(image())
@@ -576,6 +627,35 @@ def export_requests(
             ("pdf", f"/export/{slug}-memo", body),
             ("csv", f"/export/csv/{slug}", body),
         ]
+    if tool in ("revenue", "fa", "inventory", "ar"):  # each tool page's exportBody
+        extra = {
+            "revenue": ("column_detection", "total_revenue", "amount_tested"),
+            "ar": ("tb_column_detection", "sl_column_detection", "ar_summary", "aging_schedule"),
+        }.get(tool, ("column_detection",))  # fmt: skip
+        body = {
+            **_pick(result, "composite_score", "test_results", "data_quality", *extra),
+            "filename": stem,
+        }
+        memo, slug = {
+            "revenue": ("revenue-testing-memo", "revenue-testing"),
+            "fa": ("fixed-asset-memo", "fixed-assets"),
+            "inventory": ("inventory-memo", "inventory"),
+            "ar": ("ar-aging-memo", "ar-aging"),
+        }[tool]
+        return [("pdf", f"/export/{memo}", body), ("csv", f"/export/csv/{slug}", body)]
+    if tool == "sampling":  # app/tools/statistical-sampling/page.tsx, the design phase
+        memo = _pick(result, "method", "confidence_level", "confidence_factor", "tolerable_misstatement",
+                     "expected_misstatement", "population_size", "population_value", "sampling_interval",
+                     "calculated_sample_size", "actual_sample_size", "high_value_count", "high_value_total",
+                     "remainder_count", "remainder_sample_size", "strata_summary", "mus_negative_excluded_count",
+                     "mus_negative_excluded_value")  # fmt: skip
+        selection = _pick(
+            result, "selected_items", "method", "population_size", "population_value"
+        )
+        return [
+            ("pdf", "/export/sampling-design-memo", {**memo, "filename": "sampling_design"}),
+            ("csv", "/export/csv/sampling-selection", {**selection, "filename": "sampling_selection"}),
+        ]  # fmt: skip
     if tool == "twm":  # app/tools/three-way-match/page.tsx posts the whole result
         return [
             ("pdf", "/export/three-way-match-memo", result),
@@ -639,7 +719,8 @@ async def analysis_step(
     fields: dict[str, Path],
     sent: asyncio.Event | None = None,
 ) -> tuple[Step, dict[str, Any] | None]:
-    body, ctype = multipart(fields)
+    rows = sum(1 for _ in fields["file"].open("rb")) - 1 if tool == "sampling" else 0
+    body, ctype = multipart(fields, gen_data.form_fields(tool, rows))
     step, content = await client.heavy("analysis", ANALYSIS[tool], body, ctype, sent)
     if step.ok():
         try:
@@ -663,6 +744,8 @@ def result_note(result: dict[str, Any]) -> str:
                 f"{summary.get('material_variances_count')} material variances")  # fmt: skip
     if "matched_count" in summary:
         return f"{summary.get('matched_count')} matched, {summary.get('bank_only_count')} bank-only, {summary.get('ledger_only_count')} ledger-only"
+    if "actual_sample_size" in result:
+        return f"{result.get('actual_sample_size')} selected of {result.get('population_size')}"
     if "abnormal_balances" in result:
         return f"{len(result.get('abnormal_balances') or [])} abnormal balances, balanced={result.get('balanced')}"
     return ""
@@ -995,6 +1078,17 @@ def brief(rec: dict[str, Any]) -> str:
     )
 
 
+def _smaller_size_failed_b(tool: str, size: int) -> bool:
+    return any(
+        r["tool"] == tool
+        and r["scenario"] == "B"
+        and not r["pass"]
+        and r["size"] < size
+        for r in load_results()
+        if not r["padded"] and not r.get("adverse")
+    )
+
+
 def run(args: argparse.Namespace) -> None:
     global RESULTS, DIAG
     WORK.mkdir(parents=True, exist_ok=True)
@@ -1004,20 +1098,20 @@ def run(args: argparse.Namespace) -> None:
     if args.fresh and RESULTS.exists():
         RESULTS.rename(RESULTS.with_suffix(f".{int(time.time())}.jsonl"))
     tools = args.tools.split(",") if args.tools else TOOLS
-    sizes = [int(s) for s in args.sizes.split(",")] if args.sizes else SIZES
+    sizes = [int(s) for s in args.sizes.split(",")] if args.sizes else None
     scenarios = (
         args.scenarios.split(",") if args.scenarios else ["A", "B", "C", "E", "F"]
     )
     plan: list[tuple[str, int, bool]] = []
     if not args.no_matrix:
         for tool in tools:
-            for size in sizes:
-                if tool == "tb" and size > TB_LIMIT:
-                    continue
+            for size in sizes or SIZES[tool]:
                 plan.append((tool, size, False))
     if args.padded:
-        plan += [(tool, PADDED_ROWS, True) for tool in tools]
+        plan += [(tool, PADDED_ROWS, True) for tool in tools if tool in PADDED_TOOLS]
     for tool, size, padded in plan:
+        if args.until_fail and not padded and _smaller_size_failed_b(tool, size):
+            continue
         for sc in scenarios:
             if done(tool, size, padded, sc) and not DIAG:
                 continue
@@ -1172,7 +1266,8 @@ def summary() -> None:
     for r in recs:
         latest[(r["tool"], r["size"], r["padded"], r["scenario"], r.get("adverse"))] = r
     names = {"je": "Journal entries", "ap": "AP payments", "payroll": "Payroll", "twm": "Three-way match",
-             "bank": "Bank reconciliation", "tb": "Trial balance"}  # fmt: skip
+             "bank": "Bank reconciliation", "tb": "Trial balance", "revenue": "Revenue", "ar": "AR aging",
+             "fa": "Fixed assets", "inventory": "Inventory", "sampling": "Statistical sampling"}  # fmt: skip
     for tool in TOOLS:
         rows = sorted({(k[1], k[2]) for k in latest if k[0] == tool and not k[4]})
         if not rows:
@@ -1269,6 +1364,11 @@ def main() -> None:
     r.add_argument("--adverse", action="store_true")
     r.add_argument("--no-matrix", action="store_true")
     r.add_argument("--fresh", action="store_true")
+    r.add_argument(
+        "--until-fail",
+        action="store_true",
+        help="skip a tool's larger sizes once a smaller one failed two at once",
+    )
     r.add_argument(
         "--diag",
         action="store_true",
