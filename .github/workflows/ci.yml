@@ -875,6 +875,7 @@ jobs:
     env:
       SMOKE_USER: e2e-ci@example.com
       SMOKE_PASS: E2e-Local-Only-1!
+      SMOKE_FIRM_USER: e2e-firm@example.com
     defaults:
       run:
         working-directory: frontend
@@ -917,7 +918,7 @@ jobs:
           ENV_MODE=development
           DATABASE_URL=sqlite:///./test.db
           EOF
-          DATABASE_URL=sqlite:///./test.db E2E_USER="$SMOKE_USER" E2E_PASS="$SMOKE_PASS" python ../scripts/seed_e2e_user.py
+          DATABASE_URL=sqlite:///./test.db E2E_USER="$SMOKE_USER" E2E_PASS="$SMOKE_PASS" E2E_FIRM_USER="$SMOKE_FIRM_USER" python ../scripts/seed_e2e_user.py
           uvicorn main:app --host 0.0.0.0 --port 8000 &
           sleep 3
 
@@ -927,7 +928,7 @@ jobs:
           sleep 5
 
       - name: Run E2E tests
-        run: npx playwright test e2e/smoke.spec.ts e2e/trial-balance-mapping.spec.ts
+        run: npx playwright test e2e/smoke.spec.ts e2e/trial-balance-mapping.spec.ts e2e/team-dashboard.spec.ts
 
       - name: Upload Playwright report on failure
         if: failure()

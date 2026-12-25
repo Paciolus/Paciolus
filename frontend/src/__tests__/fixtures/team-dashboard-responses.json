@@ -1,0 +1,26 @@
+{
+  "overview": {
+    "total_members": 2,
+    "uploads_this_period": 4,
+    "uploads_limit": 500,
+    "active_members_30d": 0,
+    "tool_usage": {},
+    "organization_name": "Seeded Firm LLP"
+  },
+  "usage_by_member": [
+    {
+      "user_id": 1,
+      "user_name": "Olive Owner",
+      "analyses_run": 4,
+      "top_tool": "AP Testing",
+      "last_active": "2026-12-20T15:00:00Z"
+    },
+    {
+      "user_id": 2,
+      "user_name": "Max Member",
+      "analyses_run": 1,
+      "top_tool": "TB Diagnostics",
+      "last_active": "2026-12-19T15:00:00Z"
+    }
+  ]
+}

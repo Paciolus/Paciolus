@@ -10,6 +10,7 @@
  */
 import AdminDashboardPage from '@/app/settings/admin-dashboard/page'
 import { render, screen, within } from '@/test-utils'
+import seededFirm from './fixtures/team-dashboard-responses.json'
 
 const mockApiGet = jest.fn()
 const mockApiDownload = jest.fn()
@@ -128,6 +129,20 @@ describe('Team Dashboard', () => {
     expect(cell(row, 'Top tool')).toHaveTextContent('—')
     expect(cell(row, 'Last active')).toHaveTextContent('—')
     expect(screen.getByText('Olive Owner')).toBeInTheDocument()
+  })
+
+  it('shows a seeded firm the numbers the API sends it', async () => {
+    // The bodies the backend returns for a real firm: test_sprint1082_team_dashboard_end_to_end.py.
+    mockApi(seededFirm.overview, seededFirm.usage_by_member)
+    render(<AdminDashboardPage />)
+    expect(await screen.findByText('4 of 500')).toBeInTheDocument()
+    for (const member of seededFirm.usage_by_member) {
+      const row = screen.getByText(member.user_name).closest('tr') as HTMLElement
+      expect(cell(row, 'Analyses run')).toHaveTextContent(new RegExp(`^${member.analyses_run}$`))
+      expect(cell(row, 'Top tool')).toHaveTextContent(member.top_tool)
+      expect(cell(row, 'Last active')).toHaveTextContent(new Date(member.last_active).toLocaleDateString())
+    }
+    expect(screen.queryByText('—')).not.toBeInTheDocument()
   })
 
   it('keeps Total Members, Uploads and the member usage table', async () => {
