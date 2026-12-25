@@ -57,6 +57,7 @@ def check_terminable(db: Session, user: User) -> None:
     """Raise ``ErasureBlocked`` or ``TerminationBlocked`` if the account cannot be terminated."""
     from services.account_erasure import check_erasable
 
+    # No cascade (owner, 2026-12-24): members are separate customers; transfer ownership or remove members first.
     check_erasable(db, user)  # same refusals and codes as the erasure on day 30
     if has_live_stripe_subscription(db, user.id):
         raise TerminationBlocked(

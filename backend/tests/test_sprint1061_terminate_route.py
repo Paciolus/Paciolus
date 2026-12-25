@@ -161,6 +161,37 @@ class TestRefusedOnDayZero:
         await self._assert_refused(db_session, admin, customer, "ERASURE_ORG_HAS_MEMBERS")
 
     @pytest.mark.asyncio
+    async def test_a_firm_owners_termination_never_cascades_to_members(self, db_session, admin, customer, make_user):
+        """Owner decision 2026-12-24 (Sprint 1078): members are separate customers.
+
+        The owner is refused while the firm has another member and the member is left
+        alone; once the member is removed, only the owner is terminated.
+        """
+        member = make_user(email="member_1078@example.com")
+        org = Organization(name="Firm 1078", slug="firm-1078", owner_user_id=customer.id)
+        db_session.add(org)
+        db_session.flush()
+        db_session.add(OrganizationMember(organization_id=org.id, user_id=customer.id, role=OrgRole.OWNER))
+        membership = OrganizationMember(organization_id=org.id, user_id=member.id, role=OrgRole.MEMBER)
+        db_session.add(membership)
+        db_session.commit()
+
+        def _assert_member_untouched():
+            db_session.refresh(member)
+            assert member.terminated_at is None and member.is_active is True
+            assert member.sessions_revoked_at is None
+
+        await self._assert_refused(db_session, admin, customer, "ERASURE_ORG_HAS_MEMBERS")
+        _assert_member_untouched()
+
+        db_session.delete(membership)
+        db_session.commit()
+        assert (await _terminate(customer.id, admin)).status_code == 200
+        db_session.refresh(customer)
+        assert customer.terminated_at is not None
+        _assert_member_untouched()
+
+    @pytest.mark.asyncio
     async def test_author_of_entries_in_someone_elses_engagement(
         self, db_session, admin, customer, make_user, make_client, make_engagement
     ):
