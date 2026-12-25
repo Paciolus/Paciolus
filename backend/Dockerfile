@@ -10,7 +10,7 @@
 # Stage 1: Builder — install compiled dependencies (gcc required)
 # -----------------------------------------------------------------------------
 # pinned 2026-03-18
-FROM public.ecr.aws/docker/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS builder
+FROM public.ecr.aws/docker/library/python:3.15-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017 AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
@@ -32,7 +32,7 @@ RUN pip install --no-cache-dir --prefix=/install -r requirements.txt \
 # Stage 2: Production — clean image, no compiler toolchain
 # -----------------------------------------------------------------------------
 # pinned 2026-03-18
-FROM public.ecr.aws/docker/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS production
+FROM public.ecr.aws/docker/library/python:3.15-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017 AS production
 
 # MALLOC_ARENA_MAX=2 (Sprint 978): stop glibc giving every thread its own heap arena, so memory
 # freed after a large parse can be returned instead of held per arena. A Render env var overrides it.
