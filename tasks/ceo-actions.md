@@ -37,7 +37,8 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
       You answered the order-37 question on 2026-12-24: the 2026-10-24 approval to erase activity logs and workpaper
       records covers the user's own request **and** a recorded termination the user didn't ask for, because the Terms
       promise deletion within 30 days of any termination and the HMAC chain is per user, so one user's erasure
-      doesn't break another's.
+      doesn't break another's. **Do it right after the deploy** (order 42): the published Privacy Policy then says
+      unverified accounts are deleted after 30 days, which is true only once the job is on.
 - [x] **A2 — finish:** DMARC `rua=` done 2026-12-12. Gmail sends as `support@paciolus.com` through Resend SMTP (use it
       to answer customers: choose support@ in From). **Auto-reply: tried and switched off 2026-12-12.** A Gmail template
       reply came from `+canned.response@gmail.com` (your personal address) and went to ImprovMX's bounce address, not the
