@@ -1107,6 +1107,12 @@ _FACT_SOURCES: dict[str, tuple[_SourceLocation, ...]] = {
         _SourceLocation("backend/security_middleware.py", r"\"LOCKOUT_MAX_FAILED_ATTEMPTS\",\s*(\d+)\)"),
     ),
     "lockout_minutes": (_SourceLocation("backend/security_middleware.py", r"\"LOCKOUT_DURATION_MINUTES\",\s*(\d+)\)"),),
+    "termination_days": (
+        _SourceLocation("backend/cleanup_scheduler.py", r"^ACCOUNT_DELETION_DEADLINE\s*=\s*timedelta\(days=(\d+)\)"),
+    ),
+    "unverified_days": (
+        _SourceLocation("backend/cleanup_scheduler.py", r"^UNVERIFIED_DELETION_AFTER\s*=\s*timedelta\(days=(\d+)\)"),
+    ),
     # free_uploads / free_clients come from plans.json (see _load_fact_values).
 }
 
@@ -1165,6 +1171,9 @@ PUBLISHED_FACTS: tuple[_PublishedFact, ...] = (
             rf"\b(?P<retention_days>{_N})\s+days,?\s+then\s+archived\b",
             rf"\barchived\s+after\s+(?P<retention_days>{_N})\s+days\b",
             rf"\bafter\s+(?P<retention_days>{_N})\s+days\s+they\s+are\s+archived\b",
+            # Privacy §1.3 and §5 (pre-launch order 42)
+            rf"\barchived\s+\(hidden\)\s+after\s+(?P<retention_days>{_N})\s+days\b",
+            rf"\bolder\s+than\s+(?P<retention_days>{_N})\s+days\s+are\s+archived\b",
         ),
         (PRIVACY_PAGE, USER_GUIDE, DATA_HANDLING_DOC, AUDIT_LOGGING_DOC),
     ),
@@ -1173,8 +1182,11 @@ PUBLISHED_FACTS: tuple[_PublishedFact, ...] = (
         (
             rf"\bsecurity[_\s]+events\b[^.]{{0,40}}?\b(?P<security_event_days>{_N})\s+days\b",
             rf"\bsecurity\s+log\b[^'`]{{0,400}}?\bkept\s+for\s+up\s+to\s+(?P<security_event_days>{_N})\s+days\b",
+            # Privacy §5 and summary table (pre-launch order 42)
+            rf"\bsecurity-log\s+entries\b[^.]{{0,120}}?\buntil\s+they\s+are\s+(?P<security_event_days>{_N})\s+days\s+old\b",
+            rf"\b(?P<security_event_days>{_N})\s+days,\s+then\s+deleted\b",
         ),
-        (STORAGE_STATEMENT_TS, DATA_HANDLING_DOC, SECURITY_POLICY_DOC, AUDIT_LOGGING_DOC),
+        (STORAGE_STATEMENT_TS, PRIVACY_PAGE, DATA_HANDLING_DOC, SECURITY_POLICY_DOC, AUDIT_LOGGING_DOC, DPA_DOC),
     ),
     _PublishedFact(
         "preview lifetime",
@@ -1196,22 +1208,46 @@ PUBLISHED_FACTS: tuple[_PublishedFact, ...] = (
         (
             rf"\bfor\s+(?P<currency_hours>{_N})\s+hours?\b[^.]{{0,200}}?\bdeleted\s+within\s+"
             rf"(?P<currency_sweep_minutes>{_N})\s+minutes\b",
+            # Privacy §1.3 table (pre-launch order 42)
+            rf"\b(?P<currency_hours>{_N})\s+hours?,\s+then\s+deleted\s+within\s+(?P<currency_sweep_minutes>{_N})\s+minutes\b",
             # the retired phrasing, still checked if it comes back
             rf"\b(?:rate\s+tables?|rates)\b[^.]{{0,80}}?\bup\s+to\s+(?P<currency_hours>{_N})\s+hours?\b",
         ),
         (
             STORAGE_STATEMENT_TS,
+            TERMS_PAGE,
+            PRIVACY_PAGE,
             MULTI_CURRENCY_PAGE,
             CURRENCY_PANEL,
             USER_GUIDE,
             DATA_HANDLING_DOC,
             SECURITY_POLICY_DOC,
+            DPA_DOC,
         ),
     ),
     _PublishedFact(
         "backup retention",
         (rf"\b(?P<backup_daily>{_N})\s+daily\s+(?:and|\+|&)\s+(?P<backup_monthly>{_N})\s+monthly\b",),
-        (STORAGE_STATEMENT_TS, TRUST_TS, APPROACH_PAGE, DATA_HANDLING_DOC, SECURITY_POLICY_DOC),
+        (
+            STORAGE_STATEMENT_TS,
+            TRUST_TS,
+            APPROACH_PAGE,
+            TERMS_PAGE,
+            PRIVACY_PAGE,
+            DATA_HANDLING_DOC,
+            SECURITY_POLICY_DOC,
+            DPA_DOC,
+        ),
+    ),
+    _PublishedFact(
+        "deletion after termination",
+        (rf"\bdeleted\s+within\s+(?P<termination_days>{_N})\s+days\s+of\s+termination\b",),
+        (TERMS_PAGE, DPA_DOC),
+    ),
+    _PublishedFact(
+        "deletion of an unverified account",
+        (rf"\bverify\s+your\s+email\s+address\s+within\s+(?P<unverified_days>{_N})\s+days\s+of\s+signing\s+up\b",),
+        (PRIVACY_PAGE,),
     ),
     _PublishedFact(
         "login lockout",

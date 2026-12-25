@@ -11,6 +11,9 @@ with the constant it comes from, read from its source file:
 - backups ("30 daily and 3 monthly") ↔ scripts/pg_backup.py and the workflow defaults
 - the lockout ("5 failed attempts … 15 minutes") ↔ security_middleware's defaults
 - the Free plan ("10 uploads", "3 clients") ↔ plans.json
+- deletion after termination and of an unverified account (30 days each) ↔ cleanup_scheduler
+  (pre-launch order 42; the "within 90 days" backup figure is in
+  ``test_sprint1087_approved_legal_figures.py``)
 
 These tests run the check on the repository (it must pass), then on copies of the real
 files with a wrong number planted, a fact removed, or a source changed (it must fail).
@@ -71,6 +74,7 @@ def test_the_repository_passes():
 
 
 def test_every_source_is_read_from_the_code():
+    import cleanup_scheduler
     import config
     import security_middleware
     from models import UserTier
@@ -92,6 +96,8 @@ def test_every_source_is_read_from_the_code():
         "backup_monthly": 3,
         "lockout_attempts": security_middleware.MAX_FAILED_ATTEMPTS,
         "lockout_minutes": security_middleware.LOCKOUT_DURATION_MINUTES,
+        "termination_days": cleanup_scheduler.ACCOUNT_DELETION_DEADLINE.days,
+        "unverified_days": cleanup_scheduler.UNVERIFIED_DELETION_AFTER.days,
         "free_uploads": free.uploads_per_month,
         "free_clients": free.max_clients,
     }
@@ -196,6 +202,18 @@ def test_the_retired_currency_phrasing_is_still_checked(tmp_path):
             '"LOCKOUT_DURATION_MINUTES", 15)',
             '"LOCKOUT_DURATION_MINUTES", 30)',
             "login lockout",
+        ),
+        (
+            "backend/cleanup_scheduler.py",
+            "ACCOUNT_DELETION_DEADLINE = timedelta(days=30)",
+            "ACCOUNT_DELETION_DEADLINE = timedelta(days=60)",
+            "deletion after termination",
+        ),
+        (
+            "backend/cleanup_scheduler.py",
+            "UNVERIFIED_DELETION_AFTER = timedelta(days=30)",
+            "UNVERIFIED_DELETION_AFTER = timedelta(days=60)",
+            "deletion of an unverified account",
         ),
     ],
 )
