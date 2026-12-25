@@ -59,7 +59,12 @@ openpyxl==3.1.5
 # value turned the bounded chunked read into read-until-EOF, loading the
 # whole body into memory at once), PYSEC-2026-3036/3037 (QuerystringParser
 # ";" separator differential + quadratic rescan). All four land by 0.0.31.
-python-multipart==0.0.34
+# 2026-12-21: 0.0.34 -> 0.0.37 for the 2026-12-17 advisories GHSA-qj86-fwff-p8c8
+# (CPU exhaustion parsing multipart bodies; reachable -- every upload route
+# parses before our validation), GHSA-2mhv-3mch-9wvq (header parameter
+# smuggling) and GHSA-v2qr-c7qm-5hwr (Windows path traversal). pip-audit was
+# still green on 0.0.34 when found: the feeds lagged the advisories.
+python-multipart==0.0.37
 python-dotenv==1.2.4
 
 # PDF Generation (Day 12)
