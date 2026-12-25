@@ -15,6 +15,12 @@ Every deletion goes through one function, `services.account_erasure.erase_accoun
 self-service. It removes the account and everything it owns, its shared-link files and firm logos in R2, and
 cancels its Stripe subscription. Stripe keeps the payment records the law requires.
 
+**What the approval covers.** Erasure hard-deletes rows in the tamper-evident tables (`activity_logs`,
+`diagnostic_summaries`, `tool_runs`, `follow_up_items` and their comments). That is approved for the user's own
+request (2026-10-24) and for a recorded termination, including one the user didn't ask for, such as a Terms violation
+or nonpayment (owner, 2026-12-23/24). The reason: the Terms promise deletion within 30 days of any termination, and the
+HMAC chain is per user, so one user's erasure doesn't break another's.
+
 **Clock and backups.**
 - Clock start: `terminated_at`, set when the terminate route records the termination. The job erases at 29.5
   days (plus at most one hourly interval); the deadline is 30 days. Self-service and the admin erase route are
@@ -130,5 +136,6 @@ terminated accounts oldest first, in small batches inside the scheduler lock, an
 `erase_account`. A refused or failed account is counted under its code and the rest carry on; a `503`-style
 partial cleanup is retried on the next run from where it stopped. It logs counts and codes only. Modes
 (`ACCOUNT_DELETION_JOB_MODE`): `off` (nothing), `dry_run` (default: checks and counts, deletes nothing, calls
-neither R2 nor Stripe), `on` (erases). Switching it on is an owner decision (`tasks/ceo-actions.md` 6b). Until then
+neither R2 nor Stripe), `on` (erases). The owner approved switching it on (2026-12-24), once the release that carries
+it is deployed and one dry run has been checked in the logs (`tasks/ceo-actions.md` 6b). Until then
 §3 step 4 is the control; keep this runbook on the Monday list either way.

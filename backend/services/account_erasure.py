@@ -9,10 +9,18 @@ WHY THIS MAY HARD-DELETE PROTECTED TABLES
 ----------------------------------------
 ``activity_logs``, ``diagnostic_summaries``, ``tool_runs``,
 ``follow_up_items`` and ``follow_up_item_comments`` are under the Phase XLVI
-audit-immutability invariant: ordinary code paths must soft-delete them. An
-erasure request is the exception the law makes — the user's own records, on
-the user's own request (GDPR Art. 17, CCPA §1798.105) — and the CEO approved
-it on 2026-10-24. The exemption is narrow: this file is listed in
+audit-immutability invariant: ordinary code paths must soft-delete them.
+Erasure is the exception, in two approved cases:
+
+* the user's own records, on the user's own request (GDPR Art. 17, CCPA
+  §1798.105), approved by the CEO on 2026-10-24;
+* a recorded termination (``users.terminated_at``), including one the user did
+  not ask for (Terms violation, nonpayment), approved by the owner on
+  2026-12-23/24. The Terms promise deletion within 30 days of any termination,
+  and the HMAC chain is per user, so erasing one user's rows does not break
+  another user's chain.
+
+The exemption is narrow: this file is listed in
 ``guards/accounting_policy.toml`` ``no_hard_delete.exclude_patterns`` with this
 justification, and nothing else is.
 
@@ -334,6 +342,11 @@ def erase_account(db: Session, user: Any, *, scheduled_termination_at: datetime 
 
     Call ``check_erasable`` first. Commits on success; on any failure nothing is
     committed.
+
+    Covers the user's own request and a recorded termination, whether or not the
+    user asked for it (owner approval 2026-12-23/24): the Terms promise deletion
+    within 30 days of any termination, and the HMAC chain is per user, so one
+    user's erasure does not break another's. See the module docstring.
 
     ``scheduled_termination_at`` is passed only by the scheduled deletion of a
     terminated account (Sprint 1062). The ``account_erased`` security event then
