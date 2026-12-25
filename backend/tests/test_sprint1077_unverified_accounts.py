@@ -22,7 +22,6 @@ import email_service
 from auth import hash_token
 from cleanup_scheduler import purge_unverified_accounts
 from database import Base
-from email_service import EmailProviderError
 from models import EmailVerificationToken, User
 from organization_model import Organization, OrganizationMember, OrgRole
 from security_event_model import SecurityEvent
@@ -146,7 +145,7 @@ class TestReminder:
         user = signed_up(23)
 
         def _refuse(_payload):
-            raise EmailProviderError(503)
+            raise email_service.EmailProviderError(503)  # looked up late: other tests reload the module
 
         with monkeypatch.context() as m:
             m.setattr(email_service, "_post_to_resend", _refuse)
