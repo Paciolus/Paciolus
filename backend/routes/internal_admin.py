@@ -17,6 +17,7 @@ from datetime import UTC, datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from auth import require_superadmin
@@ -460,18 +461,19 @@ def stop_impersonation(
     if not jti:
         raise HTTPException(status_code=400, detail="Impersonation token missing jti.")
 
-    exp = int(payload.get("exp") or 0)
-    now = int(datetime.now(UTC).timestamp())
-    ttl = max(60, exp - now + 60)
+    token_expires_at = datetime.fromtimestamp(int(payload.get("exp") or 0), UTC)
+    unavailable = HTTPException(
+        status_code=503,
+        detail="The session could not be ended right now. Try again in a minute.",
+    )
 
-    # Sprint 914: refuse rather than report a revocation only this worker would see.
+    # Sprint 914: refuse rather than report a revocation that was not recorded.
+    # Sprint 988: the revocation is a row in PostgreSQL, committed together with
+    # the audit entry — both land or neither does.
     try:
-        impersonation_revocation.revoke(jti, ttl)
+        impersonation_revocation.revoke(db, jti, token_expires_at, revoked_by_user_id=admin.id)
     except impersonation_revocation.RevocationUnavailable:
-        raise HTTPException(
-            status_code=503,
-            detail="The session could not be ended right now. Try again in a minute.",
-        )
+        raise unavailable
 
     _create_audit_entry(
         db,
@@ -481,7 +483,11 @@ def stop_impersonation(
         details={"jti": jti, "revoked_at": datetime.now(UTC).isoformat()},
         ip_address=get_client_ip(request),
     )
-    db.commit()
+    try:
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        raise unavailable
 
     return {"revoked": True, "jti": jti}
 

@@ -343,6 +343,13 @@ def _job_tool_sessions() -> None:
     _run_cleanup_job("tool_sessions", cleanup_expired_tool_sessions)
 
 
+def _job_impersonation_revocations() -> None:
+    """Sprint 988: delete impersonation revocations whose token has expired."""
+    from shared.impersonation_revocation import cleanup_expired_impersonation_revocations
+
+    _run_cleanup_job("impersonation_revocations", cleanup_expired_impersonation_revocations)
+
+
 def _job_retention_cleanup() -> None:
     from retention_cleanup import run_retention_cleanup
 
@@ -762,6 +769,13 @@ def init_scheduler() -> None:
         "interval",
         minutes=CLEANUP_TOOL_SESSION_INTERVAL_MINUTES,
         id="cleanup_tool_sessions",
+        jitter=30,
+    )
+    _scheduler.add_job(
+        _job_impersonation_revocations,
+        "interval",
+        hours=1,
+        id="cleanup_impersonation_revocations",
         jitter=30,
     )
     _scheduler.add_job(

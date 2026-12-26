@@ -355,7 +355,9 @@ def require_current_user(
     if token_data.impersonation is True:
         from shared.impersonation_revocation import is_revoked
 
-        if not token_data.jti or is_revoked(token_data.jti):
+        # Sprint 988: one indexed lookup in PostgreSQL, made only for impersonation
+        # tokens — ordinary requests never reach this branch.
+        if not token_data.jti or is_revoked(db, token_data.jti):
             raise credentials_exception
         if request.method.upper() in _MUTATING_METHODS:
             raise HTTPException(

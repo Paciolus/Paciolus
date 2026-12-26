@@ -1,159 +1,129 @@
-"""Impersonation token revocation store (Sprint 661).
+"""Impersonation token revocation store (Sprint 661; PostgreSQL since Sprint 988).
 
-Stores revoked impersonation ``jti`` values with a bounded TTL so the
-ImpersonationMiddleware can distinguish active impersonation sessions
-from sessions an admin has explicitly ended.
+``POST /internal/admin/impersonate/stop`` records the token's ``jti`` here, and
+``auth.require_current_user`` rejects an impersonation token whose ``jti`` is
+recorded, on every method.
 
-Backend selection:
-- If ``REDIS_URL`` is configured and reachable, use a Redis SET keyed by jti.
-- Without ``REDIS_URL`` (development, tests), use an in-process dict with expiry.
-- Production with ``REDIS_URL`` set but Redis unreachable or erroring: a check
-  that cannot be confirmed answers "revoked" (Sprint 877), and the probe is
-  retried every 30 s. The in-memory store is **not cluster-safe** — a
-  revocation posted to worker A is invisible to worker B — so it must never be
-  the answer where revocation is meant to be shared.
-- Sprint 914: for the same reason, a revocation that cannot be written to Redis
-  in production raises ``RevocationUnavailable`` instead of landing in one
-  worker's memory and reporting success while every other worker still accepts
-  the token. The stop endpoint answers 503 and the admin retries.
+Sprint 988 (council 2026-11-25 O-5): revocations moved from Render Key Value
+into the ``impersonation_revocations`` table. The Key Value instance is free,
+non-persistent and ``allkeys_lru``: a restart or an eviction could drop a
+revocation and bring an ended session back. Its in-process fallback was not
+shared between workers either (Sprints 877 and 914 made both cases fail closed).
+A database row has neither problem, and every environment — production,
+development, tests — now uses the same store.
+
+Failure semantics (no weaker than before):
+
+* ``is_revoked`` answers True when the database cannot be read (fail closed).
+  Only impersonation tokens — superadmin, read-only, 15 minutes — reach it, so
+  no ordinary sign-in depends on it, and no ordinary request pays a query.
+* ``revoke`` raises ``RevocationUnavailable`` when the row cannot be written;
+  the stop endpoint answers 503 and the admin retries.
 """
 
 from __future__ import annotations
 
 import logging
-import threading
-import time
+from datetime import UTC, datetime, timedelta
 from typing import Optional
+
+from sqlalchemy import delete, select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from impersonation_revocation_model import ImpersonationRevocation
 
 _logger = logging.getLogger(__name__)
 
-_KEY_PREFIX = "impersonation:revoked:"
-_MAX_TTL_SECONDS = 24 * 60 * 60  # Never keep entries longer than 24h.
-
-_memory_store: dict[str, float] = {}
-_memory_lock = threading.Lock()
-_redis_client: object | None = None
-_redis_checked = False
-# Sprint 877: a failed probe is retried after this many seconds instead of
-# pinning the worker to its private in-memory store for life.
-_REDIS_RETRY_SECONDS = 30.0
-_redis_retry_at = 0.0
+# A row outlives its token by this much, so a clock difference between workers
+# can never let a row go while its token still decodes.
+EXPIRY_MARGIN = timedelta(minutes=1)
 
 
 class RevocationUnavailable(RuntimeError):
     """The revocation could not be recorded where every worker will see it."""
 
 
-def _redis_required() -> bool:
-    """Production with REDIS_URL set: revocation must be shared, so an unconfirmable
-    check is treated as revoked (fail closed). Only impersonation tokens — superadmin,
-    read-only — ever reach is_revoked(), so no ordinary sign-in depends on this."""
-    try:
-        from config import ENV_MODE, REDIS_URL
-    except Exception:  # noqa: BLE001
-        return False
-    return bool(REDIS_URL) and ENV_MODE == "production"
+def _utcnow_naive() -> datetime:
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
-def _get_redis():
-    """Lazily initialize a Redis client from REDIS_URL.
+def _insert_ignoring_duplicates(db: Session, values: dict) -> None:
+    """Insert one row; a second stop of the same token is a no-op, not an error."""
+    dialect = db.get_bind().dialect.name
+    if dialect == "postgresql":
+        from sqlalchemy.dialects.postgresql import insert as pg_insert
 
-    Returns the client or ``None`` if Redis is not configured or unreachable.
-    """
-    global _redis_client, _redis_checked, _redis_retry_at
-    if _redis_client is not None:
-        return _redis_client
-    if _redis_checked and time.time() < _redis_retry_at:
-        return None
-    _redis_checked = True
+        db.execute(pg_insert(ImpersonationRevocation).values(**values).on_conflict_do_nothing(index_elements=["jti"]))
+    elif dialect == "sqlite":
+        from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
-    try:
-        from config import REDIS_URL
-    except Exception:
-        return None
-    if not REDIS_URL:
-        return None
-
-    try:
-        import redis  # type: ignore[import-not-found]
-
-        client = redis.Redis.from_url(REDIS_URL, socket_connect_timeout=1.0)
-        client.ping()
-        _redis_client = client
-        _logger.info("Impersonation revocation store: Redis")
-    except Exception as exc:  # noqa: BLE001
-        _logger.warning(
-            "Impersonation revocation store: Redis unreachable (%s) — retrying in %.0fs",
-            exc,
-            _REDIS_RETRY_SECONDS,
+        db.execute(
+            sqlite_insert(ImpersonationRevocation).values(**values).on_conflict_do_nothing(index_elements=["jti"])
         )
-        _redis_client = None
-        _redis_retry_at = time.time() + _REDIS_RETRY_SECONDS
-    return _redis_client
+    else:  # pragma: no cover - only PostgreSQL and SQLite are supported
+        if db.get(ImpersonationRevocation, values["jti"]) is None:
+            db.add(ImpersonationRevocation(**values))
+            db.flush()
 
 
-def _prune_memory(now: float) -> None:
-    expired = [k for k, exp in _memory_store.items() if exp <= now]
-    for k in expired:
-        _memory_store.pop(k, None)
+def revoke(db: Session, jti: str, token_expires_at: datetime, revoked_by_user_id: Optional[int] = None) -> None:
+    """Record that the impersonation token ``jti`` has been ended.
 
+    The row is written in ``db``'s transaction; the caller commits it (the stop
+    endpoint commits it together with the admin audit entry).
 
-def revoke(jti: str, ttl_seconds: int) -> None:
-    """Record that ``jti`` has been revoked for up to ``ttl_seconds``.
-
-    The TTL should match the remaining token lifetime plus a small buffer.
-    Values are clamped to ``[1, 24h]``.
+    Args:
+        token_expires_at: the token's ``exp``. The row is kept until a minute
+            after it (or a minute from now, for a token that has already expired).
 
     Raises:
-        RevocationUnavailable: in production with ``REDIS_URL`` set, when Redis
-            cannot record it (Sprint 914).
+        RevocationUnavailable: the row could not be written.
     """
     if not jti:
         return
-    ttl = max(1, min(int(ttl_seconds), _MAX_TTL_SECONDS))
-    client = _get_redis()
-    if client is not None:
-        try:
-            client.set(_KEY_PREFIX + jti, "1", ex=ttl)
-            return
-        except Exception as exc:  # noqa: BLE001
-            _logger.warning("Redis revocation SET failed: %s", exc)
-    # Sprint 914: a worker's private memory is invisible to the other workers.
-    if _redis_required():
-        raise RevocationUnavailable("Impersonation revocation could not be recorded in Redis")
+    if token_expires_at.tzinfo is not None:
+        token_expires_at = token_expires_at.astimezone(UTC).replace(tzinfo=None)
+    now = _utcnow_naive()
+    expires_at = max(token_expires_at, now) + EXPIRY_MARGIN
+    try:
+        _insert_ignoring_duplicates(
+            db,
+            {"jti": jti, "revoked_by_user_id": revoked_by_user_id, "revoked_at": now, "expires_at": expires_at},
+        )
+    except SQLAlchemyError as exc:
+        _logger.warning("Impersonation revocation could not be written: %s", type(exc).__name__)
+        db.rollback()
+        raise RevocationUnavailable("Impersonation revocation could not be recorded") from exc
 
-    with _memory_lock:
-        _memory_store[jti] = time.time() + ttl
 
+def is_revoked(db: Session, jti: Optional[str]) -> bool:
+    """True when ``jti`` has been revoked — or when that cannot be confirmed.
 
-def is_revoked(jti: Optional[str]) -> bool:
-    """Return True when ``jti`` has been recorded as revoked and has not yet expired."""
+    A recorded row means revoked whether or not its ``expires_at`` has passed:
+    only the cleanup job removes rows, and only after the token has expired.
+    """
     if not jti:
         return False
-    client = _get_redis()
-    if client is not None:
+    try:
+        found = db.execute(
+            select(ImpersonationRevocation.jti).where(ImpersonationRevocation.jti == jti).limit(1)
+        ).first()
+    except SQLAlchemyError as exc:
+        # Fail closed: "cannot confirm" must mean "revoked", not "valid".
+        _logger.warning("Impersonation revocation check failed: %s", type(exc).__name__)
         try:
-            return bool(client.exists(_KEY_PREFIX + jti))
-        except Exception as exc:  # noqa: BLE001
-            _logger.warning("Redis revocation EXISTS failed: %s", exc)
-    # Sprint 877: a worker's private memory cannot see a revocation posted to
-    # another worker. Where revocation is meant to be shared, "cannot confirm"
-    # must mean "revoked", not "valid".
-    if _redis_required():
+            db.rollback()
+        except SQLAlchemyError:  # pragma: no cover - the connection is already gone
+            pass
         return True
-
-    now = time.time()
-    with _memory_lock:
-        _prune_memory(now)
-        exp = _memory_store.get(jti)
-        return exp is not None and exp > now
+    return found is not None
 
 
-def _reset_for_tests() -> None:
-    """Clear both the memory store and cached Redis probe (test helper)."""
-    global _redis_client, _redis_checked, _redis_retry_at
-    with _memory_lock:
-        _memory_store.clear()
-    _redis_client = None
-    _redis_checked = False
-    _redis_retry_at = 0.0
+def cleanup_expired_impersonation_revocations(db: Session) -> int:
+    """Delete revocations whose token has expired. Returns the number deleted."""
+    result = db.execute(delete(ImpersonationRevocation).where(ImpersonationRevocation.expires_at < _utcnow_naive()))
+    count = int(getattr(result, "rowcount", 0) or 0)
+    if count:
+        db.commit()
+    return count

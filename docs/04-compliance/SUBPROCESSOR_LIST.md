@@ -1,6 +1,6 @@
 # Subprocessor List
 
-**Version:** 2.3 · **Last updated:** 2026-12-04 · **Owner:** privacy@paciolus.com · **Classification:** Public
+**Version:** 2.4 · **Last updated:** 2026-12-19 · **Owner:** privacy@paciolus.com · **Classification:** Public
 
 The third parties that process personal data for Paciolus. Version 1.1 listed the database as
 "Render (Oregon)" (it is Neon, US East), omitted Neon and Render Key Value, marked every provider's DPA
@@ -17,7 +17,7 @@ We will update this list before adding a subprocessor and will tell customers wh
 |----------|-------------|----------------------------|--------|
 | **Neon** | PostgreSQL database | Accounts (email, name, password hash), client metadata, analysis summaries, flagged account names, engagement entries, activity history, security events | United States (us-east-1) |
 | **Render** | Backend hosting and application logs | API requests in transit; logs (no uploaded file contents) | United States |
-| **Render Key Value** | Rate limiting and security counters | Request counters keyed by user ID or IP address; failed sign-ins by IP address; revoked admin-impersonation tokens | United States |
+| **Render Key Value** | Rate limiting and security counters | Request counters keyed by user ID or IP address; failed sign-ins by IP address | United States |
 | **Vercel** | Frontend hosting and CDN | IP address, browser details, access logs | United States / global edge |
 | **Cloudflare** | R2 object storage for shared reports (`paciolus-exports`) and database backups (`paciolus-backups`) | The PDF / Excel / CSV file a user shares by link, for 24 hours (Professional) or 48 hours (Enterprise); keys are hashes of the share token. A daily copy of the whole database, kept as 30 daily and 3 monthly copies | Eastern North America |
 | **GitHub** | Runs the daily database backup and the restore tests (GitHub Actions) | The whole database, in transit, while a backup or restore test runs on a GitHub-hosted runner | Chosen by GitHub |
@@ -40,6 +40,7 @@ GitHub's source-code hosting, Cloudflare DNS and Dependabot handle no customer d
 
 | Date | Change |
 |------|--------|
+| 2026-12-19 | v2.4 — revoked admin-impersonation tokens moved from Render Key Value to the Neon database (Sprint 988). |
 | 2026-12-04 | v2.3 — SendGrid replaced by Resend (Resend, Inc.) for transactional email and contact-form delivery (Sprint 915); same data, same purpose. |
 | 2026-11-20 | v2.2 — checked against the code (Sprint 888): Amazon S3 added (firm logos); Render Key Value's security counters and SendGrid's contact-form use stated. |
 | 2026-11-14 | v2.1 — database backups added: Cloudflare R2 `paciolus-backups` and GitHub Actions (which runs the backup and restore tests) listed; share-link retention stated per plan. |

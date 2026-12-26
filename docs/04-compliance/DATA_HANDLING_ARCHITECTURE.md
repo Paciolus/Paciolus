@@ -1,8 +1,9 @@
 # Data Handling Architecture
 
-**Version:** 3.3 · **Effective:** 2026-12-07 · **Owner:** security@paciolus.com · **Classification:** Public
+**Version:** 3.4 · **Effective:** 2026-12-19 · **Owner:** security@paciolus.com · **Classification:** Public
 
-*(v3.3, 2026-12-07: "delete client" archives the client, its workspaces and their records, like "delete
+*(v3.4, 2026-12-19: ended admin-impersonation sessions are recorded in Neon, no longer in Render Key Value.
+v3.3, 2026-12-07: "delete client" archives the client, its workspaces and their records, like "delete
 engagement". v3.2, 2026-11-20: checked against the code — flagged account names are saved with engagement tool runs,
 not every summary; adjusting entries are saved without their accounts and amounts; the currency tool's
 rate rows named as the one upload kept; Render Key Value's security counters listed. v3.1, 2026-11-14: renamed from its earlier filename, database backups added, and the deletion section
@@ -44,9 +45,9 @@ removed before they are sent.
 | **Tool Run Records** | Neon | Run status, score and the flagged account names (no amounts) for each tool run in an engagement |
 | **Engagement entries** (materiality, follow-ups, intercompany mappings, analytical expectations, uncorrected misstatements) | Neon | Until you delete them or the account |
 | **Upload allowance usage** (Free and lapsed plans) | Neon | One row per successful analysis: tool name and time, nothing from the file. Not affected by "Clear history"; deleted with the account |
-| **Sessions and security events** | Neon | Session tokens hashed, until expiry; security events (hashed IP) 365 days |
+| **Sessions and security events** | Neon | Session tokens hashed, until expiry; ended admin-impersonation sessions (token ID), until the token expires; security events (hashed IP) 365 days |
 | **Shared report files** | Cloudflare R2 `paciolus-exports`, keyed by a hash of the share token | 24 h (Professional) / 48 h (Enterprise); the DB row is removed only after R2 confirms deletion |
-| **Rate-limit and security counters** — request counts by user or IP address, failed sign-ins by IP address, revoked admin-impersonation tokens | Render Key Value | Short-lived |
+| **Rate-limit and security counters** — request counts by user or IP address, failed sign-ins by IP address | Render Key Value | Short-lived |
 | **Database backups** — a daily copy of everything in Neon above | Cloudflare R2 `paciolus-backups` (a separate provider), written by a GitHub Actions job using a read-only database role | 30 daily and 3 monthly copies. A deleted account stays in older backups until they age out, within about 90 days |
 
 Exported PDFs, Excel and CSV files are generated on request and sent to the browser without being

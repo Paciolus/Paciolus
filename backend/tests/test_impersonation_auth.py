@@ -15,18 +15,11 @@ from starlette.requests import Request
 from auth import create_access_token, create_impersonation_token, require_current_user
 from database import get_db
 from main import app
-from shared.impersonation_revocation import _reset_for_tests, is_revoked
+from shared.impersonation_revocation import is_revoked
 
 
 def _request(method: str) -> Request:
     return Request({"type": "http", "method": method, "headers": [], "path": "/", "query_string": b""})
-
-
-@pytest.fixture(autouse=True)
-def _clean_revocations():
-    _reset_for_tests()
-    yield
-    _reset_for_tests()
 
 
 @pytest.fixture
@@ -59,13 +52,17 @@ class TestDependency:
         assert exc.value.status_code == 403
 
     def test_revoked_token_is_dead_for_reads_too(self, db_session, target, admin):
+        from datetime import UTC, datetime, timedelta
+
         import jwt
 
         from config import JWT_ALGORITHM, JWT_SECRET_KEY
         from shared.impersonation_revocation import revoke
 
         token = _imp_token(target, admin)
-        revoke(jwt.decode(token, JWT_SECRET_KEY, algorithms=[JWT_ALGORITHM])["jti"], 3600)
+        jti = jwt.decode(token, JWT_SECRET_KEY, algorithms=[JWT_ALGORITHM])["jti"]
+        revoke(db_session, jti, datetime.now(UTC) + timedelta(hours=1))
+        db_session.commit()
         with pytest.raises(HTTPException) as exc:
             require_current_user(_request("GET"), token, db_session)
         assert exc.value.status_code == 401
@@ -91,7 +88,7 @@ class TestApp:
         assert r.status_code == 403
 
     @pytest.mark.asyncio
-    async def test_stop_endpoint_revokes_the_token(self, target, admin):
+    async def test_stop_endpoint_revokes_the_token(self, db_session, target, admin):
         import jwt
 
         from config import JWT_ALGORITHM, JWT_SECRET_KEY
@@ -105,7 +102,7 @@ class TestApp:
                 headers={"Authorization": f"Bearer {admin_token}"},
             )
             assert r.status_code == 200, r.text
-            assert is_revoked(jwt.decode(imp, JWT_SECRET_KEY, algorithms=[JWT_ALGORITHM])["jti"])
+            assert is_revoked(db_session, jwt.decode(imp, JWT_SECRET_KEY, algorithms=[JWT_ALGORITHM])["jti"])
 
             # The impersonation token now fails on reads as well.
             r = await client.get("/auth/me", headers={"Authorization": f"Bearer {imp}"})
