@@ -33,7 +33,7 @@ To let a `you` row run in a batch once you've supplied what it needs, change its
 | 20 | 13 · Row limits and every statement of them | prompts/20-p13-row-limits-and-every-statement-of-them.txt | batch | 19, 39 | LIMITS filled in 2026-12-24 from order 39 (owner approved per-tool limits) | Capacity | PERF A-12 |
 | 40 | 39 · Response validation stall and re-measure | prompts/40-p39-response-validation-stall-and-re-measure.txt | batch | 39 | Owner approved 2026-12-24 | Capacity | Order 39 report |
 | 21 | 10 · Flag counts and severity in workpapers | prompts/21-p10-flag-counts-and-severity-in-workpapers.txt | batch |  | Decisions 5 and 6 approved 2026-12-23; 10D approved | Workpapers | CHG-36, CHG-32 |
-| 22 | 24 · A methodology record in every workpaper | prompts/22-p24-a-methodology-record-in-every-workpaper.txt | you |  | Nothing to supply, but it stops after journal entry testing for your approval of the layout | Workpapers | CHG-19 |
+| 22 | 24 · A methodology record in every workpaper | prompts/22-p24-a-methodology-record-in-every-workpaper.txt | batch |  | Nothing to supply, but it stops after journal entry testing for your approval of the layout. Owner 2026-12-25: run unattended; answer the layout question on resume | Workpapers | CHG-19 |
 | 23 | 25 · Test counts taken from the registry | prompts/23-p25-test-counts-taken-from-the-registry.txt | batch |  |  | Workpapers | ROT-73 |
 | 24 | 11 · Legacy .xls reader | prompts/24-p11-legacy-xls-reader.txt | batch |  | Decision 3 approved 2026-12-23 (keep .xls) | Workpapers | PERF A-08, B-11, DEP-04, ROT-56 |
 | 25 | 27 · Two input checks | prompts/25-p27-two-input-checks.txt | batch |  |  | Workpapers | PERF A-15, ROT-63 |
