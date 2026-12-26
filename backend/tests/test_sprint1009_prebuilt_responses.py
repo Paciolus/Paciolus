@@ -19,10 +19,10 @@ import json
 import random
 import threading
 import weakref
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Optional
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import httpx
 import pytest
@@ -546,8 +546,13 @@ async def _post(path: str, files: dict, data: dict, encoding: str) -> tuple[int,
 @pytest.mark.parametrize(
     "path,module,files,data", _ENDPOINTS, ids=[f"{e[0]}{'+form' if e[3] else ''}" for e in _ENDPOINTS]
 )
-async def test_endpoint_bytes_match_the_old_path(path, module, files, data):
+async def test_endpoint_bytes_match_the_old_path(path, module, files, data, monkeypatch):
     import importlib
+
+    from shared import methodology_record
+
+    # The methodology record carries the run time; the two runs may straddle a second (Sprint 1088).
+    monkeypatch.setattr(methodology_record, "datetime", Mock(now=lambda _tz: datetime(2026, 6, 30, tzinfo=UTC)))
 
     target = importlib.import_module(module)
     for encoding in ("gzip", "identity"):

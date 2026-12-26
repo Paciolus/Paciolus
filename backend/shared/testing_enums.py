@@ -184,6 +184,11 @@ def leave_one_out_zscores(amounts: list[Decimal]) -> list[tuple[float, float, fl
     return out
 
 
+# Sprint 1088: named so the methodology record reads the values this function applies.
+ZSCORE_HIGH_ABOVE = 5
+ZSCORE_MEDIUM_ABOVE = 4
+
+
 def zscore_to_severity(z: float) -> Severity:
     """Map a z-score to severity level.
 
@@ -205,9 +210,9 @@ def zscore_to_severity(z: float) -> Severity:
     z-score bands; an earlier attribution to Nigrini (2012) ch. 7 could not
     be confirmed and was removed.
     """
-    if z > 5:
+    if z > ZSCORE_HIGH_ABOVE:
         return Severity.HIGH
-    elif z > 4:
+    elif z > ZSCORE_MEDIUM_ABOVE:
         return Severity.MEDIUM
     else:
         return Severity.LOW

@@ -22,6 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field
 # Sprint 884 (TQ-12, OUT-19): amounts validate as Decimal and go out as exact
 # JSON numbers (they were float fields, which rounded to 17 digits).
 from shared.exact_json import ExactMoney
+from shared.methodology_schemas import MethodologyRecordModel
 
 # ═══════════════════════════════════════════════════════════════
 # Shared Models (reused across tools)
@@ -268,6 +269,8 @@ class JETestingResponse(BaseModel):
     column_detection: Optional[GLColumnDetectionResponse] = None
     benford_result: Optional[BenfordAnalysisResponse] = None
     sampling_result: Optional[dict[str, Any]] = None
+    # Sprint 1088: what this run applied; the exports print it.
+    methodology: Optional[MethodologyRecordModel] = None
     settings_applied: dict[str, SettingsAppliedValue] = {}
     settings_ignored: list[SettingIgnoredResponse] = []
 

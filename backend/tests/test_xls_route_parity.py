@@ -34,7 +34,16 @@ ROUTES: dict[str, tuple[str, dict[str, str]]] = {
 }
 
 # Keys that legitimately differ between two uploads (identity, timing, the format name).
-_VOLATILE = {"request_id", "preflight_token", "format", "filename", "timestamp", "generated_at", "uploaded_at"}
+_VOLATILE = {
+    "request_id",
+    "preflight_token",
+    "format",
+    "filename",
+    "timestamp",
+    "generated_at",
+    "uploaded_at",
+    "run_at_utc",
+}
 
 
 def _pair(case: str) -> tuple[bytes, bytes]:

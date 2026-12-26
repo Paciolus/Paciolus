@@ -600,3 +600,8 @@
   separate the definitions (failed run, cleared row, other tool, previous month) before renaming anything. And a page
   test's fixture is asserted equal to a real response by a backend test. Also: `frontend/.env.local` points at the
   production API, so a local browser run needs `NEXT_PUBLIC_API_URL=http://localhost:8000` set at build time.
+- **2026-12-25 (Sprint 1088, pre-launch order 22):** a new response field that varies by run (the methodology record's
+  run time) broke byte-for-byte and equality tests in files that never mention the feature, and new CSV sections broke a
+  test that counted rows by their first cell. Only the full suite found them. Rule: when a response or a CSV gains a field, search the
+  tests for whole-response comparisons and row counts before calling the named suites enough. Also: every module in
+  `services/audit/<tool>/` is treated as an engine that needs a root shim, so tool declarations go in `shared/`.

@@ -148,3 +148,30 @@ export interface SavedSettingsDisclosure {
   settings_applied?: Record<string, SavedSettingValue>
   settings_ignored?: SavedSettingIgnored[]
 }
+
+/** Sprint 1088: one effective setting or fixed rule (`adjustable: false`) of a run. */
+export interface MethodologyParameter {
+  key: string
+  test_key: string
+  name: string
+  value: boolean | number | string | number[] | string[]
+  default: boolean | number | string | number[] | string[]
+  unit: string
+  source: 'default' | 'user_set'
+  adjustable: boolean
+}
+
+/**
+ * Sprint 1088: what a run applied, built once by the engine. The page sends it back
+ * unchanged with each export; the memo and the CSV print it.
+ */
+export interface MethodologyRecord {
+  tool: string
+  tool_name: string
+  methodology_version: string
+  app_version: string
+  run_at_utc: string
+  parameters: MethodologyParameter[]
+  tests: { key: string; name: string; status: 'ran' | 'skipped' | 'unavailable'; reason: string }[]
+  standards: { code: string; title: string; edition: string; applicability: string }[]
+}

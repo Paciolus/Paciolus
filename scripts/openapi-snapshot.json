@@ -17873,6 +17873,16 @@
             "title": "Include Signoff",
             "type": "boolean"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "multi_currency_warning": {
             "anyOf": [
               {
@@ -18041,6 +18051,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/DataQualityResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
               },
               {
                 "type": "null"
@@ -19247,6 +19267,253 @@
           "role"
         ],
         "title": "MemberInfo",
+        "type": "object"
+      },
+      "MethodologyParameterModel": {
+        "description": "One effective setting (``adjustable``) or fixed rule.",
+        "properties": {
+          "adjustable": {
+            "title": "Adjustable",
+            "type": "boolean"
+          },
+          "default": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Default"
+          },
+          "key": {
+            "maxLength": 200,
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "title": "Name",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "default",
+              "user_set"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "test_key": {
+            "maxLength": 200,
+            "title": "Test Key",
+            "type": "string"
+          },
+          "unit": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "key",
+          "test_key",
+          "name",
+          "value",
+          "default",
+          "source",
+          "adjustable"
+        ],
+        "title": "MethodologyParameterModel",
+        "type": "object"
+      },
+      "MethodologyRecordModel": {
+        "description": "What the analysis applied. Built once by the engine; the exports print it as sent.",
+        "properties": {
+          "app_version": {
+            "maxLength": 200,
+            "title": "App Version",
+            "type": "string"
+          },
+          "methodology_version": {
+            "maxLength": 200,
+            "title": "Methodology Version",
+            "type": "string"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/MethodologyParameterModel"
+            },
+            "maxItems": 500,
+            "title": "Parameters",
+            "type": "array"
+          },
+          "run_at_utc": {
+            "maxLength": 200,
+            "title": "Run At Utc",
+            "type": "string"
+          },
+          "standards": {
+            "items": {
+              "$ref": "#/components/schemas/MethodologyStandardModel"
+            },
+            "maxItems": 50,
+            "title": "Standards",
+            "type": "array"
+          },
+          "tests": {
+            "items": {
+              "$ref": "#/components/schemas/MethodologyTestModel"
+            },
+            "maxItems": 100,
+            "title": "Tests",
+            "type": "array"
+          },
+          "tool": {
+            "maxLength": 200,
+            "title": "Tool",
+            "type": "string"
+          },
+          "tool_name": {
+            "maxLength": 200,
+            "title": "Tool Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "tool_name",
+          "methodology_version",
+          "app_version",
+          "run_at_utc",
+          "parameters",
+          "tests",
+          "standards"
+        ],
+        "title": "MethodologyRecordModel",
+        "type": "object"
+      },
+      "MethodologyStandardModel": {
+        "description": "One cited standard, as backend/standards_registry.py gave it when the analysis ran.",
+        "properties": {
+          "applicability": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Applicability",
+            "type": "string"
+          },
+          "code": {
+            "maxLength": 200,
+            "title": "Code",
+            "type": "string"
+          },
+          "edition": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Edition",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 2000,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "title"
+        ],
+        "title": "MethodologyStandardModel",
+        "type": "object"
+      },
+      "MethodologyTestModel": {
+        "description": "One test of the battery and whether it ran.",
+        "properties": {
+          "key": {
+            "maxLength": 200,
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ran",
+              "skipped",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "status"
+        ],
+        "title": "MethodologyTestModel",
         "type": "object"
       },
       "MisstatementClassification": {

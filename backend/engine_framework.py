@@ -115,6 +115,13 @@ class AuditEngineBase(ABC):
         """
         return None
 
+    def methodology(self, test_results: list) -> Any:
+        """Sprint 1088: the run's ``MethodologyRecord``, from the config the tests just read.
+
+        None for an engine that does not build one yet.
+        """
+        return None
+
     def cleanup(self, rows: list[dict]) -> None:
         """Optional cleanup hook after result is built.
 
@@ -170,6 +177,11 @@ class AuditEngineBase(ABC):
             entries=entries,
             enrichment=enrichment,
         )
+
+        # 9b. The methodology record of this run (Sprint 1088)
+        record = self.methodology(test_results)
+        if record is not None:
+            result.methodology = record
 
         # 10. Cleanup
         self.cleanup(rows)

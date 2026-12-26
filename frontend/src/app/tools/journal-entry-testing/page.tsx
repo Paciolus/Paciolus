@@ -71,6 +71,8 @@ export default function JournalEntryTestingPage() {
     // Sprint 836: the memo states which thresholds differed from the defaults.
     settings_applied: result.settings_applied ?? null,
     settings_ignored: result.settings_ignored ?? null,
+    // Sprint 1088: the run's methodology record, printed by the memo and the CSV.
+    methodology: result.methodology ?? null,
     filename: selectedFile?.name || 'je_testing',
   } : null
 

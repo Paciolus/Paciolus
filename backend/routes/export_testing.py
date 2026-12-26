@@ -312,6 +312,7 @@ def export_csv_je_testing(
         error_code="je_csv_export_error",
         summary_writer=_je_summary_writer(je_input.test_results),
         section_writer=write_je_pair_groups,
+        methodology=je_input.methodology,
     )
 
 

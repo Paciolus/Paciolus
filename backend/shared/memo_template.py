@@ -36,6 +36,7 @@ from shared.memo_base import (
     build_workpaper_signoff,
     render_memo,
 )
+from shared.methodology_render import build_methodology_appendix, build_methodology_identity
 from shared.safe_paragraph import Paragraph, user_text
 from shared.saved_testing_config import engine_defaults_for_domain
 from shared.scope_methodology import (
@@ -252,10 +253,19 @@ def generate_testing_memo(
             story.append(Paragraph(config.standards_note, styles["MemoBody"]))
             story.append(Spacer(1, 4))
 
+        # Sprint 1088: which methodology ran; the full record is the appendix.
+        build_methodology_identity(story, styles, result.get("methodology"))
+
         # 3b-pre. Sprint 836: thresholds that differed from the Paciolus defaults.
-        build_saved_settings_disclosure(
-            story, styles, doc_width, result, defaults=engine_defaults_for_domain(config.tool_domain)
+        # Sprint 1088: the defaults of the run come from its record; only a result without one
+        # falls back to the current defaults.
+        record = result.get("methodology")
+        defaults = (
+            {p["key"]: p["default"] for p in record["parameters"]}
+            if record
+            else engine_defaults_for_domain(config.tool_domain)
         )
+        build_saved_settings_disclosure(story, styles, doc_width, result, defaults=defaults)
 
         # 3a. METHODOLOGY STATEMENT (interpretive context)
         if config.tool_domain:
@@ -374,6 +384,9 @@ def generate_testing_memo(
             isa_reference=config.isa_reference,
             sources_tool=config.tool or None,
         )
+
+        # APPENDIX (Sprint 1088)
+        build_methodology_appendix(story, styles, doc_width, result.get("methodology"))
 
     # Sprint 679 / 813: ``render_memo`` resolves the branding (explicit
     # kwarg wins — test injection — else the route-scoped ContextVar) and

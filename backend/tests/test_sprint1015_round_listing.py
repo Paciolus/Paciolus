@@ -195,7 +195,9 @@ async def test_api_memo_and_csv_say_50_of_812(tool):
     assert csv_compact.content == csv_full.content
     lines = list(csv.reader(io.StringIO(csv_full.content.decode("utf-8-sig"))))
     assert [f"{name}: 50 of 812 shown", f"Rows listed: {ROUND_AMOUNT_SELECTION}"] in lines
-    rows_for_test = [r for r in lines if r and r[0] == name]
+    # The flagged rows only: the methodology sections after them also name each test (Sprint 1088).
+    flagged = lines[: lines.index(["METHODOLOGY"])] if ["METHODOLOGY"] in lines else lines
+    rows_for_test = [r for r in flagged if r and r[0] == name]
     assert len(rows_for_test) == 50
 
 

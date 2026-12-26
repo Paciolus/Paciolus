@@ -32,6 +32,7 @@ from shared.memo_template import (
     _roman,
     generate_testing_memo,
 )
+from shared.methodology_record import standard_citation, standard_from_registry, standard_label
 from shared.safe_paragraph import Paragraph, user_text
 
 TEST_DESCRIPTIONS = {
@@ -66,11 +67,11 @@ _JE_CONFIG = TestingMemoConfig(
     methodology_intro=(
         "The following automated tests were applied to the General Ledger extract "
         "with reference to professional auditing standards "
-        "(PCAOB AS 2401: Consideration of Fraud in a Financial Statement Audit, "
-        "ISA 240 (Revised): The Auditor's Responsibilities Relating to Fraud in an Audit of Financial Statements):"
+        # Sprint 1088: standards are named from backend/standards_registry.py only.
+        f"({standard_citation('AS 2401')}, {standard_citation('ISA 240')}):"
     ),
-    isa_reference="PCAOB AS 2401 (Fraud) and ISA 240 (Revised, Fraud)",
-    standards_note="For periods beginning before 15 December 2026, the earlier versions apply.",
+    isa_reference=f"{standard_label('AS 2401')} and {standard_label('ISA 240')}",
+    standards_note=f"{standard_label('ISA 240')}: {standard_from_registry('ISA 240').applicability}",
     tool_domain="journal_entry_testing",
     tool="journal_entry_testing",  # Sprint 887 (OUT-17): procedure library key
 )

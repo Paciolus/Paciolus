@@ -85,6 +85,9 @@ _ELEVATED_HIGH_SHARE = 0.01
 _ELEVATED_MIN_ROWS = 2
 _HIGH_HIGH_SHARE = 0.05
 _HIGH_MIN_ROWS = 5
+# Sprint 1088: the multi-flag multiplier's two figures, named for the methodology record.
+MULTI_FLAG_MIN_FLAGS = 3
+MULTI_FLAG_UPLIFT = 0.25
 
 
 def _pair_flags_by_severity(fe: Any) -> Optional[dict[str, int]]:
@@ -136,7 +139,7 @@ def calculate_composite_score(
     test_results: list[Any],
     total_entries: int,
     *,
-    multi_flag_threshold: int = 3,
+    multi_flag_threshold: int = MULTI_FLAG_MIN_FLAGS,
     row_accessor: Optional[Callable] = None,
     severity_accessor: Optional[Callable] = None,
     test_severity_accessor: Optional[Callable] = None,
@@ -274,7 +277,7 @@ def calculate_composite_score(
     # Multi-flag multiplier
     multi_flag_count = sum(1 for c in entry_test_counts.values() if c >= multi_flag_threshold)
     multi_flag_ratio = multi_flag_count / max(total_entries, 1)
-    multiplier = 1.0 + (multi_flag_ratio * 0.25)
+    multiplier = 1.0 + (multi_flag_ratio * MULTI_FLAG_UPLIFT)
 
     score = min(base_score * multiplier, 100.0)
     score_basis: list[str] = []

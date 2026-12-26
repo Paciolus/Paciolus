@@ -12,6 +12,7 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 
 from shared.export_compact import CompactExportInput
+from shared.methodology_schemas import MethodologyCarrier
 from shared.schemas import ExportAmount, _ExportItem
 
 # --- Workpaper Metadata Base ---
@@ -244,7 +245,9 @@ class _CompletenessInRange(BaseModel):
         return value
 
 
-class JETestingExportInput(CompactExportInput, _CompletenessInRange, SavedSettingsDisclosure, WorkpaperMetadata):
+class JETestingExportInput(
+    CompactExportInput, _CompletenessInRange, SavedSettingsDisclosure, MethodologyCarrier, WorkpaperMetadata
+):
     """Input model for JE testing exports."""
 
     compact_routes = ("/export/je-testing-memo", "/export/csv/je-testing")

@@ -1,0 +1,199 @@
+"""Printing the methodology record in the PDF and the CSV (Sprint 1088).
+
+Both read only the record the analysis returned. A request without one (made before Sprint 1088)
+prints nothing: today's defaults are never offered as what an earlier run applied.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Optional
+
+from reportlab.lib.units import inch
+from reportlab.platypus import PageBreak, Spacer, Table, TableStyle
+
+from pdf import ClassicalColors, LedgerRule, create_leader_dots
+from shared.filenames import NumberCell, sanitize_csv_value
+from shared.methodology_record import STATUS_TEXT, group_name, set_by_text, value_text
+from shared.report_styles import ledger_table_style
+from shared.safe_paragraph import Paragraph, user_text
+
+APPENDIX_TITLE = "Appendix: Methodology Record"
+
+VERSION_NOTE = (
+    "The methodology version changes when a default, a fixed rule, a test's logic or the list of tests "
+    "changes. It does not change with the settings of one run, which are listed as user-set."
+)
+
+
+def _identity(record: dict[str, Any]) -> list[tuple[str, str]]:
+    return [
+        ("Tool", str(record["tool_name"])),
+        ("Methodology Version", str(record["methodology_version"])),
+        ("Application Version", str(record["app_version"])),
+        ("Run Time (UTC)", str(record["run_at_utc"])),
+    ]
+
+
+def _user_set_count(record: dict[str, Any]) -> int:
+    return sum(1 for p in record["parameters"] if p["source"] == "user_set")
+
+
+def _status_counts(record: dict[str, Any]) -> str:
+    counts = {status: sum(1 for t in record["tests"] if t["status"] == status) for status in STATUS_TEXT}
+    return ", ".join(f"{n} {STATUS_TEXT[status].lower()}" for status, n in counts.items())
+
+
+# ---------------------------------------------------------------------------
+# PDF
+# ---------------------------------------------------------------------------
+
+
+def build_methodology_identity(story: list, styles: dict, record: Optional[dict[str, Any]]) -> None:
+    """In the Methodology section: which methodology ran, and where the full record is."""
+    if not record:
+        return
+    changed = _user_set_count(record)
+    lines = [
+        *_identity(record)[1:],
+        ("Tests", _status_counts(record)),
+        ("Settings Changed from the Default", str(changed) if changed else "None"),
+    ]
+    for label, text in lines:
+        story.append(Paragraph(create_leader_dots(label, text), styles["MemoLeader"]))
+    story.append(
+        Paragraph(
+            "Every setting, fixed rule, test and standard this run applied is listed in the appendix at the end of this memo.",
+            styles["MemoBodySmall"],
+        )
+    )
+    story.append(Spacer(1, 6))
+
+
+def build_methodology_appendix(story: list, styles: dict, doc_width: float, record: Optional[dict[str, Any]]) -> None:
+    """The full record: identity, tests, parameters grouped by test, standards."""
+    if not record:
+        return
+    cell = styles["MemoTableCell"]
+
+    def text(value: Any) -> Any:
+        return Paragraph(user_text(value), cell)
+
+    def heading(value: str) -> None:
+        story.append(Spacer(1, 8))
+        story.append(Paragraph(f"<b>{user_text(value)}</b>", styles["MemoBody"]))
+
+    story.append(PageBreak())
+    story.append(Paragraph(APPENDIX_TITLE, styles["MemoSection"]))
+    story.append(LedgerRule(doc_width))
+    for label, value in _identity(record):
+        story.append(Paragraph(create_leader_dots(label, value), styles["MemoLeader"]))
+    story.append(Spacer(1, 4))
+    story.append(Paragraph(VERSION_NOTE, styles["MemoBodySmall"]))
+
+    heading("Tests")
+    rows: list[list[Any]] = [["Test", "Status", "Reason"]]
+    rows += [[text(t["name"]), text(STATUS_TEXT[t["status"]]), text(t["reason"])] for t in record["tests"]]
+    table = Table(rows, colWidths=[2.0 * inch, 0.9 * inch, 3.7 * inch], repeatRows=1)
+    table.setStyle(TableStyle(ledger_table_style()))
+    story.append(table)
+
+    heading("Settings and fixed rules")
+    story.append(
+        Paragraph(
+            "Default: a setting at the Paciolus default. User-set: changed for this run or in saved settings; the "
+            "default is shown beside it. Fixed rule: not adjustable. Amounts are in the currency of the file.",
+            styles["MemoBodySmall"],
+        )
+    )
+    rows = [["Setting or rule", "Value", "Unit", "Set by"]]
+    group_rows: list[int] = []
+    wide_rows: list[int] = []  # a rule stated in words has no unit: its text takes both columns
+    current = None
+    for p in record["parameters"]:
+        if p["test_key"] != current:
+            current = p["test_key"]
+            group_rows.append(len(rows))
+            rows.append([Paragraph(f"<b>{user_text(group_name(record, current))}</b>", cell), "", "", ""])
+        set_by = set_by_text(p)
+        if p["source"] == "user_set":
+            set_by = f"{set_by} (default {value_text(p['default'])})"
+        if isinstance(p["value"], str) and not p["unit"]:
+            wide_rows.append(len(rows))
+        rows.append([text(p["name"]), text(value_text(p["value"])), text(p["unit"]), text(set_by)])
+    table = Table(rows, colWidths=[2.4 * inch, 1.3 * inch, 1.6 * inch, 1.3 * inch], repeatRows=1)
+    extra: list[Any] = [("SPAN", (1, i), (2, i)) for i in wide_rows]
+    for i in group_rows:
+        extra += [
+            ("SPAN", (0, i), (-1, i)),
+            ("LINEBELOW", (0, i), (-1, i), 0.5, ClassicalColors.OBSIDIAN_DEEP),
+            ("NOSPLIT", (0, i), (-1, min(i + 1, len(rows) - 1))),
+        ]
+    table.setStyle(TableStyle(ledger_table_style(extra=extra)))
+    story.append(table)
+
+    heading("Standards cited")
+    rows = [["Standard", "Title", "Edition", "Applicability"]]
+    rows += [
+        [
+            text(s["code"]),
+            text(s["title"]),
+            text(s["edition"] or "Not stated"),
+            text(s["applicability"] or "Not stated"),
+        ]
+        for s in record["standards"]
+    ]
+    table = Table(rows, colWidths=[1.1 * inch, 2.2 * inch, 1.2 * inch, 2.1 * inch], repeatRows=1)
+    table.setStyle(TableStyle(ledger_table_style()))
+    story.append(table)
+
+
+# ---------------------------------------------------------------------------
+# CSV
+# ---------------------------------------------------------------------------
+
+
+def _value_cell(value: Any) -> Any:
+    text = value_text(value)
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return NumberCell(text)
+    return sanitize_csv_value(text)
+
+
+def write_methodology_csv(writer: Any, record: Optional[dict[str, Any]]) -> None:
+    """The record as titled sections after the summary, in the exports' section layout."""
+    if not record:
+        return
+    writer.writerow([])
+    writer.writerow(["METHODOLOGY"])
+    for label, value in _identity(record):
+        writer.writerow([label, sanitize_csv_value(value)])
+
+    writer.writerow([])
+    writer.writerow(["METHODOLOGY TESTS"])
+    writer.writerow(["Test", "Test Key", "Status", "Reason"])
+    for t in record["tests"]:
+        writer.writerow(
+            [sanitize_csv_value(t["name"]), t["key"], STATUS_TEXT[t["status"]], sanitize_csv_value(t["reason"])]
+        )
+
+    writer.writerow([])
+    writer.writerow(["METHODOLOGY SETTINGS AND FIXED RULES"])
+    writer.writerow(["Test", "Setting or Rule", "Key", "Value", "Unit", "Set By", "Default"])
+    for p in record["parameters"]:
+        writer.writerow(
+            [
+                sanitize_csv_value(group_name(record, p["test_key"])),
+                sanitize_csv_value(p["name"]),
+                sanitize_csv_value(p["key"]),
+                _value_cell(p["value"]),
+                sanitize_csv_value(p["unit"]),
+                set_by_text(p),
+                _value_cell(p["default"]),
+            ]
+        )
+
+    writer.writerow([])
+    writer.writerow(["METHODOLOGY STANDARDS"])
+    writer.writerow(["Standard", "Title", "Edition", "Applicability"])
+    for s in record["standards"]:
+        writer.writerow([sanitize_csv_value(s[k]) for k in ("code", "title", "edition", "applicability")])
