@@ -11,6 +11,7 @@ from shared.methodology_common import (
     SHARED_LOGIC,
     SWITCH,
     WEIGHT,
+    round_patterns,
     scoring_rules,
     zscore_severity,
 )
@@ -75,6 +76,7 @@ AP_METHODOLOGY = MethodologySpec(
         setting("suspicious_keyword_threshold", "suspicious_descriptions", "Minimum keyword weight", WEIGHT),
     ),
     fixed_rules=(
+        round_patterns("round_dollar_amounts", ap.AP_ROUND_AMOUNT_PATTERNS),
         constant("check_gap_high", "check_number_gaps", "High severity above", "numbers", ap, "CHECK_GAP_HIGH"),
         constant("check_gap_medium", "check_number_gaps", "Medium severity above", "numbers", ap, "CHECK_GAP_MEDIUM"),
         constant("early_high", "payment_before_invoice", "High severity above", DAYS, ap, "EARLY_PAYMENT_HIGH_DAYS"),

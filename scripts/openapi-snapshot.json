@@ -22062,6 +22062,16 @@
             "title": "Include Signoff",
             "type": "boolean"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "payroll_register_total": {
             "anyOf": [
               {
@@ -22250,6 +22260,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/HeadcountRollforwardResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
               },
               {
                 "type": "null"

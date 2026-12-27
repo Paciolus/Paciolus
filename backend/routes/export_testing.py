@@ -354,6 +354,7 @@ def export_csv_payroll_testing(
         entry_label="Entries",
         error_log_prefix="Payroll",
         error_code="payroll_csv_export_error",
+        methodology=payroll_input.methodology,
     )
 
 

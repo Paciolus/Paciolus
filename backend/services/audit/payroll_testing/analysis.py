@@ -38,6 +38,7 @@ from shared.data_quality import FieldQualityConfig
 from shared.data_quality import assess_data_quality as _shared_assess_dq
 from shared.flag_listing import ROUND_AMOUNT_SELECTION, FlagRecord, build_listing, flag_records, severity_counts
 from shared.fuzzy_match import pairs_that_flag
+from shared.methodology_record import MethodologyRecord
 from shared.monetary import decimals_to_floats, quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal, safe_float, safe_str, with_parse_memo
 from shared.round_amounts import ROUND_AMOUNT_PATTERNS_4TIER, keep_most_severe, match_round_amount
@@ -100,6 +101,25 @@ class PayrollTestingConfig:
 
     # PR-T11: Duplicate Tax IDs
     enable_tax_id_duplicates: bool = True
+
+
+# Sprint 1092 (pre-launch order 22): cut-offs no setting changes, named so the tests and the
+# methodology record read the same value. All are Paciolus conventions. Changing one changes the
+# methodology version.
+GROSS_TO_NET_TOLERANCE = Decimal("0.01")
+GROSS_TO_NET_HIGH_DIFFERENCE = Decimal("100")
+PAY_AFTER_TERM_HIGH_DAYS = 30
+PAY_AFTER_TERM_MEDIUM_DAYS = 7
+CHECK_GAP_HIGH = 10
+CHECK_GAP_MEDIUM = 5
+CADENCE_MAX_INTERVAL_DAYS = 60
+FREQUENCY_MIN_PAY_DATES = 3
+OWN_CADENCE_REGULAR_SHARE = (2, 3)  # numerator, denominator: compared in whole numbers
+FREQUENCY_MEDIUM_SHARE = 0.3
+BENFORD_MIN_AMOUNT = 1.0
+SINGLE_ENTRY_UNUSUAL_SHARE = 0.5
+GHOST_HIGH_INDICATORS = 2
+ADDRESS_MIN_LENGTH = 5
 
 
 # =============================================================================
@@ -793,6 +813,7 @@ class PayrollTestingResult:
     payroll_register_total: float = 0.0
     department_summary: list[dict] = field(default_factory=list)
     headcount_rollforward: Optional[dict] = None
+    methodology: Optional[MethodologyRecord] = None  # Sprint 1092: what this run applied
 
     def to_dict(self) -> dict:
         result = {
@@ -807,6 +828,8 @@ class PayrollTestingResult:
             result["department_summary"] = self.department_summary
         if self.headcount_rollforward:
             result["headcount_rollforward"] = self.headcount_rollforward
+        if self.methodology is not None:
+            result["methodology"] = self.methodology.to_dict()
         return result
 
 
@@ -1089,8 +1112,6 @@ def _test_gross_to_net_reconciliation(
     Skips rows where any of the three values is zero (can't reconcile
     what isn't reported) and uses a $0.01 tolerance for float rounding.
     """
-    TOLERANCE = Decimal("0.01")
-
     flagged: list[FlaggedEmployee] = []
     reconcilable = 0
 
@@ -1102,9 +1123,9 @@ def _test_gross_to_net_reconciliation(
         reconcilable += 1
         expected_net = entry.gross_pay - entry.deductions
         diff = abs(expected_net - entry.net_pay)
-        if diff > TOLERANCE:
+        if diff > GROSS_TO_NET_TOLERANCE:
             # Magnitude-based severity: >$100 discrepancy is high, else medium.
-            severity = Severity.HIGH if diff > Decimal("100") else Severity.MEDIUM
+            severity = Severity.HIGH if diff > GROSS_TO_NET_HIGH_DIFFERENCE else Severity.MEDIUM
             flagged.append(
                 FlaggedEmployee(
                     entry=entry,
@@ -1303,9 +1324,9 @@ def _test_pay_after_termination(
         if entry.pay_date > entry.term_date:
             days_after = (entry.pay_date - entry.term_date).days
 
-            if days_after > 30:
+            if days_after > PAY_AFTER_TERM_HIGH_DAYS:
                 severity = Severity.HIGH
-            elif days_after > 7:
+            elif days_after > PAY_AFTER_TERM_MEDIUM_DAYS:
                 severity = Severity.MEDIUM
             else:
                 severity = Severity.LOW
@@ -1383,9 +1404,9 @@ def _test_check_number_gaps(
         gap = curr_num - prev_num
 
         if gap >= config.check_number_gap_min_size:
-            if gap > 10:
+            if gap > CHECK_GAP_HIGH:
                 severity = Severity.HIGH
-            elif gap > 5:
+            elif gap > CHECK_GAP_MEDIUM:
                 severity = Severity.MEDIUM
             else:
                 severity = Severity.LOW
@@ -1520,7 +1541,7 @@ def _test_pay_frequency_anomalies(
             d_prev = dated[i - 1].pay_date
             if d_cur and d_prev:
                 delta = (d_cur - d_prev).days
-                if 1 <= delta <= 60:
+                if 1 <= delta <= CADENCE_MAX_INTERVAL_DAYS:
                     all_intervals.append(delta)
 
     if not all_intervals:
@@ -1543,7 +1564,7 @@ def _test_pay_frequency_anomalies(
 
     for key, group in emp_groups.items():
         dated = sorted([e for e in group if e.pay_date], key=lambda e: e.pay_date or date.min)
-        if len(dated) < 3:
+        if len(dated) < FREQUENCY_MIN_PAY_DATES:
             continue
 
         # Sprint 829: an employee with a regular cadence of their own (monthly
@@ -1557,7 +1578,8 @@ def _test_pay_frequency_anomalies(
         regular = sum(1 for d in own if own_median * (1 - dev) <= d <= own_median * (1 + dev))
         # Only a *longer* own cadence: being paid more often than everyone else,
         # however regularly, is the extra-pay-run pattern this test exists for.
-        own_is_regular = regular * 3 >= len(own) * 2
+        share_of, share_in = OWN_CADENCE_REGULAR_SHARE
+        own_is_regular = regular * share_in >= len(own) * share_of
         expected_cadence = (
             round(own_median) if own_is_regular and own_median > population_cadence * (1 + dev) else population_cadence
         )
@@ -1577,7 +1599,7 @@ def _test_pay_frequency_anomalies(
                 flagged_rows.add(entry._row_index)
 
                 if delta < min_interval:
-                    severity = Severity.MEDIUM if delta < expected_cadence * 0.3 else Severity.LOW
+                    severity = Severity.MEDIUM if delta < expected_cadence * FREQUENCY_MEDIUM_SHARE else Severity.LOW
                     issue = f"Pay interval {delta}d is shorter than expected {expected_cadence}d cadence"
                 else:
                     severity = Severity.LOW
@@ -1641,7 +1663,7 @@ def _test_benford_gross_pay(
     amount_entries: list[PayrollEntry] = []
     for e in entries:
         amt = float(abs(e.gross_pay))
-        if amt >= 1.0:
+        if amt >= BENFORD_MIN_AMOUNT:
             amounts.append(amt)
             amount_entries.append(e)
 
@@ -1652,7 +1674,7 @@ def _test_benford_gross_pay(
         amounts,
         total_count=total,
         min_entries=config.benford_min_entries,
-        min_amount=1.0,
+        min_amount=BENFORD_MIN_AMOUNT,
         min_magnitude_range=config.benford_min_magnitude_range,
     )
 
@@ -1864,7 +1886,7 @@ def _test_ghost_employee_indicators(
     # signal only when the register spans several pay dates and most employees
     # were paid more than once.
     single_entry_share = sum(1 for g in emp_groups.values() if len(g) == 1) / max(len(emp_groups), 1)
-    single_entry_is_unusual = len(set(all_dates)) > 1 and single_entry_share < 0.5
+    single_entry_is_unusual = len(set(all_dates)) > 1 and single_entry_share < SINGLE_ENTRY_UNUSUAL_SHARE
 
     for emp_key, group in emp_groups.items():
         indicators = _in_file_ghost_indicators(
@@ -1883,7 +1905,7 @@ def _test_ghost_employee_indicators(
             continue
 
         # Severity: multiple indicators → HIGH, single → MEDIUM
-        if len(indicators) >= 2:
+        if len(indicators) >= GHOST_HIGH_INDICATORS:
             severity = Severity.HIGH
         else:
             severity = Severity.MEDIUM
@@ -2018,7 +2040,7 @@ def _test_duplicate_bank_accounts(
         for entry in entries:
             name = entry.employee_name.strip().lower()
             addr = entry.address.strip().lower()
-            if name and addr and len(addr) > 5:
+            if name and addr and len(addr) > ADDRESS_MIN_LENGTH:
                 # Use first occurrence
                 if name not in emp_addresses:
                     emp_addresses[name] = addr
@@ -2267,6 +2289,8 @@ def calculate_payroll_composite_score(
 
 class PayrollTestingEngine(AuditEngineBase):
     """Payroll testing engine — extends AuditEngineBase."""
+
+    methodology_tool = "payroll_testing"
 
     def __init__(
         self,

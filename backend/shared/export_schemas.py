@@ -276,7 +276,9 @@ class APTestingExportInput(
     filename: str = "ap_testing"
 
 
-class PayrollTestingExportInput(CompactExportInput, _CompletenessInRange, SavedSettingsDisclosure, WorkpaperMetadata):
+class PayrollTestingExportInput(
+    CompactExportInput, _CompletenessInRange, SavedSettingsDisclosure, MethodologyCarrier, WorkpaperMetadata
+):
     """Input model for payroll testing exports."""
 
     compact_routes = ("/export/payroll-testing-memo", "/export/csv/payroll-testing")

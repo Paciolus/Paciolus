@@ -64,6 +64,8 @@ export default function PayrollTestingPage() {
         payroll_register_total: result.payroll_register_total ?? null,
         department_summary: result.department_summary ?? null,
         headcount_rollforward: result.headcount_rollforward ?? null,
+        // Sprint 1092: the run's methodology record, printed by the memo and the CSV.
+        methodology: result.methodology ?? null,
       })}
       renderResult={result => (
         <>

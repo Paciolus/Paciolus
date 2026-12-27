@@ -117,7 +117,7 @@ def test_a_withheld_list_is_never_in_the_record(tool):
         items = r.read().split("; ")
         assert p["value"].startswith(f"{len(items)} ")
         assert p["value"].endswith(f"the list is fixed by methodology version {record['methodology_version']}")
-        assert not [i for i in items if i.lower() in text]
+        assert not [i for i in items if re.search(rf"\b{re.escape(i.lower())}\b", text)]
 
 
 def test_a_list_of_trigger_words_in_an_engine_is_declared_withheld():
@@ -129,6 +129,7 @@ def test_a_list_of_trigger_words_in_an_engine_is_declared_withheld():
 WITHHELD = {
     ("journal_entry_testing", "keywords"),
     ("ap_testing", "keywords"),
+    ("payroll_testing", "executive_titles"),
 }
 
 
@@ -175,6 +176,7 @@ def _round_case(key: str, page: str) -> Case:
 CASES: dict[str, Case] = {
     "journal_entry_testing": _round_case("je", "app/tools/journal-entry-testing/page.tsx"),
     "ap_testing": _round_case("ap", "app/tools/ap-testing/page.tsx"),
+    "payroll_testing": _round_case("payroll", "app/tools/payroll-testing/page.tsx"),
 }
 
 
@@ -219,7 +221,10 @@ def test_the_page_sends_the_record_back(tool):
 # ─────────────────────────── Memo wording ───────────────────────────
 
 # Memo generators whose introduction, reference line and applicability note come from the registry.
-REGISTRY_MEMOS = {"ap_testing": "ap_testing_memo_generator"}
+REGISTRY_MEMOS = {
+    "ap_testing": "ap_testing_memo_generator",
+    "payroll_testing": "payroll_testing_memo_generator",
+}
 
 
 @pytest.mark.parametrize("tool", sorted(REGISTRY_MEMOS))

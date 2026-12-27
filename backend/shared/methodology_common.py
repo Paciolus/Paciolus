@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from shared import benford, test_aggregator, testing_enums
 from shared.methodology_record import SCORING_KEY, FixedRuleSpec, constant, fixed
+from shared.testing_enums import Severity
 
 AMOUNT = "amount"  # in the file's own currency
 SHARE = "share (0 to 1)"
@@ -19,6 +22,17 @@ def tier_bands() -> str:
 
 def severity_weights() -> str:
     return "; ".join(f"{s.value} {w:g}" for s, w in testing_enums.SEVERITY_WEIGHTS.items())
+
+
+def round_patterns(test_key: str, patterns: Sequence[tuple[float, str, Severity]]) -> FixedRuleSpec:
+    """The multiples ``round_amounts.match_round_amount`` looks for, with the severity of each."""
+    return fixed(
+        "round_patterns",
+        test_key,
+        "Severity by multiple",
+        "",
+        lambda: "; ".join(f"{severity.value} at multiples of {int(d)}" for d, _name, severity in patterns),
+    )
 
 
 def zscore_severity(test_key: str) -> tuple[FixedRuleSpec, ...]:

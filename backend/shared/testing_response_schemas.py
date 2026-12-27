@@ -1043,6 +1043,7 @@ class PayrollTestingResponse(BaseModel):
     payroll_register_total: Optional[ExactMoney] = None
     department_summary: Optional[list[PayrollDepartmentSummaryResponse]] = None
     headcount_rollforward: Optional[HeadcountRollforwardResponse] = None
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # ═══════════════════════════════════════════════════════════════

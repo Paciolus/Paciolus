@@ -6,5 +6,9 @@
   "journal_entry_testing": {
     "logic_digest": "3c92cdaf6a58da65",
     "revision": 1
+  },
+  "payroll_testing": {
+    "logic_digest": "ebb46f21fd424ad2",
+    "revision": 1
   }
 }
