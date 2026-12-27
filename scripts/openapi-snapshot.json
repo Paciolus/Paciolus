@@ -15197,6 +15197,60 @@
         "title": "Form1099DataQualityResponse",
         "type": "object"
       },
+      "Form1099ExportRequest": {
+        "description": "The analysis inputs, and the methodology record the analysis returned (Sprint 1104).",
+        "properties": {
+          "engagement_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional engagement to link this run to",
+            "title": "Engagement Id"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentRequest"
+            },
+            "maxItems": 50000,
+            "title": "Payments",
+            "type": "array"
+          },
+          "tax_year": {
+            "maximum": 2099.0,
+            "minimum": 2000.0,
+            "title": "Tax Year",
+            "type": "integer"
+          },
+          "vendors": {
+            "items": {
+              "$ref": "#/components/schemas/VendorRequest"
+            },
+            "maxItems": 5000,
+            "title": "Vendors",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tax_year"
+        ],
+        "title": "Form1099ExportRequest",
+        "type": "object"
+      },
       "Form1099Request": {
         "properties": {
           "engagement_id": {
@@ -15264,6 +15318,16 @@
             },
             "title": "Data Quality",
             "type": "array"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "notices": {
             "items": {
@@ -35570,7 +35634,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Form1099Request"
+                "$ref": "#/components/schemas/Form1099ExportRequest"
               }
             }
           },

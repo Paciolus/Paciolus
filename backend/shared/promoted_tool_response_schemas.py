@@ -138,6 +138,7 @@ class Form1099Response(_Strict):
     thresholds: Optional[Form1099ThresholdScheduleResponse]
     notices: list[str]
     below_threshold_payees: list[Form1099BelowThresholdPayeeResponse]
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # =============================================================================

@@ -38,6 +38,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from enum import Enum
 from typing import Any
 
+from shared.methodology_record import MethodologyRecord, build_methodology_record, ran
 from shared.parsing_helpers import parse_date
 from tax_tables import TABLES as TAX_TABLES
 from tax_tables import ThresholdFigure
@@ -280,6 +281,47 @@ def thresholds_for_year(tax_year: int) -> ThresholdSchedule:
     )
 
 
+@dataclass(frozen=True)
+class Form1099Settings:
+    """What one run applied, for its methodology record (Sprint 1104). ``None``: no run."""
+
+    tax_year: int | None = None
+    table_year: int | None = None
+    nec_1: Decimal | None = None
+    misc_1: Decimal | None = None
+    misc_2: Decimal | None = None
+    misc_3: Decimal | None = None
+    misc_6: Decimal | None = None
+    misc_10: Decimal | None = None
+    int_1: Decimal | None = None
+
+
+THRESHOLD_FIELDS: dict[str, tuple[FormType, int]] = {
+    "nec_1": (FormType.NEC, 1),
+    "misc_1": (FormType.MISC, 1),
+    "misc_2": (FormType.MISC, 2),
+    "misc_3": (FormType.MISC, 3),
+    "misc_6": (FormType.MISC, 6),
+    "misc_10": (FormType.MISC, 10),
+    "int_1": (FormType.INT, 1),
+}
+
+# The steps of every run, in the order the record lists them.
+NEC_STEP, MISC_STEP, INT_STEP, DATA_QUALITY_STEP = "form_1099_nec", "form_1099_misc", "form_1099_int", "data_quality"
+
+
+def applied_settings(schedule: ThresholdSchedule) -> Form1099Settings:
+    amounts = {name: schedule.box_threshold(form, box) for name, (form, box) in THRESHOLD_FIELDS.items()}
+    return Form1099Settings(tax_year=schedule.tax_year, table_year=schedule.table_year, **amounts)
+
+
+def _methodology(schedule: ThresholdSchedule) -> MethodologyRecord:
+    from shared.methodology_specs import SPECS  # the specs read the engine's constants
+
+    steps = ran(NEC_STEP, MISC_STEP, INT_STEP, DATA_QUALITY_STEP)
+    return build_methodology_record(SPECS["form_1099"], applied_settings(schedule), steps)
+
+
 class Form1099InputError(ValueError):
     """Raised for invalid 1099 threshold review inputs."""
 
@@ -448,6 +490,7 @@ class Form1099Result:
     # Sprint 837: transparency about the thresholds applied.
     thresholds: ThresholdSchedule | None = None
     below_threshold_payees: list[BelowThresholdPayee] = field(default_factory=list)
+    methodology: MethodologyRecord | None = None  # Sprint 1104: what this run applied
 
     @property
     def notices(self) -> list[str]:
@@ -455,6 +498,7 @@ class Form1099Result:
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
             "tax_year": self.tax_year,
             "candidates": [c.to_dict() for c in self.candidates],
             "data_quality": [dq.to_dict() for dq in self.data_quality],
@@ -481,10 +525,13 @@ def _digits(value: str | None) -> str:
     return "".join(ch for ch in value if ch.isdigit())
 
 
+TIN_DIGITS = 9  # an EIN or an SSN
+
+
 def _is_valid_tin_format(tin: str | None) -> bool:
     """EIN (9 digits, XX-XXXXXXX) or SSN (9 digits, XXX-XX-XXXX)."""
     digits = _digits(tin)
-    return len(digits) == 9
+    return len(digits) == TIN_DIGITS
 
 
 def _resolve_form_type(category: PaymentCategory) -> FormType:
@@ -559,7 +606,7 @@ def prepare_1099s(config: Form1099Config) -> Form1099Result:
     # payee; keyed by vendor ID they were two sub-threshold vendors and no form.
     def _payee_key(vendor: VendorRecord) -> str:
         digits = _digits(vendor.tin)
-        return f"tin:{digits}" if len(digits) == 9 else f"vendor:{vendor.vendor_id}"
+        return f"tin:{digits}" if len(digits) == TIN_DIGITS else f"vendor:{vendor.vendor_id}"
 
     payee_vendor_ids: dict[str, list[str]] = defaultdict(list)
     for vendor in config.vendors:
@@ -763,4 +810,5 @@ def prepare_1099s(config: Form1099Config) -> Form1099Result:
         summary=summary,
         thresholds=schedule,
         below_threshold_payees=sorted(below_threshold, key=lambda b: (b.form_type, b.vendor_name.lower())),
+        methodology=_methodology(schedule),
     )

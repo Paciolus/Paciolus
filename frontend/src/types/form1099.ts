@@ -5,6 +5,8 @@
  * backend/form_1099_engine.py dataclasses.
  */
 
+import type { MethodologyRecord } from './testingShared'
+
 export type VendorEntity =
   | 'individual'
   | 'partnership'
@@ -132,4 +134,6 @@ export interface Form1099Response {
   thresholds?: ThresholdSchedule1099 | null
   notices?: string[]
   below_threshold_payees?: BelowThresholdPayee[]
+  /** Sprint 1104: what this run applied. */
+  methodology?: MethodologyRecord | null
 }

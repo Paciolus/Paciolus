@@ -384,6 +384,15 @@ CASES: dict[str, Case] = {
             "statutory_limits": {"hsa_self_only_limit": "4000"},
         },
     ),
+    "form_1099": _json_case(
+        "/audit/form-1099",
+        "/audit/form-1099/export.csv",
+        {
+            "tax_year": 2026,
+            "vendors": [{"vendor_id": "V1", "vendor_name": "Payee", "tin": "12-3456789", "entity_type": "llc"}],
+            "payments": [{"vendor_id": "V1", "amount": "2500.00"}],
+        },
+    ),
     # The page sends the whole analysis result to both exports.
     "three_way_match": Case(_three_way_match, "/export/three-way-match-memo", "/export/csv/three-way-match"),
 }
@@ -477,7 +486,7 @@ async def test_a_tax_years_own_figures_are_its_defaults():
     assert p["hsa_self_only_limit"]["default"] == float(by_year[2026].hsa_self_only)
 
 
-@pytest.mark.parametrize("tool", ["w2_reconciliation"])
+@pytest.mark.parametrize("tool", ["form_1099", "w2_reconciliation"])
 def test_the_version_follows_every_tax_years_figures(tool):
     spec = SPECS[tool]
     years = spec.pinned()
