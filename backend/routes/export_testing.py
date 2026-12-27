@@ -573,4 +573,5 @@ def export_csv_sampling_selection(
         filename_suffix="SamplingSelection",
         error_log_prefix="Sampling selection",
         error_code="sampling_csv_export_error",
+        methodology=sampling_input.methodology,
     )

@@ -152,6 +152,9 @@ class MethodologySpec:
     # Groups of parameters that belong to no single test, by the name outputs print, in order. A
     # setting or rule of one names it as its test key.
     groups: tuple[str, ...] = ()
+    # Config fields that hold an argument of the engine (a figure given for the run), not a setting
+    # its tests read from the config.
+    run_inputs: frozenset[str] = frozenset()
     # Config fields the tests do not read, with the reason they are left out of the record.
     excluded_fields: dict[str, str] = field(default_factory=dict)
 
@@ -353,9 +356,11 @@ def _tests(spec: MethodologySpec, config: Any, test_results: Iterable[Any]) -> I
 
 @dataclass(frozen=True)
 class RanTest:
-    """A step that ran, for an engine whose steps have no result object of their own."""
+    """A step's outcome, for an engine whose steps have no result object of their own."""
 
     test_key: str
+    skipped: bool = False
+    skip_reason: str = ""
 
 
 def ran(*test_keys: str) -> tuple[RanTest, ...]:

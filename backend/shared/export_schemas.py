@@ -12,7 +12,7 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 
 from shared.export_compact import CompactExportInput
-from shared.methodology_schemas import MethodologyCarrier
+from shared.methodology_schemas import MethodologyCarrier, MethodologyRecordModel
 from shared.schemas import ExportAmount, _ExportItem
 
 # --- Workpaper Metadata Base ---
@@ -552,7 +552,7 @@ class CurrencyConversionMemoInput(WorkpaperMetadata):
 # --- Sampling Models ---
 
 
-class SamplingDesignMemoInput(WorkpaperMetadata):
+class SamplingDesignMemoInput(MethodologyCarrier, WorkpaperMetadata):
     """Input model for sampling design memo export."""
 
     method: str = "mus"
@@ -579,7 +579,7 @@ class SamplingDesignMemoInput(WorkpaperMetadata):
     filename: str = "sampling_design"
 
 
-class SamplingEvaluationMemoInput(WorkpaperMetadata):
+class SamplingEvaluationMemoInput(MethodologyCarrier, WorkpaperMetadata):
     """Input model for sampling evaluation memo export."""
 
     method: str = "mus"
@@ -613,8 +613,17 @@ class SamplingEvaluationMemoInput(WorkpaperMetadata):
     design_result: Optional[dict] = None
     filename: str = "sampling_evaluation"
 
+    @field_validator("design_result")
+    @classmethod
+    def _design_record_is_well_formed(cls, value: Optional[dict]) -> Optional[dict]:
+        """Sprint 1100: the design's methodology record is printed, so it is checked like the evaluation's."""
+        if value and value.get("methodology"):
+            record = MethodologyRecordModel.model_validate(value["methodology"])
+            return {**value, "methodology": record.model_dump()}
+        return value
 
-class SamplingSelectionCSVInput(BaseModel):
+
+class SamplingSelectionCSVInput(MethodologyCarrier):
     """Input model for sampling selection CSV export."""
 
     selected_items: list

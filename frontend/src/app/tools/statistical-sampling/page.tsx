@@ -93,6 +93,7 @@ export default function StatisticalSamplingPage() {
       // Sprint 898: the memo discloses credit balances MUS could not select.
       mus_negative_excluded_count: designResult.mus_negative_excluded_count ?? 0,
       mus_negative_excluded_value: designResult.mus_negative_excluded_value ?? 0,
+      methodology: designResult.methodology ?? null,
       filename: 'sampling_design',
     })
   }, [designResult, handleDesignMemo])
@@ -105,6 +106,7 @@ export default function StatisticalSamplingPage() {
       method: designResult.method,
       population_size: designResult.population_size,
       population_value: designResult.population_value,
+      methodology: designResult.methodology ?? null,
       filename: 'sampling_selection',
     })
   }, [designResult, handleDesignCSV])
@@ -147,7 +149,9 @@ export default function StatisticalSamplingPage() {
         strata_summary: designResult.strata_summary,
         mus_negative_excluded_count: designResult.mus_negative_excluded_count ?? 0,
         mus_negative_excluded_value: designResult.mus_negative_excluded_value ?? 0,
+        methodology: designResult.methodology ?? null,
       } : null,
+      methodology: evalResult.methodology ?? null,
       filename: 'sampling_evaluation',
     })
   }, [evalResult, designResult, handleEvalMemo])

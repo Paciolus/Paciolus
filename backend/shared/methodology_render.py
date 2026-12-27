@@ -48,10 +48,15 @@ def _status_counts(record: dict[str, Any]) -> str:
 # ---------------------------------------------------------------------------
 
 
-def build_methodology_identity(story: list, styles: dict, record: Optional[dict[str, Any]]) -> None:
-    """In the Methodology section: which methodology ran, and where the full record is."""
+def build_methodology_identity(story: list, styles: dict, record: Optional[dict[str, Any]], *, step: str = "") -> None:
+    """In the Methodology section: which methodology ran, and where the full record is.
+
+    ``step`` names the record when a memo reports more than one run.
+    """
     if not record:
         return
+    if step:
+        story.append(Paragraph(f"<b>{user_text(step)}</b>", styles["MemoBody"]))
     changed = _user_set_count(record)
     lines = [
         *_identity(record)[1:],
@@ -69,7 +74,9 @@ def build_methodology_identity(story: list, styles: dict, record: Optional[dict[
     story.append(Spacer(1, 6))
 
 
-def build_methodology_appendix(story: list, styles: dict, doc_width: float, record: Optional[dict[str, Any]]) -> None:
+def build_methodology_appendix(
+    story: list, styles: dict, doc_width: float, record: Optional[dict[str, Any]], *, step: str = ""
+) -> None:
     """The full record: identity, tests, parameters grouped by test, standards."""
     if not record:
         return
@@ -83,7 +90,7 @@ def build_methodology_appendix(story: list, styles: dict, doc_width: float, reco
         story.append(Paragraph(f"<b>{user_text(value)}</b>", styles["MemoBody"]))
 
     story.append(PageBreak())
-    story.append(Paragraph(APPENDIX_TITLE, styles["MemoSection"]))
+    story.append(Paragraph(f"{APPENDIX_TITLE}: {user_text(step)}" if step else APPENDIX_TITLE, styles["MemoSection"]))
     story.append(LedgerRule(doc_width))
     for label, value in _identity(record):
         story.append(Paragraph(create_leader_dots(label, value), styles["MemoLeader"]))

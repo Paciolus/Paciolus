@@ -40,6 +40,8 @@ from shared.memo_base import (
     source_line,
 )
 from shared.memo_template import _roman
+from shared.methodology_record import standard_from_registry, standard_label
+from shared.methodology_render import build_methodology_appendix, build_methodology_identity
 from shared.monetary import quantize_monetary
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
@@ -1104,6 +1106,15 @@ def _generate_sampling_memo(
                 "misstatements found, are Paciolus conventions, not prescribed by the standard."
             )
 
+        # Sprint 1100: which methodology each step ran; the full records are the appendices.
+        records = [
+            (step, result["methodology"])
+            for step, result in (("Sample design", design_result), ("Sample evaluation", evaluation_result))
+            if result and result.get("methodology")
+        ]
+        for step, record in records:
+            build_methodology_identity(story, styles, record, step=step if len(records) > 1 else "")
+
         story.append(Paragraph(methodology_text, styles["MemoBody"]))
         story.append(Spacer(1, 8))
 
@@ -1344,8 +1355,15 @@ def _generate_sampling_memo(
             styles,
             sources_tool="statistical_sampling",
             domain="statistical sampling",
-            isa_reference="ISA 530 (Audit Sampling) and PCAOB AS 2315",
+            isa_reference=(
+                f"{standard_label('ISA 530')} ({standard_from_registry('ISA 530').title}) "
+                f"and {standard_label('AS 2315')}"
+            ),
         )
+
+        # ─── Appendix ──────────────────────────────────────────────
+        for step, record in records:
+            build_methodology_appendix(story, styles, doc_width, record, step=step if len(records) > 1 else "")
 
     pdf_bytes = render_memo(
         report_title,
@@ -1402,7 +1420,8 @@ def _build_scope_section(
 
     scope_text = (
         "This memo documents statistical sampling procedures designed with reference to "
-        "ISA 530 (Audit Sampling) and PCAOB AS 2315 (Audit Sampling). "
+        f"{standard_label('ISA 530')} ({standard_from_registry('ISA 530').title}) and "
+        f"{standard_label('AS 2315')} ({standard_from_registry('AS 2315').title}). "
     )
     if period_tested:
         scope_text += f"Period (entered by user): {user_text(period_tested)}. "

@@ -23,7 +23,7 @@ import pytest
 import standards_registry
 from shared import methodology_record as mr
 from shared.methodology_specs import SPECS
-from tests.helpers.methodology_outputs import assert_csv_prints, assert_pdf_prints
+from tests.helpers.methodology_outputs import APPENDIX, assert_csv_prints, assert_pdf_prints, pdf_text
 from tests.test_sprint1015_round_listing import ROUTES as ROUND_ROUTES
 from tools_registry import TOOLS
 
@@ -55,7 +55,9 @@ def test_every_config_field_is_declared_or_excluded_with_a_reason(tool):
     assert all(spec.excluded_fields.values())
     source = _source(spec)
     for name in declared:
-        assert re.search(rf"\.{name}\b", source), f"{tool}: no logic source reads {name}"
+        read = rf"\b{name}\b" if name in spec.run_inputs else rf"\.{name}\b"
+        assert re.search(read, source), f"{tool}: no logic source reads {name}"
+    assert spec.run_inputs <= set(declared)
 
 
 @pytest.mark.parametrize("tool", sorted(SPECS))
@@ -271,6 +273,30 @@ async def _multi_period() -> dict[str, Any]:
     return (await _post("/audit/compare-three-way", json=_MULTI_PERIOD_INPUT)).json()
 
 
+async def _sample_design() -> dict[str, Any]:
+    rows = [[f"INV-{i}", f"Customer {i}", 1000 + 37 * i] for i in range(60)]
+    files = {"file": ("population.csv", _csv_bytes(["Item ID", "Description", "Amount"], rows), "text/csv")}
+    data = {"tolerable_misstatement": "20000", "expected_misstatement": "1000", "stratification_threshold": "3000"}
+    return (await _post("/audit/sampling/design", files=files, data=data)).json()
+
+
+async def _sample_evaluation(design: dict[str, Any]) -> dict[str, Any]:
+    rows = [
+        [s["item_id"], s["recorded_amount"], float(s["recorded_amount"]) - (100 if i == 0 else 0)]
+        for i, s in enumerate(design["selected_items"])
+    ]
+    columns = ["Item ID", "Recorded Amount", "Audited Amount"]
+    data = {
+        "tolerable_misstatement": "20000",
+        "expected_misstatement": "1000",
+        "population_value": str(design["population_value"]),
+        "sample_size": str(design["actual_sample_size"]),
+        "sampling_interval": str(design["sampling_interval"]),
+    }
+    files = {"file": ("sample.csv", _csv_bytes(columns, rows), "text/csv")}
+    return (await _post("/audit/sampling/evaluate", files=files, data=data)).json()
+
+
 CASES: dict[str, Case] = {
     "journal_entry_testing": _round_case("je", "app/tools/journal-entry-testing/page.tsx"),
     "ap_testing": _round_case("ap", "app/tools/ap-testing/page.tsx"),
@@ -302,6 +328,12 @@ CASES: dict[str, Case] = {
         "/export/csv/movements",
         "hooks/useMultiPeriodMemoExport.ts",
         csv_body=lambda _result: _MULTI_PERIOD_INPUT,
+    ),
+    "statistical_sampling": Case(
+        _sample_design,
+        "/export/sampling-design-memo",
+        "/export/csv/sampling-selection",
+        "app/tools/statistical-sampling/page.tsx",
     ),
     # The page sends the whole analysis result to both exports.
     "three_way_match": Case(_three_way_match, "/export/three-way-match-memo", "/export/csv/three-way-match"),
@@ -359,6 +391,27 @@ async def test_a_csv_that_runs_the_engine_again_prints_the_record_that_describes
     # So does a request without a record.
     printed = (await _post(case.csv, json=body)).content.decode("utf-8-sig")
     assert record["methodology_version"] in printed
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("bypass_csrf", "override_auth_verified")
+async def test_the_sampling_evaluation_memo_prints_the_record_of_each_step():
+    design = await _sample_design()
+    evaluation = await _sample_evaluation(design)
+    status = {t["key"]: t["status"] for t in evaluation["methodology"]["tests"]}
+    assert status == {"sample_design": "skipped", "sample_evaluation": "ran"}
+    values = {p["key"]: p["value"] for p in evaluation["methodology"]["parameters"]}
+    assert values["sampling_interval"] == float(design["sampling_interval"])
+    assert values["sample_size"] == design["actual_sample_size"]
+    memo = "/export/sampling-evaluation-memo"
+    pdf = (await _post(memo, json=evaluation)).content
+    assert pdf_text(pdf).count(APPENDIX) == 1
+    assert_pdf_prints(evaluation["methodology"], pdf)
+    both = (await _post(memo, json={**evaluation, "design_result": design})).content
+    text = pdf_text(both)
+    assert text.count(APPENDIX) == 2
+    assert_pdf_prints(evaluation["methodology"], both)
+    assert design["methodology"]["run_at_utc"] in text and "Everyitemselectedfrom3,000amountUser-set" in text
 
 
 @pytest.mark.parametrize("tool", sorted(CASES))

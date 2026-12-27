@@ -116,6 +116,7 @@ def _run_design(
         "strata_summary": result.strata_summary,
         "mus_negative_excluded_count": result.mus_negative_excluded_count,
         "mus_negative_excluded_value": result.mus_negative_excluded_value,
+        "methodology": result.methodology.to_dict() if result.methodology is not None else None,
     }
 
 
@@ -193,6 +194,7 @@ def _run_evaluation(
         "understatement_incremental_allowance": _money(result.understatement_incremental_allowance),
         "understatement_upper_error_limit": _money(result.understatement_upper_error_limit),
         "understatement_taintings_ranked": [round(t, 4) for t in result.understatement_taintings_ranked],
+        "methodology": result.methodology.to_dict() if result.methodology is not None else None,
     }
 
 

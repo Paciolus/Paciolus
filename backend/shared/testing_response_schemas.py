@@ -1382,6 +1382,7 @@ class SamplingDesignResponse(BaseModel):
     # Sprint 898 (A-F1): credit balances MUS could not select (count and value).
     mus_negative_excluded_count: int = 0
     mus_negative_excluded_value: ExactMoney = Decimal("0")
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 class SamplingErrorResponse(BaseModel):
@@ -1429,3 +1430,4 @@ class SamplingEvaluationResponse(BaseModel):
     understatement_incremental_allowance: ExactMoney = Decimal("0")
     understatement_upper_error_limit: ExactMoney = Decimal("0")
     understatement_taintings_ranked: list[float] = []
+    methodology: Optional[MethodologyRecordModel] = None

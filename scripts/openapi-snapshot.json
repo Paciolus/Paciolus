@@ -27223,6 +27223,16 @@
             "title": "Method",
             "type": "string"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "mus_negative_excluded_count": {
             "default": 0,
             "title": "Mus Negative Excluded Count",
@@ -27394,6 +27404,16 @@
             ],
             "title": "Method",
             "type": "string"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "mus_negative_excluded_count": {
             "default": 0,
@@ -27638,6 +27658,16 @@
             "title": "Method",
             "type": "string"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "period_tested": {
             "anyOf": [
               {
@@ -27875,6 +27905,16 @@
             ],
             "title": "Method",
             "type": "string"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "overstatement_errors_found": {
             "default": 0,
@@ -28129,6 +28169,16 @@
             "default": "mus",
             "title": "Method",
             "type": "string"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "population_size": {
             "default": 0,
