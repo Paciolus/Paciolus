@@ -1,34 +1,112 @@
-STATUS: needs-owner
+STATUS: done
 
-1. **Order 22 · Prompt 24 · A methodology record in every workpaper** (`prompts/22-p24-a-methodology-record-in-every-workpaper.txt`). Run 2026-12-25, unattended. Journal entry testing is finished; the run stopped there, as the prompt says, for your approval of the layout.
-   - **Branch:** `prelaunch-queue`. **HEAD before:** `a07e236f`. **HEAD after:** `fb5ea756`.
-   - **Working tree at start:** clean.
-   - **Origin:** the branch has no upstream (never pushed), so "matches origin" doesn't apply. At the start it was 106 commits ahead of `origin/main` and 0 behind, after a fetch (earlier pre-launch orders).
-   - **Commit I made:** `fb5ea756` Sprint 1088: journal entry workpapers carry a methodology record (pre-launch order 22, first tool).
-   - **Uncommitted:** this report only, because RUNNER.md says to leave it uncommitted on `needs-owner`. Order 22 stays unticked in `tasks/todo.md`.
+1. **Order 22 · Prompt 24 · A methodology record in every workpaper** (`prompts/22-p24-a-methodology-record-in-every-workpaper.txt`). Started 2026-12-25, stopped after journal entry testing for approval, and finished 2026-12-27 on the owner's answers of 2026-12-26. All 18 tools carry the record.
+   - **Branch:** `prelaunch-queue`, nothing pushed. **HEAD before:** `a07e236f`. **HEAD after:** `661489ab`, plus the records commit that holds this report.
+   - **Working tree:** clean at the start and after the records commit.
+   - **Commits:**
+
+- `fb5ea756` Sprint 1088: journal entry workpapers carry a methodology record (pre-launch order 22, first tool)
+- `f003eb60` fix: records — pre-launch order 22 stopped for the owner's layout approval after journal entry testing (report kept at needs-owner)
+- `aba3748e` Sprint 1089: the keyword list is not printed, and the PDF separates thousands (pre-launch order 22, first tool)
+- `d4d56c9b` Sprint 1090: the framework citations in the reference tables are registered (pre-launch order 22)
+- `140ef846` Sprint 1091: AP payment testing workpapers carry a methodology record (pre-launch order 22)
+- `18bf4055` Sprint 1092: Payroll testing workpapers carry a methodology record (pre-launch order 22)
+- `027cd03f` Sprint 1093: Revenue testing workpapers carry a methodology record (pre-launch order 22)
+- `20e6e8ac` Sprint 1094: AR aging workpapers carry a methodology record (pre-launch order 22)
+- `b5ffe827` Sprint 1095: Fixed asset testing workpapers carry a methodology record (pre-launch order 22)
+- `eddc7a30` Sprint 1096: Inventory testing workpapers carry a methodology record (pre-launch order 22)
+- `de31f6d7` Sprint 1097: Three-way match workpapers carry a methodology record (pre-launch order 22)
+- `99aabc38` Sprint 1098: Bank reconciliation workpapers carry a methodology record (pre-launch order 22)
+- `57e05f28` Sprint 1099: Multi-period comparison workpapers carry a methodology record (pre-launch order 22)
+- `6d16bbc7` Sprint 1100: Statistical sampling workpapers carry a methodology record (pre-launch order 22)
+- `65cc8cb4` Sprint 1101: Segregation of duties workpapers carry a methodology record (pre-launch order 22)
+- `c8796b4d` Sprint 1102: Intercompany elimination workpapers carry a methodology record (pre-launch order 22)
+- `d9acc7af` Sprint 1103: W-2 / W-3 reconciliation workpapers carry a methodology record (pre-launch order 22)
+- `4c8420a8` Sprint 1104: 1099 vendor threshold review workpapers carry a methodology record (pre-launch order 22)
+- `3f30fb8d` Sprint 1105: Book-to-tax reconciliation workpapers carry a methodology record (pre-launch order 22)
+- `c6f58caa` Sprint 1106: Cash flow projector workpapers carry a methodology record (pre-launch order 22)
+- `b47a5c56` Sprint 1107: Trial balance diagnostics workpapers carry a methodology record (pre-launch order 22)
+- `661489ab` fix: the trial balance byte comparison freezes the methodology record's clock (pre-launch order 22)
 
 2. **FINISH WITH**
 
-### What was built, for journal entry testing
+### Every tool
 
-| Tool | Output | What the record adds | Main files changed | Tests added |
-|---|---|---|---|---|
-| Journal entry testing | Analysis response | `methodology`: tool, version identifier, 90 settings and rules, 19 tests with status and reason, 5 standards, application version, UTC run time | `shared/methodology_je_testing.py` (new), `shared/methodology_record.py` (new), `engine_framework.py`, `je_testing/analysis.py` | `tests/test_sprint1088_methodology_record.py` (71 test cases) covers every row of this table |
-| Journal entry testing | PDF memo | Identity lines in Section II and a new last section, "Appendix: Methodology Record" | `shared/methodology_render.py` (new), `shared/memo_template.py`, `je_testing_memo_generator.py` | Same |
-| Journal entry testing | CSV | Four sections after SUMMARY | `shared/csv_export.py`, `routes/export_testing.py` | Same |
-| Journal entry testing | Excel | Nothing: this tool has no Excel export | None | None; see "Excel" below |
-| Journal entry testing | Page | Sends the record back with the result when you export | `journal-entry-testing/page.tsx`, `types/testingShared.ts`, `types/jeTesting.ts` | Same |
+In every tool the analysis response gained a `methodology` block: tool, version identifier, each setting and fixed rule with its value and who set it, each test with its status and reason, the standards cited, application version and UTC run time. Every output below prints that same record.
 
-- **No result, score or flag changed.** I compared the recorded engine outputs before and after. For all the journal entry cases the only difference is the added `methodology` block, and every other tool's output is the same. The existing CSV rows are the same, with the new sections after them.
-- **The record is built once, at run time,** from the values the engine used. The exports never look up a default. This also fixed a small fault in this memo: its "Paciolus default" column was read from today's code at export time, so a default changed between the run and the export would have been misreported.
-- **The 90 lines** are 47 settings-class fields less one that no test reads (`sampling_default_rate`), plus the cut-offs that were written directly into the tests and the score. I gave some of those cut-offs names in the code; a test checks that their values are the same as before.
-- **Standards in this memo now come from the registry.** The wording changes from "ISA 240 (Revised)" to "ISA 240 (Revised, July 2025)", and the applicability note now names ISA 240.
-- **Provenance signature:** the repository signs the bytes of the exported file, so the record is inside what is signed. The analysis response itself isn't signed, for this or any other field.
-- **Storage:** nothing new is stored on the server. No run-history record stores a run's settings. The nearest is `materiality_threshold` for the trial balance (`ActivityLog`, `DiagnosticSummary`). I added nothing to either.
+| Tool | Outputs, besides the analysis response | Version | Settings / fixed rules / tests | Standards cited | Main files changed | Commit |
+|---|---|---|---|---|---|---|
+| Trial balance diagnostics | Diagnostic PDF (methodology section + appendix); **Excel workbook (Methodology sheet)**; trial balance CSV; anomalies CSV; financial statements PDF + Excel; population profile, expense category and accrual completeness memos + CSVs | `TB-r1-8083f866` | 5 / 119 / 31 | ISA 520, AU-C 520, AS 2305, AU-C 530, ISA 570, AU-C 570, ASC 205-40, 275-10, 450-20, 606, 842, 850 | `shared/methodology_trial_balance.py`, `audit/pipeline.py`, `pdf/orchestrator.py`, `export/serializers/*`, `excel_generator.py`, three section memos | `b47a5c56` |
+| Multi-period comparison | PDF memo; movements CSV | `MP-r1-2ec3429d` | 5 / 26 / 2 | ISA 520, AS 2305 | `multi_period_comparison.py`, `multi_period_memo_generator.py`, `routes/multi_period.py`, `shared/analytical_procedures_score.py` | `57e05f28` |
+| Journal entry testing | PDF memo; CSV | `JE-r1-28925f92` | 46 / 44 / 19 | AS 2401, ISA 240, Nigrini 2012, Iglewicz & Hoaglin 1993, 5 U.S.C. §6103 | `shared/methodology_je_testing.py`, `methodology_record.py`, `methodology_render.py`, `je_testing/analysis.py` | `fb5ea756`, `aba3748e` |
+| AP payment testing | PDF memo; CSV | `AP-r1-ea159407` | 21 / 30 / 14 | ISA 240, ISA 500, AS 2401, ACFE 2026 | `ap_testing/analysis.py`, `ap_testing_memo_generator.py`, `shared/methodology_common.py`, `shared/methodology_specs.py` | `140ef846`, `18bf4055` |
+| Bank reconciliation | PDF memo; CSV | `BR-r1-ab44768a` | 7 / 22 / 5 | ISA 500, ISA 240 | `bank_reconciliation.py`, `bank_reconciliation_memo_generator.py`, `routes/bank_reconciliation.py` | `99aabc38` |
+| Payroll testing | PDF memo; CSV | `PR-r1-0c397008` | 17 / 33 / 13 | ISA 240, ISA 500, AS 2401 | `payroll_testing/analysis.py`, `payroll_testing_memo_generator.py` | `18bf4055` |
+| Three-way match | PDF memo; CSV | `TWM-r1-0befea30` | 7 / 13 / 0 | ISA 500, AS 1105 | `three_way_match_engine.py`, `three_way_match_memo_generator.py`, `shared/csv_export.py` | `de31f6d7` |
+| Revenue testing | PDF memo; CSV | `RV-r1-9393cb2e` | 22 / 33 / 18 | ISA 240, ISA 500, AS 2401, ASC 606, IFRS 15 | `revenue_testing/analysis.py`, `revenue_testing_memo_generator.py` | `027cd03f` |
+| AR aging | PDF memo; CSV | `AR-r1-6bbdab68` | 23 / 28 / 12 | ISA 500, ISA 540, AS 2501, ASC 326, IFRS 9 | `ar_aging/analysis.py`, `ar_aging_memo_generator.py` | `20e6e8ac` |
+| Fixed asset testing | PDF memo; CSV | `FA-r1-625e9a1c` | 14 / 29 / 11 | ISA 500, ISA 540, AS 2501, ASC 360, 360-10, 842, IAS 16, IFRS 16 | `fixed_asset_testing/analysis.py`, `fixed_asset_testing_memo_generator.py` | `b5ffe827` |
+| Inventory testing | PDF memo; CSV | `IN-r1-bc6cee6a` | 15 / 26 / 10 | ISA 500, ISA 540, AS 2501, ASC 330, 330-10, IAS 2 | `inventory_testing/analysis.py`, `inventory_testing_memo_generator.py` | `eddc7a30` |
+| Statistical sampling | Design memo; evaluation memo (prints both records); selection CSV | `SS-r1-d570a58a` | 9 / 6 / 2 | ISA 530, AS 2315, AICPA Guide, AICPA Guide Table A-1 | `sampling_engine.py`, `sampling_memo_generator.py`, `routes/sampling.py` | `6d16bbc7` |
+| Segregation of duties | CSV | `SOD-r1-2d1db618` | 1 / 6 / 11 | SOC 1, COSO 2013 | `sod_engine.py`, `routes/sod.py`, `shared/methodology_schemas.py` | `65cc8cb4` |
+| Intercompany elimination | CSV | `ICE-r1-72c6167c` | 1 / 6 / 0 | ASC 810, IFRS 10, ISA 600 | `intercompany_elimination_engine.py` and its route | `c8796b4d` |
+| W-2 / W-3 reconciliation | CSV | `W2-r1-73408129` | 17 / 4 / 3 | IRC §6051, Forms W-2, W-3, 941 | `w2_reconciliation_engine.py` and its route | `d9acc7af` |
+| 1099 vendor threshold review | CSV | `F1099-r1-50c747f4` | 9 / 8 / 4 | IRC §6041, §6041A, Pub 1220 | `form_1099_engine.py` and its route | `4c8420a8` |
+| Book-to-tax reconciliation | CSV | `BTT-r1-e914f412` | 3 / 7 / 4 | Schedules M-1, M-3, ASC 740 | `book_to_tax_engine.py` and its route | `3f30fb8d` |
+| Cash flow projector | CSV | `CFP-r1-6c6bceed` | 2 / 12 / 3 | None (ASC 230 is under your review) | `cash_flow_projector_engine.py` and its route | `c6f58caa` |
+
+Every tool also changed its own `shared/methodology_<tool>.py`, `shared/methodology_specs.py`, `shared/methodology_revisions.json`, the response and export schemas, its page or type file, and `scripts/openapi-snapshot.json`. `git show --stat <commit>` gives the full list.
+
+- **No result, score, flag, test or threshold changed.** Cut-offs written directly into the code were given names with the same values. The recorded engine outputs differ only by the new block.
+- **Nothing new is stored on the server.** The page holds the record with the result and sends it back at export.
+- **The record is built once, when the analysis runs.** Exceptions: the multi-period movements CSV and the CSVs of the six tools without a memo run the engine again at export, as they did before. They print the page's record when the two runs match, and otherwise the record of the run that produced the file.
+- **Some memo wording changed,** because standards' titles and editions now come from the registry. Examples: "ISA 240 (Revised, July 2025)", the full titles of AS 2401, AS 2501 and ISA 540, the AS 1105 edition, and "— Overall" on ASC 360-10 and 330-10. The trial balance's fallback going-concern text gains the ISA 570 (Revised 2024) applicability date.
+- **Excel:** only the trial balance has a results workbook, so only it has a Methodology sheet. Numbers are stored as numbers.
+
+### Tests added
+
+| File | Covers |
+|---|---|
+| `tests/test_methodology_rollout.py` | Every tool: each setting declared, version follows each default and rule, withheld lists absent, PDF and CSV print the record the analysis returned, page sends it back, citations come from the registry |
+| `tests/test_sprint1088_methodology_record.py` | The record itself, and journal entry testing |
+| `tests/test_sprint1090_framework_references.py` | The Authoritative References tables match the registry |
+| `tests/test_sprint1107_tb_methodology.py` | Trial balance: PDF, CSV and workbook show identical values; skipped, unavailable and combined-sheet cases |
+
+### What I did with your answers
+
+| Answer | Done |
+|---|---|
+| 1. PDF layout | Kept as built, used for every memo |
+| 2. Fixed rules, but not trigger lists | Lists are replaced by one line with their size and the version identifier, in the PDF, CSV, workbook **and the analysis response**. Contents stay in the fingerprint. Lists named below |
+| 3. CSV layout | Kept, used for every CSV |
+| 4. Version identifier | Kept |
+| 5. Separators | PDF shows 10,000; CSV shows 10000; tests compare values |
+| 6. Framework references | 36 registry entries added, listed under "For the owner to read" |
+| A. Findings that name the matched word | Unchanged |
+| B. Public methodology page | Unchanged; see "Needs the owner" |
+
+### Lists withheld
+
+| Tool | List |
+|---|---|
+| Trial balance | Suspense words (37, with weights); suspense name shapes (5); round-balance account names (115); related-party words (28), word pairs (2 patterns) and exclusions (4); intercompany words (6); equity words (4); expense category words (48); accrual words (54); lease words (34); cut-off words (28); lead-sheet rules (243); classifier keywords (272); contra patterns (107) |
+| Multi-period | Selling-effort words (5); other-income words (11) |
+| Journal entry | Suspicious keywords (24, with weights) |
+| AP | Suspicious keywords (16) |
+| Bank reconciliation | NSF patterns (11); suggested-entry phrases (26) |
+| Payroll | Job titles (14) |
+| Revenue | Manual entry types (6); contra words (12); over-time methods (6) |
+| AR aging | Account-name patterns (29); exclusions (2) |
+| Fixed assets | Lease patterns (8) |
+| Segregation of duties | Permission combinations (11) |
+| Intercompany | Phrases (26); words that are not an entity (5) |
+| None withheld | Three-way match, inventory, sampling, W-2 / W-3, 1099, book-to-tax, cash flow projector |
+
+Where I was unsure whether a list would help someone avoid detection, I withheld it.
 
 ### The rendered PDF section
 
-The memo from an 800-line synthetic ledger, with the round-amount minimum raised to 25,000, numbering gaps switched off and Columbus Day left out. It has 13 pages; without the record it has 8. The PDF and page images are outside the repository: `D:\Dev\_order22_baseline\je_new.pdf`, `a.png` (pages 4, 10, 11), `b.png` (pages 12, 13).
+The memo from an 800-line synthetic ledger, with the round-amount minimum raised to 25,000, numbering gaps switched off and Columbus Day left out. That copy was rendered before the separators were added; the extracts below show today's format. It has 13 pages; without the record it has 8. The PDF and page images are outside the repository: `D:\Dev\_order22_baseline\je_new.pdf`, `a.png` (pages 4, 10, 11), `b.png` (pages 12, 13).
 
 Section II gains:
 
@@ -60,7 +138,7 @@ Sequential Numbering Gaps     Skipped       Test disabled.
 Settings and fixed rules
 Setting or rule                          Value          Unit                  Set by
 Round Dollar Amounts
-  Minimum amount                         25000          amount                User-set (default 10000)
+  Minimum amount                         25,000         amount                User-set (default 10,000)
   Most flags listed                      50             entries               Default
 Unusual Amounts
   Flagged above                          3              standard deviations   Default
@@ -102,7 +180,7 @@ Standard,Title,Edition,Applicability
 ISA 240,The Auditor's Responsibilities Relating to Fraud in an Audit of Financial Statements,"ISA 240 (Revised, July 2025)","Applies to periods beginning on or after 15 December 2026. ..."
 ```
 
-### The version identifier I propose
+### The version identifier
 
 `JE-r1-28925f92` has three parts:
 
@@ -114,55 +192,114 @@ A default or a list change can be detected automatically. A logic change can't b
 
 **The weak point:** the revision depends on that answer being right. The alternative is to put the code fingerprint straight into the identifier. That needs no judgment, but the identifier would then also change on tidy-ups, which your prompt rules out.
 
-### Excel
-
-Of the 18 tools, only the trial balance has a results workbook. The methodology sheet therefore belongs to the trial balance step of the rollout, and so does the "PDF, CSV and Excel show identical values" test for Excel. For journal entry testing, the PDF and CSV are tested against each other.
-
 ### Sample reports and screenshots now out of date
 
-I regenerated none of these; order 27 rebuilds the samples and runs after this one.
+I regenerated none of these; order 27 rebuilds them.
 
 | File | Why |
 |---|---|
-| `frontend/public/samples/paciolus-sample-je-testing-memo.pdf` (linked from the homepage and `/demo`) | Old ISA 240 wording, no methodology record |
-| `sample-reports/03_journal_entry_testing.pdf` | Same |
-| `frontend/public/marketing/je-memo-proof-summary.png` and `.webp`, `frontend/public/screenshots/je-memo-proof-summary.png` | Picture of that memo's Section II |
-| Page count for this sample on `/demo` (`demo/page.tsx:81`, 6 pages) | Will rise when the sample carries the record |
+| All five PDFs in `frontend/public/samples/` (trial balance, journal entry, AP, revenue, bank reconciliation) | No methodology record; some older standards wording |
+| `sample-reports/01` to `14`, `17`, `18`, `19` | Same |
+| `je-memo-proof-summary` images in `frontend/public/marketing/` and `frontend/public/screenshots/` | Picture of the memo's Section II without the identity lines |
+| `f3-memo-p4` images in `frontend/public/marketing/` | Picture of a memo page |
+| Page counts on `/demo` | Will rise when the samples carry the record |
 
-`backend/generate_sample_reports.py` builds its results by hand, so it has no record to print. It shows the new ISA 240 wording but not the appendix. Order 27's item 17B already plans to run the real engine. The other samples go out of date as each tool is rolled out.
+`backend/generate_sample_reports.py` builds its results by hand, so it has no record to print. Order 27 needs to run the real engine.
+
+### Citation conflicts
+
+The full list is under "For the owner to read". I chose no side. The four already under your review are unchanged, and where one affects a record, the record leaves the disputed standard out: bank reconciliation does not cite ISA 505 or AS 2310, inventory does not cite ISA 501, and the cash flow projector cites nothing. AP's record prints the registry's ACFE 2026 edition.
 
 3. **Tests run**
 
-| Run | Result |
+| Run, on the finished work | Result |
 |---|---|
-| Full backend suite (`-m "not slow"`, `-n 2`, 34 min) | 16,604 passed, 8 failed, 9 skipped |
-| After fixing those: every test file that touches journal entries, methodology, memos, the CSV or citations, the files that had failed for my change, and the five files the prompt names | 4,352 passed |
+| Full backend suite (`-m "not slow"`, `-n 2`, 35 min) | 16,768 passed, 6 failed, 9 skipped |
+| The one file with failures, after the fix, run alone | 7 passed |
 | Slow-marked backend tests | 10 passed |
-| New file `test_sprint1088_methodology_record.py` | 71 passed |
-| Frontend type check, lint of the changed folders, production build | Passed |
 | Frontend tests (`--maxWorkers=2`) | 2,779 passed (289 files) |
-| ruff; mypy (295 errors, allowed ceiling 1,011, none in the new modules); API snapshot, generated-file, accounting-policy, documentation and state-doc checks | Passed |
+| Frontend type check, lint, production build | Passed |
+| ruff check; mypy (296 errors, allowed ceiling 1,011, none from this work's new modules) | Passed |
+| API snapshot, methodology version, route wiring, accounting-policy, documentation and state-doc checks | Passed |
 
-The 8 failures:
+The 6 failures were all in `test_sprint1045_tb_prebuilt_response.py`:
 
-- **Six** compared two whole responses or counted CSV rows, and met the new run time or the new CSV sections. I updated those three test files so they ignore or fix the run time, and count only the flagged rows.
-- **One** guard expects every file in an engine's folder to be an engine. I moved the journal entry declaration to `shared/` and left the guard alone.
-- **One** is a timing check on a large trial balance response (`test_sprint1045_tb_prebuilt_response.py`), in code this work doesn't touch. It passed when run alone, so I put it down to load on the PC.
+- **Five** compare two trial balance runs byte for byte, and met the record's run time. The test now freezes that clock, as it already did for the analysis time (`661489ab`, test only).
+- **One** is a timing check: the longest stall must be under half the old path's. In the full run it was 0.57 s against 1.13 s, a narrow miss. Run alone, it passed three times out of three. It also failed in the full run on 2026-12-25, before the trial balance changed, so I put it down to load on the PC. It could fail in CI for the same reason.
 
-I did not run the full backend suite a second time after these fixes. I re-recorded the snapshots for the journal entry outputs after confirming that the differences were the intended ones. The browser end-to-end tests were not run.
+I did not run the full backend suite again after that test-only fix. Related tests were run before each tool's commit. Recorded snapshots were re-recorded only after checking that the differences were the intended ones. The browser end-to-end tests were not run.
 
 ## Needs the owner
 
-The rollout to the other 17 tools waits for these. A plain "yes to all" is enough if you agree with the recommendations.
+None of these blocks anything. I left each one as it was, or took the safer choice.
 
-1. **Do you approve the PDF layout?** A few identity lines in Section II, and the full record as an appendix after the disclaimer. It adds about 5 pages to this memo. I recommend yes: the body stays readable and the full list is there for a reviewer.
-2. **Should the record list fixed rules as well as settings?** These are cut-offs that users can't change, including the 24 suspicious keywords and their weights. I recommend yes: without them someone couldn't repeat the test. The cost is length, and that the keyword list becomes visible to anyone who receives the workpaper.
-3. **Do you approve the CSV layout** (the four sections above)? I recommend yes.
-4. **Do you approve the version identifier**, including a person deciding whether a code change is a logic change? I recommend yes.
-5. **Are plain numbers acceptable** (10000, not 10,000)? I recommend yes: the PDF and CSV then show the same text.
-6. **Should the accounting framework references join the registry and the record?** The memo's "Authoritative References" table (here ASC 250-10 and ASC 850-10, or GASB 62 and 34) comes from separate files, and is chosen at export by reporting framework. So those references are in the memo but not in the record, and "citations only from the registry" isn't yet true for that table. I recommend settling this before the rollout, because every testing memo has the table: add the missing entries to the registry once you've confirmed them, and leave the table outside the run record, since the framework is chosen at export.
+1. **Check the 36 registry entries** (table below). They copy what the memos already printed; I did not check them against the published standards.
+2. **The four citation conflicts already with you:** AP edition, bank reconciliation and ISA 505, inventory and ISA 501, cash flow projector and ASC 230. When you decide, the registry and `tools_registry.py` change, and the records follow.
+3. **The public methodology page names six example keywords** (manual adjustment, override, reversal, dummy, related party, loan to officer). I recommend replacing them with a general description, for the reason you gave for withholding the list.
+4. **Trigger words are still visible in a few other places.** The fixed asset memo's lease test describes its words "(lease, ROU, right-of-use, leasehold)", some other memo test descriptions name words, and the segregation of duties page shows its permission combinations to signed-in users. I recommend removing the words from the memos, which get shared with clients, and keeping the segregation of duties page, because users need it.
+5. **Combined-sheet trial balance: classification quality shows 100 with 0 issues although that check did not run.** The record now says it did not run, so the two disagree on the same workpaper. I recommend showing "not run" instead of 100. This is the one I would fix first.
+6. **Combined-sheet trial balance: an out-of-balance total adds no exception row and no risk points,** unlike a single-sheet analysis. I recommend making the two the same. This changes a score, so it needs your decision.
+7. **Memo text that ignores changed settings.** The three-way match memo always describes "$0.01", "30 days" and "5%", and the AP memo says "Default threshold applied" even when it was changed. The record beside them shows the real values. I recommend correcting the text.
+8. **Prior-period steps in the trial balance:** 7 steps always show "Unavailable", because the analysis takes no prior-period data. That is accurate, but it will appear in every workpaper.
+9. **Outputs without a record:** the lead-sheet workbook, the flux expectations memo, the pre-flight exports and the side tools (currency, depreciation, leases, loans). I read them as outside "the 18 tools". Tell me if you want them added.
+10. **Catalog standards no output cites:** AS 2310 for AR aging and ISA 315 for trial balance diagnostics. I did not add them to the records.
 
 ## For the owner to read
+
+### Noticed and left alone
+
+- `follow_up_procedures.py:119` prints, in the journal entry memo, that holiday postings are an "ISA 240 journal entry fraud risk indicator". The test's own description, the methodology page and the user guide say ISA 240 does not name it.
+- The description of the Reciprocal Entries test (T14) shows "Sprint 686" to users.
+- Settings that no test reads are left out of the records: `duplicate_name_similarity` (payroll), `benford_chi_sq_threshold` (revenue), `sampling_default_rate` (journal entry). `PAYROLL_SUSPICIOUS_KEYWORDS` is also unused.
+- Data you enter is not shown as a setting: opening balance (cash flow projector), and book income, total assets and deferred tax balances (book-to-tax).
+- For W-2 / W-3 and 1099, "default" means the figures of the tax year chosen. Every tabulated year is in the version identifier, so adding a year changes it.
+- The multi-period composite score is calculated when the memo is exported, as before.
+- The sampling memo's next-steps text also names ISA 505, 501, 450, 580, 320 and ASC 450-20, which its record does not cite.
+- `source_currency.py`'s AU-C note lists six reviewed sections and not AU-C 530. Titles for ISA 315, 330 and 500 and AU-C 330 differ between the reference tables and the registry.
+- Two existing test files fail in part when run on their own or in another order: `tests/test_form_1099_routes.py` and `tests/test_memo_render_equivalence.py` (bank reconciliation cases).
+- The three-way match and bank reconciliation memos each have a per-test table that looks unreachable from the live export.
+- Fixed asset and inventory memos print a fixed description in place of the engine's own, which often states the real value used.
+
+### The 36 registry entries added in Sprint 1090
+
+| Body | Code | Title | Memos that print it |
+|---|---|---|---|
+| FASB | ASC 205-40 | Presentation of Financial Statements — Going Concern | anomaly_summary |
+| FASB | ASC 220-10 | Income Statement — Comprehensive Income | expense_category |
+| FASB | ASC 230-10 | Statement of Cash Flows — Overall | bank_reconciliation |
+| FASB | ASC 250-10 | Accounting Changes and Error Corrections — Overall | journal_entry_testing, multi_period_comparison |
+| FASB | ASC 270-10 | Interim Reporting — Overall | multi_period_comparison |
+| FASB | ASC 275-10 | Risks and Uncertainties — Overall | anomaly_summary |
+| FASB | ASC 305-10 | Cash and Cash Equivalents — Overall | bank_reconciliation |
+| FASB | ASC 310-10 | Receivables — Overall | ar_aging_testing |
+| FASB | ASC 326-20 | Financial Instruments — Credit Losses (CECL) | ar_aging_testing |
+| FASB | ASC 330-10 | Inventory — Overall | inventory_testing |
+| FASB | ASC 360-10 | Property, Plant, and Equipment — Overall | fixed_asset_testing |
+| FASB | ASC 405-20 | Liabilities — Extinguishments of Liabilities | ap_payment_testing, three_way_match |
+| FASB | ASC 420-10 | Exit or Disposal Cost Obligations | accrual_completeness |
+| FASB | ASC 450-20 | Contingencies — Loss Contingencies | ap_payment_testing, statistical_sampling, accrual_completeness |
+| FASB | ASC 606-10 | Revenue from Contracts with Customers | accrual_completeness |
+| FASB | ASC 606-10-25 | Revenue from Contracts with Customers — Recognition | revenue_testing |
+| FASB | ASC 606-10-32 | Revenue from Contracts with Customers — Measurement | revenue_testing |
+| FASB | ASC 710-10 | Compensation — General | payroll_testing |
+| FASB | ASC 712-10 | Compensation — Nonretirement Postemployment Benefits | payroll_testing |
+| FASB | ASC 720-10 | Other Expenses — Overall | expense_category |
+| FASB | ASC 830-10 | Foreign Currency Matters — Overall | currency_conversion |
+| FASB | ASC 830-30 | Foreign Currency Matters — Translation of Financial Statements | currency_conversion |
+| FASB | ASC 835-30 | Interest — Imputation of Interest | accrual_completeness |
+| FASB | ASC 842-20 | Leases — Lessee | fixed_asset_testing |
+| FASB | ASC 850-10 | Related Party Disclosures — Overall | journal_entry_testing, anomaly_summary |
+| GASB | GASB Statement No. 9 | Reporting Cash Flows of Proprietary and Nonexpendable Trust Funds | bank_reconciliation |
+| GASB | GASB Statement No. 16 | Accounting for Compensated Absences | payroll_testing |
+| GASB | GASB Statement No. 33 | Accounting and Financial Reporting for Nonexchange Transactions | revenue_testing |
+| GASB | GASB Statement No. 34 | Basic Financial Statements — and Management's Discussion and Analysis — for State and Local Governments | journal_entry_testing, fixed_asset_testing, bank_reconciliation, flux_analysis |
+| GASB | GASB Statement No. 42 | Accounting and Financial Reporting for Impairment of Capital Assets | fixed_asset_testing |
+| GASB | GASB Statement No. 62 | Codification of Accounting and Financial Reporting Guidance | journal_entry_testing, ap_payment_testing, ar_aging_testing, inventory_testing, three_way_match, multi_period_comparison, statistical_sampling, expense_category, accrual_completeness, currency_conversion, anomaly_summary |
+| GASB | GASB Statement No. 65 | Items Previously Reported as Assets and Liabilities | revenue_testing |
+| GASB | GASB Statement No. 70 | Accounting and Financial Reporting for Nonexchange Financial Guarantees | ap_payment_testing |
+| GASB | GASB Statement No. 73 | Accounting and Financial Reporting for Pensions and Related Assets That Are Not within the Scope of GASB Statement 68 | payroll_testing |
+| GASB | GASB Statement No. 101 | Compensated Absences | payroll_testing |
+| AICPA | AU-C 530 | Audit Sampling | statistical_sampling, population_profile |
 
 ### What each output carried before this work (commit `a07e236f`)
 
@@ -248,7 +385,7 @@ I found no Currency CSV or Excel export.
 
 ### Every citation conflict found
 
-No side was chosen. File and line numbers are at `a07e236f`. **Fixed since, in the journal entry memo only:** the four `je_testing_mg` rows (lines 70, 72, 73) now take their wording from the registry. Everything else below still stands. This list came from a search for standard codes in the code and documents, so a standard named without its code could be missing. Whether any citation is right against the published standard wasn't checked.
+No side was chosen. File and line numbers are at `a07e236f`. **Changed since:** the memos and trial balance sections in this rollout now take the titles and editions of the standards in their methodology configuration from the registry, so rows about those lines may be resolved, and line numbers have moved. I did not go back through this list row by row. No conflict about which standard a tool should cite was settled. This list came from a search for standard codes in the code and documents, so a standard named without its code could be missing. Whether any citation is right against the published standard wasn't checked.
 
 **Conventions**
 - Types: (a) edition, (b) title, (c) not in the tool's tuple, or contradicts registry `usage`, (d) not in the registry, (e) date or applicability note.
@@ -462,16 +599,6 @@ Tuple: ISA 240, AS 2401, Nigrini 2012.
 - USER_GUIDE.md:539 cites ASC 606-10-25-**12** for modification treatment; revenue_testing/analysis.py:2122, follow_up_procedures.py:517 and FASB:82 use 25-**13**.
 - citations.ts has no entry for ISA 265, 320, 330, 450, 570, 580 or 600, AU-C, COSO, SOC 1 or the AICPA guide. In guides these fall back to the issuing body's name instead of a title (ToolGuidePage.tsx:130).
 
-### Noticed and left alone
-
-- `follow_up_procedures.py:119` prints, in the journal entry memo, that holiday postings are an "ISA 240 journal entry fraud risk indicator". The test's own description, the methodology page and the user guide say ISA 240 does not name it.
-- The description of the Reciprocal Entries test (T14) shows "Sprint 686" to users.
-- The record lists two sources that the journal entry entry in `tools_registry.py` doesn't: Iglewicz & Hoaglin 1993 (month-end comparison) and 5 U.S.C. §6103 (holidays). Both are in the standards registry and both are used by the tests.
-- The three-way match and bank reconciliation memos each have a per-test table that looks unreachable from the live export, because the export model drops `test_results`. The preflight memo's balance check looks unreachable for the same kind of reason.
-- The AP memo says "Default threshold applied" for the just-below-threshold test even when the setting was changed. The three-way match memo falls back to written-in tolerances if the settings are missing.
-- Fixed asset and inventory memos print a fixed description in place of the engine's own, which often states the real value used.
-- The rollout is uneven in size. The trial balance has about 50 ratio cut-offs written as constants, and bank reconciliation, three-way match, payroll, fixed assets and segregation of duties also keep cut-offs that decide flags or ratings outside their settings.
-
 ### Working files
 
-`D:\Dev\_order22_baseline\` is outside the repository. It holds the before-change snapshots, the rendered memo and my comparison scripts. It can be deleted once you've looked at the PDF.
+`D:\Dev\_order22_baseline\` is outside the repository. It holds before-change snapshots, two rendered outputs to look at (`tb.pdf`, `tb.xlsx`), logs and my scripts. It can be deleted.

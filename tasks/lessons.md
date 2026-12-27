@@ -605,3 +605,9 @@
   test that counted rows by their first cell. Only the full suite found them. Rule: when a response or a CSV gains a field, search the
   tests for whole-response comparisons and row counts before calling the named suites enough. Also: every module in
   `services/audit/<tool>/` is treated as an engine that needs a root shim, so tool declarations go in `shared/`.
+- **2026-12-27 (Sprints 1089–1107, pre-launch order 22):** a helper script ran `ruff format` on whole files and reflowed
+  code nobody had touched, twice (35 files on an empty file list, then one engine). Rule: a check script reports
+  (`ruff format --check`); if it must write, refuse an empty list and read `git diff --stat` before staging. Also: the
+  trial balance's related tests (4,383) passed, and the full suite still found a byte-for-byte comparison of two runs
+  (`test_sprint1045_tb_prebuilt_response.py`) that needed the record's clock frozen. A new run time means searching for
+  every test with a frozen clock, not only for whole-response comparisons.
