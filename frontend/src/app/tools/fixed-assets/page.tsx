@@ -51,6 +51,10 @@ export default function FixedAssetTestingPage() {
         csvFilename: 'FixedAssetTesting_Flagged.csv',
         defaultStem: 'fixed_asset_testing',
       }}
+      extraExportFields={result => ({
+        // Sprint 1095: the run's methodology record, printed by the memo and the CSV.
+        methodology: result.methodology ?? null,
+      })}
       renderResult={result => (
         <>
           {/* Evidence Summary */}

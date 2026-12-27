@@ -418,6 +418,7 @@ def export_csv_fixed_assets(
         entry_label="Assets",
         error_log_prefix="Fixed Asset",
         error_code="fa_csv_export_error",
+        methodology=fa_input.methodology,
     )
 
 

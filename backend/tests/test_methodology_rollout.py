@@ -135,6 +135,7 @@ WITHHELD = {
     ("payroll_testing", "executive_titles"),
     ("ar_aging", "account_names"),
     ("ar_aging", "account_exclusions"),
+    ("fixed_asset_testing", "lease_words"),
     ("revenue_testing", "contra_keywords"),
     ("revenue_testing", "manual_entry_types"),
     ("revenue_testing", "over_time_methods"),
@@ -181,6 +182,13 @@ def _round_case(key: str, page: str) -> Case:
     return Case(analyse, memo, csv_route, page)
 
 
+def _file_case(path: str, columns: list[str], rows: list[Any], pdf: str, csv_route: str, page: str) -> Case:
+    async def analyse() -> dict[str, Any]:
+        return (await _post(path, files={"file": ("data.csv", _csv_bytes(columns, rows), "text/csv")})).json()
+
+    return Case(analyse, pdf, csv_route, page)
+
+
 async def _ar_aging() -> dict[str, Any]:
     trial_balance = [
         ["Accounts Receivable", 100000],
@@ -205,6 +213,14 @@ CASES: dict[str, Case] = {
     "payroll_testing": _round_case("payroll", "app/tools/payroll-testing/page.tsx"),
     "revenue_testing": _round_case("revenue", "app/tools/revenue-testing/page.tsx"),
     "ar_aging": Case(_ar_aging, "/export/ar-aging-memo", "/export/csv/ar-aging", "app/tools/ar-aging/page.tsx"),
+    "fixed_asset_testing": _file_case(
+        "/audit/fixed-assets",
+        ["Asset ID", "Description", "Cost", "Accumulated Depreciation", "Useful Life", "Acquisition Date"],
+        [[f"FA-{i}", f"Machine {i}", 5000 + i, 6000 if i == 3 else 1000, 10, "2021-03-01"] for i in range(20)],
+        "/export/fixed-asset-memo",
+        "/export/csv/fixed-assets",
+        "app/tools/fixed-assets/page.tsx",
+    ),
 }
 
 
@@ -254,6 +270,7 @@ REGISTRY_MEMOS = {
     "payroll_testing": "payroll_testing_memo_generator",
     "revenue_testing": "revenue_testing_memo_generator",
     "ar_aging": "ar_aging_memo_generator",
+    "fixed_asset_testing": "fixed_asset_testing_memo_generator",
 }
 
 

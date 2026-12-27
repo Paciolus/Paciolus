@@ -31,6 +31,7 @@ from engine_framework import AuditEngineBase
 from shared.column_detector import ColumnFieldConfig, detect_columns
 from shared.data_quality import FieldQualityConfig
 from shared.data_quality import assess_data_quality as _shared_assess_dq
+from shared.methodology_record import MethodologyRecord
 from shared.monetary import decimals_to_floats, quantize_monetary
 from shared.parsing_helpers import infer_day_first, parse_date, safe_decimal, safe_str, with_parse_memo
 from shared.reference_date import reference_date_label
@@ -88,6 +89,25 @@ class FixedAssetTestingConfig:
     # result as fieldwork moves past year-end. None = processing date.
     reference_date: Optional[date] = None
     reference_date_source: str = "processing_date"  # "as_of_date" | "engagement_period_end"
+
+
+# Sprint 1095 (pre-launch order 22): cut-offs no setting changes, named so the tests and the
+# methodology record read the same value. All are Paciolus conventions. Changing one changes the
+# methodology version.
+FULLY_DEPRECIATED_HIGH_COST = 100000
+FULLY_DEPRECIATED_MEDIUM_COST = 10000
+MISSING_FIELDS_HIGH_COUNT = 2
+NEGATIVE_VALUE_HIGH_AMOUNT = 50000
+OVER_DEPRECIATION_MIN_EXCESS = Decimal("0.01")
+OVER_DEPRECIATION_HIGH_EXCESS = 0.10
+USEFUL_LIFE_HIGH_YEARS = 100
+AGE_CONCENTRATION_HIGH_SHARE = 0.70
+DUPLICATE_HIGH_COST = 50000
+RESIDUAL_HIGH_SHARE = 0.50
+RECALC_STRAIGHT_LINE_TOLERANCE = Decimal("0.05")
+RECALC_DECLINING_BALANCE_TOLERANCE = Decimal("0.15")  # wider: switch-to-SL timing varies
+RECALC_MAX_LIFE_MULTIPLE = 1.5
+RECALC_HIGH_VARIANCE = Decimal("0.25")
 
 
 # =============================================================================
@@ -527,6 +547,7 @@ class FATestingResult:
     test_results: list[FATestResult] = field(default_factory=list)
     data_quality: Optional[FADataQuality] = None
     column_detection: Optional[FAColumnDetection] = None
+    methodology: Optional[MethodologyRecord] = None  # Sprint 1095: what this run applied
 
     def to_dict(self) -> dict:
         return {
@@ -534,6 +555,7 @@ class FATestingResult:
             "test_results": [t.to_dict() for t in self.test_results],
             "data_quality": self.data_quality.to_dict() if self.data_quality else None,
             "column_detection": self.column_detection.to_dict() if self.column_detection else None,
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
         }
 
 
@@ -707,7 +729,13 @@ def test_fully_depreciated_assets(
             continue
 
         nbv = cost - accum
-        severity = Severity.HIGH if cost > 100000 else Severity.MEDIUM if cost > 10000 else Severity.LOW
+        severity = (
+            Severity.HIGH
+            if cost > FULLY_DEPRECIATED_HIGH_COST
+            else Severity.MEDIUM
+            if cost > FULLY_DEPRECIATED_MEDIUM_COST
+            else Severity.LOW
+        )
 
         flagged.append(
             FlaggedFixedAsset(
@@ -772,7 +800,7 @@ def test_missing_required_fields(
         if not missing:
             continue
 
-        severity = Severity.HIGH if len(missing) >= 2 else Severity.MEDIUM
+        severity = Severity.HIGH if len(missing) >= MISSING_FIELDS_HIGH_COUNT else Severity.MEDIUM
 
         flagged.append(
             FlaggedFixedAsset(
@@ -836,7 +864,7 @@ def test_negative_values(
             continue
 
         amt = max(abs(e.cost), abs(e.accumulated_depreciation))
-        severity = Severity.HIGH if amt > 50000 else Severity.MEDIUM
+        severity = Severity.HIGH if amt > NEGATIVE_VALUE_HIGH_AMOUNT else Severity.MEDIUM
 
         flagged.append(
             FlaggedFixedAsset(
@@ -900,11 +928,11 @@ def test_over_depreciation(
 
         excess = accum - cost
         # Only flag if excess is > 1% of cost (beyond rounding)
-        if excess <= cost * Decimal("0.01"):
+        if excess <= cost * OVER_DEPRECIATION_MIN_EXCESS:
             continue
 
         excess_pct = excess / cost
-        severity = Severity.HIGH if excess_pct > 0.10 else Severity.MEDIUM
+        severity = Severity.HIGH if excess_pct > OVER_DEPRECIATION_HIGH_EXCESS else Severity.MEDIUM
 
         flagged.append(
             FlaggedFixedAsset(
@@ -982,7 +1010,7 @@ def test_useful_life_outliers(
             severity = Severity.MEDIUM
         elif life > config.useful_life_max_years:
             issue_type = f"above maximum ({config.useful_life_max_years} years)"
-            severity = Severity.MEDIUM if life <= 100 else Severity.HIGH
+            severity = Severity.MEDIUM if life <= USEFUL_LIFE_HIGH_YEARS else Severity.HIGH
         else:
             continue
 
@@ -1175,7 +1203,7 @@ def test_age_concentration(
         if pct <= config.age_concentration_threshold_pct:
             continue
 
-        severity = Severity.HIGH if pct > 0.70 else Severity.MEDIUM
+        severity = Severity.HIGH if pct > AGE_CONCENTRATION_HIGH_SHARE else Severity.MEDIUM
 
         for e in year_entries[yr]:
             flagged.append(
@@ -1253,7 +1281,7 @@ def test_duplicate_assets(
         if len(group) < 2:
             continue
         cost, desc, acq_date = key
-        severity = Severity.HIGH if abs(cost) > 50000 else Severity.MEDIUM
+        severity = Severity.HIGH if abs(cost) > DUPLICATE_HIGH_COST else Severity.MEDIUM
 
         for e in group:
             flagged.append(
@@ -1344,7 +1372,7 @@ def test_residual_value_anomalies(
         if residual_pct <= config.residual_max_pct:
             continue
 
-        severity = Severity.HIGH if residual_pct > 0.50 else Severity.MEDIUM
+        severity = Severity.HIGH if residual_pct > RESIDUAL_HIGH_SHARE else Severity.MEDIUM
 
         flagged.append(
             FlaggedFixedAsset(
@@ -1381,11 +1409,17 @@ def test_residual_value_anomalies(
 
 
 # Lease indicator keywords for FA-10
-_LEASE_KEYWORDS = re.compile(
-    r"\b(lease|leased|leasehold|right[\s-]*of[\s-]*use|rou\b|"
-    r"finance\s+lease|operating\s+lease|capital\s+lease)",
-    re.IGNORECASE,
+_LEASE_WORDS = (
+    "lease",
+    "leased",
+    "leasehold",
+    r"right[\s-]*of[\s-]*use",
+    r"rou\b",
+    r"finance\s+lease",
+    r"operating\s+lease",
+    r"capital\s+lease",
 )
+_LEASE_KEYWORDS = re.compile(rf"\b({'|'.join(_LEASE_WORDS)})", re.IGNORECASE)
 
 
 def test_lease_indicators(
@@ -1530,8 +1564,8 @@ def test_depreciation_recalculation(
     # convention — half a year on a five-year asset bought late in the year is
     # a 30%+ difference two years on — so the half-year convention is
     # modelled explicitly below instead of being claimed here.
-    SL_TOLERANCE = Decimal("0.05")
-    DDB_TOLERANCE = Decimal("0.15")  # wider: switch-to-SL timing varies
+    SL_TOLERANCE = RECALC_STRAIGHT_LINE_TOLERANCE
+    DDB_TOLERANCE = RECALC_DECLINING_BALANCE_TOLERANCE
 
     flagged: list[FlaggedFixedAsset] = []
     as_of = config.reference_date or _dt.now(_UTC).date()
@@ -1575,7 +1609,7 @@ def test_depreciation_recalculation(
             continue
 
         years_elapsed = (as_of - acq_date).days / 365.25
-        if years_elapsed <= 0 or years_elapsed > e.useful_life * 1.5:
+        if years_elapsed <= 0 or years_elapsed > e.useful_life * RECALC_MAX_LIFE_MULTIPLE:
             # Asset is either future-dated or already beyond 1.5× life;
             # FA-T01 (fully-depreciated) and FA-T03 (over-depreciation)
             # cover those cases — skip to avoid double-flagging.
@@ -1634,7 +1668,7 @@ def test_depreciation_recalculation(
         if variance <= tolerance:
             continue
 
-        severity = Severity.HIGH if variance > Decimal("0.25") else Severity.MEDIUM
+        severity = Severity.HIGH if variance > RECALC_HIGH_VARIANCE else Severity.MEDIUM
         flagged.append(
             FlaggedFixedAsset(
                 entry=e,
@@ -1746,6 +1780,8 @@ class FixedAssetTestingEngine(AuditEngineBase):
     it replaced: each method delegates to the module-level helper that function
     called. No rows are cleared (the base ``cleanup`` is a no-op), as before.
     """
+
+    methodology_tool = "fixed_asset_testing"
 
     OVERRIDABLE_COLUMNS = (
         "asset_id_column",

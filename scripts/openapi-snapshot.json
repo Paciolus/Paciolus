@@ -13446,6 +13446,16 @@
               }
             ]
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "test_results": {
             "items": {
               "$ref": "#/components/schemas/FATestResultResponse"
@@ -13911,6 +13921,16 @@
             "default": false,
             "title": "Include Signoff",
             "type": "boolean"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "period_tested": {
             "anyOf": [

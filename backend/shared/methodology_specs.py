@@ -2,6 +2,7 @@
 
 from shared.methodology_ap_testing import AP_METHODOLOGY
 from shared.methodology_ar_aging import AR_METHODOLOGY
+from shared.methodology_fixed_asset_testing import FIXED_ASSET_METHODOLOGY
 from shared.methodology_je_testing import JE_METHODOLOGY
 from shared.methodology_payroll_testing import PAYROLL_METHODOLOGY
 from shared.methodology_record import MethodologySpec
@@ -12,6 +13,7 @@ SPECS: dict[str, MethodologySpec] = {
     for spec in (
         AP_METHODOLOGY,
         AR_METHODOLOGY,
+        FIXED_ASSET_METHODOLOGY,
         JE_METHODOLOGY,
         PAYROLL_METHODOLOGY,
         REVENUE_METHODOLOGY,

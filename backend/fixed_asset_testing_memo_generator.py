@@ -21,6 +21,7 @@ from shared.framework_resolution import ResolvedFramework
 from shared.high_severity_detail import high_detail_tests, high_heading_counts, truncation_note
 from shared.memo_base import build_scope_section
 from shared.memo_template import TestingMemoConfig, _roman, generate_testing_memo
+from shared.methodology_record import standard_citation, standard_from_registry, standard_label
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 
@@ -68,13 +69,15 @@ _FA_CONFIG = TestingMemoConfig(
     methodology_intro=(
         "The following automated tests were applied to the fixed asset register "
         "with reference to professional auditing standards "
-        "(ASC 360-10: Property, Plant, and Equipment, "
-        "ISA 500: Audit Evidence, ISA 540: Auditing Accounting Estimates \u2014 "
+        f"({standard_citation('ASC 360-10')}, "
+        f"{standard_citation('ISA 500')}, {standard_citation('ISA 540')} \u2014 "
         "depreciation methods, useful life, and residual value estimation, "
-        "PCAOB AS 2501: Auditing Accounting Estimates). "
+        f"{standard_citation('AS 2501')}). "
         "Results represent fixed asset anomaly indicators, not depreciation adequacy conclusions:"
     ),
-    isa_reference="ISA 500 (Audit Evidence) and ISA 540 (Auditing Accounting Estimates)",
+    isa_reference=(
+        f"{standard_label('ISA 500')} ({standard_from_registry('ISA 500').title}) and {standard_label('ISA 540')}"
+    ),
     tool_domain="fixed_asset_testing",
     tool="fixed_asset_testing",  # Sprint 887 (OUT-17): procedure library key
 )

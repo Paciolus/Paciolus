@@ -2033,15 +2033,15 @@
      612.0,
      792.0
     ],
-    "text": "ACME Audit Partners LLP — 2 — Confidential - Prepared for ACME Client Corp. Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. I. Scope Source ... Fixed Asset Register — FY2025 Export (example_company_fixed_assets_fy2025.csv) Period Tested ... FY 2025 (January 1 – December 31, 2025) Total Fixed Assets Tested ......................... 250 Tests Applied ...................................... 10 Data Quality Score ................................ 94% Reporting Framework .................... FASB (US GAAP) The automated fixed asset register analysis procedures documented in this workpaper were performed on the fixed asset register uploaded by the user for the period the user selected. These procedures are designed to identify potential data anomalies that may warrant further investigation by the engagement team. The analysis was performed with reference to the FASB Accounting Standards Codification and applicable professional auditing standards. Proof Summary Metric Value Data Completeness 94% Column Confidence 95% Tests Executed 10 Tests With No Exceptions Flagged 2 Items for Review 32 II. Methodology The following automated tests were applied to the fixed asset register with reference to professional auditing standards (ASC 360-10: Property, Plant, and Equipment, ISA 500: Audit Evidence, ISA 540: Auditing Accounting Estimates — depreciation methods, useful life, and residual value estimation, PCAOB AS 2501: Auditing Accounting Estimates). Results represent fixed asset anomaly indicators, not depreciation adequacy conclusions: Test Tier Description Fully Depreciated Still in Use Structural Flags assets where accumulated depreciation equals or exceeds cost (NBV zero or negative), indicating potential ghost assets or items requiring disposal review. Missing Required Fields Structural Flags fixed asset entries missing critical register fields (cost, identifier, acquisition date), a data completeness anomaly indicator. Negative Cost/Accum. Depr. Structural Flags assets with negative cost or negative accumulated depreciation, indicating data entry errors or improper adjustments. Depreciation Exceeds Cost Structural Flags assets where accumulated depreciation exceeds original cost by more than 1%, indicating possible calculation errors or improper depreciation entries.",
+    "text": "ACME Audit Partners LLP — 2 — Confidential - Prepared for ACME Client Corp. Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. I. Scope Source ... Fixed Asset Register — FY2025 Export (example_company_fixed_assets_fy2025.csv) Period Tested ... FY 2025 (January 1 – December 31, 2025) Total Fixed Assets Tested ......................... 250 Tests Applied ...................................... 10 Data Quality Score ................................ 94% Reporting Framework .................... FASB (US GAAP) The automated fixed asset register analysis procedures documented in this workpaper were performed on the fixed asset register uploaded by the user for the period the user selected. These procedures are designed to identify potential data anomalies that may warrant further investigation by the engagement team. The analysis was performed with reference to the FASB Accounting Standards Codification and applicable professional auditing standards. Proof Summary Metric Value Data Completeness 94% Column Confidence 95% Tests Executed 10 Tests With No Exceptions Flagged 2 Items for Review 32 II. Methodology The following automated tests were applied to the fixed asset register with reference to professional auditing standards (ASC 360-10: Property, Plant, and Equipment — Overall, ISA 500: Audit Evidence, ISA 540 (Revised): Auditing Accounting Estimates and Related Disclosures — depreciation methods, useful life, and residual value estimation, PCAOB AS 2501: Auditing Accounting Estimates, Including Fair Value Measurements). Results represent fixed asset anomaly indicators, not depreciation adequacy conclusions: Test Tier Description Fully Depreciated Still in Use Structural Flags assets where accumulated depreciation equals or exceeds cost (NBV zero or negative), indicating potential ghost assets or items requiring disposal review. Missing Required Fields Structural Flags fixed asset entries missing critical register fields (cost, identifier, acquisition date), a data completeness anomaly indicator. Negative Cost/Accum. Depr. Structural Flags assets with negative cost or negative accumulated depreciation, indicating data entry errors or improper adjustments. Depreciation Exceeds Cost Structural Flags assets where accumulated depreciation exceeds original cost by more than 1%, indicating possible calculation errors or improper depreciation entries.",
     "text_bbox": [
      60.0,
      12.0,
      511.5,
      766.8
     ],
-    "runs": "e9177f8e475bbf57",
-    "content": "ba75047612a1cb6d"
+    "runs": "87f24d22c1deb763",
+    "content": "2b41bfe032d275d6"
    },
    {
     "size": [
@@ -2101,15 +2101,15 @@
      612.0,
      792.0
     ],
-    "text": "ACME Audit Partners LLP — 6 — Confidential - Prepared for ACME Client Corp. Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Data handling: Your uploaded files are processed in memory and not kept after analysis. We save your account, client list, analysis summaries and anything you enter in an engagement. See paciolus.com/data-handling. This memo reports automated fixed asset register analysis testing analytics with reference to ISA 500 (Audit Evidence) and ISA 540 (Auditing Accounting Estimates). It is not audit evidence, a risk assessment, or a conclusion on internal control, fraud or misstatement. The auditor must evaluate each flagged item in the context of the engagement and perform additional procedures as necessary per professional standards. Standards are cited for reference. Paciolus is not affiliated with any standard-setter, and thresholds that no standard sets are Paciolus conventions (see paciolus.com/sources). Generated by Paciolus. Sources and dates: this tool applies Paciolus conventions only, listed on Sources (paciolus.com/sources).",
+    "text": "ACME Audit Partners LLP — 6 — Confidential - Prepared for ACME Client Corp. Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Data handling: Your uploaded files are processed in memory and not kept after analysis. We save your account, client list, analysis summaries and anything you enter in an engagement. See paciolus.com/data-handling. This memo reports automated fixed asset register analysis testing analytics with reference to ISA 500 (Audit Evidence) and ISA 540 (Revised). It is not audit evidence, a risk assessment, or a conclusion on internal control, fraud or misstatement. The auditor must evaluate each flagged item in the context of the engagement and perform additional procedures as necessary per professional standards. Standards are cited for reference. Paciolus is not affiliated with any standard-setter, and thresholds that no standard sets are Paciolus conventions (see paciolus.com/sources). Generated by Paciolus. Sources and dates: this tool applies Paciolus conventions only, listed on Sources (paciolus.com/sources).",
     "text_bbox": [
      60.0,
      12.0,
      292.5,
      766.8
     ],
-    "runs": "2052ee0310cb597e",
-    "content": "21160cfcd30b3d7c"
+    "runs": "d7e00007e841a9aa",
+    "content": "fa160cd1c0cbb8f1"
    }
   ]
  },
@@ -2140,15 +2140,15 @@
      612.0,
      792.0
     ],
-    "text": "— 2 — Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. I. Scope Source ... Fixed Asset Register — FY2025 Export (example_company_fixed_assets_fy2025.csv) Period Tested ... FY 2025 (January 1 – December 31, 2025) Total Fixed Assets Tested ......................... 250 Tests Applied ...................................... 10 Data Quality Score ................................ 94% Reporting Framework .................... FASB (US GAAP) The automated fixed asset register analysis procedures documented in this workpaper were performed on the fixed asset register uploaded by the user for the period the user selected. These procedures are designed to identify potential data anomalies that may warrant further investigation by the engagement team. The analysis was performed with reference to the FASB Accounting Standards Codification and applicable professional auditing standards. Proof Summary Metric Value Data Completeness 94% Column Confidence 95% Tests Executed 10 Tests With No Exceptions Flagged 2 Items for Review 32 II. Methodology The following automated tests were applied to the fixed asset register with reference to professional auditing standards (ASC 360-10: Property, Plant, and Equipment, ISA 500: Audit Evidence, ISA 540: Auditing Accounting Estimates — depreciation methods, useful life, and residual value estimation, PCAOB AS 2501: Auditing Accounting Estimates). Results represent fixed asset anomaly indicators, not depreciation adequacy conclusions: Test Tier Description Fully Depreciated Still in Use Structural Flags assets where accumulated depreciation equals or exceeds cost (NBV zero or negative), indicating potential ghost assets or items requiring disposal review. Missing Required Fields Structural Flags fixed asset entries missing critical register fields (cost, identifier, acquisition date), a data completeness anomaly indicator. Negative Cost/Accum. Depr. Structural Flags assets with negative cost or negative accumulated depreciation, indicating data entry errors or improper adjustments. Depreciation Exceeds Cost Structural Flags assets where accumulated depreciation exceeds original cost by more than 1%, indicating possible calculation errors or improper depreciation entries.",
+    "text": "— 2 — Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. I. Scope Source ... Fixed Asset Register — FY2025 Export (example_company_fixed_assets_fy2025.csv) Period Tested ... FY 2025 (January 1 – December 31, 2025) Total Fixed Assets Tested ......................... 250 Tests Applied ...................................... 10 Data Quality Score ................................ 94% Reporting Framework .................... FASB (US GAAP) The automated fixed asset register analysis procedures documented in this workpaper were performed on the fixed asset register uploaded by the user for the period the user selected. These procedures are designed to identify potential data anomalies that may warrant further investigation by the engagement team. The analysis was performed with reference to the FASB Accounting Standards Codification and applicable professional auditing standards. Proof Summary Metric Value Data Completeness 94% Column Confidence 95% Tests Executed 10 Tests With No Exceptions Flagged 2 Items for Review 32 II. Methodology The following automated tests were applied to the fixed asset register with reference to professional auditing standards (ASC 360-10: Property, Plant, and Equipment — Overall, ISA 500: Audit Evidence, ISA 540 (Revised): Auditing Accounting Estimates and Related Disclosures — depreciation methods, useful life, and residual value estimation, PCAOB AS 2501: Auditing Accounting Estimates, Including Fair Value Measurements). Results represent fixed asset anomaly indicators, not depreciation adequacy conclusions: Test Tier Description Fully Depreciated Still in Use Structural Flags assets where accumulated depreciation equals or exceeds cost (NBV zero or negative), indicating potential ghost assets or items requiring disposal review. Missing Required Fields Structural Flags fixed asset entries missing critical register fields (cost, identifier, acquisition date), a data completeness anomaly indicator. Negative Cost/Accum. Depr. Structural Flags assets with negative cost or negative accumulated depreciation, indicating data entry errors or improper adjustments. Depreciation Exceeds Cost Structural Flags assets where accumulated depreciation exceeds original cost by more than 1%, indicating possible calculation errors or improper depreciation entries.",
     "text_bbox": [
      60.0,
      24.0,
      511.5,
      703.0
     ],
-    "runs": "26ca2c938687aaf2",
-    "content": "e2dbd6bd5a417646"
+    "runs": "b71579f16884d509",
+    "content": "bb728f8ee36adbb2"
    },
    {
     "size": [
@@ -2208,15 +2208,15 @@
      612.0,
      792.0
     ],
-    "text": "— 6 — Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Data handling: Your uploaded files are processed in memory and not kept after analysis. We save your account, client list, analysis summaries and anything you enter in an engagement. See paciolus.com/data-handling. This memo reports automated fixed asset register analysis testing analytics with reference to ISA 500 (Audit Evidence) and ISA 540 (Auditing Accounting Estimates). It is not audit evidence, a risk assessment, or a conclusion on internal control, fraud or misstatement. The auditor must evaluate each flagged item in the context of the engagement and perform additional procedures as necessary per professional standards. Standards are cited for reference. Paciolus is not affiliated with any standard-setter, and thresholds that no standard sets are Paciolus conventions (see paciolus.com/sources). Generated by Paciolus. Sources and dates: this tool applies Paciolus conventions only, listed on Sources (paciolus.com/sources).",
+    "text": "— 6 — Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement. Data handling: Your uploaded files are processed in memory and not kept after analysis. We save your account, client list, analysis summaries and anything you enter in an engagement. See paciolus.com/data-handling. This memo reports automated fixed asset register analysis testing analytics with reference to ISA 500 (Audit Evidence) and ISA 540 (Revised). It is not audit evidence, a risk assessment, or a conclusion on internal control, fraud or misstatement. The auditor must evaluate each flagged item in the context of the engagement and perform additional procedures as necessary per professional standards. Standards are cited for reference. Paciolus is not affiliated with any standard-setter, and thresholds that no standard sets are Paciolus conventions (see paciolus.com/sources). Generated by Paciolus. Sources and dates: this tool applies Paciolus conventions only, listed on Sources (paciolus.com/sources).",
     "text_bbox": [
      60.0,
      24.0,
      292.5,
      705.0
     ],
-    "runs": "8a004e9c46862170",
-    "content": "0e170eded6009d8f"
+    "runs": "fd72174bb18e27e8",
+    "content": "479c338bdf3b5107"
    }
   ]
  },

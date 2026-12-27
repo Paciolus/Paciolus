@@ -7,6 +7,10 @@
     "logic_digest": "46993b77a7089a57",
     "revision": 1
   },
+  "fixed_asset_testing": {
+    "logic_digest": "619ddaaba69d352e",
+    "revision": 1
+  },
   "journal_entry_testing": {
     "logic_digest": "3c92cdaf6a58da65",
     "revision": 1

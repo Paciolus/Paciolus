@@ -1246,6 +1246,7 @@ class FATestingResponse(BaseModel):
     test_results: list[FATestResultResponse]
     data_quality: Optional[DataQualityResponse] = None
     column_detection: Optional[FAColumnDetectionResponse] = None
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # ═══════════════════════════════════════════════════════════════

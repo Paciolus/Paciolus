@@ -342,7 +342,7 @@ class ARAgingExportInput(CompactExportInput, _CompletenessInRange, MethodologyCa
     filename: str = "ar_aging"
 
 
-class FixedAssetExportInput(CompactExportInput, _CompletenessInRange, WorkpaperMetadata):
+class FixedAssetExportInput(CompactExportInput, _CompletenessInRange, MethodologyCarrier, WorkpaperMetadata):
     """Input model for fixed asset testing exports."""
 
     compact_routes = ("/export/fixed-asset-memo", "/export/csv/fixed-assets")
