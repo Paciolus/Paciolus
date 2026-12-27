@@ -33,6 +33,7 @@ FRONTEND = BACKEND.parent / "frontend" / "src"
 # Standards tools_registry lists for a tool that its workpapers do not cite, with the reason they
 # are left out of the record. The record adds no citation.
 NOT_CITED: dict[str, set[str]] = {
+    "trial_balance": {"ISA 315"},  # the diagnostic outputs do not cite it
     "ar_aging": {"AS 2310"},  # confirmations: no test, memo or CSV of the tool cites it
 }
 
@@ -121,6 +122,9 @@ def test_a_withheld_list_is_never_in_the_record(tool):
         p = next(p for p in record["parameters"] if p["key"] == key)
         assert p["value"].startswith(f"{len(items)} ")
         assert p["value"].endswith(f"the list is fixed by methodology version {record['methodology_version']}")
+        if (tool, key) in EVERYDAY_NAMES:
+            assert "; ".join(items).lower() not in text
+            continue
         assert not [i for i in items if re.search(rf"\b{re.escape(i.lower())}\b", text)]
 
 
@@ -148,6 +152,35 @@ WITHHELD = {
     ("revenue_testing", "contra_keywords"),
     ("revenue_testing", "manual_entry_types"),
     ("revenue_testing", "over_time_methods"),
+    ("trial_balance", "classifier_words"),
+    ("trial_balance", "contra_words"),
+    ("trial_balance", "suspense_words"),
+    ("trial_balance", "suspense_shapes"),
+    ("trial_balance", "rounding_names"),
+    ("trial_balance", "related_party_words"),
+    ("trial_balance", "related_party_patterns"),
+    ("trial_balance", "related_party_exclusions"),
+    ("trial_balance", "intercompany_words"),
+    ("trial_balance", "equity_words"),
+    ("trial_balance", "expense_words"),
+    ("trial_balance", "accrual_words"),
+    ("trial_balance", "lease_words"),
+    ("trial_balance", "cutoff_words"),
+    ("trial_balance", "lead_sheet_words"),
+}
+
+# Lists of everyday account names ("inventory", "interest"), some of which the record also uses as the
+# name of a ratio, test or accrual type. The list itself must still not be printed.
+EVERYDAY_NAMES = {
+    ("trial_balance", key)
+    for key in (
+        "contra_words",
+        "related_party_exclusions",
+        "rounding_names",
+        "expense_words",
+        "accrual_words",
+        "lease_words",
+    )
 }
 
 
@@ -309,7 +342,17 @@ def _json_case(path: str, export: str, body: dict[str, Any]) -> Case:
     return Case(analyse, csv=export, page="hooks/createJsonAnalysisHook.ts", csv_body=lambda _result: body)
 
 
+async def _trial_balance() -> dict[str, Any]:
+    from tests.helpers.methodology_outputs import TRIAL_BALANCE_ROWS
+
+    files = {"file": ("tb.csv", _csv_bytes(["Account", "Debit", "Credit"], TRIAL_BALANCE_ROWS), "text/csv")}
+    data = {"materiality_threshold": "750", "force_resubmit": "true"}
+    return (await _post("/audit/trial-balance", files=files, data=data)).json()
+
+
 CASES: dict[str, Case] = {
+    # The page sends the whole analysis result to the PDF; every other output: test_sprint1107_*.
+    "trial_balance": Case(_trial_balance, "/export/pdf", "/export/csv/trial-balance"),
     "journal_entry_testing": _round_case("je", "app/tools/journal-entry-testing/page.tsx"),
     "ap_testing": _round_case("ap", "app/tools/ap-testing/page.tsx"),
     "payroll_testing": _round_case("payroll", "app/tools/payroll-testing/page.tsx"),

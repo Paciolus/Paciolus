@@ -46,6 +46,8 @@ The 3.0 leverage and 10% revenue-decline thresholds are Paciolus conventions.
 from dataclasses import dataclass, field
 from typing import Optional
 
+import standards_registry
+
 
 def _usd(value: float) -> str:
     """Money with the sign before the symbol: -$1,000.00, not $-1,000.00 (evaluation P3)."""
@@ -57,6 +59,12 @@ NEAR_ZERO = 1e-10
 # Thresholds
 LEVERAGE_THRESHOLD = 3.0
 REVENUE_DECLINE_THRESHOLD = 0.10  # 10% decline triggers indicator
+# Where a triggered indicator is "high" rather than "medium".
+LEVERAGE_HIGH = 5.0
+REVENUE_DECLINE_HIGH = 0.25
+WORKING_CAPITAL_HIGH_DIVISOR = 2  # a deficit above current assets divided by this
+CASH_FLOW_HIGH_MATERIALITY_MULTIPLE = 2
+COVENANT_HIGH_BREACHES = 2
 
 DISCLAIMER = (
     "IMPORTANT: This analysis presents factual financial metrics only and does "
@@ -70,7 +78,7 @@ DISCLAIMER = (
     "litigation, non-compliance with capital requirements, and inability to "
     "obtain essential financing. Auditors must evaluate those categories "
     "independently. No automated analysis replaces the auditor's professional "
-    "judgment under ISA 570 (Revised 2024). For periods beginning before 15 December 2026, the earlier versions apply."
+    f"judgment under {standards_registry.get('ISA 570').edition}. For periods beginning before 15 December 2026, the earlier versions apply."
 )
 
 
@@ -233,7 +241,7 @@ def _test_working_capital_deficit(
         # Severity escalates when the deficit is more than half of current
         # assets (i.e., current liabilities are more than 1.5× current
         # assets) — indicates severe liquidity stress.
-        severity = "high" if deficit > max(current_assets / 2, NEAR_ZERO) else "medium"
+        severity = "high" if deficit > max(current_assets / WORKING_CAPITAL_HIGH_DIVISOR, NEAR_ZERO) else "medium"
         description = (
             f"Working capital deficit of {_usd(deficit)} "
             f"(current assets {_usd(current_assets)} vs. current "
@@ -298,7 +306,7 @@ def _test_negative_operating_cash_flow(
 
     # Materially negative OCF — severity scales with magnitude relative to
     # materiality (2× materiality = high, otherwise medium).
-    severity = "high" if abs_deficit > 2 * materiality_threshold else "medium"
+    severity = "high" if abs_deficit > CASH_FLOW_HIGH_MATERIALITY_MULTIPLE * materiality_threshold else "medium"
     return GoingConcernIndicator(
         indicator_name="Negative Operating Cash Flow",
         triggered=True,
@@ -369,7 +377,7 @@ def _test_covenant_breach(
 
     if breaches:
         # Multiple concurrent breaches = high severity; single breach = medium.
-        severity = "high" if len(breaches) >= 2 else "medium"
+        severity = "high" if len(breaches) >= COVENANT_HIGH_BREACHES else "medium"
         description = (
             f"{len(breaches)} debt-covenant breach"
             + ("es" if len(breaches) > 1 else "")
@@ -466,7 +474,7 @@ def _test_revenue_decline(
     triggered = change_pct < -REVENUE_DECLINE_THRESHOLD
 
     if triggered:
-        severity = "high" if change_pct < -0.25 else "medium"
+        severity = "high" if change_pct < -REVENUE_DECLINE_HIGH else "medium"
         description = (
             f"Revenue declined {abs(change_pct) * 100:.1f}% from {_usd(prior_revenue)} to {_usd(total_revenue)}."
         )
@@ -530,7 +538,7 @@ def _test_high_leverage(
     triggered = dte > LEVERAGE_THRESHOLD
 
     if triggered:
-        severity = "high" if dte > 5.0 else "medium"
+        severity = "high" if dte > LEVERAGE_HIGH else "medium"
         description = (
             f"Debt-to-equity ratio is {dte:.2f} "
             f"(total liabilities {_usd(total_liabilities)} / "

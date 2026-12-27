@@ -47,4 +47,5 @@ def serialize_financial_statements_pdf(payload: FinancialStatementsInput, statem
         workpaper_date=payload.workpaper_date.isoformat() if payload.workpaper_date else None,
         include_signoff=payload.include_signoff,
         report_status=payload.report_status,
+        methodology=payload.model_dump(include={"methodology"})["methodology"],
     )

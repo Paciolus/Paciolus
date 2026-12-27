@@ -46,6 +46,14 @@ _FX_PREFIX_RE = re.compile(
 # but still worth surfacing.
 _TRAILING_QMARK_RE = re.compile(r"\?\s*$")
 
+# What each structural signal adds to the confidence (Sprint 1107: named).
+SYMBOLIC_ONLY_WEIGHT = 0.95
+MOSTLY_SYMBOLIC_WEIGHT = 0.80
+MOSTLY_SYMBOLIC_ALPHA_SHARE = 0.25
+ANNOTATION_WEIGHT = 0.75
+TRAILING_QMARK_WEIGHT = 0.65
+FX_PREFIX_WEIGHT = 0.70
+
 
 def _detect_unusual_patterns(display: str) -> tuple[float, list[str]]:
     """Return (confidence, matched patterns) for structural unusual-name signals.
@@ -66,21 +74,21 @@ def _detect_unusual_patterns(display: str) -> tuple[float, list[str]]:
     if non_space_count > 0:
         if alpha_count == 0:
             matched.append("symbolic-only name")
-            confidence += 0.95
-        elif alpha_count / non_space_count < 0.25 and _SYMBOLIC_NON_ALPHA_RE.search(display):
+            confidence += SYMBOLIC_ONLY_WEIGHT
+        elif alpha_count / non_space_count < MOSTLY_SYMBOLIC_ALPHA_SHARE and _SYMBOLIC_NON_ALPHA_RE.search(display):
             matched.append("predominantly symbolic name")
-            confidence += 0.80
+            confidence += MOSTLY_SYMBOLIC_WEIGHT
 
     if _ANNOTATION_QMARK_RE.search(display):
         matched.append("annotation with question mark")
-        confidence += 0.75
+        confidence += ANNOTATION_WEIGHT
     elif _TRAILING_QMARK_RE.search(display):
         matched.append("trailing question mark")
-        confidence += 0.65
+        confidence += TRAILING_QMARK_WEIGHT
 
     if _FX_PREFIX_RE.match(display):
         matched.append("foreign currency prefix")
-        confidence += 0.70
+        confidence += FX_PREFIX_WEIGHT
 
     return confidence, matched
 

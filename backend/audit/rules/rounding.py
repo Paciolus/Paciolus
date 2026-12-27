@@ -18,6 +18,9 @@ from classification_rules import (
 from security_utils import log_secure_operation
 from shared.monetary import BALANCE_TOLERANCE
 
+# One amount on at least this many accounts of a type is reported as a repeated round amount.
+REPEATED_AMOUNT_MIN_ACCOUNTS = 3
+
 
 def detect_rounding_anomalies(
     account_balances: dict[str, dict[str, float]],
@@ -158,7 +161,7 @@ def detect_rounding_anomalies(
     for (cat_val, sub_val), amounts in group_amounts.items():
         counts = Counter(amounts)
         for amt, cnt in counts.items():
-            if cnt >= 3:
+            if cnt >= REPEATED_AMOUNT_MIN_ACCOUNTS:
                 repeated_sets.add((cat_val, sub_val, amt))
 
     rounding_anomalies: list[dict[str, Any]] = []

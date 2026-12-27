@@ -79,9 +79,9 @@ export function useTrialBalanceExports({
     }[kind]
     if (!spec.source) return null
     return memo
-      ? { endpoint: spec.memo, body: withLinkedEngagement({ ...spec.source, ...cover, filename: stem || kind }, engagementId), fallback: `${spec.file}_Memo.pdf`, label }
-      : { endpoint: spec.csv, body: { ...spec.source, filename: stem || kind }, fallback: `${spec.file}.csv`, label }
-  }, [selectedFile, preflightReport, auditResult?.population_profile, auditResult?.expense_category_analytics, auditResult?.accrual_completeness, cover, engagementId])
+      ? { endpoint: spec.memo, body: withLinkedEngagement({ ...spec.source, ...cover, methodology: auditResult?.methodology ?? null, filename: stem || kind }, engagementId), fallback: `${spec.file}_Memo.pdf`, label }
+      : { endpoint: spec.csv, body: { ...spec.source, methodology: auditResult?.methodology ?? null, filename: stem || kind }, fallback: `${spec.file}.csv`, label }
+  }, [selectedFile, preflightReport, auditResult?.population_profile, auditResult?.expense_category_analytics, auditResult?.accrual_completeness, auditResult?.methodology, cover, engagementId])
 
   const download = useCallback(async (kind: TbShareKind, format: ShareFormat) => {
     const request = buildRequest(kind, format)

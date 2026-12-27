@@ -462,6 +462,23 @@ def _describe_material_factor(ab: dict) -> str:
     return f"{account}: material exception"
 
 
+# Points of the diagnostic score (Sprint 1107: named so the methodology record reads them).
+POINTS_OUT_OF_BALANCE = 60
+POINTS_MATERIAL = 8
+POINTS_MINOR = 2
+POINTS_INFORMATIONAL_MAX = 5  # one point each, up to this many
+COVERAGE_HIGH_PCT = 50
+POINTS_COVERAGE_HIGH = 10
+COVERAGE_MODERATE_PCT = 25
+POINTS_COVERAGE_MODERATE = 5
+POINTS_SUSPENSE = 5
+POINTS_CREDIT_BALANCE_ASSET = 3
+POINTS_RELATED_PARTY = 5
+POINTS_INTERCOMPANY = 5
+POINTS_EQUITY_SIGNAL = 5
+SCORE_MAX = 100
+
+
 def compute_tb_diagnostic_score(
     material_count: int,
     minor_count: int,
@@ -507,15 +524,15 @@ def compute_tb_diagnostic_score(
             imbalance_abs = abs(Decimal(str(tb_imbalance_amount)))
         except (InvalidOperation, ValueError):
             imbalance_abs = Decimal(0)
-        factors.append((f"Trial balance out of balance by ${imbalance_abs:,.2f}", 60))
-        score += 60
+        factors.append((f"Trial balance out of balance by ${imbalance_abs:,.2f}", POINTS_OUT_OF_BALANCE))
+        score += POINTS_OUT_OF_BALANCE
 
     # Sprint 530 Fix 9: Top-N named factors + summary remainder.
     # Show the 8 highest-amount material findings individually and collapse the
     # rest into a single summary line.  This keeps the decomposition to ~one page.
     _MAX_NAMED_MATERIAL = 8
 
-    material_pts = material_count * 8
+    material_pts = material_count * POINTS_MATERIAL
     if material_pts > 0:
         material_items = [ab for ab in (abnormal_balances or []) if ab.get("materiality") == "material"]
         if material_items:
@@ -526,11 +543,11 @@ def compute_tb_diagnostic_score(
 
             for ab in top_items:
                 label = _describe_material_factor(ab)
-                factors.append((label, 8))
+                factors.append((label, POINTS_MATERIAL))
 
             if remainder:
                 # Summarise the remaining material findings in one line
-                remainder_pts = len(remainder) * 8
+                remainder_pts = len(remainder) * POINTS_MATERIAL
                 # Describe the mix of anomaly types in the remainder
                 remainder_types: set[str] = set()
                 for ab in remainder:
@@ -554,7 +571,7 @@ def compute_tb_diagnostic_score(
     score += material_pts
 
     # Minor observations: aggregate (each contributes 2 pts, below named threshold)
-    minor_pts = minor_count * 2
+    minor_pts = minor_count * POINTS_MINOR
     if minor_pts > 0:
         factors.append((f"Minor observations ({minor_count} flagged)", minor_pts))
     score += minor_pts
@@ -562,22 +579,22 @@ def compute_tb_diagnostic_score(
     # Sprint 537: Informational notes — +1 each, capped at 5 (Sprint 538 F-002)
     # Informational findings are definitionally low-signal; their aggregate
     # should not push scores into "elevated" tier on their own.
-    informational_pts = min(informational_count, 5)
+    informational_pts = min(informational_count, POINTS_INFORMATIONAL_MAX)
     if informational_pts > 0:
-        cap_note = " (capped)" if informational_count > 5 else ""
+        cap_note = " (capped)" if informational_count > POINTS_INFORMATIONAL_MAX else ""
         factors.append((f"{informational_count} informational notes{cap_note}", informational_pts))
     score += informational_pts
 
-    if coverage_pct >= 50:
-        factors.append(("Anomaly-weighted coverage exceeds 50%", 10))
-        score += 10
-    elif coverage_pct >= 25:
-        factors.append(("Anomaly-weighted coverage exceeds 25%", 5))
-        score += 5
+    if coverage_pct >= COVERAGE_HIGH_PCT:
+        factors.append((f"Anomaly-weighted coverage exceeds {COVERAGE_HIGH_PCT}%", POINTS_COVERAGE_HIGH))
+        score += POINTS_COVERAGE_HIGH
+    elif coverage_pct >= COVERAGE_MODERATE_PCT:
+        factors.append((f"Anomaly-weighted coverage exceeds {COVERAGE_MODERATE_PCT}%", POINTS_COVERAGE_MODERATE))
+        score += POINTS_COVERAGE_MODERATE
 
     if has_suspense:
-        factors.append(("Suspense balance at period end", 5))
-        score += 5
+        factors.append(("Suspense balance at period end", POINTS_SUSPENSE))
+        score += POINTS_SUSPENSE
 
     # Evaluation P2-14: a material credit-balance asset is already a named +8 line above
     # ("Owner's Investment: credit balance in asset account"); the unnamed +3 counted the
@@ -589,8 +606,8 @@ def compute_tb_diagnostic_score(
         for ab in (abnormal_balances or [])
     )
     if has_credit_balance_asset and not credit_asset_already_named:
-        factors.append(("Credit balance in asset account", 3))
-        score += 3
+        factors.append(("Credit balance in asset account", POINTS_CREDIT_BALANCE_ASSET))
+        score += POINTS_CREDIT_BALANCE_ASSET
 
     # Sprint 526: Score new anomaly types from abnormal_balances data
     if abnormal_balances:
@@ -599,19 +616,19 @@ def compute_tb_diagnostic_score(
         has_equity_signal = any(ab.get("anomaly_type") == "equity_signal" for ab in abnormal_balances)
 
         if has_related_party:
-            factors.append(("Related party balances requiring disclosure", 5))
-            score += 5
+            factors.append(("Related party balances requiring disclosure", POINTS_RELATED_PARTY))
+            score += POINTS_RELATED_PARTY
         if has_intercompany_gap:
-            factors.append(("Intercompany elimination gap", 5))
-            score += 5
+            factors.append(("Intercompany elimination gap", POINTS_INTERCOMPANY))
+            score += POINTS_INTERCOMPANY
         if has_equity_signal:
-            factors.append(("Deficit with capital distributions", 5))
-            score += 5
+            factors.append(("Deficit with capital distributions", POINTS_EQUITY_SIGNAL))
+            score += POINTS_EQUITY_SIGNAL
 
     # Sprint 535 P2-1: Reconcile factors to the capped score so the
     # decomposition visually sums to the displayed total.
-    capped = min(score, 100)
-    if score > 100 and factors:
+    capped = min(score, SCORE_MAX)
+    if score > SCORE_MAX and factors:
         # Walk backwards (lowest-priority factors last) and trim.
         reconciled: list[tuple[str, int]] = []
         # Accumulate from the top; once we've consumed the cap, zero the rest.

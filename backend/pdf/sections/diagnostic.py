@@ -17,6 +17,7 @@ from reportlab.platypus import CondPageBreak, KeepTogether, Spacer, Table, Table
 from pdf.components import DoubleRule, LedgerRule, create_leader_dots
 from pdf.styles import ClassicalColors
 from shared.materiality_resolver import materiality_basis_label
+from shared.methodology_record import applicability_note, standard_label
 from shared.safe_paragraph import Paragraph, template_markup, user_text
 
 # Sprint 927: printed for an intake value the analysis did not supply.
@@ -33,7 +34,7 @@ NOT_CHECKED = "Not checked"
 _HEADING_MIN_SPACE = 1.6 * inch
 
 
-def render_table_of_contents(story: list, styles: dict) -> None:
+def render_table_of_contents(story: list, styles: dict, *, methodology: bool = False) -> None:
     """Fix 5: Build a compact Table of Contents on page 2."""
     story.append(Paragraph("Table of Contents", styles["SectionHeader"]))
     story.append(LedgerRule(color=ClassicalColors.GOLD_INSTITUTIONAL, thickness=1))
@@ -46,7 +47,9 @@ def render_table_of_contents(story: list, styles: dict) -> None:
         "Diagnostic Score",
         "Exception Details",
         "Going Concern Indicators",
+        *(["Methodology"] if methodology else []),
         "Limitations",
+        *(["Appendix: Methodology Record"] if methodology else []),
     ]
 
     for i, entry in enumerate(toc_entries, 1):
@@ -1260,7 +1263,8 @@ def _render_gc_disclaimer(story: list, styles: dict, gc_data: dict) -> None:
         disclaimer = (
             "These indicators are analytical observations only. The assessment of "
             "an entity\u2019s ability to continue as a going concern is the responsibility "
-            "of the auditor under ISA 570 (Revised 2024) / AU-C 570. For periods beginning before 15 December 2026, the earlier versions apply."
+            f"of the auditor under {standard_label('ISA 570')} / {standard_label('AU-C 570')}. "
+            f"{applicability_note('ISA 570', 'AU-C 570')}"
         )
     story.append(Spacer(1, 4))
     story.append(
@@ -1274,6 +1278,21 @@ def _render_gc_disclaimer(story: list, styles: dict, gc_data: dict) -> None:
 # ---------------------------------------------------------------------------
 # Limitations
 # ---------------------------------------------------------------------------
+
+
+def render_methodology(story: list, styles: dict, record: dict[str, Any] | None) -> None:
+    """Which methodology ran (Sprint 1107). The full record is the report's appendix."""
+    if not record:
+        return
+    from shared.memo_base import create_memo_styles  # both import pdf
+    from shared.methodology_render import build_methodology_identity
+
+    story.append(Spacer(1, 16))
+    story.append(CondPageBreak(_HEADING_MIN_SPACE))
+    story.append(Paragraph("Methodology", styles["SectionHeader"]))
+    story.append(LedgerRule(color=ClassicalColors.OBSIDIAN_DEEP, thickness=1))
+    story.append(Spacer(1, 4))
+    build_methodology_identity(story, create_memo_styles(), record, document="report")
 
 
 def render_limitations(story: list, styles: dict) -> None:

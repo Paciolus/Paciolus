@@ -2553,6 +2553,16 @@
             "title": "Meets Threshold",
             "type": "boolean"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "monthly_run_rate": {
             "anyOf": [
               {
@@ -2730,6 +2740,16 @@
             "default": false,
             "title": "Meets Threshold",
             "type": "boolean"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "monthly_run_rate": {
             "anyOf": [
@@ -4346,6 +4366,16 @@
           "message": {
             "title": "Message",
             "type": "string"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "prepared_by": {
             "anyOf": [
@@ -12726,6 +12756,16 @@
             "title": "Materiality Threshold",
             "type": "number"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "prior_available": {
             "default": false,
             "title": "Prior Available",
@@ -12947,6 +12987,16 @@
             "default": 0.0,
             "title": "Materiality Threshold",
             "type": "number"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "period_tested": {
             "anyOf": [
@@ -13832,6 +13882,16 @@
           },
           "lead_sheet_grouping": {
             "$ref": "#/components/schemas/LeadSheetGroupingInput"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "period_end": {
             "anyOf": [
@@ -23508,6 +23568,16 @@
             "title": "Median Abs Balance",
             "type": "number"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "min_abs_balance": {
             "default": 0.0,
             "title": "Min Abs Balance",
@@ -23690,6 +23760,16 @@
             "default": 0.0,
             "title": "Median Abs Balance",
             "type": "number"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "min_abs_balance": {
             "default": 0.0,
@@ -32003,6 +32083,16 @@
           "message": {
             "title": "Message",
             "type": "string"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "population_profile": {
             "anyOf": [

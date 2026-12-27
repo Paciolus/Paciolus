@@ -37,6 +37,8 @@ from shared.memo_base import (
     standard_table_style,
     wrap_table_strings,
 )
+from shared.methodology_record import standard_citation
+from shared.methodology_render import build_methodology_appendix, build_methodology_identity
 from shared.monetary import quantize_monetary
 from shared.safe_paragraph import Paragraph, escape_markup, user_text
 from shared.scope_methodology import (
@@ -806,6 +808,7 @@ def generate_expense_category_memo(
             framework=resolved_framework,
             domain_label="expense category analytical",
         )
+        build_methodology_identity(story, styles, report_result.get("methodology"))
         build_authoritative_reference_block(
             story,
             styles,
@@ -829,8 +832,9 @@ def generate_expense_category_memo(
             styles,
             sources_tool=None,
             domain="expense category analytical procedures",
-            isa_reference="AU-C § 520 (Analytical Procedures) / AS 2305 (Substantive Analytical Procedures)",
+            isa_reference=f"{standard_citation('AU-C 520')} / {standard_citation('AS 2305')}",
         )
+        build_methodology_appendix(story, styles, doc_width, report_result.get("methodology"))
 
     return render_memo(
         "Expense Category Analytical Procedures",

@@ -63,6 +63,10 @@
     "logic_digest": "716b2bd289a62f5f",
     "revision": 1
   },
+  "trial_balance": {
+    "logic_digest": "05a39c1423dda05a",
+    "revision": 1
+  },
   "w2_reconciliation": {
     "logic_digest": "d65e65a9c000eeed",
     "revision": 1

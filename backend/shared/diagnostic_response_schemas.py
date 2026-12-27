@@ -971,6 +971,9 @@ class TrialBalanceResponse(BaseModel):
     # Sprint 886 (OUT-16): amount, purpose and origin, printed by every export.
     materiality_basis: Optional[MaterialityBasisResponse] = None
 
+    # Sprint 1107: what this run applied (absent when the analysis failed).
+    methodology: Optional[MethodologyRecordModel] = None
+
     # Optional: single-sheet only (added post-engine by route handler)
     lead_sheet_grouping: Optional[dict[str, Any]] = None
 

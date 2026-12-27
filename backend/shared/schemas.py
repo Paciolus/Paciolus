@@ -8,6 +8,8 @@ from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from shared.methodology_schemas import MethodologyCarrier
+
 # An amount as it arrives in an export request: a JSON number stays the Python
 # type it parsed as (int, float, or Decimal where the route parses Decimals).
 ExportAmount = Optional[int | float | Decimal]
@@ -159,7 +161,7 @@ class ErrorResponse(BaseModel):
     detail: Optional[str | list[dict[str, Any]]] = None
 
 
-class AuditResultInput(BaseModel):
+class AuditResultInput(MethodologyCarrier):
     """Input model for PDF/Excel/CSV export - accepts audit result JSON."""
 
     status: str

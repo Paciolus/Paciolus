@@ -334,6 +334,7 @@ export function AuditResultsPanel({
             filename={filename}
             token={token}
             engagementMetadata={engagementMetadata}
+            methodology={result.methodology}
             disabled={isRecalculating}
           />
         )}

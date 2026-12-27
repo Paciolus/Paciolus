@@ -114,6 +114,7 @@ import type { ExpenseCategoryReport } from './expenseCategoryAnalytics'
 import type { LeadSheetGrouping } from './leadSheet'
 import type { AbnormalBalanceExtended, RiskSummary, ConsolidatedAuditResult, Analytics } from './mapping'
 import type { PopulationProfile } from './populationProfile'
+import type { MethodologyRecord } from './testingShared'
 
 export interface AuditResult {
   status: string
@@ -142,6 +143,8 @@ export interface AuditResult {
   selected_sheets?: string[]
   sheet_results?: ConsolidatedAuditResult['sheet_results']
   analytics?: Analytics
+  /** Order 22: what this run applied. */
+  methodology?: MethodologyRecord | null
   lead_sheet_grouping?: LeadSheetGrouping
   classification_quality?: {
     issues: Array<{

@@ -12,6 +12,7 @@ from shared.document_properties import save_workbook
 from shared.excel_cells import as_date, put, put_ref
 from shared.excel_exact import approximate_note, money
 from shared.materiality_resolver import NOT_AVAILABLE, materiality_basis_label
+from shared.methodology_render import add_methodology_sheet
 from shared.monetary import quantize_monetary
 
 
@@ -189,6 +190,7 @@ class PaciolusWorkpaperGenerator:
         self._build_standardized_tb_tab()
         self._build_anomalies_tab()
         self._build_ratios_tab()
+        add_methodology_sheet(self.wb, self.audit_result.get("methodology"))
 
         # Save to buffer
         author = self.prepared_by if self.include_signoff else None
@@ -749,6 +751,7 @@ def generate_financial_statements_excel(
     reviewed_by: Optional[str] = None,
     workpaper_date: Optional[str | date] = None,
     include_signoff: bool = False,
+    methodology: Optional[dict[str, Any]] = None,
 ) -> bytes:
     """
     Generate an Excel workbook with Balance Sheet and Income Statement tabs.
@@ -1108,6 +1111,8 @@ def generate_financial_statements_excel(
         mt_ws.column_dimensions["F"].width = 15
         mt_ws.column_dimensions["G"].width = 15
         mt_ws.column_dimensions["H"].width = 8
+
+    add_methodology_sheet(wb, methodology)
 
     # Save
     excel_bytes = save_workbook(wb, title="Financial Statements", author=prepared_by if include_signoff else None)

@@ -49,6 +49,42 @@ from shared.row_limits import TRIAL_BALANCE, max_rows_for
 from shared.upload_pipeline import enforce_tb_row_cap
 
 
+@dataclasses.dataclass(frozen=True)
+class TBSettings:
+    """What one trial balance analysis was run with, as its methodology record states it (Sprint 1107)."""
+
+    materiality_threshold: float = 0.0
+    materiality_origin: str = "None set"
+    selected_sheets: int = 1
+    column_mapping: str = "Detected from the file"
+    account_type_overrides: int = 0
+
+
+def _methodology_record(
+    result: dict[str, Any],
+    materiality_threshold: float,
+    materiality_origin: Optional[str],
+    column_mapping: Optional[dict[str, str]],
+    account_type_overrides: Optional[dict[str, str]],
+) -> dict[str, Any]:
+    """The record of the finished analysis. ``materiality_origin``: an ``ORIGIN_LABELS`` key or None."""
+    from shared.materiality_resolver import ORIGIN_LABELS
+    from shared.methodology_record import build_methodology_record
+    from shared.methodology_specs import SPECS  # the specs read the engine's constants
+    from shared.methodology_trial_balance import step_results
+
+    defaults = TBSettings()
+    origin = materiality_origin or ("entered" if materiality_threshold > 0 else "none")
+    settings = TBSettings(
+        materiality_threshold=float(materiality_threshold),
+        materiality_origin=ORIGIN_LABELS.get(origin, defaults.materiality_origin),
+        selected_sheets=result.get("sheet_count") or 1,
+        column_mapping="Set by the user" if column_mapping else defaults.column_mapping,
+        account_type_overrides=len(account_type_overrides or {}),
+    )
+    return build_methodology_record(SPECS["trial_balance"], settings, step_results(result)).to_dict()
+
+
 @limit_parse_concurrency  # Sprint 897 (O-2): bounded concurrent parses per process
 def audit_trial_balance_streaming(
     file_bytes: bytes,
@@ -58,6 +94,7 @@ def audit_trial_balance_streaming(
     progress_callback: Optional[Callable[[int, str], None]] = None,
     account_type_overrides: Optional[dict[str, str]] = None,
     column_mapping: Optional[dict[str, str]] = None,
+    materiality_origin: Optional[str] = None,
 ) -> dict[str, Any]:
     """Perform a complete streaming audit of a trial balance file."""
     log_secure_operation("streaming_audit_start", f"Starting streaming audit: {filename}")
@@ -570,6 +607,9 @@ def audit_trial_balance_streaming(
             subtypes=display_subtypes,
         )
         result["lead_sheet_grouping"] = lead_sheet_grouping_to_dict(lead_sheet_result)
+        result["methodology"] = _methodology_record(
+            result, materiality_threshold, materiality_origin, column_mapping, account_type_overrides
+        )
 
         log_secure_operation(
             "streaming_audit_complete",
@@ -623,6 +663,7 @@ def audit_trial_balance_multi_sheet(
     progress_callback: Optional[Callable[[int, str], None]] = None,
     account_type_overrides: Optional[dict[str, str]] = None,
     column_mapping: Optional[dict[str, str]] = None,
+    materiality_origin: Optional[str] = None,
 ) -> dict[str, Any]:
     """Perform a multi-sheet consolidated audit, aggregating totals across selected sheets."""
     # Sprint 941: a Paciolus input template's Instructions and Example tabs are never
@@ -994,6 +1035,9 @@ def audit_trial_balance_multi_sheet(
                     for acct, sub in consolidated_account_subtypes.items()
                 },
             )
+        )
+        result["methodology"] = _methodology_record(
+            result, materiality_threshold, materiality_origin, column_mapping, account_type_overrides
         )
 
         log_secure_operation(

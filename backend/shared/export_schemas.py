@@ -136,7 +136,7 @@ class LeadSheetGroupingInput(_ExportItem):
     summaries: list[LeadSheetSummaryInput] = []
 
 
-class FinancialStatementsInput(BaseModel):
+class FinancialStatementsInput(MethodologyCarrier):
     """Input model for financial statements export."""
 
     lead_sheet_grouping: LeadSheetGroupingInput
@@ -658,7 +658,7 @@ class PreFlightCSVInput(BaseModel):
 # --- Population Profile Models (Sprint 287) ---
 
 
-class PopulationProfileMemoInput(WorkpaperMetadata):
+class PopulationProfileMemoInput(MethodologyCarrier, WorkpaperMetadata):
     """Input model for population profile memo export."""
 
     account_count: int = 0
@@ -686,7 +686,7 @@ class PopulationProfileMemoInput(WorkpaperMetadata):
     filename: str = "population_profile"
 
 
-class PopulationProfileCSVInput(BaseModel):
+class PopulationProfileCSVInput(MethodologyCarrier):
     """Input model for population profile CSV export."""
 
     account_count: int = 0
@@ -708,7 +708,7 @@ class PopulationProfileCSVInput(BaseModel):
 # --- Expense Category Models (Sprint 289) ---
 
 
-class ExpenseCategoryMemoInput(WorkpaperMetadata):
+class ExpenseCategoryMemoInput(MethodologyCarrier, WorkpaperMetadata):
     """Input model for expense category analytical procedures memo export."""
 
     categories: list = []
@@ -723,7 +723,7 @@ class ExpenseCategoryMemoInput(WorkpaperMetadata):
     filename: str = "expense_category"
 
 
-class ExpenseCategoryCSVInput(BaseModel):
+class ExpenseCategoryCSVInput(MethodologyCarrier):
     """Input model for expense category CSV export."""
 
     categories: list = []
@@ -741,7 +741,7 @@ class ExpenseCategoryCSVInput(BaseModel):
 # --- Accrual Completeness Models (Sprint 290) ---
 
 
-class AccrualCompletenessMemoInput(WorkpaperMetadata):
+class AccrualCompletenessMemoInput(MethodologyCarrier, WorkpaperMetadata):
     """Input model for accrual completeness estimator memo export."""
 
     accrual_accounts: list = []
@@ -767,7 +767,7 @@ class AccrualCompletenessMemoInput(WorkpaperMetadata):
     filename: str = "accrual_completeness"
 
 
-class AccrualCompletenessCSVInput(BaseModel):
+class AccrualCompletenessCSVInput(MethodologyCarrier):
     """Input model for accrual completeness CSV export."""
 
     accrual_accounts: list = []

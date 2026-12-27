@@ -17,6 +17,7 @@ from shared.methodology_revenue_testing import REVENUE_METHODOLOGY
 from shared.methodology_sod_checker import SOD_METHODOLOGY
 from shared.methodology_statistical_sampling import STATISTICAL_SAMPLING_METHODOLOGY
 from shared.methodology_three_way_match import THREE_WAY_MATCH_METHODOLOGY
+from shared.methodology_trial_balance import TRIAL_BALANCE_METHODOLOGY
 from shared.methodology_w2_reconciliation import W2_METHODOLOGY
 
 SPECS: dict[str, MethodologySpec] = {
@@ -38,6 +39,7 @@ SPECS: dict[str, MethodologySpec] = {
         SOD_METHODOLOGY,
         STATISTICAL_SAMPLING_METHODOLOGY,
         THREE_WAY_MATCH_METHODOLOGY,
+        TRIAL_BALANCE_METHODOLOGY,
         W2_METHODOLOGY,
     )
 }

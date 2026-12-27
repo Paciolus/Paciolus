@@ -1,6 +1,6 @@
-"""Printing the methodology record in the PDF and the CSV (Sprint 1088).
+"""Printing the methodology record in the PDF, the CSV and the workbook (Sprints 1088, 1107).
 
-Both read only the record the analysis returned. A request without one (made before Sprint 1088)
+All read only the record the analysis returned. A request without one (made before Sprint 1088)
 prints nothing: today's defaults are never offered as what an earlier run applied.
 """
 
@@ -8,10 +8,12 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from openpyxl.styles import Alignment, Font
 from reportlab.lib.units import inch
 from reportlab.platypus import PageBreak, Spacer, Table, TableStyle
 
 from pdf import ClassicalColors, LedgerRule, create_leader_dots
+from shared.excel_cells import append_row
 from shared.filenames import NumberCell, sanitize_csv_value
 from shared.methodology_record import STATUS_TEXT, group_name, grouped_value_text, set_by_text, value_text
 from shared.report_styles import ledger_table_style
@@ -48,10 +50,12 @@ def _status_counts(record: dict[str, Any]) -> str:
 # ---------------------------------------------------------------------------
 
 
-def build_methodology_identity(story: list, styles: dict, record: Optional[dict[str, Any]], *, step: str = "") -> None:
+def build_methodology_identity(
+    story: list, styles: dict, record: Optional[dict[str, Any]], *, step: str = "", document: str = "memo"
+) -> None:
     """In the Methodology section: which methodology ran, and where the full record is.
 
-    ``step`` names the record when a memo reports more than one run.
+    ``step`` names the record when a memo reports more than one run. ``document`` is what the output calls itself.
     """
     if not record:
         return
@@ -67,7 +71,8 @@ def build_methodology_identity(story: list, styles: dict, record: Optional[dict[
         story.append(Paragraph(create_leader_dots(label, text), styles["MemoLeader"]))
     story.append(
         Paragraph(
-            "Every setting, fixed rule, test and standard this run applied is listed in the appendix at the end of this memo.",
+            "Every setting, fixed rule, test and standard this run applied is listed in the appendix at the end of "
+            f"this {document}.",
             styles["MemoBodySmall"],
         )
     )
@@ -207,3 +212,69 @@ def write_methodology_csv(writer: Any, record: Optional[dict[str, Any]]) -> None
     writer.writerow(["Standard", "Title", "Edition", "Applicability"])
     for s in record["standards"]:
         writer.writerow([sanitize_csv_value(s[k]) for k in ("code", "title", "edition", "applicability")])
+
+
+# ---------------------------------------------------------------------------
+# Workbook
+# ---------------------------------------------------------------------------
+
+SHEET_TITLE = "Methodology"
+
+
+def _sheet_value(value: Any) -> Any:
+    """A number stays a number; everything else is the text the CSV prints."""
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else value_text(value)
+
+
+def add_methodology_sheet(workbook: Any, record: Optional[dict[str, Any]]) -> None:
+    """The record as the workbook's last sheet, with the CSV's sections, columns and values."""
+    if not record:
+        return
+    ws = workbook.create_sheet(SHEET_TITLE)
+    bold, wrap = Font(bold=True), Alignment(wrap_text=True, vertical="top")
+
+    def section(title: str, columns: list[str], rows: list[list[Any]]) -> None:
+        if ws.max_row > 1:
+            ws._current_row += 1  # a blank row between sections
+        ws.cell(append_row(ws, [title]), 1).font = Font(bold=True, size=12)
+        if columns:
+            header = append_row(ws, columns)
+            for column in range(1, len(columns) + 1):
+                ws.cell(header, column).font = bold
+        for values in rows:
+            row = append_row(ws, values)
+            for column, value in enumerate(values, 1):
+                cell = ws.cell(row, column)
+                cell.alignment = wrap
+                if isinstance(value, (int, float)) and float(value).is_integer():
+                    cell.number_format = "#,##0"
+
+    section("METHODOLOGY", [], [list(item) for item in _identity(record)])
+    section(
+        "METHODOLOGY TESTS",
+        ["Test", "Test Key", "Status", "Reason"],
+        [[t["name"], t["key"], STATUS_TEXT[t["status"]], t["reason"]] for t in record["tests"]],
+    )
+    section(
+        "METHODOLOGY SETTINGS AND FIXED RULES",
+        ["Test", "Setting or Rule", "Key", "Value", "Unit", "Set By", "Default"],
+        [
+            [
+                group_name(record, p["test_key"]),
+                p["name"],
+                p["key"],
+                _sheet_value(p["value"]),
+                p["unit"],
+                set_by_text(p),
+                _sheet_value(p["default"]),
+            ]
+            for p in record["parameters"]
+        ],
+    )
+    section(
+        "METHODOLOGY STANDARDS",
+        ["Standard", "Title", "Edition", "Applicability"],
+        [[s[k] for k in ("code", "title", "edition", "applicability")] for s in record["standards"]],
+    )
+    for column, width in zip("ABCDEFG", (34, 46, 26, 34, 26, 14, 34)):
+        ws.column_dimensions[column].width = width

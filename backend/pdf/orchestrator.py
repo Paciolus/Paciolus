@@ -29,6 +29,7 @@ from pdf.sections.diagnostic import (
     render_executive_summary,
     render_going_concern_indicators,
     render_limitations,
+    render_methodology,
     render_population_composition,
     render_risk_summary,
     render_table_of_contents,
@@ -47,6 +48,14 @@ from shared.safe_paragraph import Paragraph, escape_markup, user_text
 # ═══════════════════════════════════════════════════════════════════════════
 # Diagnostic Intelligence Summary
 # ═══════════════════════════════════════════════════════════════════════════
+
+
+def _append_methodology(story: list, doc_width: float, record: Optional[dict[str, Any]]) -> None:
+    """The analysis's methodology record as the last appendix (Sprint 1107)."""
+    from shared.memo_base import create_memo_styles  # both import pdf
+    from shared.methodology_render import build_methodology_appendix
+
+    build_methodology_appendix(story, create_memo_styles(), doc_width, record)
 
 
 def generate_audit_report(
@@ -119,7 +128,8 @@ def generate_audit_report(
     build_cover_page(story, styles, metadata, doc.width, logo_path, custom_logo_bytes=custom_logo_bytes)
 
     # Sections
-    render_table_of_contents(story, styles)
+    methodology = audit_result.get("methodology")
+    render_table_of_contents(story, styles, methodology=bool(methodology))
     render_data_intake_summary(story, styles, audit_result, filename)
     render_executive_summary(story, styles, audit_result)
 
@@ -144,8 +154,10 @@ def generate_audit_report(
         include_signoff=include_signoff,
     )
 
+    render_methodology(story, styles, methodology)
     render_limitations(story, styles)
     render_classical_footer(story, styles)
+    _append_methodology(story, doc.width, methodology)
 
     # Page decorations — Sprint 679: swap in the branded footer factory when
     # an Enterprise user has supplied header_text / footer_text. Factory
@@ -186,6 +198,7 @@ def generate_financial_statements_pdf(
     workpaper_date: Optional[str] = None,
     include_signoff: bool = False,
     report_status: Optional[str] = None,
+    methodology: Optional[dict[str, Any]] = None,
 ) -> bytes:
     """
     Generate a PDF with Balance Sheet, Income Statement, Cash Flow, Ratios,
@@ -288,6 +301,8 @@ def generate_financial_statements_pdf(
             styles["Footer"],
         )
     )
+    # Sprint 1107: the record of the analysis whose lead sheets these statements add up.
+    _append_methodology(story, doc.width, methodology)
 
     # Build with page decorations — Sprint 679 passes custom header/footer
     # through to draw_fs_decorations so branding layers onto every page.

@@ -32,6 +32,8 @@ from shared.memo_base import (
     standard_table_style,
     wrap_table_strings,
 )
+from shared.methodology_record import standard_citation
+from shared.methodology_render import build_methodology_appendix, build_methodology_identity
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, escape_markup, user_text
 from shared.scope_methodology import (
@@ -725,6 +727,7 @@ def generate_population_profile_memo(
             framework=resolved_framework,
             domain_label="population profile analysis",
         )
+        build_methodology_identity(story, styles, profile_result.get("methodology"))
         build_authoritative_reference_block(
             story,
             styles,
@@ -748,8 +751,9 @@ def generate_population_profile_memo(
             styles,
             sources_tool=None,
             domain="population profile analysis",
-            isa_reference="AU-C Section 520 (Analytical Procedures), AU-C Section 530 (Audit Sampling), and AS 2305 (Substantive Analytical Procedures)",
+            isa_reference="; ".join(standard_citation(code) for code in ("AU-C 520", "AU-C 530", "AS 2305")),
         )
+        build_methodology_appendix(story, styles, doc_width, profile_result.get("methodology"))
 
     return render_memo(
         "TB Population Profile Report",

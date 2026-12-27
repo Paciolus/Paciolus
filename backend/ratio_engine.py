@@ -128,6 +128,9 @@ DIO_EXTENDED = 90
 
 # CCC threshold — negative CCC below this signals aggressive financing
 CCC_NEGATIVE_THRESHOLD = -30
+CCC_SHORT = 30
+CCC_MODERATE = 60
+CCC_EXTENDED = 90
 
 # Equity Ratio thresholds
 EQUITY_RATIO_STRONG = 0.5
@@ -1463,13 +1466,13 @@ class RatioEngine:
         elif ccc < 0:
             health = "above_threshold"
             interpretation = "Negative cycle — cash collected before supplier payment due"
-        elif ccc <= 30:
+        elif ccc <= CCC_SHORT:
             health = "above_threshold"
             interpretation = "Short cash cycle"
-        elif ccc <= 60:
+        elif ccc <= CCC_MODERATE:
             health = "above_threshold"
             interpretation = "Standard cash cycle"
-        elif ccc <= 90:
+        elif ccc <= CCC_EXTENDED:
             health = "at_threshold"
             interpretation = "Extended cash cycle"
         else:

@@ -227,6 +227,7 @@ async def audit_trial_balance(
                             chunk_size=DEFAULT_CHUNK_SIZE,
                             account_type_overrides=overrides_dict,
                             column_mapping=column_mapping_dict,
+                            materiality_origin=materiality_basis.origin,
                         )
                     else:
                         result = audit_trial_balance_streaming(
@@ -236,6 +237,7 @@ async def audit_trial_balance(
                             chunk_size=DEFAULT_CHUNK_SIZE,
                             account_type_overrides=overrides_dict,
                             column_mapping=column_mapping_dict,
+                            materiality_origin=materiality_basis.origin,
                         )
 
                     apply_section_density(result, materiality_threshold)

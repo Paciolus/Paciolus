@@ -30,6 +30,9 @@ DEFAULT_MIN_GAP = 10
 # of 10 or less qualifies as "clustered"; 20+ is considered sparse and is
 # excluded from the gap heuristic.
 DEFAULT_CLUSTER_STEP = 10
+# Severity of a gap by its size.
+HIGH_GAP = 100
+MEDIUM_GAP = 50
 # Legacy alias retained for callers that imported the old name.
 DEFAULT_BOUNDARY_PROXIMITY = DEFAULT_CLUSTER_STEP
 
@@ -185,10 +188,10 @@ def detect_account_number_gaps(
             # numbering, not a suppression pattern.
             continue
 
-        if gap_size >= 100:
+        if gap_size >= HIGH_GAP:
             severity = "high"
             stats["high_severity"] += 1
-        elif gap_size >= 50:
+        elif gap_size >= MEDIUM_GAP:
             severity = "medium"
             stats["medium_severity"] += 1
         else:

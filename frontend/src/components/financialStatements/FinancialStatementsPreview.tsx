@@ -33,6 +33,7 @@ export function FinancialStatementsPreview({
   token,
   disabled = false,
   engagementMetadata = null,
+  methodology = null,
 }: FinancialStatementsPreviewProps) {
   const [isExpanded, setIsExpanded] = useState(false)
   const [activeTab, setActiveTab] = useState<StatementTab>('balance-sheet')
@@ -80,6 +81,7 @@ export function FinancialStatementsPreview({
             lead_sheet_grouping: leadSheetGrouping,
             ...(priorLeadSheetGrouping ? { prior_lead_sheet_grouping: priorLeadSheetGrouping } : {}),
             ...financialStatementsCoverFields(engagementMetadata),
+            methodology,
             filename,
           } as Record<string, unknown>,
         }
