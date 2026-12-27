@@ -29,9 +29,11 @@ import io
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Optional
+from typing import Any, Optional
 
 from shared.filenames import number_cell, safe_csv_writer
+from shared.methodology_record import MethodologyRecord, build_methodology_record, ran
+from shared.methodology_render import write_methodology_csv
 
 
 class SodSeverity(str, Enum):
@@ -181,6 +183,20 @@ DEFAULT_SOD_RULES: tuple[SodRule, ...] = (
 )
 
 
+# Sprint 1101 (pre-launch order 22): the score, named so the engine and the methodology record read
+# the same value. All are Paciolus conventions. Changing one changes the methodology version.
+SEVERITY_POINTS = {SodSeverity.HIGH: 3.0, SodSeverity.MEDIUM: 2.0, SodSeverity.LOW: 1.0}
+HIGH_TIER_SCORE = 6
+MODERATE_TIER_SCORE = 3
+
+
+@dataclass(frozen=True)
+class SodSettings:
+    """What a caller can add to one run: its own rules, by code, title and severity."""
+
+    extra_rules: tuple[str, ...] = ()
+
+
 # =============================================================================
 # Inputs / outputs
 # =============================================================================
@@ -265,9 +281,11 @@ class SodResult:
     # matrix written "AP-INVOICE-CREATE" or "ap.invoice.create" matched nothing
     # and produced a clean result indistinguishable from a genuinely clean one.
     unmatched_permissions: list[str] = field(default_factory=list)
+    methodology: Optional[MethodologyRecord] = None  # Sprint 1101: what this run applied
 
     def to_dict(self) -> dict:
         return {
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
             "unmatched_permissions": list(self.unmatched_permissions),
             "conflicts": [c.to_dict() for c in self.conflicts],
             "user_summaries": [u.to_dict() for u in self.user_summaries],
@@ -335,9 +353,9 @@ def _effective_permissions(
 
 def _risk_tier(score: float) -> str:
     """Score band only. See `_tier_user` for the HIGH-conflict floor."""
-    if score >= 6:
+    if score >= HIGH_TIER_SCORE:
         return "high"
-    if score >= 3:
+    if score >= MODERATE_TIER_SCORE:
         return "moderate"
     return "low"
 
@@ -381,9 +399,10 @@ def analyze_segregation_of_duties(
     ranking. Users with no conflicts are still included in the per-user
     summary with a 'low' risk tier.
     """
-    rules: list[SodRule] = list(DEFAULT_SOD_RULES)
-    if extra_rules:
-        rules.extend(extra_rules)
+    from shared.methodology_specs import SPECS  # the specs read the engines' constants
+
+    extra = list(extra_rules or [])
+    rules: list[SodRule] = [*DEFAULT_SOD_RULES, *extra]
 
     role_map = _build_role_map(role_permissions)
 
@@ -425,7 +444,11 @@ def analyze_segregation_of_duties(
         high_count = sum(1 for c in user_conflicts if c.severity == SodSeverity.HIGH)
         med_count = sum(1 for c in user_conflicts if c.severity == SodSeverity.MEDIUM)
         low_count = sum(1 for c in user_conflicts if c.severity == SodSeverity.LOW)
-        score = high_count * 3.0 + med_count * 2.0 + low_count * 1.0
+        score = (
+            high_count * SEVERITY_POINTS[SodSeverity.HIGH]
+            + med_count * SEVERITY_POINTS[SodSeverity.MEDIUM]
+            + low_count * SEVERITY_POINTS[SodSeverity.LOW]
+        )
         tier, tier_reason = _tier_user(score, high_count)
 
         if user_conflicts:
@@ -462,6 +485,11 @@ def analyze_segregation_of_duties(
         users_with_conflicts=users_with_conflicts,
         high_risk_users=high_risk_users,
         unmatched_permissions=sorted(matrix_permissions - rule_permissions),
+        methodology=build_methodology_record(
+            SPECS["sod_checker"],
+            SodSettings(tuple(f"{r.code} {r.title}"[:180] + f" ({r.severity.value})" for r in extra)),
+            ran(*(r.code for r in DEFAULT_SOD_RULES)),
+        ),
     )
 
 
@@ -470,7 +498,7 @@ def analyze_segregation_of_duties(
 # =============================================================================
 
 
-def sod_result_to_csv(result: SodResult) -> str:
+def sod_result_to_csv(result: SodResult, methodology: Optional[dict[str, Any]] = None) -> str:
     buffer = io.StringIO()
     writer = safe_csv_writer(buffer)
 
@@ -520,4 +548,5 @@ def sod_result_to_csv(result: SodResult) -> str:
                 conflict.mitigation,
             ]
         )
+    write_methodology_csv(writer, methodology)
     return buffer.getvalue()

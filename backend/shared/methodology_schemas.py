@@ -1,8 +1,10 @@
 """The methodology record on the wire (Sprint 1088): in the analysis response and in the export request."""
 
-from typing import Annotated, Literal, Optional
+from typing import Annotated, Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from shared.methodology_record import MethodologyRecord, record_for_rerun
 
 ShortText = Annotated[str, StringConstraints(max_length=200)]
 LongText = Annotated[str, StringConstraints(max_length=2000)]
@@ -65,3 +67,7 @@ class MethodologyCarrier(BaseModel):
     """Mixin for an export model whose analysis returns a methodology record."""
 
     methodology: Optional[MethodologyRecordModel] = None
+
+    def record_for(self, rerun: Optional[MethodologyRecord]) -> Optional[dict[str, Any]]:
+        """The record to print when the export runs the engine again (see ``record_for_rerun``)."""
+        return record_for_rerun(self.methodology.model_dump() if self.methodology is not None else None, rerun)

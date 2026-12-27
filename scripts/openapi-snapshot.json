@@ -28694,6 +28694,16 @@
             "title": "High Risk Users",
             "type": "integer"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "rules_evaluated": {
             "title": "Rules Evaluated",
             "type": "integer"
@@ -28732,6 +28742,63 @@
           "high_risk_users"
         ],
         "title": "SodAnalysisResponse",
+        "type": "object"
+      },
+      "SodExportRequest": {
+        "description": "The analysis inputs, and the methodology record the analysis returned (Sprint 1101).",
+        "properties": {
+          "engagement_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional engagement to link this run to",
+            "title": "Engagement Id"
+          },
+          "extra_rules": {
+            "items": {
+              "$ref": "#/components/schemas/CustomRuleRequest"
+            },
+            "maxItems": 200,
+            "title": "Extra Rules",
+            "type": "array"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "role_permissions": {
+            "items": {
+              "$ref": "#/components/schemas/RolePermissionRequest"
+            },
+            "maxItems": 2000,
+            "title": "Role Permissions",
+            "type": "array"
+          },
+          "user_assignments": {
+            "items": {
+              "$ref": "#/components/schemas/UserAssignmentRequest"
+            },
+            "maxItems": 10000,
+            "title": "User Assignments",
+            "type": "array"
+          }
+        },
+        "required": [
+          "user_assignments",
+          "role_permissions"
+        ],
+        "title": "SodExportRequest",
         "type": "object"
       },
       "SplitSearchDisclosureResponse": {
@@ -36465,7 +36532,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SodAnalysisRequest"
+                "$ref": "#/components/schemas/SodExportRequest"
               }
             }
           },

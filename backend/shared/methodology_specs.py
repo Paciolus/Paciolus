@@ -10,6 +10,7 @@ from shared.methodology_multi_period import MULTI_PERIOD_METHODOLOGY
 from shared.methodology_payroll_testing import PAYROLL_METHODOLOGY
 from shared.methodology_record import MethodologySpec
 from shared.methodology_revenue_testing import REVENUE_METHODOLOGY
+from shared.methodology_sod_checker import SOD_METHODOLOGY
 from shared.methodology_statistical_sampling import STATISTICAL_SAMPLING_METHODOLOGY
 from shared.methodology_three_way_match import THREE_WAY_MATCH_METHODOLOGY
 
@@ -25,6 +26,7 @@ SPECS: dict[str, MethodologySpec] = {
         MULTI_PERIOD_METHODOLOGY,
         PAYROLL_METHODOLOGY,
         REVENUE_METHODOLOGY,
+        SOD_METHODOLOGY,
         STATISTICAL_SAMPLING_METHODOLOGY,
         THREE_WAY_MATCH_METHODOLOGY,
     )

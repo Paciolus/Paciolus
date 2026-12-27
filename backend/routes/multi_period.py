@@ -38,7 +38,6 @@ from shared.expectation_evaluation import (
     propose_expectation_actuals,
 )
 from shared.export_helpers import csv_response
-from shared.methodology_record import record_for_rerun
 from shared.methodology_schemas import MethodologyCarrier
 from shared.rate_limits import RATE_LIMIT_AUDIT, RATE_LIMIT_EXPORT, limiter
 from shared.testing_route import enforce_tool_access
@@ -301,7 +300,6 @@ def export_csv_movements(
     log_secure_operation("csv_movements_export_start", f"User {current_user.id} exporting movements CSV")
 
     try:
-        sent = payload.methodology.model_dump() if payload.methodology is not None else None
         has_budget = payload.budget_accounts is not None and len(payload.budget_accounts) > 0
         thresholds = _resolve_sig_thresholds(payload.significant_variance_percent, payload.significant_variance_amount)
         clearly_trivial = _engagement_clearly_trivial(payload.engagement_id, current_user.id, db)
@@ -323,7 +321,7 @@ def export_csv_movements(
                 three_way,  # type: ignore[arg-type]
                 include_budget=True,
                 budget_data=True,  # type: ignore[arg-type]
-                methodology=record_for_rerun(sent, three_way.methodology),
+                methodology=payload.record_for(three_way.methodology),
             )
         else:
             two_way = compare_trial_balances(
@@ -336,7 +334,7 @@ def export_csv_movements(
                 de_minimis=clearly_trivial,
                 de_minimis_basis=DE_MINIMIS_BASIS_ENGAGEMENT,
             )
-            csv_content = export_movements_csv(two_way, methodology=record_for_rerun(sent, two_way.methodology))
+            csv_content = export_movements_csv(two_way, methodology=payload.record_for(two_way.methodology))
 
         csv_bytes = csv_content.encode("utf-8-sig")
 

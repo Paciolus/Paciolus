@@ -35,6 +35,10 @@
     "logic_digest": "ee80a73fde4acaa7",
     "revision": 1
   },
+  "sod_checker": {
+    "logic_digest": "2a45971bd17a40ef",
+    "revision": 1
+  },
   "statistical_sampling": {
     "logic_digest": "71c2abf1b2b66f41",
     "revision": 1

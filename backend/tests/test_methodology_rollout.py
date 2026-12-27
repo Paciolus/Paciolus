@@ -142,6 +142,7 @@ WITHHELD = {
     ("fixed_asset_testing", "lease_words"),
     ("multi_period", "selling_words"),
     ("multi_period", "other_income_words"),
+    ("sod_checker", "permissions"),
     ("revenue_testing", "contra_keywords"),
     ("revenue_testing", "manual_entry_types"),
     ("revenue_testing", "over_time_methods"),
@@ -297,6 +298,15 @@ async def _sample_evaluation(design: dict[str, Any]) -> dict[str, Any]:
     return (await _post("/audit/sampling/evaluate", files=files, data=data)).json()
 
 
+def _json_case(path: str, export: str, body: dict[str, Any]) -> Case:
+    """A tool that takes JSON: its page sends the inputs again for the CSV (createJsonAnalysisHook)."""
+
+    async def analyse() -> dict[str, Any]:
+        return (await _post(path, json=body)).json()
+
+    return Case(analyse, csv=export, page="hooks/createJsonAnalysisHook.ts", csv_body=lambda _result: body)
+
+
 CASES: dict[str, Case] = {
     "journal_entry_testing": _round_case("je", "app/tools/journal-entry-testing/page.tsx"),
     "ap_testing": _round_case("ap", "app/tools/ap-testing/page.tsx"),
@@ -334,6 +344,15 @@ CASES: dict[str, Case] = {
         "/export/sampling-design-memo",
         "/export/csv/sampling-selection",
         "app/tools/statistical-sampling/page.tsx",
+    ),
+    "sod_checker": _json_case(
+        "/audit/sod/analyze",
+        "/audit/sod/analyze.csv",
+        {
+            "user_assignments": [{"user_id": "u1", "user_name": "A. Clerk", "role_codes": ["AP"]}],
+            "role_permissions": [{"role_code": "AP", "permissions": ["ap_invoice_create", "ap_payment_release"]}],
+            "extra_rules": [{"code": "X-1", "title": "Custom", "severity": "low", "permissions_required": ["x"]}],
+        },
     ),
     # The page sends the whole analysis result to both exports.
     "three_way_match": Case(_three_way_match, "/export/three-way-match-memo", "/export/csv/three-way-match"),
@@ -418,7 +437,7 @@ async def test_the_sampling_evaluation_memo_prints_the_record_of_each_step():
 def test_the_page_sends_the_record_back(tool):
     if CASES[tool].page:
         text = (FRONTEND / CASES[tool].page).read_text(encoding="utf-8")
-        assert re.search(r"methodology: \w+(\.\w+)*\.methodology \?\? null,", text)
+        assert re.search(r"methodology: \w+(\??\.\w+)*\??\.methodology \?\? null", text)
 
 
 # ─────────────────────────── Memo wording ───────────────────────────

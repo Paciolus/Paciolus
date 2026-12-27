@@ -5,6 +5,8 @@
  * backend/sod_engine.py dataclasses.
  */
 
+import type { MethodologyRecord } from './testingShared'
+
 export type SODSeverity = 'high' | 'medium' | 'low'
 export type SODRiskTier = 'high' | 'moderate' | 'low'
 
@@ -73,6 +75,8 @@ export interface SODAnalysisResponse {
   high_risk_users: number
   /** Permissions in the uploaded matrix that no rule references (Sprint 827). */
   unmatched_permissions?: string[]
+  /** Order 22: what this run applied. */
+  methodology?: MethodologyRecord | null
 }
 
 export interface SODRule {

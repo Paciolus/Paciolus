@@ -18,6 +18,7 @@
 import { useCallback, useState } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { useOptionalEngagementContext } from '@/contexts/EngagementContext'
+import type { MethodologyRecord } from '@/types/testingShared'
 import { apiDownload, apiPost, downloadBlob } from '@/utils/apiClient'
 
 export type JsonAnalysisStatus = 'idle' | 'loading' | 'success' | 'error'
@@ -48,7 +49,10 @@ export interface JsonAnalysisHookReturn<TRequest, TResponse> {
   token: string | null
 }
 
-export function createJsonAnalysisHook<TRequest extends object, TResponse>(
+export function createJsonAnalysisHook<
+  TRequest extends object,
+  TResponse extends object,
+>(
   config: JsonAnalysisHookConfig<TRequest>,
 ): () => JsonAnalysisHookReturn<TRequest, TResponse> {
   const { endpoint, exportEndpoint, toolName, analyzeErrorMessage, exportFilename, describeError } = config
@@ -88,9 +92,11 @@ export function createJsonAnalysisHook<TRequest extends object, TResponse>(
     }, [token, engagement, engagementId])
 
     const exportCsv = useCallback(async (payload: TRequest): Promise<boolean> => {
+      // Sprint 1101: the file prints what the analysis on the page applied.
+      const analysis: { methodology?: MethodologyRecord | null } | null = result
       const response = await apiDownload(exportEndpoint, token, {
         method: 'POST',
-        body: payload,
+        body: { ...payload, methodology: analysis?.methodology ?? null },
       })
       if (response.ok && response.blob) {
         const fallback = typeof exportFilename === 'function' ? exportFilename(payload) : exportFilename
@@ -99,7 +105,7 @@ export function createJsonAnalysisHook<TRequest extends object, TResponse>(
       }
       setError(describe(response.error, payload) || 'Failed to export CSV')
       return false
-    }, [token])
+    }, [token, result])
 
     const reset = useCallback(() => {
       setStatus('idle')
