@@ -6,6 +6,7 @@ from shared.methodology_bank_reconciliation import BANK_RECONCILIATION_METHODOLO
 from shared.methodology_fixed_asset_testing import FIXED_ASSET_METHODOLOGY
 from shared.methodology_inventory_testing import INVENTORY_METHODOLOGY
 from shared.methodology_je_testing import JE_METHODOLOGY
+from shared.methodology_multi_period import MULTI_PERIOD_METHODOLOGY
 from shared.methodology_payroll_testing import PAYROLL_METHODOLOGY
 from shared.methodology_record import MethodologySpec
 from shared.methodology_revenue_testing import REVENUE_METHODOLOGY
@@ -20,6 +21,7 @@ SPECS: dict[str, MethodologySpec] = {
         FIXED_ASSET_METHODOLOGY,
         INVENTORY_METHODOLOGY,
         JE_METHODOLOGY,
+        MULTI_PERIOD_METHODOLOGY,
         PAYROLL_METHODOLOGY,
         REVENUE_METHODOLOGY,
         THREE_WAY_MATCH_METHODOLOGY,

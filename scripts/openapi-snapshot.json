@@ -19717,6 +19717,16 @@
             "title": "Materiality Threshold",
             "type": "number"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "prior_accounts": {
             "description": "Prior period account list",
             "items": {
@@ -19840,6 +19850,16 @@
             },
             "title": "Lead Sheet Summaries",
             "type": "array"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "movements_by_significance": {
             "additionalProperties": {
@@ -20111,6 +20131,16 @@
             "items": {},
             "title": "Lead Sheet Summaries",
             "type": "array"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "movements_by_significance": {
             "additionalProperties": true,
@@ -30649,6 +30679,16 @@
             },
             "title": "Lead Sheet Summaries",
             "type": "array"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "movements_by_significance": {
             "additionalProperties": {

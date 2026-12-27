@@ -351,6 +351,40 @@ def _tests(spec: MethodologySpec, config: Any, test_results: Iterable[Any]) -> I
             yield MethodologyTest(t.key, t.name, status, reason)
 
 
+@dataclass(frozen=True)
+class RanTest:
+    """A step that ran, for an engine whose steps have no result object of their own."""
+
+    test_key: str
+
+
+def ran(*test_keys: str) -> tuple[RanTest, ...]:
+    return tuple(RanTest(key) for key in test_keys)
+
+
+def record_for_rerun(sent: Optional[dict[str, Any]], rerun: Optional[MethodologyRecord]) -> Optional[dict[str, Any]]:
+    """The record an export prints when it runs the engine again on the inputs it is sent.
+
+    The page's analysis record is printed (its run time included) as long as the run made for the
+    export applied exactly the same methodology. When a setting on the page or the application
+    changed in between, the file's numbers come from the new run, so its own record is printed.
+    """
+    if rerun is None:
+        return sent
+    own = rerun.to_dict()
+
+    def applied(record: dict[str, Any]) -> Any:
+        return (
+            record["tool"],
+            record["methodology_version"],
+            record["app_version"],
+            [(p["key"], value_text(p["value"]), p["source"]) for p in record["parameters"]],
+            [(t["key"], t["status"]) for t in record["tests"]],
+        )
+
+    return sent if sent and applied(sent) == applied(own) else own
+
+
 def standard_from_registry(code: str) -> MethodologyStandard:
     s = standards_registry.get(code)
     name = f"{s.body} {s.code}" if s.body == "PCAOB" else s.code

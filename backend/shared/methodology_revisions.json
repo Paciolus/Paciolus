@@ -23,6 +23,10 @@
     "logic_digest": "3c92cdaf6a58da65",
     "revision": 1
   },
+  "multi_period": {
+    "logic_digest": "b262b9998009d1e6",
+    "revision": 1
+  },
   "payroll_testing": {
     "logic_digest": "ebb46f21fd424ad2",
     "revision": 1

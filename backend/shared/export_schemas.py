@@ -506,7 +506,7 @@ class MultiPeriodRatioTrendsInput(BaseModel):
     current: MultiPeriodRatioInputsInput
 
 
-class MultiPeriodMemoInput(WorkpaperMetadata):
+class MultiPeriodMemoInput(MethodologyCarrier, WorkpaperMetadata):
     """Input model for multi-period comparison memo export (MovementSummaryResponse shape)."""
 
     prior_label: str = "Prior"

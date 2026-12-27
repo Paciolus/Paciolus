@@ -16,6 +16,7 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, ConfigDict
 
 from shared.exact_json import ExactMoney
+from shared.methodology_schemas import MethodologyRecordModel
 
 # Monetary Decimal: stores as Decimal in Python, serializes as a JSON number.
 # Sprint 884 (TQ-12): the number carries the exact digits (it was float(v), so
@@ -299,6 +300,7 @@ class MovementSummaryResponse(BaseModel):
     # Sprint 765: declarative variance basis on the response.
     variance_basis: Optional[str] = None
     variance_formula: Optional[str] = None
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 class BudgetVarianceResponse(BaseModel):
@@ -386,6 +388,7 @@ class ThreeWayMovementSummaryResponse(BaseModel):
     # Sprint 765: declarative variance basis on the response.
     variance_basis: Optional[str] = None
     variance_formula: Optional[str] = None
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # ═══════════════════════════════════════════════════════════════

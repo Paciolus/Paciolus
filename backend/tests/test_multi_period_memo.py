@@ -28,6 +28,7 @@ from multi_period_memo_generator import (
     compute_apc_diagnostic_score,
     generate_multi_period_memo,
 )
+from shared.methodology_record import standard_label
 from tests.helpers.route_inventory import all_routes
 
 # =============================================================================
@@ -868,7 +869,9 @@ class TestMultiPeriodMemoGuardrails:
     def test_isa_references_present(self):
         source = inspect.getsource(generate_multi_period_memo)
         assert "ISA 520" in source
-        assert "PCAOB AS 2305" in source
+        # Sprint 1099: the code comes from the standards registry.
+        assert "standard_label('AS 2305')" in source
+        assert standard_label("AS 2305") == "PCAOB AS 2305"
 
     def test_no_forbidden_audit_assertions(self):
         source = inspect.getsource(generate_multi_period_memo)

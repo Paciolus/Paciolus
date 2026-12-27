@@ -138,6 +138,8 @@ WITHHELD = {
     ("bank_reconciliation", "nsf_words"),
     ("bank_reconciliation", "entry_phrases"),
     ("fixed_asset_testing", "lease_words"),
+    ("multi_period", "selling_words"),
+    ("multi_period", "other_income_words"),
     ("revenue_testing", "contra_keywords"),
     ("revenue_testing", "manual_entry_types"),
     ("revenue_testing", "over_time_methods"),
@@ -172,6 +174,9 @@ class Case:
     pdf: str = ""
     csv: str = ""
     page: str = ""  # the frontend file that sends the record back
+    # The CSV route runs the engine again on posted inputs: ``csv_body`` builds them, and the file
+    # always has a record (the page's, or its own when the page's no longer describes the run).
+    csv_body: Callable[[dict[str, Any]], dict[str, Any]] | None = None
 
 
 def _round_case(key: str, page: str) -> Case:
@@ -248,6 +253,24 @@ async def _bank_reconciliation() -> dict[str, Any]:
     return {**result, "matches": result["summary"]["matches"]}
 
 
+_MULTI_PERIOD_INPUT = {
+    "prior_accounts": [
+        {"account": "Cash", "debit": 5000, "credit": 0, "type": "asset"},
+        {"account": "Sales", "debit": 0, "credit": 90000, "type": "revenue"},
+    ],
+    "current_accounts": [
+        {"account": "Cash", "debit": 25000, "credit": 0, "type": "asset"},
+        {"account": "Sales", "debit": 0, "credit": 120000, "type": "revenue"},
+    ],
+    "budget_accounts": [{"account": "Sales", "debit": 0, "credit": 100000, "type": "revenue"}],
+    "materiality_threshold": 20000,
+}
+
+
+async def _multi_period() -> dict[str, Any]:
+    return (await _post("/audit/compare-three-way", json=_MULTI_PERIOD_INPUT)).json()
+
+
 CASES: dict[str, Case] = {
     "journal_entry_testing": _round_case("je", "app/tools/journal-entry-testing/page.tsx"),
     "ap_testing": _round_case("ap", "app/tools/ap-testing/page.tsx"),
@@ -273,6 +296,13 @@ CASES: dict[str, Case] = {
     "bank_reconciliation": Case(
         _bank_reconciliation, "/export/bank-rec-memo", "/export/csv/bank-rec", "types/bankRec.ts"
     ),
+    "multi_period": Case(
+        _multi_period,
+        "/export/multi-period-memo",
+        "/export/csv/movements",
+        "hooks/useMultiPeriodMemoExport.ts",
+        csv_body=lambda _result: _MULTI_PERIOD_INPUT,
+    ),
     # The page sends the whole analysis result to both exports.
     "three_way_match": Case(_three_way_match, "/export/three-way-match-memo", "/export/csv/three-way-match"),
 }
@@ -297,6 +327,8 @@ async def test_every_output_prints_the_record_the_analysis_returned(tool):
     body = {**{k: v for k, v in result.items() if k != "sampling_result"}, "filename": "data"}
     specs = build_export_specs()
     for route in filter(None, (case.pdf, case.csv)):
+        if route == case.csv and case.csv_body:
+            continue
         sent = [body] + ([compact_request(body, specs[route])] if route in specs else [])
         for payload in sent:
             content = (await _post(route, json=payload)).content
@@ -307,6 +339,26 @@ async def test_every_output_prints_the_record_the_analysis_returned(tool):
         without = {k: v for k, v in body.items() if k != "methodology"}
         content = (await _post(route, json=without)).content
         assert b"METHODOLOGY" not in content
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("bypass_csrf", "override_auth_verified")
+@pytest.mark.parametrize("tool", sorted(t for t, c in CASES.items() if c.csv_body))
+async def test_a_csv_that_runs_the_engine_again_prints_the_record_that_describes_it(tool):
+    case = CASES[tool]
+    result = await case.analyse()
+    record = result["methodology"]
+    body = case.csv_body(result)
+    assert_csv_prints(record, (await _post(case.csv, json={**body, "methodology": record})).content)
+
+    # The page's record says something this run did not apply: the file prints its own run's record.
+    stale = {**record, "run_at_utc": "2020-01-01T00:00:00Z", "methodology_version": "XX-r1-00000000"}
+    printed = (await _post(case.csv, json={**body, "methodology": stale})).content.decode("utf-8-sig")
+    assert record["methodology_version"] in printed
+    assert "XX-r1-00000000" not in printed and "2020-01-01" not in printed
+    # So does a request without a record.
+    printed = (await _post(case.csv, json=body)).content.decode("utf-8-sig")
+    assert record["methodology_version"] in printed
 
 
 @pytest.mark.parametrize("tool", sorted(CASES))

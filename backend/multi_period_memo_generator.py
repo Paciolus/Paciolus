@@ -22,13 +22,13 @@ from typing import Any, Optional
 from reportlab.lib.units import inch
 from reportlab.platypus import Spacer, Table, TableStyle
 
-from classification_rules import AccountCategory, is_contra_account
 from pdf import (
     ClassicalColors,
     LedgerRule,
     create_leader_dots,
 )
 from security_utils import log_secure_operation
+from shared.analytical_procedures_score import compute_apc_diagnostic_score, derive_score_inputs
 from shared.follow_up_procedures import get_follow_up_procedure
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_base import (
@@ -42,6 +42,8 @@ from shared.memo_base import (
     render_memo,
     source_line,
 )
+from shared.methodology_record import standard_from_registry, standard_label
+from shared.methodology_render import build_methodology_appendix, build_methodology_identity
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 from shared.scope_methodology import (
@@ -79,131 +81,8 @@ def _display_change(movement: dict[str, Any]) -> tuple[float, Optional[float]]:
 # =============================================================================
 
 
-def compute_apc_diagnostic_score(
-    material_movement_count: int,
-    sign_change_count: int,
-    cash_increase_pct: float,
-    cogs_growth_vs_revenue: bool,
-    single_account_revenue_pct: float,
-    high_growth_accounts: int,
-    dormant_count: int,
-    new_closed_count: int,
-) -> float:
-    """Compute a composite diagnostic score (0-100) for analytical procedures.
-
-    Args:
-        material_movement_count: Number of material-tier movements.
-        sign_change_count: Number of accounts that changed sign.
-        cash_increase_pct: Cash increase as decimal (e.g., 0.603 for 60.3%).
-        cogs_growth_vs_revenue: True if COGS grew faster than revenue.
-        single_account_revenue_pct: Highest single account as % of total revenue (decimal).
-        high_growth_accounts: Accounts with >25% YOY change.
-        dormant_count: Number of dormant accounts.
-        new_closed_count: Number of new + closed accounts.
-
-    Returns:
-        Score from 0 to 100.
-    """
-    score = 0.0
-    score += min(material_movement_count * 3, 20)
-    score += sign_change_count * 8
-    if cash_increase_pct > 0.50:
-        score += 6
-    if cogs_growth_vs_revenue:
-        score += 5
-    if single_account_revenue_pct > 0.50:
-        score += 8
-    score += min(high_growth_accounts * 2, 10)
-    score += dormant_count * 3
-    score += min(new_closed_count * 2, 8)
-    return min(score, 100)
-
-
 # Backward-compatible alias
 compute_apc_risk_score = compute_apc_diagnostic_score
-
-
-def _is_variance_or_contra(movement: dict[str, Any]) -> bool:
-    """A cost-variance account, or a contra account — a sign change is normal for either."""
-    name = str(movement.get("account_name", ""))
-    if "variance" in name.lower():
-        return True
-    try:
-        category = AccountCategory(str(movement.get("account_type", "unknown")).lower())
-    except ValueError:
-        category = AccountCategory.UNKNOWN
-    return is_contra_account(name, category)
-
-
-def derive_score_inputs(
-    significant_movements: list[dict[str, Any]],
-    lead_sheet_summaries: list[dict[str, Any]],
-    ratio_trends: Optional[dict[str, Any]],
-    active_thresholds: Optional[dict[str, Any]],
-    *,
-    material_count: int,
-    dormant_count: int,
-) -> dict[str, Any]:
-    """The composite score's inputs (Sprint 917, MP-13 — CEO 2026-12-05).
-
-    * A movement whose absolute change is under the de minimis floor (the
-      clearly-trivial amount the comparison applied, ``active_thresholds``)
-      contributes no points. Dormant accounts are zero in both periods, so with a
-      floor they contribute none either.
-    * The cash signal is the change in lead sheet A (cash and cash equivalents) as
-      a whole — not the largest % on any account whose name contains "cash".
-    * Cost-variance and contra accounts changing sign is normal; no points.
-    * COGS-vs-revenue growth and revenue concentration come from the engine's
-      ``ratio_trends`` (every account, by type), not from name keywords.
-    """
-    floor = float((active_thresholds or {}).get("de_minimis_amount") or 0.0)
-
-    def above_floor(amount: float) -> bool:
-        return abs(amount) >= floor
-
-    movements = [m for m in significant_movements if above_floor(float(m.get("change_amount") or 0.0))]
-    sign_change_count = sum(
-        1 for m in movements if m.get("movement_type") == "sign_change" and not _is_variance_or_contra(m)
-    )
-    high_growth_count = sum(
-        1 for m in movements if m.get("change_percent") is not None and abs(float(m["change_percent"])) > 25
-    )
-    new_closed_count = sum(1 for m in movements if m.get("movement_type") in ("new_account", "closed_account"))
-
-    cash_increase_pct = 0.0
-    for ls in lead_sheet_summaries:
-        if ls.get("lead_sheet") != "A":
-            continue
-        prior = float(ls.get("prior_total") or 0.0)
-        current = float(ls.get("current_total") or 0.0)
-        if prior > 0 and above_floor(current - prior):
-            cash_increase_pct = (current - prior) / prior
-
-    cogs_growth_vs_revenue = False
-    single_account_revenue_pct = 0.0
-    if ratio_trends:
-        prior_p = ratio_trends.get("prior") or {}
-        current_p = ratio_trends.get("current") or {}
-        prior_sales = float(prior_p.get("net_sales") or 0.0)
-        current_sales = float(current_p.get("net_sales") or 0.0)
-        prior_cogs = float(prior_p.get("cost_of_goods_sold") or 0.0)
-        current_cogs = float(current_p.get("cost_of_goods_sold") or 0.0)
-        if prior_sales > 0 and prior_cogs > 0:
-            cogs_growth_vs_revenue = (current_cogs - prior_cogs) / prior_cogs > (
-                current_sales - prior_sales
-            ) / prior_sales
-        single_account_revenue_pct = float(current_p.get("largest_sales_account_share") or 0.0)
-
-    return {
-        "material_movement_count": material_count,
-        "sign_change_count": sign_change_count,
-        "cash_increase_pct": cash_increase_pct,
-        "cogs_growth_vs_revenue": cogs_growth_vs_revenue,
-        "single_account_revenue_pct": single_account_revenue_pct,
-        "high_growth_accounts": high_growth_count,
-        "dormant_count": 0 if floor > 0 else dormant_count,
-        "new_closed_count": new_closed_count,
-    }
 
 
 def _build_results_summary_text(
@@ -1242,6 +1121,8 @@ def generate_multi_period_memo(
         # ================================================================
         # METHODOLOGY & AUTHORITATIVE REFERENCES
         # ================================================================
+        # Sprint 1099: which methodology ran; the full record is the appendix.
+        build_methodology_identity(story, styles, comparison_result.get("methodology"))
         build_methodology_statement(
             story,
             styles,
@@ -1299,8 +1180,14 @@ def generate_multi_period_memo(
             styles,
             sources_tool="multi_period",
             domain="analytical procedures and trend analysis",
-            isa_reference="ISA 520 (Analytical Procedures) and PCAOB AS 2305 (Substantive Analytical Procedures)",
+            isa_reference=(
+                f"{standard_label('ISA 520')} ({standard_from_registry('ISA 520').title}) "
+                f"and {standard_label('AS 2305')} ({standard_from_registry('AS 2305').title})"
+            ),
         )
+
+        # APPENDIX
+        build_methodology_appendix(story, styles, doc_width, comparison_result.get("methodology"))
 
     pdf_bytes = render_memo(
         "Analytical Procedures Memo",

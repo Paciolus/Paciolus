@@ -72,6 +72,8 @@ export function useMultiPeriodMemoExport(token: string | null): UseMultiPeriodMe
             reclassified_account_count: comparison.reclassified_account_count ?? 0,
             // Sprint 887: the summary states the thresholds applied.
             active_thresholds: comparison.active_thresholds ?? null,
+            // Sprint 1099: what the comparison applied.
+            methodology: comparison.methodology ?? null,
             // Sprint 917: MP-1 ratio trends over every account (the engine computes them);
             // MP-8 each period's balance check for the memo scope.
             ratio_trends: comparison.ratio_trends ?? null,
