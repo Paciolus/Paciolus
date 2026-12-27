@@ -313,6 +313,7 @@ class CashFlowForecastResponse(_Strict):
     inputs: CashFlowInputsResponse
     scenarios: CashFlowScenariosResponse
     horizon_days: list[int]
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # =============================================================================

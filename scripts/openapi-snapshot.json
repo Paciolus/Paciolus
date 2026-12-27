@@ -8089,6 +8089,76 @@
         "title": "CashFlowDailyPointResponse",
         "type": "object"
       },
+      "CashFlowExportRequest": {
+        "description": "The analysis inputs, and the methodology record the analysis returned (Sprint 1106).",
+        "properties": {
+          "ap_aging": {
+            "$ref": "#/components/schemas/AgingBucketsRequest"
+          },
+          "ar_aging": {
+            "$ref": "#/components/schemas/AgingBucketsRequest"
+          },
+          "engagement_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional engagement to link this run to",
+            "title": "Engagement Id"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "min_safe_cash": {
+            "anyOf": [
+              {
+                "maxLength": 24,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Safe Cash"
+          },
+          "opening_balance": {
+            "maxLength": 24,
+            "minLength": 1,
+            "title": "Opening Balance",
+            "type": "string"
+          },
+          "recurring_flows": {
+            "items": {
+              "$ref": "#/components/schemas/RecurringFlowRequest"
+            },
+            "maxItems": 100,
+            "title": "Recurring Flows",
+            "type": "array"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "opening_balance",
+          "start_date"
+        ],
+        "title": "CashFlowExportRequest",
+        "type": "object"
+      },
       "CashFlowForecastResponse": {
         "additionalProperties": false,
         "description": "``CashFlowForecast.to_dict`` — ``POST /audit/cash-flow-projector``.",
@@ -8102,6 +8172,16 @@
           },
           "inputs": {
             "$ref": "#/components/schemas/CashFlowInputsResponse"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "scenarios": {
             "$ref": "#/components/schemas/CashFlowScenariosResponse"
@@ -35058,7 +35138,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CashFlowProjectionRequest"
+                "$ref": "#/components/schemas/CashFlowExportRequest"
               }
             }
           },

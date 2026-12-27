@@ -4,6 +4,7 @@ from shared.methodology_ap_testing import AP_METHODOLOGY
 from shared.methodology_ar_aging import AR_METHODOLOGY
 from shared.methodology_bank_reconciliation import BANK_RECONCILIATION_METHODOLOGY
 from shared.methodology_book_to_tax import BOOK_TO_TAX_METHODOLOGY
+from shared.methodology_cash_flow_projector import CASH_FLOW_METHODOLOGY
 from shared.methodology_fixed_asset_testing import FIXED_ASSET_METHODOLOGY
 from shared.methodology_form_1099 import FORM_1099_METHODOLOGY
 from shared.methodology_intercompany_elimination import INTERCOMPANY_METHODOLOGY
@@ -25,6 +26,7 @@ SPECS: dict[str, MethodologySpec] = {
         AR_METHODOLOGY,
         BANK_RECONCILIATION_METHODOLOGY,
         BOOK_TO_TAX_METHODOLOGY,
+        CASH_FLOW_METHODOLOGY,
         FIXED_ASSET_METHODOLOGY,
         FORM_1099_METHODOLOGY,
         INTERCOMPANY_METHODOLOGY,

@@ -15,6 +15,10 @@
     "logic_digest": "43e0dd0e5242dafb",
     "revision": 1
   },
+  "cash_flow_projector": {
+    "logic_digest": "32d38bf1ba376832",
+    "revision": 1
+  },
   "fixed_asset_testing": {
     "logic_digest": "619ddaaba69d352e",
     "revision": 1

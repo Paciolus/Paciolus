@@ -405,6 +405,17 @@ CASES: dict[str, Case] = {
             "adjustments": [{"label": "Fines", "amount": "1000", "difference_type": "permanent", "direction": "add"}],
         },
     ),
+    "cash_flow_projector": _json_case(
+        "/audit/cash-flow-projector",
+        "/audit/cash-flow-projector/export.csv",
+        {
+            "opening_balance": "50000",
+            "start_date": "2026-01-01",
+            "ar_aging": {"current": "20000", "days_1_30": "5000"},
+            "ap_aging": {"current": "10000"},
+            "min_safe_cash": "10000",
+        },
+    ),
     # The page sends the whole analysis result to both exports.
     "three_way_match": Case(_three_way_match, "/export/three-way-match-memo", "/export/csv/three-way-match"),
 }
