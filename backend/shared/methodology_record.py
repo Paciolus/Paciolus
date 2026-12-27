@@ -367,6 +367,12 @@ def standard_citation(code: str) -> str:
     return f"{standard_label(code)}: {standard_from_registry(code).title}"
 
 
+def applicability_note(*codes: str) -> str:
+    """The registry's applicability notes of the standards a memo names, each under its standard."""
+    named = [(standard_label(c), standard_from_registry(c).applicability) for c in codes]
+    return " ".join(f"{label}: {note}" for label, note in named if note)
+
+
 # ---------------------------------------------------------------------------
 # One text form for every output
 # ---------------------------------------------------------------------------

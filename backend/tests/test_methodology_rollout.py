@@ -1,0 +1,231 @@
+"""Sprint 1091 onward (pre-launch order 22): the methodology record of every tool.
+
+``test_sprint1088_methodology_record.py`` holds the record's own rules, with journal entry testing
+as the example. This file holds each tool's declaration to its engine, and each tool's outputs to
+the record its analysis returned.
+"""
+
+from __future__ import annotations
+
+import csv
+import dataclasses
+import inspect
+import io
+import json
+import re
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+
+import standards_registry
+from shared import methodology_record as mr
+from shared.methodology_specs import SPECS
+from tests.helpers.methodology_outputs import assert_csv_prints, assert_pdf_prints
+from tests.test_sprint1015_round_listing import ROUTES as ROUND_ROUTES
+from tools_registry import TOOLS
+
+BACKEND = Path(__file__).resolve().parents[1]
+FRONTEND = BACKEND.parent / "frontend" / "src"
+
+# Standards tools_registry lists for a tool that its workpapers do not cite, with the reason they
+# are left out of the record. The record adds no citation.
+NOT_CITED: dict[str, set[str]] = {}
+
+
+def _source(spec: mr.MethodologySpec) -> str:
+    return "\n".join((BACKEND / p).read_text(encoding="utf-8") for p in spec.logic_sources)
+
+
+# ─────────────────────────── Declarations ───────────────────────────
+
+
+@pytest.mark.parametrize("tool", sorted(SPECS))
+def test_every_config_field_is_declared_or_excluded_with_a_reason(tool):
+    spec = SPECS[tool]
+    fields = {f.name for f in dataclasses.fields(spec.config_cls)}
+    declared = [s.field for s in spec.settings]
+    assert len(declared) == len(set(declared))
+    assert set(declared) | set(spec.excluded_fields) == fields
+    assert not set(declared) & set(spec.excluded_fields)
+    assert all(spec.excluded_fields.values())
+    source = _source(spec)
+    for name in declared:
+        assert re.search(rf"\.{name}\b", source), f"{tool}: no logic source reads {name}"
+
+
+@pytest.mark.parametrize("tool", sorted(SPECS))
+def test_the_declaration_is_well_formed(tool):
+    spec = SPECS[tool]
+    record = mr.build_methodology_record(spec, spec.config_cls(), []).to_dict()
+    keys = [p["key"] for p in record["parameters"]]
+    assert len(keys) == len(set(keys))
+    for p in record["parameters"]:
+        assert mr.group_name(record, p["test_key"]) != p["test_key"], f"{p['key']}: unknown group {p['test_key']}"
+        assert p["source"] == "default" and p["value"] == p["default"]
+        assert len(mr.value_text(p["value"])) <= 2000 and len(p["name"]) <= 200
+    registered = next(t for t in TOOLS if t.slug == tool)
+    assert set(registered.standards) - NOT_CITED.get(tool, set()) <= set(spec.standards)
+    for code, got in zip(spec.standards, record["standards"], strict=True):
+        s = standards_registry.get(code)
+        assert (got["title"], got["edition"], got["applicability"]) == (s.title, s.edition, s.revision_note)
+    assert set(spec.enabled_by.values()) <= {s.field for s in spec.settings}
+
+
+def test_version_prefixes_are_unique():
+    assert len({s.prefix for s in SPECS.values()}) == len(SPECS)
+
+
+def _other(value: Any) -> Any:
+    if isinstance(value, bool):
+        return not value
+    if value is None or isinstance(value, str):
+        return f"{value}x"
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return ("changed",)
+    return value + 1
+
+
+@pytest.mark.parametrize("tool", sorted(SPECS))
+def test_the_version_follows_every_default_and_fixed_rule(tool):
+    spec = SPECS[tool]
+    version = mr.methodology_version(spec)
+    assert mr.methodology_version(spec) == version
+    default = spec.config_cls()
+    for s in spec.settings:
+        changed = dataclasses.replace(default)
+        object.__setattr__(changed, s.field, _other(getattr(default, s.field)))
+        assert mr.methodology_version(dataclasses.replace(spec, config_cls=lambda c=changed: c)) != version, s.field
+    for i, r in enumerate(spec.fixed_rules):
+        rules = list(spec.fixed_rules)
+        rules[i] = dataclasses.replace(r, read=lambda v=r.read(): _other(mr._frozen_value(v)))
+        assert mr.methodology_version(dataclasses.replace(spec, fixed_rules=tuple(rules))) != version, r.key
+
+
+@pytest.mark.parametrize("tool", sorted(SPECS))
+def test_a_withheld_list_is_never_in_the_record(tool):
+    """Owner 2026-12-26: a workpaper must not tell a tested party which words or patterns to avoid."""
+    spec = SPECS[tool]
+    record = mr.build_methodology_record(spec, spec.config_cls(), []).to_dict()
+    text = json.dumps(record["parameters"]).lower()
+    for r in spec.fixed_rules:
+        if r.shown is None:
+            continue
+        p = next(p for p in record["parameters"] if p["key"] == r.key)
+        items = r.read().split("; ")
+        assert p["value"].startswith(f"{len(items)} ")
+        assert p["value"].endswith(f"the list is fixed by methodology version {record['methodology_version']}")
+        assert not [i for i in items if i.lower() in text]
+
+
+def test_a_list_of_trigger_words_in_an_engine_is_declared_withheld():
+    """A new keyword or pattern list in an engine with a spec has to be withheld, not printed or missed."""
+    withheld = {(tool, r.key) for tool, spec in SPECS.items() for r in spec.fixed_rules if r.shown}
+    assert withheld == {(t, k) for t, k in WITHHELD if t in SPECS}
+
+
+WITHHELD = {
+    ("journal_entry_testing", "keywords"),
+    ("ap_testing", "keywords"),
+}
+
+
+# ─────────────────────────── Outputs ───────────────────────────
+
+
+async def _post(path: str, **kwargs: Any) -> httpx.Response:
+    from main import app
+
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post(path, **kwargs)
+    assert response.status_code == 200, response.text[:600]
+    return response
+
+
+def _csv_bytes(columns: list[str], rows: list[Any]) -> bytes:
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(columns)
+    writer.writerows([[r[c] for c in columns] if isinstance(r, dict) else r for r in rows])
+    return out.getvalue().encode()
+
+
+@dataclasses.dataclass
+class Case:
+    """One tool's analysis and exports as its page calls them."""
+
+    analyse: Callable[[], Any]  # -> awaitable of the analysis result
+    pdf: str = ""
+    csv: str = ""
+    page: str = ""  # the frontend file that sends the record back
+
+
+def _round_case(key: str, page: str) -> Case:
+    path, columns, rows_fn, memo, csv_route = ROUND_ROUTES[key]
+
+    async def analyse() -> dict[str, Any]:
+        files = {"file": ("data.csv", _csv_bytes(columns, rows_fn(30)), "text/csv")}
+        return (await _post(path, files=files)).json()
+
+    return Case(analyse, memo, csv_route, page)
+
+
+CASES: dict[str, Case] = {
+    "journal_entry_testing": _round_case("je", "app/tools/journal-entry-testing/page.tsx"),
+    "ap_testing": _round_case("ap", "app/tools/ap-testing/page.tsx"),
+}
+
+
+def test_every_tool_with_a_record_has_an_output_case():
+    assert set(CASES) == set(SPECS)
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("bypass_csrf", "override_auth_verified")
+@pytest.mark.parametrize("tool", sorted(CASES))
+async def test_every_output_prints_the_record_the_analysis_returned(tool):
+    from shared.export_compact import build_export_specs, compact_request
+
+    case = CASES[tool]
+    result = await case.analyse()
+    record = result["methodology"]
+    assert record["tool"] == tool
+    assert record["methodology_version"] == mr.methodology_version(SPECS[tool])
+    assert len(record["parameters"]) == len(SPECS[tool].settings) + len(SPECS[tool].fixed_rules)
+    body = {**{k: v for k, v in result.items() if k != "sampling_result"}, "filename": "data"}
+    specs = build_export_specs()
+    for route in filter(None, (case.pdf, case.csv)):
+        sent = [body] + ([compact_request(body, specs[route])] if route in specs else [])
+        for payload in sent:
+            content = (await _post(route, json=payload)).content
+            if route == case.pdf:
+                assert_pdf_prints(record, content)
+            else:
+                assert_csv_prints(record, content)
+        without = {k: v for k, v in body.items() if k != "methodology"}
+        content = (await _post(route, json=without)).content
+        assert b"METHODOLOGY" not in content
+
+
+@pytest.mark.parametrize("tool", sorted(CASES))
+def test_the_page_sends_the_record_back(tool):
+    if CASES[tool].page:
+        text = (FRONTEND / CASES[tool].page).read_text(encoding="utf-8")
+        assert re.search(r"methodology: \w+(\.\w+)*\.methodology \?\? null,", text)
+
+
+# ─────────────────────────── Memo wording ───────────────────────────
+
+# Memo generators whose introduction, reference line and applicability note come from the registry.
+REGISTRY_MEMOS = {"ap_testing": "ap_testing_memo_generator"}
+
+
+@pytest.mark.parametrize("tool", sorted(REGISTRY_MEMOS))
+def test_the_memo_configuration_names_standards_through_the_registry(tool):
+    module = __import__(REGISTRY_MEMOS[tool])
+    source = inspect.getsource(module)
+    block = source[source.index("_CONFIG = TestingMemoConfig(") :]
+    block = block[: block.index("\n)\n")]
+    assert not re.search(r"(?<!\(')(?<!\(\")\b(?:ISA|AS) \d{3,4}\b(?!['\"]\))", block.replace("', '", "') ('"))

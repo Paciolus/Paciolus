@@ -20,6 +20,7 @@ from shared.follow_up_procedures import get_follow_up_procedure
 from shared.framework_resolution import ResolvedFramework
 from shared.high_severity_detail import csv_note, high_detail_tests, high_heading_counts, high_total
 from shared.memo_template import TestingMemoConfig, _roman, generate_testing_memo
+from shared.methodology_record import applicability_note, standard_from_registry, standard_label
 from shared.parsing_helpers import safe_decimal
 from shared.safe_paragraph import Paragraph, user_text
 
@@ -62,10 +63,14 @@ _AP_CONFIG = TestingMemoConfig(
     test_descriptions=AP_TEST_DESCRIPTIONS,
     methodology_intro=(
         "The following automated tests were applied to the AP payment register "
-        "with reference to professional auditing standards (ISA 240 (Revised), ISA 500, PCAOB AS 2401):"
+        f"with reference to professional auditing standards ({standard_label('ISA 240')}, {standard_label('ISA 500')}, "
+        f"{standard_label('AS 2401')}):"
     ),
-    isa_reference="ISA 240 (Revised, Fraud), ISA 500 (Audit Evidence), and PCAOB AS 2401",
-    standards_note="For periods beginning before 15 December 2026, the earlier versions apply.",
+    isa_reference=(
+        f"{standard_label('ISA 240')}, {standard_label('ISA 500')} ({standard_from_registry('ISA 500').title}), "
+        f"and {standard_label('AS 2401')}"
+    ),
+    standards_note=applicability_note("ISA 240"),
     tool_domain="ap_payment_testing",
     tool="ap_testing",  # Sprint 887 (OUT-17): procedure library key
 )

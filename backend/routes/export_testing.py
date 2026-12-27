@@ -333,6 +333,7 @@ def export_csv_ap_testing(
         entry_label="Payments",
         error_log_prefix="AP",
         error_code="ap_csv_export_error",
+        methodology=ap_input.methodology,
     )
 
 

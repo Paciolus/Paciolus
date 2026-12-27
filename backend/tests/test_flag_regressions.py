@@ -280,6 +280,8 @@ def _dashboard_report(rtype, score=50, flagged=3, high=1, tests=5):
 
 def _no_scientific_notation(obj: Any) -> bool:
     """Return True if JSON serialization of *obj* contains no scientific notation."""
+    if isinstance(obj, dict):  # the methodology version is hexadecimal text (Sprint 1091), not a number
+        obj = {k: v for k, v in obj.items() if k != "methodology"}
     serialized = json.dumps(obj, default=str)
     # Scientific notation patterns: 1e+12, 1.5E-3, 2E12
     import re

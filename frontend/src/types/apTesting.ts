@@ -17,6 +17,7 @@ import type {
   BaseFlaggedEntry,
   BaseTestResult,
   BaseCompositeScore,
+  MethodologyRecord,
   RowDataQuality,
   BaseColumnDetection,
 } from './testingShared'
@@ -84,6 +85,8 @@ export interface APTestingResult extends SavedSettingsDisclosure {
   data_quality: APDataQuality
   column_detection: APColumnDetection
   duplicate_payment_summary?: DuplicatePaymentSummary | null
+  /** Sprint 1091: what this run applied. */
+  methodology?: MethodologyRecord | null
 }
 
 // Re-export standardized color maps (backward compat — consumers import from here)

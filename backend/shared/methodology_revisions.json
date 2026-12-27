@@ -1,4 +1,8 @@
 {
+  "ap_testing": {
+    "logic_digest": "dadf5d67aed7c0b4",
+    "revision": 1
+  },
   "journal_entry_testing": {
     "logic_digest": "3c92cdaf6a58da65",
     "revision": 1

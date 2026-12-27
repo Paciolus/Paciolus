@@ -35,6 +35,7 @@ from shared.data_quality import FieldQualityConfig
 from shared.data_quality import assess_data_quality as _shared_assess_dq
 from shared.flag_listing import ROUND_AMOUNT_SELECTION, FlagRecord, build_listing, flag_records, severity_counts
 from shared.fuzzy_match import pairs_that_flag
+from shared.methodology_record import MethodologyRecord
 from shared.monetary import decimals_to_floats, quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal, safe_str, with_parse_memo
 from shared.test_aggregator import calculate_composite_score as _shared_calc_cs
@@ -107,6 +108,23 @@ class APTestingConfig:
     # AP-T13: Suspicious Descriptions
     suspicious_keyword_enabled: bool = True
     suspicious_keyword_threshold: float = 0.60
+
+
+# Sprint 1091 (pre-launch order 22): cut-offs no setting changes. They were literals inside the
+# tests; named here so the tests and the methodology record read the same value. All are Paciolus
+# conventions. Changing one changes the methodology version.
+CHECK_GAP_HIGH = 100
+CHECK_GAP_MEDIUM = 10
+EARLY_PAYMENT_HIGH_DAYS = 30
+EARLY_PAYMENT_MEDIUM_DAYS = 7
+FUZZY_HIGH_AMOUNT = 10000
+HIGH_FREQUENCY_HIGH_COUNT = 10
+VENDOR_VARIATION_HIGH_AMOUNT = 50000
+THRESHOLD_HIGH_LIMIT = 50000
+KEYWORD_HIGH_WEIGHT = 0.85
+KEYWORD_HIGH_AMOUNT = 10000
+KEYWORD_MEDIUM_WEIGHT = 0.75
+NO_PO_HIGH_MULTIPLE = 5
 
 
 # =============================================================================
@@ -570,6 +588,7 @@ class APTestingResult:
     data_quality: Optional[APDataQuality] = None
     column_detection: Optional[APColumnDetectionResult] = None
     duplicate_payment_summary: Optional[dict] = None  # Sprint 643 — recovery-value aggregate
+    methodology: Optional[MethodologyRecord] = None  # Sprint 1091: what this run applied
 
     def to_dict(self) -> dict:
         return {
@@ -578,6 +597,7 @@ class APTestingResult:
             "data_quality": self.data_quality.to_dict() if self.data_quality else None,
             "column_detection": self.column_detection.to_dict() if self.column_detection else None,
             "duplicate_payment_summary": self.duplicate_payment_summary,
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
         }
 
 
@@ -903,9 +923,9 @@ def test_check_number_gaps(
         gap = curr_num - prev_num
 
         if gap >= config.check_number_gap_min_size:
-            if gap > 100:
+            if gap > CHECK_GAP_HIGH:
                 severity = Severity.HIGH
-            elif gap > 10:
+            elif gap > CHECK_GAP_MEDIUM:
                 severity = Severity.MEDIUM
             else:
                 severity = Severity.LOW
@@ -1053,10 +1073,10 @@ def test_payment_before_invoice(
         if pay_date < inv_date:
             days_early = (inv_date - pay_date).days
 
-            if days_early > 30:
+            if days_early > EARLY_PAYMENT_HIGH_DAYS:
                 severity = Severity.HIGH
                 confidence = 0.95
-            elif days_early > 7:
+            elif days_early > EARLY_PAYMENT_MEDIUM_DAYS:
                 severity = Severity.MEDIUM
                 confidence = 0.85
             else:
@@ -1273,7 +1293,7 @@ def test_fuzzy_duplicate_payments(
                 continue
             seen.add(p.row_number)
             a = group[min(k, j)]  # severity follows the pair's first payment, as before
-            severity = Severity.HIGH if abs(a.amount) > 10000 else Severity.MEDIUM
+            severity = Severity.HIGH if abs(a.amount) > FUZZY_HIGH_AMOUNT else Severity.MEDIUM
             unique_flagged.append(
                 FlaggedPayment(
                     entry=p,
@@ -1550,7 +1570,7 @@ def test_high_frequency_vendors(
         if count < config.high_frequency_vendor_daily_threshold:
             continue
 
-        severity = Severity.HIGH if count >= 10 else Severity.MEDIUM
+        severity = Severity.HIGH if count >= HIGH_FREQUENCY_HIGH_COUNT else Severity.MEDIUM
 
         for p in group:
             flagged.append(
@@ -1670,7 +1690,7 @@ def test_vendor_name_variations(
         name_b = unique_vendors[j]
 
         combined_amount = vendor_totals[name_a] + vendor_totals[name_b]
-        severity = Severity.HIGH if combined_amount > 50000 else Severity.MEDIUM
+        severity = Severity.HIGH if combined_amount > VENDOR_VARIATION_HIGH_AMOUNT else Severity.MEDIUM
 
         for p in vendor_payments[name_a] + vendor_payments[name_b]:
             if p.row_number not in flagged_rows:
@@ -1740,7 +1760,7 @@ def test_just_below_threshold(
             t = Decimal(str(threshold))
             lower_bound = t * (1 - Decimal(str(config.threshold_proximity_pct)))
             if lower_bound <= amt < t:
-                severity = Severity.MEDIUM if threshold < 50000 else Severity.HIGH
+                severity = Severity.MEDIUM if threshold < THRESHOLD_HIGH_LIMIT else Severity.HIGH
                 if p.row_number not in flagged_rows:
                     flagged_rows.add(p.row_number)
                     flagged.append(
@@ -1860,9 +1880,9 @@ def test_suspicious_descriptions(
         if best_weight < config.suspicious_keyword_threshold:
             continue
 
-        if best_weight >= 0.85 and abs(p.amount) > 10000:
+        if best_weight >= KEYWORD_HIGH_WEIGHT and abs(p.amount) > KEYWORD_HIGH_AMOUNT:
             severity = Severity.HIGH
-        elif best_weight >= 0.75:
+        elif best_weight >= KEYWORD_MEDIUM_WEIGHT:
             severity = Severity.MEDIUM
         else:
             severity = Severity.LOW
@@ -1948,7 +1968,7 @@ def test_invoice_without_po(
         # Threshold gate — low-value payments often bypass PO in practice.
         if abs(p.amount) < threshold:
             continue
-        severity = Severity.HIGH if abs(p.amount) > threshold * 5 else Severity.MEDIUM
+        severity = Severity.HIGH if abs(p.amount) > threshold * NO_PO_HIGH_MULTIPLE else Severity.MEDIUM
         flagged.append(
             FlaggedPayment(
                 entry=p,
@@ -2190,6 +2210,8 @@ def compute_duplicate_payment_summary(
 
 class APTestingEngine(AuditEngineBase):
     """AP testing engine — extends AuditEngineBase."""
+
+    methodology_tool = "ap_testing"
 
     def __init__(self, config: Optional[APTestingConfig] = None):
         super().__init__(config or APTestingConfig())

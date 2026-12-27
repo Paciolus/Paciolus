@@ -386,6 +386,7 @@ class APTestingResponse(BaseModel):
     test_results: list[APTestResultResponse]
     data_quality: Optional[DataQualityResponse] = None
     column_detection: Optional[APColumnDetectionResponse] = None
+    methodology: Optional[MethodologyRecordModel] = None
     settings_applied: dict[str, SettingsAppliedValue] = {}
     settings_ignored: list[SettingIgnoredResponse] = []
     # Sprint 886 (OUT-12): emitted since Sprint 643 but undeclared, so it was dropped here.

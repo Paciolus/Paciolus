@@ -261,7 +261,9 @@ class JETestingExportInput(
     filename: str = "je_testing"
 
 
-class APTestingExportInput(CompactExportInput, _CompletenessInRange, SavedSettingsDisclosure, WorkpaperMetadata):
+class APTestingExportInput(
+    CompactExportInput, _CompletenessInRange, SavedSettingsDisclosure, MethodologyCarrier, WorkpaperMetadata
+):
     """Input model for AP testing exports."""
 
     compact_routes = ("/export/ap-testing-memo", "/export/csv/ap-testing")
