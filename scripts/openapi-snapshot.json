@@ -33053,6 +33053,85 @@
         "title": "W2DiscrepancyResponse",
         "type": "object"
       },
+      "W2ExportRequest": {
+        "description": "The analysis inputs, and the methodology record the analysis returned (Sprint 1103).",
+        "properties": {
+          "employees": {
+            "items": {
+              "$ref": "#/components/schemas/EmployeePayrollRequest"
+            },
+            "maxItems": 10000,
+            "title": "Employees",
+            "type": "array"
+          },
+          "engagement_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional engagement to link this run to",
+            "title": "Engagement Id"
+          },
+          "form_941_quarters": {
+            "items": {
+              "$ref": "#/components/schemas/Form941QuarterRequest"
+            },
+            "maxItems": 4,
+            "title": "Form 941 Quarters",
+            "type": "array"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "statutory_limits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatutoryLimitOverrides"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Override the statutory limits for this run. Limits are selected by tax year; a year with no table is refused unless all eleven required limits are supplied. For a tabulated year, omitted fields keep that year's figure. Catch-up limits are optional; a check whose limit is missing is reported in checks_not_run."
+          },
+          "tax_year": {
+            "maximum": 2099.0,
+            "minimum": 2000.0,
+            "title": "Tax Year",
+            "type": "integer"
+          },
+          "tolerance": {
+            "default": "1.00",
+            "maxLength": 12,
+            "title": "Tolerance",
+            "type": "string"
+          },
+          "w2_drafts": {
+            "items": {
+              "$ref": "#/components/schemas/EmployeeW2DraftRequest"
+            },
+            "maxItems": 10000,
+            "title": "W2 Drafts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tax_year"
+        ],
+        "title": "W2ExportRequest",
+        "type": "object"
+      },
       "W2Form941MismatchResponse": {
         "additionalProperties": false,
         "description": "``Form941Mismatch.to_dict``. ``quarter`` is None for the four-quarter sum.",
@@ -33227,6 +33306,16 @@
             },
             "title": "Form 941 Mismatches",
             "type": "array"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "statutory_basis": {
             "anyOf": [
@@ -36803,7 +36892,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/W2ReconciliationRequest"
+                "$ref": "#/components/schemas/W2ExportRequest"
               }
             }
           },

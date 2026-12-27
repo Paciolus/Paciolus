@@ -6,6 +6,8 @@
  * fields are Decimal-strings on the wire.
  */
 
+import type { MethodologyRecord } from './testingShared'
+
 export type DiscrepancySeverity = 'high' | 'medium' | 'low'
 export type HsaCoverage = 'none' | 'self_only' | 'family'
 export type RetirementPlanType = '401k' | 'simple_ira'
@@ -124,4 +126,6 @@ export interface W2ReconciliationResponse {
   statutory_basis_source?: string | null
   statutory_basis_note?: string
   checks_not_run?: W2CheckNotRun[]
+  /** Sprint 1103: what this run applied. */
+  methodology?: MethodologyRecord | null
 }

@@ -375,6 +375,15 @@ CASES: dict[str, Case] = {
             ],
         },
     ),
+    "w2_reconciliation": _json_case(
+        "/audit/w2-reconciliation",
+        "/audit/w2-reconciliation/export.csv",
+        {
+            "tax_year": 2026,
+            "employees": [{"employee_id": "E1", "employee_name": "A. Clerk", "ss_wages": "50000"}],
+            "statutory_limits": {"hsa_self_only_limit": "4000"},
+        },
+    ),
     # The page sends the whole analysis result to both exports.
     "three_way_match": Case(_three_way_match, "/export/three-way-match-memo", "/export/csv/three-way-match"),
 }
@@ -452,6 +461,32 @@ async def test_the_sampling_evaluation_memo_prints_the_record_of_each_step():
     assert text.count(APPENDIX) == 2
     assert_pdf_prints(evaluation["methodology"], both)
     assert design["methodology"]["run_at_utc"] in text and "Everyitemselectedfrom3,000amountUser-set" in text
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("bypass_csrf", "override_auth_verified")
+async def test_a_tax_years_own_figures_are_its_defaults():
+    """A 2026 run at the 2026 figures is at its defaults, whatever year the engine tabulated first."""
+    record = (await CASES["w2_reconciliation"].analyse())["methodology"]
+    p = {q["key"]: q for q in record["parameters"]}
+    assert {k for k, q in p.items() if q["source"] == "user_set"} == {"tax_year", "hsa_self_only_limit"}
+    from w2_reconciliation_engine import STATUTORY_LIMITS_BY_YEAR as by_year
+
+    assert p["ss_wage_base"]["value"] == float(by_year[2026].ss_wage_base) != float(by_year[2025].ss_wage_base)
+    assert p["hsa_self_only_limit"]["value"] == 4000
+    assert p["hsa_self_only_limit"]["default"] == float(by_year[2026].hsa_self_only)
+
+
+@pytest.mark.parametrize("tool", ["w2_reconciliation"])
+def test_the_version_follows_every_tax_years_figures(tool):
+    spec = SPECS[tool]
+    years = spec.pinned()
+    assert set(years) == {"2025", "2026"} and all(years.values())
+    for year in years:
+        changed = {**years, year: "changed"}
+        assert mr.methodology_version(dataclasses.replace(spec, pinned=lambda c=changed: c)) != mr.methodology_version(
+            spec
+        )
 
 
 @pytest.mark.parametrize("tool", sorted(CASES))

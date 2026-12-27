@@ -519,3 +519,4 @@ class W2ReconciliationResponse(_Strict):
     statutory_basis_source: Optional[str]
     checks_not_run: list[W2CheckNotRunResponse]
     statutory_basis_note: str
+    methodology: Optional[MethodologyRecordModel] = None

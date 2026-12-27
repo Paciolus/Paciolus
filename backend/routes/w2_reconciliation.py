@@ -23,6 +23,8 @@ from database import get_db
 from shared.entitlement_checks import check_export_access
 from shared.export_helpers import MEDIA_CSV, attachment_response
 from shared.filenames import number_cell, safe_csv_writer, sanitize_csv_value
+from shared.methodology_render import write_methodology_csv
+from shared.methodology_schemas import MethodologyCarrier
 from shared.promoted_tool_response_schemas import W2ReconciliationResponse
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.request_decimal import parse_request_decimal as _to_decimal
@@ -162,6 +164,10 @@ class W2ReconciliationRequest(BaseModel):
     )
     # Sprint 787b: optional engagement link so a run lands in the workpaper trail.
     engagement_id: Optional[int] = Field(None, description="Optional engagement to link this run to")
+
+
+class W2ExportRequest(W2ReconciliationRequest, MethodologyCarrier):
+    """The analysis inputs, and the methodology record the analysis returned (Sprint 1103)."""
 
 
 def _build_config(payload: W2ReconciliationRequest) -> W2ReconciliationConfig:
@@ -319,7 +325,7 @@ def run_reconciliation(
 @limiter.limit(RATE_LIMIT_AUDIT)
 def export_reconciliation_csv(
     request: Request,
-    payload: W2ReconciliationRequest,
+    payload: W2ExportRequest,
     current_user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> Response:
@@ -430,6 +436,8 @@ def export_reconciliation_csv(
         supplied=supplied,
         fully_supplied=all(supplied_fields.get(attr) is not None for attr in field_to_key),
     )
+
+    write_methodology_csv(writer, payload.record_for(result.methodology))
 
     buffer.seek(0)
     return attachment_response(

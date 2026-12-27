@@ -152,6 +152,11 @@ class MethodologySpec:
     # Groups of parameters that belong to no single test, by the name outputs print, in order. A
     # setting or rule of one names it as its test key.
     groups: tuple[str, ...] = ()
+    # The defaults one run starts from, when they depend on the run (a tax year's own figures).
+    # ``None``: ``config_cls()``.
+    default_for: Optional[Callable[[Any], Any]] = None
+    # Defaults the version identifier has to follow and one run does not show (every tax year's figures).
+    pinned: Optional[Callable[[], Any]] = None
     # Config fields that hold an argument of the engine (a figure given for the run), not a setting
     # its tests read from the config.
     run_inputs: frozenset[str] = frozenset()
@@ -245,6 +250,8 @@ def defaults_digest(spec: MethodologySpec) -> str:
         "fixed": {r.key: _frozen_value(r.read()) for r in spec.fixed_rules},
         "battery": sorted([t.key, t.tier, t.requires, t.when_unavailable] for t in _battery(spec)),
     }
+    if spec.pinned is not None:
+        payload["pinned"] = spec.pinned()
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[:8]
 
 
@@ -294,7 +301,7 @@ def logic_digest(spec: MethodologySpec) -> str:
 
 
 def _parameters(spec: MethodologySpec, config: Any) -> Iterable[MethodologyParameter]:
-    default = spec.config_cls()
+    default = spec.default_for(config) if spec.default_for is not None else spec.config_cls()
     version = methodology_version(spec)
     for s in spec.settings:
         value = _frozen_value(getattr(config, s.field))

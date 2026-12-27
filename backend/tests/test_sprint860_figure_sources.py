@@ -189,7 +189,8 @@ def _rows(text: str) -> list[list[str]]:
 
 def _sources_block(rows: list[list[str]]) -> list[list[str]]:
     start = rows.index([tfs.SOURCES_SECTION_TITLE])
-    return rows[start + 1 :]
+    end = rows.index(["METHODOLOGY"]) if ["METHODOLOGY"] in rows else len(rows) + 1  # Sprint 1103: it follows
+    return rows[start + 1 : end - 1]
 
 
 def _w2_payload(**extra) -> dict:

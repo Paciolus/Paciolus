@@ -41,11 +41,12 @@ the base limit is reported without asserting an excess contribution.
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from decimal import ROUND_HALF_UP, Decimal
 from enum import Enum
 from typing import Any, ClassVar
 
+from shared.methodology_record import MethodologyRecord, RanTest, build_methodology_record
 from tax_tables import TABLES as TAX_TABLES
 from tax_tables import Figure, W2Figures
 
@@ -488,6 +489,57 @@ class W2ReconciliationConfig:
         object.__setattr__(self, "statutory_source", limits.source)
 
 
+@dataclass(frozen=True)
+class W2Settings:
+    """What one run applied, for its methodology record (Sprint 1103). ``None``: not supplied."""
+
+    tax_year: int | None = None
+    tolerance: Decimal = DEFAULT_TOLERANCE
+    statutory_year: int | None = None
+    ss_wage_base: Decimal | None = None
+    ss_rate: Decimal | None = None
+    medicare_rate: Decimal | None = None
+    additional_medicare_rate: Decimal | None = None
+    additional_medicare_threshold: Decimal | None = None
+    hsa_self_only_limit: Decimal | None = None
+    hsa_family_limit: Decimal | None = None
+    hsa_catchup_55: Decimal | None = None
+    limit_401k_elective: Decimal | None = None
+    limit_401k_catchup_50: Decimal | None = None
+    limit_401k_catchup_60_63: Decimal | None = None
+    limit_simple_ira: Decimal | None = None
+    limit_simple_catchup_50: Decimal | None = None
+    limit_simple_catchup_60_63: Decimal | None = None
+
+
+def year_defaults(applied: W2Settings) -> W2Settings:
+    """What the run would have applied with nothing overridden: its tax year's own table."""
+    limits = STATUTORY_LIMITS_BY_YEAR.get(applied.tax_year) if applied.tax_year is not None else None
+    if limits is None:
+        return W2Settings()
+    figures = {attr: getattr(limits, source) for attr, source in W2ReconciliationConfig._STATUTORY_FIELDS}
+    figures |= {attr: getattr(limits, attr) for attr in W2ReconciliationConfig._OPTIONAL_STATUTORY_FIELDS}
+    return W2Settings(statutory_year=limits.tax_year, **figures)
+
+
+FORM_941_STEP = "form_941"
+W2_DRAFT_STEP = "w2_drafts"
+LIMITS_STEP = "limits"
+
+
+def _methodology(config: W2ReconciliationConfig, form_941_problem: str) -> MethodologyRecord:
+    from shared.methodology_specs import SPECS  # the specs read the engines' constants
+
+    applied = W2Settings(**{f.name: getattr(config, f.name) for f in fields(W2Settings)})
+    no_drafts = "" if config.w2_drafts else "No draft W-2s were supplied."
+    steps = (
+        RanTest(LIMITS_STEP),
+        RanTest(W2_DRAFT_STEP, skipped=bool(no_drafts), skip_reason=no_drafts),
+        RanTest(FORM_941_STEP, skipped=bool(form_941_problem), skip_reason=form_941_problem),
+    )
+    return build_methodology_record(SPECS["w2_reconciliation"], applied, steps)
+
+
 # =============================================================================
 # Output dataclasses
 # =============================================================================
@@ -587,9 +639,11 @@ class W2ReconciliationResult:
     # silent skip: each entry names the check, the employees affected, and the
     # authority whose figure was missing.
     checks_not_run: list[dict[str, Any]] = field(default_factory=list)
+    methodology: MethodologyRecord | None = None  # Sprint 1103: what this run applied
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
             "tax_year": self.tax_year,
             "employee_discrepancies": [d.to_dict() for d in self.employee_discrepancies],
             "form_941_mismatches": [m.to_dict() for m in self.form_941_mismatches],
@@ -615,11 +669,15 @@ def _quantise(value: Decimal) -> Decimal:
     return value.quantize(CENT, rounding=ROUND_HALF_UP)
 
 
+# A difference above this many times the tolerance is HIGH; a Paciolus convention.
+HIGH_ABOVE_TOLERANCES = 100
+
+
 def _severity_for_diff(diff: Decimal, tolerance: Decimal) -> DiscrepancySeverity:
     abs_diff = abs(diff)
     if abs_diff <= tolerance:
         return DiscrepancySeverity.LOW
-    if abs_diff <= tolerance * Decimal("100"):
+    if abs_diff <= tolerance * HIGH_ABOVE_TOLERANCES:
         return DiscrepancySeverity.MEDIUM
     return DiscrepancySeverity.HIGH
 
@@ -690,6 +748,8 @@ _SIMPLE_CATCHUP_50: _TierSpec = (
     50,
     None,
 )
+
+CATCH_UP_TIERS = (_HSA_CATCHUP_55, _401K_CATCHUP_50, _401K_CATCHUP_60_63, _SIMPLE_CATCHUP_50, _SIMPLE_CATCHUP_60_63)
 
 _AGE_UNKNOWN_LABELS: dict[str, str] = {
     "hsa_catchup_age_unknown": "HSA age-55 catch-up",
@@ -1269,7 +1329,9 @@ def _check_form_941(
                         quarter=None,
                         kind=kind,
                         severity=(
-                            DiscrepancySeverity.HIGH if abs(diff) > tolerance * 100 else DiscrepancySeverity.MEDIUM
+                            DiscrepancySeverity.HIGH
+                            if abs(diff) > tolerance * HIGH_ABOVE_TOLERANCES
+                            else DiscrepancySeverity.MEDIUM
                         ),
                         expected=_quantise(expected),
                         actual=_quantise(actual),
@@ -1415,6 +1477,12 @@ def reconcile_w2(config: W2ReconciliationConfig) -> W2ReconciliationResult:
         "discrepancies_by_kind": dict(by_kind),
     }
 
+    form_941_problem = ""
+    if not config.form_941_quarters:
+        form_941_problem = "No Form 941 was supplied."
+    elif quarters_missing or quarters_duplicated:
+        form_941_problem = "Not exactly one Form 941 for each quarter."
+
     return W2ReconciliationResult(
         tax_year=config.tax_year,
         employee_discrepancies=employee_discrepancies,
@@ -1424,4 +1492,5 @@ def reconcile_w2(config: W2ReconciliationConfig) -> W2ReconciliationResult:
         statutory_basis=config.statutory_year,
         statutory_basis_source=config.statutory_source,
         checks_not_run=_checks_not_run(config.employees, config, age_unknown_ids) + form_941_notices,
+        methodology=_methodology(config, form_941_problem),
     )
