@@ -21,6 +21,7 @@ import inspect
 import pytest
 
 from bank_reconciliation_memo_generator import generate_bank_rec_memo
+from shared.methodology_record import standard_from_registry
 from tests.helpers.route_inventory import all_routes
 
 # =============================================================================
@@ -612,7 +613,9 @@ class TestBankRecMemoGuardrails:
         source = inspect.getsource(generate_bank_rec_memo)
         assert "ISA 500" in source
         assert "ISA 505" in source
-        assert "PCAOB AS 2310" in source
+        # Sprint 1098: the code comes from the standards registry.
+        assert "standard_from_registry('AS 2310').code" in source
+        assert standard_from_registry("AS 2310").code == "PCAOB AS 2310"
 
     def test_no_forbidden_audit_assertions(self):
         source = inspect.getsource(generate_bank_rec_memo)

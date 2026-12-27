@@ -4867,6 +4867,16 @@
             "title": "Matches",
             "type": "array"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "outstanding_aging": {
             "anyOf": [
               {
@@ -5023,6 +5033,16 @@
             ],
             "title": "Ledger Column Detection"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "outstanding_aging": {
             "anyOf": [
               {
@@ -5173,6 +5193,16 @@
           },
           "ledger_column_detection": {
             "$ref": "#/components/schemas/BankColumnDetectionResponse"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "outstanding_aging": {
             "anyOf": [

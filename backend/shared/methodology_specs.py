@@ -2,6 +2,7 @@
 
 from shared.methodology_ap_testing import AP_METHODOLOGY
 from shared.methodology_ar_aging import AR_METHODOLOGY
+from shared.methodology_bank_reconciliation import BANK_RECONCILIATION_METHODOLOGY
 from shared.methodology_fixed_asset_testing import FIXED_ASSET_METHODOLOGY
 from shared.methodology_inventory_testing import INVENTORY_METHODOLOGY
 from shared.methodology_je_testing import JE_METHODOLOGY
@@ -15,6 +16,7 @@ SPECS: dict[str, MethodologySpec] = {
     for spec in (
         AP_METHODOLOGY,
         AR_METHODOLOGY,
+        BANK_RECONCILIATION_METHODOLOGY,
         FIXED_ASSET_METHODOLOGY,
         INVENTORY_METHODOLOGY,
         JE_METHODOLOGY,

@@ -435,7 +435,7 @@ class BankRecThresholdsInput(_ExportItem):
     threshold_sources: Optional[BankRecThresholdSourcesInput] = None
 
 
-class BankRecExportResult(BaseModel):
+class BankRecExportResult(MethodologyCarrier):
     """Sprint 886 (OUT-10): one model for everything a bank rec run produced.
 
     The memo and the CSV both take it, so neither can silently drop a result

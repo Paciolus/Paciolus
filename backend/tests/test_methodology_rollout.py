@@ -135,6 +135,8 @@ WITHHELD = {
     ("payroll_testing", "executive_titles"),
     ("ar_aging", "account_names"),
     ("ar_aging", "account_exclusions"),
+    ("bank_reconciliation", "nsf_words"),
+    ("bank_reconciliation", "entry_phrases"),
     ("fixed_asset_testing", "lease_words"),
     ("revenue_testing", "contra_keywords"),
     ("revenue_testing", "manual_entry_types"),
@@ -234,6 +236,18 @@ async def _three_way_match() -> dict[str, Any]:
     return (await _post("/audit/three-way-match", files=files, data={"price_variance_threshold": "0.08"})).json()
 
 
+async def _bank_reconciliation() -> dict[str, Any]:
+    columns = ["Date", "Description", "Amount"]
+    bank = [[f"2025-12-{i + 1:02d}", f"Payment {i}", -(100 + i)] for i in range(20)]
+    ledger = bank[:15] + [["2025-08-01", "Check 77", -900], ["2025-12-30", "Receipt 9", 60000]]
+    files = {
+        "bank_file": ("bank.csv", _csv_bytes(columns, bank), "text/csv"),
+        "ledger_file": ("ledger.csv", _csv_bytes(columns, ledger), "text/csv"),
+    }
+    result = (await _post("/audit/bank-reconciliation", files=files, data={"materiality": "60000"})).json()
+    return {**result, "matches": result["summary"]["matches"]}
+
+
 CASES: dict[str, Case] = {
     "journal_entry_testing": _round_case("je", "app/tools/journal-entry-testing/page.tsx"),
     "ap_testing": _round_case("ap", "app/tools/ap-testing/page.tsx"),
@@ -255,6 +269,9 @@ CASES: dict[str, Case] = {
         "/export/inventory-memo",
         "/export/csv/inventory",
         "app/tools/inventory-testing/page.tsx",
+    ),
+    "bank_reconciliation": Case(
+        _bank_reconciliation, "/export/bank-rec-memo", "/export/csv/bank-rec", "types/bankRec.ts"
     ),
     # The page sends the whole analysis result to both exports.
     "three_way_match": Case(_three_way_match, "/export/three-way-match-memo", "/export/csv/three-way-match"),

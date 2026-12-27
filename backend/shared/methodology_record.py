@@ -147,6 +147,8 @@ class MethodologySpec:
     logic_sources: tuple[str, ...]  # backend-relative modules whose code is the tests' logic
     # Test key -> the config field that switches the test off.
     enabled_by: dict[str, str] = field(default_factory=dict)
+    # The tests the engine runs, for a tool whose battery ``tools_registry`` does not list.
+    battery: tuple[BatteryTest, ...] = ()
     # Groups of parameters that belong to no single test, by the name outputs print, in order. A
     # setting or rule of one names it as its test key.
     groups: tuple[str, ...] = ()
@@ -213,8 +215,8 @@ def _frozen_value(value: Any) -> ParameterValue:
     raise TypeError(f"methodology parameter of type {type(value).__name__} is not supported")
 
 
-def _battery(tool: str) -> tuple[BatteryTest, ...]:
-    return next((t.battery for t in TOOLS if t.slug == tool), None) or ()
+def _battery(spec: MethodologySpec) -> tuple[BatteryTest, ...]:
+    return next(t.battery for t in TOOLS if t.slug == spec.tool) or spec.battery
 
 
 def _tool_name(tool: str) -> str:
@@ -238,7 +240,7 @@ def defaults_digest(spec: MethodologySpec) -> str:
     payload = {
         "settings": {s.field: _frozen_value(getattr(default, s.field)) for s in spec.settings},
         "fixed": {r.key: _frozen_value(r.read()) for r in spec.fixed_rules},
-        "battery": sorted([t.key, t.tier, t.requires, t.when_unavailable] for t in _battery(spec.tool)),
+        "battery": sorted([t.key, t.tier, t.requires, t.when_unavailable] for t in _battery(spec)),
     }
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[:8]
 
@@ -331,7 +333,7 @@ def _tests(spec: MethodologySpec, config: Any, test_results: Iterable[Any]) -> I
     ``unavailable``: the file did not supply a column (or second file) the test needs.
     """
     results = {r.test_key: r for r in test_results}
-    for t in _battery(spec.tool):
+    for t in _battery(spec):
         result = results.get(t.key)
         switch = spec.enabled_by.get(t.key)
         switched_off = switch is not None and not getattr(config, switch)
@@ -359,7 +361,7 @@ def build_methodology_record(
     spec: MethodologySpec, config: Any, test_results: Iterable[Any], *, run_at: Optional[datetime] = None
 ) -> MethodologyRecord:
     """The record of one run. ``config`` is the object the tests just read."""
-    battery_order = {key: i for i, key in enumerate((*(t.key for t in _battery(spec.tool)), *spec.groups, SCORING_KEY))}
+    battery_order = {key: i for i, key in enumerate((*(t.key for t in _battery(spec)), *spec.groups, SCORING_KEY))}
     return MethodologyRecord(
         tool=spec.tool,
         tool_name=_tool_name(spec.tool),

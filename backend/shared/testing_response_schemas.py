@@ -507,6 +507,7 @@ class BankRecResponse(BaseModel):
     # Sprint 838: the engine has produced these since Sprint 639, but the
     # field was undeclared, so FastAPI's response_model dropped them.
     suggested_journal_entries: Optional[list[SuggestedJournalEntryResponse]] = None
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # ═══════════════════════════════════════════════════════════════

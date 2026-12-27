@@ -4,6 +4,8 @@
  * Mirrors backend BankRecResult.to_dict() shape exactly.
  */
 
+import type { MethodologyRecord } from './testingShared'
+
 // =============================================================================
 // ENUMS & CONSTANTS
 // =============================================================================
@@ -232,6 +234,8 @@ export interface BankRecResult {
   rec_tests?: BankRecTest[] | null
   outstanding_aging?: BankRecOutstandingAging[] | null
   composite_score?: BankRecCompositeScore | null
+  /** Sprint 1098: what this run applied. */
+  methodology?: MethodologyRecord | null
 }
 
 /**
@@ -252,6 +256,7 @@ export function bankRecExportBody(result: BankRecResult, filename: string, withM
     outstanding_aging: result.outstanding_aging ?? null,
     composite_score: result.composite_score ?? null,
     active_thresholds: result.active_thresholds ?? null,
+    methodology: result.methodology ?? null,
     filename,
   }
   if (withMatches) body.matches = matches

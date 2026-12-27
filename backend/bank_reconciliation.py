@@ -30,6 +30,7 @@ from typing import Any, Optional
 
 from shared.column_detector import ColumnFieldConfig, detect_columns
 from shared.filenames import number_cell, safe_csv_writer, sanitize_csv_value
+from shared.methodology_record import MethodologyRecord, build_methodology_record
 from shared.monetary import quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal, safe_str, with_parse_memo
 from shared.testing_enums import score_to_risk_tier
@@ -141,6 +142,31 @@ def interbank_thresholds_applied(active_thresholds: Optional[dict]) -> tuple[Dec
 # and found no split stays an open reconciling item and is counted in the
 # result's ``split_search`` disclosure; nothing is cleared because of the cap.
 DEFAULT_SPLIT_MATCH_MAX_CANDIDATES: int = 20
+
+# Sprint 1098 (pre-launch order 22): rules no setting changes, named so the tests, the score and the
+# methodology record read the same value. All are Paciolus conventions. Changing one changes the
+# methodology version.
+STALE_DEPOSIT_DAYS = 10
+STALE_DEPOSIT_HIGH_DAYS = 30
+STALE_CHECK_DAYS = 90
+AGING_FIRST_DAYS = 10
+AGING_SECOND_DAYS = 30
+DIFFERENCE_TOLERANCE = Decimal("0.01")
+OUTSTANDING_MANY_COUNT = 20
+OUTSTANDING_SOME_COUNT = 10
+# Points added to the diagnostic score (at most 100).
+SCORE_POINTS: dict[str, int] = {
+    "difference": 15,
+    "difference_above_performance_materiality": 10,
+    "outstanding_many": 8,
+    "outstanding_some": 4,
+    "stale_deposits": 6,
+    "stale_checks": 4,
+    "nsf_items": 10,
+    "interbank_transfers": 15,
+    "high_value_transactions": 5,
+}
+SCORE_MAX = 100
 
 
 @dataclass
@@ -542,6 +568,7 @@ class BankRecResult:
     # Sprint 833: how the split-match search was bounded and how many open
     # bank items it could not search exhaustively. See split_search_disclosure.
     split_search: Optional[dict] = None
+    methodology: Optional[MethodologyRecord] = None  # Sprint 1098: what this run applied
 
     def to_dict(self) -> dict:
         result: dict = {
@@ -561,6 +588,8 @@ class BankRecResult:
             result["active_thresholds"] = self.active_thresholds
         if self.split_search is not None:
             result["split_search"] = self.split_search
+        if self.methodology is not None:
+            result["methodology"] = self.methodology.to_dict()
         return result
 
 
@@ -1846,8 +1875,8 @@ def _test_stale_deposits(
         if not txn or txn.amount <= 0:
             continue
         age = _compute_item_age_days(txn.date, reference_date)
-        if age is not None and age > 10:
-            item_severity = "high" if age > 30 else "medium"
+        if age is not None and age > STALE_DEPOSIT_DAYS:
+            item_severity = "high" if age > STALE_DEPOSIT_HIGH_DAYS else "medium"
             flagged.append(
                 RecFlaggedItem(
                     test_name="Stale Deposits",
@@ -1886,7 +1915,7 @@ def _test_stale_checks(
         if not txn or txn.amount >= 0:
             continue
         age = _compute_item_age_days(txn.date, reference_date)
-        if age is not None and age > 90:
+        if age is not None and age > STALE_CHECK_DAYS:
             flagged.append(
                 RecFlaggedItem(
                     test_name="Stale Checks",
@@ -1909,10 +1938,20 @@ def _test_stale_checks(
     )
 
 
-_NSF_KEYWORDS = re.compile(
-    r"\b(nsf|return|returned|bounced|insufficient|r01|r02|chargeback|charge\s*back|reversed|dishono[u]?red)\b",
-    re.IGNORECASE,
+_NSF_WORDS = (
+    "nsf",
+    "return",
+    "returned",
+    "bounced",
+    "insufficient",
+    "r01",
+    "r02",
+    "chargeback",
+    r"charge\s*back",
+    "reversed",
+    "dishono[u]?red",
 )
+_NSF_KEYWORDS = re.compile(rf"\b({'|'.join(_NSF_WORDS)})\b", re.IGNORECASE)
 
 
 def _test_nsf_items(
@@ -2158,9 +2197,9 @@ def compute_outstanding_items_aging(
             age = _compute_item_age_days(txn.date, reference_date)
             if age is None:
                 continue
-            if age > 10:
+            if age > AGING_FIRST_DAYS:
                 aging.over_10_days += 1
-            if age > 30:
+            if age > AGING_SECOND_DAYS:
                 aging.over_30_days += 1
             if oldest_days is None or age > oldest_days:
                 oldest_days = age
@@ -2195,17 +2234,17 @@ def compute_bank_rec_diagnostic_score(
     # float-typed callers that bypass ``calculate_summary``).
     reconciling_diff = safe_decimal(summary.reconciling_difference)
 
-    has_diff = abs(reconciling_diff) > Decimal("0.01")
+    has_diff = abs(reconciling_diff) > DIFFERENCE_TOLERANCE
     if has_diff:
-        score += 15
+        score += SCORE_POINTS["difference"]
         if abs(reconciling_diff) > pm_d:
-            score += 10
+            score += SCORE_POINTS["difference_above_performance_materiality"]
 
     total_outstanding = summary.bank_only_count + summary.ledger_only_count
-    if total_outstanding > 20:
-        score += 8
-    elif total_outstanding > 10:
-        score += 4
+    if total_outstanding > OUTSTANDING_MANY_COUNT:
+        score += SCORE_POINTS["outstanding_many"]
+    elif total_outstanding > OUTSTANDING_SOME_COUNT:
+        score += SCORE_POINTS["outstanding_some"]
 
     # Count stale items from test results
     stale_deposit_count = 0
@@ -2227,17 +2266,17 @@ def compute_bank_rec_diagnostic_score(
             high_value_count = t.flagged_count
 
     if stale_deposit_count > 0:
-        score += 6
+        score += SCORE_POINTS["stale_deposits"]
     if stale_check_count > 0:
-        score += 4
+        score += SCORE_POINTS["stale_checks"]
     if nsf_detected:
-        score += 10
+        score += SCORE_POINTS["nsf_items"]
     if kiting_detected:
-        score += 15
+        score += SCORE_POINTS["interbank_transfers"]
     if high_value_count > 0:
-        score += 5
+        score += SCORE_POINTS["high_value_transactions"]
 
-    score = min(score, 100)
+    score = min(score, SCORE_MAX)
 
     # Risk tier (the shared bands, Sprint 999)
     tier = score_to_risk_tier(score).value
@@ -2404,6 +2443,8 @@ def reconcile_bank_statement(
         "materiality_source": materiality_source,
     }
 
+    from shared.methodology_specs import SPECS  # the specs read the engines' constants
+
     return BankRecResult(
         summary=summary,
         bank_column_detection=bank_detection,
@@ -2414,4 +2455,5 @@ def reconcile_bank_statement(
         suggested_journal_entries=suggested_jes,
         active_thresholds=active_thresholds,
         split_search=split_search_disclosure(matches, config),
+        methodology=build_methodology_record(SPECS["bank_reconciliation"], config, rec_tests),
     )

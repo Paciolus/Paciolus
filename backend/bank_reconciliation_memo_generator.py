@@ -57,6 +57,8 @@ from shared.memo_base import (
     source_line,
     wrap_table_strings,
 )
+from shared.methodology_record import standard_from_registry, standard_label
+from shared.methodology_render import build_methodology_appendix, build_methodology_identity
 from shared.parsing_helpers import safe_decimal
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
@@ -897,6 +899,9 @@ def generate_bank_rec_memo(
             story.append(Paragraph(f"<b>Split matching:</b> {xml_escape(str(split_note))}", styles["MemoBodySmall"]))
             story.append(Spacer(1, 6))
 
+        # Sprint 1098: which methodology ran; the full record is the appendix.
+        build_methodology_identity(story, styles, rec_result.get("methodology"))
+
         # Methodology statement
         build_methodology_statement(
             story,
@@ -1058,10 +1063,15 @@ def generate_bank_rec_memo(
             sources_tool="bank_reconciliation",
             domain="bank reconciliation analysis testing procedures",
             isa_reference=(
-                "ISA 500 (Audit Evidence). It reconciles the client's own records and is not a bank "
-                "confirmation under ISA 505 (External Confirmations) or PCAOB AS 2310"
+                f"{standard_label('ISA 500')} ({standard_from_registry('ISA 500').title}). "
+                "It reconciles the client's own records and is not a bank confirmation under "
+                f"{standard_label('ISA 505')} ({standard_from_registry('ISA 505').title}) or "
+                f"{standard_from_registry('AS 2310').code}"
             ),
         )
+
+        # APPENDIX (Sprint 1098)
+        build_methodology_appendix(story, styles, doc_width, rec_result.get("methodology"))
 
     pdf_bytes = render_memo(
         "Bank Reconciliation Memo",
