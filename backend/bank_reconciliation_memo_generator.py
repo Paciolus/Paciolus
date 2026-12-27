@@ -102,10 +102,9 @@ _TEST_DESCRIPTIONS: dict[str, str] = {
         "indicate fictitious disbursements recorded in the ledger."
     ),
     "nsf_items": (
-        "Searches transaction description fields for keywords indicating returned "
-        "or dishonored items (NSF, RETURN, INSUFFICIENT, R01, R02, CHARGEBACK, "
-        "REVERSED, DISHONORED). NSF items may indicate customer financial distress "
-        "or payment fraud per ISA 240."
+        "Searches transaction description fields for a fixed list of terms that banks "
+        "use for payments that did not clear. NSF items may indicate customer financial "
+        "distress or payment fraud per ISA 240."
     ),
     # Sprint 999: "{interbank_scope}" is filled from the run's applied thresholds
     # (_interbank_values). "above $10,000" put a $10,000.00 pair out of scope in

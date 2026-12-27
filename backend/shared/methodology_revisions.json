@@ -40,7 +40,7 @@
     "revision": 1
   },
   "multi_period": {
-    "logic_digest": "b262b9998009d1e6",
+    "logic_digest": "7f0bddb4c20defab",
     "revision": 1
   },
   "payroll_testing": {
@@ -64,7 +64,7 @@
     "revision": 1
   },
   "trial_balance": {
-    "logic_digest": "05a39c1423dda05a",
+    "logic_digest": "e8c412bb590e805c",
     "revision": 1
   },
   "w2_reconciliation": {

@@ -1423,8 +1423,7 @@ def _check_category_completeness(
                 ),
                 affected_count=1,
                 remediation=(
-                    "Review expense accounts for COGS-like activity "
-                    "(Cost of Goods Sold / Cost of Sales / Cost of Revenue) "
+                    "Review expense accounts for cost of goods sold activity "
                     "and reclassify so the Income Statement gross margin "
                     "calculation is meaningful."
                 ),

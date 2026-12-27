@@ -70,7 +70,7 @@ REVENUE_TEST_DESCRIPTIONS = {
         "Flags revenue entries with identical amount, date, and account \u2014 potential duplicate postings."
     ),
     "contra_revenue_anomalies": (
-        "Flags elevated returns/allowances relative to gross revenue, a fraud risk indicator."
+        "Flags contra-revenue that is high relative to gross revenue, a fraud risk indicator."
     ),
     # Sprint 838: RT-09b and RT-17 (Sprint 683) shipped without memo descriptions.
     "prior_period_timing": (
@@ -160,8 +160,7 @@ _DETAIL_PROCEDURES = {
         "ASC 606-10-25."
     ),
     "sign_anomalies": (
-        "Confirm whether each debit represents a legitimate contra-revenue "
-        "entry (return, allowance) or a misposting requiring correction."
+        "Confirm whether each debit represents a legitimate contra-revenue entry or a misposting requiring correction."
     ),
     # Sprint 998: RT-08 groups by ledger account, not by customer, so the
     # procedure starts by finding out what the account holds.
@@ -441,7 +440,7 @@ def _build_post_results_notes(
                 if ratio < 0.02:
                     interp = "Within normal range \u2014 document as baseline for trend analysis."
                 elif ratio <= 0.05:
-                    interp = "Warrants inquiry into the nature of returns and allowances."
+                    interp = "Warrants inquiry into the nature of the contra-revenue entries."
                 else:
                     interp = (
                         "Elevated \u2014 assess for channel stuffing reversal or aggressive prior-period recognition."

@@ -645,8 +645,8 @@ def render_population_composition(story: list, styles: dict, audit_result: dict)
     story.append(comp_table)
 
     gross_footnote = (
-        "Each type's balance is its net total as used by the analysis (contra accounts such as "
-        "accumulated depreciation or sales returns reduce it); unclassified accounts are shown as "
+        "Each type's balance is its net total as used by the analysis (contra accounts "
+        "reduce it); unclassified accounts are shown as "
         "the sum of their absolute balances. Percentages are of the sum of the rows, which mixes "
         "debit- and credit-natured types and is not a trial balance total."
     )

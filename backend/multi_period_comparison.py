@@ -542,7 +542,7 @@ def build_ratio_trends(prior_accounts: list[dict], current_accounts: list[dict])
     return {
         "basis": (
             "Every account in each period, classified by the trial balance; net sales are revenue "
-            "less returns and discounts, excluding interest income and gains; gross margin is the "
+            "less contra-revenue, leaving out income that does not come from sales; gross margin is the "
             "trial balance tool's own calculation."
         ),
         "prior": compute_period_ratio_inputs(prior_accounts),

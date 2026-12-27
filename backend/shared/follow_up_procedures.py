@@ -461,13 +461,13 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
         "sign_anomalies": (
             (
                 "The auditor may consider investigating debit balances in revenue accounts, establishing whether "
-                "each debit represents a legitimate return, allowance, or contra-revenue entry, or a misposting "
+                "each debit represents a legitimate contra-revenue entry or a misposting "
                 "that may call for further review, and obtaining supporting documentation for each."
             ),
             (
                 "The auditor may consider obtaining a detailed listing of debit-balance revenue accounts and "
                 "stratifying it by customer and product line to establish whether the pattern reflects a specific"
-                " return/refund trend or a systematic misposting that may call for reclassification."
+                " contra-revenue trend or a systematic misposting that may call for reclassification."
             ),
         ),
         "trend_variance": (
@@ -484,14 +484,14 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
         ),
         "contra_revenue_anomalies": (
             (
-                "The auditor may consider calculating the contra-revenue ratio (returns and allowances / gross "
-                "revenue), comparing it to the prior period, obtaining detail of returns and allowances, and "
+                "The auditor may consider calculating the ratio of contra-revenue to gross revenue, comparing it "
+                "to the prior period, obtaining detail of the contra-revenue entries, and "
                 "assessing whether elevated levels point to channel stuffing reversal or aggressive prior-period "
                 "recognition."
             ),
             (
-                "The auditor may consider stratifying returns and allowances by customer and product line and "
-                "establishing whether elevated contra-revenue is concentrated in specific channels that may "
+                "The auditor may consider stratifying contra-revenue entries by customer and product line and "
+                "establishing whether elevated amounts are concentrated in specific channels that may "
                 "indicate channel-stuffing reversal or aggressive prior-period recognition."
             ),
         ),

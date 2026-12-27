@@ -62,7 +62,7 @@ SUGGESTED_PROCEDURES: dict[str, str] = {
     ),
     "debit_balance_revenue": (
         "The auditor may consider investigating the debit balance in a revenue account, assessing "
-        "whether it reflects a returns and allowances contra-account, a revenue reversal, or a "
+        "whether it reflects a contra-revenue account, a revenue reversal, or a "
         "posting error, and obtaining detail of the transactions to check whether the "
         "presentation is proper."
     ),

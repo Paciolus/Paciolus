@@ -45,9 +45,9 @@ FA_TEST_DESCRIPTIONS = {
         "accounting estimate (ISA 540); the 30% bound is a Paciolus convention, not set by ISA 540."
     ),
     "lease_indicators": (
-        "Scans asset descriptions for keywords suggesting operating or finance leases "
-        "(lease, ROU, right-of-use, leasehold). Flagged items should be confirmed for "
-        "proper ASC 842 / IFRS 16 right-of-use asset treatment."
+        "Scans asset descriptions for a fixed list of terms that suggest a lease "
+        "arrangement. Flagged items should be confirmed for proper lease accounting "
+        "under ASC 842 / IFRS 16."
     ),
     "depreciation_recalc": (
         "Sprint 682: Recalculates expected depreciation from cost, residual value, "
