@@ -22,10 +22,12 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 from enum import Enum
 from typing import Any
+
+from shared.methodology_record import MethodologyRecord, build_methodology_record
 
 CENT = Decimal("0.01")
 ZERO = Decimal("0")
@@ -34,6 +36,8 @@ ZERO = Decimal("0")
 # Larger than a penny because timing differences routinely produce small
 # net residuals at month-end cutoff.
 DEFAULT_TOLERANCE = Decimal("1.00")
+
+MIN_ENTITIES = 2  # a consolidation needs two or more
 
 
 class IntercompanyDirection(str, Enum):
@@ -92,7 +96,7 @@ class EntityTrialBalance:
 
 @dataclass
 class IntercompanyConfig:
-    entities: list[EntityTrialBalance]
+    entities: list[EntityTrialBalance] = field(default_factory=list)
     tolerance: Decimal = DEFAULT_TOLERANCE
 
 
@@ -250,9 +254,11 @@ class IntercompanyEliminationResult:
     elimination_journal_entries: list[EliminationJE]
     worksheet: ConsolidationWorksheet
     summary: dict[str, Any]
+    methodology: MethodologyRecord | None = None  # Sprint 1102: what this run applied
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
             "intercompany_lines": [line.to_dict() for line in self.intercompany_lines],
             "pairs": [p.to_dict() for p in self.pairs],
             "mismatches": [m.to_dict() for m in self.mismatches],
@@ -320,9 +326,15 @@ _DIRECTION_PATTERNS: tuple[tuple[re.Pattern[str], IntercompanyDirection], ...] =
 # "receivable from", "payable to" — describe officers, banks and tax
 # authorities just as often, so they count only when the counterparty they
 # name is an entity in this consolidation (see ``_extract_lines``).
-_STRONG_IC = re.compile(
-    r"\b(?:intercompany|inter-company|ic|management fee|investment in subsidiary|investment in affiliate)\b"
+_STRONG_PHRASES = (
+    "intercompany",
+    "inter-company",
+    "ic",
+    "management fee",
+    "investment in subsidiary",
+    "investment in affiliate",
 )
+_STRONG_IC = _phrase_pattern(_STRONG_PHRASES)
 
 
 def _parse_direction(account: str) -> IntercompanyDirection:
@@ -332,6 +344,9 @@ def _parse_direction(account: str) -> IntercompanyDirection:
             return direction
     return IntercompanyDirection.UNKNOWN
 
+
+# Names after "from" or "to" that are never an entity.
+_NOT_ENTITIES = ("customer", "customers", "vendor", "vendors", "employees")
 
 _COUNTERPARTY_SUFFIX = re.compile(
     # \b: without it "in" matched inside "Dublin", so "Intercompany receivable -
@@ -353,7 +368,7 @@ def _parse_counterparty(account: str) -> str | None:
         # Strip a trailing punctuation run and anything that's clearly not a
         # counterparty (e.g. "from customers" – a generic noun).
         low = candidate.lower()
-        if low in {"customer", "customers", "vendor", "vendors", "employees"}:
+        if low in _NOT_ENTITIES:
             return None
         return candidate
     # Dash-separated counterparty: "Intercompany - Subsidiary Beta", "IC AR - Beta",
@@ -727,7 +742,7 @@ def _elimination_journal_entries(pairs: list[EliminationPair]) -> list[Eliminati
 
 
 def run_intercompany_elimination(config: IntercompanyConfig) -> IntercompanyEliminationResult:
-    if len(config.entities) < 2:
+    if len(config.entities) < MIN_ENTITIES:
         raise IntercompanyInputError(
             f"At least two entities are required for multi-entity consolidation (got {len(config.entities)})."
         )
@@ -753,6 +768,8 @@ def run_intercompany_elimination(config: IntercompanyConfig) -> IntercompanyElim
         "consolidation_complete": len(mismatches) == 0,
     }
 
+    from shared.methodology_specs import SPECS  # the specs read the engines' constants
+
     return IntercompanyEliminationResult(
         intercompany_lines=lines,
         pairs=pairs,
@@ -760,4 +777,5 @@ def run_intercompany_elimination(config: IntercompanyConfig) -> IntercompanyElim
         elimination_journal_entries=jes,
         worksheet=worksheet,
         summary=summary,
+        methodology=build_methodology_record(SPECS["intercompany_elimination"], config, []),
     )

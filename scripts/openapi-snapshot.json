@@ -16513,6 +16513,16 @@
             "title": "Intercompany Lines",
             "type": "array"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "mismatches": {
             "items": {
               "$ref": "#/components/schemas/IntercompanyMismatchResponse"
@@ -16543,6 +16553,53 @@
           "summary"
         ],
         "title": "IntercompanyEliminationResponse",
+        "type": "object"
+      },
+      "IntercompanyExportRequest": {
+        "description": "The analysis inputs, and the methodology record the analysis returned (Sprint 1102).",
+        "properties": {
+          "engagement_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional engagement to link this run to",
+            "title": "Engagement Id"
+          },
+          "entities": {
+            "items": {
+              "$ref": "#/components/schemas/EntityTBRequest"
+            },
+            "maxItems": 50,
+            "minItems": 2,
+            "title": "Entities",
+            "type": "array"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tolerance": {
+            "default": "1.00",
+            "maxLength": 12,
+            "title": "Tolerance",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entities"
+        ],
+        "title": "IntercompanyExportRequest",
         "type": "object"
       },
       "IntercompanyLineResponse": {
@@ -35621,7 +35678,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/IntercompanyEliminationRequest"
+                "$ref": "#/components/schemas/IntercompanyExportRequest"
               }
             }
           },

@@ -143,6 +143,8 @@ WITHHELD = {
     ("multi_period", "selling_words"),
     ("multi_period", "other_income_words"),
     ("sod_checker", "permissions"),
+    ("intercompany_elimination", "phrases"),
+    ("intercompany_elimination", "not_entities"),
     ("revenue_testing", "contra_keywords"),
     ("revenue_testing", "manual_entry_types"),
     ("revenue_testing", "over_time_methods"),
@@ -352,6 +354,25 @@ CASES: dict[str, Case] = {
             "user_assignments": [{"user_id": "u1", "user_name": "A. Clerk", "role_codes": ["AP"]}],
             "role_permissions": [{"role_code": "AP", "permissions": ["ap_invoice_create", "ap_payment_release"]}],
             "extra_rules": [{"code": "X-1", "title": "Custom", "severity": "low", "permissions_required": ["x"]}],
+        },
+    ),
+    "intercompany_elimination": _json_case(
+        "/audit/intercompany-elimination",
+        "/audit/intercompany-elimination/export.csv",
+        {
+            "tolerance": "5.00",
+            "entities": [
+                {
+                    "entity_id": "P",
+                    "entity_name": "Parent",
+                    "accounts": [{"account": "Due from Sub", "debit": "500"}, {"account": "Cash", "debit": "100"}],
+                },
+                {
+                    "entity_id": "S",
+                    "entity_name": "Sub",
+                    "accounts": [{"account": "Due to Parent", "credit": "497"}],
+                },
+            ],
         },
     ),
     # The page sends the whole analysis result to both exports.

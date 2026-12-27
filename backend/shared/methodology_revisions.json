@@ -15,6 +15,10 @@
     "logic_digest": "619ddaaba69d352e",
     "revision": 1
   },
+  "intercompany_elimination": {
+    "logic_digest": "84f50a329943167b",
+    "revision": 1
+  },
   "inventory_testing": {
     "logic_digest": "8834e4c46987f69b",
     "revision": 1

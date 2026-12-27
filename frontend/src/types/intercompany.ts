@@ -8,6 +8,8 @@
  * numeric strings; engine emits `str(Decimal)` via `.to_dict()`).
  */
 
+import type { MethodologyRecord } from './testingShared'
+
 export type IntercompanyDirection =
   | 'receivable'
   | 'payable'
@@ -114,4 +116,6 @@ export interface IntercompanyEliminationResponse {
   elimination_journal_entries: EliminationJE[]
   worksheet: ConsolidationWorksheet
   summary: IntercompanyEliminationSummary
+  /** Sprint 1102: what this run applied. */
+  methodology?: MethodologyRecord | null
 }

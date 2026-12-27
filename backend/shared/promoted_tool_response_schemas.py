@@ -22,6 +22,8 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict
 
+from shared.methodology_schemas import MethodologyRecordModel
+
 
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
@@ -411,6 +413,7 @@ class IntercompanyEliminationResponse(_Strict):
     elimination_journal_entries: list[IntercompanyEliminationJEResponse]
     worksheet: IntercompanyWorksheetResponse
     summary: IntercompanySummaryResponse
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # =============================================================================
