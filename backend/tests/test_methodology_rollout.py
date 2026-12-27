@@ -63,7 +63,8 @@ def test_the_declaration_is_well_formed(tool):
     keys = [p["key"] for p in record["parameters"]]
     assert len(keys) == len(set(keys))
     for p in record["parameters"]:
-        assert mr.group_name(record, p["test_key"]) != p["test_key"], f"{p['key']}: unknown group {p['test_key']}"
+        known = p["test_key"] in spec.groups or mr.group_name(record, p["test_key"]) != p["test_key"]
+        assert known, f"{p['key']}: unknown group {p['test_key']}"
         assert p["source"] == "default" and p["value"] == p["default"]
         assert len(mr.value_text(p["value"])) <= 2000 and len(p["name"]) <= 200
     registered = next(t for t in TOOLS if t.slug == tool)
@@ -110,11 +111,10 @@ def test_a_withheld_list_is_never_in_the_record(tool):
     spec = SPECS[tool]
     record = mr.build_methodology_record(spec, spec.config_cls(), []).to_dict()
     text = json.dumps(record["parameters"]).lower()
-    for r in spec.fixed_rules:
-        if r.shown is None:
-            continue
-        p = next(p for p in record["parameters"] if p["key"] == r.key)
-        items = r.read().split("; ")
+    lists = {r.key: r.read().split("; ") for r in spec.fixed_rules if r.shown}
+    lists |= {s.field: getattr(spec.config_cls(), s.field) for s in spec.settings if s.withheld_as}
+    for key, items in lists.items():
+        p = next(p for p in record["parameters"] if p["key"] == key)
         assert p["value"].startswith(f"{len(items)} ")
         assert p["value"].endswith(f"the list is fixed by methodology version {record['methodology_version']}")
         assert not [i for i in items if re.search(rf"\b{re.escape(i.lower())}\b", text)]
@@ -123,6 +123,7 @@ def test_a_withheld_list_is_never_in_the_record(tool):
 def test_a_list_of_trigger_words_in_an_engine_is_declared_withheld():
     """A new keyword or pattern list in an engine with a spec has to be withheld, not printed or missed."""
     withheld = {(tool, r.key) for tool, spec in SPECS.items() for r in spec.fixed_rules if r.shown}
+    withheld |= {(tool, s.field) for tool, spec in SPECS.items() for s in spec.settings if s.withheld_as}
     assert withheld == {(t, k) for t, k in WITHHELD if t in SPECS}
 
 
@@ -130,6 +131,9 @@ WITHHELD = {
     ("journal_entry_testing", "keywords"),
     ("ap_testing", "keywords"),
     ("payroll_testing", "executive_titles"),
+    ("revenue_testing", "contra_keywords"),
+    ("revenue_testing", "manual_entry_types"),
+    ("revenue_testing", "over_time_methods"),
 }
 
 
@@ -177,6 +181,7 @@ CASES: dict[str, Case] = {
     "journal_entry_testing": _round_case("je", "app/tools/journal-entry-testing/page.tsx"),
     "ap_testing": _round_case("ap", "app/tools/ap-testing/page.tsx"),
     "payroll_testing": _round_case("payroll", "app/tools/payroll-testing/page.tsx"),
+    "revenue_testing": _round_case("revenue", "app/tools/revenue-testing/page.tsx"),
 }
 
 
@@ -224,6 +229,7 @@ def test_the_page_sends_the_record_back(tool):
 REGISTRY_MEMOS = {
     "ap_testing": "ap_testing_memo_generator",
     "payroll_testing": "payroll_testing_memo_generator",
+    "revenue_testing": "revenue_testing_memo_generator",
 }
 
 

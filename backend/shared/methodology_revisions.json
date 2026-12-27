@@ -10,5 +10,9 @@
   "payroll_testing": {
     "logic_digest": "ebb46f21fd424ad2",
     "revision": 1
+  },
+  "revenue_testing": {
+    "logic_digest": "ee80a73fde4acaa7",
+    "revision": 1
   }
 }

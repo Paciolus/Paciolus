@@ -83,6 +83,8 @@ export default function RevenueTestingPage() {
     column_detection: result.column_detection,
     total_revenue: result.total_revenue ?? null,
     amount_tested: result.amount_tested ?? null,
+    // Sprint 1093: the run's methodology record, printed by the memo and the CSV.
+    methodology: result.methodology ?? null,
     filename: selectedFile?.name.replace(/\.[^.]+$/, '') || 'revenue_testing',
   } : null
 

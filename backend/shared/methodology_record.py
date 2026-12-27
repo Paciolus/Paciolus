@@ -119,6 +119,9 @@ class SettingSpec:
     test_key: str
     name: str
     unit: str
+    # For a list a tested party could use to avoid detection: what its items are. Outputs state the
+    # list's size and version, never its contents (see ``withheld``).
+    withheld_as: str = ""
 
 
 @dataclass(frozen=True)
@@ -144,12 +147,15 @@ class MethodologySpec:
     logic_sources: tuple[str, ...]  # backend-relative modules whose code is the tests' logic
     # Test key -> the config field that switches the test off.
     enabled_by: dict[str, str] = field(default_factory=dict)
+    # Groups of parameters that belong to no single test, by the name outputs print, in order. A
+    # setting or rule of one names it as its test key.
+    groups: tuple[str, ...] = ()
     # Config fields the tests do not read, with the reason they are left out of the record.
     excluded_fields: dict[str, str] = field(default_factory=dict)
 
 
-def setting(field_name: str, test_key: str, name: str, unit: str = "") -> SettingSpec:
-    return SettingSpec(field_name, test_key, name, unit)
+def setting(field_name: str, test_key: str, name: str, unit: str = "", *, withheld_as: str = "") -> SettingSpec:
+    return SettingSpec(field_name, test_key, name, unit, withheld_as)
 
 
 def fixed(
@@ -180,12 +186,21 @@ def withheld(key: str, test_key: str, name: str, what: str, items: Callable[[], 
         name,
         "",
         lambda: "; ".join(items()),
-        lambda version: f"{len(items())} {what}; the list is fixed by methodology version {version}",
+        lambda version: _withheld_text(len(items()), what, version),
     )
+
+
+def _withheld_text(count: int, what: str, version: str) -> str:
+    return f"{count} {what}; the list is fixed by methodology version {version}"
+
+
+NOT_SUPPLIED = "Not supplied"  # an optional run input (a prior-period total, an as-of date) left empty
 
 
 def _frozen_value(value: Any) -> ParameterValue:
     """The value in a form nothing can change afterwards (lists become tuples)."""
+    if value is None:
+        return NOT_SUPPLIED
     if isinstance(value, (bool, int, float, str)):
         return value
     if isinstance(value, Decimal):
@@ -199,7 +214,7 @@ def _frozen_value(value: Any) -> ParameterValue:
 
 
 def _battery(tool: str) -> tuple[BatteryTest, ...]:
-    return next(t.battery for t in TOOLS if t.slug == tool)
+    return next((t.battery for t in TOOLS if t.slug == tool), None) or ()
 
 
 def _tool_name(tool: str) -> str:
@@ -279,6 +294,12 @@ def _parameters(spec: MethodologySpec, config: Any) -> Iterable[MethodologyParam
     for s in spec.settings:
         value = _frozen_value(getattr(config, s.field))
         default_value = _frozen_value(getattr(default, s.field))
+        changed = value != default_value
+        if s.withheld_as:
+            count = len(value) if isinstance(value, tuple) else 1
+            size = len(default_value) if isinstance(default_value, tuple) else 1
+            default_value = _withheld_text(size, s.withheld_as, version)
+            value = f"{count} {s.withheld_as}; changed for this run and not listed" if changed else default_value
         yield MethodologyParameter(
             key=s.field,
             test_key=s.test_key,
@@ -286,7 +307,7 @@ def _parameters(spec: MethodologySpec, config: Any) -> Iterable[MethodologyParam
             value=value,
             default=default_value,
             unit=s.unit,
-            source="default" if value == default_value else "user_set",
+            source="user_set" if changed else "default",
             adjustable=True,
         )
     for r in spec.fixed_rules:
@@ -312,7 +333,11 @@ def _tests(spec: MethodologySpec, config: Any, test_results: Iterable[Any]) -> I
     results = {r.test_key: r for r in test_results}
     for t in _battery(spec.tool):
         result = results.get(t.key)
-        if result is None:
+        switch = spec.enabled_by.get(t.key)
+        switched_off = switch is not None and not getattr(config, switch)
+        if switched_off and result is not None and not getattr(result, "skipped", False):
+            yield MethodologyTest(t.key, t.name, "skipped", "Switched off by its setting.")
+        elif result is None:
             yield MethodologyTest(
                 t.key, t.name, "unavailable", f"Requires {t.requires or 'data the file did not have'}."
             )
@@ -320,8 +345,6 @@ def _tests(spec: MethodologySpec, config: Any, test_results: Iterable[Any]) -> I
             yield MethodologyTest(t.key, t.name, "ran")
         else:
             reason = str(getattr(result, "skip_reason", None) or result.description)
-            switch = spec.enabled_by.get(t.key)
-            switched_off = switch is not None and not getattr(config, switch)
             status: TestStatus = "unavailable" if t.requires and not switched_off else "skipped"
             yield MethodologyTest(t.key, t.name, status, reason)
 
@@ -336,8 +359,7 @@ def build_methodology_record(
     spec: MethodologySpec, config: Any, test_results: Iterable[Any], *, run_at: Optional[datetime] = None
 ) -> MethodologyRecord:
     """The record of one run. ``config`` is the object the tests just read."""
-    battery_order = {t.key: i for i, t in enumerate(_battery(spec.tool))}
-    battery_order[SCORING_KEY] = len(battery_order)
+    battery_order = {key: i for i, key in enumerate((*(t.key for t in _battery(spec.tool)), *spec.groups, SCORING_KEY))}
     return MethodologyRecord(
         tool=spec.tool,
         tool_name=_tool_name(spec.tool),

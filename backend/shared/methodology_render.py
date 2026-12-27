@@ -55,7 +55,7 @@ def build_methodology_identity(story: list, styles: dict, record: Optional[dict[
     changed = _user_set_count(record)
     lines = [
         *_identity(record)[1:],
-        ("Tests", _status_counts(record)),
+        *([("Tests", _status_counts(record))] if record["tests"] else []),
         ("Settings Changed from the Default", f"{changed:,}" if changed else "None"),
     ]
     for label, text in lines:
@@ -90,12 +90,14 @@ def build_methodology_appendix(story: list, styles: dict, doc_width: float, reco
     story.append(Spacer(1, 4))
     story.append(Paragraph(VERSION_NOTE, styles["MemoBodySmall"]))
 
-    heading("Tests")
-    rows: list[list[Any]] = [["Test", "Status", "Reason"]]
-    rows += [[text(t["name"]), text(STATUS_TEXT[t["status"]]), text(t["reason"])] for t in record["tests"]]
-    table = Table(rows, colWidths=[2.0 * inch, 0.9 * inch, 3.7 * inch], repeatRows=1)
-    table.setStyle(TableStyle(ledger_table_style()))
-    story.append(table)
+    rows: list[list[Any]]
+    if record["tests"]:
+        heading("Tests")
+        rows = [["Test", "Status", "Reason"]]
+        rows += [[text(t["name"]), text(STATUS_TEXT[t["status"]]), text(t["reason"])] for t in record["tests"]]
+        table = Table(rows, colWidths=[2.0 * inch, 0.9 * inch, 3.7 * inch], repeatRows=1)
+        table.setStyle(TableStyle(ledger_table_style()))
+        story.append(table)
 
     heading("Settings and fixed rules")
     story.append(
@@ -168,9 +170,10 @@ def write_methodology_csv(writer: Any, record: Optional[dict[str, Any]]) -> None
     for label, value in _identity(record):
         writer.writerow([label, sanitize_csv_value(value)])
 
-    writer.writerow([])
-    writer.writerow(["METHODOLOGY TESTS"])
-    writer.writerow(["Test", "Test Key", "Status", "Reason"])
+    if record["tests"]:
+        writer.writerow([])
+        writer.writerow(["METHODOLOGY TESTS"])
+        writer.writerow(["Test", "Test Key", "Status", "Reason"])
     for t in record["tests"]:
         writer.writerow(
             [sanitize_csv_value(t["name"]), t["key"], STATUS_TEXT[t["status"]], sanitize_csv_value(t["reason"])]

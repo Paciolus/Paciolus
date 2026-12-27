@@ -11,6 +11,7 @@ import {
   TESTING_SEVERITY_COLORS,
 } from './testingShared'
 import type {
+  MethodologyRecord,
   TestingRiskTier,
   TestingTestTier,
   TestingSeverity,
@@ -106,6 +107,8 @@ export interface RevenueTestingResult {
   amount_tested?: number | null
   /** Sprint 1017: entries whose own severity is HIGH, each row once (the memo's High-Risk Entries). */
   high_severity_amount?: number | null
+  /** Order 22: what this run applied. */
+  methodology?: MethodologyRecord | null
 }
 
 // Re-export standardized color maps (backward compat)

@@ -375,6 +375,7 @@ def export_csv_revenue_testing(
         entry_label="Revenue Entries",
         error_log_prefix="Revenue",
         error_code="revenue_csv_export_error",
+        methodology=revenue_input.methodology,
     )
 
 

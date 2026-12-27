@@ -1158,6 +1158,7 @@ class RevenueTestingResponse(BaseModel):
     amount_tested: Optional[ExactMoney] = None
     # Sprint 1017 (decision 6): the memo's High-Risk Entries amount (entries by their own severity).
     high_severity_amount: Optional[ExactMoney] = None
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # ═══════════════════════════════════════════════════════════════

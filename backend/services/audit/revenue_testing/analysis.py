@@ -29,6 +29,7 @@ from shared.column_detector import ColumnFieldConfig, detect_columns
 from shared.data_quality import FieldQualityConfig
 from shared.data_quality import assess_data_quality as _shared_assess_dq
 from shared.flag_listing import ROUND_AMOUNT_SELECTION, FlagRecord, build_listing, flag_records, severity_counts
+from shared.methodology_record import MethodologyRecord
 from shared.monetary import decimals_to_floats
 from shared.parsing_helpers import parse_date, safe_decimal, safe_str, with_parse_memo
 from shared.round_amounts import ROUND_AMOUNT_PATTERNS_4TIER, keep_most_severe, match_round_amount
@@ -113,6 +114,29 @@ class RevenueTestingConfig:
 
     # RT-13: Recognition before satisfaction (ASC 606 — Sprint 350)
     recognition_lead_days_high: int = 7
+
+
+# Sprint 1093 (pre-launch order 22): cut-offs no setting changes, named so the tests and the
+# methodology record read the same value. All are Paciolus conventions. Changing one changes the
+# methodology version.
+LARGE_ENTRY_HIGH_MULTIPLE = 2
+YEAR_END_HIGH_SHARE = 0.40
+ENTRY_HIGH_AMOUNT = 50000  # sign anomalies, cut-off and prior-period timing: HIGH above
+ENTRY_MEDIUM_AMOUNT = 10000  # the same three tests: MEDIUM above
+TREND_HIGH_CHANGE = 0.50
+CONCENTRATION_HIGH_SHARE = 0.70
+DUPLICATE_HIGH_AMOUNT = 10000
+CONTRA_HIGH_SHARE = 0.25
+CONTRACT_FIELDS_HIGH_COUNT = 2
+MANUAL_ENTRY_TYPES = ("manual", "man", "m", "manual entry", "manual je", "user")
+OVER_TIME_METHODS = (
+    "over-time",
+    "over time",
+    "overtime",
+    "percentage of completion",
+    "input method",
+    "output method",
+)
 
 
 # =============================================================================
@@ -672,6 +696,7 @@ class RevenueTestingResult:
     # severity is HIGH, across every test, each source row once; aggregate
     # findings left out; HIGH round amounts beyond the list cap included.
     high_severity_amount: Optional[Decimal] = None
+    methodology: Optional[MethodologyRecord] = None  # Sprint 1093: what this run applied
 
     def to_dict(self) -> dict:
         return {
@@ -685,6 +710,7 @@ class RevenueTestingResult:
             "high_severity_amount": (
                 round(self.high_severity_amount, 2) if self.high_severity_amount is not None else None
             ),
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
         }
 
 
@@ -693,7 +719,7 @@ def _is_manual_entry(entry_type: Optional[str]) -> bool:
     if not entry_type:
         return False
     lower = entry_type.lower().strip()
-    return lower in ("manual", "man", "m", "manual entry", "manual je", "user")
+    return lower in MANUAL_ENTRY_TYPES
 
 
 def _is_contra_revenue(desc: Optional[str], account_name: Optional[str], keywords: list[str]) -> bool:
@@ -838,7 +864,9 @@ def test_large_manual_entries(
 
         is_manual = _is_manual_entry(e.entry_type)
         if is_manual:
-            severity = Severity.HIGH if amt > config.large_entry_threshold * 2 else Severity.MEDIUM
+            severity = (
+                Severity.HIGH if amt > config.large_entry_threshold * LARGE_ENTRY_HIGH_MULTIPLE else Severity.MEDIUM
+            )
             confidence = 0.90
         elif e.entry_type is None:
             severity = Severity.LOW
@@ -936,7 +964,7 @@ def test_year_end_concentration(
 
     flagged: list[FlaggedRevenue] = []
     if concentration_pct > config.year_end_concentration_pct:
-        severity = Severity.HIGH if concentration_pct > 0.40 else Severity.MEDIUM
+        severity = Severity.HIGH if concentration_pct > YEAR_END_HIGH_SHARE else Severity.MEDIUM
         for e, d in last_week_entries:
             flagged.append(
                 FlaggedRevenue(
@@ -1153,7 +1181,9 @@ def test_sign_anomalies(
             continue
 
         amt = abs(e.amount)
-        severity = Severity.HIGH if amt > 50000 else Severity.MEDIUM if amt > 10000 else Severity.LOW
+        severity = (
+            Severity.HIGH if amt > ENTRY_HIGH_AMOUNT else Severity.MEDIUM if amt > ENTRY_MEDIUM_AMOUNT else Severity.LOW
+        )
 
         flagged.append(
             FlaggedRevenue(
@@ -1356,7 +1386,7 @@ def test_revenue_trend_variance(
 
     flagged: list[FlaggedRevenue] = []
     if abs(variance_pct) > config.trend_variance_pct:
-        severity = Severity.HIGH if abs(variance_pct) > 0.50 else Severity.MEDIUM
+        severity = Severity.HIGH if abs(variance_pct) > TREND_HIGH_CHANGE else Severity.MEDIUM
         direction = "increase" if variance_pct > 0 else "decrease"
 
         # Sprint 683: mark aggregate findings explicitly so downstream
@@ -1444,7 +1474,7 @@ def test_concentration_risk(
         if pct <= config.concentration_threshold_pct:
             continue
 
-        severity = Severity.HIGH if pct > 0.70 else Severity.MEDIUM
+        severity = Severity.HIGH if pct > CONCENTRATION_HIGH_SHARE else Severity.MEDIUM
         for e in account_entries[acct]:
             flagged.append(
                 FlaggedRevenue(
@@ -1561,7 +1591,9 @@ def test_cutoff_risk(
             continue
 
         amt = abs(e.amount)
-        severity = Severity.HIGH if amt > 50000 else Severity.MEDIUM if amt > 10000 else Severity.LOW
+        severity = (
+            Severity.HIGH if amt > ENTRY_HIGH_AMOUNT else Severity.MEDIUM if amt > ENTRY_MEDIUM_AMOUNT else Severity.LOW
+        )
 
         flagged.append(
             FlaggedRevenue(
@@ -1645,7 +1677,9 @@ def test_prior_period_timing(
             continue
 
         amt = abs(e.amount)
-        severity = Severity.HIGH if amt > 50000 else Severity.MEDIUM if amt > 10000 else Severity.LOW
+        severity = (
+            Severity.HIGH if amt > ENTRY_HIGH_AMOUNT else Severity.MEDIUM if amt > ENTRY_MEDIUM_AMOUNT else Severity.LOW
+        )
 
         flagged.append(
             FlaggedRevenue(
@@ -1840,7 +1874,7 @@ def test_duplicate_entries(
         if len(group) < 2:
             continue
         amt, entry_date, acct = key
-        severity = Severity.HIGH if abs(amt) > 10000 else Severity.MEDIUM
+        severity = Severity.HIGH if abs(amt) > DUPLICATE_HIGH_AMOUNT else Severity.MEDIUM
 
         for e in group:
             flagged.append(
@@ -1913,7 +1947,7 @@ def test_contra_revenue_anomalies(
 
     flagged: list[FlaggedRevenue] = []
     if contra_pct > config.contra_threshold_pct:
-        severity = Severity.HIGH if contra_pct > 0.25 else Severity.MEDIUM
+        severity = Severity.HIGH if contra_pct > CONTRA_HIGH_SHARE else Severity.MEDIUM
 
         for e in contra_entries:
             flagged.append(
@@ -2028,7 +2062,7 @@ def test_contract_validity(
         if not validity_issues:
             continue
 
-        severity = Severity.HIGH if len(validity_issues) >= 2 else Severity.MEDIUM
+        severity = Severity.HIGH if len(validity_issues) >= CONTRACT_FIELDS_HIGH_COUNT else Severity.MEDIUM
         flagged.append(
             FlaggedRevenue(
                 entry=e,
@@ -2166,14 +2200,7 @@ def test_recognition_before_satisfaction(
             continue
 
         # Auto-exempt over-time recognition
-        if e.recognition_method and e.recognition_method.lower().strip() in (
-            "over-time",
-            "over time",
-            "overtime",
-            "percentage of completion",
-            "input method",
-            "output method",
-        ):
+        if e.recognition_method and e.recognition_method.lower().strip() in OVER_TIME_METHODS:
             continue
 
         entry_date = parse_date(e.date)
@@ -2609,6 +2636,8 @@ class RevenueTestingEngine(AuditEngineBase):
     from the column detection just before the battery runs, which needs it;
     it is a pure function of the detection, so its position is immaterial.
     """
+
+    methodology_tool = "revenue_testing"
 
     OVERRIDABLE_COLUMNS = (
         "date_column",

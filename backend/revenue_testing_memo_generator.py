@@ -28,6 +28,7 @@ from shared.framework_resolution import ResolvedFramework
 from shared.high_severity_detail import high_detail_tests, high_heading_counts, truncation_note
 from shared.memo_base import benford_indicator_note, build_scope_section
 from shared.memo_template import TestingMemoConfig, _roman, generate_testing_memo
+from shared.methodology_record import applicability_note, standard_citation, standard_from_registry, standard_label
 from shared.parsing_helpers import safe_decimal
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
@@ -122,15 +123,18 @@ _REVENUE_CONFIG = TestingMemoConfig(
     methodology_intro=(
         "The following automated tests were applied to the revenue GL extract "
         "with reference to professional auditing standards "
-        "(ISA 240 (Revised): The Auditor's Responsibilities Relating to Fraud in an Audit of Financial Statements \u2014 "
+        f"({standard_citation('ISA 240')} \u2014 "
         "presumed fraud risk in revenue recognition, "
-        "ISA 500: Audit Evidence, PCAOB AS 2401: Consideration of Fraud). "
+        f"{standard_citation('ISA 500')}, {standard_citation('AS 2401')}). "
         "Where contract data columns were detected, additional contract-aware tests "
         "were applied per ASC 606 / IFRS 15 revenue recognition standards. "
         "Results represent revenue anomaly indicators, not fraud detection conclusions:"
     ),
-    isa_reference="ISA 240 (Revised; presumed fraud risk in revenue recognition) and ISA 500",
-    standards_note="For periods beginning before 15 December 2026, the earlier versions apply.",
+    isa_reference=(
+        f"{standard_label('ISA 240')} (presumed fraud risk in revenue recognition) "
+        f"and {standard_label('ISA 500')} ({standard_from_registry('ISA 500').title})"
+    ),
+    standards_note=applicability_note("ISA 240"),
     tool_domain="revenue_testing",
     tool="revenue_testing",  # Sprint 887 (OUT-17): procedure library key
 )
