@@ -917,6 +917,16 @@
             "title": "Include Signoff",
             "type": "boolean"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "period_tested": {
             "anyOf": [
               {
@@ -1055,6 +1065,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/ARDataQualityResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
               },
               {
                 "type": "null"

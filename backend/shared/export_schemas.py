@@ -327,7 +327,7 @@ class RevenueTestingExportInput(CompactExportInput, _CompletenessInRange, Method
     filename: str = "revenue_testing"
 
 
-class ARAgingExportInput(CompactExportInput, _CompletenessInRange, WorkpaperMetadata):
+class ARAgingExportInput(CompactExportInput, _CompletenessInRange, MethodologyCarrier, WorkpaperMetadata):
     """Input model for AR aging exports."""
 
     compact_routes = ("/export/ar-aging-memo", "/export/csv/ar-aging")

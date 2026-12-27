@@ -32,7 +32,9 @@ FRONTEND = BACKEND.parent / "frontend" / "src"
 
 # Standards tools_registry lists for a tool that its workpapers do not cite, with the reason they
 # are left out of the record. The record adds no citation.
-NOT_CITED: dict[str, set[str]] = {}
+NOT_CITED: dict[str, set[str]] = {
+    "ar_aging": {"AS 2310"},  # confirmations: no test, memo or CSV of the tool cites it
+}
 
 
 def _source(spec: mr.MethodologySpec) -> str:
@@ -131,6 +133,8 @@ WITHHELD = {
     ("journal_entry_testing", "keywords"),
     ("ap_testing", "keywords"),
     ("payroll_testing", "executive_titles"),
+    ("ar_aging", "account_names"),
+    ("ar_aging", "account_exclusions"),
     ("revenue_testing", "contra_keywords"),
     ("revenue_testing", "manual_entry_types"),
     ("revenue_testing", "over_time_methods"),
@@ -177,11 +181,30 @@ def _round_case(key: str, page: str) -> Case:
     return Case(analyse, memo, csv_route, page)
 
 
+async def _ar_aging() -> dict[str, Any]:
+    trial_balance = [
+        ["Accounts Receivable", 100000],
+        ["Allowance for Doubtful Accounts", -2000],
+        ["Sales Revenue", -500000],
+    ]
+    invoices = [[f"Customer {i % 4}", f"INV-{i}", "2025-10-01", 4000 + i] for i in range(20)]
+    files = {
+        "tb_file": ("tb.csv", _csv_bytes(["Account Name", "Balance"], trial_balance), "text/csv"),
+        "subledger_file": (
+            "sl.csv",
+            _csv_bytes(["Customer Name", "Invoice Number", "Due Date", "Amount"], invoices),
+            "text/csv",
+        ),
+    }
+    return (await _post("/audit/ar-aging", files=files, data={"as_of_date": "2025-12-31"})).json()
+
+
 CASES: dict[str, Case] = {
     "journal_entry_testing": _round_case("je", "app/tools/journal-entry-testing/page.tsx"),
     "ap_testing": _round_case("ap", "app/tools/ap-testing/page.tsx"),
     "payroll_testing": _round_case("payroll", "app/tools/payroll-testing/page.tsx"),
     "revenue_testing": _round_case("revenue", "app/tools/revenue-testing/page.tsx"),
+    "ar_aging": Case(_ar_aging, "/export/ar-aging-memo", "/export/csv/ar-aging", "app/tools/ar-aging/page.tsx"),
 }
 
 
@@ -230,6 +253,7 @@ REGISTRY_MEMOS = {
     "ap_testing": "ap_testing_memo_generator",
     "payroll_testing": "payroll_testing_memo_generator",
     "revenue_testing": "revenue_testing_memo_generator",
+    "ar_aging": "ar_aging_memo_generator",
 }
 
 

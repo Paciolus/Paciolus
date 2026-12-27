@@ -31,6 +31,7 @@ from typing import Any, Optional
 
 from shared.column_detector import ColumnFieldConfig, detect_columns, match_column
 from shared.flag_listing import representative_group
+from shared.methodology_record import MethodologyRecord, build_methodology_record
 from shared.monetary import decimals_to_floats
 from shared.parsing_helpers import parse_date, safe_decimal, safe_int, with_parse_memo
 from shared.test_aggregator import calculate_composite_score as _shared_calc_cs
@@ -97,6 +98,20 @@ class ARAgingConfig:
 
     # Reference date for aging bucket computation (prevents date.today() fallback)
     as_of_date: Optional[str] = None
+
+
+# Sprint 1094 (pre-launch order 22): cut-offs no setting changes, named so the tests and the
+# methodology record read the same value. All are Paciolus conventions. Changing one changes the
+# methodology version.
+SIGN_HIGH_AMOUNT = 10000  # AR-01 and AR-01b: HIGH above
+RECONCILIATION_HIGH_SHARE = Decimal("0.05")
+AGED_BUCKETS = ("91-120", "over_120")  # AR-05: HIGH when the concentration is in one of these
+ROLLFORWARD_MIN_DIFFERENCE = Decimal("100")
+ROLLFORWARD_HIGH_SHARE = Decimal("0.10")
+MULTI_FLAG_MIN_FLAGS = 2
+CLASSIFICATION_MIN_WEIGHT = 0.50
+BUCKET_CURRENT_DAYS = 15  # days assumed for a "current" item that states only its bucket
+BUCKET_OPEN_ENDED_EXTRA_DAYS = 30  # and added to the lower bound of an open-ended bucket
 
 
 # =============================================================================
@@ -633,6 +648,7 @@ class ARAgingResult:
     sl_column_detection: Optional[SLColumnDetection] = None
     ar_summary: Optional[dict] = None
     aging_schedule: Optional[list[dict]] = None
+    methodology: Optional[MethodologyRecord] = None  # Sprint 1094: what this run applied
 
     def to_dict(self) -> dict:
         result = {
@@ -645,6 +661,8 @@ class ARAgingResult:
         }
         if self.aging_schedule is not None:
             result["aging_schedule"] = self.aging_schedule
+        if self.methodology is not None:
+            result["methodology"] = self.methodology.to_dict()
         return result
 
 
@@ -801,7 +819,7 @@ def _classify_account(account_name: str) -> tuple[str, float]:
         best_class = "revenue"
         best_score = revenue_score
 
-    return (best_class, best_score) if best_score >= 0.50 else ("other", 0.0)
+    return (best_class, best_score) if best_score >= CLASSIFICATION_MIN_WEIGHT else ("other", 0.0)
 
 
 # =============================================================================
@@ -936,7 +954,7 @@ def _parse_aging_bucket_to_days(bucket_str: Optional[str]) -> Optional[int]:
 
     # "current" or "0-30"
     if "current" in s or re.match(r"0\s*[-–]\s*30", s):
-        return 15
+        return BUCKET_CURRENT_DAYS
     # "31-60"
     m = re.match(r"(\d+)\s*[-–]\s*(\d+)", s)
     if m:
@@ -946,7 +964,7 @@ def _parse_aging_bucket_to_days(bucket_str: Optional[str]) -> Optional[int]:
     if re.search(r"over|>|\+", s):
         m2 = re.search(r"(\d+)", s)
         if m2:
-            return int(m2.group(1)) + 30
+            return int(m2.group(1)) + BUCKET_OPEN_ENDED_EXTRA_DAYS
     return None
 
 
@@ -1145,7 +1163,7 @@ def test_ar_sign_anomalies(
         for acct in ar_accounts:
             # AR should have debit (positive) balance; credit = anomaly
             if acct.balance < 0:
-                severity = Severity.HIGH if abs(acct.balance) > 10000 else Severity.MEDIUM
+                severity = Severity.HIGH if abs(acct.balance) > SIGN_HIGH_AMOUNT else Severity.MEDIUM
                 flagged.append(
                     FlaggedAR(
                         entry=_tb_to_entry(acct),
@@ -1203,7 +1221,7 @@ def test_ar_sl_negative_invoice(
             # a negative ``amount``. Auditor needs visibility: was this
             # an approved credit memo, or a data-entry error?
             if entry.amount < 0:
-                severity = Severity.HIGH if abs(entry.amount) > 10000 else Severity.MEDIUM
+                severity = Severity.HIGH if abs(entry.amount) > SIGN_HIGH_AMOUNT else Severity.MEDIUM
                 flagged.append(
                     FlaggedAR(
                         # Sprint 1036: the response's entry shape, like every other
@@ -1345,7 +1363,7 @@ def test_unreconciled_detail(
     )
 
     if difference > threshold and tb_ar_total != 0:
-        severity = Severity.HIGH if difference > abs(tb_ar_total) * Decimal("0.05") else Severity.MEDIUM
+        severity = Severity.HIGH if difference > abs(tb_ar_total) * RECONCILIATION_HIGH_SHARE else Severity.MEDIUM
         # Flag the difference as a conceptual entry
         flagged.append(
             FlaggedAR(
@@ -1425,7 +1443,7 @@ def test_bucket_concentration(
         pct = amount / total_ar
         if pct > config.bucket_concentration_threshold:
             # Concentration in old buckets is worse
-            is_old = bucket in ("91-120", "over_120")
+            is_old = bucket in AGED_BUCKETS
             severity = Severity.HIGH if is_old else Severity.MEDIUM
 
             # Flag representative entries from this bucket (top 5 by amount)
@@ -1762,10 +1780,10 @@ def test_rollforward_reconciliation(
             Decimal(str(config.beginning_ar_balance)) + total_revenue - Decimal(str(config.collections_total))
         )
         difference = abs(ending_ar - expected_ending)
-        threshold = max(abs(ending_ar) * Decimal(str(config.rollforward_threshold_pct)), Decimal("100"))
+        threshold = max(abs(ending_ar) * Decimal(str(config.rollforward_threshold_pct)), ROLLFORWARD_MIN_DIFFERENCE)
 
         if difference > threshold:
-            severity = Severity.HIGH if difference > abs(ending_ar) * Decimal("0.10") else Severity.MEDIUM
+            severity = Severity.HIGH if difference > abs(ending_ar) * ROLLFORWARD_HIGH_SHARE else Severity.MEDIUM
             flagged.append(
                 FlaggedAR(
                     entry=AREntry(
@@ -2154,7 +2172,7 @@ def calculate_ar_composite_score(
     result = _shared_calc_cs(
         active_results,
         total_entries,
-        multi_flag_threshold=2,
+        multi_flag_threshold=MULTI_FLAG_MIN_FLAGS,
         row_accessor=lambda fe: fe.entry.row_number if fe.entry.row_number > 0 else id(fe),
         entity_label="flagged",
     )
@@ -2264,6 +2282,8 @@ def run_ar_aging(
     # 8. Calculate composite score
     composite = calculate_ar_composite_score(test_results, has_subledger)
 
+    from shared.methodology_specs import SPECS  # the specs read the engines' constants
+
     return ARAgingResult(
         composite_score=composite,
         test_results=test_results,
@@ -2272,6 +2292,7 @@ def run_ar_aging(
         sl_column_detection=sl_detection,
         ar_summary=ar_summary,
         aging_schedule=aging_schedule,
+        methodology=build_methodology_record(SPECS["ar_aging"], config, test_results),
     )
 
 

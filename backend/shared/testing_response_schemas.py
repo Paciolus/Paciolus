@@ -880,6 +880,7 @@ class ARAgingResponse(BaseModel):
     ar_summary: Optional[ARSummaryResponse] = None
     # Sprint 886 (OUT-12): emitted by the engine but undeclared, so it was dropped here.
     aging_schedule: Optional[list[ARAgingBucketResponse]] = None
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # ═══════════════════════════════════════════════════════════════

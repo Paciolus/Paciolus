@@ -58,6 +58,8 @@ export default function ARAgingPage() {
     ar_summary: result.ar_summary,
     // Sprint 886 (OUT-12): the sub-ledger aging schedule.
     aging_schedule: result.aging_schedule ?? null,
+    // Sprint 1094: the run's methodology record, printed by the memo and the CSV.
+    methodology: result.methodology ?? null,
     filename: tbFile?.name.replace(/\.[^.]+$/, '') || 'ar_aging',
   } : null
 

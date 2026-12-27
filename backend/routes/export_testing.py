@@ -396,6 +396,7 @@ def export_csv_ar_aging(
         entry_label="Items",
         error_log_prefix="AR Aging",
         error_code="ar_aging_csv_export_error",
+        methodology=ar_input.methodology,
         summary_writer=_ar_aging_summary_writer,
     )
 

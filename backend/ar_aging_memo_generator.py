@@ -22,6 +22,7 @@ from shared.drill_down import (
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_base import mean_confidence, standard_proof_figures
 from shared.memo_template import TestingMemoConfig, _roman, generate_testing_memo
+from shared.methodology_record import standard_citation, standard_from_registry, standard_label
 from shared.safe_paragraph import Paragraph, user_text
 
 AR_AGING_TEST_DESCRIPTIONS = {
@@ -56,12 +57,14 @@ _AR_CONFIG = TestingMemoConfig(
     methodology_intro=(
         "The following automated tests were applied to the accounts receivable "
         "trial balance and sub-ledger data with reference to professional auditing standards "
-        "(ISA 500: Audit Evidence, ISA 540: Auditing Accounting Estimates \u2014 "
+        f"({standard_citation('ISA 500')}, {standard_citation('ISA 540')} \u2014 "
         "receivables valuation and expected credit loss estimation, "
-        "PCAOB AS 2501: Auditing Accounting Estimates). "
+        f"{standard_citation('AS 2501')}). "
         "Results represent receivables anomaly indicators, not allowance sufficiency conclusions:"
     ),
-    isa_reference="ISA 500 (Audit Evidence) and ISA 540 (Auditing Accounting Estimates)",
+    isa_reference=(
+        f"{standard_label('ISA 500')} ({standard_from_registry('ISA 500').title}) and {standard_label('ISA 540')}"
+    ),
     tool_domain="ar_aging_testing",
     tool="ar_aging",  # Sprint 887 (OUT-17): procedure library key
 )
