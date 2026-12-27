@@ -13,7 +13,7 @@ from reportlab.platypus import PageBreak, Spacer, Table, TableStyle
 
 from pdf import ClassicalColors, LedgerRule, create_leader_dots
 from shared.filenames import NumberCell, sanitize_csv_value
-from shared.methodology_record import STATUS_TEXT, group_name, set_by_text, value_text
+from shared.methodology_record import STATUS_TEXT, group_name, grouped_value_text, set_by_text, value_text
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 
@@ -56,7 +56,7 @@ def build_methodology_identity(story: list, styles: dict, record: Optional[dict[
     lines = [
         *_identity(record)[1:],
         ("Tests", _status_counts(record)),
-        ("Settings Changed from the Default", str(changed) if changed else "None"),
+        ("Settings Changed from the Default", f"{changed:,}" if changed else "None"),
     ]
     for label, text in lines:
         story.append(Paragraph(create_leader_dots(label, text), styles["MemoLeader"]))
@@ -116,10 +116,10 @@ def build_methodology_appendix(story: list, styles: dict, doc_width: float, reco
             rows.append([Paragraph(f"<b>{user_text(group_name(record, current))}</b>", cell), "", "", ""])
         set_by = set_by_text(p)
         if p["source"] == "user_set":
-            set_by = f"{set_by} (default {value_text(p['default'])})"
+            set_by = f"{set_by} (default {grouped_value_text(p, 'default')})"
         if isinstance(p["value"], str) and not p["unit"]:
             wide_rows.append(len(rows))
-        rows.append([text(p["name"]), text(value_text(p["value"])), text(p["unit"]), text(set_by)])
+        rows.append([text(p["name"]), text(grouped_value_text(p)), text(p["unit"]), text(set_by)])
     table = Table(rows, colWidths=[2.4 * inch, 1.3 * inch, 1.6 * inch, 1.3 * inch], repeatRows=1)
     extra: list[Any] = [("SPAN", (1, i), (2, i)) for i in wide_rows]
     for i in group_rows:

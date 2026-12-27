@@ -33,6 +33,7 @@ import ast
 import dataclasses
 import hashlib
 import json
+import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -127,6 +128,9 @@ class FixedRuleSpec:
     name: str
     unit: str
     read: Callable[[], Any]  # reads the constant the engine reads, at run time
+    # What the record shows in place of the value, for a list a tested party could use to avoid
+    # detection (owner 2026-12-26). Receives the version identifier, which follows the full value.
+    shown: Optional[Callable[[str], str]] = None
 
 
 @dataclass(frozen=True)
@@ -148,8 +152,36 @@ def setting(field_name: str, test_key: str, name: str, unit: str = "") -> Settin
     return SettingSpec(field_name, test_key, name, unit)
 
 
-def fixed(key: str, test_key: str, name: str, unit: str, read: Callable[[], Any]) -> FixedRuleSpec:
-    return FixedRuleSpec(key, test_key, name, unit, read)
+def fixed(
+    key: str,
+    test_key: str,
+    name: str,
+    unit: str,
+    read: Callable[[], Any],
+    shown: Optional[Callable[[str], str]] = None,
+) -> FixedRuleSpec:
+    return FixedRuleSpec(key, test_key, name, unit, read, shown)
+
+
+def constant(key: str, test_key: str, name: str, unit: str, module: Any, attribute: str) -> FixedRuleSpec:
+    """A fixed rule that is one named constant of the engine."""
+    return FixedRuleSpec(key, test_key, name, unit, lambda: getattr(module, attribute))
+
+
+def withheld(key: str, test_key: str, name: str, what: str, items: Callable[[], list[str]]) -> FixedRuleSpec:
+    """A fixed list of trigger words or patterns: outputs state its size and version, never its contents.
+
+    A workpaper is often shared with the party that was tested. ``what`` names the items ("keywords
+    with weights"); the version identifier follows the full list, so it pins the list exactly.
+    """
+    return FixedRuleSpec(
+        key,
+        test_key,
+        name,
+        "",
+        lambda: "; ".join(items()),
+        lambda version: f"{len(items())} {what}; the list is fixed by methodology version {version}",
+    )
 
 
 def _frozen_value(value: Any) -> ParameterValue:
@@ -243,6 +275,7 @@ def logic_digest(spec: MethodologySpec) -> str:
 
 def _parameters(spec: MethodologySpec, config: Any) -> Iterable[MethodologyParameter]:
     default = spec.config_cls()
+    version = methodology_version(spec)
     for s in spec.settings:
         value = _frozen_value(getattr(config, s.field))
         default_value = _frozen_value(getattr(default, s.field))
@@ -257,7 +290,7 @@ def _parameters(spec: MethodologySpec, config: Any) -> Iterable[MethodologyParam
             adjustable=True,
         )
     for r in spec.fixed_rules:
-        value = _frozen_value(r.read())
+        value = _frozen_value(r.shown(version) if r.shown else r.read())
         yield MethodologyParameter(
             key=r.key,
             test_key=r.test_key,
@@ -340,10 +373,7 @@ def standard_citation(code: str) -> str:
 
 
 def value_text(value: Any) -> str:
-    """A parameter value as every output prints it, so the PDF and the CSV cannot differ.
-
-    Numbers are exact and carry no thousands separator (the CSV cell stays a number).
-    """
+    """A parameter value as the CSV prints it: exact, without a thousands separator."""
     if isinstance(value, bool):
         return "On" if value else "Off"
     if isinstance(value, float):
@@ -351,6 +381,31 @@ def value_text(value: Any) -> str:
     if isinstance(value, (list, tuple)):
         return "; ".join(value_text(v) for v in value) or "None"
     return str(value)
+
+
+UNGROUPED_UNITS = frozenset({"year"})
+# A number inside a worded rule, unless it is part of a decimal, date or code, or looks like a year.
+_NUMBER_IN_WORDS = re.compile(r"(?<![\w.,/§-])(?!(?:19|20)\d\d(?!\d))(\d{4,})(?![\d/-])")
+
+
+def grouped_value_text(parameter: dict[str, Any], field_name: str = "value") -> str:
+    """The same value as a PDF or a worksheet label prints it: thousands separated, like the rest of the memo."""
+
+    def text(value: Any) -> str:
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return value_text(value)
+        plain = value_text(value)
+        whole, dot, rest = plain.partition(".")
+        return plain if "e" in plain else f"{int(whole):,}{dot}{rest}" if whole not in ("-0",) else plain
+
+    value = parameter[field_name]
+    if parameter["unit"] in UNGROUPED_UNITS:
+        return value_text(value)
+    if isinstance(value, (list, tuple)):
+        return "; ".join(text(v) for v in value) or "None"
+    if isinstance(value, str) and not parameter["adjustable"] and not parameter["unit"]:
+        return _NUMBER_IN_WORDS.sub(lambda m: f"{int(m[1]):,}", value)
+    return text(value)
 
 
 def set_by_text(parameter: dict[str, Any]) -> str:

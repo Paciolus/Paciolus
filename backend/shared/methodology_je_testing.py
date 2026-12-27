@@ -9,7 +9,7 @@ from __future__ import annotations
 from services.audit.je_testing import analysis as je
 from shared import benford, test_aggregator, testing_enums
 from shared.holiday_calendar import COMMONLY_WORKED_HOLIDAYS
-from shared.methodology_record import SCORING_KEY, MethodologySpec, fixed, setting
+from shared.methodology_record import SCORING_KEY, MethodologySpec, fixed, setting, withheld
 
 AMOUNT = "amount"  # in the file's own currency
 SHARE = "share (0 to 1)"
@@ -23,8 +23,8 @@ def _round_patterns() -> str:
     return "; ".join(f"{sev.value} at multiples of {int(d)}" for d, _name, sev in je.ROUND_AMOUNT_PATTERNS)
 
 
-def _keywords() -> str:
-    return "; ".join(f"{word} {weight:g}" for word, weight, _phrase in je.SUSPICIOUS_KEYWORDS)
+def _keywords() -> list[str]:
+    return [f"{word} {weight:g}" for word, weight, _phrase in je.SUSPICIOUS_KEYWORDS]
 
 
 def _tier_bands() -> str:
@@ -222,7 +222,7 @@ JE_METHODOLOGY = MethodologySpec(
         ),
         fixed("backdate_high", "backdated_entries", "High severity above", DAYS, lambda: je.BACKDATE_HIGH_DAYS),
         fixed("backdate_medium", "backdated_entries", "Medium severity above", DAYS, lambda: je.BACKDATE_MEDIUM_DAYS),
-        fixed("keywords", "suspicious_keywords", "Keywords and weights", "", _keywords),
+        withheld("keywords", "suspicious_keywords", "Keywords and weights", "keywords with weights", _keywords),
         fixed(
             "keyword_high_weight",
             "suspicious_keywords",

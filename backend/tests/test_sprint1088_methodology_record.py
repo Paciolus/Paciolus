@@ -269,6 +269,39 @@ def test_version_changes_with_a_fixed_rule_the_battery_and_the_revision(monkeypa
     assert mr.methodology_version(JE_METHODOLOGY) == version
 
 
+def test_the_keyword_list_is_summarised_everywhere_but_still_drives_the_version(monkeypatch):
+    """Owner 2026-12-26: the workpaper must not tell a tested party which words to avoid."""
+    record = _record()
+    shown = _params(record)["keywords"]
+    assert shown["value"] == shown["default"]
+    assert shown["value"] == (
+        f"24 keywords with weights; the list is fixed by methodology version {record['methodology_version']}"
+    )
+    text = json.dumps(record).lower()
+    assert not [w for w, _weight, phrase in je.SUSPICIOUS_KEYWORDS if phrase and w in text]
+
+    before = mr.methodology_version(JE_METHODOLOGY)
+    word, weight, phrase = je.SUSPICIOUS_KEYWORDS[0]
+    monkeypatch.setattr(je, "SUSPICIOUS_KEYWORDS", [(word + "x", weight, phrase), *je.SUSPICIOUS_KEYWORDS[1:]])
+    after = _record()
+    assert after["methodology_version"] != before
+    assert _params(after)["keywords"]["value"].endswith(after["methodology_version"])
+
+
+def test_the_pdf_separates_thousands_and_the_csv_does_not():
+    def both(value: Any, unit: str = "", adjustable: bool = False) -> tuple[str, str]:
+        return mr.value_text(value), mr.grouped_value_text({"value": value, "unit": unit, "adjustable": adjustable})
+
+    assert both(10000.0, "amount") == ("10000", "10,000")
+    assert both(1234567.5, "amount") == ("1234567.5", "1,234,567.5")
+    assert both([5000.0, 25000.0], "amount") == ("5000; 25000", "5,000; 25,000")
+    assert both("high at multiples of 100000") == ("high at multiples of 100000", "high at multiples of 100,000")
+    assert both(2026, "year") == ("2026", "2026")
+    assert both(["2025-12-24"], "dates") == ("2025-12-24", "2025-12-24")
+    assert both("tax year 2026, version JE-r1-28925123") == ("tax year 2026, version JE-r1-28925123",) * 2
+    assert both(0.006, "MAD") == ("0.006", "0.006") and both(True, "on/off") == ("On", "On")
+
+
 def test_version_ignores_labels():
     renamed = tuple(dataclasses.replace(s, name="x", unit="y") for s in JE_METHODOLOGY.settings)
     assert mr.defaults_digest(dataclasses.replace(JE_METHODOLOGY, settings=renamed)) == mr.defaults_digest(
@@ -372,7 +405,9 @@ async def test_the_memo_and_the_csv_print_the_record_the_api_returned(override_a
         r"—\d+—|PreparedusingPaciolus\.Doesnotconstituteanaudit,review,orattestationengagement\."
         r"|SettingorruleValueUnitSetby"
     )
-    pdf_rows = re.sub(furniture, "", appendix)
+    # The PDF separates thousands and the CSV does not; the values are what must agree.
+    pdf_rows = re.sub(r"(?<=\d),(?=\d{3})", "", re.sub(furniture, "", appendix))
+    assert "10,000" in appendix and "10000" not in appendix
     header, *rows = sections["METHODOLOGY SETTINGS AND FIXED RULES"]
     assert len(rows) == len(record["parameters"])
     at = pdf_rows.index("Settingsandfixedrules")
