@@ -11,6 +11,10 @@
     "logic_digest": "619ddaaba69d352e",
     "revision": 1
   },
+  "inventory_testing": {
+    "logic_digest": "8834e4c46987f69b",
+    "revision": 1
+  },
   "journal_entry_testing": {
     "logic_digest": "3c92cdaf6a58da65",
     "revision": 1

@@ -16,6 +16,7 @@ from reportlab.platypus import Spacer, Table, TableStyle
 from pdf import LedgerRule
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_template import TestingMemoConfig, _roman, generate_testing_memo
+from shared.methodology_record import standard_citation, standard_from_registry, standard_label
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 
@@ -43,13 +44,15 @@ _INV_CONFIG = TestingMemoConfig(
     methodology_intro=(
         "The following automated tests were applied to the inventory register "
         "with reference to professional auditing standards "
-        "(ASC 330-10: Inventory, "
-        "ISA 500: Audit Evidence, ISA 540: Auditing Accounting Estimates \u2014 "
+        f"({standard_citation('ASC 330-10')}, "
+        f"{standard_citation('ISA 500')}, {standard_citation('ISA 540')} \u2014 "
         "NRV estimation and obsolescence indicators, "
-        "PCAOB AS 2501: Auditing Accounting Estimates). "
+        f"{standard_citation('AS 2501')}). "
         "Results represent inventory anomaly indicators, not NRV adequacy conclusions:"
     ),
-    isa_reference="ISA 500 (Audit Evidence) and ISA 540 (Auditing Accounting Estimates)",
+    isa_reference=(
+        f"{standard_label('ISA 500')} ({standard_from_registry('ISA 500').title}) and {standard_label('ISA 540')}"
+    ),
     tool_domain="inventory_testing",
     tool="inventory_testing",  # Sprint 887 (OUT-17): procedure library key
 )

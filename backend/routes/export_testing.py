@@ -439,6 +439,7 @@ def export_csv_inventory(
         entry_label="Items",
         error_log_prefix="Inventory",
         error_code="inv_csv_export_error",
+        methodology=inv_input.methodology,
     )
 
 

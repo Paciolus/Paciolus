@@ -51,6 +51,10 @@ export default function InventoryTestingPage() {
         csvFilename: 'InventoryTesting_Flagged.csv',
         defaultStem: 'inventory_testing',
       }}
+      extraExportFields={result => ({
+        // Sprint 1096: the run's methodology record, printed by the memo and the CSV.
+        methodology: result.methodology ?? null,
+      })}
       renderResult={result => (
         <>
           {/* Evidence Summary */}

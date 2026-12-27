@@ -221,6 +221,14 @@ CASES: dict[str, Case] = {
         "/export/csv/fixed-assets",
         "app/tools/fixed-assets/page.tsx",
     ),
+    "inventory_testing": _file_case(
+        "/audit/inventory-testing",
+        ["Item ID", "Description", "Quantity", "Unit Cost", "Extended Value"],
+        [[f"SKU-{i}", f"Part {i}", 10, 20 + i, 10 * (20 + i) + (5000 if i == 3 else 0)] for i in range(20)],
+        "/export/inventory-memo",
+        "/export/csv/inventory",
+        "app/tools/inventory-testing/page.tsx",
+    ),
 }
 
 
@@ -271,6 +279,7 @@ REGISTRY_MEMOS = {
     "revenue_testing": "revenue_testing_memo_generator",
     "ar_aging": "ar_aging_memo_generator",
     "fixed_asset_testing": "fixed_asset_testing_memo_generator",
+    "inventory_testing": "inventory_testing_memo_generator",
 }
 
 

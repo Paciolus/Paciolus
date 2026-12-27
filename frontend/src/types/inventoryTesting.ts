@@ -11,6 +11,7 @@ import {
   TESTING_SEVERITY_COLORS,
 } from './testingShared'
 import type {
+  MethodologyRecord,
   TestingRiskTier,
   TestingTestTier,
   TestingSeverity,
@@ -65,6 +66,8 @@ export interface InventoryTestingResult {
   test_results: InvTestResult[]
   data_quality: InvDataQuality
   column_detection: InvColumnDetection
+  /** Order 22: what this run applied. */
+  methodology?: MethodologyRecord | null
 }
 
 // Re-export standardized color maps (backward compat — Inv used prefixed names)

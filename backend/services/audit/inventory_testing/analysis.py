@@ -31,6 +31,7 @@ from engine_framework import AuditEngineBase
 from shared.column_detector import ColumnFieldConfig, detect_columns
 from shared.data_quality import FieldQualityConfig
 from shared.data_quality import assess_data_quality as _shared_assess_dq
+from shared.methodology_record import MethodologyRecord
 from shared.monetary import decimals_to_floats, quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal, safe_float, safe_str, with_parse_memo
 from shared.reference_date import reference_date_label
@@ -91,6 +92,21 @@ class InventoryTestingConfig:
     # year-end. None = processing date.
     reference_date: Optional[date] = None
     reference_date_source: str = "processing_date"  # "as_of_date" | "engagement_period_end"
+
+
+# Sprint 1096 (pre-launch order 22): cut-offs no setting changes, named so the tests and the
+# methodology record read the same value. All are Paciolus conventions. Changing one changes the
+# methodology version.
+MISSING_FIELDS_HIGH_COUNT = 2
+NEGATIVE_VALUE_HIGH_AMOUNT = 50000
+VALUE_MISMATCH_HIGH_AMOUNT = 10000
+VALUE_MISMATCH_MEDIUM_AMOUNT = 1000
+SLOW_MOVING_HIGH_DAYS = 365
+SLOW_MOVING_MEDIUM_DAYS = 270
+CATEGORY_HIGH_SHARE = 0.70
+DUPLICATE_HIGH_AMOUNT = 50000
+ZERO_VALUE_MEDIUM_QUANTITY = 100
+NRV_MARGIN_FLOOR = Decimal("0.10")
 
 
 # =============================================================================
@@ -521,6 +537,7 @@ class InvTestingResult:
     test_results: list[InvTestResult] = field(default_factory=list)
     data_quality: Optional[InvDataQuality] = None
     column_detection: Optional[InvColumnDetection] = None
+    methodology: Optional[MethodologyRecord] = None  # Sprint 1096: what this run applied
 
     def to_dict(self) -> dict:
         return {
@@ -528,6 +545,7 @@ class InvTestingResult:
             "test_results": [t.to_dict() for t in self.test_results],
             "data_quality": self.data_quality.to_dict() if self.data_quality else None,
             "column_detection": self.column_detection.to_dict() if self.column_detection else None,
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
         }
 
 
@@ -679,7 +697,7 @@ def test_missing_required_fields(
         if not missing:
             continue
 
-        severity = Severity.HIGH if len(missing) >= 2 else Severity.MEDIUM
+        severity = Severity.HIGH if len(missing) >= MISSING_FIELDS_HIGH_COUNT else Severity.MEDIUM
 
         flagged.append(
             FlaggedInventoryItem(
@@ -745,7 +763,7 @@ def test_negative_values(
             continue
 
         amt = max(abs(e.extended_value), abs(e.unit_cost * Decimal(str(e.quantity))))
-        severity = Severity.HIGH if amt > 50000 else Severity.MEDIUM
+        severity = Severity.HIGH if amt > NEGATIVE_VALUE_HIGH_AMOUNT else Severity.MEDIUM
 
         flagged.append(
             FlaggedInventoryItem(
@@ -837,7 +855,13 @@ def test_extended_value_mismatch(
         ):
             continue
 
-        severity = Severity.HIGH if diff > 10000 else Severity.MEDIUM if diff > 1000 else Severity.LOW
+        severity = (
+            Severity.HIGH
+            if diff > VALUE_MISMATCH_HIGH_AMOUNT
+            else Severity.MEDIUM
+            if diff > VALUE_MISMATCH_MEDIUM_AMOUNT
+            else Severity.LOW
+        )
 
         flagged.append(
             FlaggedInventoryItem(
@@ -1082,9 +1106,9 @@ def test_slow_moving_inventory(
             continue
 
         value = abs(e.extended_value) if e.extended_value != 0 else abs(Decimal(str(e.quantity)) * e.unit_cost)
-        if days > 365:
+        if days > SLOW_MOVING_HIGH_DAYS:
             severity = Severity.HIGH
-        elif days > 270:
+        elif days > SLOW_MOVING_MEDIUM_DAYS:
             severity = Severity.MEDIUM
         else:
             severity = Severity.LOW
@@ -1181,7 +1205,7 @@ def test_category_concentration(
         if pct <= config.category_concentration_threshold_pct:
             continue
 
-        severity = Severity.HIGH if pct > 0.70 else Severity.MEDIUM
+        severity = Severity.HIGH if pct > CATEGORY_HIGH_SHARE else Severity.MEDIUM
 
         for e in cat_entries[cat]:
             flagged.append(
@@ -1283,7 +1307,7 @@ def test_duplicate_items(
             ),
             Decimal("0"),
         )
-        severity = Severity.HIGH if value > 50000 else Severity.MEDIUM
+        severity = Severity.HIGH if value > DUPLICATE_HIGH_AMOUNT else Severity.MEDIUM
 
         for e in group:
             flagged.append(
@@ -1352,7 +1376,7 @@ def test_zero_value_items(
         if has_value:
             continue
 
-        severity = Severity.MEDIUM if abs(e.quantity) > 100 else Severity.LOW
+        severity = Severity.MEDIUM if abs(e.quantity) > ZERO_VALUE_MEDIUM_QUANTITY else Severity.LOW
 
         flagged.append(
             FlaggedInventoryItem(
@@ -1445,7 +1469,7 @@ def test_lcm_nrv_indicator(
             skipped=True,
         )
 
-    margin_floor = Decimal("0.10")  # 10% default — tunable per engagement
+    margin_floor = NRV_MARGIN_FLOOR
     flagged: list[FlaggedInventoryItem] = []
 
     for e in entries:
@@ -1593,6 +1617,8 @@ class InventoryTestingEngine(AuditEngineBase):
     pipeline so the engine inherits future framework improvements (e.g.,
     instrumentation hooks, error semantics) without per-engine plumbing.
     """
+
+    methodology_tool = "inventory_testing"
 
     def __init__(self, config: Optional[InventoryTestingConfig] = None):
         super().__init__(config or InventoryTestingConfig())

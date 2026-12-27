@@ -354,7 +354,7 @@ class FixedAssetExportInput(CompactExportInput, _CompletenessInRange, Methodolog
     filename: str = "fixed_asset_testing"
 
 
-class InventoryExportInput(CompactExportInput, _CompletenessInRange, WorkpaperMetadata):
+class InventoryExportInput(CompactExportInput, _CompletenessInRange, MethodologyCarrier, WorkpaperMetadata):
     """Input model for inventory testing exports."""
 
     compact_routes = ("/export/inventory-memo", "/export/csv/inventory")

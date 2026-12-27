@@ -1327,6 +1327,7 @@ class InvTestingResponse(BaseModel):
     test_results: list[InvTestResultResponse]
     data_quality: Optional[DataQualityResponse] = None
     column_detection: Optional[InvColumnDetectionResponse] = None
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # ═══════════════════════════════════════════════════════════════
