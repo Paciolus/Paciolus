@@ -1,0 +1,30 @@
+TASK: Take the examples of concealment-signal keyword lists off the public website, and take the words of every withheld list out of the memos' test descriptions. Wording only: detection behaviour and the lists themselves don't change.
+
+BACKGROUND
+Order 22 (tasks/prelaunch/reports/22-p24-a-methodology-record-in-every-workpaper.md) replaced fixed trigger-word lists in workpapers with one line giving the list's size and the methodology version identifier, on the owner's rule of 2026-12-26: don't print a fixed list a tested party could use to avoid detection. Its "Lists withheld" table names every list it withheld. Its "Needs the owner" items 3 and 4 found the same words still printed in two other places. The owner decided on 2026-12-27:
+- Public website: withhold examples only from lists that flag possible concealment. Those are the journal entry suspicious keywords (T13), the AP suspicious keywords, the trial balance suspense/clearing words and the trial balance related-party words. Keep the examples for lists that only sort or classify, such as lease, contra-revenue, lead-sheet, bank NSF and suggested-entry phrases, because they help users understand the tools and nobody gains by knowing them.
+- Memos (PDF test descriptions and any other memo text): memos are shared with the client whose data was tested, so they follow order 22's full withheld set, the same as the methodology record beside them. Example: the fixed asset memo's lease test prints "(lease, ROU, right-of-use, leasehold)", and order 22 withheld the fixed asset lease patterns, so those words come out.
+- Findings that name the word an entry matched (for example "Description contains 'override'") stay as they are. They are a result, not the list.
+- The segregation of duties page that shows permission combinations to signed-in users stays as it is.
+Read order 22's report before you start.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit and whether the working tree is clean. If there are uncommitted changes you didn't make, stop and ask.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md). One commit per item. Keep test runs within RUNNER.md's machine limits (pytest -n 2, jest --maxWorkers=2, one suite at a time).
+- Don't regenerate sample reports or screenshots; order 27 does that. List any you find that print the words.
+- Leave dated historical records alone (reports/, tasks/archive/, docs/archive/).
+
+ITEM 43A: the public methodology page
+frontend/src/content/methodology-sources.ts. Known lines (line numbers may have moved): JE T13 "for example manual adjustment, override, reversal, dummy, related party, loan to officer"; AP "e.g. petty cash, void reissue, manual check, override, rush, one-time vendor"; suspense and clearing accounts "for example suspense, clearing, to be allocated"; related-party accounts "for example officer, shareholder, related party". Replace each set of examples with a general description, for example "a fixed list of weighted keywords associated with management override and unusual entries". Keep the thresholds, severity bands and "Paciolus defaults" notes unchanged. Leave the other keyword examples on the page alone.
+
+ITEM 43B: other public copy
+Search the marketing pages, tool reference guides, step cards, the demo page, public docs and frontend/public for the same four lists' words printed as list examples. Fix public copy the same way. Report sample PDFs and images that print them (order 27 rebuilds those).
+
+ITEM 43C: memo text
+Search the memo generators and shared memo text (test descriptions, follow-up procedures, next steps) for the words of every list in order 22's "Lists withheld" table, printed as list examples or as the definition of what a test looks for. Replace them with a general description of what the test looks for. Keep text that names the matched word on a flagged entry.
+
+ITEM 43D: guards
+Update any test or snapshot that pins the old text, only where the old text is what is being replaced. Add a guard that fails if the four lists' example words reappear as examples in public content (43A, 43B), and one that fails if a withheld list's words reappear in memo descriptions (43C). Run npm run build, the frontend tests, and the backend memo and methodology tests.
+
+FINISH WITH
+A table: each place changed (file, test or page), the old wording and the new wording. Then the places found but left alone and why, sample files order 27 must rebuild, the tests run with counts, and anything that needs my decision.

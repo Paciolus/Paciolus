@@ -1,0 +1,30 @@
+TASK: Fix the five problems order 22 found in the trial balance score and memo text, before order 27 rebuilds the public samples. The owner approved each on 2026-12-27.
+
+BACKGROUND
+Order 22 (tasks/prelaunch/reports/22-p24-a-methodology-record-in-every-workpaper.md) lists these under "Needs the owner" (items 5, 6, 7) and "Noticed and left alone". Each would show in the public samples. Read that report before you start; line numbers in it may have moved.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit and whether the working tree is clean. If there are uncommitted changes you didn't make, stop and ask.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md). One commit per item. Keep test runs within RUNNER.md's machine limits (pytest -n 2, jest --maxWorkers=2, one suite at a time).
+- Each fix comes with a test that fails before it and passes after.
+- If a fix changes a methodology version fingerprint or needs scripts/methodology_version.py, answer it honestly (44B is a logic change; 44C, 44D and 44E are not) and say so in the report.
+- Re-record snapshots only after checking the difference is the intended one.
+- Don't regenerate sample reports; order 27 does that.
+
+ITEM 44A: a check that did not run doesn't show 100
+A combined-sheet (multi-sheet) trial balance shows classification quality as 100 with 0 issues although that check did not run, while the methodology record on the same workpaper says it did not run. Show "not run" (or the equivalent the UI and memo already use for a check that did not run) in the analysis response, the page, the memo and the exports. It must not count as a perfect score anywhere.
+
+ITEM 44B: an out-of-balance combined sheet counts like a single sheet
+A combined-sheet trial balance whose total is out of balance adds no exception row and no risk points, unlike a single-sheet analysis. Make it the same as the single sheet: the same exception row, severity and risk points. The owner approved the score change.
+
+ITEM 44C: memo text follows the settings actually used
+The three-way match memo always describes "$0.01", "30 days" and "5%"; the AP memo says "Default threshold applied" even when the threshold was changed; the fixed asset and inventory memos print a fixed description in place of the engine's own, which states the real value used. Make each memo's text print the values the run actually used, matching the methodology record beside it. Search the other memos for the same pattern (a default value written into text) and fix those too; list them.
+
+ITEM 44D: a claim the standard doesn't make
+backend/shared/follow_up_procedures.py (about line 119) prints, in the journal entry memo, that holiday postings are an "ISA 240 journal entry fraud risk indicator". The test's own description, the methodology page and the user guide say ISA 240 does not name it. Make the memo text agree with them: drop the attribution, keep the procedure.
+
+ITEM 44E: no sprint numbers in user-visible text
+The description of the Reciprocal Entries test (JE T14) shows "Sprint 686" to users. Remove it, and search user-visible strings (test descriptions, memo text, UI copy, exports) for any other "Sprint NNN"; remove those too. Code comments are order 31's job; leave them.
+
+FINISH WITH
+A table: item, what changed, the commit, the test that proves it. Then the other memos fixed under 44C, any methodology version changes, the tests run with counts (finish with the full backend suite and the frontend tests), and anything that needs my decision.
