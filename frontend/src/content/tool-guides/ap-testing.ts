@@ -50,7 +50,7 @@ export const AP_TESTING_GUIDE: ToolGuide = {
     'AP-T10 High-Frequency Vendors': 'Vendors paid many times on the same day, which can indicate a split invoice.',
     'AP-T11 Vendor Name Variations': 'Pairs of vendor names that are almost the same, which can indicate a duplicate or fictitious vendor.',
     'AP-T12 Just-Below-Threshold': 'Payments just under a common approval limit, and same-day payments to one vendor that together pass one.',
-    'AP-T13 Suspicious Descriptions': 'Descriptions with words such as "petty cash", "manual check", "override" or "rush".',
+    'AP-T13 Suspicious Descriptions': 'Descriptions that match a fixed list of keywords associated with payments made outside the normal purchasing process.',
     'AP-T14 Invoice Without PO': 'Large payments with no purchase-order number, when the file has a PO column.',
     'Composite score': 'One 0–100 score that summarises the tests. Tests that did not run are left out of the score. Any high-severity payment lifts it to at least Moderate.',
   },

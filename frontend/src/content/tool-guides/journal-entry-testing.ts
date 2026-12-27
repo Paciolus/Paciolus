@@ -51,7 +51,7 @@ export const JOURNAL_ENTRY_TESTING_GUIDE: ToolGuide = {
     'T10 After-Hours Postings': 'Lines posted before 6 am or from 6 pm, when the file has real posting times.',
     'T11 Sequential Numbering Gaps': 'Missing numbers in the entry-ID sequence.',
     'T12 Backdated Entries': 'Lines whose posting date is 30 days or more away from the entry date.',
-    'T13 Suspicious Keywords': 'Descriptions with words such as "manual adjustment", "override", "reversal" or "dummy".',
+    'T13 Suspicious Keywords': 'Descriptions that match a fixed list of keywords associated with management override and unusual entries.',
     'T14 Reciprocal Entries': 'A debit and a credit of the same amount posted in separate entries within a week, which can indicate round-tripping.',
     'T15 Just-Below-Threshold': 'Amounts just under a common approval limit, and same-day pieces that together pass one.',
     'T16 Account Frequency Anomaly': 'Months in which an account is used far more often than usual.',
