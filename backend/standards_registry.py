@@ -31,7 +31,7 @@ from typing import Final
 class Standard:
     """A single cited audit / accounting standard."""
 
-    body: str  # 'PCAOB' / 'ISA' / 'IAASB' / 'AICPA' / 'ASC' / 'IFRS' / 'IAS' / 'IRS'
+    body: str  # 'PCAOB' / 'ISA' / 'IAASB' / 'AICPA' / 'ASC' / 'GASB' / 'IFRS' / 'IAS' / 'IRS'
     code: str  # 'AS 2401' / 'ISA 240' / 'ASC 606' / etc.
     title: str  # short human-readable title
     usage: tuple[str, ...] = field(default_factory=tuple)  # where the platform uses it
@@ -526,6 +526,230 @@ STANDARDS: Final[tuple[Standard, ...]] = (
         code="5 U.S.C. §6103",
         title="Federal holidays",
         usage=("JE testing T19 — holiday posting calendar",),
+    ),
+    # ── Authoritative References tables (Sprint 1090) ─────────
+    # The framework citations the memos print, exactly as shared/authoritative_language/*.yml gives
+    # them (chosen at export by reporting framework). Registering one is not a check of it: the
+    # owner's review of these entries is open (pre-launch order 22 report).
+    Standard(
+        body="ASC",
+        code="ASC 205-40",
+        title="Presentation of Financial Statements — Going Concern",
+        usage=("Authoritative References table: anomaly_summary",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 220-10",
+        title="Income Statement — Comprehensive Income",
+        usage=("Authoritative References table: expense_category",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 230-10",
+        title="Statement of Cash Flows — Overall",
+        usage=("Authoritative References table: bank_reconciliation",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 250-10",
+        title="Accounting Changes and Error Corrections — Overall",
+        usage=("Authoritative References table: journal_entry_testing, multi_period_comparison",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 270-10",
+        title="Interim Reporting — Overall",
+        usage=("Authoritative References table: multi_period_comparison",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 275-10",
+        title="Risks and Uncertainties — Overall",
+        usage=("Authoritative References table: anomaly_summary",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 305-10",
+        title="Cash and Cash Equivalents — Overall",
+        usage=("Authoritative References table: bank_reconciliation",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 310-10",
+        title="Receivables — Overall",
+        usage=("Authoritative References table: ar_aging_testing",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 326-20",
+        title="Financial Instruments — Credit Losses (CECL)",
+        usage=("Authoritative References table: ar_aging_testing",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 330-10",
+        title="Inventory — Overall",
+        usage=("Authoritative References table: inventory_testing",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 360-10",
+        title="Property, Plant, and Equipment — Overall",
+        usage=("Authoritative References table: fixed_asset_testing",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 405-20",
+        title="Liabilities — Extinguishments of Liabilities",
+        usage=("Authoritative References table: ap_payment_testing, three_way_match",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 420-10",
+        title="Exit or Disposal Cost Obligations",
+        usage=("Authoritative References table: accrual_completeness",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 450-20",
+        title="Contingencies — Loss Contingencies",
+        usage=("Authoritative References table: ap_payment_testing, statistical_sampling, accrual_completeness",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 606-10",
+        title="Revenue from Contracts with Customers",
+        usage=("Authoritative References table: accrual_completeness",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 606-10-25",
+        title="Revenue from Contracts with Customers — Recognition",
+        usage=("Authoritative References table: revenue_testing",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 606-10-32",
+        title="Revenue from Contracts with Customers — Measurement",
+        usage=("Authoritative References table: revenue_testing",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 710-10",
+        title="Compensation — General",
+        usage=("Authoritative References table: payroll_testing",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 712-10",
+        title="Compensation — Nonretirement Postemployment Benefits",
+        usage=("Authoritative References table: payroll_testing",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 720-10",
+        title="Other Expenses — Overall",
+        usage=("Authoritative References table: expense_category",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 830-10",
+        title="Foreign Currency Matters — Overall",
+        usage=("Authoritative References table: currency_conversion",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 830-30",
+        title="Foreign Currency Matters — Translation of Financial Statements",
+        usage=("Authoritative References table: currency_conversion",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 835-30",
+        title="Interest — Imputation of Interest",
+        usage=("Authoritative References table: accrual_completeness",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 842-20",
+        title="Leases — Lessee",
+        usage=("Authoritative References table: fixed_asset_testing",),
+    ),
+    Standard(
+        body="ASC",
+        code="ASC 850-10",
+        title="Related Party Disclosures — Overall",
+        usage=("Authoritative References table: journal_entry_testing, anomaly_summary",),
+    ),
+    Standard(
+        body="GASB",
+        code="GASB Statement No. 9",
+        title="Reporting Cash Flows of Proprietary and Nonexpendable Trust Funds",
+        usage=("Authoritative References table: bank_reconciliation",),
+    ),
+    Standard(
+        body="GASB",
+        code="GASB Statement No. 16",
+        title="Accounting for Compensated Absences",
+        usage=("Authoritative References table: payroll_testing",),
+    ),
+    Standard(
+        body="GASB",
+        code="GASB Statement No. 33",
+        title="Accounting and Financial Reporting for Nonexchange Transactions",
+        usage=("Authoritative References table: revenue_testing",),
+    ),
+    Standard(
+        body="GASB",
+        code="GASB Statement No. 34",
+        title="Basic Financial Statements — and Management's Discussion and Analysis — for State and Local Governments",
+        usage=(
+            "Authoritative References table: journal_entry_testing, fixed_asset_testing, bank_reconciliation, flux_analysis",
+        ),
+    ),
+    Standard(
+        body="GASB",
+        code="GASB Statement No. 42",
+        title="Accounting and Financial Reporting for Impairment of Capital Assets",
+        usage=("Authoritative References table: fixed_asset_testing",),
+    ),
+    Standard(
+        body="GASB",
+        code="GASB Statement No. 62",
+        title="Codification of Accounting and Financial Reporting Guidance",
+        usage=(
+            "Authoritative References table: journal_entry_testing, ap_payment_testing, ar_aging_testing, inventory_testing, three_way_match, multi_period_comparison, statistical_sampling, expense_category, accrual_completeness, currency_conversion, anomaly_summary",
+        ),
+    ),
+    Standard(
+        body="GASB",
+        code="GASB Statement No. 65",
+        title="Items Previously Reported as Assets and Liabilities",
+        usage=("Authoritative References table: revenue_testing",),
+    ),
+    Standard(
+        body="GASB",
+        code="GASB Statement No. 70",
+        title="Accounting and Financial Reporting for Nonexchange Financial Guarantees",
+        usage=("Authoritative References table: ap_payment_testing",),
+    ),
+    Standard(
+        body="GASB",
+        code="GASB Statement No. 73",
+        title="Accounting and Financial Reporting for Pensions and Related Assets That Are Not within the Scope of GASB Statement 68",
+        usage=("Authoritative References table: payroll_testing",),
+    ),
+    Standard(
+        body="GASB",
+        code="GASB Statement No. 101",
+        title="Compensated Absences",
+        usage=("Authoritative References table: payroll_testing",),
+    ),
+    Standard(
+        body="AICPA",
+        code="AU-C 530",
+        title="Audit Sampling",
+        usage=("Authoritative References table: statistical_sampling, population_profile",),
     ),
 )
 
