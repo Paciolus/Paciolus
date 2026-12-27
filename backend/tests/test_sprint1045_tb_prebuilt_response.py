@@ -77,7 +77,7 @@ async def _post(name: str, content: bytes, encoding: str, data: dict | None = No
 
 
 class _FrozenDatetime(datetime):
-    """The analysis stamps ``timestamp`` with the time it ran; both runs get the same one."""
+    """The analysis and its methodology record are stamped with the time they ran; both runs get the same one."""
 
     @classmethod
     def now(cls, tz=None):  # type: ignore[override]
@@ -87,7 +87,7 @@ class _FrozenDatetime(datetime):
 @contextmanager
 def _frozen_clock():
     with ExitStack() as stack:
-        for module in ("audit.ingestion", "audit.pipeline", "audit.streaming_auditor"):
+        for module in ("audit.ingestion", "audit.pipeline", "audit.streaming_auditor", "shared.methodology_record"):
             stack.enter_context(patch(f"{module}.datetime", _FrozenDatetime))
         yield
 
