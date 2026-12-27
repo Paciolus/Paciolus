@@ -207,6 +207,33 @@ async def _ar_aging() -> dict[str, Any]:
     return (await _post("/audit/ar-aging", files=files, data={"as_of_date": "2025-12-31"})).json()
 
 
+async def _three_way_match() -> dict[str, Any]:
+    orders = [[f"PO-{i}", "Acme", 10, 5, 50, "2025-03-01"] for i in range(6)]
+    invoices = [[f"INV-{i}", f"PO-{i}", "Acme", 10, 5, 80 if i == 2 else 50, "2025-03-05"] for i in range(5)]
+    receipts = [[f"GRN-{i}", f"PO-{i}", "Acme", 10, "2025-03-04"] for i in range(5)]
+    files = {
+        "po_file": (
+            "po.csv",
+            _csv_bytes(["PO Number", "Vendor", "Quantity", "Unit Price", "Total Amount", "Order Date"], orders),
+            "text/csv",
+        ),
+        "invoice_file": (
+            "inv.csv",
+            _csv_bytes(
+                ["Invoice Number", "PO Number", "Vendor", "Quantity", "Unit Price", "Total Amount", "Invoice Date"],
+                invoices,
+            ),
+            "text/csv",
+        ),
+        "receipt_file": (
+            "rec.csv",
+            _csv_bytes(["Receipt Number", "PO Number", "Vendor", "Quantity Received", "Receipt Date"], receipts),
+            "text/csv",
+        ),
+    }
+    return (await _post("/audit/three-way-match", files=files, data={"price_variance_threshold": "0.08"})).json()
+
+
 CASES: dict[str, Case] = {
     "journal_entry_testing": _round_case("je", "app/tools/journal-entry-testing/page.tsx"),
     "ap_testing": _round_case("ap", "app/tools/ap-testing/page.tsx"),
@@ -229,6 +256,8 @@ CASES: dict[str, Case] = {
         "/export/csv/inventory",
         "app/tools/inventory-testing/page.tsx",
     ),
+    # The page sends the whole analysis result to both exports.
+    "three_way_match": Case(_three_way_match, "/export/three-way-match-memo", "/export/csv/three-way-match"),
 }
 
 

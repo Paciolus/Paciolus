@@ -727,6 +727,7 @@ class ThreeWayMatchResponse(BaseModel):
     # Sprint 839: values supplied for this run only (they win over saved
     # settings; the saved value each replaced is listed in settings_ignored).
     settings_run_overrides: dict[str, SettingsAppliedValue] = {}
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # ═══════════════════════════════════════════════════════════════

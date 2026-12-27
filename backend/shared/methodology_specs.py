@@ -8,6 +8,7 @@ from shared.methodology_je_testing import JE_METHODOLOGY
 from shared.methodology_payroll_testing import PAYROLL_METHODOLOGY
 from shared.methodology_record import MethodologySpec
 from shared.methodology_revenue_testing import REVENUE_METHODOLOGY
+from shared.methodology_three_way_match import THREE_WAY_MATCH_METHODOLOGY
 
 SPECS: dict[str, MethodologySpec] = {
     spec.tool: spec
@@ -19,5 +20,6 @@ SPECS: dict[str, MethodologySpec] = {
         JE_METHODOLOGY,
         PAYROLL_METHODOLOGY,
         REVENUE_METHODOLOGY,
+        THREE_WAY_MATCH_METHODOLOGY,
     )
 }

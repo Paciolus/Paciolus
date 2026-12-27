@@ -30020,6 +30020,16 @@
             "title": "Include Signoff",
             "type": "boolean"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "partial_matches": {
             "items": {},
             "title": "Partial Matches",
@@ -30280,6 +30290,16 @@
             },
             "title": "Full Matches",
             "type": "array"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "partial_matches": {
             "items": {

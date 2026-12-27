@@ -42,6 +42,8 @@ from shared.memo_base import (
     render_memo,
     source_line,
 )
+from shared.methodology_record import standard_from_registry, standard_label
+from shared.methodology_render import build_methodology_appendix, build_methodology_identity
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 from shared.saved_testing_config import engine_defaults_for_domain
@@ -655,6 +657,9 @@ def generate_three_way_match_memo(
             story, styles, doc_width, twm_result, defaults=engine_defaults_for_domain("three_way_match")
         )
 
+        # Sprint 1097: which methodology ran; the full record is the appendix.
+        build_methodology_identity(story, styles, twm_result.get("methodology"))
+
         # Methodology statement (interpretive context)
         build_methodology_statement(
             story,
@@ -707,8 +712,14 @@ def generate_three_way_match_memo(
             styles,
             sources_tool="three_way_match",
             domain="three-way match validation",
-            isa_reference="ISA 500 (Audit Evidence) and PCAOB AS 1105 (Audit Evidence)",
+            isa_reference=(
+                f"{standard_label('ISA 500')} ({standard_from_registry('ISA 500').title}) "
+                f"and {standard_label('AS 1105')} ({standard_from_registry('AS 1105').title})"
+            ),
         )
+
+        # ---- APPENDIX ----
+        build_methodology_appendix(story, styles, doc_width, twm_result.get("methodology"))
 
     pdf_bytes = render_memo(
         "Three-Way Match Validator Memo",

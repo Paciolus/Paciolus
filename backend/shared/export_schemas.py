@@ -293,7 +293,7 @@ class PayrollTestingExportInput(
     filename: str = "payroll_testing"
 
 
-class ThreeWayMatchExportInput(CompactExportInput, SavedSettingsDisclosure, WorkpaperMetadata):
+class ThreeWayMatchExportInput(CompactExportInput, SavedSettingsDisclosure, MethodologyCarrier, WorkpaperMetadata):
     """Input model for three-way match exports."""
 
     compact_routes = ("/export/three-way-match-memo", "/export/csv/three-way-match")

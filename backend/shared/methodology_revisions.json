@@ -26,5 +26,9 @@
   "revenue_testing": {
     "logic_digest": "ee80a73fde4acaa7",
     "revision": 1
+  },
+  "three_way_match": {
+    "logic_digest": "716b2bd289a62f5f",
+    "revision": 1
   }
 }

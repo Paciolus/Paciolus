@@ -519,6 +519,7 @@ def export_csv_three_way_match(
         filename_suffix="TWM_Results",
         error_log_prefix="TWM",
         error_code="twm_csv_export_error",
+        methodology=twm_input.methodology,
     )
 
 

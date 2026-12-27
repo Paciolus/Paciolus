@@ -149,6 +149,7 @@ def diagnostic_csv_export(
     filename_suffix: str,
     error_log_prefix: str,
     error_code: str,
+    methodology: Optional[BaseModel] = None,
 ) -> Response:
     """Free-form CSV body wrapper — handles StringIO, encoding, transport, and exceptions.
 
@@ -161,6 +162,7 @@ def diagnostic_csv_export(
         filename_suffix: Fallback suffix for safe_download_filename.
         error_log_prefix: Prefix for the logger.exception message on failure.
         error_code: Error code slug for sanitize_error.
+        methodology: The analysis's methodology record, written after the body (Sprint 1097).
 
     Why a callable, not a schema: the diagnostic shape varies per endpoint
     (TB has TOTALS, population profile has multiple section headings, anomalies
@@ -172,6 +174,7 @@ def diagnostic_csv_export(
         writer = safe_csv_writer(output)
 
         body_writer(writer)
+        write_methodology_csv(writer, methodology.model_dump() if methodology is not None else None)
 
         csv_content = output.getvalue()
         csv_bytes = csv_content.encode("utf-8-sig")
