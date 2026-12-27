@@ -168,7 +168,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'T13 Suspicious Keywords',
-        rule: 'Scores each description against a weighted keyword list (for example manual adjustment, override, reversal, dummy, related party, loan to officer) and flags matches with a weight of 0.60 or more. HIGH when the weight is 0.85 or more and the amount exceeds $10,000; MEDIUM when the weight is 0.70 or more or the amount exceeds $5,000; otherwise LOW.',
+        rule: 'Scores each description against a fixed list of weighted keywords associated with management override and unusual entries, and flags matches with a weight of 0.60 or more. HIGH when the weight is 0.85 or more and the amount exceeds $10,000; MEDIUM when the weight is 0.70 or more or the amount exceeds $5,000; otherwise LOW.',
         kind: 'convention',
         sources: [],
         configurable: true,
@@ -342,7 +342,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'AP-T13 Suspicious Descriptions',
-        rule: 'Scans payment descriptions against a weighted keyword list (e.g. petty cash, void reissue, manual check, override, rush, one-time vendor) and flags matches weighted 0.60 or more. Severity: weight 0.85 or more and amount over $10,000 HIGH; weight 0.75 or more MEDIUM; otherwise LOW.',
+        rule: 'Scans payment descriptions against a fixed list of weighted keywords associated with payments made outside the normal purchasing process, and flags matches weighted 0.60 or more. Severity: weight 0.85 or more and amount over $10,000 HIGH; weight 0.75 or more MEDIUM; otherwise LOW.',
         kind: 'convention',
         sources: [],
         configurable: true,
@@ -1174,7 +1174,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Suspense and clearing accounts',
-        rule: 'Accounts whose names match weighted suspense/clearing keywords (for example suspense, clearing, to be allocated) or structural signals (no letters, placeholder names) at a confidence of 0.60 or more, and that carry a balance, are flagged. HIGH when material, otherwise MEDIUM.',
+        rule: 'Accounts whose names match a fixed list of weighted keywords associated with suspense and clearing accounts, or structural signals (no letters, placeholder names) at a confidence of 0.60 or more, and that carry a balance, are flagged. HIGH when material, otherwise MEDIUM.',
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -1198,7 +1198,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Related-party accounts',
-        rule: 'Accounts whose names indicate related-party activity (for example officer, shareholder, related party) are flagged for a disclosure assessment. HIGH when material, otherwise MEDIUM.',
+        rule: 'Accounts whose names match a fixed list of words associated with related-party balances are flagged for a disclosure assessment. HIGH when material, otherwise MEDIUM.',
         kind: 'guidance',
         sources: ['ASC 850'],
         configurable: false,
