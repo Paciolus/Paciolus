@@ -222,6 +222,7 @@ class BookToTaxResponse(_Strict):
     schedule_m3: BookToTaxScheduleM3Response
     deferred_tax: BookToTaxDeferredTaxResponse
     tax_provision: BookToTaxProvisionResponse
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # =============================================================================

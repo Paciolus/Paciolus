@@ -7285,6 +7285,82 @@
         "title": "BookToTaxDeferredTaxResponse",
         "type": "object"
       },
+      "BookToTaxExportRequest": {
+        "description": "The analysis inputs, and the methodology record the analysis returned (Sprint 1105).",
+        "properties": {
+          "adjustments": {
+            "items": {
+              "$ref": "#/components/schemas/AdjustmentRequest"
+            },
+            "maxItems": 500,
+            "title": "Adjustments",
+            "type": "array"
+          },
+          "book_pretax_income": {
+            "maxLength": 24,
+            "minLength": 1,
+            "title": "Book Pretax Income",
+            "type": "string"
+          },
+          "engagement_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional engagement to link this run to",
+            "title": "Engagement Id"
+          },
+          "federal_tax_rate": {
+            "maxLength": 12,
+            "minLength": 1,
+            "title": "Federal Tax Rate",
+            "type": "string"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rollforward": {
+            "$ref": "#/components/schemas/RollforwardRequest"
+          },
+          "state_tax_rate": {
+            "default": "0",
+            "maxLength": 12,
+            "title": "State Tax Rate",
+            "type": "string"
+          },
+          "tax_year": {
+            "maximum": 2099.0,
+            "minimum": 2000.0,
+            "title": "Tax Year",
+            "type": "integer"
+          },
+          "total_assets": {
+            "maxLength": 24,
+            "minLength": 1,
+            "title": "Total Assets",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tax_year",
+          "book_pretax_income",
+          "total_assets",
+          "federal_tax_rate"
+        ],
+        "title": "BookToTaxExportRequest",
+        "type": "object"
+      },
       "BookToTaxProvisionResponse": {
         "additionalProperties": false,
         "description": "``TaxProvision.to_dict`` (Sprint 889: ``is_complete`` + ``limitations``).",
@@ -7417,6 +7493,16 @@
             ],
             "title": "Entity Size",
             "type": "string"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "schedule_m1": {
             "$ref": "#/components/schemas/BookToTaxScheduleM1Response"
@@ -34853,7 +34939,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/BookToTaxRequest"
+                "$ref": "#/components/schemas/BookToTaxExportRequest"
               }
             }
           },

@@ -11,6 +11,10 @@
     "logic_digest": "e39d4111b927e8fe",
     "revision": 1
   },
+  "book_to_tax": {
+    "logic_digest": "43e0dd0e5242dafb",
+    "revision": 1
+  },
   "fixed_asset_testing": {
     "logic_digest": "619ddaaba69d352e",
     "revision": 1

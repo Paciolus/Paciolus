@@ -5,6 +5,8 @@
  * All monetary values are Decimal strings on the wire.
  */
 
+import type { MethodologyRecord } from './testingShared'
+
 export type AdjustmentDirection = 'add' | 'subtract'
 export type DifferenceType = 'permanent' | 'temporary'
 
@@ -95,6 +97,8 @@ export interface BookToTaxResponse {
   schedule_m3: ScheduleM3
   deferred_tax: DeferredTaxRollforward
   tax_provision: TaxProvision
+  /** Sprint 1105: what this run applied. */
+  methodology?: MethodologyRecord | null
 }
 
 export interface StandardAdjustment {

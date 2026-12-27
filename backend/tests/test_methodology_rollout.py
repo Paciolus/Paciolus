@@ -393,6 +393,18 @@ CASES: dict[str, Case] = {
             "payments": [{"vendor_id": "V1", "amount": "2500.00"}],
         },
     ),
+    "book_to_tax": _json_case(
+        "/audit/book-to-tax",
+        "/audit/book-to-tax/export.csv",
+        {
+            "tax_year": 2026,
+            "book_pretax_income": "100000",
+            "total_assets": "500000",
+            "federal_tax_rate": "0.21",
+            "state_tax_rate": "0.05",
+            "adjustments": [{"label": "Fines", "amount": "1000", "difference_type": "permanent", "direction": "add"}],
+        },
+    ),
     # The page sends the whole analysis result to both exports.
     "three_way_match": Case(_three_way_match, "/export/three-way-match-memo", "/export/csv/three-way-match"),
 }
