@@ -39,6 +39,9 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
       promise deletion within 30 days of any termination and the HMAC chain is per user, so one user's erasure
       doesn't break another's. **Do it right after the deploy** (order 42): the published Privacy Policy then says
       unverified accounts are deleted after 30 days, which is true only once the job is on.
+6c. [ ] **Sign off the 2027 tax figures** (pre-launch order 47): check the 21 figures in
+      `tasks/prelaunch/reports/47-p46-tax-year-2027-and-tax-year-choice.md`, then tell a session "I sign off tax year 2027".
+      Until then 2027 is listed but cannot be chosen. Not urgent: needed by November 2027.
 - [x] **A2 — finish:** DMARC `rua=` done 2026-12-12. Gmail sends as `support@paciolus.com` through Resend SMTP (use it
       to answer customers: choose support@ in From). **Auto-reply: tried and switched off 2026-12-12.** A Gmail template
       reply came from `+canned.response@gmail.com` (your personal address) and went to ImprovMX's bounce address, not the
