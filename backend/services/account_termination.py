@@ -102,9 +102,16 @@ def end_sessions(db: Session, user: User) -> int:
 
 
 def reinstate_account(db: Session, user: User) -> bool:
-    """Undo a termination before erasure. Returns False if the account was not terminated."""
-    if user.terminated_at is None:
+    """Undo a termination before erasure. Returns False if the account was not terminated.
+
+    Locks the user's row first (PR #508 review, Codex P1): the scheduled erasure holds the
+    same lock through its deletion, so a reinstatement waits for an erasure in progress and
+    then finds the account gone (False) instead of reinstating an account being deleted.
+    """
+    locked = db.query(User).filter(User.id == user.id).with_for_update().populate_existing().first()
+    if locked is None or locked.terminated_at is None:
         return False
+    user = locked
     user.terminated_at = None
     user.termination_reason = None
     user.is_active = True

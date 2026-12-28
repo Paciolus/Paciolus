@@ -654,8 +654,18 @@ def purge_terminated_accounts(
                 run.budget_exhausted = True
                 break
             last = (terminated_at, user_id)
-            user = db.query(User).filter(User.id == user_id).first()
-            if user is None:  # erased since the batch was read
+            # PR #508 review (Codex P1): re-apply the cutoff and lock the row, so an account an
+            # administrator reinstated (or terminated again) after the batch was read is skipped.
+            # erase_account re-checks under a lock held through the deletion, because its
+            # provider steps commit (and so release this lock) before the rows are deleted.
+            user = (
+                db.query(User)
+                .filter(User.id == user_id, User.terminated_at.is_not(None), User.terminated_at <= cutoff)
+                .with_for_update()
+                .populate_existing()
+                .first()
+            )
+            if user is None:  # erased, reinstated or terminated again since the batch was read
                 continue
             run.due += 1
             try:
