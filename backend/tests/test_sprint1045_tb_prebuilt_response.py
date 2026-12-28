@@ -164,6 +164,13 @@ async def test_building_a_large_tb_response_leaves_the_loop_free():
     validation and encoding are each one call; order 19, item 6.1), so its length depends on the
     machine and its load. On a desktop at 25,000 rows: about 0.14 s, against 0.64 s on the old path.
     Both are measured in this test, under the same load, and compared.
+
+    The bar is 75% of the old path. Under load the ratio rises, because the one long call holds
+    the GIL however busy the machine is: an idle desktop measured about 22%, the same desktop during
+    the full suite about 50% (0.57 s against 1.13 s), and GitHub's two-core runners 52-54%
+    (0.66 s against 1.22 s, 0.70 s against 1.35 s, PR #508). A return to building on the loop
+    measures near 100%, so 75% still catches it. That the loop keeps answering during the build is
+    proved directly by the probe test below.
     """
     import routes.audit_pipeline as target
 
@@ -172,7 +179,7 @@ async def test_building_a_large_tb_response_leaves_the_loop_free():
     with patch.object(target, "prebuilt_json_response", _old_route_path):
         old_gap, _ = await _max_tick_gap(content + b"\n")  # a different file: the TB dedup refuses a repeat
     assert size > 5_000_000  # a large response really was built
-    assert new_gap < 0.5 * old_gap, f"loop stall {new_gap:.2f} s, old path {old_gap:.2f} s"
+    assert new_gap < 0.75 * old_gap, f"loop stall {new_gap:.2f} s, old path {old_gap:.2f} s"
 
 
 @pytest.mark.asyncio

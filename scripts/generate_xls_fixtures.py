@@ -212,14 +212,20 @@ def xlsx_bytes(sheets: dict[str, Sheet] | None) -> bytes:
 
 
 def _fixed_zip_times(data: bytes) -> bytes:
-    """Rewrite a ZIP with a fixed timestamp on every entry, so the bytes are reproducible."""
+    """Rewrite a ZIP so its bytes are the same on every machine.
+
+    Every entry gets a fixed timestamp, a fixed "made by" system (ZipInfo defaults to 0 on
+    Windows and 3 elsewhere) and no compression (zlib builds can compress the same bytes
+    differently). A fixture generated on Windows then matches one generated on Linux CI.
+    """
     import zipfile
 
     out = io.BytesIO()
-    with zipfile.ZipFile(io.BytesIO(data)) as src, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as dst:
+    with zipfile.ZipFile(io.BytesIO(data)) as src, zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as dst:
         for info in src.infolist():
             entry = zipfile.ZipInfo(info.filename, date_time=(2025, 1, 1, 0, 0, 0))
-            entry.compress_type = zipfile.ZIP_DEFLATED
+            entry.compress_type = zipfile.ZIP_STORED
+            entry.create_system = 3
             content = src.read(info.filename)
             if info.filename == "docProps/core.xml":
                 # openpyxl stamps "modified" with the time of saving.
