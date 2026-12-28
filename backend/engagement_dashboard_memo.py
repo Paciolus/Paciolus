@@ -35,6 +35,7 @@ from shared.memo_base import (
     build_workpaper_signoff,
     render_memo,
 )
+from shared.methodology_record import standard_citation
 from shared.report_chrome import draw_page_footer
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
@@ -237,7 +238,7 @@ def generate_engagement_dashboard_memo(
             styles,
             sources_tool=None,
             domain="engagement risk assessment",
-            isa_reference="ISA 315 (Risk Assessment) and ISA 330 (Auditor's Responses)",
+            isa_reference="; ".join(standard_citation(code) for code in ("ISA 315", "ISA 330")),
         )
 
     pdf_bytes = render_memo(

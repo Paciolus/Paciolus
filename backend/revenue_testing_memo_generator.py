@@ -63,7 +63,7 @@ REVENUE_TEST_DESCRIPTIONS = {
     "cutoff_risk": (
         "Flags revenue entries recorded within {cutoff_days} of the "
         "period-end date, where timing of recognition is most susceptible to "
-        "error or manipulation (ISA 240 cut-off fraud risk indicator)."
+        "error or manipulation (ISA 240 presumes a fraud risk in revenue recognition)."
     ),
     "benford_law": ("Applies Benford\u2019s Law first-digit analysis to revenue transaction amounts."),
     "duplicate_entries": (
@@ -127,7 +127,7 @@ _REVENUE_CONFIG = TestingMemoConfig(
         "presumed fraud risk in revenue recognition, "
         f"{standard_citation('ISA 500')}, {standard_citation('AS 2401')}). "
         "Where contract data columns were detected, additional contract-aware tests "
-        "were applied per ASC 606 / IFRS 15 revenue recognition standards. "
+        f"were applied with reference to {standard_citation('ASC 606')} / {standard_label('IFRS 15')}. "
         "Results represent revenue anomaly indicators, not fraud detection conclusions:"
     ),
     isa_reference=(

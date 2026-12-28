@@ -368,10 +368,10 @@ TRIAL_BALANCE_METHODOLOGY = MethodologySpec(
         {"materiality_threshold", "materiality_origin", "account_type_overrides", "column_mapping", "selected_sheets"}
     ),
     standards=(
+        "ISA 315",
         "ISA 520",
         "AU-C 520",
         "AS 2305",
-        "AU-C 530",
         "ISA 570",
         "AU-C 570",
         "ASC 205-40",

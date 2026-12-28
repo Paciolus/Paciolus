@@ -56,6 +56,7 @@ from shared.safe_paragraph import Paragraph, user_text
 from shared.scope_methodology import (
     build_methodology_statement,
     build_scope_statement,
+    reference,
 )
 from tools_registry import MARKETING_AUDIT_TOOL_COUNT, TOOLS
 
@@ -107,13 +108,15 @@ TOOL_CROSS_REFERENCES: dict[ToolName, str] = {
     ToolName.CASH_FLOW_PROJECTOR: "WP-CFP-001",
 }
 
-# Auditing standards references (not FASB codification — these are audit procedure standards)
+# The auditing standards on analytical procedures, and the ones on communicating control matters.
+# The report cites the second group only for what it does not do.
+_BOUNDARY = "named only for what this report does not do"
 AUTHORITATIVE_REFERENCES = [
-    ("AICPA", "AU-C § 265", "Communicating Internal Control Related Matters"),
-    ("AICPA", "AU-C § 330", "Performing Audit Procedures in Response to Assessed Risks"),
-    ("AICPA", "AU-C § 520", "Analytical Procedures"),
-    ("PCAOB", "AS 1305", "Communications About Control Deficiencies"),  # allow-deny-phrase: AS 1305 title
-    ("PCAOB", "AS 2305", "Substantive Analytical Procedures"),
+    reference("AU-C 520"),
+    reference("AS 2305"),
+    reference("ISA 265", subject=_BOUNDARY),
+    reference("AU-C 265", subject=_BOUNDARY),
+    reference("AS 1305", subject=_BOUNDARY),
 ]
 
 # Sprint 887 (OUT-21, CEO 2026-11-20): Follow-Up Item Points. Weights per captured
@@ -506,12 +509,12 @@ class AnomalySummaryGenerator:
         story.append(LedgerRule(doc_width))
 
         ref_data = [["Body", "Reference", "Topic"]]
-        for body, ref_id, topic in AUTHORITATIVE_REFERENCES:
+        for ref in AUTHORITATIVE_REFERENCES:
             ref_data.append(
                 [
-                    Paragraph(body, styles["MemoTableCell"]),
-                    Paragraph(ref_id, styles["MemoTableCell"]),
-                    Paragraph(topic, styles["MemoTableCell"]),
+                    Paragraph(ref.body, styles["MemoTableCell"]),
+                    Paragraph(ref.reference, styles["MemoTableCell"]),
+                    Paragraph(ref.topic, styles["MemoTableCell"]),
                 ]
             )
 

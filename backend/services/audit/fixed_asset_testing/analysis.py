@@ -13,10 +13,9 @@ ZERO-STORAGE COMPLIANCE:
 
 Audit Standards References:
 - IAS 16: Property, Plant and Equipment
-- IAS 36: Impairment of Assets
 - ASC 360: Property, Plant, and Equipment
 - ISA 500: Audit Evidence
-- ISA 540: Auditing Accounting Estimates
+- ISA 540: Auditing Accounting Estimates and Related Disclosures
 """
 
 import math

@@ -35,6 +35,7 @@ from shared.memo_base import (
     render_memo,
     source_line,
 )
+from shared.methodology_record import standard_citation
 from shared.safe_paragraph import Paragraph, escape_markup, user_text
 from shared.scope_methodology import (
     build_authoritative_reference_block,
@@ -194,8 +195,9 @@ def generate_flux_expectations_memo(
             "The expectation narratives in this workpaper are authored entirely by the practitioner. "
             "Paciolus does not generate, suggest, or pre-populate expectation text. "
             "The observed variances are computed from uploaded trial balance data. "
-            "ISA 520 requires the auditor to develop an expectation of recorded amounts "
-            "before comparing to actual results. This memo documents that process. "
+            "When analytical procedures are used as substantive procedures, ISA 520 (paragraph 5(c)) "
+            "requires the auditor to develop an expectation of recorded amounts or ratios. This memo "
+            "documents that expectation. "
             "Items marked \u26a0 PENDING require practitioner input before this workpaper "
             "may be considered complete for engagement file purposes."
         )
@@ -361,7 +363,7 @@ def generate_flux_expectations_memo(
                     story.append(
                         Paragraph(
                             "<i>[PRACTITIONER TO COMPLETE: Document your expectation of the recorded amount "
-                            "prior to comparing to actual results, per ISA 520.5(a).]</i>",
+                            "(ISA 520, paragraph 5(c)) before comparing it to actual results.]</i>",
                             styles["MemoBody"],
                         )
                     )
@@ -478,7 +480,7 @@ def generate_flux_expectations_memo(
             styles,
             sources_tool=None,
             domain="Flux & Variance Intelligence",
-            isa_reference="ISA 520 (Analytical Procedures) and ISA 330 (Auditor's Responses to Assessed Risks)",
+            isa_reference="; ".join(standard_citation(code) for code in ("ISA 520", "AU-C 520", "AS 2305")),
         )
 
     return render_memo(

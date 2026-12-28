@@ -1127,19 +1127,6 @@ def _generate_sampling_memo(
             domain_label="statistical sampling",
         )
 
-        # ─── IMP-02: ASC 450-20 relevance footnote ────────────────
-        if is_evaluation:
-            story.append(
-                Paragraph(
-                    "<i>\u2020 ASC 450-20 applies when identified misstatements indicate a "
-                    "probable loss contingency meeting recognition criteria under "
-                    "ASC 450-20-25. Relevant if projected misstatements suggest a probable "
-                    "loss contingency requiring accrual or disclosure.</i>",
-                    styles["MemoBodySmall"],
-                )
-            )
-            story.append(Spacer(1, 8))
-
         # ─── 6. Conclusion / Status ───────────────────────────────
         if evaluation_result:
             next_num2 = _roman_after(next_num)
@@ -1271,7 +1258,7 @@ def _generate_sampling_memo(
                         "provided to the client as a document request. Items are listed in "
                         "systematic selection order \u2014 the random start was generated using a "
                         "cryptographically secure method (Python secrets module) to ensure "
-                        "defensible randomness per ISA 530.</i>",
+                        "a random selection; ISA 530 requires each sampling unit to have a chance of selection.</i>",
                         styles["MemoBodySmall"],
                     )
                 )

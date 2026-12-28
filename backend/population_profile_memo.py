@@ -368,10 +368,10 @@ def generate_population_profile_memo(
                 story.append(
                     Paragraph(
                         f"The top {user_text(min(len(top_accounts), 5))} accounts collectively represent "
-                        f"{cum_pct:.1f}% of total population value. Per AU-C Section 520, this level "
-                        "of concentration requires the auditor to evaluate whether analytical procedures "
-                        "alone provide sufficient appropriate audit evidence or whether substantive "
-                        "testing of individual balances is necessary.",
+                        f"{cum_pct:.1f}% of total population value. At this level "
+                        "of concentration the auditor may consider whether analytical procedures "
+                        "alone provide sufficient appropriate audit evidence or whether to test "
+                        "individual balances.",
                         styles["MemoBody"],
                     )
                 )
@@ -751,7 +751,7 @@ def generate_population_profile_memo(
             styles,
             sources_tool=None,
             domain="population profile analysis",
-            isa_reference="; ".join(standard_citation(code) for code in ("AU-C 520", "AU-C 530", "AS 2305")),
+            isa_reference="; ".join(standard_citation(code) for code in ("AU-C 520", "AS 2305")),
         )
         build_methodology_appendix(story, styles, doc_width, profile_result.get("methodology"))
 

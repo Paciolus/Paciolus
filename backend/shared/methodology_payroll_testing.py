@@ -29,7 +29,7 @@ PAYROLL_METHODOLOGY = MethodologySpec(
     tool="payroll_testing",
     prefix="PR",
     config_cls=pr.PayrollTestingConfig,
-    standards=("ISA 240", "ISA 500", "AS 2401"),
+    standards=("ISA 240", "AS 2401", "ISA 500", "ACFE 2026", "Nigrini 2012"),
     logic_sources=(
         "services/audit/payroll_testing/analysis.py",
         "shared/benford.py",

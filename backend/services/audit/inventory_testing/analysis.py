@@ -14,7 +14,7 @@ ZERO-STORAGE COMPLIANCE:
 Audit Standards References:
 - IAS 2: Inventories
 - ASC 330: Inventory
-- ISA 540: Auditing Accounting Estimates
+- ISA 540: Auditing Accounting Estimates and Related Disclosures
 - ISA 500: Audit Evidence
 
 This engine documents automated inventory anomaly indicators — it does NOT

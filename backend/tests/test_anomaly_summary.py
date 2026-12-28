@@ -320,17 +320,15 @@ class TestAuthoritativeReferences:
 
     def test_references_include_required_standards(self):
         """All required auditing standards are present."""
-        ref_ids = {ref[1] for ref in AUTHORITATIVE_REFERENCES}
-        assert "AU-C \u00a7 265" in ref_ids
-        assert "AU-C \u00a7 330" in ref_ids
-        assert "AU-C \u00a7 520" in ref_ids
-        assert "AS 1305" in ref_ids
-        assert "AS 2305" in ref_ids
+        codes = [ref.code for ref in AUTHORITATIVE_REFERENCES]
+        assert codes == ["AU-C 520", "AS 2305", "ISA 265", "AU-C 265", "AS 1305"]
+        # Deficiency communication is named only as what the report does not do.
+        assert all("does not do" in ref.topic for ref in AUTHORITATIVE_REFERENCES if ref.code.endswith(("265", "1305")))
 
     def test_no_asc_250_10_in_references(self):
         """ASC 250-10 must NOT appear in the anomaly summary references."""
-        for body, ref_id, topic in AUTHORITATIVE_REFERENCES:
-            assert "ASC 250-10" not in ref_id, "ASC 250-10 must not be in anomaly summary references"
+        for ref in AUTHORITATIVE_REFERENCES:
+            assert "ASC 250" not in ref.code, "ASC 250-10 must not be in anomaly summary references"
 
     def test_no_asc_250_10_in_constants(self):
         """ASC 250-10 must not appear anywhere in the module constants."""
@@ -339,53 +337,15 @@ class TestAuthoritativeReferences:
 
 
 class TestASC250CanaryGuard:
-    """FIX-4 FIX 3: Canary test — ASC 250-10 must not appear in any tool's
-    YAML-sourced references unless it belongs to an allowlisted domain.
+    """ASC 250-10 (accounting changes) governs no Paciolus test; order 45 (R4) removed it everywhere."""
 
-    journal_entry_testing and multi_period_comparison legitimately cite
-    ASC 250-10 (Accounting Changes and Error Corrections).  All other
-    tool domains must not.
-    """
-
-    _ALLOWLISTED_DOMAINS = {"journal_entry_testing", "multi_period_comparison"}
-
-    def test_asc_250_10_absent_from_non_allowlisted_tools(self):
-        """Every tool domain's references must not contain ASC 250-10
-        unless that domain is explicitly allowlisted."""
+    def test_asc_250_10_absent_from_every_tool(self):
         from shared.framework_resolution import ResolvedFramework
         from shared.scope_methodology import _load_yaml
 
-        data = _load_yaml(ResolvedFramework.FASB)
-        tools = data.get("tools", {})
-
-        violations: list[str] = []
-        for domain, tool_data in tools.items():
-            if domain in self._ALLOWLISTED_DOMAINS:
-                continue
-            for ref in tool_data.get("references", []):
-                codification = ref.get("codification", "")
-                if "ASC 250-10" in codification:
-                    violations.append(domain)
-
-        assert violations == [], (
-            f"ASC 250-10 found in non-allowlisted tool domains: {violations}. "
-            "Either remove the reference or add the domain to the allowlist with justification."
-        )
-
-    def test_asc_250_10_present_in_allowlisted_tools(self):
-        """Allowlisted domains must actually contain ASC 250-10 (guard against stale allowlist)."""
-        from shared.framework_resolution import ResolvedFramework
-        from shared.scope_methodology import _load_yaml
-
-        data = _load_yaml(ResolvedFramework.FASB)
-        tools = data.get("tools", {})
-
-        for domain in self._ALLOWLISTED_DOMAINS:
-            tool_data = tools.get(domain, {})
-            refs = [r.get("codification", "") for r in tool_data.get("references", [])]
-            assert any("ASC 250-10" in r for r in refs), (
-                f"Domain '{domain}' is allowlisted for ASC 250-10 but no such reference found — remove from allowlist."
-            )
+        tools = _load_yaml(ResolvedFramework.FASB)["tools"]
+        assert tools
+        assert [d for d, t in tools.items() for ref in t["references"] if ref["code"].startswith("ASC 250")] == []
 
 
 class TestPhantomPageFix:

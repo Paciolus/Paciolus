@@ -1,6 +1,6 @@
 """
 Paciolus — Composite Risk Scoring Engine
-ISA 315 (Revised 2019) — Understanding the Entity and Its Environment
+ISA 315 (Revised 2019) — Identifying and Assessing the Risks of Material Misstatement
 
 Combines auditor-provided risk assessments with automated diagnostic data
 to produce an engagement-level risk matrix. This engine does NOT replace

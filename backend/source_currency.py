@@ -30,6 +30,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Final, Literal
 
+import standards_registry
 from benchmark_engine import BENCHMARKS_COMPILED_ON
 from shared import audit_figure_registry
 from tax_tables import TABLES as TAX_TABLES
@@ -112,7 +113,7 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
     ),
     SourceEntry(
         key="aicpa_audit_sampling_guide",
-        line_label="AICPA Audit Sampling Guide (2019 edition, values unchanged in 2023)",
+        line_label=standards_registry.get("AICPA Audit Sampling Guide").edition,
         title="AICPA Audit Sampling Guide — Poisson reliability and expansion factors",
         publisher="AICPA",
         edition="2019 edition (values unchanged in the 2023 revision)",
@@ -122,11 +123,15 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
         checked_on=_sampling_checked_on(),
         review_every_days=366,
         how_checked="Manual: compare the tables with the current Guide edition",
+        note=(
+            "Seen 2026-12-27: aicpa-cima.com sells a 2025 edition. The tables have not been compared with it; "
+            "the edition named is the one they were read from."
+        ),
     ),
     SourceEntry(
         key="acfe_report_to_the_nations",
-        line_label="ACFE Report to the Nations (2026)",
-        title="ACFE Occupational Fraud: A Report to the Nations",
+        line_label=f"ACFE, {standards_registry.get('ACFE 2026').title}",
+        title=f"ACFE, {standards_registry.get('ACFE 2026').title}",
         publisher="Association of Certified Fraud Examiners",
         edition="2026 (14th edition)",
         applies="Fraud-scheme prevalence cited as the rationale for AP and payroll tests",
@@ -154,7 +159,7 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
         publisher="Wiley (Mark J. Nigrini)",
         edition="2012",
         applies="First-digit MAD conformity bands",
-        used_by=("journal_entry_testing", "ap_testing", "payroll_testing"),
+        used_by=("journal_entry_testing", "payroll_testing", "revenue_testing", "trial_balance"),
         where=("backend/shared/benford.py",),
         checked_on=date(2026, 12, 16),
         note=(
@@ -304,14 +309,14 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
         key="aicpa_au_c",
         title="AICPA auditing standards (AU-C sections) cited in memos and guides",
         publisher="AICPA Auditing Standards Board",
-        edition="As listed in backend/standards_registry.py (AU-C 265, 320, 330, 450, 520, 570)",
+        edition="As listed in backend/standards_registry.py (AU-C 265, 320, 450, 520, 530, 570)",
         applies="Section numbers, titles and the procedures memos attribute to them",
-        used_by=("trial_balance", "multi_period", "sod_checker"),
+        used_by=("trial_balance", "multi_period", "statistical_sampling", "sod_checker", "cash_flow_projector"),
         where=("backend/standards_registry.py",),
         checked_on=date(2026, 12, 16),
         note=(
             "Checked 2026-12-16 against the AICPA's AU-C sections PDF (current as of August 2026, linked from "
-            "aicpa-cima.com 'Statements on Auditing Standards currently effective'): all six titles match. SAS 150 "
+            "aicpa-cima.com 'Statements on Auditing Standards currently effective'): all titles match. SAS 150 "
             "(July 2026) makes conforming changes to 330 and 570 for periods ending on or after 15 Dec 2028, titles "
             "unchanged. Watch: an ASB project may align AU-C 570 with ISA 570 (Revised 2024)."
         ),
@@ -323,14 +328,16 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
         title="FASB ASC and IFRS / IAS topics cited",
         publisher="FASB; IASB",
         edition="As listed in backend/standards_registry.py",
-        applies="Topic numbers and requirements memos refer to (ASC 230/330/360/606/740/810; IFRS 10/15; IAS 2/7/16)",
+        applies="Topic numbers and requirements memos refer to (ASC 230/326/330/360/606/740/810/830/842; IFRS 9/10/15/16/18; IAS 2/7/16/21)",
         used_by=(
             "revenue_testing",
             "fixed_asset_testing",
             "inventory_testing",
             "intercompany_elimination",
             "book_to_tax",
-            "cash_flow_projector",
+            "ar_aging",
+            "trial_balance",
+            "currency_rates",
         ),
         where=("backend/standards_registry.py",),
         checked_on=date(2026, 12, 16),
@@ -339,9 +346,33 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
         how_checked="Manual: check FASB and IFRS Foundation for Accounting Standards Updates / amendments",
     ),
     SourceEntry(
+        key="gasb_statements",
+        title="GASB Statements cited in memos for state and local government clients",
+        publisher="GASB",
+        edition="As listed in backend/standards_registry.py (Statements No. 33, 34, 62, 65, 101)",
+        applies="Statement numbers, titles and the subjects memos cite them for",
+        used_by=(
+            "trial_balance",
+            "payroll_testing",
+            "revenue_testing",
+            "fixed_asset_testing",
+            "inventory_testing",
+            "currency_rates",
+        ),
+        where=("backend/standards_registry.py", "backend/shared/authoritative_language/gasb_scope_methodology.yml"),
+        checked_on=date(2026, 12, 27),
+        review_every_days=366,
+        how_checked="Manual: check gasb.org for Statements that supersede or amend these",
+        note=(
+            "Checked 2026-12-27 against state guidance and secondary sources (gasb.org's Statements were not read "
+            "directly). Statement 101 replaced Statement 16 for fiscal years beginning after 15 December 2023; 16 is "
+            "no longer cited. Statement 62 is cited only for subjects it covers."
+        ),
+    ),
+    SourceEntry(
         key="coso_soc",
-        title="COSO Internal Control framework and SOC 1 reporting",
-        publisher="COSO; AICPA",
+        title="COSO Internal Control framework",
+        publisher="COSO",
         edition="COSO 2013",
         applies="Control framework references in the segregation of duties tool",
         used_by=("sod_checker",),
@@ -349,7 +380,7 @@ SOURCES: Final[tuple[SourceEntry, ...]] = (
         checked_on=date(2026, 12, 16),
         note="Reviewed 2026-12-16: no new COSO framework edition; supplemental guidance only (internal control over sustainability reporting, 2023; generative AI, February 2026) — COSO 2013 remains the framework.",
         review_every_days=731,
-        how_checked="Manual: check coso.org and the AICPA for an updated framework or guide",
+        how_checked="Manual: check coso.org for an updated framework",
     ),
 )
 
@@ -449,6 +480,17 @@ class ChangeLogEntry:
 # One dated line per change users can see, newest first; shown on /sources. Add a line whenever a
 # source's figure, edition or citation changes in a way that shows on a page, memo or export.
 CHANGE_LOG: Final[tuple[ChangeLogEntry, ...]] = (
+    ChangeLogEntry(
+        date(2026, 12, 27),
+        "Citations reviewed: each tool now cites only the standards that govern the procedure it supports or the balance "
+        "it tests, by their official titles and current editions, and names a standard for a separate procedure as such. No test, "
+        "threshold or score changed.",
+    ),
+    ChangeLogEntry(
+        date(2026, 12, 27),
+        "GASB Statement No. 16 is no longer cited (Statement No. 101 replaced it for fiscal years beginning after 15 "
+        "December 2023), nor is IRS Publication 1220 (the FIRE filing system it covers has closed).",
+    ),
     ChangeLogEntry(
         date(2026, 12, 17),
         "Fraud and going concern citations now name ISA 240 (Revised) and ISA 570 (Revised 2024), which apply to "

@@ -22,7 +22,7 @@ from shared.drill_down import (
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_base import mean_confidence, standard_proof_figures
 from shared.memo_template import TestingMemoConfig, _roman, generate_testing_memo
-from shared.methodology_record import standard_citation, standard_from_registry, standard_label
+from shared.methodology_record import applicability_note, standard_citation, standard_from_registry, standard_label
 from shared.safe_paragraph import Paragraph, user_text
 
 AR_AGING_TEST_DESCRIPTIONS = {
@@ -63,7 +63,10 @@ _AR_CONFIG = TestingMemoConfig(
         "Results represent receivables anomaly indicators, not allowance sufficiency conclusions:"
     ),
     isa_reference=(
-        f"{standard_label('ISA 500')} ({standard_from_registry('ISA 500').title}) and {standard_label('ISA 540')}"
+        f"{standard_label('ISA 500')} ({standard_from_registry('ISA 500').title}), {standard_label('ISA 540')} "
+        f"and {standard_label('AS 2501')}. It is not a confirmation of balances with customers; under "
+        f"{standard_label('AS 2310')} ({standard_from_registry('AS 2310').title}) that is a separate procedure "
+        f"the auditor may perform. {applicability_note('AS 2310').rstrip('.')}"
     ),
     tool_domain="ar_aging_testing",
     tool="ar_aging",  # Sprint 887 (OUT-17): procedure library key
@@ -197,7 +200,7 @@ def _build_ar_extra_sections(
                 "The following analysis compares the recorded allowance for doubtful accounts "
                 "against common benchmark rates applied to the total AR balance. "
                 "This is an anomaly indicator, not a sufficiency determination — "
-                "allowance adequacy requires management judgment per ISA 540 / PCAOB AS 2501.",
+                "the allowance is management's estimate, which the auditor evaluates under ISA 540 / PCAOB AS 2501.",
                 styles["MemoBody"],
             )
         )

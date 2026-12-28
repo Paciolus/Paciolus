@@ -36,8 +36,8 @@ ZERO-STORAGE COMPLIANCE:
 
 PCAOB / ISA References:
 - PCAOB AS 2315: Audit Sampling
-- ISA 330: Auditor's Responses to Assessed Risks
-- ISA 240: Auditor's Responsibilities Relating to Fraud
+- ISA 330: The Auditor's Responses to the Assessed Risks
+- ISA 240: The Auditor's Responsibilities Relating to Fraud
 - ISA 520: Analytical Procedures (Benford's Law as analytical procedure)
 """
 

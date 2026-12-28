@@ -234,12 +234,12 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
             (
                 "The auditor may consider inspecting each payment flagged for suspicious description keywords, "
                 "obtaining supporting documentation and management explanation, and escalating any payments "
-                "lacking adequate support per ISA 240 fraud risk procedures."
+                "lacking adequate support."
             ),
             (
                 "The auditor may consider stratifying flagged payments by vendor and preparer and establishing "
                 "whether suspicious descriptions cluster around specific preparers or vendors, which may indicate"
-                " a pattern for which expanded fraud-risk procedures per ISA 240 may be appropriate."
+                " a pattern for which expanded fraud-risk procedures under ISA 240 may be appropriate."
             ),
         ),
         "high_frequency_vendors": (
@@ -405,7 +405,7 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
             (
                 "The auditor may consider obtaining preparer identification and approval documentation for each "
                 "large manual revenue entry and checking whether entries were reviewed by a supervisor and "
-                "supported by a contract or binding commitment per ISA 240."
+                "supported by a contract or binding commitment."
             ),
             (
                 "The auditor may consider comparing flagged manual entries to the entity's standard revenue "
@@ -514,7 +514,7 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
             (
                 "The auditor may consider obtaining contract modification documentation for each flagged contract"
                 " and establishing whether modifications were properly accounted for as separate contracts or "
-                "prospective/cumulative adjustments per ASC 606-10-25-13."
+                "prospective/cumulative adjustments per ASC 606-10-25-12 and 25-13."
             ),
         ),
         "allocation_inconsistency": (
@@ -598,7 +598,7 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
             ),
             (
                 "The auditor may consider obtaining a listing of fully depreciated assets still in productive use"
-                " and assessing whether useful life estimates call for revision per ISA 540 and whether the "
+                " and assessing whether management's useful life estimates remain reasonable (ISA 540) and whether the "
                 "carrying amount understates the entity's asset base."
             ),
         ),
@@ -778,8 +778,8 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
         "nsf_items": (
             (
                 "The auditor may consider tracing NSF/returned items to subsequent collection or write-off, "
-                "assessing whether returned items point to customer financial distress or payment fraud per ISA "
-                "240, and checking the recording of the reversal and any subsequent re-presentment."
+                "assessing whether returned items point to customer financial distress or payment fraud, "
+                "and checking the recording of the reversal and any subsequent re-presentment."
             ),
         ),
         "interbank_transfers": (
@@ -793,7 +793,7 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
         "high_value_transactions": (
             (
                 "The auditor may consider obtaining supporting documentation for transactions exceeding "
-                "performance materiality, examining high-value items individually per ISA 500 for proper "
+                "performance materiality, examining high-value items individually for proper "
                 "authorization and recording, and inspecting underlying contracts, approvals, and bank "
                 "confirmations."
             ),
@@ -861,7 +861,7 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
                 "The auditor may consider obtaining the original PO, invoice, and GRN for this transaction, "
                 "establishing the actual delivery date and whether the invoice represents goods received, and "
                 "investigating whether the invoice date or PO date was altered after original entry. Date gaps "
-                "exceeding 60 days are a backdating indicator per ISA 240."
+                "exceeding 60 days may indicate backdating (a Paciolus convention, not a figure from a standard)."
             ),
         ),
         "twm_duplicate_invoice": (

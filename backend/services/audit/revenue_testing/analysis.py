@@ -12,7 +12,7 @@ ZERO-STORAGE COMPLIANCE:
 - No raw revenue data is stored
 
 Audit Standards References:
-- ISA 240: Auditor's Responsibilities Relating to Fraud
+- ISA 240: The Auditor's Responsibilities Relating to Fraud
   (presumed fraud risk in revenue recognition)
 - ISA 500: Audit Evidence
 - PCAOB AS 2401: Consideration of Fraud
@@ -2056,7 +2056,7 @@ def test_contract_validity(
             and not e.obligation_satisfaction_date
         ):
             validity_issues.append(
-                "point-in-time recognition requires an obligation_satisfaction_date — ASC 606-10-25-30"
+                "point-in-time recognition with no obligation_satisfaction_date — ASC 606-10-25-30 lists the indicators of when control transfers"
             )
 
         if not validity_issues:
@@ -2153,7 +2153,7 @@ def _run_contract_tests(
             _skipped_contract_result(
                 "Modification Treatment Mismatch",
                 "modification_treatment_mismatch",
-                "Flags inconsistent contract modification treatment (ASC 606-10-25-13)",
+                "Flags inconsistent contract modification treatment (ASC 606-10-25-12 and 25-13)",
                 "No contract data columns detected",
             ),
             _skipped_contract_result(
@@ -2343,7 +2343,7 @@ def test_modification_treatment_mismatch(
         return _skipped_contract_result(
             "Modification Treatment Mismatch",
             "modification_treatment_mismatch",
-            "Flags inconsistent contract modification treatment (ASC 606-10-25-13)",
+            "Flags inconsistent contract modification treatment (ASC 606-10-25-12 and 25-13)",
             "Requires both contract_id and contract_modification columns",
         )
 

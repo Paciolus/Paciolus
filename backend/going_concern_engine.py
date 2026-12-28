@@ -78,7 +78,8 @@ DISCLAIMER = (
     "litigation, non-compliance with capital requirements, and inability to "
     "obtain essential financing. Auditors must evaluate those categories "
     "independently. No automated analysis replaces the auditor's professional "
-    f"judgment under {standards_registry.get('ISA 570').edition}. For periods beginning before 15 December 2026, the earlier versions apply."
+    f"judgment under {standards_registry.get('ISA 570').edition}. "
+    f"{standards_registry.get('ISA 570').edition}: {standards_registry.get('ISA 570').revision_note}"
 )
 
 

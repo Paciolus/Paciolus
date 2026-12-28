@@ -85,8 +85,7 @@ class TestYAMLLoading:
             "flux_analysis",
             "accrual_completeness",
             "currency_conversion",
-            "anomaly_summary",
-        ]
+        ]  # the anomaly summary prints its own table
         for domain in domains:
             content = get_tool_content(domain, ResolvedFramework.FASB)
             assert len(content.references) > 0, f"FASB domain {domain} has no references"
@@ -111,8 +110,7 @@ class TestYAMLLoading:
             "flux_analysis",
             "accrual_completeness",
             "currency_conversion",
-            "anomaly_summary",
-        ]
+        ]  # the anomaly summary prints its own table
         for domain in domains:
             content = get_tool_content(domain, ResolvedFramework.GASB)
             assert len(content.references) > 0, f"GASB domain {domain} has no references"
@@ -147,10 +145,10 @@ class TestFrameworkSwitch:
         refs = [r.reference for r in content.references]
         assert any("ASC 360" in r for r in refs)
 
-    def test_fixed_asset_gasb_cites_statement_34_or_42(self):
+    def test_fixed_asset_gasb_cites_statement_34(self):
         content = get_tool_content("fixed_asset_testing", ResolvedFramework.GASB)
         refs = [r.reference for r in content.references]
-        assert any("34" in r or "42" in r for r in refs)
+        assert any("34" in r for r in refs)
 
     def test_scope_statement_mentions_fasb(self):
         content = get_tool_content("journal_entry_testing", ResolvedFramework.FASB)
@@ -162,15 +160,13 @@ class TestFrameworkSwitch:
 
     def test_fasb_references_use_asc_format(self):
         content = get_tool_content("ar_aging_testing", ResolvedFramework.FASB)
-        for ref in content.references:
-            assert ref.body == "FASB"
-            assert "ASC" in ref.reference
+        framework_refs = [r for r in content.references if r.body == "FASB"]
+        assert framework_refs and all("ASC" in r.reference for r in framework_refs)
 
     def test_gasb_references_use_statement_format(self):
-        content = get_tool_content("ar_aging_testing", ResolvedFramework.GASB)
-        for ref in content.references:
-            assert ref.body == "GASB"
-            assert "Statement" in ref.reference
+        content = get_tool_content("payroll_testing", ResolvedFramework.GASB)
+        framework_refs = [r for r in content.references if r.body == "GASB"]
+        assert framework_refs and all("Statement" in r.reference for r in framework_refs)
 
     def test_currency_fasb_cites_asc_830(self):
         content = get_tool_content("currency_conversion", ResolvedFramework.FASB)
@@ -188,6 +184,7 @@ class TestAuthoritativeReference:
 
     def test_construction(self):
         ref = AuthoritativeReference(
+            code="ASC 606-10-25",
             body="FASB",
             reference="ASC 606-10-25",
             topic="Revenue Recognition",
@@ -200,6 +197,7 @@ class TestAuthoritativeReference:
 
     def test_frozen(self):
         ref = AuthoritativeReference(
+            code="ASC 606-10-25",
             body="FASB",
             reference="ASC 606",
             topic="Rev",

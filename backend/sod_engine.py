@@ -3,8 +3,8 @@ Segregation of Duties (SoD) Engine (Sprint 630).
 
 Analyzes a user-role and role-permission matrix against a hardcoded library of
 known SoD conflict rules. Per-user risk ranking with mitigating control
-suggestions. SoD analysis can support SOC 1, SOX 404 and internal-audit
-work; it is not itself required by those frameworks (Sprint 837).
+suggestions. SoD analysis can support the auditor's understanding of control
+activities (ISA 315); it is not a test of controls.
 
 Form/upload-input only — zero-storage compliant. The engine consumes the two
 matrices, runs all rules against the effective per-user permission set, and

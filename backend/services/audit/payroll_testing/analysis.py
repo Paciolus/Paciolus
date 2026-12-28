@@ -16,7 +16,7 @@ ZERO-STORAGE COMPLIANCE:
 - No raw payroll data is stored
 
 Audit Standards References:
-- ISA 240: Auditor's Responsibilities Relating to Fraud
+- ISA 240: The Auditor's Responsibilities Relating to Fraud
 - ISA 500: Audit Evidence
 - PCAOB AS 2401: Consideration of Fraud (fraud-risk framing only; the
   ghost-employee indicators tested here are Paciolus conventions, not a
@@ -31,6 +31,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any, Optional
 
+import standards_registry
 from engine_framework import AuditEngineBase
 from shared.benford import BENFORD_EXPECTED, analyze_benford, get_first_digit  # noqa: E402
 from shared.column_detector import ColumnFieldConfig, detect_columns
@@ -1068,7 +1069,7 @@ def _test_duplicate_employee_names(
                         issue=(
                             f"Employee name '{display_name}' appears under "
                             f"{len(ids)} distinct employee IDs — potential "
-                            "ghost-employee scheme (ACFE Report to the Nations 2026)."
+                            f"ghost-employee scheme (ACFE, {standards_registry.get('ACFE 2026').title})."
                         ),
                         confidence=0.90,
                         details={
@@ -1090,7 +1091,7 @@ def _test_duplicate_employee_names(
         severity=Severity.HIGH.value,
         description=(
             "Flag distinct employee IDs that share the same employee name "
-            "(canonical ghost-employee scheme indicator — ACFE 2026)."
+            f"(ghost-employee schemes: ACFE, {standards_registry.get('ACFE 2026').title})."
         ),
         flagged_entries=flagged,
     )

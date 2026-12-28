@@ -19,7 +19,7 @@ STATISTICAL_SAMPLING_METHODOLOGY = MethodologySpec(
     tool="statistical_sampling",
     prefix="SS",
     config_cls=sampling.SamplingRun,
-    standards=("ISA 530", "AS 2315", "AICPA Audit Sampling Guide Table A-1", "AICPA Audit Sampling Guide"),
+    standards=("ISA 530", "AS 2315", "AU-C 530", "AICPA Audit Sampling Guide"),
     logic_sources=(
         "sampling_engine.py",
         "shared/audit_figure_registry.py",

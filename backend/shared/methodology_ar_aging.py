@@ -28,7 +28,7 @@ AR_METHODOLOGY = MethodologySpec(
     tool="ar_aging",
     prefix="AR",
     config_cls=ar.ARAgingConfig,
-    standards=("ISA 500", "ISA 540", "AS 2501", "ASC 326", "IFRS 9"),
+    standards=("ISA 500", "ISA 540", "AS 2501", "ASC 326", "IFRS 9", "AS 2310"),
     logic_sources=("services/audit/ar_aging/analysis.py", "shared/column_detector.py", *SHARED_LOGIC),
     enabled_by={
         "ar_sign_anomalies": "sign_anomaly_enabled",

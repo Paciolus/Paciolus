@@ -25,7 +25,6 @@ INTERNAL_NOTES = {
     "services/audit/payroll_testing/analysis.py": 1,  # ENGINE_CONTRACT description
     "shared/audit_figure_registry.py": 2,  # provenance notes
     "source_currency.py": 1,  # citation review note
-    "standards_registry.py": 2,  # "usage" notes
     "tax_tables/ty2025.py": 1,  # verified_by
     "tax_tables/ty2026.py": 1,  # verified_by
 }

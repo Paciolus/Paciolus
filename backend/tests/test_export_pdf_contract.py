@@ -410,7 +410,7 @@ def test_sampling_eval_memo_pdf_contains_all_required_section_labels() -> None:
 PREFLIGHT_MEMO_REQUIRED_SECTIONS: tuple[str, ...] = (
     "Pre-Flight",
     "Results",
-    "Risk",
+    "Readiness",
 )
 
 

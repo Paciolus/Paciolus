@@ -43,7 +43,7 @@ from shared.memo_base import (
     source_line,
 )
 from shared.memo_run_values import fill_run_values, run_values
-from shared.methodology_record import standard_from_registry, standard_label
+from shared.methodology_record import applicability_note, standard_from_registry, standard_label
 from shared.methodology_render import build_methodology_appendix, build_methodology_identity
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
@@ -89,7 +89,7 @@ _TEST_DESCRIPTIONS: dict[str, str] = {
     "unmatched_documents": (
         "Structural. Identifies POs, invoices, and receipts with no corresponding "
         "match in the other two sources. Unmatched invoices are the highest fraud "
-        "risk \u2014 payment without an authorized PO per ISA 240."
+        "risk in this comparison \u2014 payment without an authorized PO."
     ),
     "duplicate_invoice_numbers": (
         "Advanced. Flags invoice numbers appearing more than once, indicating "
@@ -718,7 +718,8 @@ def generate_three_way_match_memo(
             domain="three-way match validation",
             isa_reference=(
                 f"{standard_label('ISA 500')} ({standard_from_registry('ISA 500').title}) "
-                f"and {standard_label('AS 1105')} ({standard_from_registry('AS 1105').title})"
+                f"and {standard_label('AS 1105')} ({standard_from_registry('AS 1105').title}). "
+                f"{applicability_note('AS 1105').rstrip('.')}"
             ),
         )
 

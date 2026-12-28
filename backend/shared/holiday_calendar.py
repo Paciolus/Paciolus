@@ -3,7 +3,7 @@ Static Holiday Calendar — Sprint 356
 
 Generates US federal holiday dates for any year. Used by JE testing engine
 (JT-19: Holiday Posting Detection) to flag entries posted on public holidays
-as an ISA 240 journal entry fraud risk indicator.
+as a journal entry selection criterion (a Paciolus convention).
 
 Source: the list of US federal holidays is set by statute, 5 U.S.C. §6103,
 including its Saturday/Sunday observance rule. Paciolus applies that list; it

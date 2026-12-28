@@ -49,7 +49,7 @@ FORM_1099_METHODOLOGY = MethodologySpec(
     tool="form_1099",
     prefix="F1099",
     config_cls=f1099.Form1099Settings,
-    standards=("IRC §6041", "IRC §6041A", "Pub 1220"),
+    standards=("IRC §6041", "IRC §6041A"),
     logic_sources=("form_1099_engine.py",),
     battery=(
         BatteryTest(f1099.NEC_STEP, "Payees against the 1099-NEC threshold", "structural"),

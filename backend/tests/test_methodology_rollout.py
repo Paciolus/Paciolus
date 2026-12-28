@@ -32,10 +32,7 @@ FRONTEND = BACKEND.parent / "frontend" / "src"
 
 # Standards tools_registry lists for a tool that its workpapers do not cite, with the reason they
 # are left out of the record. The record adds no citation.
-NOT_CITED: dict[str, set[str]] = {
-    "trial_balance": {"ISA 315"},  # the diagnostic outputs do not cite it
-    "ar_aging": {"AS 2310"},  # confirmations: no test, memo or CSV of the tool cites it
-}
+NOT_CITED: dict[str, set[str]] = {}
 
 
 def _source(spec: mr.MethodologySpec) -> str:

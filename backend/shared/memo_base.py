@@ -21,6 +21,7 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
 from reportlab.platypus import Spacer, Table, TableStyle
 
+import standards_registry
 from pdf import (
     ClassicalColors,
     DoubleRule,
@@ -118,9 +119,9 @@ RISK_TIER_DISPLAY = {
 # surface rendering a tier also renders its basis, including surfaces added later.
 RISK_TIER_BASIS_NOTE = (
     "Basis: automated flag density, raised where HIGH-severity flags warrant it \u2014 "
-    "auditor judgment required per ISA 315. The score, its tiers and those floors are Paciolus conventions, "
-    "not measures prescribed by any standard. The diagnostic tier is an indicator, not a risk assessment "
-    "or a conclusion on internal control."
+    "auditor judgment is required. The score, its tiers and those floors are Paciolus conventions, "
+    f"not measures prescribed by any standard. The diagnostic tier is an indicator, not a risk assessment "
+    f"under {standards_registry.get('ISA 315').edition} or a conclusion on internal control."
 )
 
 # Sprint 999 (CHG-37): built from the one band definition, worded without gaps.

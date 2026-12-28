@@ -16,7 +16,7 @@ ZERO-STORAGE COMPLIANCE:
 - No raw payment data is stored
 
 Audit Standards References:
-- ISA 240: Auditor's Responsibilities Relating to Fraud
+- ISA 240: The Auditor's Responsibilities Relating to Fraud
 - ISA 500: Audit Evidence (duplicate payments as overstatement risk)
 - PCAOB AS 2401: Consideration of Fraud
 """
@@ -29,6 +29,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from typing import Any, Optional
 
+import standards_registry
 from engine_framework import AuditEngineBase
 from shared.column_detector import ColumnFieldConfig, detect_columns
 from shared.data_quality import FieldQualityConfig
@@ -1979,7 +1980,7 @@ def test_invoice_without_po(
                 issue=(
                     f"Payment ${abs(p.amount):,.2f} to {p.vendor_name or '(no vendor)'} "
                     "has no PO Number. Payments without PO linkage may warrant review "
-                    "for billing-scheme risk (ACFE 2026 Report to the Nations)."
+                    f"for billing-scheme risk (ACFE, {standards_registry.get('ACFE 2026').title})."
                 ),
                 confidence=0.85,
                 details={
@@ -2002,7 +2003,7 @@ def test_invoice_without_po(
         severity=Severity.HIGH,
         description=(
             f"Flags payments ≥ ${threshold:,.0f} with no PO Number. "
-            "ACFE 2026 Report to the Nations — billing-scheme indicator."
+            f"A billing-scheme screen; the fraud pattern is described in ACFE, {standards_registry.get('ACFE 2026').title}."
         ),
         flagged_entries=flagged,
     )

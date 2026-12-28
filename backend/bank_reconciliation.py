@@ -11,7 +11,7 @@ ZERO-STORAGE COMPLIANCE:
 
 Audit Standards References:
 - ISA 500: Audit Evidence (reconciling the client's own bank and ledger records)
-- ISA 330: Auditor's Responses to Assessed Risks
+- ISA 330: The Auditor's Responses to the Assessed Risks
 (Sprint 837: an unregistered PCAOB AS 2301 reference was removed. A bank
 confirmation under ISA 505 / AS 2310 is a separate procedure, not this tool.)
 """

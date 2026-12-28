@@ -28,7 +28,7 @@ AP_METHODOLOGY = MethodologySpec(
     tool="ap_testing",
     prefix="AP",
     config_cls=ap.APTestingConfig,
-    standards=("ISA 240", "ISA 500", "AS 2401", "ACFE 2026"),
+    standards=("ISA 240", "AS 2401", "ISA 500", "ACFE 2026"),
     logic_sources=(
         "services/audit/ap_testing/analysis.py",
         "shared/fuzzy_match.py",

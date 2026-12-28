@@ -47,7 +47,7 @@ AP_TEST_DESCRIPTIONS = {
     "invoice_without_po": (
         "Flags payments of {round_amount_threshold} or more (the AP-T04 round-amount setting) "
         "that carry no PO Number. Payments without PO linkage are a screen "
-        "for billing-scheme risk, which the ACFE 2026 Report to the Nations discusses as a "
+        f"for billing-scheme risk, which the ACFE ({standard_from_registry('ACFE 2026').title}) discusses as a "
         "common occupational fraud scheme; a flag is not evidence of fraud. Skipped when no "
         "PO Number column is detected."
     ),

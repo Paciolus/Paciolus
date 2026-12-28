@@ -21,12 +21,12 @@ from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 
 INV_TEST_DESCRIPTIONS = {
-    "missing_fields": "Flags inventory entries missing critical register fields (identifier, quantity, cost or value), a data completeness anomaly indicator per ISA 500.",
+    "missing_fields": "Flags inventory entries missing critical register fields (identifier, quantity, cost or value), a data completeness indicator.",
     "negative_values": "Flags items with negative quantity, unit cost, or extended value, indicating data entry errors, returns, or adjustments requiring review.",
     "value_mismatch": "Flags items where quantity times unit cost differs from extended value by more than {value_mismatch_tolerance_pct} or by more than {value_mismatch_tolerance_abs}, indicating calculation or data integrity anomalies.",
     "unit_cost_outliers": "Uses z-score analysis to identify unit costs {cost_zscore_threshold} or more standard deviations from the population mean, an anomaly indicator for pricing data integrity.",
     "quantity_outliers": "Uses z-score analysis to identify quantities {qty_zscore_threshold} or more standard deviations from the population mean, an anomaly indicator for potential count errors or obsolete stock.",
-    "slow_moving": "Flags items with no movement activity for more than {slow_moving_days}, an obsolescence anomaly indicator per ISA 540 (not an NRV determination).",
+    "slow_moving": "Flags items with no movement activity for more than {slow_moving_days}, an obsolescence indicator that bears on the write-down estimate the auditor evaluates under ISA 540 (not an NRV determination).",
     "category_concentration": "Flags concentration of more than {category_concentration_threshold_pct} of total inventory value in a single category, indicating potential valuation or diversification anomalies.",
     "duplicate_items": "Flags items with identical description and unit cost, indicating potential double-counting or duplicate record anomalies.",
     "zero_value_items": "Flags items with quantity on hand but zero value, indicating potential write-down anomalies or pricing data gaps (not an NRV conclusion).",
@@ -125,7 +125,7 @@ def _build_inventory_extra_sections(
                 Paragraph(
                     "The following table groups slow-moving inventory items by the duration "
                     "since their last recorded movement, providing an age-based risk stratification "
-                    "for obsolescence assessment per ISA 540.",
+                    "that bears on the obsolescence estimate the auditor evaluates under ISA 540.",
                     styles["MemoBody"],
                 )
             )

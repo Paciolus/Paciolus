@@ -24,6 +24,7 @@ from decimal import Decimal
 from enum import Enum
 from typing import Any, Optional
 
+import standards_registry
 from security_utils import log_secure_operation
 from shared.monetary import BALANCE_TOLERANCE, quantize_monetary
 
@@ -431,7 +432,8 @@ def equity_basis_disclosure(adjustment: Decimal | float) -> Optional[str]:
     return (
         f"Equity includes {sign}${abs(amount):,.2f} of unclosed current-period earnings "
         "(revenue less expenses not yet closed to retained earnings); equity-based ratios "
-        "use equity on the basis a balance sheet presents it (ASC 505 / IAS 1)."
+        "use equity on the basis a balance sheet presents it (ASC 505 / IAS 1). "
+        f"IAS 1: {standards_registry.get('IAS 1').revision_note}"
     )
 
 

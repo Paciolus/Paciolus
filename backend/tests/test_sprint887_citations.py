@@ -7,6 +7,8 @@ from pathlib import Path
 
 import yaml
 
+import standards_registry
+
 BACKEND = Path(__file__).resolve().parent.parent
 LANG = BACKEND / "shared" / "authoritative_language"
 
@@ -32,10 +34,8 @@ class TestRevenueReferences:
     """12J: ASC 606-10-32 is Measurement (contract costs are ASC 340-40)."""
 
     def test_606_10_32_is_measurement(self):
-        ref = next(
-            r for r in _refs("fasb_scope_methodology.yml", "revenue_testing") if r["codification"] == "ASC 606-10-32"
-        )
-        assert ref["topic"] == "Revenue from Contracts with Customers — Measurement"
+        ref = next(r for r in _refs("fasb_scope_methodology.yml", "revenue_testing") if r["code"] == "ASC 606-10-32")
+        assert standards_registry.get(ref["code"]).title == "Revenue from Contracts with Customers — Measurement"
 
     def test_every_paragraph_the_revenue_procedures_cite_is_listed(self):
         cited: set[tuple[str, int]] = set()
@@ -48,32 +48,25 @@ class TestRevenueReferences:
                 cited.add((section, int(para)))
         assert cited, "the revenue procedures cite ASC 606 paragraphs"
         listed = {
-            r["codification"].rsplit("-", 1)[1]: _paragraphs(r["paragraph"])
+            r["code"].rsplit("-", 1)[1]: _paragraphs(r["paragraph"])
             for r in _refs("fasb_scope_methodology.yml", "revenue_testing")
-            if r["codification"].startswith("ASC 606-10-")
+            if r["code"].startswith("ASC 606-10-")
         }
         missing = sorted(f"606-10-{s}-{p}" for s, p in cited if p not in listed.get(s, set()))
         assert not missing, missing
 
 
 class TestCompensatedAbsences:
-    """12K: GASB Statement 101 replaced Statement 16 for fiscal years beginning after December 15, 2023."""
+    """12K: GASB Statement 101 replaced Statement 16; order 45 (R3) cites only the current one."""
 
-    def _payroll(self) -> dict[str, dict]:
-        return {r["statement"]: r for r in _refs("gasb_scope_methodology.yml", "payroll_testing")}
+    def test_only_statement_101_is_cited(self):
+        codes = [r["code"] for r in _refs("gasb_scope_methodology.yml", "payroll_testing")]
+        assert codes == ["GASB Statement No. 101"]
+        standard = standards_registry.get("GASB Statement No. 101")
+        assert standard.title == "Compensated Absences"
+        assert "fiscal years beginning after 15 December 2023" in standard.revision_note
 
-    def test_statement_101_cited_for_the_periods_it_applies_to(self):
-        ref = self._payroll()["Statement No. 101"]
-        assert ref["topic"] == "Compensated Absences"
-        assert "fiscal years beginning after December 15, 2023" in ref["status"]
-
-    def test_statement_16_cited_only_for_earlier_periods(self):
-        ref = self._payroll()["Statement No. 16"]
-        assert ref["status"] != "Current"
-        assert "Superseded by Statement No. 101" in ref["status"]
-        assert "on or before December 15, 2023" in ref["status"]
-
-    def test_gasb_payroll_memo_prints_both_with_their_periods(self):
+    def test_gasb_payroll_memo_prints_101_with_its_period(self):
         import io
 
         from pypdf import PdfReader
@@ -87,5 +80,5 @@ class TestCompensatedAbsences:
             resolved_framework=ResolvedFramework.GASB,
         )
         text = " ".join(" ".join((p.extract_text() or "") for p in PdfReader(io.BytesIO(pdf)).pages).split())
-        assert "Statement No. 101" in text and "Statement No. 16" in text
-        assert "Superseded by Statement No. 101" in text
+        assert "Statement No. 101" in text and "Statement No. 16" not in text
+        assert "fiscal years beginning after 15 December 2023" in text

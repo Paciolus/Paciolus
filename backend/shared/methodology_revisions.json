@@ -1,6 +1,6 @@
 {
   "ap_testing": {
-    "logic_digest": "dadf5d67aed7c0b4",
+    "logic_digest": "c2b25cb92478d97c",
     "revision": 1
   },
   "ar_aging": {
@@ -44,11 +44,11 @@
     "revision": 1
   },
   "payroll_testing": {
-    "logic_digest": "ebb46f21fd424ad2",
+    "logic_digest": "1271028a9ae92eca",
     "revision": 1
   },
   "revenue_testing": {
-    "logic_digest": "ee80a73fde4acaa7",
+    "logic_digest": "2e16f94255c6999a",
     "revision": 1
   },
   "sod_checker": {
@@ -64,7 +64,7 @@
     "revision": 1
   },
   "trial_balance": {
-    "logic_digest": "a5c6954c311bec8e",
+    "logic_digest": "a0453ac81f798a11",
     "revision": 2
   },
   "w2_reconciliation": {

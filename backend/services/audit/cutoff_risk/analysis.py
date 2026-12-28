@@ -12,7 +12,7 @@ deterministic tests:
 Guardrail: Descriptive metrics only — factual observations, no conclusions.
 All computation is ephemeral (zero-storage compliance).
 
-Cut-off is an assertion considered under ISA 315; ASC 855. (Sprint 837: ISA 501,
+Cut-off is an assertion considered under ISA 315. (Sprint 837: ISA 501,
 which addresses inventory count attendance, litigation and segment information,
 was removed — it does not govern cut-off testing.)
 """

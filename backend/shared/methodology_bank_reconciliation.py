@@ -24,7 +24,7 @@ BANK_RECONCILIATION_METHODOLOGY = MethodologySpec(
     tool="bank_reconciliation",
     prefix="BR",
     config_cls=bank.BankRecConfig,
-    standards=("ISA 500", "ISA 240"),
+    standards=("ISA 500",),
     logic_sources=(
         "bank_reconciliation.py",
         "shared/monetary.py",

@@ -57,7 +57,7 @@ from shared.memo_base import (
     source_line,
     wrap_table_strings,
 )
-from shared.methodology_record import standard_from_registry, standard_label
+from shared.methodology_record import applicability_note, standard_from_registry, standard_label
 from shared.methodology_render import build_methodology_appendix, build_methodology_identity
 from shared.parsing_helpers import safe_decimal
 from shared.report_styles import ledger_table_style
@@ -104,7 +104,7 @@ _TEST_DESCRIPTIONS: dict[str, str] = {
     "nsf_items": (
         "Searches transaction description fields for a fixed list of terms that banks "
         "use for payments that did not clear. NSF items may indicate customer financial "
-        "distress or payment fraud per ISA 240."
+        "distress or payment fraud, a risk the auditor considers under ISA 240."
     ),
     # Sprint 999: "{interbank_scope}" is filled from the run's applied thresholds
     # (_interbank_values). "above $10,000" put a $10,000.00 pair out of scope in
@@ -116,7 +116,7 @@ _TEST_DESCRIPTIONS: dict[str, str] = {
     ),
     "high_value_transactions": (
         "Flags individual transactions at or above overall materiality. High-value "
-        "items warrant individual verification per ISA 500 to confirm proper "
+        "items may warrant individual review of supporting documents for proper "
         "authorization and recording."
     ),
 }
@@ -1065,7 +1065,8 @@ def generate_bank_rec_memo(
                 f"{standard_label('ISA 500')} ({standard_from_registry('ISA 500').title}). "
                 "It reconciles the client's own records and is not a bank confirmation under "
                 f"{standard_label('ISA 505')} ({standard_from_registry('ISA 505').title}) or "
-                f"{standard_from_registry('AS 2310').code}"
+                f"{standard_label('AS 2310')} ({standard_from_registry('AS 2310').title}). "
+                f"{applicability_note('AS 2310').rstrip('.')}"
             ),
         )
 

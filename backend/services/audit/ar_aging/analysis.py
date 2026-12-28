@@ -13,7 +13,7 @@ ZERO-STORAGE COMPLIANCE:
 
 Audit Standards References:
 - ISA 500: Audit Evidence
-- ISA 540: Auditing Accounting Estimates (allowance for doubtful accounts)
+- ISA 540: Auditing Accounting Estimates and Related Disclosures (allowance for doubtful accounts)
 - PCAOB AS 2501: Auditing Accounting Estimates (estimation uncertainty)
 
 DUAL-INPUT ARCHITECTURE:

@@ -13,34 +13,15 @@ import standards_registry
 from shared.framework_resolution import ResolvedFramework
 from shared.scope_methodology import _load_yaml, get_tool_content
 
-# Registered before these tables were, under a fuller title. Which wording is right is the owner's
-# call (order 22 report, citation conflicts); a new difference fails.
-KNOWN_TITLE_DIFFERENCES = {
-    ("ISA 315", "Identifying and Assessing Risks of Material Misstatement"),
-    ("ISA 330", "Auditor's Responses to Assessed Risks"),
-    ("ISA 500", "Audit Evidence — Data Reliability"),
-    ("AU-C 330", "Performing Audit Procedures in Response to Assessed Risks"),
-}
-
-
-def _code(body: str, reference: str) -> str:
-    if body == "GASB":
-        return f"GASB {reference}"
-    return reference.replace("AU-C Section ", "AU-C ").replace("AU-C § ", "AU-C ")
-
 
 @pytest.mark.parametrize("framework", list(ResolvedFramework))
 def test_every_framework_reference_is_registered_with_its_title(framework):
     found = 0
-    differences = set()
     for tool in _load_yaml(framework)["tools"]:
         for ref in get_tool_content(tool, framework).references:
             found += 1
-            standard = standards_registry.get(_code(ref.body, ref.reference))
-            if standard.title != ref.topic:
-                differences.add((standard.code, ref.topic))
+            assert ref.topic.startswith(standards_registry.get(ref.code).title)
     assert found > 20
-    assert differences <= KNOWN_TITLE_DIFFERENCES
 
 
 def test_registry_codes_are_unique():
