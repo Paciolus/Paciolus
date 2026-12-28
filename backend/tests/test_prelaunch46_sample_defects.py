@@ -275,3 +275,100 @@ def test_counts_agree_with_their_units():
     assert [counted(n, "entry") for n in (0, 1, 1200)] == ["0 entries", "1 entry", "1,200 entries"]
     assert counted(2, "batch") == "2 batches"
     assert pick(1, "carries", "carry") == "carries"
+
+
+class TestFlux:
+    """Item 17."""
+
+    def test_an_account_has_its_number_and_its_name(self, memo):
+        text = memo(generator.flux_expectations)
+        assert "4000 — " in text
+        assert "Highest Risk Variance" in text
+
+    def test_growth_in_a_credit_balance_is_positive_and_the_rule_is_stated_once(self, memo):
+        text = memo(generator.flux_expectations)
+        assert text.count("on the economic basis") == 1
+        assert " Cr " in text and " Dr " in text
+
+    @pytest.mark.parametrize(
+        ("kind", "name", "prior", "current", "change", "percent"),
+        [
+            ("revenue", "Product Revenue", -100.0, -150.0, 50.0, 50.0),
+            ("liability", "Accounts Payable", -200.0, -100.0, -100.0, -50.0),
+            ("equity", "Common Stock", -100.0, -110.0, 10.0, 10.0),
+            ("equity", "Treasury Stock", 100.0, 150.0, 50.0, 50.0),
+            ("asset", "Cash", 100.0, 80.0, -20.0, -20.0),
+            ("Unknown", "Other", -100.0, -150.0, -50.0, -50.0),
+        ],
+    )
+    def test_the_sign_is_the_multi_period_sign(self, kind, name, prior, current, change, percent):
+        from services.audit.flux.analysis import FluxEngine
+
+        def side(net):
+            return {"9000": {"net": net, "type": kind, "name": name}}
+
+        item = FluxEngine(10.0).compare(side(current), side(prior)).to_dict()["items"][0]
+        assert item["account"] == "9000"  # the key expectations are matched on
+        assert item["account_label"] == f"9000 — {name}"
+        assert item["display_change_amount"] == pytest.approx(change)
+        assert item["display_change_percent"] == pytest.approx(percent)
+        assert item["delta_amount"] == pytest.approx(current - prior)
+
+    def test_the_lead_sheets_print_the_name(self):
+        from openpyxl import load_workbook
+
+        from export.serializers.excel import serialize_leadsheets_excel
+        from flux_engine import FluxEngine
+        from recon_engine import ReconEngine
+        from shared.export_schemas import LeadSheetInput
+
+        flux = FluxEngine(1.0).compare({"4000": {"net": -5.0, "type": "revenue", "name": "Product Revenue"}}, {})
+        recon = ReconEngine(1.0).calculate_scores(flux)
+        payload = LeadSheetInput.model_validate({"flux": flux.to_dict(), "recon": recon.to_dict(), "filename": "x"})
+        book = load_workbook(io.BytesIO(serialize_leadsheets_excel(payload)))
+        cells = [cell.value for sheet in book for row in sheet.iter_rows() for cell in row]
+        assert "4000 — Product Revenue" in cells
+
+
+class TestStatementsWithoutAPriorPeriod:
+    """Item 18."""
+
+    @staticmethod
+    def statements(prior: bool):
+        from financial_statement_builder import FinancialStatementBuilder
+
+        def grouping(cash, revenue, equity):
+            rows = [("A", "Cash", cash), ("K", "Equity", equity), ("L", "Revenue", revenue)]
+            return {"summaries": [{"lead_sheet": k, "lead_sheet_name": n, "net_balance": v} for k, n, v in rows]}
+
+        before = grouping(100.0, 0.0, -100.0) if prior else None
+        return FinancialStatementBuilder(
+            grouping(600.0, -500.0, -100.0), entity_name="Example", prior_lead_sheet_grouping=before
+        ).build()
+
+    def test_the_pdf_says_what_cannot_be_computed(self, memo):
+        text = memo(generator.financial_statements)
+        assert "strong earnings quality" not in text
+        assert text.count("Not computed") >= 5
+        assert "No prior-period trial balance was provided" in text
+
+    def test_with_a_prior_period_the_totals_are_printed(self):
+        from pdf_generator import generate_financial_statements_pdf
+
+        text = pdf_text(generate_financial_statements_pdf(self.statements(True)))
+        assert "Not computed" not in text
+        assert "$500.00" in text
+
+    def test_the_workbook_says_the_same(self):
+        from openpyxl import load_workbook
+
+        from excel_generator import generate_financial_statements_excel
+
+        def totals(prior: bool):
+            sheet = load_workbook(io.BytesIO(generate_financial_statements_excel(self.statements(prior))))[
+                "Cash Flow Statement"
+            ]
+            return {str(row[0].value).strip(): row[1].value for row in sheet.iter_rows()}
+
+        assert totals(False)["NET CHANGE IN CASH"] == "Not computed"
+        assert float(totals(True)["NET CHANGE IN CASH"]) == 500.0

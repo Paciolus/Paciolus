@@ -14670,6 +14670,17 @@
             "title": "Account",
             "type": "string"
           },
+          "account_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Label"
+          },
           "current": {
             "title": "Current",
             "type": "number"
@@ -14688,6 +14699,28 @@
               }
             ],
             "title": "Delta Percent"
+          },
+          "display_change_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Change Amount"
+          },
+          "display_change_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Change Percent"
           },
           "display_percent": {
             "anyOf": [
@@ -14754,6 +14787,11 @@
             "title": "Account",
             "type": "string"
           },
+          "account_label": {
+            "default": "",
+            "title": "Account Label",
+            "type": "string"
+          },
           "current": {
             "title": "Current",
             "type": "number"
@@ -14772,6 +14810,28 @@
               }
             ],
             "title": "Delta Percent"
+          },
+          "display_change_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Change Amount"
+          },
+          "display_change_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Change Percent"
           },
           "display_percent": {
             "title": "Display Percent",

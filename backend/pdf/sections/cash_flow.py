@@ -41,13 +41,13 @@ def render_cash_flow(story: list, styles: dict, statements: Any) -> None:
             line = create_leader_dots(f"      {user_text(item.label)}", f"${item.amount:,.2f}")
             story.append(Paragraph(line, styles["LeaderLine"]))
         # Subtotal
-        line = create_leader_dots(f"    Net {user_text(section.label)}", f"${section.subtotal:,.2f}")
+        line = create_leader_dots(f"    Net {user_text(section.label)}", _total(cf, section.subtotal))
         story.append(Paragraph(f"<b>{user_text(line)}</b>", styles["LeaderLine"]))
         story.append(LedgerRule(thickness=0.25, spaceBefore=2, spaceAfter=8))
 
     # Net Change in Cash
     story.append(LedgerRule(thickness=0.5, spaceBefore=4, spaceAfter=2))
-    line = create_leader_dots("  NET CHANGE IN CASH", f"${cf.net_change:,.2f}")
+    line = create_leader_dots("  NET CHANGE IN CASH", _total(cf, cf.net_change))
     story.append(Paragraph(f"<b>{user_text(line)}</b>", styles["LeaderLine"]))
     story.append(
         DoubleRule(width=6.5 * inch, color=ClassicalColors.OBSIDIAN_600, thick=1, thin=0.5, gap=1, spaceAfter=8)
@@ -67,6 +67,11 @@ def render_cash_flow(story: list, styles: dict, statements: Any) -> None:
 # ---------------------------------------------------------------------------
 # Private helpers
 # ---------------------------------------------------------------------------
+
+
+def _total(cf: Any, amount: Any) -> str:
+    """A section total or the net change; every one of them needs a prior period (Sprint 1129)."""
+    return f"${amount:,.2f}" if cf.has_prior_period else "Not computed"
 
 
 def _render_reconciliation(story: list, styles: dict, cf: Any) -> None:

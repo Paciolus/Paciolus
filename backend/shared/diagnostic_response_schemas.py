@@ -38,6 +38,11 @@ class FluxItemResponse(BaseModel):
     delta_amount: MonetaryDecimal
     delta_percent: Optional[float] = None
     display_percent: str
+    # Sprint 1129: the account with its name, and the change on the economic basis
+    # (for a liability, equity or revenue account, growth in the credit balance is positive).
+    account_label: str = ""
+    display_change_amount: Optional[MonetaryDecimal] = None
+    display_change_percent: Optional[float] = None
     is_new: bool
     is_removed: bool
     sign_flip: bool

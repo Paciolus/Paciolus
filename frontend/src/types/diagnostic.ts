@@ -35,6 +35,11 @@ export interface FluxItem {
   delta_amount: number;
   delta_percent: number | null;
   display_percent: string;
+  /** The account with its name: "4000 — Product Revenue". */
+  account_label?: string;
+  /** The change on the economic basis: growth in a credit balance is positive for a credit-normal account. */
+  display_change_amount?: number | null;
+  display_change_percent?: number | null;
   is_new: boolean;
   is_removed: boolean;
   sign_flip: boolean;

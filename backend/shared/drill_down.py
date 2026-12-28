@@ -141,6 +141,20 @@ def build_drill_down_table(
     story.append(Spacer(1, 6))
 
 
+# The one sign convention for a change between two periods (multi-period and flux memos).
+ECONOMIC_BASIS_NOTE = (
+    "Balances show Dr or Cr. Change and % Change are on the economic basis: for a liability, "
+    "equity or revenue account, growth in the credit balance is a positive change."
+)
+
+
+def format_balance(value: float) -> str:
+    """Sprint 917 (MP-4): a debit-positive balance as "$x Dr" / "$x Cr"."""
+    if abs(value) < 0.005:
+        return "$0.00"
+    return f"${abs(value):,.2f} {'Dr' if value > 0 else 'Cr'}"
+
+
 def format_currency(value: Any) -> str:
     """Format a numeric value as currency string.
 

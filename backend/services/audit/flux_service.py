@@ -25,6 +25,7 @@ def _process_period(file_bytes: bytes, filename: str, materiality: float) -> dic
         balances[acct] = {
             "net": net,
             "type": acct_type,
+            "name": auditor.provided_account_names.get(acct, ""),
             "debit": bals["debit"],
             "credit": bals["credit"],
         }

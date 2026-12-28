@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { useAuthSession } from '@/contexts/AuthSessionContext';
 import { useDiagnostic } from '@/contexts/DiagnosticContext';
 import { useOptionalEngagementContext } from '@/contexts/EngagementContext';
+import { formatBalance } from '@/components/multiPeriod/constants';
 import { GuestCTA } from '@/components/shared';
 import { HeadlineFigure, LedgerTable, PageMasthead } from '@/components/ui/ledger';
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities';
@@ -268,7 +269,7 @@ export default function FluxPage() {
                                         <th>Account</th>
                                         <th className="ledger-num">Prior</th>
                                         <th className="ledger-num">Current</th>
-                                        <th className="ledger-num">Delta</th>
+                                        <th className="ledger-num">Change</th>
                                         <th className="ledger-num">%</th>
                                         <th className="text-center">Risk</th>
                                         <th>Reason</th>
@@ -277,13 +278,13 @@ export default function FluxPage() {
                                 <tbody>
                                     {result.flux.items.map((item) => (
                                         <tr key={`${item.account}-${item.type || 'flux'}`} className="hover:bg-oatmeal-100/70">
-                                            <td className="font-medium text-content-primary">{item.account}</td>
-                                            <td className="ledger-num text-content-secondary">{formatCurrency(item.prior, true)}</td>
-                                            <td className="ledger-num">{formatCurrency(item.current, true)}</td>
+                                            <td className="font-medium text-content-primary">{item.account_label || item.account}</td>
+                                            <td className="ledger-num text-content-secondary">{balance(item.prior)}</td>
+                                            <td className="ledger-num">{balance(item.current)}</td>
                                             <td className="ledger-num text-content-primary">
-                                                {formatCurrency(item.delta_amount, true)}
+                                                {formatCurrency(fluxChange(item).amount, true)}
                                             </td>
-                                            <td className="ledger-num">{item.display_percent}</td>
+                                            <td className="ledger-num">{fluxChange(item).percent}</td>
                                             <td className="text-center">
                                                 <RiskBadge level={item.risk_level as ThresholdRiskLevel} />
                                             </td>
@@ -294,6 +295,9 @@ export default function FluxPage() {
                                     ))}
                                 </tbody>
                         </LedgerTable>
+                        <p className="text-xs font-sans text-content-secondary">
+                            Balances show Dr or Cr. Change and % are on the economic basis: for a liability, equity or revenue account, growth in the credit balance is a positive change.
+                        </p>
                         {/* ISA 520 Expectation Documentation */}
                         {flaggedItems.length > 0 && (
                             <div className="ledger-panel">
@@ -331,10 +335,10 @@ export default function FluxPage() {
                                                 return (
                                                     <div key={item.account} className="py-4">
                                                         <div className="flex items-center gap-2 mb-2">
-                                                            <span className="font-sans text-sm font-medium text-content-primary">{item.account}</span>
+                                                            <span className="font-sans text-sm font-medium text-content-primary">{item.account_label || item.account}</span>
                                                             <RiskBadge level={item.risk_level as ThresholdRiskLevel} />
                                                             <span className="font-mono text-xs text-content-secondary">
-                                                                {formatCurrency(item.delta_amount, true)} ({item.display_percent})
+                                                                {formatCurrency(fluxChange(item).amount, true)} ({fluxChange(item).percent})
                                                             </span>
                                                         </div>
                                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -389,6 +393,20 @@ export default function FluxPage() {
             </motion.div>
         </div>
     );
+}
+
+const balance = (value: number) => formatBalance(value, (v) => formatCurrency(v, true));
+
+/** The change on the economic basis, as the multi-period page and the memo show it. */
+function fluxChange(item: FluxItem): { amount: number; percent: string } {
+    if (item.display_change_amount === undefined || item.display_change_amount === null) {
+        return { amount: item.delta_amount, percent: item.display_percent };
+    }
+    const percent = item.display_change_percent;
+    return {
+        amount: item.display_change_amount,
+        percent: percent === undefined || percent === null ? 'N/m' : `${percent.toFixed(1)}%`,
+    };
 }
 
 function SummaryCard({ label, value, variant = "default" }: { label: string, value: string | number, variant?: "default" | "danger" | "warning" }) {

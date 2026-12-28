@@ -18,7 +18,11 @@ from typing import Any
 NEAR_ZERO = Decimal("0.005")  # Below any meaningful financial balance; guards division-by-near-zero
 from enum import Enum
 
+from classification_rules import AccountCategory, is_contra_account
+from column_detector import account_display_name
 from security_utils import log_secure_operation
+
+_CREDIT_NORMAL_TYPES = (AccountCategory.LIABILITY, AccountCategory.EQUITY, AccountCategory.REVENUE)
 
 
 class FluxRisk(str, Enum):
@@ -59,6 +63,36 @@ class FluxItem:
     has_reclassification: bool = False
     prior_type: str = ""
 
+    # Sprint 1129: the name column's text when the account key is a number.
+    name: str = ""
+
+    @property
+    def label(self) -> str:
+        """The account as a reader knows it: "4000 — Product Revenue", or the key when it has no other name."""
+        return account_display_name(self.account_name, self.name)
+
+    @property
+    def is_credit_normal(self) -> bool:
+        """The multi-period comparison's rule: liability, equity and revenue, except contra-equity."""
+        try:
+            category = AccountCategory(self.account_type.lower())
+        except ValueError:
+            return False
+        if category not in _CREDIT_NORMAL_TYPES:
+            return False
+        return not (category == AccountCategory.EQUITY and is_contra_account(self.name or self.account_name, category))
+
+    @property
+    def display_change_amount(self) -> float:
+        """The change on the economic basis: growth in a credit balance is positive for a credit-normal account."""
+        return -self.delta_amount if self.is_credit_normal and self.delta_amount else self.delta_amount
+
+    @property
+    def display_change_percent(self) -> float | None:
+        if abs(self.prior_balance) <= NEAR_ZERO:
+            return None
+        return -self.delta_percent if self.is_credit_normal and self.delta_percent else self.delta_percent
+
     @property
     def display_delta_percent(self) -> str:
         """Safe display string for percentage."""
@@ -94,12 +128,15 @@ class FluxResult:
             "items": [
                 {
                     "account": item.account_name,
+                    "account_label": item.label,
                     "type": item.account_type,
                     "current": item.current_balance,
                     "prior": item.prior_balance,
                     "delta_amount": item.delta_amount,
                     "delta_percent": item.delta_percent if abs(item.prior_balance) > NEAR_ZERO else None,
                     "display_percent": item.display_delta_percent,
+                    "display_change_amount": item.display_change_amount,
+                    "display_change_percent": item.display_change_percent,
                     "is_new": item.is_new_account,
                     "is_removed": item.is_removed_account,
                     "sign_flip": item.has_sign_flip,
@@ -137,7 +174,7 @@ class FluxEngine:
         Compare current and prior period balances.
 
         Args:
-            current_balances: Dict of account_name -> {"net": float, "type": str, ...}
+            current_balances: Dict of account -> {"net": float, "type": str, "name": str, ...}
             prior_balances: Dict of account_name -> {"net": float, "type": str, ...}
 
         Returns:
@@ -270,6 +307,7 @@ class FluxEngine:
                 variance_indicators=indicators,
                 has_reclassification=has_reclass,
                 prior_type=prior_type_str if has_reclass else "",
+                name=(curr_data or {}).get("name") or (prior_data or {}).get("name") or "",
             )
             flux_items.append(item)
 

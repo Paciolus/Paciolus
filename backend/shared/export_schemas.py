@@ -49,6 +49,9 @@ class FluxItemInput(BaseModel):
     delta_amount: float
     delta_percent: Optional[float] = None
     display_percent: Optional[str] = None
+    account_label: Optional[str] = None
+    display_change_amount: Optional[float] = None
+    display_change_percent: Optional[float] = None
     is_new: bool
     is_removed: bool
     sign_flip: bool
