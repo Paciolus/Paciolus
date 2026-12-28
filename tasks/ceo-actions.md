@@ -301,6 +301,9 @@ These are important but should not delay launch. Schedule them in the first 2 we
 ### GitHub branch protection
 - [x] **Applied 2026-04-24** via `gh api` PUT on `repos/Paciolus/Paciolus/branches/main/protection`. Required Code Owner review (1 approval, dismiss stale on push). Required linear history. Force-push and deletion blocked. Required conversation resolution. `enforce_admins: false` preserved as admin break-glass. Required status checks (12, all matched against the actual job display names from the latest green main run): Secrets Scan, Backend Tests (Python 3.11 + 3.12 + PostgreSQL 15), Frontend Build + Lint, Frontend Tests (Jest), Backend Lint (ruff), Backend Type Check (mypy), Lint Baseline Gate, Python Dependency Audit (blocking), Node Dependency Audit (blocking), Security SAST (Bandit). Optional/deferred: OpenAPI Schema Drift, Documentation Consistency, Accounting Policy, Report Standards (all run + green on main but not added to required set per Phase 5 spec).
 
+### Once Paciolus is profitable
+- [ ] **AICPA Audit Sampling Guide, 2025 edition** (about $120; owner 2026-12-28: not before profit). Buy it, compare its confidence-factor tables with the sampling tool's, and if they match change the edition in `backend/standards_registry.py`, then run `python scripts/generate_standards_ts.py` and rebuild the samples. Until then the tool cites the 2019 edition.
+
 ### Observability polish
 - [ ] Set up Sentry alert rules: notify on 5xx spike, notify on new issue type
 - [ ] Set up a simple uptime monitor (Cronitor free tier, UptimeRobot, Better Stack) hitting `/health` every 5 min
