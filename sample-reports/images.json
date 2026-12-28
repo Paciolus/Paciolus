@@ -2,9 +2,9 @@
   "f3-memo-p4": {
     "sample": "01_trial_balance_diagnostic.pdf",
     "page": 4,
-    "page_sha256": "bec0b39fbc4b3a4ad3787e43731f3f9822d3cd71135df270dddc798cd7897efe",
-    "png_sha256": "bc76e9366d0a7827a5f04684e7f5e62c466f4f5a0baf8628395638fe64b00415",
-    "webp_sha256": "e86190cebf6715de4951da4e8624083744b35699c9cefc5378069c405bebb1c3"
+    "page_sha256": "3258ccda0fa1f255ea34a38d26471a0149eace82551dac02b3e42150cad7120d",
+    "png_sha256": "72d889e2accce8908b441a83703b3cf1232290acbc182525766da7acc993a471",
+    "webp_sha256": "3bd3a896f0d197c5c0199563ddccf6713dfca4fc6e4d6d719f61f4afea38a300"
   },
   "je-memo-proof-summary": {
     "sample": "03_journal_entry_testing.pdf",
