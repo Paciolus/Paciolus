@@ -128,7 +128,7 @@ class TestAccountsPayable:
 
     def test_same_day_payments_have_their_own_table(self, memo):
         text = memo(generator.ap_payment_testing)
-        assert "same-day payments that together pass a limit" in text
+        assert "that together exceed a limit" in text
         assert "Payments That Day" in text
 
     def test_no_payment_is_far_below_a_limit(self, memo):
@@ -182,6 +182,82 @@ class TestPayroll:
         assert "Total post-termination payments (all 3 flagged payments, of every severity)" in memo(
             generator.payroll_testing
         )
+
+
+class TestAccruals:
+    """Item 9."""
+
+    @staticmethod
+    def _checklist(*names):
+        from accrual_completeness_engine import compute_accrual_completeness
+
+        balances = {name: {"debit": 0.0, "credit": 1000.0} for name in names}
+        report = compute_accrual_completeness(balances, dict.fromkeys(names, "liability"))
+        return report, {c.expected_name: c.detected for c in report.expected_accrual_checklist}
+
+    def test_income_taxes_payable_is_the_tax_accrual(self, memo):
+        report, found = self._checklist("2300 — Income Taxes Payable")
+        assert found["Tax Accrual"]
+        assert report.accrual_account_count == 0, "the accrual ratio must not change"
+        assert "Tax Accrual Current period tax provision Not Found" not in memo(generator.accrual_completeness)
+
+    @pytest.mark.parametrize(
+        ("name", "expected"),
+        [
+            ("Sales Tax Payable", "Tax Accrual"),  # collected for others
+            ("Notes Payable - Legal Settlement Loan", "Legal Accrual"),  # borrowing
+            ("Accrued Option Premiumization Gasket", "Utilities Accrual"),  # "gas" inside a word
+            ("Accrued Cryptography Fees", "Vacation / PTO"),  # "pto" inside a word
+        ],
+    )
+    def test_a_name_that_only_looks_like_the_accrual_does_not_clear_it(self, name, expected):
+        assert not self._checklist(name)[1][expected]
+
+    def test_current_is_not_rent(self):
+        from accrual_completeness_engine import _build_reasonableness_results
+
+        report, _ = self._checklist("Accrued current liabilities")
+        (result,) = _build_reasonableness_results(report.accrual_accounts, 120_000.0)
+        assert "5% allocation" not in result.driver_source
+
+
+class TestExpenses:
+    """Item 10."""
+
+    def test_no_prior_period_is_said_and_no_change_is_printed(self, memo):
+        text = memo(generator.expense_category)
+        assert "No prior period was provided" in text
+        assert "$0 (N/A)" not in text
+
+    def test_no_industry_is_compared(self, memo):
+        text = memo(generator.expense_category)
+        assert "No industry comparison was made." in text
+        assert "professional services and capital management" not in text
+
+
+class TestWordingAndLayout:
+    """Items 13, 14 and 16."""
+
+    def test_the_methodology_labels(self, memo):
+        assert "missing-field findings" not in memo(generator.revenue_testing)
+        assert "each finding" not in memo(generator.ar_aging)
+
+    def test_journal_entry_dates_and_issues_are_whole(self, memo):
+        import re
+
+        text = memo(generator.journal_entry_testing)
+        assert not re.search(r"20\d\d-\d\d-\d \d\b", text)
+        assert "standard deviations from account mean" in text or "standard deviations from the" in text
+
+    @pytest.mark.parametrize("sample", [s.build for s in generator.SAMPLES], ids=lambda b: b.__name__)
+    def test_counts_are_singular_or_plural(self, memo, sample):
+        import re
+
+        text = memo(sample)
+        units = "entries|items|payments|accounts|rows|assets|employees|invoices|customers|pairs|findings|variances"
+        assert not re.findall(rf"(?<![\d.,/$%-])\b1 (?:{units})\b", text)
+        assert "1 flagged carry" not in text
+        assert "(s)" not in text
 
 
 def test_keywords_match_words():

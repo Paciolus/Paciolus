@@ -37,6 +37,7 @@ from models import Client
 from pdf import ClassicalColors, LedgerRule, generate_reference_number
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_base import MemoContext, SignoffRequest, render_memo
+from shared.plurals import counted, pick
 from shared.report_chrome import (
     ReportMetadata,
     build_cover_page,
@@ -469,8 +470,8 @@ class AnalyticalExpectationMemoGenerator:
         if unevaluated_count > 0:
             story.append(
                 Paragraph(
-                    f"<b>DRAFT — INCOMPLETE:</b> {user_text(unevaluated_count)} expectation(s) "
-                    f"remain unevaluated. Record the actual amount and assess the variance "
+                    f"<b>DRAFT — INCOMPLETE:</b> {user_text(counted(unevaluated_count, 'expectation'))} "
+                    f"{pick(unevaluated_count, 'remains', 'remain')} unevaluated. Record the actual amount and assess the variance "
                     f"before this workpaper is included in the engagement file; ISA 520 requires "
                     f"the auditor to investigate significant differences from expected values.",
                     ParagraphStyle(

@@ -104,10 +104,6 @@ _ALLOWED = (
     "Communications About Control Deficiencies",
     "Communicating Deficiencies in Internal Control",  # the title of ISA 265 / AU-C 265
     "Classification of these items (e.g., deficiency, exception, inquiry) is a matter of auditor judgment",
-    # Known wording defects in the methodology appendix (setting labels of the revenue and AR tools).
-    # The samples print what the product prints; remove these two when the labels are corrected.
-    "High severity from 2 missing-field findings",
-    "Largest items listed for each finding",
 )
 
 # Every company in the synthetic files has one of these words in its name.

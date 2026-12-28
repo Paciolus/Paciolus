@@ -34,6 +34,7 @@ from shared.flag_listing import representative_group
 from shared.methodology_record import MethodologyRecord, build_methodology_record
 from shared.monetary import decimals_to_floats
 from shared.parsing_helpers import parse_date, safe_decimal, safe_int, with_parse_memo
+from shared.plurals import counted
 from shared.test_aggregator import calculate_composite_score as _shared_calc_cs
 from shared.testing_enums import (
     SEVERITY_WEIGHTS,
@@ -1061,7 +1062,7 @@ def parse_sl_entries(
 
     if aged_from_invoice_date:
         detection.detection_notes.append(
-            f"No due date column: {aged_from_invoice_date} invoice(s) aged from the invoice date, so the "
+            f"No due date column: {counted(aged_from_invoice_date, 'invoice')} aged from the invoice date, so the "
             "buckets show age since invoice rather than days past due."
         )
     return entries
@@ -2174,7 +2175,7 @@ def calculate_ar_composite_score(
         total_entries,
         multi_flag_threshold=MULTI_FLAG_MIN_FLAGS,
         row_accessor=lambda fe: fe.entry.row_number if fe.entry.row_number > 0 else id(fe),
-        entity_label="flagged",
+        entity_label="items",
     )
 
     # AR uses different top_findings format: sorted by entries_flagged, "{name}: N flagged"

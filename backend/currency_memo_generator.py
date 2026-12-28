@@ -38,6 +38,7 @@ from shared.memo_base import (
 from shared.memo_template import _roman
 from shared.methodology_record import standard_citation
 from shared.monetary import quantize_monetary
+from shared.plurals import counted, pick
 from shared.safe_paragraph import Paragraph, user_text
 from shared.scope_methodology import (
     build_authoritative_reference_block,
@@ -249,8 +250,8 @@ def generate_currency_conversion_memo(
             if unconverted_count > 0:
                 story.append(
                     Paragraph(
-                        f"{unconverted_count:,} account(s) could not be converted and retain their "
-                        f"original foreign currency balances.",
+                        f"{counted(unconverted_count, 'account')} could not be converted and "
+                        f"{pick(unconverted_count, 'retains its original foreign currency balance', 'retain their original foreign currency balances')}.",
                         styles["MemoBody"],
                     )
                 )
@@ -266,8 +267,8 @@ def generate_currency_conversion_memo(
 
             story.append(
                 Paragraph(
-                    f"{len(truly_unconverted)} account(s) could not be converted. "
-                    "Results for these accounts reflect original (unconverted) amounts.",
+                    f"{counted(len(truly_unconverted), 'account')} could not be converted. "
+                    f"{pick(len(truly_unconverted), 'Its result reflects the original (unconverted) amount.', 'Results for these accounts reflect original (unconverted) amounts.')}",
                     styles["MemoBody"],
                 )
             )
@@ -296,7 +297,8 @@ def generate_currency_conversion_memo(
         if stale_rate_warnings:
             story.append(
                 Paragraph(
-                    f"<b>Stale Rate Warnings:</b> {len(stale_rate_warnings)} account(s) were converted "
+                    f"<b>Stale Rate Warnings:</b> {counted(len(stale_rate_warnings), 'account')} "
+                    f"{pick(len(stale_rate_warnings), 'was', 'were')} converted "
                     "using exchange rates older than 90 days from the target date. Review these rates "
                     "for currency fluctuation risk.",
                     styles["MemoBody"],
@@ -434,9 +436,10 @@ def generate_currency_conversion_memo(
                 ", ".join(user_text(c) for c in missing_currencies) if missing_currencies else "unknown currencies"
             )
             conclusion_parts.append(
-                f"{unconverted_count} account(s) could not be converted due to missing exchange rates "
-                f"for {curr_list} \u2014 these accounts retain their unconverted foreign currency "
-                "balances and require manual rate application before the TB can be considered "
+                f"{counted(unconverted_count, 'account')} could not be converted due to missing exchange rates "
+                f"for {curr_list} \u2014 "
+                f"{pick(unconverted_count, 'it keeps its unconverted foreign currency balance and requires', 'these accounts retain their unconverted foreign currency balances and require')} "
+                "manual rate application before the TB can be considered "
                 "fully translated."
             )
         else:

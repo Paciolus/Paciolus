@@ -30,6 +30,7 @@ from pdf import (
 from sampling_engine import _get_incremental_factors
 from security_utils import log_secure_operation
 from shared import audit_figure_registry as _registry
+from shared.drill_down import cell_text
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_base import (
     MemoContext,
@@ -1239,14 +1240,11 @@ def _generate_sampling_memo(
 
                 preview_data = [["#", "Item Ref", "Description", "Amount", "Stratum"]]
                 for i, item in enumerate(selected_items[:10], 1):
-                    desc = str(item.get("description", ""))[:40]
-                    if len(str(item.get("description", ""))) > 40:
-                        desc += "..."
                     preview_data.append(
                         [
                             str(i),
                             Paragraph(user_text(str(item.get("item_id", ""))), styles["MemoTableCell"]),
-                            Paragraph(desc, styles["MemoTableCell"]),
+                            Paragraph(user_text(cell_text(item.get("description"))), styles["MemoTableCell"]),
                             f"${_usd(item.get('recorded_amount', 0))}",
                             _format_stratum(item.get("stratum", "")),
                         ]

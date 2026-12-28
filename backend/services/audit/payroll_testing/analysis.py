@@ -42,6 +42,7 @@ from shared.fuzzy_match import pairs_that_flag
 from shared.methodology_record import MethodologyRecord
 from shared.monetary import decimals_to_floats, quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal, safe_float, safe_str, with_parse_memo
+from shared.plurals import counted
 from shared.round_amounts import ROUND_AMOUNT_PATTERNS_4TIER, keep_most_severe, match_round_amount
 from shared.test_aggregator import calculate_composite_score as _shared_calc_cs
 
@@ -944,7 +945,7 @@ def assess_payroll_data_quality(
     if zero_pay > 0:
         # Only add if not already reported (threshold check may have added a different message)
         if not any("zero gross pay" in i for i in issues):
-            issues.append(f"{zero_pay} entries with zero gross pay")
+            issues.append(f"{counted(zero_pay, 'entry')} with zero gross pay")
 
     return PayrollDataQuality(
         # Sprint 886 (OUT-14): 0–100 like every other tool (was / 100, so complete data showed as 1%).

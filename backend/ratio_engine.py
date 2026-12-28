@@ -552,9 +552,7 @@ class RatioEngine:
             value=None,
             display_value="N/M",
             is_calculable=False,
-            interpretation=(
-                "Not meaningful: " + "; ".join(bad) + ". Review the account(s) flagged in the anomaly list."
-            ),
+            interpretation=("Not meaningful: " + "; ".join(bad) + ". Review the accounts flagged in the anomaly list."),
             threshold_status="neutral",
         )
 

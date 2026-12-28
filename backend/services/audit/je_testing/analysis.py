@@ -70,6 +70,7 @@ from shared.holiday_calendar import COMMONLY_WORKED_HOLIDAYS, get_holiday_dates,
 from shared.methodology_record import MethodologyRecord, build_methodology_record
 from shared.monetary import decimals_to_floats, quantize_monetary
 from shared.parsing_helpers import memoized_parse, parse_date, safe_decimal, safe_str, with_parse_memo  # noqa: E402
+from shared.plurals import counted
 from shared.test_aggregator import FLOOR_ELEVATED, FLOOR_MODERATE, apply_score_floor
 from shared.test_aggregator import calculate_composite_score as _shared_calc_cs
 
@@ -1644,7 +1645,7 @@ def test_month_end_clustering(
 
     if len(month_stats) < config.month_end_baseline_min_months:
         baseline_note = (
-            f" Client-baseline comparison not run: {len(month_stats)} month(s) with enough entries "
+            f" Client-baseline comparison not run: {counted(len(month_stats), 'month')} with enough entries "
             f"(needs {config.month_end_baseline_min_months})."
         )
     else:

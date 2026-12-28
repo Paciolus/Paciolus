@@ -434,7 +434,7 @@ class TestComputeGoingConcernProfile:
             total_revenue=200000,
             total_expenses=400000,
         )
-        assert "indicator(s) triggered" in report.narrative
+        assert " indicators triggered" in report.narrative
         assert "Net Liability Position" in report.narrative
 
     def test_narrative_without_prior_period(self):

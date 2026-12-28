@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 
 def plural(unit: str) -> str:
     """The regular plural of ``unit``: entry/entries, account/accounts, batch/batches."""
@@ -20,3 +22,18 @@ def pick(count: int | float, one: str, many: str) -> str:
 def counted(count: int, unit: str) -> str:
     """``count`` with its unit in the right number: ``counted(1, "account") == "1 account"``."""
     return f"{count:,} {pick(count, unit, plural(unit))}"
+
+
+def singular(units: str) -> str:
+    """The singular of a regular plural label: entries/entry, payments/payment."""
+    if units.endswith("ies"):
+        return units[:-3] + "y"
+    return units[:-1] if units.endswith("s") else units
+
+
+_ONE_OF_MANY_RE = re.compile(r"(?<![\d.,])1 (entries|payments|rows|accounts|items)\b( have\b)?")
+
+
+def agree(text: str) -> str:
+    """A count template filled with 1, put in the singular: "1 entries have" becomes "1 entry has"."""
+    return _ONE_OF_MANY_RE.sub(lambda m: f"1 {singular(m[1])}{' has' if m[2] else ''}", text)

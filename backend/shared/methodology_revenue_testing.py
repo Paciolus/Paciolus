@@ -108,7 +108,7 @@ REVENUE_METHODOLOGY = MethodologySpec(
             "contract_fields_high",
             "contract_validity",
             "High severity from",
-            "missing-field findings",
+            "missing contract fields",
             rv,
             "CONTRACT_FIELDS_HIGH_COUNT",
         ),

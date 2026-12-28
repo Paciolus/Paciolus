@@ -167,6 +167,18 @@ def format_currency(value: Any) -> str:
         return str(value) if value is not None else "—"
 
 
+# A table cell wraps; only text long enough to push a row past the page is cut, at a word.
+_CELL_TEXT_LIMIT = 240
+
+
+def cell_text(value: Any, default: str = "") -> str:
+    """Uploaded or issue text for a wrapped table cell, in full up to ``_CELL_TEXT_LIMIT`` characters."""
+    text = safe_str_value(value, default)
+    if len(text) <= _CELL_TEXT_LIMIT:
+        return text
+    return text[:_CELL_TEXT_LIMIT].rsplit(" ", 1)[0] + " …"
+
+
 def safe_str_value(value: Any, default: str = "—") -> str:
     """Safely convert a value to string for table display."""
     if value is None:

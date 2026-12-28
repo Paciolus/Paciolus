@@ -44,6 +44,7 @@ from shared.memo_base import (
 )
 from shared.methodology_record import standard_from_registry, standard_label
 from shared.methodology_render import build_methodology_appendix, build_methodology_identity
+from shared.plurals import counted
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 from shared.scope_methodology import (
@@ -486,7 +487,7 @@ def _build_sign_change_detail(
     story.append(Spacer(1, 2))
     story.append(
         Paragraph(
-            "The following account(s) changed sign during the comparison period. A sign change "
+            "The following accounts changed sign during the comparison period. A sign change "
             "indicates a shift from debit to credit balance (or vice versa), which may indicate "
             "a misclassification, an unusual transaction, or a legitimate business change "
             "requiring disclosure:",
@@ -635,7 +636,7 @@ def _build_new_closed_account_detail(
         has_detail = isinstance(new_accounts[0], dict) if new_accounts else False
         story.append(
             Paragraph(
-                f"<b>New Accounts ({len(new_accounts)} items)</b> — accounts present "
+                f"<b>New Accounts ({counted(len(new_accounts), 'item')})</b> — accounts present "
                 "in the current period but not in the prior period:",
                 styles["MemoBodySmall"],
             )
@@ -674,7 +675,7 @@ def _build_new_closed_account_detail(
         has_detail = isinstance(closed_accounts[0], dict) if closed_accounts else False
         story.append(
             Paragraph(
-                f"<b>Closed Accounts ({len(closed_accounts)} items)</b> — accounts present "
+                f"<b>Closed Accounts ({counted(len(closed_accounts), 'item')})</b> — accounts present "
                 "in the prior period but not in the current period:",
                 styles["MemoBodySmall"],
             )

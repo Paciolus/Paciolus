@@ -14,6 +14,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+from shared.plurals import agree
+
 
 @dataclass
 class FieldQualityConfig:
@@ -95,10 +97,12 @@ def assess_data_quality(
         if cfg.issue_threshold is not None and rate < cfg.issue_threshold and cfg.issue_template:
             unfilled = total - filled
             issues.append(
-                cfg.issue_template.format(
-                    fill_pct=f"{rate:.0%}",
-                    unfilled=unfilled,
-                    total=total,
+                agree(
+                    cfg.issue_template.format(
+                        fill_pct=f"{rate:.0%}",
+                        unfilled=unfilled,
+                        total=total,
+                    )
                 )
             )
 

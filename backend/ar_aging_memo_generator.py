@@ -16,13 +16,14 @@ from reportlab.platypus import Spacer
 from pdf import LedgerRule, create_leader_dots
 from shared.drill_down import (
     build_drill_down_table,
+    cell_text,
     format_currency,
-    safe_str_value,
 )
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_base import mean_confidence, standard_proof_figures
 from shared.memo_template import TestingMemoConfig, _roman, generate_testing_memo
 from shared.methodology_record import applicability_note, standard_citation, standard_from_registry, standard_label
+from shared.plurals import counted, pick
 from shared.safe_paragraph import Paragraph, user_text
 
 AR_AGING_TEST_DESCRIPTIONS = {
@@ -263,7 +264,7 @@ def _build_ar_extra_sections(
         aging_days = entry.get("aging_days", details.get("aging_days", ""))
         rows.append(
             [
-                safe_str_value(customer)[:25],
+                cell_text(customer),
                 format_currency(credit_limit),
                 format_currency(total_ar),
                 format_currency(max(over_limit, 0)),
@@ -277,7 +278,7 @@ def _build_ar_extra_sections(
         story.append(LedgerRule(doc_width))
         story.append(
             Paragraph(
-                f"{len(rows)} customer(s) exceed their approved credit limit:",
+                f"{counted(len(rows), 'customer')} {pick(len(rows), 'exceeds its', 'exceed their')} approved credit limit:",
                 styles["MemoBody"],
             )
         )

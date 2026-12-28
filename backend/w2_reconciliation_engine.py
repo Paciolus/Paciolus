@@ -47,6 +47,7 @@ from enum import Enum
 from typing import Any, ClassVar
 
 from shared.methodology_record import MethodologyRecord, RanTest, build_methodology_record
+from shared.plurals import counted, pick
 from tax_tables import TABLES as TAX_TABLES
 from tax_tables import Figure, W2Figures
 
@@ -941,7 +942,7 @@ def _checks_not_run(
                 "employee_ids": sorted(ids),
                 "message": (
                     f"{tier.label} check not run — the {tier.citation} limit for tax year "
-                    f"{config.tax_year} was not supplied. {len(ids)} employee(s) who may qualify were "
+                    f"{config.tax_year} was not supplied. {counted(len(ids), 'employee')} who may qualify {pick(len(ids), 'was', 'were')} "
                     f"checked against the base limit only; any amount above it is reported without "
                     f"asserting an excess contribution. Supply `{tier.config_field}` in the statutory "
                     f"limits to run this check."
@@ -958,7 +959,7 @@ def _checks_not_run(
                 "reason": "age_not_supplied",
                 "employee_ids": sorted(ids),
                 "message": (
-                    f"{_AGE_UNKNOWN_LABELS[check]} eligibility not verified for {len(ids)} employee(s) — "
+                    f"{_AGE_UNKNOWN_LABELS[check]} eligibility not verified for {counted(len(ids), 'employee')} — "
                     f"the data has no age for them. Their amounts above the base limit are reported as "
                     f"over the base limit, not as excess contributions. Add an age column (age at the "
                     f"end of the tax year) to assess catch-up eligibility."

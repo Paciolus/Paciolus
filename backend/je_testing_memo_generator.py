@@ -20,6 +20,7 @@ from pdf import (
 )
 from shared.drill_down import (
     build_drill_down_table,
+    cell_text,
     format_currency,
     safe_str_value,
 )
@@ -215,7 +216,7 @@ def _build_high_severity_detail(
                         format_currency(entry.get("debit", 0)),
                         format_currency(entry.get("credit", 0)),
                         format_currency(details.get("difference", entry.get("debit", 0) - entry.get("credit", 0))),
-                        safe_str_value(entry.get("description"), "")[:40],
+                        cell_text(entry.get("description")),
                     ]
                 )
             build_drill_down_table(
@@ -228,7 +229,7 @@ def _build_high_severity_detail(
                 total_flagged=high_n,
                 total_label="HIGH entries",
                 csv_note=note,
-                col_widths=[0.7 * inch, 0.7 * inch, 1.2 * inch, 0.8 * inch, 0.8 * inch, 0.8 * inch, 1.6 * inch],
+                col_widths=[0.7 * inch, 0.85 * inch, 1.15 * inch, 0.8 * inch, 0.8 * inch, 0.8 * inch, 1.5 * inch],
                 right_align_cols=[3, 4, 5],
             )
             procedure = get_follow_up_procedure("journal_entry_testing", "unbalanced_entries")
@@ -248,7 +249,7 @@ def _build_high_severity_detail(
                         safe_str_value(entry.get("account")),
                         format_currency(amt),
                         safe_str_value(details.get("holiday"), ""),
-                        safe_str_value(entry.get("description"), "")[:30],
+                        cell_text(entry.get("description")),
                         safe_str_value(entry.get("posted_by"), ""),
                     ]
                 )
@@ -262,7 +263,7 @@ def _build_high_severity_detail(
                 total_flagged=high_n,
                 total_label="HIGH entries",
                 csv_note=note,
-                col_widths=[0.6 * inch, 0.7 * inch, 1.0 * inch, 0.8 * inch, 1.0 * inch, 1.2 * inch, 1.3 * inch],
+                col_widths=[0.65 * inch, 0.85 * inch, 1.0 * inch, 0.85 * inch, 0.95 * inch, 1.15 * inch, 1.15 * inch],
                 right_align_cols=[3],
             )
             procedure = get_follow_up_procedure("journal_entry_testing", "holiday_postings")
@@ -283,7 +284,7 @@ def _build_high_severity_detail(
                         safe_str_value(entry.get("entry_date")),
                         safe_str_value(entry.get("account")),
                         format_currency(amt),
-                        safe_str_value(fe.get("issue"), "")[:50],
+                        cell_text(fe.get("issue")),
                     ]
                 )
             build_drill_down_table(
@@ -296,7 +297,7 @@ def _build_high_severity_detail(
                 total_flagged=high_n,
                 total_label="HIGH entries",
                 csv_note=note,
-                col_widths=[0.7 * inch, 0.7 * inch, 1.2 * inch, 0.9 * inch, 3.1 * inch],
+                col_widths=[0.7 * inch, 0.85 * inch, 1.2 * inch, 0.9 * inch, 2.95 * inch],
                 right_align_cols=[3],
             )
 
@@ -377,7 +378,16 @@ def _build_reciprocal_detail(
         total_flagged=high_total(tr, flagged),
         total_label="HIGH entries",
         csv_note=csv_note(tr),
-        col_widths=[0.7 * inch, 0.45 * inch, 0.8 * inch, 1.05 * inch, 0.85 * inch, 0.65 * inch, 0.5 * inch, 1.6 * inch],
+        col_widths=[
+            0.7 * inch,
+            0.45 * inch,
+            0.85 * inch,
+            1.05 * inch,
+            0.85 * inch,
+            0.65 * inch,
+            0.5 * inch,
+            1.55 * inch,
+        ],
         right_align_cols=[1, 4, 5],
     )
     group_rows = []

@@ -13,6 +13,7 @@ from reportlab.platypus import Spacer
 from pdf import LedgerRule, create_leader_dots
 from shared.drill_down import (
     build_drill_down_table,
+    cell_text,
     format_currency,
     safe_str_value,
 )
@@ -81,7 +82,7 @@ _AP_CONFIG = TestingMemoConfig(
 def _build_threshold_tables(
     story: list, styles: dict, doc_width: float, tr: dict[str, Any], flagged: list[dict[str, Any]]
 ) -> None:
-    """The two findings of AP-T12: one payment just below a limit, and same-day payments that pass it together."""
+    """The two findings of AP-T12: one payment just below a limit, and same-day payments that exceed it together."""
     below: list[list[str]] = []
     split: list[list[str]] = []
     for fe in flagged:
@@ -90,7 +91,7 @@ def _build_threshold_tables(
         limit = details.get("threshold")
         amount = entry.get("amount", 0)
         row = [
-            safe_str_value(entry.get("vendor_name"), "")[:25],
+            cell_text(entry.get("vendor_name")),
             safe_str_value(entry.get("payment_date")),
             format_currency(amount),
         ]
@@ -111,7 +112,7 @@ def _build_threshold_tables(
             story,
             styles,
             doc_width,
-            title=f"Just-Below-Threshold: single payments below a limit ({len(below)} of the {counts})",
+            title=f"Just-Below-Threshold ({counts}): {counted(len(below), 'single payment')} below a limit",
             headers=["Vendor", "Payment Date", "Amount Paid", "Threshold", "Below By"],
             rows=below,
             total_flagged=len(below) + (0 if split else unlisted),
@@ -125,8 +126,8 @@ def _build_threshold_tables(
             story,
             styles,
             doc_width,
-            title=f"Just-Below-Threshold: same-day payments that together pass a limit ({len(split)} of the {counts})",
-            headers=["Vendor", "Payment Date", "Amount Paid", "Payments That Day", "Day Total", "Limit Passed"],
+            title=f"Just-Below-Threshold ({counts}): {counted(len(split), 'same-day payment')} that together exceed a limit",
+            headers=["Vendor", "Payment Date", "Amount Paid", "Payments That Day", "Day Total", "Limit Exceeded"],
             rows=split,
             total_flagged=len(split) + unlisted,
             total_label="HIGH entries",
@@ -184,7 +185,7 @@ def _build_ap_extra_sections(
                     # The test matches on the payment date too, so the copies share one date.
                     rows.append(
                         [
-                            safe_str_value(entry.get("vendor_name"), "")[:25],
+                            cell_text(entry.get("vendor_name")),
                             safe_str_value(entry.get("invoice_number")),
                             safe_str_value(entry.get("payment_date")),
                             safe_str_value(details.get("duplicate_count")),
@@ -212,7 +213,7 @@ def _build_ap_extra_sections(
                     details = fe.get("details") or {}
                     rows.append(
                         [
-                            safe_str_value(entry.get("vendor_name"), "")[:25],
+                            cell_text(entry.get("vendor_name")),
                             safe_str_value(entry.get("invoice_number")),
                             safe_str_value(entry.get("invoice_date")),
                             safe_str_value(entry.get("payment_date")),
@@ -241,10 +242,10 @@ def _build_ap_extra_sections(
                     rows.append(
                         [
                             safe_str_value(entry.get("invoice_number")),
-                            safe_str_value(details.get("vendor_1_name"), "")[:20],
+                            cell_text(details.get("vendor_1_name")),
                             format_currency(details.get("vendor_1_amount", 0)),
                             safe_str_value(details.get("vendor_1_date", "")),
-                            safe_str_value(details.get("vendor_2_name"), "")[:20],
+                            cell_text(details.get("vendor_2_name")),
                             format_currency(details.get("vendor_2_amount", 0)),
                             safe_str_value(details.get("vendor_2_date", "")),
                         ]
@@ -271,7 +272,7 @@ def _build_ap_extra_sections(
                     entry = fe.get("entry", {})
                     rows.append(
                         [
-                            safe_str_value(entry.get("vendor_name"), "")[:25],
+                            cell_text(entry.get("vendor_name")),
                             safe_str_value(entry.get("invoice_number")),
                             safe_str_value(entry.get("invoice_date")),
                             safe_str_value(entry.get("payment_date")),
@@ -415,7 +416,7 @@ def _build_ap_extra_sections(
             story.append(Spacer(1, 6))
             rows = [
                 [
-                    safe_str_value(v.get("vendor"), "")[:30],
+                    cell_text(v.get("vendor")),
                     str(v.get("duplicate_payments", 0)),
                     str(v.get("total_payments", 0)),
                     f"{(v.get('duplicate_rate') or 0) * 100:.1f}%",

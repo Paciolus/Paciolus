@@ -21,8 +21,10 @@ from decimal import Decimal
 from typing import Optional
 
 from column_detector import collect_account_names, detect_columns, key_by_display_name
+from shared.keyword_match import contains_keyword
 from shared.monetary import quantize_monetary
 from shared.parsing_helpers import safe_decimal
+from shared.plurals import counted
 
 # ═══════════════════════════════════════════════════════════════
 # Constants
@@ -96,7 +98,7 @@ EXPECTED_ACCRUALS: list[dict[str, str | list[str]]] = [
     },
     {
         "name": "Utilities Accrual",
-        "keywords": ["utilities", "electric", "gas", "water"],
+        "keywords": ["utilities", "electric", "electricity", "gas", "water"],
         "risk_if_absent": "Understated operating costs",
         "basis": "Utility expense stub period",
     },
@@ -477,25 +479,25 @@ def _build_reasonableness_results(
     results: list[ReasonablenessResult] = []
 
     for acct in accrual_accounts:
-        name_lower = acct.account_name.lower()
+        name = acct.account_name
         driver: Optional[float] = None
         source = "Not available"
 
         # Map accounts to their most logical driver
-        if any(kw in name_lower for kw in ["payroll", "salary", "wages", "compensation"]):
+        if contains_keyword(name, ["payroll", "salary", "wages", "compensation"]):
             # Payroll typically ~25% of operating expenses (rough heuristic)
             if prior_operating_expenses is not None:
                 driver = prior_operating_expenses * PAYROLL_DRIVER_SHARE
                 source = "Estimated from operating expenses (25% allocation)"
-        elif "interest" in name_lower:
+        elif contains_keyword(name, ["interest"]):
             # Interest is hard to estimate without debt schedule
             source = "Reasonableness not derivable from TB — practitioner should evaluate whether a debt schedule is available"
-        elif any(kw in name_lower for kw in ["utilities", "electric", "gas", "water"]):
+        elif contains_keyword(name, ["utilities", "electric", "electricity", "gas", "water"]):
             # Utilities typically ~2% of operating expenses
             if prior_operating_expenses is not None:
                 driver = prior_operating_expenses * UTILITIES_DRIVER_SHARE
                 source = "Estimated from operating expenses (2% allocation)"
-        elif any(kw in name_lower for kw in ["legal", "litigation"]):
+        elif contains_keyword(name, ["legal", "litigation"]):
             # Legal fees are judgment-dependent. Sprint 664: avoid directing the
             # practitioner to obtain legal counsel — whether legal confirmation
             # is warranted is an auditor-judgment call.
@@ -503,32 +505,32 @@ def _build_reasonableness_results(
                 "Legal obligations may be present — practitioner should evaluate "
                 "whether legal confirmation is warranted"
             )
-        elif any(kw in name_lower for kw in ["warranty", "guarantee"]):
+        elif contains_keyword(name, ["warranty", "guarantee"]):
             # Warranty reserve requires historical claims data
             source = (
                 "Reasonableness typically relies on warranty claims history — "
                 "practitioner should evaluate whether claims data is available"
             )
-        elif any(kw in name_lower for kw in ["rent", "lease"]):
+        elif contains_keyword(name, ["rent", "lease"]):
             if prior_operating_expenses is not None:
                 driver = prior_operating_expenses * RENT_DRIVER_SHARE
                 source = "Estimated from operating expenses (5% allocation)"
-        elif any(kw in name_lower for kw in ["bonus", "incentive"]):
+        elif contains_keyword(name, ["bonus", "incentive"]):
             source = (
                 "Reasonableness typically relies on compensation plan details — "
                 "practitioner should evaluate whether plan terms are available"
             )
-        elif any(kw in name_lower for kw in ["vacation", "pto", "leave"]):
+        elif contains_keyword(name, ["vacation", "pto", "leave"]):
             source = (
                 "Reasonableness typically relies on PTO policy and headcount — "
                 "practitioner should evaluate whether that data is available"
             )
-        elif any(kw in name_lower for kw in ["tax", "income tax"]):
+        elif contains_keyword(name, ["tax", "income tax"]):
             source = (
                 "Reasonableness typically relies on a tax provision computation — "
                 "practitioner should evaluate whether the provision is available"
             )
-        elif any(kw in name_lower for kw in ["insurance", "premium"]):
+        elif contains_keyword(name, ["insurance", "premium"]):
             source = (
                 "Reasonableness typically relies on the insurance policy schedule — "
                 "practitioner should evaluate whether the schedule is available"
@@ -555,15 +557,27 @@ def _build_reasonableness_results(
 # ═══════════════════════════════════════════════════════════════
 
 
+# A payable is a recorded accrual of its type ("Income Taxes Payable") unless it is borrowing or
+# money received in advance.
+_NOT_AN_ACCRUAL_PAYABLE = ["note", "notes", "loan", "mortgage", "bond", "debt", "deferred", "unearned"]
+# Taxes collected or withheld for others are not the entity's own tax accrual.
+_NOT_AN_INCOME_TAX = ["sales", "use tax", "payroll", "withholding", "vat", "gst"]
+
+
+def _is_other_payable(account_name: str) -> bool:
+    """A payable outside the accrual ratio that still answers the expected-accrual checklist."""
+    return contains_keyword(account_name, ["payable"]) and not contains_keyword(account_name, _NOT_AN_ACCRUAL_PAYABLE)
+
+
 def _build_expected_accrual_checklist(
     accrual_accounts: list[AccrualAccount],
 ) -> list[ExpectedAccrualCheck]:
-    """Match detected accrual accounts against the EXPECTED_ACCRUALS lookup.
+    """Match recorded accruals and payables against the EXPECTED_ACCRUALS lookup.
 
-    For each expected accrual type, checks whether any detected account's
-    matched_keyword maps to the expected type's keywords. Produces one
-    checklist row per expected accrual type with recommended actions
-    for missing items.
+    For each expected accrual type, checks whether any account's name or
+    matched_keyword has one of the expected type's keywords as whole words.
+    Produces one checklist row per expected accrual type with recommended
+    actions for missing items.
     """
     checklist: list[ExpectedAccrualCheck] = []
 
@@ -578,13 +592,13 @@ def _build_expected_accrual_checklist(
         total_balance: Decimal = Decimal("0")
 
         for acct in accrual_accounts:
-            acct_name_lower = acct.account_name.lower()
-            kw_lower = acct.matched_keyword.lower()
-            for ek in expected_keywords:
-                if ek in kw_lower or ek in acct_name_lower:
-                    detected = True
-                    total_balance += acct.balance
-                    break
+            if expected_name == "Tax Accrual" and contains_keyword(acct.account_name, _NOT_AN_INCOME_TAX):
+                continue
+            if contains_keyword(acct.account_name, expected_keywords) or contains_keyword(
+                acct.matched_keyword, expected_keywords
+            ):
+                detected = True
+                total_balance += acct.balance
 
         # Build recommended action for missing items
         if detected:
@@ -710,7 +724,7 @@ def _generate_findings(
             Finding(
                 area="Missing Accruals",
                 finding=(
-                    f"{len(missing_names)} expected accrual type(s) not identified in TB: "
+                    f"{counted(len(missing_names), 'expected accrual type')} not identified in TB: "
                     f"{', '.join(missing_names[:5])}"
                     + (f" and {len(missing_names) - 5} more" if len(missing_names) > 5 else "")
                 ),
@@ -737,7 +751,9 @@ def _generate_findings(
         findings.append(
             Finding(
                 area="Reasonableness Testing",
-                finding=(f"{len(driver_unavailable)} account(s) could not be tested against a run-rate driver"),
+                finding=(
+                    f"{counted(len(driver_unavailable), 'account')} could not be tested against a run-rate driver"
+                ),
                 risk="Low",
                 action_required="The auditor may consider requesting supporting documentation for these accounts.",
             )
@@ -785,7 +801,7 @@ def _generate_procedures(
                 priority="High",
                 area="Missing Accruals",
                 procedure=(
-                    f"{len(missing_names)} expected accrual type(s) not identified in the trial "
+                    f"{counted(len(missing_names), 'expected accrual type')} not identified in the trial "
                     "balance. The auditor may consider inquiring with management regarding "
                     + ", ".join(missing_names[:4])
                     + (f", and {len(missing_names) - 4} other categories" if len(missing_names) > 4 else "")
@@ -881,6 +897,7 @@ def compute_accrual_completeness(
     liability_types = {"liability"}
     accrual_accounts: list[AccrualAccount] = []
     deferred_revenue_accounts: list[AccrualAccount] = []
+    other_payables: list[AccrualAccount] = []  # for the checklist only: not in the ratio
 
     for acct_name, bals in account_balances.items():
         classification = classified_accounts.get(acct_name, "").lower()
@@ -888,7 +905,7 @@ def compute_accrual_completeness(
             continue
 
         bucket, matched_kw = _classify_liability_type(acct_name)
-        if bucket is None:
+        if bucket is None and not _is_other_payable(acct_name):
             continue
 
         # Liabilities are credit-heavy; balance = credit - debit
@@ -900,10 +917,12 @@ def compute_accrual_completeness(
             account_name=acct_name,
             balance=Decimal(str(balance)),
             matched_keyword=matched_kw or "",
-            classification=bucket,
+            classification=bucket or "Other Payable",
         )
 
-        if bucket == "Deferred Revenue":
+        if bucket is None:
+            other_payables.append(acct)
+        elif bucket == "Deferred Revenue":
             deferred_revenue_accounts.append(acct)
         elif bucket in ("Accrued Liability", "Provision / Reserve"):
             accrual_accounts.append(acct)
@@ -937,7 +956,7 @@ def compute_accrual_completeness(
     reasonableness_results = _build_reasonableness_results(accrual_accounts, prior_operating_expenses)
 
     # Build expected accrual checklist / missing accruals
-    expected_checklist = _build_expected_accrual_checklist(accrual_accounts)
+    expected_checklist = _build_expected_accrual_checklist(accrual_accounts + other_payables)
 
     # Deferred Revenue analysis
     deferred_analysis = _analyze_deferred_revenue(deferred_revenue_accounts, total_revenue)

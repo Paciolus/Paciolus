@@ -60,6 +60,7 @@ from shared.memo_base import (
 from shared.methodology_record import applicability_note, standard_from_registry, standard_label
 from shared.methodology_render import build_methodology_appendix, build_methodology_identity
 from shared.parsing_helpers import safe_decimal
+from shared.plurals import counted, pick
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 from shared.scope_methodology import (
@@ -666,7 +667,7 @@ def _build_key_findings(
         )
         story.append(
             Paragraph(
-                f"{user_text(flagged)} item(s) flagged by the {user_text(test_name)} test.",
+                f"{user_text(counted(flagged, 'item'))} flagged by the {user_text(test_name)} test.",
                 styles["MemoBody"],
             )
         )
@@ -725,7 +726,8 @@ def _build_transfer_groups(story: list, styles: dict, doc_width: float, rt: dict
     items = rt.get("flagged_items") or []
     story.append(
         Paragraph(
-            f"The {user_text(rt.get('flagged_count', 0))} pairs are among {user_text(len(items))} transactions in "
+            f"The {user_text(counted(rt.get('flagged_count', 0), 'pair'))} "
+            f"{pick(rt.get('flagged_count', 0), 'is', 'are')} among {user_text(counted(len(items), 'transaction'))} in "
             f"{user_text(len(groups))} group{'' if len(groups) == 1 else 's'}. "
             f"{user_text(groups[0].get('rule', ''))}",
             styles["MemoBodySmall"],

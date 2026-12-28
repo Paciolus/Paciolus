@@ -237,7 +237,7 @@ def test_score_and_severity_counts_unchanged():
     others_high = sum(1 for t in tests if t is not transfer for i in t.flagged_items if i.severity == "high")
     assert composite["flags_by_severity"]["high"] == pairs + others_high
     assert composite["total_flagged"] == sum(t.flagged_count for t in tests)
-    assert f"Interbank Transfers: {pairs} items flagged" in composite["top_findings"]
+    assert f"Interbank Transfers: {pairs:,} items flagged" in composite["top_findings"]
 
 
 def test_items_are_rows_not_pairs_at_scale():
@@ -325,7 +325,7 @@ class TestTransferExports:
         response = await _post("/export/bank-rec-memo", json=body)
         assert response.status_code == 200
         text = " ".join(" ".join((p.extract_text() or "") for p in PdfReader(BytesIO(response.content)).pages).split())
-        assert "The 90000 pairs are among 600 transactions in 1 group." in text
+        assert "The 90,000 pairs are among 600 transactions in 1 group." in text
         assert "Debits (source rows)" in text
         assert "bank 1-299" not in text  # alternating rows are listed one by one, cut with a count
         assert "the CSV export lists every row" in text

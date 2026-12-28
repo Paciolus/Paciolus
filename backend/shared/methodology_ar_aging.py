@@ -89,7 +89,9 @@ AR_METHODOLOGY = MethodologySpec(
             lambda: " or ".join(b.replace("over_120", "over 120") + " days" for b in ar.AGED_BUCKETS),
         ),
         _top("bucket_top", "bucket_concentration", "BUCKET_TOP_N", "bucket"),
-        _top("past_due_top", "past_due_concentration", "PAST_DUE_TOP_N", "finding"),
+        constant(
+            "past_due_top", "past_due_concentration", "Largest past-due items listed", ITEMS, ar, "PAST_DUE_TOP_N"
+        ),
         _top("customer_top", "customer_concentration", "CUSTOMER_TOP_N", "customer"),
         constant(
             "rollforward_min",

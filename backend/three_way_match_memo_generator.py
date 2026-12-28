@@ -45,6 +45,7 @@ from shared.memo_base import (
 from shared.memo_run_values import fill_run_values, run_values
 from shared.methodology_record import applicability_note, standard_from_registry, standard_label
 from shared.methodology_render import build_methodology_appendix, build_methodology_identity
+from shared.plurals import counted
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 from shared.saved_testing_config import engine_defaults_for_domain
@@ -410,7 +411,7 @@ def _build_unmatched_documents(
     if unmatched_invoices:
         story.append(
             Paragraph(
-                f"Unmatched Invoices ({len(unmatched_invoices)} items) \u2014 HIGHEST RISK",
+                f"Unmatched Invoices ({counted(len(unmatched_invoices), 'item')}) \u2014 HIGHEST RISK",
                 styles["MemoBody"],
             )
         )
@@ -453,7 +454,7 @@ def _build_unmatched_documents(
     if unmatched_pos:
         story.append(
             Paragraph(
-                f"Unmatched Purchase Orders ({len(unmatched_pos)} items)",
+                f"Unmatched Purchase Orders ({counted(len(unmatched_pos), 'item')})",
                 styles["MemoBody"],
             )
         )
@@ -498,7 +499,7 @@ def _build_unmatched_documents(
     if unmatched_receipts:
         story.append(
             Paragraph(
-                f"Unmatched Receipts ({len(unmatched_receipts)} items)",
+                f"Unmatched Receipts ({counted(len(unmatched_receipts), 'item')})",
                 styles["MemoBody"],
             )
         )

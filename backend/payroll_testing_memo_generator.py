@@ -308,7 +308,7 @@ def _build_department_summary(
             story.append(
                 Paragraph(
                     f"<i>Note: Department distribution total ({user_text(total_count)}) {user_text(direction)} "
-                    f"roll-forward ending headcount ({user_text(ending_headcount)}) by {abs(diff)} employee(s). "
+                    f"roll-forward ending headcount ({user_text(ending_headcount)}) by {counted(abs(diff), 'employee')}. "
                     "This variance may reflect terminated employees not yet removed from departmental "
                     "assignments, contractors included in department rosters, or data timing differences "
                     "between the payroll register and HR system.</i>",
@@ -361,13 +361,13 @@ def _build_benford_note(
 
 _DETAIL_PROCEDURES = {
     "PR-T4": (
-        "Obtain HR termination documentation for the affected employee(s). Confirm whether "
+        "Obtain HR termination documentation for the affected employees. Confirm whether "
         "payments were authorized severance, a system processing lag, or unauthorized "
         "disbursements. Calculate total overpayment amount and confirm whether recovery has "
         "been initiated."
     ),
     "PR-T9": (
-        "Trace the flagged employee(s) to HR personnel file and evaluate whether the "
+        "Trace each flagged employee to the HR personnel file and evaluate whether the "
         "evidence on file supports a bona fide employee and a legitimate payment. Whether "
         "physical verification of employee existence is warranted is a matter of auditor "
         "judgment based on engagement risk; if the practitioner elects to perform it, it "
@@ -381,7 +381,7 @@ _DETAIL_PROCEDURES = {
         "are on the current active headcount."
     ),
     "PR-T1": (
-        "Obtain HR records for the affected employee ID(s). Confirm whether the name change "
+        "Obtain HR records for the affected employee IDs. Confirm whether the name change "
         "represents a legal name change with documentation, a data entry correction, or potential "
         "identity substitution. Review all pay transactions under this ID for the full period."
     ),

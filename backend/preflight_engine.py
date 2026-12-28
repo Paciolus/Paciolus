@@ -29,6 +29,7 @@ from shared.intake_utils import (
     subtotal_row_label,
 )
 from shared.parsing_helpers import InvalidAmountError, parse_amount, safe_decimal
+from shared.plurals import counted, pick
 
 # ═══════════════════════════════════════════════════════════════
 # Dataclasses
@@ -496,7 +497,7 @@ def run_preflight(
         rejected = max(0, effective_submitted - row_count - excluded_count)
         if rejected > 0:
             intake_notes.append(
-                f"{rejected} row(s) from the source file are not present in the "
+                f"{counted(rejected, 'row')} from the source file {pick(rejected, 'is', 'are')} not present in the "
                 f"parsed dataset. This usually means the first data row was "
                 f"consumed as the header row because no recognizable header was "
                 f"detected. Re-upload with explicit column headers to recover "
@@ -1049,7 +1050,7 @@ def _check_null_values(
             PreFlightIssue(
                 category="null_values",
                 severity=_missing_severity(pct),
-                message=f"Column '{col}' has {count} rows with missing data ({pct:.1%} of rows)",
+                message=f"Column '{col}' has {counted(count, 'row')} with missing data ({pct:.1%} of rows)",
                 affected_count=count,
                 remediation=f"Review rows with missing '{col}' values. "
                 "Fill in missing data or remove incomplete rows before analysis.",
@@ -1309,7 +1310,7 @@ def _check_mixed_signs(
         PreFlightIssue(
             category="mixed_signs",
             severity=severity,
-            message=f"{len(mixed)} accounts have both positive and negative debit values ({pct:.0%} of accounts)",
+            message=f"{counted(len(mixed), 'account')} {pick(len(mixed), 'has', 'have')} both positive and negative debit values ({pct:.0%} of accounts)",
             affected_count=len(mixed),
             remediation="Mixed signs in the debit column may indicate sign convention inconsistency. "
             "Verify that debits are consistently positive (or consistently negative).",
