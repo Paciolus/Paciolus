@@ -22,6 +22,8 @@ Sprint 779 widened the scope. The glob-only version is why
 procure-to-pay controls recommended" months after the shipped generators
 were cleaned of it: the sample generator produces the output a prospect
 is most likely to read first, and nothing held it to the same rules.
+Since pre-launch order 27 that script holds no memo text; the samples it writes
+are scanned as rendered text in ``test_sample_reports_current.py``.
 
 Pattern selection: deny patterns are word-boundary regex matches against
 the lexicon table. Adding/removing a pattern requires updating both this
