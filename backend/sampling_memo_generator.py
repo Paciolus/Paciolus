@@ -644,8 +644,7 @@ def _generate_sampling_memo(
             if conf_note and conf_factor is not None:
                 story.append(
                     Paragraph(
-                        f"<i>Confidence factor of {conf_factor:.4f} corresponds to the "
-                        f"{user_text(conf_note)}. Per the Poisson distribution table used in MUS, "
+                        f"<i>Confidence factor: {user_text(conf_note)}. Per the Poisson distribution table used in MUS, "
                         f"the factor is derived as -ln(1 - confidence level).</i>",
                         styles["MemoBodySmall"],
                     )

@@ -478,3 +478,12 @@ class TestKeywordsAreWords:
         )
         factors = ReconEngine(1e9).calculate_scores(flux).scores[0].factors
         assert [f for f in factors if "Keyword" in f or "Discrepancy" in f] == ([factor] if factor else [])
+
+
+def test_the_readiness_score_and_its_breakdown_agree(memo):
+    import re
+
+    text = memo(generator.preflight_report)
+    score = re.search(r"Readiness Score [. ]+([\d.]+) / 100", text)
+    total = re.search(r"Total 100% ([\d.]+) / 100", text)
+    assert score and total and score[1] == total[1]

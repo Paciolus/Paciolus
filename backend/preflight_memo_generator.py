@@ -119,16 +119,15 @@ def generate_preflight_memo(
             story.append(Spacer(1, 4))
 
             breakdown_data = [["Component", "Weight", "Score", "Contribution"]]
-            total_contribution = 0.0
             for sc in score_breakdown:
                 weight_pct = f"{sc.get('weight', 0) * 100:.0f}%"
                 score_val = f"{sc.get('score', 0):.1f}"
                 contribution = sc.get("contribution", 0)
-                total_contribution += contribution
                 component_name = _COMPONENT_DISPLAY_NAMES.get(sc.get("component", ""), sc.get("component", ""))
                 breakdown_data.append([component_name, weight_pct, score_val, f"{contribution:.1f}"])
 
-            breakdown_data.append(["Total", "100%", "", f"{total_contribution:.1f} / 100"])
+            # The score printed above, not the sum of the rounded rows (56.2 beside 56.3).
+            breakdown_data.append(["Total", "100%", "", f"{preflight_result.get('readiness_score', 0):.1f} / 100"])
 
             breakdown_data = wrap_table_strings(breakdown_data, styles)
             breakdown_table = Table(
