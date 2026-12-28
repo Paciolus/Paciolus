@@ -4,8 +4,11 @@
  * The API now writes created_at / expires_at with "+00:00". This runs in US Eastern
  * with a fixed clock: 24 hours left shows "24h 0m". The same time without the
  * offset (what the API used to send) would read as local time and show 29 hours.
+ *
+ * The zone is set in jest.config.js. Setting process.env.TZ in this file does not
+ * work: Jest gives each test file a sandbox copy of process.env. The first test
+ * checks that the zone is in effect.
  */
-process.env.TZ = 'America/New_York'
 
 import ExportSharingPage from '@/app/settings/shares/page'
 import { render, screen, waitFor } from '@/test-utils'

@@ -8,6 +8,12 @@
 
 const nextJest = require('next/jest')
 
+// Every test runs in US Eastern, the zone the team develops in, so a CI runner on UTC
+// sees the same dates as a local run. It must be set here, in the parent process,
+// before the workers start: a test file's own process.env is a sandbox copy, and
+// setting TZ there does not change the zone.
+process.env.TZ = 'America/New_York'
+
 const createJestConfig = nextJest({
   // Provide the path to your Next.js app to load next.config.js and .env files
   dir: './',
