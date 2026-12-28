@@ -39,7 +39,7 @@ TEST_DESCRIPTIONS = {
     "unbalanced_entries": "Identifies journal entries where total debits do not equal total credits.",
     "missing_fields": "Flags entries missing critical fields (account, date, or amount).",
     "duplicate_entries": "Detects entries with identical account, date, and amount combinations.",
-    "round_dollar_amounts": "Flags entries with suspiciously round dollar amounts ($10K+).",
+    "round_amounts": "Flags entries at round dollar amounts of {round_amount_threshold} or more.",
     "unusual_amounts": "Uses z-score analysis to identify statistically unusual amounts per account.",
     "benford_law": "Tests first-digit distribution against Benford's Law expected frequencies.",
     "weekend_postings": (

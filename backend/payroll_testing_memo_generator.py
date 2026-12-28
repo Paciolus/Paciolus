@@ -30,7 +30,7 @@ from shared.safe_paragraph import Paragraph, user_text
 PAYROLL_TEST_DESCRIPTIONS = {
     "PR-T1": "Identifies employee IDs associated with multiple different names, indicating possible data integrity issues.",
     "PR-T2": "Flags payroll entries with blank employee names, zero gross pay, or missing pay dates.",
-    "PR-T3": "Flags round-dollar pay amounts ($100K, $50K, $25K, $10K multiples) that may indicate estimates.",
+    "PR-T3": "Flags round-dollar pay amounts of {round_amount_threshold} or more ($100K, $50K, $25K, $10K multiples) that may indicate estimates.",
     "PR-T4": "Flags payments made after the employee's recorded termination date.",
     "PR-T5": "Detects gaps in sequential payroll check numbering that may indicate voided or missing checks.",
     "PR-T6": "Uses z-score analysis to identify statistically unusual pay amounts per department.",

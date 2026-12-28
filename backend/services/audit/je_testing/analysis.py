@@ -1860,7 +1860,7 @@ def test_single_user_high_volume(
         total_entries=len(entries),
         flag_rate=flag_rate,
         severity=Severity.MEDIUM,
-        description=f"Flags users posting >{config.single_user_volume_pct:.0%} of all entries.",
+        description=f"Flags users posting >{config.single_user_volume_pct * 100:g}% of all entries.",
         flagged_entries=flagged,
         representative=representative or None,
     )
@@ -2952,7 +2952,7 @@ def test_account_frequency_anomaly(
         total_entries=len(entries),
         flag_rate=flag_rate,
         severity=Severity.MEDIUM,
-        description=f"Flags accounts with monthly posting frequency >{config.frequency_anomaly_stddev:.1f} std devs above normal.",
+        description=f"Flags accounts with monthly posting frequency >{config.frequency_anomaly_stddev:g} std devs above normal.",
         flagged_entries=flagged,
     )
 

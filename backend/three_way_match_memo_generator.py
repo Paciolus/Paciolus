@@ -42,6 +42,7 @@ from shared.memo_base import (
     render_memo,
     source_line,
 )
+from shared.memo_run_values import fill_run_values, run_values
 from shared.methodology_record import standard_from_registry, standard_label
 from shared.methodology_render import build_methodology_appendix, build_methodology_identity
 from shared.report_styles import ledger_table_style
@@ -69,18 +70,20 @@ RISK_ASSESSMENT_RULE = (
 
 _TEST_DESCRIPTIONS: dict[str, str] = {
     "three_way_full_match": (
-        "Structural. Tests whether each invoice has a corresponding PO and GRN "
-        "within the configured amount tolerance ($0.01) and date window (30 days). "
+        "Structural. Tests whether each PO has a corresponding invoice and GRN. Within a "
+        "matched set, totals may differ by up to {amount_tolerance} and the receipt may be up to "
+        "{date_window_days} from the expected delivery date before a variance is reported. "
         "Three-way match is the primary control over unauthorized payments."
     ),
     "amount_variance": (
-        "Statistical. Flags invoice amounts differing from the PO amount by more "
-        "than the configured price variance threshold (5%). May indicate unauthorized "
+        "Statistical. Flags an invoice total that differs from the PO total by more than "
+        "{amount_tolerance}, or a unit price that differs from the PO price by more than "
+        "{price_variance_threshold}. May indicate unauthorized "
         "price changes, billing errors, or contract non-compliance."
     ),
     "date_variance": (
-        "Structural. Flags invoice or receipt dates outside the 30-day window "
-        "relative to the PO date. Large gaps may indicate backdated documents or "
+        "Structural. Flags a receipt dated more than {date_window_days} before or after the "
+        "expected delivery date on the PO. Large gaps may indicate backdated documents or "
         "goods invoiced before delivery."
     ),
     "unmatched_documents": (
@@ -146,6 +149,7 @@ def _build_methodology_table(
     styles: dict,
     doc_width: float,
     test_results: list[dict],
+    values: dict[str, str],
 ) -> None:
     """Build Section II: Methodology table with all 6 tests."""
     story.append(Paragraph("II. Methodology", styles["MemoSection"]))
@@ -164,12 +168,13 @@ def _build_methodology_table(
     method_data = [["Test", "Tier", "Description"]]
     for tr in test_results:
         test_key = tr.get("test_key", "")
-        desc = _TEST_DESCRIPTIONS.get(test_key, tr.get("description", ""))
+        known = _TEST_DESCRIPTIONS.get(test_key)
+        desc = fill_run_values(known, values) if known else str(tr.get("description", ""))
         method_data.append(
             [
                 Paragraph(user_text(tr.get("test_name", "")), styles["MemoTableCell"]),
                 Paragraph(user_text(tr.get("test_tier", "structural").title()), styles["MemoTableCell"]),
-                Paragraph(desc, styles["MemoTableCell"]),
+                Paragraph(user_text(desc), styles["MemoTableCell"]),
             ]
         )
 
@@ -594,16 +599,15 @@ def generate_three_way_match_memo(
         if period_tested:
             scope_lines.insert(0, create_leader_dots("Period Tested", period_tested))
 
-        amt_tol = config.get("amount_tolerance", 0.01)
-        price_tol = config.get("price_variance_threshold", 0.05)
-        date_window = config.get("date_window_days", 30)
+        # The settings this run applied, as its methodology record prints them.
+        values = run_values("three_way_match", twm_result)
         fuzzy = config.get("enable_fuzzy_matching", True)
 
         scope_lines.extend(
             [
-                create_leader_dots("Amount Tolerance", f"${amt_tol:,.2f}"),
-                create_leader_dots("Price Variance Threshold", f"{price_tol:.0%}"),
-                create_leader_dots("Date Window", f"{date_window} days"),
+                create_leader_dots("Amount Tolerance", values["amount_tolerance"]),
+                create_leader_dots("Price Variance Threshold", values["price_variance_threshold"]),
+                create_leader_dots("Date Window", values["date_window_days"]),
                 create_leader_dots("Fuzzy Matching", "Enabled" if fuzzy else "Disabled"),
             ]
         )
@@ -650,7 +654,7 @@ def generate_three_way_match_memo(
 
         # ---- II. METHODOLOGY ----
         if test_results:
-            _build_methodology_table(story, styles, doc_width, test_results)
+            _build_methodology_table(story, styles, doc_width, test_results, values)
 
         # Sprint 836: tolerances that differed from the Paciolus defaults.
         build_saved_settings_disclosure(

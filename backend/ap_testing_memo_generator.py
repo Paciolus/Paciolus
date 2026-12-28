@@ -30,22 +30,23 @@ AP_TEST_DESCRIPTIONS = {
     "check_number_gaps": "Flags gaps in sequential check numbering that may indicate voided or missing payments.",
     "round_dollar_amounts": "Flags payments at round dollar amounts that may indicate estimates or manipulation.",
     "payment_before_invoice": "Flags payments made before the invoice date, indicating prepayment errors or fraud.",
-    "fuzzy_duplicate_payments": "Flags payments to the same vendor with matching amounts on different dates within a window.",
+    "fuzzy_duplicate_payments": "Flags payments to the same vendor with matching amounts on different dates within {duplicate_days_window} of each other.",
     "invoice_number_reuse": "Flags invoice numbers that appear across multiple vendors, indicating possible fraud.",
     "unusual_payment_amounts": "Uses z-score analysis to identify statistically unusual amounts per vendor.",
     "weekend_payments": "Flags payments processed on weekends, indicating unauthorized or unusual activity.",
     "high_frequency_vendors": "Flags vendors receiving an unusually high number of payments in a single day.",
     "vendor_name_variations": "Flags similar vendor names that may indicate ghost vendors or deliberate misspellings.",
     "just_below_threshold": (
-        "Flags payments just below approval thresholds and same-vendor same-day splits. "
-        "Default threshold applied — confirm against client AP authorization matrix "
+        "Flags payments within {threshold_proximity_pct} below an approval limit and same-vendor "
+        "same-day splits. Approval limits applied: {approval_thresholds}. Confirm them against the "
+        "client AP authorization matrix "
         "before drawing conclusions."
     ),
     "suspicious_descriptions": "Flags payments with descriptions containing fraud indicator keywords.",
     # Sprint 838: AP-T14 (Sprint 682) shipped without a memo description.
     "invoice_without_po": (
-        "Flags payments at or above the round-amount threshold (the AP-T04 setting; Paciolus "
-        "default $10,000) that carry no PO Number. Payments without PO linkage are a screen "
+        "Flags payments of {round_amount_threshold} or more (the AP-T04 round-amount setting) "
+        "that carry no PO Number. Payments without PO linkage are a screen "
         "for billing-scheme risk, which the ACFE 2026 Report to the Nations discusses as a "
         "common occupational fraud scheme; a flag is not evidence of fraud. Skipped when no "
         "PO Number column is detected."
@@ -206,16 +207,17 @@ def _build_ap_extra_sections(
                 for fe in flagged:
                     entry = fe.get("entry", {})
                     details = fe.get("details") or {}
-                    threshold = details.get("threshold_amount", 10000)
+                    # The limit the engine compared this payment with.
+                    limit = details.get("threshold")
                     amount = entry.get("amount", 0)
-                    below = details.get("amount_below_threshold", threshold - amount if threshold else 0)
+                    below = None if limit is None else safe_decimal(limit) - abs(safe_decimal(amount))
                     rows.append(
                         [
                             safe_str_value(entry.get("vendor_name"), "")[:25],
                             safe_str_value(entry.get("payment_date")),
                             format_currency(amount),
-                            format_currency(threshold),
-                            format_currency(below),
+                            "" if limit is None else format_currency(limit),
+                            "" if below is None else format_currency(below),
                         ]
                     )
                 build_drill_down_table(

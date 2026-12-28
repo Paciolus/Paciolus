@@ -118,7 +118,7 @@ def generate_accrual_completeness_memo(
         meets_threshold = report_result.get("meets_threshold", False)
         # Sprint 887 (OUT-08): where the threshold came from, said wherever it is shown.
         threshold_source = _THRESHOLD_SOURCE_TEXT.get(report_result.get("threshold_source") or "", "Not available")
-        at_or_above_label = f"At or Above Threshold (\u2265{threshold:.0f}%)"
+        at_or_above_label = f"At or Above Threshold (\u2265{threshold:g}%)"
         prior_available = report_result.get("prior_available", False)
         prior_opex = report_result.get("prior_operating_expenses")
         deferred_revenue_accounts = report_result.get("deferred_revenue_accounts", [])
@@ -158,7 +158,7 @@ def generate_accrual_completeness_memo(
         scope_lines.extend(
             [
                 create_leader_dots("Prior Period Data", "Included" if prior_available else "Not provided"),
-                create_leader_dots("Threshold", f"{threshold:.0f}%"),
+                create_leader_dots("Threshold", f"{threshold:g}%"),
                 create_leader_dots("Threshold Source", threshold_source),
             ]
         )
@@ -337,7 +337,7 @@ def generate_accrual_completeness_memo(
             analysis_data.append(["Monthly Run-Rate", f"${monthly_run_rate:,.2f}"])
             analysis_data.append(["Total Accrued Balance (excl. Deferred Revenue)", _money(total_accrued)])
             analysis_data.append(["Accrual-to-Run-Rate Ratio", f"{ratio:.1f}%" if ratio is not None else "N/A"])
-            analysis_data.append(["Threshold", f"{threshold:.0f}%"])
+            analysis_data.append(["Threshold", f"{threshold:g}%"])
             analysis_data.append(
                 [
                     at_or_above_label,
@@ -357,7 +357,7 @@ def generate_accrual_completeness_memo(
             if ratio is not None:
                 position = "at or above" if meets_threshold else "below"
                 conclusion = (
-                    f"The accrual-to-run-rate ratio is {ratio:.1f}%, {position} the {threshold:.0f}% threshold. "
+                    f"The accrual-to-run-rate ratio is {ratio:.1f}%, {position} the {threshold:g}% threshold. "
                     f"Threshold source: {threshold_source}."
                 )
                 if not meets_threshold:

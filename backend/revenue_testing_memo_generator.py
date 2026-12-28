@@ -35,11 +35,11 @@ from shared.safe_paragraph import Paragraph, user_text
 
 REVENUE_TEST_DESCRIPTIONS = {
     "large_manual_entries": (
-        "Flags manual revenue entries of $50,000 or more (a fixed Paciolus default threshold, not "
+        "Flags manual revenue entries of {large_entry_threshold} or more (a fixed threshold, not "
         "performance materiality). Revenue is a presumed fraud risk under ISA 240."
     ),
     "year_end_concentration": (
-        "Flags revenue concentrated in the last days of the period, a common revenue recognition anomaly indicator."
+        "Flags revenue concentrated in the last {year_end_days} of the period, a common revenue recognition anomaly indicator."
     ),
     "round_revenue_amounts": (
         "Flags revenue entries with round dollar amounts that may indicate estimated "
@@ -56,12 +56,12 @@ REVENUE_TEST_DESCRIPTIONS = {
     ),
     "trend_variance": (
         "Compares the period\u2019s net revenue total with the prior-period total supplied "
-        "by the auditor and flags a change above the configured percentage (Paciolus default 30%). "
+        "by the auditor and flags a change above {trend_variance_pct}. "
         "Skipped when no prior-period total is provided."
     ),
     "concentration_risk": ("Flags single accounts representing a disproportionate share of total revenue."),
     "cutoff_risk": (
-        "Flags revenue entries recorded within a configurable window of the "
+        "Flags revenue entries recorded within {cutoff_days} of the "
         "period-end date, where timing of recognition is most susceptible to "
         "error or manipulation (ISA 240 cut-off fraud risk indicator)."
     ),
@@ -74,7 +74,7 @@ REVENUE_TEST_DESCRIPTIONS = {
     ),
     # Sprint 838: RT-09b and RT-17 (Sprint 683) shipped without memo descriptions.
     "prior_period_timing": (
-        "Flags revenue entries recorded within a configurable window (Paciolus default 3 days) "
+        "Flags revenue entries recorded within {cutoff_days} "
         "of the period-start date, where revenue belonging to the prior period may have been "
         "booked late. Distinct from the period-end cut-off test; skipped when the period "
         "boundaries cannot be determined."

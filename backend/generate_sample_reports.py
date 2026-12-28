@@ -529,7 +529,7 @@ def gen_je_testing() -> None:
         ),
         _test("Missing Fields", "missing_fields", "structural", 12, 0.008, "medium"),
         _test("Duplicate Entries", "duplicate_entries", "structural", 7, 0.005, "medium"),
-        _test("Round Dollar Amounts", "round_dollar_amounts", "statistical", 45, 0.030, "low"),
+        _test("Round Dollar Amounts", "round_amounts", "statistical", 45, 0.030, "low"),
         _test("Unusual Amounts", "unusual_amounts", "statistical", 8, 0.005, "medium"),
         _test("Benford's Law", "benford_law", "statistical", 0, 0.000, "low"),
         _test("Weekend Postings", "weekend_postings", "structural", 23, 0.015, "low"),
@@ -705,23 +705,23 @@ def gen_ap_testing() -> None:
     threshold_flagged = [
         {
             "entry": {"vendor_name": "Apex Office Solutions", "payment_date": "2025-09-30", "amount": 9950},
-            "details": {"threshold_amount": 10000, "amount_below_threshold": 50},
+            "details": {"threshold": 10000},
         },
         {
             "entry": {"vendor_name": "Apex Office Solutions", "payment_date": "2025-09-30", "amount": 9875},
-            "details": {"threshold_amount": 10000, "amount_below_threshold": 125},
+            "details": {"threshold": 10000},
         },
         {
             "entry": {"vendor_name": "DataCore Systems", "payment_date": "2025-06-15", "amount": 9990},
-            "details": {"threshold_amount": 10000, "amount_below_threshold": 10},
+            "details": {"threshold": 10000},
         },
         {
             "entry": {"vendor_name": "Lakeside Catering", "payment_date": "2025-12-20", "amount": 9800},
-            "details": {"threshold_amount": 10000, "amount_below_threshold": 200},
+            "details": {"threshold": 10000},
         },
         {
             "entry": {"vendor_name": "QuickShip Logistics", "payment_date": "2025-12-20", "amount": 9925},
-            "details": {"threshold_amount": 10000, "amount_below_threshold": 75},
+            "details": {"threshold": 10000},
         },
     ]
 

@@ -453,7 +453,7 @@ class TestRevenueTestDescriptions:
 
     def test_rt09b_description_is_period_start(self):
         desc = REVENUE_TEST_DESCRIPTIONS["prior_period_timing"]
-        assert "period-start" in desc and "3 days" in desc
+        assert "period-start" in desc and "{cutoff_days}" in desc
 
 
 # =============================================================================

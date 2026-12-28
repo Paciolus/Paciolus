@@ -109,7 +109,7 @@ def _build_results_summary_text(
         pct = float(thresholds["significant_variance_percent"])
         amt = float(thresholds["significant_variance_amount"])
         parts.append(
-            f"Thresholds applied: a movement is significant at a change of {pct:.1f}% or "
+            f"Thresholds applied: a movement is significant at a change of {pct:g}% or "
             f"{_format_currency(amt)} or more; new, closed and sign-changing accounts are always at least significant."
         )
         materiality = thresholds.get("materiality_threshold")

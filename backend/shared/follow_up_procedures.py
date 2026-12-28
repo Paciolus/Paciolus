@@ -640,7 +640,7 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
         ),
         "residual_value_anomalies": (
             (
-                "The auditor may consider reviewing residual value estimates exceeding 30% of cost against "
+                "The auditor may consider reviewing residual value estimates exceeding {residual_max_pct} of cost against "
                 "management's disposal assumptions and industry resale data and assessing reasonableness per ISA "
                 "540."
             ),
