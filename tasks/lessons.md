@@ -620,3 +620,8 @@
   plausible default, so a missing key shows as blank, and its test feeds real engine output, not a hand-built payload.
   Also: record snapshots in one process (`-p no:xdist`); two workers overwrite each other's file. And a changed number
   format (`10.0%` to `10%`) needs a search for the old text in every test, not only in the changed memo's own tests.
+- **2026-12-27 (Sprints 1117–1119, pre-launch order 27):** samples built from hand-written memo inputs hid defects that a real
+  run shows at once: a "Confidence Level 0%" line, a match completeness of 1%, a pre-flight request that fails when an engagement
+  is linked. Rule: a sample or fixture that stands for the product starts from an uploaded file and uses the page's own request.
+  Also: a "same output every run" check needs two processes and every random source; the sampling tool drew its start from the
+  operating system, and only a second run showed it. And run mypy on a new script before starting the full suite, not during it.
