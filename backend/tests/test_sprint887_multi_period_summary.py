@@ -110,7 +110,7 @@ class TestMultiPeriodSummaryThroughRoutes:
         significant = screen["movements_by_significance"]["significant"]
         assert f"{significant} significant" in text
         # Thresholds the engine applied, as numbers.
-        assert "10.0%" in text and "$10,000.00" in text and "$25,000.00" in text
+        assert "a change of 10% or" in text and "$10,000.00" in text and "$25,000.00" in text
         assert "The auditor evaluates these results" in text
 
     async def test_low_score_with_nothing_flagged(self):
