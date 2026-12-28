@@ -615,3 +615,8 @@
   and `tests/snapshots/sprint819/*.json.gz`. A text search never finds the second, because it is compressed and has its spaces removed.
   Rule: after changing memo text, run both snapshot tests. Also: the pre-commit hook runs Jest with no worker limit, so a batch
   held to 2 workers has to cap it from outside the hook.
+- **2026-12-27 (Sprints 1112–1116, pre-launch order 44):** the AP memo read a detail key the engine never writes, and
+  `details.get(key, 10000)` turned that into a wrong limit on every row. Rule: a memo reads an engine value without a
+  plausible default, so a missing key shows as blank, and its test feeds real engine output, not a hand-built payload.
+  Also: record snapshots in one process (`-p no:xdist`); two workers overwrite each other's file. And a changed number
+  format (`10.0%` to `10%`) needs a search for the old text in every test, not only in the changed memo's own tests.
