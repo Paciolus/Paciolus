@@ -2580,8 +2580,8 @@ def test_reciprocal_entries(
         severity=Severity.HIGH,
         description=(
             f"Flags matching debit/credit pairs within {config.reciprocal_days_window} days "
-            "(round-tripping indicator). Sprint 686: categorized as same_period / "
-            "accrual_reversal / cross_month."
+            "(round-tripping indicator). Each pair is categorized by timing: same period, "
+            "accrual reversal or cross-month."
         ),
         flagged_entries=flagged,
         pair_groups=pair_groups,

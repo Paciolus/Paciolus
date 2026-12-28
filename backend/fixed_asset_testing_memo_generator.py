@@ -50,7 +50,7 @@ FA_TEST_DESCRIPTIONS = {
         "under ASC 842 / IFRS 16."
     ),
     "depreciation_recalc": (
-        "Sprint 682: Recalculates expected depreciation from cost, residual value, "
+        "Recalculates expected depreciation from cost, residual value, "
         "useful life, and depreciation method. Flags variance >5% (straight-line) "
         "or >15% (double-declining balance) from expected accumulated depreciation "
         "per IAS 16 / ASC 360."
