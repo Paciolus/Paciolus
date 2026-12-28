@@ -1,0 +1,201 @@
+"""Pre-launch order 46: the defects the public samples showed, read from the memo the product prints.
+
+Each sample is built through the product's own routes (``generate_sample_reports``), so a figure the
+page leaves out, a field an export model drops and a sentence a memo writes are all in reach.
+"""
+
+from __future__ import annotations
+
+import io
+from collections.abc import Callable
+from decimal import Decimal
+
+import pytest
+from pypdf import PdfReader
+
+import generate_sample_reports as generator
+
+
+def pdf_text(pdf: bytes) -> str:
+    return " ".join(" ".join(page.extract_text() for page in PdfReader(io.BytesIO(pdf)).pages).split())
+
+
+@pytest.fixture(scope="module")
+def memo():
+    """``memo(generator.ar_aging)`` is the text of that sample, built once."""
+    with generator._product() as (client, clock):
+        run = generator.Run(client, clock)
+        texts: dict[str, str] = {}
+
+        def read(build: Callable[[generator.Run], bytes]) -> str:
+            if build.__name__ not in texts:
+                texts[build.__name__] = pdf_text(build(run))
+            return texts[build.__name__]
+
+        yield read
+
+
+class TestSampling:
+    """Items 2 and 15."""
+
+    def test_the_evaluation_prints_the_design_it_was_sent(self, memo):
+        text = memo(generator.sampling_evaluation)
+        assert "Population Size" in text
+        assert "Population Value .................................. $0.00" not in text
+        assert "Confidence Factor ................................. 0.0000" not in text
+        assert "Not provided" not in text
+
+    def test_a_design_field_the_request_leaves_out_is_not_a_zero(self):
+        from sampling_memo_generator import generate_sampling_design_memo
+
+        text = pdf_text(generate_sampling_design_memo({"method": "mus"}))
+        assert text.count("Not provided") >= 5
+        assert "$0.00" not in text
+
+    def test_the_line_break_is_a_line_break(self, memo):
+        assert "<br" not in memo(generator.sampling_evaluation)
+
+    def test_the_design_memo_previews_the_selection(self, memo):
+        assert "Sample Selection Preview" in memo(generator.sampling_design)
+
+
+class TestThreeWayMatch:
+    """Item 3."""
+
+    def test_completeness_is_a_percentage(self, memo):
+        text = memo(generator.three_way_match)
+        assert "Data Completeness 1%" not in text
+        assert "Column Confidence Not available" not in text
+
+    def test_receipts_without_amounts_are_not_a_zero_total(self, memo):
+        assert "Receipts Quantities only" in memo(generator.three_way_match)
+
+    def test_the_match_rate_does_not_clear_the_run(self, memo):
+        text = memo(generator.three_way_match).lower()
+        assert "no concern" not in text
+        assert "best practice" not in text
+
+    def test_a_variance_names_its_vendor_and_documents(self):
+        from three_way_match_engine import Invoice, PurchaseOrder, ThreeWayMatchConfig, _compute_variances
+
+        po = PurchaseOrder(po_number="PO-9", vendor="Example Vendor", total_amount=Decimal("100"))
+        invoice = Invoice(invoice_number="INV-9", vendor="Example Vendor", total_amount=Decimal("150"))
+        variances = _compute_variances(po, invoice, None, ThreeWayMatchConfig())
+        assert variances
+        for v in (item.to_dict() for item in variances):
+            assert (v["vendor"], v["po_number"], v["invoice_number"]) == ("Example Vendor", "PO-9", "INV-9")
+
+
+class TestRevenue:
+    """Items 4 and 5."""
+
+    @pytest.mark.parametrize("name", ["Maintenance contracts", "Contract revenue", "Contractor services"])
+    def test_a_contract_is_not_contra_revenue(self, name):
+        from services.audit.revenue_testing.analysis import RevenueTestingConfig, _is_contra_revenue
+
+        assert not _is_contra_revenue(name, None, RevenueTestingConfig().contra_keywords)
+
+    @pytest.mark.parametrize("name", ["Contra-Revenue", "Sales Returns", "SalesReturns", "Customer refunds"])
+    def test_contra_revenue_is_still_found(self, name):
+        from services.audit.revenue_testing.analysis import RevenueTestingConfig, _is_contra_revenue
+
+        assert _is_contra_revenue(name, None, RevenueTestingConfig().contra_keywords)
+
+    def test_no_result_is_stated_for_a_test_that_did_not_run(self, memo):
+        assert "SSP Allocation testing flagged no" not in memo(generator.revenue_testing)
+
+
+class TestTestsThatDidNotRun:
+    """Item 5, in the other memos."""
+
+    def test_bank_reconciliation(self):
+        from bank_reconciliation_memo_generator import generate_bank_rec_memo
+
+        text = pdf_text(generate_bank_rec_memo({"summary": {"matched_count": 3}}))
+        assert "No exceptions flagged" not in text
+        assert "The reconciliation tests were not run" in text
+
+    def test_engagement_dashboard(self):
+        from engagement_dashboard_memo import generate_engagement_dashboard_memo
+
+        text = pdf_text(generate_engagement_dashboard_memo({}))
+        assert "low risk profiles" not in text
+        assert "Not assessed: no report results were provided." in text
+
+
+class TestAccountsPayable:
+    """Item 6."""
+
+    def test_same_day_payments_have_their_own_table(self, memo):
+        text = memo(generator.ap_payment_testing)
+        assert "same-day payments that together pass a limit" in text
+        assert "Payments That Day" in text
+
+    def test_no_payment_is_far_below_a_limit(self, memo):
+        # $435.26 was printed as $9,564.74 "below" a limit of $10,000.
+        assert "$9,564.74" not in memo(generator.ap_payment_testing)
+
+    def test_the_duplicate_table_has_no_empty_column(self, memo):
+        text = memo(generator.ap_payment_testing)
+        assert "Payment 2" not in text
+        assert "Vendor Invoice # Payment Date Times Paid Amount Check #" in text
+
+    def test_the_vendor_pair_is_printed_with_its_totals(self, memo):
+        text = memo(generator.ap_payment_testing)
+        assert "98% $0.00 $0.00" not in text
+        assert "(1 pair)" in text
+
+
+def test_ar_aging_does_not_print_a_zero_flag_rate(memo):
+    """Item 7: the tests read two populations, so there is no single rate."""
+    text = memo(generator.ar_aging)
+    assert "Not computed; see the rate of each test" in text
+    assert "Overall Flag Rate" in text
+
+
+def test_the_population_profile_states_what_was_measured(memo):
+    """Item 8: 15.25 was said to exceed a limit of 15.507."""
+    text = memo(generator.population_profile)
+    assert "exceeds the conformance threshold" not in text
+    assert "mean absolute deviation of 0.0" in text
+    assert "(s)" not in text
+
+
+class TestPayroll:
+    """Item 11."""
+
+    def test_the_last_four_digits_are_printed(self):
+        import re
+
+        from services.audit.payroll_testing.analysis import run_payroll_testing
+
+        rows = [
+            {"Employee ID": f"E{i}", "Employee Name": name, "Pay Date": "2025-01-15", "Gross Pay": 1000 + i,
+             "Bank Account": "000123456789"}
+            for i, name in enumerate(("Ann Example", "Bob Sample"))
+        ]  # fmt: skip
+        result = run_payroll_testing(list(rows[0]), rows).to_dict()
+        masked = re.findall(r"'account_masked': '([^']*)'", repr(result))
+        assert masked and set(masked) == {"****6789"}
+
+    def test_the_total_covers_every_flagged_payment(self, memo):
+        assert "Total post-termination payments (all 3 flagged payments, of every severity)" in memo(
+            generator.payroll_testing
+        )
+
+
+def test_keywords_match_words():
+    from shared.keyword_match import contains_keyword
+
+    assert contains_keyword("Clearing account", ["clearing"])
+    assert not contains_keyword("Basket and Task", ["ask"])
+    assert not contains_keyword(None, ["ask"])
+    assert not contains_keyword("anything", [])
+
+
+def test_counts_agree_with_their_units():
+    from shared.plurals import counted, pick
+
+    assert [counted(n, "entry") for n in (0, 1, 1200)] == ["0 entries", "1 entry", "1,200 entries"]
+    assert counted(2, "batch") == "2 batches"
+    assert pick(1, "carries", "carry") == "carries"

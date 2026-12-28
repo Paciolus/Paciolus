@@ -451,10 +451,6 @@ _DESIGN = (
     "high_value_count", "high_value_total", "remainder_count", "remainder_sample_size", "strata_summary",
     "mus_negative_excluded_count", "mus_negative_excluded_value", "methodology",
 )  # fmt: skip
-_DESIGN_IN_EVALUATION = (
-    "method", "population_size", "population_value", "actual_sample_size", "sampling_interval", "strata_summary",
-    "mus_negative_excluded_count", "mus_negative_excluded_value", "methodology",
-)  # fmt: skip
 _EVALUATION = (
     "method", "confidence_level", "tolerable_misstatement", "expected_misstatement", "population_value",
     "sample_size", "sample_value", "errors_found", "total_misstatement", "projected_misstatement",
@@ -468,9 +464,8 @@ _EVALUATION = (
 def sampling_design(run: Run) -> bytes:
     result = run.sampling_design
     run.at(13, 5)
-    return run.memo(
-        "/export/sampling-design-memo", _pick(result, *_DESIGN), "sampling_design", "AR Sub-Ledger — FY2025"
-    )
+    body = {**_pick(result, *_DESIGN), "selected_items": result["selected_items"][:10]}
+    return run.memo("/export/sampling-design-memo", body, "sampling_design", "AR Sub-Ledger — FY2025")
 
 
 def sampling_evaluation(run: Run) -> bytes:
@@ -490,7 +485,7 @@ def sampling_evaluation(run: Run) -> bytes:
         sampling_interval=design["sampling_interval"],
     )
     run.at(14, 5)
-    body = {**_pick(result, *_EVALUATION), "design_result": _pick(design, *_DESIGN_IN_EVALUATION)}
+    body = {**_pick(result, *_EVALUATION), "design_result": _pick(design, *_DESIGN)}
     return run.memo("/export/sampling-evaluation-memo", body, "sampling_evaluation", "AR Confirmation Results — FY2025")
 
 

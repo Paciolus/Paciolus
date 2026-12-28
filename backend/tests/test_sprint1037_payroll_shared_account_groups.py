@@ -70,7 +70,7 @@ def to_old_format(result: dict[str, Any]) -> dict[str, Any]:
         assert g["rule"] == SHARED_ACCOUNT_RULE
         assert g["employees"] == sorted(set(g["employees"])) and all(g["employees"])
         assert g["employee_count"] == len(g["employees"]) > 1
-        assert re.fullmatch(r".{0,4}\*\*\*\*", g["account_masked"])
+        assert re.fullmatch(r"\*\*\*\*.{0,4}", g["account_masked"])
         by_id[g["group_id"]] = g
 
     order: list[str] = []
@@ -157,7 +157,7 @@ def test_hand_fixture_groups_and_flags():
         {
             "group_id": "B1",
             "match_type": "bank_account",
-            "account_masked": "0001****",
+            "account_masked": "****7743",
             "employees": ["david chen", "lisa chen"],
             "employee_count": 2,
             "flagged_rows": 12,
@@ -166,7 +166,7 @@ def test_hand_fixture_groups_and_flags():
         {
             "group_id": "B2",
             "match_type": "bank_account",
-            "account_masked": "abcd****",
+            "account_masked": "****0000",
             "employees": ["ann fry", "joe park", "tom hale"],
             "employee_count": 3,
             "flagged_rows": 9,
@@ -176,7 +176,7 @@ def test_hand_fixture_groups_and_flags():
     first = d["flagged_entries"][0]
     assert first["details"] == {
         "match_type": "bank_account",
-        "account_masked": "0001****",
+        "account_masked": "****7743",
         "account_group": "B1",
         "employee_count": 2,
     }

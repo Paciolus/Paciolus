@@ -404,7 +404,7 @@ def _build_post_results_notes(
                 story.append(Spacer(1, 4))
 
         # IMPROVEMENT-02: SSP Allocation pass note
-        if test_key == "allocation_inconsistency" and tr.get("entries_flagged", 0) == 0:
+        if test_key == "allocation_inconsistency" and not tr.get("skipped") and tr.get("entries_flagged", 0) == 0:
             story.append(
                 Paragraph(
                     "<i>SSP Allocation testing flagged no exceptions in transaction price "

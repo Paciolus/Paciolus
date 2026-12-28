@@ -82,8 +82,9 @@ export const EXPORT_SPECS: Readonly<Record<string, ExportSpecNode>> = {
                 "severity": true,
                 "details": {
                   "fields": {
-                    "payment_1_date": true,
-                    "payment_2_date": true,
+                    "duplicate_count": true,
+                    "split_count": true,
+                    "split_total": true,
                     "days_early": true,
                     "vendor_1_name": true,
                     "vendor_1_amount": true,

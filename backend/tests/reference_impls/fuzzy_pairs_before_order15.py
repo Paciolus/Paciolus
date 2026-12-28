@@ -172,7 +172,7 @@ def duplicate_bank_accounts_reference(
                                 details={
                                     "match_type": "bank_account",
                                     "shared_employees": sorted(emp_names),
-                                    "account_masked": acct[:4] + "****",
+                                    "account_masked": "****" + (acct[-4:] if len(acct) > 4 else ""),
                                 },
                             )
                         )

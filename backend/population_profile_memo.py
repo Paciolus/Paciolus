@@ -34,6 +34,7 @@ from shared.memo_base import (
 )
 from shared.methodology_record import standard_citation
 from shared.methodology_render import build_methodology_appendix, build_methodology_identity
+from shared.plurals import counted, pick
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, escape_markup, user_text
 from shared.scope_methodology import (
@@ -279,9 +280,9 @@ def generate_population_profile_memo(
 
             story.append(
                 Paragraph(
-                    f"Accounts with balances exceeding $100,000 ({user_text(large_count)} accounts, "
+                    f"Accounts with balances exceeding $100,000 ({user_text(counted(large_count, 'account'))}, "
                     f"{large_pct:.1f}% of total population value) warrant substantive audit "
-                    f"attention. Conversely, {user_text(small_count)} account(s) fall below $1,000 — "
+                    f"attention. Conversely, {user_text(counted(small_count, 'account'))} {pick(small_count, 'falls', 'fall')} below $1,000 — "
                     "these may represent immaterial balances that can be addressed through "
                     "analytical procedures rather than detailed testing.",
                     styles["MemoBody"],
@@ -411,7 +412,7 @@ def generate_population_profile_memo(
                 names = ", ".join(s.get("account_type", "") for s in disproportionate)
                 story.append(
                     Paragraph(
-                        f"<i>Note: {user_text(names)} account(s) represent a disproportionate share "
+                        f"<i>Note: {user_text(names)} accounts represent a disproportionate share "
                         f"(&gt; 40%) of total population value, warranting focused analytical procedures.</i>",
                         styles["MemoBody"],
                     )
@@ -545,7 +546,7 @@ def generate_population_profile_memo(
             total_flags = viol_count + zero_count + nz_count + dom_count
             story.append(
                 Paragraph(
-                    f"This section identifies {user_text(total_flags)} exception(s) across three categories: "
+                    f"This section identifies {user_text(counted(total_flags, 'exception'))} across three categories: "
                     f"normal balance violations ({user_text(viol_count)}), zero/near-zero balances "
                     f"({user_text(zero_count + nz_count)}), and dominant account risk flags ({user_text(dom_count)}). "
                     "Each exception should be evaluated by the engagement team to determine "

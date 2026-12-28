@@ -1995,7 +1995,8 @@ def _test_duplicate_bank_accounts(
                 # Sprint 1037: the account and its names are listed once, in the
                 # group; each flag points at it (the names used to ride on every flag).
                 group_id = f"B{len(account_groups) + 1}"
-                masked = acct[:4] + "****"
+                # The last four, as a bank account is usually shown; a shorter number stays hidden.
+                masked = "****" + (acct[-4:] if len(acct) > 4 else "")
                 group_flags = 0
                 for entry in group:
                     if entry._row_index not in flagged_rows:

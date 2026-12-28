@@ -24,6 +24,7 @@ from shared.memo_base import benford_indicator_note, build_scope_section
 from shared.memo_template import TestingMemoConfig, _roman, generate_testing_memo
 from shared.methodology_record import applicability_note, standard_citation, standard_from_registry, standard_label
 from shared.parsing_helpers import safe_decimal
+from shared.plurals import counted
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 
@@ -398,9 +399,9 @@ def _build_pay_after_term_table(
     story: list,
     styles: dict,
     flagged_entries: list[dict],
+    tr: dict[str, Any],
 ) -> None:
     """Render Pay After Termination detail table."""
-    total_overpayment = Decimal("0")
     table_data = [["Employee ID", "Employee Name", "Termination Date", "Payment Date", "Gross Pay"]]
 
     for fe in flagged_entries[:_MAX_DETAIL_ROWS]:
@@ -414,7 +415,6 @@ def _build_pay_after_term_table(
                 Paragraph(format_currency(entry.get("gross_pay", 0)), styles["MemoTableCell"]),
             ]
         )
-        total_overpayment += safe_decimal(entry.get("gross_pay", 0))
 
     style_cmds = ledger_table_style() + [("ALIGN", (4, 0), (4, -1), "RIGHT")]
     table = Table(
@@ -425,10 +425,19 @@ def _build_pay_after_term_table(
     table.setStyle(TableStyle(style_cmds))
     story.append(table)
 
-    if total_overpayment > 0:
+    # The table holds the HIGH payments; the total covers every payment the test lists.
+    listed = tr.get("flagged_entries") or []
+    total_paid = sum((safe_decimal((fe.get("entry") or {}).get("gross_pay", 0)) for fe in listed), Decimal("0"))
+    if total_paid > 0:
+        flagged_count = max(int(tr.get("entries_flagged") or 0), len(listed))
+        scope = (
+            f"all {counted(flagged_count, 'flagged payment')}, of every severity"
+            if flagged_count == len(listed)
+            else f"the {len(listed):,} listed of {counted(flagged_count, 'flagged payment')}"
+        )
         story.append(
             Paragraph(
-                f"Total post-termination payments: {user_text(format_currency(total_overpayment))}",
+                f"Total post-termination payments ({user_text(scope)}): {user_text(format_currency(total_paid))}",
                 styles["MemoBody"],
             )
         )
@@ -438,6 +447,7 @@ def _build_ghost_employee_table(
     story: list,
     styles: dict,
     flagged_entries: list[dict],
+    _tr: dict[str, Any],
 ) -> None:
     """Render Ghost Employee Indicators detail table."""
     table_data = [["Employee ID", "Name", "Pay Date", "Gross Pay", "No Dept", "Single Entry", "Boundary Mo."]]
@@ -479,6 +489,7 @@ def _build_duplicate_bank_table(
     story: list,
     styles: dict,
     flagged_entries: list[dict],
+    _tr: dict[str, Any],
 ) -> None:
     """Render Duplicate Bank Accounts detail table."""
     table_data = [["Employee ID", "Employee Name", "Department", "Bank Account (last 4)"]]
@@ -513,6 +524,7 @@ def _build_duplicate_id_table(
     story: list,
     styles: dict,
     flagged_entries: list[dict],
+    _tr: dict[str, Any],
 ) -> None:
     """Render Duplicate Employee IDs detail table."""
     table_data = [["Employee ID", "Names Associated", "Entry Count"]]
@@ -599,7 +611,7 @@ def _build_high_severity_detail(
         else:
             builder = _DETAIL_TABLE_BUILDERS.get(test_key)
             if builder:
-                builder(story, styles, flagged)
+                builder(story, styles, flagged, tr)
             else:
                 # BUG-007 fix: generic detail table for tests without a dedicated builder
                 gen_data = [

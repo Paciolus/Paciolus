@@ -19372,6 +19372,17 @@
             "title": "Field",
             "type": "string"
           },
+          "invoice_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Number"
+          },
           "invoice_value": {
             "anyOf": [
               {
@@ -19382,6 +19393,17 @@
               }
             ],
             "title": "Invoice Value"
+          },
+          "po_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Po Number"
           },
           "po_value": {
             "anyOf": [
@@ -19421,6 +19443,17 @@
           "variance_pct": {
             "title": "Variance Pct",
             "type": "number"
+          },
+          "vendor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor"
           }
         },
         "required": [
@@ -27553,14 +27586,26 @@
         "description": "Input model for sampling design memo export.",
         "properties": {
           "actual_sample_size": {
-            "default": 0,
-            "title": "Actual Sample Size",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Sample Size"
           },
           "calculated_sample_size": {
-            "default": 0,
-            "title": "Calculated Sample Size",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calculated Sample Size"
           },
           "client_id": {
             "anyOf": [
@@ -27586,14 +27631,26 @@
             "title": "Client Name"
           },
           "confidence_factor": {
-            "default": 3.0,
-            "title": "Confidence Factor",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence Factor"
           },
           "confidence_level": {
-            "default": 0.95,
-            "title": "Confidence Level",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence Level"
           },
           "engagement_id": {
             "anyOf": [
@@ -27608,9 +27665,15 @@
             "title": "Engagement Id"
           },
           "expected_misstatement": {
-            "default": 0.0,
-            "title": "Expected Misstatement",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Misstatement"
           },
           "filename": {
             "default": "sampling_design",
@@ -27680,9 +27743,15 @@
             "title": "Period Tested"
           },
           "population_size": {
-            "default": 0,
-            "title": "Population Size",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Population Size"
           },
           "population_type": {
             "default": "",
@@ -27690,9 +27759,15 @@
             "type": "string"
           },
           "population_value": {
-            "default": 0.0,
-            "title": "Population Value",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Population Value"
           },
           "prepared_by": {
             "anyOf": [
@@ -27772,9 +27847,15 @@
             "type": "array"
           },
           "tolerable_misstatement": {
-            "default": 0.0,
-            "title": "Tolerable Misstatement",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tolerable Misstatement"
           },
           "workpaper_date": {
             "anyOf": [
@@ -30572,6 +30653,12 @@
             ],
             "title": "Client Name"
           },
+          "column_detection": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Column Detection",
+            "type": "object"
+          },
           "config": {
             "additionalProperties": true,
             "default": {},
@@ -31066,8 +31153,15 @@
             "type": "integer"
           },
           "total_receipt_amount": {
-            "title": "Total Receipt Amount",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Receipt Amount"
           },
           "total_receipts": {
             "title": "Total Receipts",
@@ -31084,7 +31178,6 @@
           "partial_match_rate",
           "total_po_amount",
           "total_invoice_amount",
-          "total_receipt_amount",
           "net_variance",
           "material_variances_count",
           "risk_assessment"

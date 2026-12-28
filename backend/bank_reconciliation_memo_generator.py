@@ -684,7 +684,9 @@ def _build_key_findings(
         # Sprint 893: say what the tests flagged, not whether investigation is needed (the auditor decides).
         story.append(
             Paragraph(
-                "No exceptions flagged: the reconciliation tests flagged no items.",
+                "No exceptions flagged: the reconciliation tests flagged no items."
+                if rec_tests
+                else "The reconciliation tests were not run on this reconciliation.",
                 styles["MemoBody"],
             )
         )

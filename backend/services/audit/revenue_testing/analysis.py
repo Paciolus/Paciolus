@@ -29,6 +29,7 @@ from shared.column_detector import ColumnFieldConfig, detect_columns
 from shared.data_quality import FieldQualityConfig
 from shared.data_quality import assess_data_quality as _shared_assess_dq
 from shared.flag_listing import ROUND_AMOUNT_SELECTION, FlagRecord, build_listing, flag_records, severity_counts
+from shared.keyword_match import contains_keyword
 from shared.methodology_record import MethodologyRecord
 from shared.monetary import decimals_to_floats
 from shared.parsing_helpers import parse_date, safe_decimal, safe_str, with_parse_memo
@@ -724,8 +725,7 @@ def _is_manual_entry(entry_type: Optional[str]) -> bool:
 
 def _is_contra_revenue(desc: Optional[str], account_name: Optional[str], keywords: list[str]) -> bool:
     """Check if an entry represents contra-revenue (returns, allowances, etc.)."""
-    text = ((desc or "") + " " + (account_name or "")).lower()
-    return any(kw in text for kw in keywords)
+    return contains_keyword(f"{desc or ''} {account_name or ''}", keywords)
 
 
 # =============================================================================

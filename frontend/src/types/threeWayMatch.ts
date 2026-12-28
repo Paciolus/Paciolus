@@ -96,6 +96,9 @@ export interface ReceiptData {
 
 export interface MatchVarianceData {
   field: string
+  vendor?: string | null
+  po_number?: string | null
+  invoice_number?: string | null
   po_value: number | null
   invoice_value: number | null
   receipt_value: number | null
@@ -133,7 +136,8 @@ export interface ThreeWayMatchSummaryData {
   partial_match_rate: number
   total_po_amount: number
   total_invoice_amount: number
-  total_receipt_amount: number
+  /** null: receipt files carry quantities, not amounts */
+  total_receipt_amount: number | null
   net_variance: number
   material_variances_count: number
   risk_assessment: TWMRiskLevel

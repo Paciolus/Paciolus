@@ -173,7 +173,9 @@ def generate_engagement_dashboard_memo(
             story.append(
                 Paragraph(
                     "No cross-report risk threads were identified. "
-                    "Flags in individual reports do not exhibit correlated patterns.",
+                    "Flags in individual reports do not exhibit correlated patterns."
+                    if dashboard_result.get("report_summaries")
+                    else "Not assessed: no report results were provided.",
                     styles["MemoBody"],
                 )
             )
@@ -211,7 +213,9 @@ def generate_engagement_dashboard_memo(
         else:
             story.append(
                 Paragraph(
-                    "No priority actions identified. All reports exhibit low risk profiles.",
+                    "No priority actions were identified from the report results listed above."
+                    if dashboard_result.get("report_summaries")
+                    else "Not assessed: no report results were provided.",
                     styles["MemoBody"],
                 )
             )

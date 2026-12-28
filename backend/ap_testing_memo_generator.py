@@ -22,6 +22,7 @@ from shared.high_severity_detail import csv_note, high_detail_tests, high_headin
 from shared.memo_template import TestingMemoConfig, _roman, generate_testing_memo
 from shared.methodology_record import applicability_note, standard_from_registry, standard_label
 from shared.parsing_helpers import safe_decimal
+from shared.plurals import counted
 from shared.safe_paragraph import Paragraph, user_text
 
 AP_TEST_DESCRIPTIONS = {
@@ -77,6 +78,64 @@ _AP_CONFIG = TestingMemoConfig(
 )
 
 
+def _build_threshold_tables(
+    story: list, styles: dict, doc_width: float, tr: dict[str, Any], flagged: list[dict[str, Any]]
+) -> None:
+    """The two findings of AP-T12: one payment just below a limit, and same-day payments that pass it together."""
+    below: list[list[str]] = []
+    split: list[list[str]] = []
+    for fe in flagged:
+        entry = fe.get("entry", {})
+        details = fe.get("details") or {}
+        limit = details.get("threshold")
+        amount = entry.get("amount", 0)
+        row = [
+            safe_str_value(entry.get("vendor_name"), "")[:25],
+            safe_str_value(entry.get("payment_date")),
+            format_currency(amount),
+        ]
+        limit_text = "" if limit is None else format_currency(limit)
+        if details.get("split_count"):
+            split.append(
+                [*row, str(details["split_count"]), format_currency(details.get("split_total", 0)), limit_text]
+            )
+        else:
+            gap = "" if limit is None else format_currency(safe_decimal(limit) - abs(safe_decimal(amount)))
+            below.append([*row, limit_text, gap])
+
+    counts = high_heading_counts(tr, flagged)
+    note = csv_note(tr)
+    unlisted = high_total(tr, flagged) - len(flagged)
+    if below:
+        build_drill_down_table(
+            story,
+            styles,
+            doc_width,
+            title=f"Just-Below-Threshold: single payments below a limit ({len(below)} of the {counts})",
+            headers=["Vendor", "Payment Date", "Amount Paid", "Threshold", "Below By"],
+            rows=below,
+            total_flagged=len(below) + (0 if split else unlisted),
+            total_label="HIGH entries",
+            csv_note=note,
+            col_widths=[1.8 * inch, 0.9 * inch, 1.1 * inch, 1.1 * inch, 1.1 * inch],
+            right_align_cols=[2, 3, 4],
+        )
+    if split:
+        build_drill_down_table(
+            story,
+            styles,
+            doc_width,
+            title=f"Just-Below-Threshold: same-day payments that together pass a limit ({len(split)} of the {counts})",
+            headers=["Vendor", "Payment Date", "Amount Paid", "Payments That Day", "Day Total", "Limit Passed"],
+            rows=split,
+            total_flagged=len(split) + unlisted,
+            total_label="HIGH entries",
+            csv_note=note,
+            col_widths=[1.7 * inch, 0.9 * inch, 1.0 * inch, 1.1 * inch, 1.0 * inch, 1.0 * inch],
+            right_align_cols=[2, 3, 4, 5],
+        )
+
+
 def _build_ap_extra_sections(
     story: list,
     styles: dict,
@@ -122,12 +181,13 @@ def _build_ap_extra_sections(
                 for fe in flagged:
                     entry = fe.get("entry", {})
                     details = fe.get("details") or {}
+                    # The test matches on the payment date too, so the copies share one date.
                     rows.append(
                         [
                             safe_str_value(entry.get("vendor_name"), "")[:25],
                             safe_str_value(entry.get("invoice_number")),
-                            safe_str_value(details.get("payment_1_date", entry.get("payment_date"))),
-                            safe_str_value(details.get("payment_2_date", "")),
+                            safe_str_value(entry.get("payment_date")),
+                            safe_str_value(details.get("duplicate_count")),
                             format_currency(entry.get("amount", 0)),
                             safe_str_value(entry.get("check_number")),
                         ]
@@ -137,7 +197,7 @@ def _build_ap_extra_sections(
                     styles,
                     doc_width,
                     title=f"Exact Duplicate Payments ({counts})",
-                    headers=["Vendor", "Invoice #", "Payment 1", "Payment 2", "Amount", "Check #"],
+                    headers=["Vendor", "Invoice #", "Payment Date", "Times Paid", "Amount", "Check #"],
                     rows=rows,
                     total_flagged=high_n,
                     total_label="HIGH entries",
@@ -203,36 +263,7 @@ def _build_ap_extra_sections(
                     right_align_cols=[2, 5],
                 )
             elif test_key == "just_below_threshold":
-                rows = []
-                for fe in flagged:
-                    entry = fe.get("entry", {})
-                    details = fe.get("details") or {}
-                    # The limit the engine compared this payment with.
-                    limit = details.get("threshold")
-                    amount = entry.get("amount", 0)
-                    below = None if limit is None else safe_decimal(limit) - abs(safe_decimal(amount))
-                    rows.append(
-                        [
-                            safe_str_value(entry.get("vendor_name"), "")[:25],
-                            safe_str_value(entry.get("payment_date")),
-                            format_currency(amount),
-                            "" if limit is None else format_currency(limit),
-                            "" if below is None else format_currency(below),
-                        ]
-                    )
-                build_drill_down_table(
-                    story,
-                    styles,
-                    doc_width,
-                    title=f"Just-Below-Threshold ({counts})",
-                    headers=["Vendor", "Payment Date", "Amount Paid", "Threshold", "Below By"],
-                    rows=rows,
-                    total_flagged=high_n,
-                    total_label="HIGH entries",
-                    csv_note=note,
-                    col_widths=[1.8 * inch, 0.9 * inch, 1.1 * inch, 1.1 * inch, 1.1 * inch],
-                    right_align_cols=[2, 3, 4],
-                )
+                _build_threshold_tables(story, styles, doc_width, tr, flagged)
             else:
                 # Generic high-severity detail table
                 rows = []
@@ -290,15 +321,16 @@ def _build_ap_extra_sections(
                 continue
             seen_pairs.add(pair_key)
             similarity = details.get("similarity", 0)
-            total_a = details.get("total_paid_a", 0)
-            total_b = details.get("total_paid_b", 0)
+            total_a = details.get("total_paid_a")
+            total_b = details.get("total_paid_b")
             rows.append(
                 [
-                    safe_str_value(name_a)[:25],
-                    safe_str_value(name_b)[:25],
+                    # In full: the difference between the two names is the finding.
+                    safe_str_value(name_a),
+                    safe_str_value(name_b),
                     f"{similarity:.0%}" if isinstance(similarity, (int, float)) else safe_str_value(similarity),
-                    format_currency(total_a),
-                    format_currency(total_b),
+                    "Not provided" if total_a is None else format_currency(total_a),
+                    "Not provided" if total_b is None else format_currency(total_b),
                 ]
             )
 
@@ -321,7 +353,7 @@ def _build_ap_extra_sections(
                 story,
                 styles,
                 doc_width,
-                title=f"Vendor Name Variations ({total_pairs} pairs{title_suffix})",
+                title=f"Vendor Name Variations ({counted(total_pairs, 'pair')}{title_suffix})",
                 headers=["Vendor A", "Vendor B", "Similarity", "Total Paid A", "Total Paid B"],
                 rows=display_rows,
                 total_flagged=total_pairs,

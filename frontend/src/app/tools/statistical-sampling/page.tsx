@@ -15,6 +15,7 @@ import { ReadingTheResults, ToolGuidance, ToolMasthead, type ToolFlowStatus } fr
 import { useStatisticalSampling } from '@/hooks/useStatisticalSampling'
 import { useTestingExport } from '@/hooks/useTestingExport'
 import { registryStandards } from '@/content/tool-ledger'
+import type { SamplingDesignResult } from '@/types/statisticalSampling'
 
 /**
  * Statistical Sampling — Tool 12 (Sprint 270)
@@ -25,6 +26,34 @@ import { registryStandards } from '@/content/tool-ledger'
  */
 
 type SamplingTab = 'design' | 'evaluate'
+
+/** The rows the design memo prints of the selection (sampling_memo_generator.py). */
+const SELECTION_PREVIEW_ROWS = 10
+
+/** The design fields a sampling memo prints, sent with the design memo and with the evaluation memo. */
+function designMemoFields(design: SamplingDesignResult) {
+  return {
+    method: design.method,
+    confidence_level: design.confidence_level,
+    confidence_factor: design.confidence_factor,
+    tolerable_misstatement: design.tolerable_misstatement,
+    expected_misstatement: design.expected_misstatement,
+    population_size: design.population_size,
+    population_value: design.population_value,
+    sampling_interval: design.sampling_interval,
+    calculated_sample_size: design.calculated_sample_size,
+    actual_sample_size: design.actual_sample_size,
+    high_value_count: design.high_value_count,
+    high_value_total: design.high_value_total,
+    remainder_count: design.remainder_count,
+    remainder_sample_size: design.remainder_sample_size,
+    strata_summary: design.strata_summary,
+    // Sprint 898: the memo discloses credit balances MUS could not select.
+    mus_negative_excluded_count: design.mus_negative_excluded_count ?? 0,
+    mus_negative_excluded_value: design.mus_negative_excluded_value ?? 0,
+    methodology: design.methodology ?? null,
+  }
+}
 
 export default function StatisticalSamplingPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
@@ -76,25 +105,9 @@ export default function StatisticalSamplingPage() {
   const handleExportDesignMemo = useCallback(() => {
     if (!designResult) return
     handleDesignMemo({
-      method: designResult.method,
-      confidence_level: designResult.confidence_level,
-      confidence_factor: designResult.confidence_factor,
-      tolerable_misstatement: designResult.tolerable_misstatement,
-      expected_misstatement: designResult.expected_misstatement,
-      population_size: designResult.population_size,
-      population_value: designResult.population_value,
-      sampling_interval: designResult.sampling_interval,
-      calculated_sample_size: designResult.calculated_sample_size,
-      actual_sample_size: designResult.actual_sample_size,
-      high_value_count: designResult.high_value_count,
-      high_value_total: designResult.high_value_total,
-      remainder_count: designResult.remainder_count,
-      remainder_sample_size: designResult.remainder_sample_size,
-      strata_summary: designResult.strata_summary,
-      // Sprint 898: the memo discloses credit balances MUS could not select.
-      mus_negative_excluded_count: designResult.mus_negative_excluded_count ?? 0,
-      mus_negative_excluded_value: designResult.mus_negative_excluded_value ?? 0,
-      methodology: designResult.methodology ?? null,
+      ...designMemoFields(designResult),
+      // The memo previews the first items; the CSV carries the whole selection.
+      selected_items: designResult.selected_items.slice(0, SELECTION_PREVIEW_ROWS),
       filename: 'sampling_design',
     })
   }, [designResult, handleDesignMemo])
@@ -142,15 +155,7 @@ export default function StatisticalSamplingPage() {
       total_overstatement: evalResult.total_overstatement,
       total_understatement: evalResult.total_understatement,
       design_result: designResult ? {
-        method: designResult.method,
-        population_size: designResult.population_size,
-        population_value: designResult.population_value,
-        actual_sample_size: designResult.actual_sample_size,
-        sampling_interval: designResult.sampling_interval,
-        strata_summary: designResult.strata_summary,
-        mus_negative_excluded_count: designResult.mus_negative_excluded_count ?? 0,
-        mus_negative_excluded_value: designResult.mus_negative_excluded_value ?? 0,
-        methodology: designResult.methodology ?? null,
+        ...designMemoFields(designResult),
       } : null,
       methodology: evalResult.methodology ?? null,
       filename: 'sampling_evaluation',
