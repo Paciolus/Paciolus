@@ -146,7 +146,7 @@ W2 = W2Figures(
     ),
     source=f"{_NOTICE} (retirement limits); SSA 2027 wage base (IRS Publication 15 (2027)); Rev. Proc. 2026-24 (HSA)",
     verified_by=(
-        "Read from the IRS sources cited per figure on 2026-12-28 (Sprint 1133). "
+        "Read from the IRS sources cited per figure on 2026-12-28. "
         "Practitioner sign-off: see the tax-year table's sign-off record."
     ),
 )
