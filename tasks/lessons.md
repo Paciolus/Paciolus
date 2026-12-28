@@ -611,3 +611,7 @@
   trial balance's related tests (4,383) passed, and the full suite still found a byte-for-byte comparison of two runs
   (`test_sprint1045_tb_prebuilt_response.py`) that needed the record's clock frozen. A new run time means searching for
   every test with a frozen clock, not only for whole-response comparisons.
+- **2026-12-27 (Sprints 1108–1111, pre-launch order 43):** a wording change to a memo is pinned in two places: `memo_render_snapshot.json`
+  and `tests/snapshots/sprint819/*.json.gz`. A text search never finds the second, because it is compressed and has its spaces removed.
+  Rule: after changing memo text, run both snapshot tests. Also: the pre-commit hook runs Jest with no worker limit, so a batch
+  held to 2 workers has to cap it from outside the hook.
