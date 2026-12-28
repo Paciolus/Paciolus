@@ -107,6 +107,8 @@ def printed_examples(text: str, words: frozenset[str]) -> list[str]:
     for m in _RUN.finditer(text):
         items = {i for i in map(_as_item, _SPLIT.split(m.group(0))) if _known(i, words) and i not in CHECK_NAMES}
         found |= items if len(items) >= 2 else set()
+    # A list entry that is itself a pair ("returns and allowances").
+    found |= {w for w in words if " and " in w and re.search(rf"\b{re.escape(w)}\b", text, re.IGNORECASE)}
     return sorted(found)
 
 
@@ -326,6 +328,7 @@ def test_memo_text_gives_no_examples_from_a_withheld_list():
         ("revenue_testing", "Flags elevated returns/allowances relative to gross revenue"),
         ("revenue_testing", "obtaining detail of returns and allowances, and"),
         ("trial_balance", "(contra accounts such as accumulated depreciation or sales returns reduce it)"),
+        ("trial_balance", "whether it reflects a returns and allowances contra-account, a revenue reversal"),
         ("trial_balance", "COGS-like activity (Cost of Goods Sold / Cost of Sales / Cost of Revenue)"),
     ],
 )
