@@ -116,6 +116,28 @@ class TestFrameworkFollowsTheClient:
         response = await _post(route, json={**screen, "filename": "x", "engagement_id": other.id})
         assert response.status_code == 404
 
+    async def test_the_cover_names_the_engagements_client_and_period(self, route, engagements):
+        """Sprint 1130 (pre-launch order 46, 46C): a dash stood there though the engagement was linked."""
+        eng = engagements["fasb"]
+        body = {**await ROUTES[route](), "filename": "x", "engagement_id": eng.id}
+        body.pop("client_name", None)
+        body.pop("period_tested", None)
+        text = _pdf_text((await _post(route, json=body)).content)
+        assert eng.client.name in text
+        assert f"{eng.period_start:%b %d, %Y} – {eng.period_end:%b %d, %Y}" in text
+
+        typed = _pdf_text(
+            (await _post(route, json={**body, "client_name": "Typed Name", "period_tested": "Q4 2025"})).content
+        )
+        assert "Typed Name" in typed and "Q4 2025" in typed
+        assert eng.client.name not in typed
+
+    async def test_with_nothing_linked_the_cover_keeps_its_dash(self, route, override_auth_verified):
+        body = {**await ROUTES[route](), "filename": "x"}
+        body.pop("client_name", None)
+        text = _pdf_text((await _post(route, json=body)).content)
+        assert re.search(r"Client\s*\.*\s*—", text)
+
 
 def test_every_memo_generator_accepts_the_resolved_framework():
     from routes.export_memos import _FLUX_ENTRY, _SAMPLING_EVAL_ENTRY, _STANDARD_REGISTRY

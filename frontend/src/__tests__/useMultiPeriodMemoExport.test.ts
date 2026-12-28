@@ -2,7 +2,7 @@
  * Sprint 750: useMultiPeriodMemoExport hook tests.
  *
  * Pins the apiDownload payload shape (lead-sheet stripping, default
- * "Not specified" fallback, blob filename) and the exporting state flag.
+ * blank fields left out, blob filename) and the exporting state flag.
  */
 import { act, renderHook } from '@testing-library/react'
 import { useMultiPeriodMemoExport } from '@/hooks/useMultiPeriodMemoExport'
@@ -125,7 +125,7 @@ describe('useMultiPeriodMemoExport', () => {
     expect(body.period_balances).toEqual(periodBalances)
   })
 
-  it('falls back to "Not specified" when metadata fields are blank', async () => {
+  it('leaves blank metadata out, so the server fills it from the engagement or the cover shows a dash', async () => {
     mockApiDownload.mockResolvedValue({
       ok: true,
       blob: new Blob(),
@@ -143,10 +143,9 @@ describe('useMultiPeriodMemoExport', () => {
     })
 
     const body = mockApiDownload.mock.calls[0][2].body
-    expect(body.client_name).toBe('Not specified')
-    expect(body.period_tested).toBe('Not specified')
-    expect(body.prepared_by).toBe('Not specified')
-    expect(body.reviewed_by).toBe('Not specified')
+    for (const field of ['client_name', 'period_tested', 'prepared_by', 'reviewed_by']) {
+      expect(body).not.toHaveProperty(field)
+    }
   })
 
   it('triggers downloadBlob with the server-provided filename when ok', async () => {

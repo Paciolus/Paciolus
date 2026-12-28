@@ -78,10 +78,12 @@ export function useMultiPeriodMemoExport(token: string | null): UseMultiPeriodMe
             // MP-8 each period's balance check for the memo scope.
             ratio_trends: comparison.ratio_trends ?? null,
             period_balances: comparison.period_balances ?? [],
-            client_name: metadata.clientName || 'Not specified',
-            period_tested: metadata.fiscalYearEnd || 'Not specified',
-            prepared_by: metadata.practitioner || 'Not specified',
-            reviewed_by: metadata.reviewer || 'Not specified',
+            // Sprint 1130: a blank field is left out, so the server can fill the client and the
+            // period from the linked engagement; with none linked the cover shows a dash.
+            ...(metadata.clientName ? { client_name: metadata.clientName } : {}),
+            ...(metadata.fiscalYearEnd ? { period_tested: metadata.fiscalYearEnd } : {}),
+            ...(metadata.practitioner ? { prepared_by: metadata.practitioner } : {}),
+            ...(metadata.reviewer ? { reviewed_by: metadata.reviewer } : {}),
           }, engagementId),
         })
 
