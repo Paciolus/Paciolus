@@ -625,3 +625,7 @@
   is linked. Rule: a sample or fixture that stands for the product starts from an uploaded file and uses the page's own request.
   Also: a "same output every run" check needs two processes and every random source; the sampling tool drew its start from the
   operating system, and only a second run showed it. And run mypy on a new script before starting the full suite, not during it.
+- **2026-12-27 (Sprints 1120–1124, pre-launch order 45):** the same standard had different titles in the memos, tooltips and guides because each
+  place typed its own. Rule: print a citation from `standards_registry.py` and name an extra standard for a tool only with a reason in
+  `NAMED_BY_TOOL`. Also: a guard that lists files with `git ls-files` does not see a new file until it is tracked, so stage new files before the
+  full run. And never run `ruff format .`: format only the files you changed.
