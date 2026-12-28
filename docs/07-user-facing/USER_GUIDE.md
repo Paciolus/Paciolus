@@ -179,7 +179,7 @@ Each tool expects specific columns. Paciolus uses pattern matching to identify t
 - **Classification Validator** — 6 structural COA checks (duplicates, orphans, unclassified, gaps, naming, sign anomalies)
 - **Account-to-Statement Mapping Trace** — Raw aggregate and sign correction for each financial statement line
 - **Lease Account Diagnostic** — IFRS 16/ASC 842 consistency tests
-- **Cutoff Risk Indicator** — ISA 501 cutoff risk tests
+- **Cutoff Risk Indicator** — three cutoff tests (Paciolus conventions; cutoff is an assertion the auditor considers under ISA 315)
 - **Going Concern Indicator Profile** — ISA 570 six-indicator assessment (mandatory disclaimer)
 
 ### 3.3 Multi-Currency Support
@@ -298,7 +298,7 @@ Upload a General Ledger export. Required columns: Entry Number, Date, Account, D
 
 1. Configure sample parameters (confidence level, expected error rate)
 2. Preview stratification (strata breakdown by amount range)
-3. Execute CSPRNG-based sample selection (designed to support PCAOB AS 2315 work)
+3. Execute CSPRNG-based sample selection — picks entries for your follow-up; you set the rate or the number per stratum
 
 ### 5.5 Exporting
 
@@ -331,8 +331,8 @@ Upload an AP payment register. Key columns: Vendor, Invoice Number, Amount, Paym
 - **AP-T4:** Round dollar amounts ($10K+ thresholds)
 - **AP-T5:** Payment before invoice date
 - **AP-T14:** Invoice without PO — payments above materiality with a blank purchase-order
-  reference. The ACFE *Report to the Nations* discusses billing schemes as a common
-  occupational fraud scheme; a payment with no PO linkage may warrant review.
+  reference. *Occupational Fraud 2026: A Report to the Nations* (ACFE) discusses billing schemes as a
+  common occupational fraud scheme; a payment with no PO linkage may warrant review.
   Requires a PO-number column; skipped with a reason when absent.
 
 **Tier 2 — Statistical (5 tests):**
@@ -459,7 +459,7 @@ than failing the run.
 
 ### 8.4 Exporting
 
-- **Payroll Testing Memo (PDF)** — ISA 500 workpaper memo
+- **Payroll Testing Memo (PDF)** — workpaper memo (ISA 240 / PCAOB AS 2401 / ISA 500)
 - **Flagged Entries (CSV)** — All flagged items with test details
 
 ---
@@ -529,14 +529,14 @@ Upload a revenue register or sales journal. Key columns: Transaction ID, Date, A
   contract fields; it does not evaluate whether a contract is valid. Flags three combinations:
   a `contract_id` with no `performance_obligation_id` (Step 2 requires identified obligations);
   a `recognition_method` with no `contract_id` (no underlying contract to support recognition);
-  and point-in-time recognition with no `obligation_satisfaction_date` (ASC 606-10-25-30 requires
-  the transfer-of-control moment to be identified). Two or more issues on one entry raise it to
+  and point-in-time recognition with no `obligation_satisfaction_date` (ASC 606-10-25-30 covers
+  the point in time at which control transfers). Two or more issues on one entry raise it to
   high severity. Skipped entirely when no contract-aware columns are detected.
 
 **Tier 4 — Contract-Aware (4 tests, optional):**
 - **RT-13:** Recognition timing (ASC 606 Step 5)
 - **RT-14:** Obligation linkage (ASC 606 Step 2)
-- **RT-15:** Modification treatment (ASC 606-10-25-12). Mixed modification treatments within a
+- **RT-15:** Modification treatment (ASC 606-10-25-12 and 25-13). Mixed modification treatments within a
   contract may warrant review; ASC 606 / IFRS 15 can require different treatments for different
   modifications, so a flag is not a finding of non-compliance.
 - **RT-16:** SSP allocation (ASC 606 Step 4). Mixed allocation bases within a contract may
@@ -590,7 +590,7 @@ it each emits a skipped result with a reason, so the test-slot count stays stabl
 
 ### 11.3 Exporting
 
-- **AR Aging Memo (PDF)** — ISA 500/540 receivables valuation workpaper memo
+- **AR Aging Memo (PDF)** — receivables valuation workpaper memo (ISA 540 / PCAOB AS 2501 / ISA 500)
 - **Flagged Accounts (CSV)** — All flagged items with severity and test details
 
 ---
@@ -702,9 +702,9 @@ Upload an inventory listing. Key columns: Item Description, Quantity, Unit Cost.
 
 ## 15. Tool 13: Segregation of Duties
 
-**Purpose:** Detect incompatible access combinations — one person who can both create a vendor and approve its invoice, or post a journal entry and close the period. Built for SOC 1 and internal-audit engagements.
+**Purpose:** Detect incompatible access combinations — one person who can both create a vendor and approve its invoice, or post a journal entry and close the period. It can support the auditor's understanding of control activities.
 
-**Standards:** SOC 1, COSO 2013 Principle 10 (selects and develops control activities), AICPA segregation-of-incompatible-duties guidance.
+**Standards:** COSO 2013 Principle 10 (selects and develops control activities), ISA 315.
 
 **Availability:** every paid plan.
 
@@ -870,7 +870,7 @@ A PDF memo for this tool is not yet available.
 
 **Purpose:** Aggregate vendor payments across a tax year, apply the common 1099 reporting thresholds, and produce a candidate filing list with a data-quality report.
 
-**Standards:** IRC §6041, IRC §6041A, IRS Publication 1220.
+**Standards:** IRC §6041, IRC §6041A.
 
 **Availability:** every paid plan.
 
@@ -981,7 +981,7 @@ A PDF memo for this tool is not yet available.
 
 **Purpose:** Project the forward 30 / 60 / 90-day cash position from AR aging, AP aging, opening cash and recurring flows, across three scenarios, and flag where the balance breaches a minimum safe level.
 
-**Standards:** ASC 230.
+**Standards:** none sets how to build the forecast. The auditor may use it when evaluating management's going concern assessment (ISA 570, AU-C 570).
 
 **Availability:** every paid plan.
 
@@ -1237,17 +1237,17 @@ Each testing tool generates a professional memorandum:
 | Tool | Memo | Standards Referenced |
 |------|------|---------------------|
 | TB Diagnostics | Diagnostic Report | — |
-| Multi-Period | Trend Analysis Memo | — |
+| Multi-Period | Trend Analysis Memo | ISA 520, PCAOB AS 2305 |
 | JE Testing | JE Testing Memo | PCAOB AS 2401, ISA 240 |
 | AP Testing | AP Testing Memo | ISA 240, ISA 500, PCAOB AS 2401 |
-| Bank Rec | Bank Rec Memo | — |
-| Payroll Testing | Payroll Testing Memo | ISA 500 |
-| Three-Way Match | Three-Way Match Memo | — |
-| Revenue Testing | Revenue Testing Memo | ASC 606, IFRS 15 |
-| AR Aging | AR Aging Memo | ISA 500, ISA 540 |
-| Fixed Assets | Fixed Asset Memo | IAS 16, ASC 360 |
-| Inventory | Inventory Memo | IAS 2, ASC 330 |
-| Statistical Sampling | Design Memo + Evaluation Memo | ISA 530, PCAOB AS 2315 |
+| Bank Rec | Bank Rec Memo | ISA 500 |
+| Payroll Testing | Payroll Testing Memo | ISA 240, PCAOB AS 2401, ISA 500 |
+| Three-Way Match | Three-Way Match Memo | ISA 500, PCAOB AS 1105 |
+| Revenue Testing | Revenue Testing Memo | ISA 240, PCAOB AS 2401, ISA 500, ASC 606, IFRS 15 |
+| AR Aging | AR Aging Memo | ISA 540, PCAOB AS 2501, ISA 500, ASC 326, IFRS 9 |
+| Fixed Assets | Fixed Asset Memo | ISA 500, ISA 540, PCAOB AS 2501, IAS 16, ASC 360, ASC 842, IFRS 16 |
+| Inventory | Inventory Memo | ISA 500, ISA 540, PCAOB AS 2501, IAS 2, ASC 330 |
+| Statistical Sampling | Design Memo + Evaluation Memo | ISA 530, PCAOB AS 2315, AU-C 530, AICPA Audit Sampling Guide |
 
 Additional memos: Currency Conversion Memo, Pre-Flight Memo, Population Profile Memo.
 

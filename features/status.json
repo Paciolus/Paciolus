@@ -356,7 +356,7 @@
     ],
     "status": "complete",
     "last_verified": "2026-10-21",
-    "notes": "ASC 230. Forward-looking counterpart to the historical indirect-method cash flow statement, which is a separate feature. CSV export carries the 90 daily points per scenario — not the 30/60/90 horizon summaries, which are API/screen only."
+    "notes": "Forward-looking counterpart to the historical indirect-method cash flow statement, which is a separate feature. CSV export carries the 90 daily points per scenario — not the 30/60/90 horizon summaries, which are API/screen only."
   },
   {
     "id": "multi-currency-conversion",
