@@ -9,7 +9,7 @@
  */
 
 import { useCallback, useMemo, useState } from 'react'
-import { FileDropZone, PrimaryActionButton, TemplateDownloadLink } from '@/components/shared'
+import { FileDropZone, PrimaryActionButton, TaxYearSelect, TemplateDownloadLink } from '@/components/shared'
 import {
   W2CsvParseError,
   parseForm941Csv,
@@ -17,7 +17,7 @@ import {
   parseW2DraftsCsv,
   readFileAsText,
 } from '@/components/w2Reconciliation/parseCsv'
-import { unsupportedTaxYearMessage } from '@/components/w2Reconciliation/taxYearSupport'
+import type { TaxYearState } from '@/hooks/useTaxYear'
 import type {
   Form941QuarterRequest,
   W2DraftRequest,
@@ -29,13 +29,8 @@ interface W2FileUploadProps {
   onAnalyze: (payload: W2ReconciliationRequest) => void
   onExport: (payload: W2ReconciliationRequest) => void
   loading: boolean
-  /**
-   * Sprint 839: tax years with built-in statutory limits, from the backend.
-   * null while loading or if the list could not be read (the backend still
-   * refuses an unsupported year, with a clear message).
-   */
-  supportedYears?: number[] | null
-  supportedNote?: string
+  /** The tax years with built-in limits and the one chosen (Sprint 1134); no run without one. */
+  taxYears: TaxYearState
 }
 
 interface ParsedState {
@@ -44,11 +39,11 @@ interface ParsedState {
   form_941_quarters: Form941QuarterRequest[]
 }
 
-export function W2FileUpload({ onAnalyze, onExport, loading, supportedYears = null, supportedNote }: W2FileUploadProps) {
+export function W2FileUpload({ onAnalyze, onExport, loading, taxYears }: W2FileUploadProps) {
   const [payrollFile, setPayrollFile] = useState<File | null>(null)
   const [draftsFile, setDraftsFile] = useState<File | null>(null)
   const [form941File, setForm941File] = useState<File | null>(null)
-  const [taxYear, setTaxYear] = useState<string>(String(new Date().getUTCFullYear() - 1))
+  const { year } = taxYears
   const [tolerance, setTolerance] = useState('1.00')
   const [parsed, setParsed] = useState<ParsedState>({ employees: [], w2_drafts: [], form_941_quarters: [] })
   const [parseError, setParseError] = useState('')
@@ -90,9 +85,7 @@ export function W2FileUpload({ onAnalyze, onExport, loading, supportedYears = nu
   }, [])
 
   const payload = useMemo<W2ReconciliationRequest | null>(() => {
-    if (parsed.employees.length === 0) return null
-    const year = Number.parseInt(taxYear, 10)
-    if (!Number.isFinite(year) || year < 2000 || year > 2099) return null
+    if (parsed.employees.length === 0 || year === null) return null
     return {
       tax_year: year,
       employees: parsed.employees,
@@ -100,12 +93,9 @@ export function W2FileUpload({ onAnalyze, onExport, loading, supportedYears = nu
       form_941_quarters: parsed.form_941_quarters,
       tolerance,
     }
-  }, [parsed, taxYear, tolerance])
+  }, [parsed, year, tolerance])
 
-  const enteredYear = Number.parseInt(taxYear, 10)
-  const yearUnsupported =
-    supportedYears !== null && /^\d{4}$/.test(taxYear.trim()) && !supportedYears.includes(enteredYear)
-  const canRun = payload !== null && !loading && !yearUnsupported
+  const canRun = payload !== null && !loading
 
   return (
     <div className="ledger-panel p-6">
@@ -114,22 +104,6 @@ export function W2FileUpload({ onAnalyze, onExport, loading, supportedYears = nu
         Payroll YTD is required; W-2 draft and Form 941 quarterly CSVs are optional but enable
         richer discrepancy checks. Files are parsed client-side and discarded after analysis.
       </p>
-
-      {supportedYears !== null && (
-        <div className="mb-5 p-3 rounded-xs border border-theme bg-oatmeal-100 text-sm font-sans text-content-primary" data-testid="w2-supported-years">
-          <p>
-            {supportedYears.length === 0 ? (
-              'No tax year can be reconciled in the app yet.'
-            ) : (
-              <>
-                Tax year{supportedYears.length === 1 ? '' : 's'} supported in the app:{' '}
-                <span className="font-mono font-medium">{supportedYears.join(', ')}</span>
-              </>
-            )}
-          </p>
-          {supportedNote && <p className="text-xs text-content-tertiary mt-1">{supportedNote}</p>}
-        </div>
-      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
         <div>
@@ -186,12 +160,6 @@ export function W2FileUpload({ onAnalyze, onExport, loading, supportedYears = nu
         </div>
       </div>
 
-      {yearUnsupported && (
-        <div role="alert" className="mb-4 p-3 rounded-xs border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans" data-testid="w2-unsupported-year">
-          {unsupportedTaxYearMessage(enteredYear, supportedYears ?? [])}
-        </div>
-      )}
-
       <TemplateDownloadLink templates={[{ tool: 'w2_payroll', label: 'Payroll YTD CSV template', format: 'csv' }, { tool: 'w2_drafts', label: 'W-2 drafts CSV template', format: 'csv' }, { tool: 'w2_form_941', label: 'Form 941 CSV template', format: 'csv' }]} className="mb-4" />
       {parseError && (
         <div className="mb-4 p-3 rounded-xs border border-clay-200 bg-clay-50 text-clay-700 text-sm font-sans">
@@ -199,18 +167,9 @@ export function W2FileUpload({ onAnalyze, onExport, loading, supportedYears = nu
         </div>
       )}
 
+      {taxYears.note && <p className="mb-3 text-xs font-sans text-content-tertiary">{taxYears.note}</p>}
       <div className="flex flex-wrap items-start gap-3">
-        <label className="flex items-center gap-2 text-xs font-sans text-content-secondary">
-          <span>Tax year</span>
-          <input
-            type="text"
-            value={taxYear}
-            onChange={e => setTaxYear(e.target.value)}
-            disabled={loading}
-            className="w-20 px-2 py-1 rounded border border-theme bg-surface-card font-mono text-xs text-content-primary focus:outline-hidden focus:ring-2 focus:ring-sage-500"
-            aria-label="Tax year"
-          />
-        </label>
+        <TaxYearSelect state={taxYears} disabled={loading} />
         <label className="flex items-center gap-2 text-xs font-sans text-content-secondary">
           <span>Tolerance</span>
           <input
@@ -224,9 +183,9 @@ export function W2FileUpload({ onAnalyze, onExport, loading, supportedYears = nu
         </label>
         <PrimaryActionButton
           onClick={() => payload && onAnalyze(payload)}
-          disabled={payload === null || yearUnsupported}
+          disabled={payload === null}
           busy={loading}
-          hint={yearUnsupported ? 'Choose a supported tax year to run' : 'Upload the required files above to run'}
+          hint={year === null ? 'Choose a tax year to run' : 'Upload the required files above to run'}
         >
           {loading ? 'Reconciling…' : 'Run Reconciliation'}
         </PrimaryActionButton>

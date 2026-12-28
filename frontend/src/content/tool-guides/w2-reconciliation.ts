@@ -24,7 +24,7 @@ export const W2_RECONCILIATION_GUIDE: ToolGuide = {
   whatYouNeed: {
     required: [
       'Payroll file: employee ID and name, with year-to-date federal wages, federal withholding, Social Security wages and tax, and Medicare wages and tax',
-      'The tax year, entered on the page',
+      'The tax year, chosen on the page',
     ],
     optional: [
       { column: 'Draft W-2 file', usedFor: 'box-by-box comparison with payroll, and the W-3 totals' },
@@ -34,7 +34,7 @@ export const W2_RECONCILIATION_GUIDE: ToolGuide = {
       { column: '401(k) or SIMPLE IRA deferrals and plan type', usedFor: 'the elective deferral limits' },
     ],
     notes: [
-      'Statutory limits are applied for the tax year you choose. The tool page lists the tax years the app supports, and every figure it applies links to the document it was read from. Another year is refused rather than run on the wrong figures.',
+      'Statutory limits are applied for the tax year you choose. The list shows the years with figures built in; a year awaiting sign-off is shown but cannot be chosen. Every figure it applies links to the document it was read from. Another year is refused rather than run on the wrong figures.',
       'Without draft W-2s, the limit checks still run on the payroll figures, but there is no W-3 and no box-by-box comparison.',
     ],
   },

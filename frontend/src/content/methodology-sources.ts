@@ -1609,7 +1609,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
     rules: [
       {
         test: 'Statutory limits by tax year',
-        rule: 'Limits are applied for the tax year you select. Tax years 2025 and 2026 are tabulated from the IRS and SSA figures, and each runs only once a practitioner signs that year off; for any other year you must supply the figures, and the run is refused rather than using another year\'s limits.',
+        rule: 'Limits are applied for the tax year you select. Tax years 2025, 2026 and 2027 are tabulated from the IRS and SSA figures, and each runs only once a practitioner signs that year off; for any other year you must supply the figures, and the run is refused rather than using another year\'s limits.',
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -1685,7 +1685,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
     rules: [
       {
         test: '1099-NEC threshold',
-        rule: 'Nonemployee compensation (including attorney fees) per payee in the tax year at or above the threshold for the year produces a 1099-NEC candidate: $600 through tax year 2025, $2,000 for 2026. Payees between $600 and the threshold are listed separately as not required, for review.',
+        rule: 'Nonemployee compensation (including attorney fees) per payee in the tax year at or above the threshold for the year produces a 1099-NEC candidate: $600 through tax year 2025, $2,000 for 2026, $2,100 for 2027. A tax year can be run only once a practitioner has signed off its figures. Payees between $600 and the threshold are listed separately as not required, for review.',
         kind: 'requirement',
         sources: ['IRC §6041', 'IRC §6041A'],
         configurable: false,
@@ -1693,7 +1693,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: '1099-MISC rents, medical, other income',
-        rule: 'A 1099-MISC is due when any one box reaches its own threshold: rents (box 1), other income (box 3), medical and health care payments (box 6) at $600 each through tax year 2025 and $2,000 each for 2026. Boxes are not added together.',
+        rule: 'A 1099-MISC is due when any one box reaches its own threshold: rents (box 1), other income (box 3), medical and health care payments (box 6) at $600 each through tax year 2025, $2,000 each for 2026 and $2,100 each for 2027. Boxes are not added together.',
         kind: 'requirement',
         sources: ['IRC §6041'],
         configurable: false,

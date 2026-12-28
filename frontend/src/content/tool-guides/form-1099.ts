@@ -4,12 +4,12 @@ import type { ToolGuide } from './types'
 export const FORM_1099_GUIDE: ToolGuide = {
   toolKey: 'form_1099',
   steps: {
-    load: 'Drop in the vendor master and the year\'s payments as two CSV files, and enter the tax year. Templates are on the page.',
+    load: 'Drop in the vendor master and the year\'s payments as two CSV files, and choose the tax year. Templates are on the page.',
     generate: 'Payments are totalled per payee for the year, exempt payees and card payments are set aside, and each form\'s threshold is applied.',
     interpret: 'Read the filing candidates and the W-9 queue, then the data-quality list and the payees just below the threshold.',
   },
   whatItDoes: [
-    'You upload your vendor master and the payments made in the year. Paciolus totals the payments for each payee, sets aside payments that are generally not reportable by you — to corporations, governments and tax-exempt organisations, and by credit card or PayPal — and applies the reporting thresholds for the tax year you enter.',
+    'You upload your vendor master and the payments made in the year. Paciolus totals the payments for each payee, sets aside payments that are generally not reportable by you — to corporations, governments and tax-exempt organisations, and by credit card or PayPal — and applies the reporting thresholds for the tax year you choose.',
     'You get the payees that meet a threshold for Form 1099-NEC, 1099-MISC or 1099-INT, the payees between $600 and the year\'s threshold listed separately for review, a W-9 collection queue for candidates without a valid TIN, a data-quality list of incomplete vendor records, and the thresholds applied with their source.',
   ],
   whyItMatters: {
@@ -23,7 +23,7 @@ export const FORM_1099_GUIDE: ToolGuide = {
     required: [
       'Vendors file: vendor ID and vendor name',
       'Payments file: vendor ID and amount paid',
-      'The tax year, entered on the page',
+      'The tax year, chosen on the page',
     ],
     optional: [
       { column: 'TIN (EIN or SSN)', usedFor: 'combining vendor records that share a TIN, and the W-9 queue' },
@@ -34,7 +34,7 @@ export const FORM_1099_GUIDE: ToolGuide = {
       { column: 'Payment date', usedFor: 'leaving out payments made in another year — undated payments count as in the year' },
     ],
     notes: [
-      'Thresholds are applied for the tax year you enter. The tool page says which years have figures built in, and each figure links to the IRS document it was read from. Later years are refused until their figures are added.',
+      'Thresholds are applied for the tax year you choose. The list shows the years with figures built in; a year awaiting sign-off is shown but cannot be chosen, and each figure links to the IRS document it was read from. Later years are refused until their figures are added.',
       'The thresholds are statutory. Combining vendors by TIN and counting undated payments in the year are Paciolus conventions.',
     ],
   },
