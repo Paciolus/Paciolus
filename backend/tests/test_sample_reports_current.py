@@ -102,6 +102,7 @@ _ALLOWED = (
     "1305. Classification of these items as deficiencies, significant deficiencies, or material weaknesses is a matter "
     "of auditor judgment",
     "Communications About Control Deficiencies",
+    "Communicating Deficiencies in Internal Control",  # the title of ISA 265 / AU-C 265
     "Classification of these items (e.g., deficiency, exception, inquiry) is a matter of auditor judgment",
     # Known wording defects in the methodology appendix (setting labels of the revenue and AR tools).
     # The samples print what the product prints; remove these two when the labels are corrected.
