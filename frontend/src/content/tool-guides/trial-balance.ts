@@ -70,8 +70,8 @@ export const TRIAL_BALANCE_GUIDE: ToolGuide = {
         heading: 'The pre-flight readiness score',
         body: 'Before the analysis, the pre-flight check scores the file from 0 to 100 for data quality: balance, column detection, blank values, duplicates, encoding, mixed signs, zero balances and category coverage. It places the file in one of three bands:',
         bands: [
-          { range: '80 and above', label: 'Ready', meaning: 'Few or minor data problems. Proceed to the analysis.', tone: 'low' },
-          { range: '50 to below 80', label: 'Review Recommended', meaning: 'Some data problems. Read the listed issues before relying on the results.', tone: 'neutral' },
+          { range: '80 and above', label: 'Ready', meaning: 'Few or minor data problems, none of high severity. Proceed to the analysis.', tone: 'low' },
+          { range: '50 to below 80, or any high-severity issue', label: 'Review Recommended', meaning: 'Some data problems. Read the listed issues before relying on the results.', tone: 'neutral' },
           { range: 'below 50', label: 'Issues Found', meaning: 'Several serious data problems. Consider fixing the file before relying on the results.', tone: 'raised' },
         ],
         footnote: 'The weights behind the score and the band boundaries are Paciolus conventions. The score describes the file, not the entity.',

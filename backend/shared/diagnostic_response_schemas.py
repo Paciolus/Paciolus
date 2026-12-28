@@ -1007,6 +1007,7 @@ class PreFlightColumnQualityResponse(BaseModel):
     # (Sprint 668). Missing from this Literal until 2026-11-25, which 500'd preflight
     # on every header-less or generic-header file.
     status: Literal["found", "inferred", "low_confidence", "missing"]
+    downstream_use: str = ""
 
 
 class PreFlightIssueResponse(BaseModel):
@@ -1055,6 +1056,8 @@ class PreFlightBalanceCheckResponse(BaseModel):
     difference: MonetaryDecimal
     balanced: bool
     tolerance: MonetaryDecimal = Decimal("0.01")
+    # True when the check did not run (a layout it cannot total): the figures are not results.
+    skipped: bool = False
 
 
 class PreFlightScoreComponentResponse(BaseModel):

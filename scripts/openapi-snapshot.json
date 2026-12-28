@@ -24383,6 +24383,11 @@
             "title": "Difference",
             "type": "number"
           },
+          "skipped": {
+            "default": false,
+            "title": "Skipped",
+            "type": "boolean"
+          },
           "tolerance": {
             "default": "0.01",
             "title": "Tolerance",
@@ -24503,6 +24508,11 @@
               }
             ],
             "title": "Detected Name"
+          },
+          "downstream_use": {
+            "default": "",
+            "title": "Downstream Use",
+            "type": "string"
           },
           "role": {
             "title": "Role",
@@ -24640,6 +24650,18 @@
       "PreFlightMemoInput": {
         "description": "Input model for pre-flight report memo export.",
         "properties": {
+          "balance_check": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Check"
+          },
           "client_id": {
             "anyOf": [
               {
@@ -24760,6 +24782,12 @@
             "default": 0,
             "title": "Row Count",
             "type": "integer"
+          },
+          "score_breakdown": {
+            "default": [],
+            "items": {},
+            "title": "Score Breakdown",
+            "type": "array"
           },
           "source_context_note": {
             "anyOf": [

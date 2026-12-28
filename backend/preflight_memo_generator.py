@@ -51,6 +51,7 @@ _COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "encoding": "Encoding Quality",
     "mixed_signs": "Sign Convention",
     "zero_balance": "Active Balances",
+    "category_completeness": "Account Category Coverage",
 }
 
 
@@ -175,9 +176,10 @@ def generate_preflight_memo(
             )
             story.append(LedgerRule(doc_width))
 
-            total_debits = balance_check.get("total_debits", 0)
-            total_credits = balance_check.get("total_credits", 0)
-            difference = balance_check.get("difference", 0)
+            total_debits = float(balance_check.get("total_debits", 0))
+            total_credits = float(balance_check.get("total_credits", 0))
+            difference = float(balance_check.get("difference", 0))
+            skipped = balance_check.get("skipped", False)
             balanced = balance_check.get("balanced", True)
 
             balance_lines = [
@@ -185,15 +187,23 @@ def generate_preflight_memo(
                 create_leader_dots("Total Credits", f"${total_credits:,.2f}"),
                 create_leader_dots("Difference", f"${difference:,.2f}"),
             ]
-            for line in balance_lines:
+            for line in [] if skipped else balance_lines:
                 story.append(Paragraph(line, styles["MemoLeader"]))
 
             story.append(Spacer(1, 4))
-            if balanced:
+            if skipped:
+                story.append(
+                    Paragraph(
+                        "Status: Not run — the file's layout does not give one debit and one credit "
+                        "column to total. See Data Quality Issues below.",
+                        styles["MemoBody"],
+                    )
+                )
+            elif balanced:
                 story.append(
                     Paragraph(
                         "Status: Balanced — Total debits equal total credits within "
-                        f"rounding tolerance (${balance_check.get('tolerance', 0.01):.2f}).",
+                        f"rounding tolerance (${float(balance_check.get('tolerance', 0.01)):.2f}).",
                         styles["MemoBody"],
                     )
                 )
@@ -416,11 +426,12 @@ def _build_conclusion(preflight_result: dict, filename: str) -> str:
     the Downstream Impact section that flagged the same issues as
     invalidating. The new contract:
 
-    * No issues at all → "Ready"
-    * Only low/medium severity, no high → "Ready with caveats"
-    * Any high-severity issue → "Review Required" (forbidden phrase
-      removed; the conclusion explicitly states downstream testing
-      should not proceed until the high-severity items are resolved)
+    * No high severity → suitable, with any issues listed as caveats
+    * Any high-severity issue → downstream testing should not be relied
+      upon until the high-severity items are resolved
+
+    The assessment printed is always the engine's ``readiness_label``, the
+    one the Scope section prints (order 46): this section used to name its own.
 
     The blocking out-of-balance message is unchanged in spirit, but is
     suppressed when the balance check was skipped (multi-column TB
@@ -428,6 +439,7 @@ def _build_conclusion(preflight_result: dict, filename: str) -> str:
     on files where we didn't actually check.
     """
     readiness = preflight_result.get("readiness_score", 0)
+    label = preflight_result.get("readiness_label", "Unknown")
     row_count = preflight_result.get("row_count", 0)
     issues = preflight_result.get("issues", [])
 
@@ -455,6 +467,7 @@ def _build_conclusion(preflight_result: dict, filename: str) -> str:
         category = issue.get("category", "")
         message = issue.get("message", "")
         suffix_map = {
+            "unreadable_amounts": "Correct these amounts and re-upload the file.",
             "null_values": "Fill in missing values before running tests that rely on account classification.",
             "column_detection": "Confirm the column mapping or use the override feature before proceeding.",
             "mixed_signs": "Tests that rely on debit/credit separation may produce reduced accuracy.",
@@ -462,7 +475,9 @@ def _build_conclusion(preflight_result: dict, filename: str) -> str:
             "encoding": "Account matching in lead sheets and classification may be affected.",
             "zero_balance": "Consider filtering inactive accounts before statistical testing.",
             "tb_balance": (
-                "Map all balance columns explicitly, or re-export the trial balance "
+                "Obtain a corrected trial balance where total debits equal total credits."
+                if issue.get("severity") == "high"
+                else "Map all balance columns explicitly, or re-export the trial balance "
                 "with a single Debit/Credit pair before re-uploading."
             ),
         }
@@ -473,12 +488,12 @@ def _build_conclusion(preflight_result: dict, filename: str) -> str:
     if not issues:
         return (
             f"The trial balance file ({user_text(filename)}) achieved a Readiness Score of "
-            f"{readiness:.1f}/100 \u2014 assessed as Ready. The file contains "
+            f"{readiness:.1f}/100 \u2014 assessed as {user_text(label)}. The file contains "
             f"{row_count:,} accounts and is suitable for all downstream diagnostic "
             "testing with no caveats."
         )
 
-    # ── Any high-severity issue → Review Required ────────────────
+    # ── Any high-severity issue ──────────────────────────────────
     # The forbidden phrase is intentionally absent. When a high-severity
     # issue is present the report must NOT claim downstream testing can
     # proceed, because that contradicts the Downstream Impact section.
@@ -492,25 +507,25 @@ def _build_conclusion(preflight_result: dict, filename: str) -> str:
         )
         items_text = " ".join(_caveat(it, idx + 1) for idx, it in enumerate(ranked))
         item_word = "issue" if len(ranked) == 1 else "issues"
-        plural_invalidate = "invalidates" if len(high_issues) == 1 else "invalidate"
+        invalidating = "item above invalidates" if len(high_issues) == 1 else "items above invalidate"
         return (
             f"The trial balance file ({user_text(filename)}) achieved a Readiness Score of "
-            f"{readiness:.1f}/100 \u2014 assessed as Review Required. The file "
+            f"{readiness:.1f}/100 \u2014 assessed as {user_text(label)}. The file "
             f"contains {row_count:,} accounts and presents {len(ranked)} "
             f"{item_word} that must be resolved before downstream diagnostic "
             f"testing can be relied upon: {items_text} The high-severity "
-            f"item(s) above {plural_invalidate} downstream test results; "
+            f"{invalidating} downstream test results; "
             "do not record conclusions against the affected figures until "
             "the issues are remediated and the file is re-processed."
         )
 
-    # ── Medium-only → Ready with caveats ─────────────────────────
-    ranked_medium = sorted(medium_issues, key=lambda i: -i.get("tests_affected", 0))
+    # ── No high severity → suitable, with caveats ────────────────
+    ranked_medium = sorted(medium_issues or issues, key=lambda i: -i.get("tests_affected", 0))
     items_text = " ".join(_caveat(it, idx + 1) for idx, it in enumerate(ranked_medium))
     caveat_word = "caveat" if len(ranked_medium) == 1 else "caveats"
     return (
         f"The trial balance file ({user_text(filename)}) achieved a Readiness Score of "
-        f"{readiness:.1f}/100 \u2014 assessed as Ready with caveats. The file "
+        f"{readiness:.1f}/100 \u2014 assessed as {user_text(label)}. The file "
         f"is suitable for downstream diagnostic testing subject to the "
         f"following {caveat_word}: {items_text} Remediate before final "
         "workpaper sign-off."

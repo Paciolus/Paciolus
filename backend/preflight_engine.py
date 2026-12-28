@@ -28,7 +28,7 @@ from shared.intake_utils import (
     subtotal_id_columns,
     subtotal_row_label,
 )
-from shared.parsing_helpers import parse_amount, safe_decimal
+from shared.parsing_helpers import InvalidAmountError, parse_amount, safe_decimal
 
 # ═══════════════════════════════════════════════════════════════
 # Dataclasses
@@ -130,7 +130,7 @@ class CategoryCompleteness:
 class PreFlightIssue:
     """A single pre-flight quality issue."""
 
-    category: str  # column_detection, null_values, duplicates, encoding, mixed_signs, zero_balance
+    category: str  # a key of DOWNSTREAM_IMPACT
     severity: str  # "high", "medium", "low"
     message: str
     affected_count: int
@@ -251,6 +251,7 @@ class PreFlightReport:
 DOWNSTREAM_IMPACT: dict[str, str] = {
     "column_detection": "All diagnostic tools depend on correct column mapping. Incorrect detection causes miscalculated balances, failed ratio analysis, and unreliable anomaly detection across every downstream report.",
     "null_values": "Missing values in critical columns produce incomplete trial balance totals, skewed ratio calculations, and may cause accounts to be silently excluded from testing tools.",
+    "unreadable_amounts": "An amount that cannot be read counts as zero, so the totals, the balance check and every figure built on the account are wrong until it is corrected.",
     "duplicates": "Duplicate account codes inflate balance totals, distort ratio analysis, and may trigger false anomaly flags in JE Testing, AP Testing, and classification validators.",
     "encoding": "Non-ASCII characters can cause account matching failures in lead sheet mapping, classification rules, and cross-period comparisons (Multi-Period TB analysis).",
     "mixed_signs": "Inconsistent sign conventions produce incorrect debit/credit separation, unreliable balance sheet classification, and distorted abnormal balance detection.",
@@ -263,6 +264,7 @@ DOWNSTREAM_IMPACT: dict[str, str] = {
 TESTS_AFFECTED_BY_CATEGORY: dict[str, int] = {
     "column_detection": 12,  # All tools depend on column mapping
     "null_values": 11,  # All amount-based tests
+    "unreadable_amounts": 11,  # All amount-based tests
     "duplicates": 8,  # Ratio, Benford, JE, AP, classification, lead sheet, anomaly, sampling
     "encoding": 3,  # Lead sheet matching, classification, multi-period comparison
     "mixed_signs": 7,  # Balance sheet classification, abnormal balance, ratios, JE, AP, sampling, cash flow
@@ -286,6 +288,9 @@ _CHECK_WEIGHTS = {
     "zero_balance": 7,
     "category_completeness": 10,  # Sprint 631
 }
+
+# Issues scored under another check's weight.
+_SCORED_UNDER = {"unreadable_amounts": "null_values"}
 
 # Severity deduction multipliers (fraction of weight)
 _SEVERITY_MULTIPLIER = {
@@ -420,6 +425,10 @@ def run_preflight(
 
     # ── Check 2: Null/empty values (weight 15%) ──
     null_counts = _check_null_values(rows, column_names, account_col, debit_col, credit_col, issues)
+    _check_blank_account_names(rows, account_col, detection.account_name_column, issues)
+    # In a net-balance layout the credit column holds "Dr"/"Cr", not amounts.
+    amount_cols = [debit_col] if detection.layout == "net_balance_with_indicator" else [debit_col, credit_col]
+    _check_unreadable_amounts(rows, account_col, [c for c in amount_cols if c], issues)
 
     # ── Check 3: Duplicate account codes (weight 10%) ──
     duplicates = _check_duplicates(rows, account_col, row_count, issues)
@@ -446,7 +455,8 @@ def run_preflight(
 
     # ── Calculate readiness score with breakdown ──
     readiness_score, score_breakdown = _calculate_readiness(issues)
-    if readiness_score >= 80:
+    # A file with a high-severity issue is never "Ready", whatever its score.
+    if readiness_score >= 80 and not any(i.severity == "high" for i in issues):
         readiness_label = "Ready"
     elif readiness_score >= 50:
         readiness_label = "Review Recommended"
@@ -1035,16 +1045,10 @@ def _check_null_values(
         if count == 0:
             continue
         pct = count / row_count
-        if pct > 0.05:
-            severity = "high"
-        elif pct > 0.01:
-            severity = "medium"
-        else:
-            severity = "low"
         issues.append(
             PreFlightIssue(
                 category="null_values",
-                severity=severity,
+                severity=_missing_severity(pct),
                 message=f"Column '{col}' has {count} rows with missing data ({pct:.1%} of rows)",
                 affected_count=count,
                 remediation=f"Review rows with missing '{col}' values. "
@@ -1054,6 +1058,77 @@ def _check_null_values(
         )
 
     return null_counts
+
+
+def _missing_severity(share: float) -> str:
+    """Severity of missing cells by their share of the rows."""
+    return "high" if share > 0.05 else "medium" if share > 0.01 else "low"
+
+
+def _check_blank_account_names(
+    rows: list[dict],
+    account_col: str | None,
+    name_col: str | None,
+    issues: list[PreFlightIssue],
+) -> None:
+    """Blank names in a file whose accounts are identified by number.
+
+    ``_check_null_values`` covers the account column itself.
+    """
+    if not name_col or name_col == account_col or not rows:
+        return
+    affected = [_row_identifier(row, account_col, i) for i, row in enumerate(rows) if _is_cell_empty(row.get(name_col))]
+    if not affected:
+        return
+    share = len(affected) / len(rows)
+    issues.append(
+        PreFlightIssue(
+            category="null_values",
+            severity=_missing_severity(share),
+            message=f"Column '{name_col}' is blank in {len(affected)} {'row' if len(affected) == 1 else 'rows'} "
+            f"({share:.1%} of rows)",
+            affected_count=len(affected),
+            remediation="Fill in the account names. Classification and lead sheet mapping read the name.",
+            affected_items=affected,
+        )
+    )
+
+
+def _row_identifier(row: dict, account_col: str | None, index: int) -> str:
+    """The account a row is about, or its position among the analysed rows."""
+    account = row.get(account_col) if account_col else None
+    return f"Row {index + 1}" if _is_cell_empty(account) else str(account).strip()
+
+
+def _check_unreadable_amounts(
+    rows: list[dict],
+    account_col: str | None,
+    amount_cols: list[str],
+    issues: list[PreFlightIssue],
+) -> None:
+    """Amount cells that hold text the amount policy cannot read; every analysis counts them as zero."""
+    affected: list[str] = []
+    for i, row in enumerate(rows):
+        for col in amount_cols:
+            try:
+                parse_amount(row.get(col), on_invalid="error")
+            except InvalidAmountError:
+                affected.append(f"{_row_identifier(row, account_col, i)} ({col}: {str(row.get(col)).strip()[:40]})")
+    if not affected:
+        return
+    one = len(affected) == 1
+    issues.append(
+        PreFlightIssue(
+            category="unreadable_amounts",
+            severity="high",
+            message=f"{len(affected)} {'amount' if one else 'amounts'} could not be read as a number and "
+            f"{'counts' if one else 'count'} as zero",
+            affected_count=len(affected),
+            remediation="Re-enter each amount as a plain number, without letters such as CR or DR, "
+            "and put it in the debit or credit column it belongs to.",
+            affected_items=affected,
+        )
+    )
 
 
 def _check_duplicates(
@@ -1294,7 +1369,8 @@ def _check_zero_balances(
         PreFlightIssue(
             category="zero_balance",
             severity=severity,
-            message=f"{zero_count} rows have zero balance in both debit and credit columns ({pct:.0%} of rows)",
+            message=f"{zero_count} {'row has' if zero_count == 1 else 'rows have'} zero balance in both debit "
+            f"and credit columns ({pct:.0%} of rows)",
             affected_count=zero_count,
             remediation="Zero-balance rows add noise to the analysis. Consider filtering them "
             "out if they represent closed or inactive accounts.",
@@ -1475,7 +1551,7 @@ def _calculate_readiness(issues: list[PreFlightIssue]) -> tuple[float, list[Scor
     severity_order = {"high": 3, "medium": 2, "low": 1}
 
     for issue in issues:
-        cat = issue.category
+        cat = _SCORED_UNDER.get(issue.category, issue.category)
         current_worst = worst_by_category.get(cat)
         if current_worst is None or severity_order.get(issue.severity, 0) > severity_order.get(current_worst, 0):
             worst_by_category[cat] = issue.severity

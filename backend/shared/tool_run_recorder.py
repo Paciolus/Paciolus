@@ -119,6 +119,12 @@ def maybe_record_tool_run(
         return None
 
     from engagement_model import ToolName, ToolRunStatus
+    from shared.activity_summary import DIAGNOSTIC_TOOLS
+
+    # Pre-flight and the other file diagnostics are not engagement tools: the workpaper trail and
+    # its index list the tools only. The activity row above carries the engagement.
+    if tool_name in DIAGNOSTIC_TOOLS:
+        return None
 
     run = manager.record_tool_run(
         engagement_id=engagement_id,

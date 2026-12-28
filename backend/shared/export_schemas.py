@@ -645,6 +645,8 @@ class PreFlightMemoInput(WorkpaperMetadata):
     column_count: int = 0
     columns: list = []
     issues: list = []
+    balance_check: Optional[dict] = None
+    score_breakdown: list = []
     filename: str = "preflight_report"
 
 
