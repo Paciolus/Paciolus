@@ -29,7 +29,7 @@ import { SODResults } from '@/components/sod/SODResults'
 import { SODRulesReference } from '@/components/sod/SODRulesReference'
 import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { useSOD } from '@/hooks/useSOD'
-import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
+import { BETA_TOOL_LABEL, registryStandards } from '@/content/tool-ledger'
 
 export default function SODPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
@@ -114,13 +114,13 @@ export default function SODPage() {
               <DisclaimerBox sourcesFor="sod_checker">
                 The SoD Checker evaluates permission combinations against a Paciolus rule library informed by
                 general segregation-of-incompatible-duties guidance and <Citation code="COSO 2013" /> Principle 10
-                (selects and develops control activities). The analysis can support <Citation code="SOC 1" /> or
-                SOX 404 work; it is not a procedure those frameworks require.
+                (selects and develops control activities). The analysis can support the auditor&apos;s understanding
+                of control activities (<Citation code="ISA 315" />); it is not a test of controls.
                 Detected conflicts are candidates for auditor review; suitability of compensating controls
                 and the classification of any deficiency remain a judgment call per
-                ISA 265 / AU-C 265.
+                <Citation code="ISA 265" /> / <Citation code="AU-C 265" />.
               </DisclaimerBox>
-              <CitationFooter standards={['SOC 1', 'COSO 2013']} />
+              <CitationFooter standards={registryStandards('sod_checker')} />
             </div>
           </UpgradeGate>
         )}

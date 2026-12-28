@@ -13,7 +13,7 @@ import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useTestingExport } from '@/hooks/useTestingExport'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
 import { useUploadFileCheck } from '@/hooks/useUploadFileCheck'
-import { batteryFor, testCountFor } from '@/content/tool-ledger'
+import { batteryFor, registryStandards, testCountFor } from '@/content/tool-ledger'
 
 /**
  * AR Aging Analysis — Tool 9 (Sprint 109)
@@ -110,7 +110,7 @@ export default function ARAgingPage() {
         {/* Sprint 965 (E2): shared tool masthead */}
         <ToolMasthead
           toolKey="ar_aging"
-          eyebrow={<>ISA 500/540 Receivables Analysis</>}
+          eyebrow={<>References ISA 540 · AS 2501 · ISA 500</>}
           title={<>AR Aging Analysis</>}
           subtitle={<>Upload a trial balance and optional AR sub-ledger for automated receivables testing &mdash; {testCountFor('ar_aging')}-test battery for aging, allowance, and concentration anomaly indicators.</>}
         />
@@ -424,9 +424,10 @@ export default function ARAgingPage() {
                   anomaly indicators per <Citation code="ISA 500" /> and <Citation code="ISA 540" />.
                   Results represent data anomalies and are not determinations of allowance sufficiency, net
                   realizable value, or expected credit losses. They are not a substitute for professional judgment
-                  or sufficient audit evidence.
+                  or sufficient audit evidence. Confirming balances with customers (<Citation code="AS 2310" />)
+                  is a separate procedure the auditor may perform.
                 </DisclaimerBox>
-                <CitationFooter standards={['ISA 500', 'ISA 540']} />
+                <CitationFooter standards={registryStandards('ar_aging')} />
               </div>
             )}
           </ToolStatePresence>

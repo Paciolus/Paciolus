@@ -22,6 +22,8 @@ export interface CatalogTool {
   isMarketingAuditTool: boolean
   /** Tests in the engine's battery; null for tools without one. */
   testCount: number | null
+  /** Standards the tool cites: the registry tuple, by code in standards_registry.py. */
+  standards: readonly string[]
   /** The battery as the engine returns it (tools_registry.BatteryTest). */
   battery: readonly BatteryTest[]
   dashboard: { description: string; icon: string } | null
@@ -36,6 +38,14 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "category": "Core Analysis",
     "isMarketingAuditTool": true,
     "testCount": null,
+    "standards": [
+      "ISA 520",
+      "ISA 315",
+      "AU-C 520",
+      "AS 2305",
+      "ISA 570",
+      "AU-C 570"
+    ],
     "battery": [],
     "dashboard": {
       "description": "Ratio analysis, anomaly detection, lead sheets",
@@ -50,6 +60,10 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "category": "Core Analysis",
     "isMarketingAuditTool": true,
     "testCount": null,
+    "standards": [
+      "ISA 520",
+      "AS 2305"
+    ],
     "battery": [],
     "dashboard": {
       "description": "Trend analysis across reporting periods",
@@ -64,6 +78,9 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "category": "Core Analysis",
     "isMarketingAuditTool": true,
     "testCount": null,
+    "standards": [
+      "ISA 500"
+    ],
     "battery": [],
     "dashboard": {
       "description": "Bank-to-book reconciliation testing",
@@ -78,6 +95,10 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "category": "Core Analysis",
     "isMarketingAuditTool": true,
     "testCount": null,
+    "standards": [
+      "ISA 500",
+      "AS 1105"
+    ],
     "battery": [],
     "dashboard": {
       "description": "PO, receipt, and invoice matching",
@@ -92,6 +113,11 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "category": "Testing Suite",
     "isMarketingAuditTool": true,
     "testCount": 19,
+    "standards": [
+      "ISA 240",
+      "AS 2401",
+      "Nigrini 2012"
+    ],
     "battery": [
       {
         "key": "unbalanced_entries",
@@ -240,6 +266,12 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "category": "Testing Suite",
     "isMarketingAuditTool": true,
     "testCount": 14,
+    "standards": [
+      "ISA 240",
+      "AS 2401",
+      "ISA 500",
+      "ACFE 2026"
+    ],
     "battery": [
       {
         "key": "exact_duplicate_payments",
@@ -353,6 +385,14 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "category": "Testing Suite",
     "isMarketingAuditTool": true,
     "testCount": 18,
+    "standards": [
+      "ASC 606",
+      "IFRS 15",
+      "ISA 240",
+      "AS 2401",
+      "ISA 500",
+      "Nigrini 2012"
+    ],
     "battery": [
       {
         "key": "large_manual_entries",
@@ -494,6 +534,14 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "category": "Testing Suite",
     "isMarketingAuditTool": true,
     "testCount": 12,
+    "standards": [
+      "ISA 540",
+      "AS 2501",
+      "ISA 500",
+      "ASC 326",
+      "IFRS 9",
+      "AS 2310"
+    ],
     "battery": [
       {
         "key": "ar_sign_anomalies",
@@ -593,6 +641,13 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "category": "Testing Suite",
     "isMarketingAuditTool": true,
     "testCount": 13,
+    "standards": [
+      "ISA 240",
+      "AS 2401",
+      "ISA 500",
+      "ACFE 2026",
+      "Nigrini 2012"
+    ],
     "battery": [
       {
         "key": "PR-T1",
@@ -699,6 +754,15 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "category": "Testing Suite",
     "isMarketingAuditTool": true,
     "testCount": 11,
+    "standards": [
+      "ISA 500",
+      "ISA 540",
+      "AS 2501",
+      "IAS 16",
+      "ASC 360",
+      "ASC 842",
+      "IFRS 16"
+    ],
     "battery": [
       {
         "key": "fully_depreciated",
@@ -791,6 +855,13 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "category": "Testing Suite",
     "isMarketingAuditTool": true,
     "testCount": 10,
+    "standards": [
+      "ISA 500",
+      "ISA 540",
+      "AS 2501",
+      "IAS 2",
+      "ASC 330"
+    ],
     "battery": [
       {
         "key": "missing_fields",
@@ -876,6 +947,12 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "category": "Advanced",
     "isMarketingAuditTool": true,
     "testCount": null,
+    "standards": [
+      "ISA 530",
+      "AS 2315",
+      "AU-C 530",
+      "AICPA Audit Sampling Guide"
+    ],
     "battery": [],
     "dashboard": {
       "description": "ISA 530 sample design and evaluation",
@@ -890,6 +967,10 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "category": "Advanced",
     "isMarketingAuditTool": true,
     "testCount": null,
+    "standards": [
+      "COSO 2013",
+      "ISA 315"
+    ],
     "battery": [],
     "dashboard": {
       "description": "Conflicting roles and access combinations",
@@ -904,6 +985,11 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "category": "Advanced",
     "isMarketingAuditTool": true,
     "testCount": null,
+    "standards": [
+      "ASC 810",
+      "IFRS 10",
+      "ISA 600"
+    ],
     "battery": [],
     "dashboard": {
       "description": "Elimination entries and mismatches",
@@ -918,6 +1004,12 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "category": "Advanced",
     "isMarketingAuditTool": true,
     "testCount": null,
+    "standards": [
+      "IRC §6051",
+      "Form W-2",
+      "Form W-3",
+      "Form 941"
+    ],
     "battery": [],
     "dashboard": {
       "description": "W-2, W-3 and Form 941 reconciliation",
@@ -932,6 +1024,10 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "category": "Advanced",
     "isMarketingAuditTool": true,
     "testCount": null,
+    "standards": [
+      "IRC §6041",
+      "IRC §6041A"
+    ],
     "battery": [],
     "dashboard": {
       "description": "Vendor payments against 1099 thresholds",
@@ -946,6 +1042,11 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "category": "Advanced",
     "isMarketingAuditTool": true,
     "testCount": null,
+    "standards": [
+      "Form 1120 Schedule M-1",
+      "Form 1120 Schedule M-3",
+      "ASC 740"
+    ],
     "battery": [],
     "dashboard": {
       "description": "Schedule M-1 / M-3 and tax provision draft",
@@ -960,6 +1061,10 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "category": "Advanced",
     "isMarketingAuditTool": true,
     "testCount": null,
+    "standards": [
+      "ISA 570",
+      "AU-C 570"
+    ],
     "battery": [],
     "dashboard": {
       "description": "90-day cash position across scenarios",
@@ -974,6 +1079,10 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "category": "Advanced",
     "isMarketingAuditTool": false,
     "testCount": null,
+    "standards": [
+      "IAS 21",
+      "ASC 830"
+    ],
     "battery": [],
     "dashboard": null
   }

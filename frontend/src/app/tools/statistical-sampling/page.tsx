@@ -14,6 +14,7 @@ import {
 import { ReadingTheResults, ToolGuidance, ToolMasthead, type ToolFlowStatus } from '@/components/toolGuide'
 import { useStatisticalSampling } from '@/hooks/useStatisticalSampling'
 import { useTestingExport } from '@/hooks/useTestingExport'
+import { registryStandards } from '@/content/tool-ledger'
 
 /**
  * Statistical Sampling — Tool 12 (Sprint 270)
@@ -334,10 +335,9 @@ export default function StatisticalSamplingPage() {
                 calculations to assist professional auditors in substantive testing per <Citation code="ISA 530" /> and <Citation code="PCAOB AS 2315" />.
                 Monetary Unit Sampling uses Poisson-based confidence factors
                 and Stringer bound evaluation. Results should be interpreted in the context of the specific
-                engagement and are not a substitute for professional judgment or sufficient audit evidence
-                per <Citation code="ISA 500" />.
+                engagement and are not a substitute for professional judgment or sufficient audit evidence.
               </DisclaimerBox>
-              <CitationFooter standards={['ISA 530', 'PCAOB AS 2315', 'ISA 500']} />
+              <CitationFooter standards={registryStandards('statistical_sampling')} />
             </div>
 
             {/* Info cards for idle design state */}

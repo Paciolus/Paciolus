@@ -21,7 +21,7 @@ import {
 } from '@/components/shared'
 import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { useBookToTax } from '@/hooks/useBookToTax'
-import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
+import { BETA_TOOL_LABEL, registryStandards } from '@/content/tool-ledger'
 
 export default function BookToTaxPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
@@ -111,7 +111,7 @@ export default function BookToTaxPage() {
                 year after a loss, current tax is computed before any NOL deduction and may be overstated. A
                 loss year is shown without an NOL deferred tax asset or valuation allowance.
               </DisclaimerBox>
-              <CitationFooter standards={[]} />
+              <CitationFooter standards={registryStandards('book_to_tax')} />
             </div>
           </UpgradeGate>
         )}

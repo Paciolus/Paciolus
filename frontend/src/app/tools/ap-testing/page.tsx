@@ -6,7 +6,7 @@ import { ProofSummaryBar, ProofPanel, extractAPProof } from '@/components/shared
 import { BatteryInfoCards } from '@/components/shared/testing/BatteryInfoCards'
 import { SingleFileTestingPage } from '@/components/shared/testing/SingleFileTestingPage'
 import { useAPTesting } from '@/hooks/useAPTesting'
-import { testCountFor } from '@/content/tool-ledger'
+import { registryStandards, testCountFor } from '@/content/tool-ledger'
 
 /**
  * AP Payment Testing — Full Tool (Sprint 75)
@@ -26,7 +26,7 @@ export default function APTestingPage() {
       tool={tool}
       settingsToolKey="ap"
       hero={{
-        badge: <>References ISA 240 · ISA 500</>,
+        badge: <>References ISA 240 · AS 2401 · ISA 500</>,
         title: <>AP Payment Testing</>,
         subtitle: (
           <>
@@ -94,7 +94,7 @@ export default function APTestingPage() {
             detection and fraud indicator tests use standard thresholds that may require adjustment for specific
             industries or entity sizes.
           </DisclaimerBox>
-          <CitationFooter standards={['ISA 240', 'ISA 500']} />
+          <CitationFooter standards={registryStandards('ap_testing')} />
         </>
       )}
       infoCards={<BatteryInfoCards toolId="ap_testing" tierLabels={{ advanced: 'Fraud Indicators' }} />}

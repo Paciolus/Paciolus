@@ -36,6 +36,7 @@ def render() -> str:
                 "category": t.category,
                 "isMarketingAuditTool": t.is_marketing_audit_tool,
                 "testCount": t.test_count,
+                "standards": list(t.standards),
                 "battery": [
                     {
                         "key": b.key,
@@ -79,6 +80,8 @@ def render() -> str:
         "  isMarketingAuditTool: boolean\n"
         "  /** Tests in the engine's battery; null for tools without one. */\n"
         "  testCount: number | null\n"
+        "  /** Standards the tool cites: the registry tuple, by code in standards_registry.py. */\n"
+        "  standards: readonly string[]\n"
         "  /** The battery as the engine returns it (tools_registry.BatteryTest). */\n"
         "  battery: readonly BatteryTest[]\n"
         "  dashboard: { description: string; icon: string } | null\n"

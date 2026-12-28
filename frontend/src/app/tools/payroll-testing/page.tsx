@@ -7,7 +7,7 @@ import { BatteryInfoCards } from '@/components/shared/testing/BatteryInfoCards'
 import { OmittedChecksNotice } from '@/components/shared/testing/OmittedChecksNotice'
 import { SingleFileTestingPage } from '@/components/shared/testing/SingleFileTestingPage'
 import { usePayrollTesting } from '@/hooks/usePayrollTesting'
-import { testCountFor } from '@/content/tool-ledger'
+import { registryStandards, testCountFor } from '@/content/tool-ledger'
 
 /**
  * Payroll & Employee Testing — Full Tool (Sprint 87)
@@ -29,7 +29,7 @@ export default function PayrollTestingPage() {
       tool={tool}
       settingsToolKey="payroll"
       hero={{
-        badge: <>References ISA 240 · ISA 500</>,
+        badge: <>References ISA 240 · AS 2401 · ISA 500</>,
         title: <>Payroll &amp; Employee Testing</>,
         subtitle: (
           <>
@@ -104,7 +104,7 @@ export default function PayrollTestingPage() {
             indicators and fraud pattern tests use standard thresholds that may require adjustment for specific
             industries or entity sizes.
           </DisclaimerBox>
-          <CitationFooter standards={['ISA 240', 'ISA 500']} />
+          <CitationFooter standards={registryStandards('payroll_testing')} />
         </>
       )}
       infoCards={<BatteryInfoCards toolId="payroll_testing" tierLabels={{ advanced: 'Fraud Indicators' }} />}

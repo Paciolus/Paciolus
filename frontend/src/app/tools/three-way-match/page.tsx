@@ -12,6 +12,7 @@ import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useSettings } from '@/hooks/useSettings'
 import { useTestingExport } from '@/hooks/useTestingExport'
 import { useThreeWayMatch } from '@/hooks/useThreeWayMatch'
+import { registryStandards } from '@/content/tool-ledger'
 
 /**
  * Three-Way Match Validator — Tool 7 (Sprint 93)
@@ -86,7 +87,7 @@ export default function ThreeWayMatchPage() {
         {/* Sprint 965 (E2): shared tool masthead */}
         <ToolMasthead
           toolKey="three_way_match"
-          eyebrow={<>References ISA 500</>}
+          eyebrow={<>References ISA 500 · AS 1105</>}
           title={<>Three-Way Match Validator</>}
           subtitle={<>Match purchase orders, invoices, and receipts to validate AP completeness and detect procurement variances.</>}
           leadingActions={
@@ -323,7 +324,7 @@ export default function ThreeWayMatchPage() {
                   of the specific engagement and are not a substitute for professional judgment. Matching uses configurable
                   thresholds that may require adjustment for specific industries or entity procurement processes.
                 </DisclaimerBox>
-                <CitationFooter standards={['ISA 500']} />
+                <CitationFooter standards={registryStandards('three_way_match')} />
               </div>
             )}
           </ToolStatePresence>

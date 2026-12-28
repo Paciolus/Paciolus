@@ -20,6 +20,7 @@ export const AP_TESTING_GUIDE: ToolGuide = {
       { code: 'ISA 240', why: 'Requires the auditor to identify and respond to risks of material misstatement due to fraud, which include misappropriation of assets such as paying for goods or services that were not received.' },
       { code: 'AS 2401', why: 'The PCAOB equivalent: the auditor considers fraud risks from both fraudulent financial reporting and misappropriation of assets.' },
       { code: 'ISA 500', why: 'Requires sufficient appropriate audit evidence. The flagged payments show where to look for it: invoices, approvals and bank records.' },
+      { code: 'ACFE 2026', why: 'A survey of reported fraud cases that describes billing schemes. It does not prescribe tests or thresholds.' },
     ],
   },
   whatYouNeed: {

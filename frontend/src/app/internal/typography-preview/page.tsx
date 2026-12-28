@@ -140,7 +140,7 @@ const PULL_QUOTE_ATTR = 'Paciolus — About page, 2026'
 const REPORT_HEADING = 'Trial Balance Diagnostic'
 const REPORT_SUBHEAD = 'Material Misstatement Risk: Elevated'
 const REPORT_BODY =
-  'Three accounts in the revenue ledger exhibit an unusually narrow variance band relative to the industry benchmark (1.2σ vs. 3.4σ), consistent with period-end smoothing rather than normal operating fluctuation. Recommend substantive procedures under ISA 240 paragraphs A24–A27; reference the Revenue Testing report (RT-09 cut-off, RT-17 contract validity) for sample selection.'
+  'Three accounts in the revenue ledger exhibit an unusually narrow variance band relative to the industry benchmark (1.2σ vs. 3.4σ), consistent with period-end smoothing rather than normal operating fluctuation. Recommend substantive procedures that respond to the fraud risk in revenue recognition (ISA 240); reference the Revenue Testing report (RT-09 cut-off, RT-17 contract validity) for sample selection.'
 
 const STATS = [
   { value: '1,452', label: 'Automated Tests' },

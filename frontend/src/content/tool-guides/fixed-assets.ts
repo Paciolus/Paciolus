@@ -86,7 +86,7 @@ export const FIXED_ASSETS_GUIDE: ToolGuide = {
     },
   },
   nextSteps: [
-    { title: 'Fully depreciated assets', body: 'The auditor may consider obtaining a listing of fully depreciated assets still in productive use, and assessing whether useful life estimates call for revision under ISA 540.' },
+    { title: 'Fully depreciated assets', body: 'The auditor may consider obtaining a listing of fully depreciated assets still in productive use, and evaluating whether management\'s useful life estimates remain reasonable (ISA 540).' },
     { title: 'Depreciation above cost', body: 'The auditor may consider investigating over-depreciation for calculation errors or improper adjustments.' },
     { title: 'Lease indicators', body: 'The auditor may consider establishing whether flagged assets are right-of-use assets under ASC 842, and checking the lease classification, the amortization schedule, and whether the asset is in the entity\'s lease schedule.' },
     { title: 'Cost outliers', body: 'The auditor may consider obtaining supporting documentation for statistically unusual asset costs, and checking whether they reflect actual purchase prices and proper capitalization treatment.' },

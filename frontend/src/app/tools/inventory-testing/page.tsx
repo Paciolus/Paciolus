@@ -6,7 +6,7 @@ import { ProofSummaryBar, ProofPanel, extractInventoryProof } from '@/components
 import { BatteryInfoCards } from '@/components/shared/testing/BatteryInfoCards'
 import { SingleFileTestingPage } from '@/components/shared/testing/SingleFileTestingPage'
 import { useInventoryTesting } from '@/hooks/useInventoryTesting'
-import { testCountFor } from '@/content/tool-ledger'
+import { registryStandards, testCountFor } from '@/content/tool-ledger'
 
 /**
  * Inventory Testing — Tool 11 (Sprint 119)
@@ -26,7 +26,7 @@ export default function InventoryTestingPage() {
       templates={[{ tool: 'inventory_testing' }]}
       tool={tool}
       hero={{
-        badge: <>IAS 2 / ISA 500 Inventory Analysis</>,
+        badge: <>References IAS 2 · ASC 330 · ISA 540</>,
         title: <>Inventory Testing</>,
         subtitle: (
           <>
@@ -88,7 +88,7 @@ export default function InventoryTestingPage() {
             in the context of the specific engagement. They are not a substitute for professional judgment or
             sufficient audit evidence per <Citation code="ISA 500" />.
           </DisclaimerBox>
-          <CitationFooter standards={['IAS 2', 'ISA 540', 'ISA 500']} />
+          <CitationFooter standards={registryStandards('inventory_testing')} />
         </>
       )}
       infoCards={<BatteryInfoCards toolId="inventory_testing" />}

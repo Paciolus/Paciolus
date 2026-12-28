@@ -63,16 +63,23 @@ export function Citation({ code }: CitationProps) {
           <p className="font-serif text-xs text-content-primary font-medium mb-1.5">
             {citation.fullName}
           </p>
+          {citation.note && (
+            <p className="font-sans text-[11px] text-content-secondary mb-1.5">{citation.note}</p>
+          )}
           <div className="space-y-1">
-            <a
-              href={citation.officialUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block font-sans text-[11px] text-sage-600 hover:text-sage-700 underline"
-              onClick={(e) => e.stopPropagation()}
-            >
-              Official: {citation.officialNote}
-            </a>
+            {citation.officialUrl ? (
+              <a
+                href={citation.officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block font-sans text-[11px] text-sage-600 hover:text-sage-700 underline"
+                onClick={(e) => e.stopPropagation()}
+              >
+                Official: {citation.officialNote}
+              </a>
+            ) : (
+              <span className="block font-sans text-[11px] text-content-secondary">{citation.officialNote}</span>
+            )}
             {citation.freeUrl && (
               <a
                 href={citation.freeUrl}

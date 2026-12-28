@@ -23,7 +23,7 @@ export const AR_AGING_GUIDE: ToolGuide = {
       { code: 'ISA 540', why: 'Sets out how the auditor evaluates accounting estimates. The credit-loss allowance is one, and the aging, past-due and allowance tests give you data for that work.' },
       { code: 'AS 2501', why: 'The PCAOB standard on auditing accounting estimates, which applies to the allowance in the same way.' },
       { code: 'ISA 500', why: 'Requires sufficient appropriate audit evidence. Agreeing the sub-ledger to the ledger balance shows whether the detail you test supports the balance.' },
-      { code: 'AS 2310', why: 'The PCAOB standard on confirmation, which covers confirming receivables with customers. The concentration results can help you decide which balances to confirm.' },
+      { code: 'AS 2310', why: 'The PCAOB standard on confirmation. Confirming receivables with customers is a separate procedure; the concentration results can help you decide which balances to confirm.' },
     ],
   },
   whatYouNeed: {

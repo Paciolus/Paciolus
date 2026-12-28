@@ -16,7 +16,7 @@ import { useJETesting } from '@/hooks/useJETesting'
 import { useTestingExport } from '@/hooks/useTestingExport'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
 import { useUploadFileCheck } from '@/hooks/useUploadFileCheck'
-import { testCountFor } from '@/content/tool-ledger'
+import { registryStandards, testCountFor } from '@/content/tool-ledger'
 import type { HolidayCalendar } from '@/types/jeTesting'
 
 // Sprint 772a: BenfordChart pulls recharts (~90 kB gzipped). Defer until
@@ -301,11 +301,11 @@ export default function JournalEntryTestingPage() {
             {/* Disclaimer */}
             <DisclaimerBox sourcesFor="journal_entry_testing">
               This automated journal entry testing
-              tool provides analytical procedures to assist professional auditors per <Citation code="ISA 240" /> and <Citation code="ISA 530" />.
+              tool provides analytical procedures to assist professional auditors per <Citation code="ISA 240" /> and <Citation code="AS 2401" />.
               Results should be interpreted in the context of the specific engagement and are not a substitute for
-              professional judgment or sufficient audit evidence per <Citation code="ISA 500" />.
+              professional judgment or sufficient audit evidence.
             </DisclaimerBox>
-            <CitationFooter standards={['ISA 240', 'ISA 500', 'ISA 530']} />
+            <CitationFooter standards={registryStandards('journal_entry_testing')} />
               </div>
             )}
           </ToolStatePresence>

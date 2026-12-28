@@ -22,6 +22,7 @@ import {
   CitationFooter,
 } from '@/components/shared'
 import { PageMasthead } from '@/components/ui/ledger'
+import { registryStandards } from '@/content/tool-ledger'
 
 export default function MultiCurrencyPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
@@ -84,11 +85,11 @@ export default function MultiCurrencyPage() {
                 Multi-Currency Conversion applies closing-rate translation to account balances and
                 surfaces unconverted items &mdash; missing rates, unknown currencies, zero/negative
                 rates, and stale cohort rates &mdash; for auditor review. Historical-rate and
-                average-rate translation per <Citation code="IAS 21" /> &sect;39 and{' '}
-                <Citation code="ASC 830" />-30 are not applied automatically; select an appropriate
+                average-rate translation under <Citation code="IAS 21" /> and{' '}
+                <Citation code="ASC 830" /> are not applied automatically; select an appropriate
                 rate per the engagement&apos;s functional-currency determination.
               </DisclaimerBox>
-              <CitationFooter standards={['IAS 21', 'ASC 830']} />
+              <CitationFooter standards={registryStandards('currency_rates')} />
             </div>
           </UpgradeGate>
         )}

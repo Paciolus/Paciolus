@@ -19,7 +19,7 @@ export const JOURNAL_ENTRY_TESTING_GUIDE: ToolGuide = {
     standards: [
       { code: 'ISA 240', why: 'Requires the auditor to design and perform procedures to test the appropriateness of journal entries recorded in the general ledger, as a response to the risk of management override.' },
       { code: 'AS 2401', why: 'The PCAOB equivalent: directs the auditor to examine journal entries and other adjustments for evidence of possible material misstatement due to fraud, and describes characteristics of entries that warrant attention.' },
-      { code: 'ISA 530', why: 'Governs the sample of entries you select for follow-up. The stratified sample panel under the results helps you select it.' },
+      { code: 'Nigrini 2012', why: 'The source of the conformity bands used in the Benford test. It is a book on the method, not an auditing standard.' },
     ],
   },
   whatYouNeed: {

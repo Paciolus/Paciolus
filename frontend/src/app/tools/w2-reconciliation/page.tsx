@@ -25,7 +25,7 @@ import { W2FileUpload } from '@/components/w2Reconciliation/W2FileUpload'
 import { W2Results } from '@/components/w2Reconciliation/W2Results'
 import { useW2Reconciliation, useW2SupportedYears } from '@/hooks/useW2Reconciliation'
 import { W2_TAX_FIGURES_BANNER } from '@/content/tax-figures'
-import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
+import { BETA_TOOL_LABEL, registryStandards } from '@/content/tool-ledger'
 
 export default function W2ReconciliationPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
@@ -112,7 +112,7 @@ export default function W2ReconciliationPage() {
                 misstatement, or the decision to file Form W-2c / 941-X, remains an auditor or preparer
                 judgment per IRC &sect;6051 and the Form 941 instructions.
               </DisclaimerBox>
-              <CitationFooter standards={[]} />
+              <CitationFooter standards={registryStandards('w2_reconciliation')} />
             </div>
           </UpgradeGate>
         )}

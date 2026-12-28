@@ -20,11 +20,6 @@ import type { SourceKind } from '@/content/methodology-sources'
  * inputs and outputs) are read from the shared catalogs, never retyped here.
  */
 
-/** Citations key PCAOB standards as 'PCAOB AS 2401'; the registry and methodology use 'AS 2401'. */
-function citationFor(code: string) {
-  return getCitation(code) ?? getCitation(`PCAOB ${code}`)
-}
-
 const KIND_LABEL: Record<SourceKind, string> = {
   requirement: 'Required by a standard or statute',
   guidance: 'Described in standards or guidance',
@@ -121,7 +116,7 @@ export function ToolGuidePage({ toolKey }: { toolKey: string }) {
               <p className="mb-4">{guide.whyItMatters.intro}</p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {guide.whyItMatters.standards.map(s => {
-                  const citation = citationFor(s.code)
+                  const citation = getCitation(s.code)
                   const authority = authorityForCode(s.code)
                   return (
                     <div key={s.code} className="pt-3 border-t border-oatmeal-300">
@@ -254,7 +249,7 @@ export function ToolGuidePage({ toolKey }: { toolKey: string }) {
             <SectionCard id="sources" n={8} title={title('sources')}>
               <ul className="list-none p-0 m-0 space-y-2.5 text-sm">
                 {sourceCodes.map(code => {
-                  const citation = citationFor(code)
+                  const citation = getCitation(code)
                   const authority = authorityForCode(code)
                   const url = citation?.officialUrl ?? authority?.url
                   return (
@@ -262,6 +257,7 @@ export function ToolGuidePage({ toolKey }: { toolKey: string }) {
                       <span className="font-mono font-bold text-content-primary flex-none min-w-[7.5rem]">{code}</span>
                       <span>
                         {citation?.fullName ?? authority?.name}
+                        {citation?.note && <>. {citation.note.replace(/\.$/, '')}</>}
                         {url && (
                           <>
                             {' '}·{' '}

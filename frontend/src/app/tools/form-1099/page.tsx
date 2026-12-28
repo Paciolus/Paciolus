@@ -23,7 +23,7 @@ import {
 import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { useForm1099 } from '@/hooks/useForm1099'
 import { FORM_1099_TAX_FIGURES_BANNER } from '@/content/tax-figures'
-import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
+import { BETA_TOOL_LABEL, registryStandards } from '@/content/tool-ledger'
 
 export default function Form1099Page() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
@@ -104,9 +104,9 @@ export default function Form1099Page() {
                 Filing candidates surfaced here reflect the IRS monetary thresholds and the corporate /
                 processor safe-harbors under IRC §6041 and §6041A. Final classification of any payment
                 (especially the medical / legal carve-out) and the decision to request a W-9 via Form W-9
-                remains a preparer judgment; consult Publication 1220 for electronic-filing specifications.
+                remains a preparer judgment.
               </DisclaimerBox>
-              <CitationFooter standards={[]} />
+              <CitationFooter standards={registryStandards('form_1099')} />
             </div>
           </UpgradeGate>
         )}

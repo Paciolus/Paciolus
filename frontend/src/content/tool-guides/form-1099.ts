@@ -17,7 +17,6 @@ export const FORM_1099_GUIDE: ToolGuide = {
     standards: [
       { code: 'IRC §6041', why: 'Requires information returns for payments of rents, compensation and other fixed or determinable income at or above the threshold. The exemptions for corporations, governments and tax-exempt payees come from the regulations under it.' },
       { code: 'IRC §6041A', why: 'Requires information returns for payments to non-employees for services — the basis of Form 1099-NEC.' },
-      { code: 'Pub 1220', why: 'The IRS specifications for filing information returns electronically, including the TIN format the data-quality check looks for.' },
     ],
   },
   whatYouNeed: {

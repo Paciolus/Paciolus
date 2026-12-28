@@ -27,7 +27,7 @@ import {
 } from '@/components/shared'
 import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { useIntercompanyElimination } from '@/hooks/useIntercompanyElimination'
-import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
+import { BETA_TOOL_LABEL, registryStandards } from '@/content/tool-ledger'
 
 export default function IntercompanyEliminationPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
@@ -107,7 +107,7 @@ export default function IntercompanyEliminationPage() {
                 candidates for engagement-team follow-up rather than control deficiencies under
                 <Citation code="ISA 600" /> group audits.
               </DisclaimerBox>
-              <CitationFooter standards={['ASC 810', 'IFRS 10', 'ISA 600']} />
+              <CitationFooter standards={registryStandards('intercompany_elimination')} />
             </div>
           </UpgradeGate>
         )}

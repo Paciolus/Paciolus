@@ -6,7 +6,7 @@ import { ProofSummaryBar, ProofPanel, extractFAProof } from '@/components/shared
 import { BatteryInfoCards } from '@/components/shared/testing/BatteryInfoCards'
 import { SingleFileTestingPage } from '@/components/shared/testing/SingleFileTestingPage'
 import { useFixedAssetTesting } from '@/hooks/useFixedAssetTesting'
-import { testCountFor } from '@/content/tool-ledger'
+import { registryStandards, testCountFor } from '@/content/tool-ledger'
 
 /**
  * Fixed Asset Testing — Tool 10 (Sprint 116)
@@ -26,7 +26,7 @@ export default function FixedAssetTestingPage() {
       templates={[{ tool: 'fixed_asset_testing' }]}
       tool={tool}
       hero={{
-        badge: <>IAS 16 / ISA 540 PP&amp;E Analysis</>,
+        badge: <>References IAS 16 · ASC 360 · ISA 540</>,
         title: <>Fixed Asset Testing</>,
         subtitle: (
           <>
@@ -87,7 +87,7 @@ export default function FixedAssetTestingPage() {
             in the context of the specific engagement. They are not a substitute for professional judgment or
             sufficient audit evidence per <Citation code="ISA 500" />.
           </DisclaimerBox>
-          <CitationFooter standards={['IAS 16', 'ISA 540', 'ISA 500']} />
+          <CitationFooter standards={registryStandards('fixed_asset_testing')} />
         </>
       )}
       infoCards={<BatteryInfoCards toolId="fixed_asset_testing" />}

@@ -16,6 +16,7 @@ import { WorkbookInspector } from '@/components/workbook'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useTrialBalanceAudit } from '@/hooks/useTrialBalanceAudit'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
+import { registryStandards } from '@/content/tool-ledger'
 import { PLANS_HREF } from '@/utils/tierLimit'
 
 /** Extended preflight report type that includes balance_check (not in base PreFlightReport type) */
@@ -279,7 +280,7 @@ function HomeContent() {
                   and ratio analysis and are not audit conclusions. They are not a substitute for professional
                   judgment or sufficient audit evidence per <Citation code="ISA 500" />.
                 </DisclaimerBox>
-                <CitationFooter standards={['ISA 520', 'ISA 500', 'ISA 315']} />
+                <CitationFooter standards={registryStandards('trial_balance')} />
               </div>
             )}
 

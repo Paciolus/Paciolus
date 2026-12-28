@@ -17,7 +17,6 @@ export const MULTI_PERIOD_GUIDE: ToolGuide = {
     standards: [
       { code: 'ISA 520', why: 'Covers analytical procedures used as substantive procedures and near the end of the audit. The comparison supplies the movements; developing the expectation and evaluating the differences stay with the auditor.' },
       { code: 'AS 2305', why: 'The PCAOB standard on substantive analytical procedures, which rest on the auditor\'s own expectations. The comparison shows the movements those expectations are tested against.' },
-      { code: 'ISA 320', why: 'Treats materiality as the auditor\'s judgment. The amount you enter decides which movements are rated Material.' },
     ],
   },
   whatYouNeed: {

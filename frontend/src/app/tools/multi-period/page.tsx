@@ -17,7 +17,7 @@ import {
   PeriodFileDropZone,
   stagger,
 } from '@/components/multiPeriod'
-import { DisclaimerBox, GuestCTA, PrimaryActionButton, TemplateDownloadLink, UpgradeGate, UploadHandlingNotice } from '@/components/shared'
+import { Citation, CitationFooter, DisclaimerBox, GuestCTA, PrimaryActionButton, TemplateDownloadLink, UpgradeGate, UploadHandlingNotice } from '@/components/shared'
 import { ReadingTheResults, ToolGuidance, ToolMasthead, type ToolFlowStatus } from '@/components/toolGuide'
 import { Reveal } from '@/components/ui/Reveal'
 import {
@@ -26,6 +26,7 @@ import {
   useMultiPeriodMemoExport,
   usePeriodUploads,
 } from '@/hooks'
+import { registryStandards } from '@/content/tool-ledger'
 
 export default function MultiPeriodPage() {
   const { user, isAuthenticated, isLoading: authLoading, token } = useAuthSession()
@@ -419,8 +420,10 @@ export default function MultiPeriodPage() {
                     This automated multi-period
                     comparison tool provides analytical procedures to assist professional auditors. Period-over-period
                     movements should be interpreted in the context of the specific engagement and are not a substitute
-                    for professional judgment or substantive audit procedures per ISA 520.
+                    for professional judgment or substantive analytical procedures
+                    (<Citation code="ISA 520" /> / <Citation code="AS 2305" />).
                   </DisclaimerBox>
+                  <CitationFooter standards={registryStandards('multi_period')} />
 
                   {/* Data-handling notice */}
                   <UploadHandlingNotice className="mt-4" />

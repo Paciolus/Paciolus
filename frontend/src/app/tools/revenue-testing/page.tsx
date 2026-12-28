@@ -15,7 +15,7 @@ import { useRevenueTesting } from '@/hooks/useRevenueTesting'
 import { useTestingExport } from '@/hooks/useTestingExport'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
 import { useUploadFileCheck } from '@/hooks/useUploadFileCheck'
-import { testCountFor } from '@/content/tool-ledger'
+import { registryStandards, testCountFor } from '@/content/tool-ledger'
 import type { ContractEvidenceLevel } from '@/types/revenueTesting'
 
 const EVIDENCE_LEVEL_CONFIG: Record<string, { label: string; color: string }> = {
@@ -315,7 +315,7 @@ export default function RevenueTestingPage() {
                   engagement. They are not a substitute for professional judgment or sufficient audit evidence
                   per <Citation code="ISA 500" />.
                 </DisclaimerBox>
-                <CitationFooter standards={['ISA 240', 'ISA 500', 'ASC 606', 'IFRS 15']} />
+                <CitationFooter standards={registryStandards('revenue_testing')} />
               </div>
             )}
           </ToolStatePresence>

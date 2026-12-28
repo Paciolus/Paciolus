@@ -20,7 +20,6 @@ export const TRIAL_BALANCE_GUIDE: ToolGuide = {
     standards: [
       { code: 'ISA 315', why: 'Requires the auditor to identify and assess the risks of material misstatement, and includes analytical procedures among the risk assessment procedures. Trial balance diagnostics are one input to that assessment.' },
       { code: 'ISA 520', why: 'Covers analytical procedures, including those performed near the end of the audit. The ratios and their comparisons are analytical procedures the auditor can draw on.' },
-      { code: 'ISA 320', why: 'Treats materiality as the auditor\'s judgment. The materiality you enter decides which findings are labelled material.' },
       { code: 'ISA 570', why: 'Requires the auditor to consider events or conditions that may cast doubt on the entity\'s ability to continue as a going concern. The going-concern indicators list such conditions visible in the trial balance.' },
     ],
   },
