@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import importlib.util
+import os
 import time
 from contextlib import ExitStack, contextmanager
 from datetime import datetime
@@ -155,6 +156,14 @@ async def _max_tick_gap(content: bytes) -> tuple[float, int]:
     return max(gaps), len(response.content)
 
 
+@pytest.mark.skipif(
+    os.environ.get("CI") == "true",
+    reason=(
+        "Timing benchmark: on shared CI runners the ratio swung from 52% to 88% between runs of the "
+        "same commit (PR #508), so it cannot gate a merge there. It runs locally; CI keeps the probe "
+        "test below, which proves the loop answers while the response is built."
+    ),
+)
 @pytest.mark.asyncio
 @pytest.mark.usefixtures("bypass_csrf", "override_auth_verified")
 async def test_building_a_large_tb_response_leaves_the_loop_free():
@@ -168,7 +177,8 @@ async def test_building_a_large_tb_response_leaves_the_loop_free():
     The bar is 75% of the old path. Under load the ratio rises, because the one long call holds
     the GIL however busy the machine is: an idle desktop measured about 22%, the same desktop during
     the full suite about 50% (0.57 s against 1.13 s), and GitHub's two-core runners 52-54%
-    (0.66 s against 1.22 s, 0.70 s against 1.35 s, PR #508). A return to building on the loop
+    (0.66 s against 1.22 s, 0.70 s against 1.35 s, PR #508), and once 88% (1.23 s against 1.39 s),
+    so CI skips it (see the marker). A return to building on the loop
     measures near 100%, so 75% still catches it. That the loop keeps answering during the build is
     proved directly by the probe test below.
     """
