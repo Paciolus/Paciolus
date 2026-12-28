@@ -220,7 +220,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: ['5 U.S.C. §6103'],
         configurable: true,
-        note: 'The holiday list comes from statute; using it as a selection criterion is a Paciolus choice. Code comments and the memo describe holiday postings as an ISA 240 fraud-risk indicator, but ISA 240 does not list holiday postings among its characteristics, so Paciolus does not attribute the test to it. The $2,000 / $10,000 bands are Paciolus defaults.',
+        note: 'The holiday list comes from statute; using it as a selection criterion is a Paciolus choice. ISA 240 does not list holiday postings among its characteristics, so Paciolus does not attribute the test to it. The $2,000 / $10,000 bands are Paciolus defaults.',
       },
       {
         test: 'Stratified sample selection',

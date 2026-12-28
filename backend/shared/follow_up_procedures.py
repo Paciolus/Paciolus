@@ -116,7 +116,7 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
             (
                 "The auditor may consider obtaining, for each holiday posting, documentation supporting business "
                 "necessity and checking whether the entry received proper authorization and supervisory review "
-                "per the client's journal entry policy (ISA 240 journal entry fraud risk indicator)."
+                "per the client's journal entry policy."
             ),
             (
                 "The auditor may consider cross-referencing holiday entries to system access logs and the "
