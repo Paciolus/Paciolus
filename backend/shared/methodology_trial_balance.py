@@ -796,9 +796,7 @@ TRIAL_BALANCE_METHODOLOGY = MethodologySpec(
             "TERMINAL_TOKEN_CONFIDENCE",
         ),
         *_lists(),
-        _points(
-            "points_out_of_balance", "Out of balance (not scored when sheets are combined)", "POINTS_OUT_OF_BALANCE"
-        ),
+        _points("points_out_of_balance", "Out of balance", "POINTS_OUT_OF_BALANCE"),
         _points("points_material", "Each material exception", "POINTS_MATERIAL"),
         _points("points_minor", "Each minor observation", "POINTS_MINOR"),
         _points("points_informational", "Informational notes, 1 each, at most", "POINTS_INFORMATIONAL_MAX"),

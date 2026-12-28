@@ -85,6 +85,44 @@ def _methodology_record(
     return build_methodology_record(SPECS["trial_balance"], settings, step_results(result)).to_dict()
 
 
+def _out_of_balance_entry(balanced: Any, difference: Any) -> tuple[Optional[dict[str, Any]], Decimal]:
+    """The exception row for a trial balance that does not reconcile, and the absolute difference.
+
+    One definition for the single-sheet and the combined-sheet analysis. ``(None, 0)`` when it balances.
+    """
+    if balanced is not False:
+        return None, Decimal(0)
+    try:
+        amount = abs(Decimal(str(difference)))
+    except (ValueError, InvalidOperation):
+        return None, Decimal(0)
+    if amount == 0:
+        return None, Decimal(0)
+    return {
+        "account": "Trial Balance — Overall",
+        "type": "structural",
+        "issue": (
+            f"Trial balance is out of balance by ${amount:,.2f}. "
+            f"Total debits do not equal total credits; all downstream "
+            f"diagnostic results are unreliable until this is corrected."
+        ),
+        "amount": float(amount),
+        # Every field AbnormalBalanceResponse requires. Without them every
+        # out-of-balance trial balance failed response validation and
+        # /audit/trial-balance answered 500 (Sprint 667 → 2026-11-25).
+        "debit": 0.0,
+        "credit": 0.0,
+        "category": "unknown",
+        "matched_keywords": [],
+        "requires_review": True,
+        "suggestions": [],
+        "materiality": "material",
+        "anomaly_type": "tb_out_of_balance",
+        "severity": "high",
+        "confidence": 1.0,
+    }, amount
+
+
 @limit_parse_concurrency  # Sprint 897 (O-2): bounded concurrent parses per process
 def audit_trial_balance_streaming(
     file_bytes: bytes,
@@ -284,47 +322,13 @@ def audit_trial_balance_streaming(
         )
 
         # ── Sprint 667 Issue 3: TB Out-of-Balance as P1 Exception ────
-        # When the trial balance does not reconcile we inject a synthetic
-        # entry at the top of abnormal_balances so it renders as the
-        # first material exception in the report. The companion flag
-        # passed to compute_tb_diagnostic_score below produces a
-        # dominant +60 risk factor so the composite score always lands
-        # in the High tier on an out-of-balance TB.
-        _tb_imbalance_amount = Decimal(0)
-        _tb_out_of_balance = False
-        if result.get("balanced") is False:
-            try:
-                _tb_imbalance_amount = abs(Decimal(str(result.get("difference", 0))))
-            except (ValueError, InvalidOperation):
-                _tb_imbalance_amount = Decimal(0)
-            if _tb_imbalance_amount != 0:
-                _tb_out_of_balance = True
-                _oob_entry: dict[str, Any] = {
-                    "account": "Trial Balance — Overall",
-                    "type": "structural",
-                    "issue": (
-                        f"Trial balance is out of balance by ${_tb_imbalance_amount:,.2f}. "
-                        f"Total debits do not equal total credits; all downstream "
-                        f"diagnostic results are unreliable until this is corrected."
-                    ),
-                    "amount": float(_tb_imbalance_amount),
-                    # Every field AbnormalBalanceResponse requires. Without them every
-                    # out-of-balance trial balance failed response validation and
-                    # /audit/trial-balance answered 500 (Sprint 667 → 2026-11-25).
-                    "debit": 0.0,
-                    "credit": 0.0,
-                    "category": "unknown",
-                    "matched_keywords": [],
-                    "requires_review": True,
-                    "suggestions": [],
-                    "materiality": "material",
-                    "anomaly_type": "tb_out_of_balance",
-                    "severity": "high",
-                    "confidence": 1.0,
-                }
-                # Prepend so the OOB entry is P1 regardless of per-account
-                # amount sort ordering downstream.
-                abnormal_balances = [_oob_entry] + list(abnormal_balances)
+        # The entry goes first so it renders as the first material exception; the companion
+        # flag passed to compute_tb_diagnostic_score below produces a dominant +60 risk
+        # factor, so the composite score always lands in the High tier.
+        _oob_entry, _tb_imbalance_amount = _out_of_balance_entry(result.get("balanced"), result.get("difference", 0))
+        _tb_out_of_balance = _oob_entry is not None
+        if _oob_entry is not None:
+            abnormal_balances = [_oob_entry, *abnormal_balances]
 
         # ── Stage 4: Risk Summary ────────────────────────────────────
         result["abnormal_balances"] = abnormal_balances
@@ -866,6 +870,13 @@ def audit_trial_balance_multi_sheet(
         consolidated_difference = consolidated_debits - consolidated_credits
         is_consolidated_balanced = abs(consolidated_difference) < BALANCE_TOLERANCE
 
+        # An out-of-balance total is the first exception, as on a single sheet.
+        ms_oob_entry, ms_imbalance_amount = _out_of_balance_entry(
+            is_consolidated_balanced, quantize_monetary(consolidated_difference)
+        )
+        if ms_oob_entry is not None:
+            all_abnormal_balances = [ms_oob_entry, *all_abnormal_balances]
+
         # Sprint 927: the single-sheet split (Sprint 668) — coverage rows are not
         # anomalies and are left out of every count and the score.
         ms_findings = structural_findings(all_abnormal_balances)
@@ -887,14 +898,18 @@ def audit_trial_balance_multi_sheet(
         )
         _ms_flagged_value, ms_coverage_pct = material_exception_coverage(all_abnormal_balances, consolidated_debits)
 
+        # The +60 factor scores the out-of-balance entry, so it is not counted as an exception too.
+        ms_scoring_findings = [ab for ab in ms_findings if ab is not ms_oob_entry]
         ms_risk_score, ms_risk_factors = compute_tb_diagnostic_score(
-            material_count,
+            sum(1 for ab in ms_scoring_findings if ab.get("materiality") == "material"),
             immaterial_count,
             ms_coverage_pct,
             ms_has_suspense,
             ms_has_credit_balance,
-            abnormal_balances=ms_findings,
+            abnormal_balances=ms_scoring_findings,
             informational_count=ms_informational_count,
+            tb_out_of_balance=ms_oob_entry is not None,
+            tb_imbalance_amount=ms_imbalance_amount,
         )
         risk_summary["risk_score"] = ms_risk_score
         risk_summary["risk_tier"] = get_diagnostic_tier(ms_risk_score)
