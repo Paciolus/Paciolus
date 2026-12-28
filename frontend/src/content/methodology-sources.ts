@@ -1174,7 +1174,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Suspense and clearing accounts',
-        rule: 'Accounts whose names match a fixed list of weighted keywords associated with suspense and clearing accounts, or structural signals (no letters, placeholder names) at a confidence of 0.60 or more, and that carry a balance, are flagged. HIGH when material, otherwise MEDIUM.',
+        rule: 'Accounts whose names match a fixed list of weighted keywords associated with suspense and clearing accounts, or the form of the name, at a confidence of 0.60 or more, and that carry a balance, are flagged. HIGH when material, otherwise MEDIUM.',
         kind: 'convention',
         sources: [],
         configurable: false,

@@ -39,6 +39,7 @@ from shared.data_quality import FieldQualityConfig
 from shared.data_quality import assess_data_quality as _shared_assess_dq
 from shared.flag_listing import ROUND_AMOUNT_SELECTION, FlagRecord, build_listing, flag_records, severity_counts
 from shared.fuzzy_match import pairs_that_flag
+from shared.keyword_match import any_word_in
 from shared.methodology_record import MethodologyRecord
 from shared.monetary import decimals_to_floats, quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal, safe_float, safe_str, with_parse_memo
@@ -589,7 +590,7 @@ HR_MASTER_ROLE_PATTERNS = [
 ]
 
 
-# Executive-like titles (case-insensitive substring match).
+# Executive-like titles, matched as words: "cto" is not in "contractor", nor "coo" in "coordinator".
 HR_EXECUTIVE_MARKERS = (
     "ceo",
     "cfo",
@@ -664,7 +665,7 @@ def parse_hr_master_rows(rows: list[dict]) -> dict[str, HRMasterRecord]:
         term_date = parse_date(safe_str(row.get(term_col, ""))) if term_col else None
         address = safe_str(row.get(addr_col, "")) if addr_col else ""
         role = safe_str(row.get(role_col, "")) if role_col else ""
-        is_exec = any(marker in role.lower() for marker in HR_EXECUTIVE_MARKERS) if role else False
+        is_exec = any_word_in(role, HR_EXECUTIVE_MARKERS)
 
         lookup[key] = HRMasterRecord(
             employee_id=emp_id,

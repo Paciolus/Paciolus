@@ -372,3 +372,109 @@ class TestStatementsWithoutAPriorPeriod:
 
         assert totals(False)["NET CHANGE IN CASH"] == "Not computed"
         assert float(totals(True)["NET CHANGE IN CASH"]) == 500.0
+
+
+class TestKeywordsAreWords:
+    """Item 46D.4: a keyword inside another word flagged, sorted or excused the wrong account."""
+
+    @staticmethod
+    def suspense(name):
+        from account_classifier import AccountClassifier
+        from audit.rules.suspense import detect_suspense_accounts
+
+        found = detect_suspense_accounts({name: {"debit": 500.0, "credit": 0.0}}, 100.0, AccountClassifier(), {}, {})
+        return found[0]["matched_keywords"] if found else []
+
+    @pytest.mark.parametrize("name", ["Household Account Supplies", "Undisputed Claims", "Assets in Transition"])
+    def test_not_suspense(self, name):
+        assert self.suspense(name) == []
+
+    @pytest.mark.parametrize(
+        ("name", "keyword"),
+        [
+            ("Bank Clearing", "clearing"),
+            ("SUSPENSEACCT", "suspense"),
+            ("Owner Drawings", "owner draw"),
+            ("Susp-Payroll", "susp-"),
+            ("ClearingAccount", "clearing"),
+        ],
+    )
+    def test_still_suspense(self, name, keyword):
+        assert keyword in self.suspense(name)
+
+    def test_one_spelling_counts_once(self):
+        assert self.suspense("Inventory Write-Off") == ["write-off"]
+
+    @pytest.mark.parametrize(
+        ("name", "found"),
+        [
+            ("Domestic Receivables", False),
+            ("Unaffiliated Investments", False),
+            ("Unrelated Party Deposits", False),
+            ("Loan to Affiliates", True),
+            ("Related Party Receivable", True),
+            ("IC Receivable - East", True),
+        ],
+    )
+    def test_related_party(self, name, found):
+        from account_classifier import AccountClassifier
+        from audit.rules.relationships import detect_related_party_accounts
+
+        rows = detect_related_party_accounts({name: {"debit": 500.0, "credit": 0.0}}, 1.0, AccountClassifier(), {}, {})
+        assert bool(rows) is found
+
+    @pytest.mark.parametrize(
+        ("name", "action"),
+        [
+            ("Consulting - Cleveland", "material"),  # "land" excused it
+            ("Apparent Differences", "material"),  # "rent"
+            ("Equipment", None),
+            ("Office Rent", "informational"),
+            ("Office Rental", "informational"),
+        ],
+    )
+    def test_round_balances(self, name, action):
+        from classification_rules import AccountCategory, classify_round_number_tier
+
+        assert classify_round_number_tier(name, AccountCategory.EXPENSE, None, 5000.0, 100000.0, 1000.0) == action
+
+    @pytest.mark.parametrize(
+        ("name", "key"),
+        [("Taxi and Travel", None), ("Income Taxes", "interest_tax"), ("Taxation", "interest_tax")],
+    )
+    def test_a_taxi_is_not_a_tax(self, name, key):
+        from expense_category_engine import _classify_expense_subcategory
+
+        assert _classify_expense_subcategory(name) == key
+
+    @pytest.mark.parametrize(
+        ("role", "executive"),
+        [("Contractor", False), ("Project Coordinator", False), ("CTO", True), ("Chief Engineer", True), ("VP", True)],
+    )
+    def test_executive_titles(self, role, executive):
+        from services.audit.payroll_testing.analysis import parse_hr_master_rows
+
+        rows = [{"employee_id": "7", "employee_name": "Example Person", "title": role, "job title": role}]
+        assert [r.is_executive for r in parse_hr_master_rows(rows).values()] == [executive]
+
+    @pytest.mark.parametrize(
+        ("name", "factor"),
+        [
+            ("Basket Supplies", None),
+            ("Task Order Costs", None),
+            ("Diffuser Stock", None),
+            ("Ask My Accountant", "High Risk Keyword (Suspense/Clearing)"),
+            ("Payroll Clearing", "High Risk Keyword (Suspense/Clearing)"),
+            ("Exchange Differences", "Reconciliation Discrepancy Account"),
+        ],
+    )
+    def test_the_lead_sheet_note(self, name, factor):
+        from services.audit.flux.analysis import FluxEngine
+        from services.audit.flux.recon import ReconEngine
+
+        # The number is the key, as in a trial balance with a code column: the name is read too.
+        flux = FluxEngine(1e9).compare(
+            {"1999": {"net": 17.0, "type": "asset", "name": name}}, {"1999": {"net": 17.0, "type": "asset"}}
+        )
+        factors = ReconEngine(1e9).calculate_scores(flux).scores[0].factors
+        assert [f for f in factors if "Keyword" in f or "Discrepancy" in f] == ([factor] if factor else [])

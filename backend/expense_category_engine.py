@@ -19,6 +19,7 @@ from typing import Optional
 
 from column_detector import collect_account_names, detect_columns, key_by_display_name
 from ratio_engine import COGS_KEYWORDS
+from shared.keyword_match import any_word_in
 from shared.monetary import quantize_monetary
 from shared.parsing_helpers import safe_decimal
 
@@ -59,6 +60,7 @@ INTEREST_TAX_KEYWORDS = [
     "interest payment",
     "finance cost",
     "tax",
+    "taxation",
     "income tax",
     "tax expense",
     "tax provision",
@@ -197,15 +199,15 @@ def _classify_expense_subcategory(account_name: str) -> Optional[str]:
         return CAT_COGS
 
     # Priority 2: Payroll
-    if any(kw in name_lower for kw in PAYROLL_KEYWORDS):
+    if any_word_in(account_name, PAYROLL_KEYWORDS):
         return CAT_PAYROLL
 
     # Priority 3: Depreciation / Amortization
-    if any(kw in name_lower for kw in DEPRECIATION_KEYWORDS):
+    if any_word_in(account_name, DEPRECIATION_KEYWORDS):
         return CAT_DEPRECIATION
 
     # Priority 4: Interest / Tax
-    if any(kw in name_lower for kw in INTEREST_TAX_KEYWORDS):
+    if any_word_in(account_name, INTEREST_TAX_KEYWORDS):
         return CAT_INTEREST_TAX
 
     # No keyword match — will be classified as Other Operating by caller

@@ -142,7 +142,6 @@ PUBLIC_ALLOWED = {
     "marked as contra-revenue by keyword (": "contra-revenue words: a list that only sorts",
     "(credit memos, reversals or data-entry errors)": "what a negative AR invoice can be",
     "such as credit memos or reversals.": "what a negative AR invoice can be",
-    "(no letters, placeholder names)": "the shape of a name, not a word looked for",
     "whole-word intercompany phrases (": "intercompany phrases: a list that only sorts",
     'phrases such as "due from"': "intercompany phrases: a list that only sorts",
     "Entry type (manual / system)": "the values of an upload column",
@@ -255,10 +254,6 @@ MEMO_MODULES: dict[str, tuple[str, ...]] = {
 
 # Literal text that names a word and is not a memo's description of its test, with the reason.
 MEMO_ALLOWED = {
-    # Shown on the tool's own page only: the memo prints its own description of these two tests
-    # (test_the_memo_prints_its_own_text_where_the_engine_names_words).
-    "Flags assets with descriptions containing lease-related keywords": "screen only",
-    "Flags if returns/allowances exceed": "screen only",
     "Engine accepts contra keywords in EITHER": "a detection contract, read by tests only",
     "for example consulting fees": "a question to ask about a balance, not a word looked for",
     "Cross-reference with Report 05 (": "the name of another report",

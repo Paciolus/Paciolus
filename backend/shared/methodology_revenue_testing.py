@@ -33,6 +33,7 @@ REVENUE_METHODOLOGY = MethodologySpec(
     config_cls=rv.RevenueTestingConfig,
     standards=("ISA 240", "ISA 500", "AS 2401", "ASC 606", "IFRS 15", "Nigrini 2012"),
     logic_sources=(
+        "shared/keyword_match.py",
         "services/audit/revenue_testing/analysis.py",
         "shared/benford.py",
         "shared/round_amounts.py",

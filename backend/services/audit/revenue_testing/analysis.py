@@ -1915,7 +1915,7 @@ def test_contra_revenue_anomalies(
 ) -> RevenueTestResult:
     """RT-12: Contra-Revenue Anomalies.
 
-    Flags if returns/allowances exceed 15% of gross revenue.
+    Flags if contra-revenue exceeds 15% of gross revenue.
     """
     gross_revenue = Decimal("0")
     contra_revenue = Decimal("0")
@@ -1976,7 +1976,7 @@ def test_contra_revenue_anomalies(
         total_entries=len(entries),
         flag_rate=flag_rate,
         severity=Severity.MEDIUM,
-        description=f"Flags if returns/allowances exceed {config.contra_threshold_pct:.0%} of gross revenue.",
+        description=f"Flags contra-revenue that exceeds {config.contra_threshold_pct:.0%} of gross revenue.",
         flagged_entries=flagged,
     )
 

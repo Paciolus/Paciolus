@@ -1478,9 +1478,9 @@ def test_lease_indicators(
     flag_rate = len(flagged) / max(len(entries), 1)
     if flagged:
         description = (
-            "Flags assets with descriptions containing lease-related keywords "
-            "(lease, ROU, right-of-use, leasehold). Flagged items should be "
-            "confirmed for proper ASC 842 / IFRS 16 treatment."
+            "Scans asset descriptions for a fixed list of terms that suggest a lease "
+            "arrangement. Flagged items should be confirmed for proper lease accounting "
+            "under ASC 842 / IFRS 16."
         )
     else:
         description = (

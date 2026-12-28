@@ -20,7 +20,7 @@
     "revision": 1
   },
   "fixed_asset_testing": {
-    "logic_digest": "a384e54cca57de09",
+    "logic_digest": "2ac0147d0c7672cc",
     "revision": 1
   },
   "form_1099": {
@@ -44,11 +44,11 @@
     "revision": 1
   },
   "payroll_testing": {
-    "logic_digest": "d6bceee4f37655e2",
-    "revision": 1
+    "logic_digest": "d867835c7a641fcf",
+    "revision": 2
   },
   "revenue_testing": {
-    "logic_digest": "00bd6f013178e676",
+    "logic_digest": "fa58179ecb9d807f",
     "revision": 2
   },
   "sod_checker": {
@@ -64,8 +64,8 @@
     "revision": 1
   },
   "trial_balance": {
-    "logic_digest": "ec8036b19df473f8",
-    "revision": 3
+    "logic_digest": "12918d3a7a8b471d",
+    "revision": 4
   },
   "w2_reconciliation": {
     "logic_digest": "86e0b33ea19ee1f8",

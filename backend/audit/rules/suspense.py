@@ -16,6 +16,7 @@ from classification_rules import (
     VALUATION_RESERVE_MARKERS,
 )
 from security_utils import log_secure_operation
+from shared.keyword_match import word_in
 from shared.monetary import BALANCE_TOLERANCE
 
 # Sprint 670 Issue 10: Structural patterns that indicate an unusual or
@@ -122,7 +123,7 @@ def detect_suspense_accounts(
         for keyword, weight, is_phrase in SUSPENSE_KEYWORDS:
             if is_valuation_reserve and keyword in SUSPENSE_DISPOSITION_KEYWORDS:
                 continue
-            if keyword in account_lower:
+            if word_in(display, keyword):
                 matched_keywords.append(keyword)
                 total_weight += weight
 

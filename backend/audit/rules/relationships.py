@@ -15,6 +15,7 @@ from classification_rules import (
     RELATED_PARTY_KEYWORDS,
     AccountCategory,
 )
+from shared.keyword_match import any_word_in, word_in
 from shared.monetary import BALANCE_TOLERANCE
 
 # Evaluation P2-10: "Loan from Officer", "Loans from Directors", "Note Payable - Owner" were
@@ -55,13 +56,13 @@ def detect_related_party_accounts(
         display = build_display_name(account_key, provided_account_names)
         search_text = display.lower()
 
-        if any(excl in search_text for excl in RELATED_PARTY_EXCLUSION_KEYWORDS):
+        if any_word_in(display, RELATED_PARTY_EXCLUSION_KEYWORDS):
             continue
 
         matched = []
         weight = 0.0
         for keyword, kw_weight, is_phrase in RELATED_PARTY_KEYWORDS:
-            if keyword in search_text:
+            if word_in(display, keyword):
                 matched.append(keyword)
                 weight = max(weight, kw_weight)
         by_pattern = _related_party_by_pattern(provided_account_names.get(account_key, "").lower() or search_text)
@@ -161,12 +162,12 @@ def detect_intercompany_imbalances(
             continue
 
         display = build_display_name(account_key, provided_account_names)
-        search_text = display.lower()
 
         # Metadata-flagged accounts always count as IC even if they don't
         # contain a keyword (auditor judgment overrides the heuristic).
         metadata_cp = _metadata_lookup(account_key, display)
-        if not metadata_cp and any(kw in search_text for kw, _w, _p in INTERCOMPANY_KEYWORDS):
+        is_intercompany = any_word_in(display, (kw for kw, _w, _p in INTERCOMPANY_KEYWORDS))
+        if not metadata_cp and is_intercompany:
             # Evaluation P2-10: "Management Fee Income - Affiliate" (revenue) was described as an
             # "intercompany payable ... no offsetting receivable". The receivable/payable pairing
             # is for balance-sheet accounts; income and expense are not paired here.
@@ -175,7 +176,7 @@ def detect_intercompany_imbalances(
             )
             if ic_category in (AccountCategory.REVENUE, AccountCategory.EXPENSE):
                 continue
-        if metadata_cp or any(kw in search_text for kw, _w, _p in INTERCOMPANY_KEYWORDS):
+        if metadata_cp or is_intercompany:
             ic_accounts.append((account_key, display, net_balance, balances, metadata_cp))
 
     if not ic_accounts:

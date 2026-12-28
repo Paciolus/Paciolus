@@ -26,6 +26,7 @@ from typing import Any, Optional
 
 import standards_registry
 from security_utils import log_secure_operation
+from shared.keyword_match import any_word_in
 from shared.monetary import BALANCE_TOLERANCE, quantize_monetary
 
 # =============================================================================
@@ -2971,6 +2972,7 @@ NON_OPERATING_KEYWORDS = [
     "interest expense",
     "interest payment",
     "tax",
+    "taxation",
     "income tax",
     "tax expense",
     "extraordinary",
@@ -3147,7 +3149,7 @@ def extract_category_totals(
             # Sprint 26: Check if Operating Expense (not COGS, not non-operating)
             elif any(kw in account_lower for kw in OPERATING_EXPENSE_KEYWORDS):
                 # Exclude non-operating items
-                if not any(kw in account_lower for kw in NON_OPERATING_KEYWORDS):
+                if not any_word_in(account_lower, NON_OPERATING_KEYWORDS):
                     totals.operating_expenses += amount
 
             # Sprint 624: Capture interest expense separately for coverage ratio
