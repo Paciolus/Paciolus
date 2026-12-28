@@ -14,6 +14,7 @@ import {
 import { ReadingTheResults, ToolGuidance, ToolMasthead, type ToolFlowStatus } from '@/components/toolGuide'
 import { useStatisticalSampling } from '@/hooks/useStatisticalSampling'
 import { useTestingExport } from '@/hooks/useTestingExport'
+import { registryStandards } from '@/content/tool-ledger'
 
 /**
  * Statistical Sampling — Tool 12 (Sprint 270)
@@ -93,6 +94,7 @@ export default function StatisticalSamplingPage() {
       // Sprint 898: the memo discloses credit balances MUS could not select.
       mus_negative_excluded_count: designResult.mus_negative_excluded_count ?? 0,
       mus_negative_excluded_value: designResult.mus_negative_excluded_value ?? 0,
+      methodology: designResult.methodology ?? null,
       filename: 'sampling_design',
     })
   }, [designResult, handleDesignMemo])
@@ -105,6 +107,7 @@ export default function StatisticalSamplingPage() {
       method: designResult.method,
       population_size: designResult.population_size,
       population_value: designResult.population_value,
+      methodology: designResult.methodology ?? null,
       filename: 'sampling_selection',
     })
   }, [designResult, handleDesignCSV])
@@ -147,7 +150,9 @@ export default function StatisticalSamplingPage() {
         strata_summary: designResult.strata_summary,
         mus_negative_excluded_count: designResult.mus_negative_excluded_count ?? 0,
         mus_negative_excluded_value: designResult.mus_negative_excluded_value ?? 0,
+        methodology: designResult.methodology ?? null,
       } : null,
+      methodology: evalResult.methodology ?? null,
       filename: 'sampling_evaluation',
     })
   }, [evalResult, designResult, handleEvalMemo])
@@ -330,10 +335,9 @@ export default function StatisticalSamplingPage() {
                 calculations to assist professional auditors in substantive testing per <Citation code="ISA 530" /> and <Citation code="PCAOB AS 2315" />.
                 Monetary Unit Sampling uses Poisson-based confidence factors
                 and Stringer bound evaluation. Results should be interpreted in the context of the specific
-                engagement and are not a substitute for professional judgment or sufficient audit evidence
-                per <Citation code="ISA 500" />.
+                engagement and are not a substitute for professional judgment or sufficient audit evidence.
               </DisclaimerBox>
-              <CitationFooter standards={['ISA 530', 'PCAOB AS 2315', 'ISA 500']} />
+              <CitationFooter standards={registryStandards('statistical_sampling')} />
             </div>
 
             {/* Info cards for idle design state */}

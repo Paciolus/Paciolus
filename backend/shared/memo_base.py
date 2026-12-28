@@ -21,6 +21,7 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
 from reportlab.platypus import Spacer, Table, TableStyle
 
+import standards_registry
 from pdf import (
     ClassicalColors,
     DoubleRule,
@@ -30,6 +31,7 @@ from pdf import (
     format_classical_date,
 )
 from shared.document_properties import pdf_document_properties
+from shared.flag_listing import cut_listings, memo_listing_line, memo_representative_line, representative_tests
 from shared.pdf_fonts import build_pdf
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
@@ -117,9 +119,9 @@ RISK_TIER_DISPLAY = {
 # surface rendering a tier also renders its basis, including surfaces added later.
 RISK_TIER_BASIS_NOTE = (
     "Basis: automated flag density, raised where HIGH-severity flags warrant it \u2014 "
-    "auditor judgment required per ISA 315. The score, its tiers and those floors are Paciolus conventions, "
-    "not measures prescribed by any standard. The diagnostic tier is an indicator, not a risk assessment "
-    "or a conclusion on internal control."
+    "auditor judgment is required. The score, its tiers and those floors are Paciolus conventions, "
+    f"not measures prescribed by any standard. The diagnostic tier is an indicator, not a risk assessment "
+    f"under {standards_registry.get('ISA 315').edition} or a conclusion on internal control."
 )
 
 # Sprint 999 (CHG-37): built from the one band definition, worded without gaps.
@@ -597,6 +599,25 @@ def build_saved_settings_disclosure(
     story.append(Spacer(1, 8))
 
 
+def score_coverage_line(test_results: list[dict]) -> Optional[str]:
+    """The Section III line naming the tests left out of the score (Sprint 1032).
+
+    The composite score leaves out every test that did not run. None when
+    every test ran.
+    """
+    skipped = [t for t in test_results if t.get("skipped")]
+    if not skipped:
+        return None
+    ran = len(test_results) - len(skipped)
+    names = ", ".join(str(t.get("test_name") or t.get("test_key") or "") for t in skipped)
+    did_not_run = f"{len(skipped)} {'test' if len(skipped) == 1 else 'tests'} did not run"
+    if ran == 0:
+        covers = "No test ran, so the score of 0 does not mean no exceptions."
+    else:
+        covers = f"The score covers the {ran} {'test' if ran == 1 else 'tests'} that ran."
+    return f"Not in the score: {did_not_run}: {names}. {covers}"
+
+
 def build_results_summary_section(
     story: list,
     styles: dict,
@@ -633,6 +654,10 @@ def build_results_summary_section(
     # Sprint 831: every floor that raised the score, so the page explains its own number.
     for reason in composite.get("score_basis") or []:
         story.append(Paragraph(f"<i>{xml_escape(str(reason))}</i>", styles["MemoBodySmall"]))
+    # Sprint 1032: the score leaves out the tests that did not run; say which.
+    not_in_score = score_coverage_line(test_results)
+    if not_in_score:
+        story.append(Paragraph(f"<i>{xml_escape(not_in_score)}</i>", styles["MemoBodySmall"]))
     story.append(Spacer(1, 2))
     # Sprint 886: name each count's unit. The flagged total counts distinct items; the
     # severity counts and the CSV count flags (an item can be flagged by several tests).
@@ -674,14 +699,23 @@ def build_results_summary_section(
             styles["MemoLeader"],
         )
     )
-    story.append(
-        Paragraph(
-            f"{'An' if flag_unit[:1].lower() in 'aeiou' else 'A'} {flag_unit} flagged by more than one test is "
-            "counted once in the flagged total and once per "
-            "flag in the severity counts and in the CSV export (one row per flag).",
-            styles["MemoBodySmall"],
+    article = "An" if flag_unit[:1].lower() in "aeiou" else "A"
+    if cut_listings(test_results):
+        # Sprint 1015 (10B): the counts above include every flag of a list cut at
+        # its cap; the CSV lists only the flags shown (noted under Results by test).
+        note = (
+            f"{article} {flag_unit} flagged by more than one test is counted once in the flagged total and "
+            "once per flag in the severity counts. The CSV export has one row per listed flag; where a "
+            "list is cut at its cap (noted below the Results by test table), the counts above include "
+            "the flags not listed."
         )
-    )
+    else:
+        note = (
+            f"{article} {flag_unit} flagged by more than one test is "
+            "counted once in the flagged total and once per "
+            "flag in the severity counts and in the CSV export (one row per flag)."
+        )
+    story.append(Paragraph(note, styles["MemoBodySmall"]))
     story.append(Spacer(1, 6))
 
     # Results by test table — wrap cells in Paragraph for word-wrapping (BUG-003)
@@ -707,6 +741,12 @@ def build_results_summary_section(
     results_table = Table(results_data, colWidths=[2.8 * inch, 0.8 * inch, 0.8 * inch, 0.8 * inch], repeatRows=1)
     results_table.setStyle(TableStyle(ledger_table_style(extra=[("ALIGN", (1, 0), (-1, -1), "RIGHT")])))
     story.append(results_table)
+    # Sprint 1015 (10A): a list cut at its cap says how many the CSV and the screen show.
+    for test_name, listing in cut_listings(test_results):
+        story.append(Paragraph(user_text(memo_listing_line(test_name, listing)), styles["MemoBodySmall"]))
+    # Sprint 1019 (10E): a test that flags the largest few of a group says so.
+    for test_name, groups in representative_tests(test_results):
+        story.append(Paragraph(user_text(memo_representative_line(test_name, groups)), styles["MemoBodySmall"]))
     story.append(Spacer(1, 8))
 
 

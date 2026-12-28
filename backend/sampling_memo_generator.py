@@ -40,6 +40,8 @@ from shared.memo_base import (
     source_line,
 )
 from shared.memo_template import _roman
+from shared.methodology_record import standard_from_registry, standard_label
+from shared.methodology_render import build_methodology_appendix, build_methodology_identity
 from shared.monetary import quantize_monetary
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
@@ -1104,6 +1106,15 @@ def _generate_sampling_memo(
                 "misstatements found, are Paciolus conventions, not prescribed by the standard."
             )
 
+        # Sprint 1100: which methodology each step ran; the full records are the appendices.
+        records = [
+            (step, result["methodology"])
+            for step, result in (("Sample design", design_result), ("Sample evaluation", evaluation_result))
+            if result and result.get("methodology")
+        ]
+        for step, record in records:
+            build_methodology_identity(story, styles, record, step=step if len(records) > 1 else "")
+
         story.append(Paragraph(methodology_text, styles["MemoBody"]))
         story.append(Spacer(1, 8))
 
@@ -1115,19 +1126,6 @@ def _generate_sampling_memo(
             framework=resolved_framework,
             domain_label="statistical sampling",
         )
-
-        # ─── IMP-02: ASC 450-20 relevance footnote ────────────────
-        if is_evaluation:
-            story.append(
-                Paragraph(
-                    "<i>\u2020 ASC 450-20 applies when identified misstatements indicate a "
-                    "probable loss contingency meeting recognition criteria under "
-                    "ASC 450-20-25. Relevant if projected misstatements suggest a probable "
-                    "loss contingency requiring accrual or disclosure.</i>",
-                    styles["MemoBodySmall"],
-                )
-            )
-            story.append(Spacer(1, 8))
 
         # ─── 6. Conclusion / Status ───────────────────────────────
         if evaluation_result:
@@ -1260,7 +1258,7 @@ def _generate_sampling_memo(
                         "provided to the client as a document request. Items are listed in "
                         "systematic selection order \u2014 the random start was generated using a "
                         "cryptographically secure method (Python secrets module) to ensure "
-                        "defensible randomness per ISA 530.</i>",
+                        "a random selection; ISA 530 requires each sampling unit to have a chance of selection.</i>",
                         styles["MemoBodySmall"],
                     )
                 )
@@ -1344,8 +1342,15 @@ def _generate_sampling_memo(
             styles,
             sources_tool="statistical_sampling",
             domain="statistical sampling",
-            isa_reference="ISA 530 (Audit Sampling) and PCAOB AS 2315",
+            isa_reference=(
+                f"{standard_label('ISA 530')} ({standard_from_registry('ISA 530').title}) "
+                f"and {standard_label('AS 2315')}"
+            ),
         )
+
+        # ─── Appendix ──────────────────────────────────────────────
+        for step, record in records:
+            build_methodology_appendix(story, styles, doc_width, record, step=step if len(records) > 1 else "")
 
     pdf_bytes = render_memo(
         report_title,
@@ -1402,7 +1407,8 @@ def _build_scope_section(
 
     scope_text = (
         "This memo documents statistical sampling procedures designed with reference to "
-        "ISA 530 (Audit Sampling) and PCAOB AS 2315 (Audit Sampling). "
+        f"{standard_label('ISA 530')} ({standard_from_registry('ISA 530').title}) and "
+        f"{standard_label('AS 2315')} ({standard_from_registry('AS 2315').title}). "
     )
     if period_tested:
         scope_text += f"Period (entered by user): {user_text(period_tested)}. "

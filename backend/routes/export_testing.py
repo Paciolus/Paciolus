@@ -17,6 +17,7 @@ from shared.csv_export import ColumnSpec, csv_export_handler, diagnostic_csv_exp
 from shared.entitlement_checks import check_export_access
 from shared.export_helpers import write_testing_csv_summary
 from shared.filenames import number_cell, sanitize_csv_value
+from shared.flag_listing import cut_listings
 from shared.rate_limits import RATE_LIMIT_EXPORT, limiter
 
 logger = logging.getLogger(__name__)
@@ -151,13 +152,17 @@ def _je_summary_writer(test_results: list[dict]) -> Any:
     if not _je_pair_groups(test_results):
         return None
 
+    listing_cut = bool(cut_listings(test_results))
+
     def write(writer: Any, composite_score: dict) -> None:
-        write_testing_csv_summary(
-            writer,
-            composite_score,
-            "GL Lines",
-            flags_label="Flags Raised (one per flag; a reciprocal row above counts one flag per pair it is in)",
-        )
+        flags_label = "Flags Raised (one per flag; a reciprocal row above counts one flag per pair it is in)"
+        if listing_cut:
+            # Sprint 1015 (10B): a list cut at its cap has flags with no row above.
+            flags_label = (
+                "Flags Raised (one per flag; a reciprocal row above counts one flag per pair it is in; "
+                "a list cut at its cap lists only the flags shown above)"
+            )
+        write_testing_csv_summary(writer, composite_score, "GL Lines", flags_label=flags_label)
 
     return write
 
@@ -307,6 +312,7 @@ def export_csv_je_testing(
         error_code="je_csv_export_error",
         summary_writer=_je_summary_writer(je_input.test_results),
         section_writer=write_je_pair_groups,
+        methodology=je_input.methodology,
     )
 
 
@@ -327,6 +333,7 @@ def export_csv_ap_testing(
         entry_label="Payments",
         error_log_prefix="AP",
         error_code="ap_csv_export_error",
+        methodology=ap_input.methodology,
     )
 
 
@@ -347,6 +354,7 @@ def export_csv_payroll_testing(
         entry_label="Entries",
         error_log_prefix="Payroll",
         error_code="payroll_csv_export_error",
+        methodology=payroll_input.methodology,
     )
 
 
@@ -367,6 +375,7 @@ def export_csv_revenue_testing(
         entry_label="Revenue Entries",
         error_log_prefix="Revenue",
         error_code="revenue_csv_export_error",
+        methodology=revenue_input.methodology,
     )
 
 
@@ -387,6 +396,7 @@ def export_csv_ar_aging(
         entry_label="Items",
         error_log_prefix="AR Aging",
         error_code="ar_aging_csv_export_error",
+        methodology=ar_input.methodology,
         summary_writer=_ar_aging_summary_writer,
     )
 
@@ -408,6 +418,7 @@ def export_csv_fixed_assets(
         entry_label="Assets",
         error_log_prefix="Fixed Asset",
         error_code="fa_csv_export_error",
+        methodology=fa_input.methodology,
     )
 
 
@@ -428,6 +439,7 @@ def export_csv_inventory(
         entry_label="Items",
         error_log_prefix="Inventory",
         error_code="inv_csv_export_error",
+        methodology=inv_input.methodology,
     )
 
 
@@ -507,6 +519,7 @@ def export_csv_three_way_match(
         filename_suffix="TWM_Results",
         error_log_prefix="TWM",
         error_code="twm_csv_export_error",
+        methodology=twm_input.methodology,
     )
 
 
@@ -560,4 +573,5 @@ def export_csv_sampling_selection(
         filename_suffix="SamplingSelection",
         error_log_prefix="Sampling selection",
         error_code="sampling_csv_export_error",
+        methodology=sampling_input.methodology,
     )

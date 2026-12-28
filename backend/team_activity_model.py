@@ -1,4 +1,6 @@
 """
+Parked, not offered at launch: no route or screen uses this (owner decision, 2026-12-23). Kept on purpose; don't delete as unused.
+
 TeamActivityLog model — Phase LXIX: Pricing v3 (Phase 7).
 
 Lightweight activity log for team-level visibility.

@@ -26,6 +26,8 @@ import defusedxml.ElementTree as ET
 import pandas as pd
 from fastapi import HTTPException
 
+from shared.row_limits import refuse_rows_over
+
 logger = logging.getLogger(__name__)
 
 # ─────────────────────────────────────────────────────────────────────
@@ -252,10 +254,12 @@ def _get_element_text(txn: Element, tag: str) -> str:
     return ""
 
 
-def _extract_transactions(root: Element) -> list[dict]:
+def _extract_transactions(root: Element, max_rows: int | None = None, tool: str | None = None) -> list[dict]:
     """Extract transactions from OFX ElementTree root.
 
-    Searches both bank statement and credit card statement paths.
+    Searches both bank statement and credit card statement paths. Pre-launch order 20 (13C):
+    a statement with more transactions than ``max_rows`` is refused on the element count,
+    before any transaction becomes a dictionary.
     """
     transactions = []
 
@@ -271,6 +275,8 @@ def _extract_transactions(root: Element) -> list[dict]:
         if id(txn) not in seen_ids:
             seen_ids.add(id(txn))
             unique_txns.append(txn)
+
+    refuse_rows_over(len(unique_txns), max_rows, tool)
 
     for txn in unique_txns:
         fitid = _get_element_text(txn, "FITID")
@@ -385,7 +391,7 @@ def _extract_metadata(root: Element, dialect: str, transactions: list[dict]) -> 
 # ─────────────────────────────────────────────────────────────────────
 
 
-def parse_ofx(file_bytes: bytes, filename: str) -> pd.DataFrame:
+def parse_ofx(file_bytes: bytes, filename: str, max_rows: int | None = None, tool: str | None = None) -> pd.DataFrame:
     """Parse OFX/QBO file bytes into a bank-rec-compatible DataFrame.
 
     Handles both SGML v1.x and XML v2.x dialects.
@@ -430,7 +436,7 @@ def parse_ofx(file_bytes: bytes, filename: str) -> pd.DataFrame:
         )
 
     # Extract transactions
-    transactions = _extract_transactions(root)
+    transactions = _extract_transactions(root, max_rows, tool)
 
     if not transactions:
         raise HTTPException(

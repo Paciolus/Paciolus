@@ -55,7 +55,7 @@ export const AUTHORITIES: Authority[] = [
     description: 'Issues the US auditing standards for non-public entities (AU-C) and practice guides such as the Audit Sampling guide.',
     url: 'https://www.aicpa-cima.com/resources/download/aicpa-statements-on-auditing-standards-currently-effective',
     access: 'Free account for standards; guides are sold',
-    prefixes: ['AU-C ', 'AICPA ', 'SOC '],
+    prefixes: ['AU-C ', 'AICPA '],
     standardSetter: 'AICPA',
   },
   {
@@ -104,7 +104,7 @@ export const AUTHORITIES: Authority[] = [
   {
     key: 'acfe',
     name: 'Association of Certified Fraud Examiners (ACFE)',
-    description: 'Publishes the Report to the Nations, a periodic study of occupational fraud.',
+    description: 'Publishes Occupational Fraud 2026: A Report to the Nations, a study of occupational fraud issued every two years.',
     url: 'https://www.acfe.com/',
     access: 'Free',
     prefixes: ['ACFE '],

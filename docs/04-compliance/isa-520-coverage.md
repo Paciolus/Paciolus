@@ -14,7 +14,7 @@ This document describes the persisted entity that closes that gap and how it rel
 
 ## Scope
 
-**In scope:** ISA 520 §A4–A8 expectation formation and documentation; AU-C 520.A8–A10 precision threshold; PCAOB AS 2305 substantive analytical procedures.
+**In scope:** ISA 520 ¶5 expectation, data reliability and acceptable difference; the AU-C 520 equivalents; PCAOB AS 2305 substantive analytical procedures.
 
 **Not in scope:** ISA 315 risk assessment analytics (covered separately by the engagement risk model), ISA 540 estimates, ISA 530 sampling.
 
@@ -32,16 +32,16 @@ The entity holds **only** the auditor's documented expectation and the compariso
 
 | Field | Type | ISA 520 reference |
 |---|---|---|
-| `procedure_target_type` | enum: `ACCOUNT` / `BALANCE` / `RATIO` / `FLUX_LINE` | §A4 ("relationships among financial data") |
-| `procedure_target_label` | str | §A6 ("identify the area being tested") |
-| `expected_value` *or* `expected_range_low` + `expected_range_high` | Decimal | §A4 ("develop an expectation") |
-| `precision_threshold_amount` *or* `precision_threshold_percent` | Decimal / float | §A8 ("acceptable difference"), AU-C §520.A11 |
-| `corroboration_basis_text` | text | §A12 ("source of data used") |
-| `corroboration_tags` | JSON list of `INDUSTRY_DATA` / `PRIOR_PERIOD` / `BUDGET` / `REGRESSION_MODEL` / `OTHER` | §A12–A13 |
-| `cpa_notes` | text | §A18 ("auditor's response to differences") |
-| `result_actual_value` | Decimal | §A8 (the platform-recorded actual) |
-| `result_variance_amount` | Decimal | §A8 (computed: actual − expected, or nearest-edge for ranges) |
-| `result_status` | enum: `NOT_EVALUATED` / `WITHIN_THRESHOLD` / `EXCEEDS_THRESHOLD` | §A8 ("if the difference exceeds the auditor's threshold") |
+| `procedure_target_type` | enum: `ACCOUNT` / `BALANCE` / `RATIO` / `FLUX_LINE` | ¶5(a) (suitability for the assertion) |
+| `procedure_target_label` | str | ¶5(a) |
+| `expected_value` *or* `expected_range_low` + `expected_range_high` | Decimal | ¶5(c) (develop an expectation) |
+| `precision_threshold_amount` *or* `precision_threshold_percent` | Decimal / float | ¶5(d) (acceptable difference) |
+| `corroboration_basis_text` | text | ¶5(b) (reliability of the data) |
+| `corroboration_tags` | JSON list of `INDUSTRY_DATA` / `PRIOR_PERIOD` / `BUDGET` / `REGRESSION_MODEL` / `OTHER` | ¶5(b), ¶A12–A13 |
+| `cpa_notes` | text | ¶7 (investigating differences) |
+| `result_actual_value` | Decimal | ¶5(d) (the recorded amount) |
+| `result_variance_amount` | Decimal | ¶5(d) (computed: actual − expected, or nearest-edge for ranges) |
+| `result_status` | enum: `NOT_EVALUATED` / `WITHIN_THRESHOLD` / `EXCEEDS_THRESHOLD` | ¶7 (differences above the acceptable amount) |
 
 ### Validation invariants
 
@@ -85,7 +85,7 @@ The gate co-exists with the prior follow-up-item disposition gate: both must be 
 3. Engagement overview (period, materiality cascade if set)
 4. Expectations table grouped by target type (target, expected, threshold, basis tags, actual, variance, status)
 5. Per-expectation corroboration narrative + auditor notes
-6. Authoritative references (AU-C §520, ISA 520, PCAOB AS 2305, AU-C §330, ISA 320)
+6. Authoritative references (ISA 520, AU-C 520, PCAOB AS 2305)
 7. Sign-off block — DRAFT watermark when expectations remain unevaluated
 
 The memo applies Enterprise PDF branding via `apply_pdf_branding(load_pdf_branding_context(...))` at the route layer, consistent with all engagement-export memos.

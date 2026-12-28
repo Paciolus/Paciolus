@@ -19,6 +19,7 @@ from models import User
 from sampling_engine import InsufficientPopulationResult, SamplingConfig, design_sample, evaluate_sample
 from shared.error_messages import sanitize_error
 from shared.helpers import parse_json_mapping
+from shared.metered_delivery import record_run_on_delivery
 from shared.monetary import quantize_monetary
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.testing_response_schemas import SamplingDesignResponse, SamplingEvaluationResponse
@@ -115,6 +116,7 @@ def _run_design(
         "strata_summary": result.strata_summary,
         "mus_negative_excluded_count": result.mus_negative_excluded_count,
         "mus_negative_excluded_value": result.mus_negative_excluded_value,
+        "methodology": result.methodology.to_dict() if result.methodology is not None else None,
     }
 
 
@@ -192,6 +194,7 @@ def _run_evaluation(
         "understatement_incremental_allowance": _money(result.understatement_incremental_allowance),
         "understatement_upper_error_limit": _money(result.understatement_upper_error_limit),
         "understatement_taintings_ranked": [round(t, 4) for t in result.understatement_taintings_ranked],
+        "methodology": result.methodology.to_dict() if result.methodology is not None else None,
     }
 
 
@@ -274,19 +277,8 @@ async def sampling_design(
                 mapping,
             )
 
-        def _record() -> None:
-            with session_scope() as db:
-                maybe_record_tool_run(
-                    db,
-                    engagement_id,
-                    user_id,
-                    "statistical_sampling",
-                    True,
-                    None,
-                    consumes_upload=True,
-                )
-
-        await asyncio.to_thread(_record)
+        # Sprint 1044: recorded when the response is sent (shared/metered_delivery.py).
+        record_run_on_delivery(session_scope, engagement_id, user_id, "statistical_sampling")
 
         return result
 

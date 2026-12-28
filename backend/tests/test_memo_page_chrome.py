@@ -11,7 +11,8 @@ their page setup by hand rather than through ``generate_testing_memo``:
    scopes for them, so a firm's header/footer appeared on some memos and
    not others.
 
-These tests render all 21 sample reports through the real generators, under
+These tests render the 21 harness memos (``fixtures/memo_render_inputs.py``)
+through the real generators, under
 an active branding context, and read the text back out of each page. They
 check the output rather than the source, so they hold however a memo is
 built.
@@ -37,7 +38,7 @@ EXPECTED_REPORT_COUNT = 21
 @pytest.fixture(scope="module")
 def branded_reports(tmp_path_factory) -> dict[str, list[str]]:
     """Render every sample report under Enterprise branding → per-page text."""
-    import generate_sample_reports as samples
+    from tests.fixtures import memo_render_inputs as samples
 
     captured: dict[str, bytes] = {}
     original_save = samples.save_pdf

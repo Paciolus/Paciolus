@@ -1,6 +1,8 @@
 /**
  * Sentry Client-side Configuration
  * Sprint 275: APM Integration (Zero-Storage compliant)
+ * Sprint 1053: moved from sentry.client.config.ts, which Turbopack builds never load. Next.js runs
+ * this file (src/instrumentation-client.ts) in the browser before the app becomes interactive.
  *
  * Initialized only when NEXT_PUBLIC_SENTRY_DSN is set.
  * No session replays, no PII, no request bodies.
@@ -77,3 +79,6 @@ if (dsn) {
     },
   });
 }
+
+// App Router navigation spans (sampled by tracesSampleRate above). A no-op when Sentry was not initialized.
+export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

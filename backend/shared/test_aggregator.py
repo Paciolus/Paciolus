@@ -85,6 +85,9 @@ _ELEVATED_HIGH_SHARE = 0.01
 _ELEVATED_MIN_ROWS = 2
 _HIGH_HIGH_SHARE = 0.05
 _HIGH_MIN_ROWS = 5
+# Sprint 1088: the multi-flag multiplier's two figures, named for the methodology record.
+MULTI_FLAG_MIN_FLAGS = 3
+MULTI_FLAG_UPLIFT = 0.25
 
 
 def _pair_flags_by_severity(fe: Any) -> Optional[dict[str, int]]:
@@ -136,7 +139,7 @@ def calculate_composite_score(
     test_results: list[Any],
     total_entries: int,
     *,
-    multi_flag_threshold: int = 3,
+    multi_flag_threshold: int = MULTI_FLAG_MIN_FLAGS,
     row_accessor: Optional[Callable] = None,
     severity_accessor: Optional[Callable] = None,
     test_severity_accessor: Optional[Callable] = None,
@@ -148,6 +151,8 @@ def calculate_composite_score(
     """Calculate composite diagnostic score from test results.
 
     Algorithm (canonical — used identically by 7 engines):
+    0. Leave out results marked ``skipped`` (Sprint 1032): a test that did not
+       run is not in the score, its multi-flag counts or the top findings
     1. Collect flagged entries, count by severity
     2. Track row→test count mapping for multi-flag detection
     3. Weighted base score via chosen normalization
@@ -171,6 +176,8 @@ def calculate_composite_score(
     Returns:
         CompositeScoreResult with score, risk tier, flags, and findings
     """
+    if normalization not in ("max_possible", "total_entries"):
+        raise ValueError(f"Unknown normalization: {normalization}")
     if row_accessor is None:
         row_accessor = lambda fe: fe.entry.row_number
     if severity_accessor is None:
@@ -180,9 +187,14 @@ def calculate_composite_score(
 
     # Sprint 998: ``tests_run`` counts the tests that ran. A result marked
     # ``skipped`` (disabled, a needed column absent, population below the
-    # test's minimum) is listed but not counted. The score below still takes
-    # every result as before.
-    tests_run = sum(1 for tr in test_results if not getattr(tr, "skipped", False))
+    # test's minimum) is listed but not counted.
+    # Sprint 1032 (owner decision 2026-12-23): it is not in the score either. A
+    # test that did not run is no evidence of "no exceptions", so it is left
+    # out of the base score's denominator, the multi-flag counts and the top
+    # findings, as AR Aging already did. With no test that ran the score is 0
+    # and the tier LOW, as for an empty population; the memo says no test ran.
+    test_results = [tr for tr in test_results if not getattr(tr, "skipped", False)]
+    tests_run = len(test_results)
 
     if total_entries == 0:
         return CompositeScoreResult(
@@ -193,6 +205,16 @@ def calculate_composite_score(
             total_flagged=0,
             flag_rate=0.0,
         )
+    if tests_run == 0:
+        return CompositeScoreResult(
+            score=0.0,
+            risk_tier=RiskTier.LOW,
+            tests_run=0,
+            total_entries=total_entries,
+            total_flagged=0,
+            flag_rate=0.0,
+            flags_by_severity={"high": 0, "medium": 0, "low": 0},
+        )
 
     # Collect flagged entry info
     entry_test_counts: dict[int, int] = {}
@@ -201,9 +223,17 @@ def calculate_composite_score(
     flags_by_severity: dict[str, int] = {"high": 0, "medium": 0, "low": 0}
 
     for tr in test_results:
+        # Sprint 1015 (10B): a list cut at its cap keeps a record of every flag
+        # (``uncapped_flags``, never serialized). The distinct total, the flag
+        # rate and the severity counts read those records, so they count the
+        # whole flagged population. The score still reads the kept list: the
+        # HIGH-severity floors (``high_rows``), the multi-flag multiplier
+        # (``entry_test_counts``) and payroll's per-flag weights below.
+        uncapped = getattr(tr, "uncapped_flags", None)
         for fe in tr.flagged_entries:
             row = row_accessor(fe)
-            all_flagged_rows.add(row)
+            if uncapped is None:
+                all_flagged_rows.add(row)
             # Sprint 1003: a pair test reports a row once with the flags its
             # pairs stand for (two per pair, one on each row), by severity.
             # Those are counted as the separate flags they were before, so the
@@ -215,9 +245,14 @@ def calculate_composite_score(
                 if n <= 0:
                     continue
                 entry_test_counts[row] = entry_test_counts.get(row, 0) + n
-                flags_by_severity[sev_str] = flags_by_severity.get(sev_str, 0) + n
+                if uncapped is None:
+                    flags_by_severity[sev_str] = flags_by_severity.get(sev_str, 0) + n
                 if sev_str == "high":
                     high_rows.add(row)
+        if uncapped is not None:
+            for record in uncapped:
+                all_flagged_rows.add(record.row)
+                flags_by_severity[record.severity] = flags_by_severity.get(record.severity, 0) + 1
 
     # Base score calculation
     if normalization == "max_possible":
@@ -242,7 +277,7 @@ def calculate_composite_score(
     # Multi-flag multiplier
     multi_flag_count = sum(1 for c in entry_test_counts.values() if c >= multi_flag_threshold)
     multi_flag_ratio = multi_flag_count / max(total_entries, 1)
-    multiplier = 1.0 + (multi_flag_ratio * 0.25)
+    multiplier = 1.0 + (multi_flag_ratio * MULTI_FLAG_UPLIFT)
 
     score = min(base_score * multiplier, 100.0)
     score_basis: list[str] = []

@@ -57,6 +57,8 @@ from shared.memo_base import (
     source_line,
     wrap_table_strings,
 )
+from shared.methodology_record import applicability_note, standard_from_registry, standard_label
+from shared.methodology_render import build_methodology_appendix, build_methodology_identity
 from shared.parsing_helpers import safe_decimal
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
@@ -100,10 +102,9 @@ _TEST_DESCRIPTIONS: dict[str, str] = {
         "indicate fictitious disbursements recorded in the ledger."
     ),
     "nsf_items": (
-        "Searches transaction description fields for keywords indicating returned "
-        "or dishonored items (NSF, RETURN, INSUFFICIENT, R01, R02, CHARGEBACK, "
-        "REVERSED, DISHONORED). NSF items may indicate customer financial distress "
-        "or payment fraud per ISA 240."
+        "Searches transaction description fields for a fixed list of terms that banks "
+        "use for payments that did not clear. NSF items may indicate customer financial "
+        "distress or payment fraud, a risk the auditor considers under ISA 240."
     ),
     # Sprint 999: "{interbank_scope}" is filled from the run's applied thresholds
     # (_interbank_values). "above $10,000" put a $10,000.00 pair out of scope in
@@ -115,7 +116,7 @@ _TEST_DESCRIPTIONS: dict[str, str] = {
     ),
     "high_value_transactions": (
         "Flags individual transactions at or above overall materiality. High-value "
-        "items warrant individual verification per ISA 500 to confirm proper "
+        "items may warrant individual review of supporting documents for proper "
         "authorization and recording."
     ),
 }
@@ -897,6 +898,9 @@ def generate_bank_rec_memo(
             story.append(Paragraph(f"<b>Split matching:</b> {xml_escape(str(split_note))}", styles["MemoBodySmall"]))
             story.append(Spacer(1, 6))
 
+        # Sprint 1098: which methodology ran; the full record is the appendix.
+        build_methodology_identity(story, styles, rec_result.get("methodology"))
+
         # Methodology statement
         build_methodology_statement(
             story,
@@ -1058,10 +1062,16 @@ def generate_bank_rec_memo(
             sources_tool="bank_reconciliation",
             domain="bank reconciliation analysis testing procedures",
             isa_reference=(
-                "ISA 500 (Audit Evidence). It reconciles the client's own records and is not a bank "
-                "confirmation under ISA 505 (External Confirmations) or PCAOB AS 2310"
+                f"{standard_label('ISA 500')} ({standard_from_registry('ISA 500').title}). "
+                "It reconciles the client's own records and is not a bank confirmation under "
+                f"{standard_label('ISA 505')} ({standard_from_registry('ISA 505').title}) or "
+                f"{standard_label('AS 2310')} ({standard_from_registry('AS 2310').title}). "
+                f"{applicability_note('AS 2310').rstrip('.')}"
             ),
         )
+
+        # APPENDIX (Sprint 1098)
+        build_methodology_appendix(story, styles, doc_width, rec_result.get("methodology"))
 
     pdf_bytes = render_memo(
         "Bank Reconciliation Memo",

@@ -12,6 +12,7 @@ import { useOptionalEngagementContext } from '@/contexts/EngagementContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useSonification } from '@/hooks/useSonification'
 import { exportFailureMessage } from '@/utils/deliverDownload'
+import type { ApiDownloadResult } from '@/utils/downloadAdapter'
 import { exportTooLargeMessage, prepareExportRequest } from '@/utils/exportRequest'
 import { withLinkedEngagement } from '@/utils/linkedEngagement'
 import { apiDownload, downloadBlob } from '@/utils'
@@ -27,6 +28,12 @@ export interface UseTestingExportReturn {
   lastExportSuccess: ExportType
   handleExportMemo: (body: unknown) => Promise<void>
   handleExportCSV: (body: unknown) => Promise<void>
+  /**
+   * Sprint 1038 (pre-launch order 36A): runs the memo (pdf) or CSV export and returns
+   * its bytes and export token without downloading, for the Share link control.
+   * Same request as the matching download.
+   */
+  fetchExport: (kind: 'pdf' | 'csv', body: unknown) => Promise<ApiDownloadResult>
 }
 
 export function useTestingExport(
@@ -113,5 +120,18 @@ export function useTestingExport(
     }
   }, [token, csvEndpoint, fallbackCsvFilename, markComplete, toast])
 
-  return { exporting, lastExportSuccess, handleExportMemo, handleExportCSV }
+  const fetchExport = useCallback(async (kind: 'pdf' | 'csv', body: unknown): Promise<ApiDownloadResult> => {
+    if (!token) return { ok: false, error: 'Sign in to share this export.' }
+    const endpoint = kind === 'pdf' ? memoEndpoint : csvEndpoint
+    const payload = kind === 'pdf'
+      ? withLinkedEngagement(body as Record<string, unknown>, engagementId)
+      : (body as Record<string, unknown>)
+    const request = prepareExportRequest(endpoint, payload)
+    if (!request.ok) {
+      return { ok: false, error: exportTooLargeMessage(kind === 'pdf' ? 'PDF memo' : 'CSV export', request.bytes, request.limit) }
+    }
+    return apiDownload(endpoint, token, { method: 'POST', jsonBody: request.json, timeout: request.timeout })
+  }, [token, memoEndpoint, csvEndpoint, engagementId])
+
+  return { exporting, lastExportSuccess, handleExportMemo, handleExportCSV, fetchExport }
 }

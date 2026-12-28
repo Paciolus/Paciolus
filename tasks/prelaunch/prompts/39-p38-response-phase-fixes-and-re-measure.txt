@@ -1,0 +1,62 @@
+TASK: Fix what the 2 GB load test found in the response phase, then re-measure. A run that fails or is cancelled must not use an upload. The trial-balance response must be built off the event loop like every other tool. Large responses must be encoded once. A long analysis must survive a worker recycle. Then run the load test again so the row limit is chosen from numbers taken on the fixed code.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. Order 19 (prompt 18) ran the production image in a 2 GB, one-CPU container with two workers and recorded where each failure happened, using py-spy stacks. Its report is tasks/prelaunch/reports/19-p18-load-test-inside-a-2-gb-container.md, section 6 and "For the owner to read" items 1, 2 and 14. Read it first. The harness is scripts/loadtest/ (run_loadtest.py, gen_data.py, sampler.py, monitor.py). Raw results from that run are in %USERPROFILE%\paciolus-loadtest\. Line numbers below come from that report and will have moved.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- For each item, confirm the problem with a failing test before changing anything. If the code doesn't match the description, say so and skip that item.
+- Make the smallest change that fixes the item. If you notice a related problem, list it at the end instead of fixing it.
+- One commit per item. Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+ITEM 39A: a failed or cancelled analysis uses an upload
+Where: backend/shared/testing_route.py, around line 213 (_process_and_record calls maybe_record_tool_run(..., consumes_upload=True) before prebuilt_json_response validates, encodes and sends). The three-way match and bank reconciliation routes do the same. backend/shared/entitlement_checks.py, uploads_used_this_period, states the rule: "a run that fails costs nothing".
+What was found: in all 24 cancellation runs the allowance went up by 2 for one delivered result; the cancelled run kept going in its thread and was recorded. Every run whose worker was killed or recycled after the engine finished was counted though no result reached the user (JE 500k: +1, 0 delivered; three-way match 100k B: +2, 1 delivered; payroll 250k C: +4, 3 delivered).
+Change: record the run only once the response has been fully built and handed off for sending, in every route that consumes an upload, through one shared path. A client disconnect before then, an exception while validating or encoding, or a worker death records nothing. If the analysis thread is still running after the client has gone, its result is discarded without recording. Note the interaction with order 18's admission (Sprint 1013): a refused request already costs nothing, so keep that.
+Keep exactly as now: what counts as an upload for a delivered result, the allowance numbers, ToolActivity / ActivityLog contents for delivered runs, and admission behaviour.
+Tests: a run whose response encoding raises records nothing; a cancelled request (client disconnect) records nothing; a delivered run records exactly once; the same three cases for three-way match and bank rec; and a check that every route with consumes_upload=True goes through the shared path, so a new route can't record early.
+
+ITEM 39B: the trial-balance response is built on the event loop
+Where: backend/routes/audit_pipeline.py, audit_trial_balance returns the model, and FastAPI's serialize_response → main.py around line 67 DecimalJSONResponse.render → shared/json_response_builder.encode_json_content around line 59 do the validation and encoding on the main thread. Order 16 (Sprint 1009) moved this into the worker thread for the testing tools, three-way match and bank rec, but not for TB.
+What was found: a TB worker stops answering everything, health probes included, for the whole encode of a 12–50 MB response. That is why TB fails two-at-once at 50,000 rows with memory to spare.
+Change: give the TB route the same thread-built response Sprint 1009 gave the others, byte for byte as now.
+Tests: the TB response bytes are identical before and after on the standard fixtures and a 25,000-row file; an event-loop ticker test (the pattern Sprint 1009 used) shows no gap over a small bound while a large TB response is built.
+
+ITEM 39C: large responses are encoded twice
+Where: shared/json_response_builder.py, prebuilt_json_response around lines 101–103. It searches the encoded body for "0.0000" or "e-" (_FLOAT_TEXT_MAY_DIFFER) and, if either appears, throws the body away and encodes again (dump_python(mode="json") then json.dumps).
+What was found: on large results the pattern almost always appears somewhere, so the second encode runs. It doubles encode time and holds the model, a JSON-ready dict and the string at once. AP 500k and JE 250k crossed 85% of memory here.
+Change: produce the exact bytes the fallback path would produce without encoding the whole body twice. For example, find which values can render differently and encode only those the compatible way, or make the first encode use the compatible float format. The bytes must not change.
+Tests: a fuzz test over floats near 1e-4, exponents, negative zero and huge values comparing the new output with the old fallback byte for byte; the standard fixtures' responses unchanged; the peak memory of building a 100,000-row AP response measured before and after (reported, not asserted).
+
+ITEM 39D: a worker recycle kills a long analysis
+Where: backend/Dockerfile and the Gunicorn settings (max-requests 1000 plus jitter, timeout 120). Order 19 item 6.6: the busy worker logged "Shutting down" for its max-requests recycle, stopped its heartbeat, and the arbiter killed it about 120 s later, losing the request. Health checks count toward max-requests (2,200 /health/live requests recycled a worker).
+Change: make a recycle wait for in-flight work. Set graceful_timeout (or equivalent) to at least the longest analysis the row limit allows plus a margin, and raise max-requests so health checks alone can't recycle a worker more than about once a day at Render's check rate. Keep the recycle itself as the memory-leak safeguard. Document the values and the reasoning in the environment documentation.
+Tests: a test of the Gunicorn configuration values; a reproduction in the load-test harness (a long analysis while the worker is pushed past max-requests) that completes.
+
+ITEM 39E: very long text cells (measure only)
+Where: account_classifier.py around 174 (_calculate_keyword_scores) and lead_sheet_mapping.py around 751–760 for TB names; shared/fuzzy_match.py around 28–32 and 312–342 for payroll addresses. MAX_CELL_LENGTH is 100,000 today.
+What was found: 100,000 accounts with ~1 KB names spent over 240 s in the classifier; 100,000 payroll rows with ~1 KB addresses took about 15 minutes in pairwise similarity.
+Change: none. Measure the time of those two paths at cell lengths 100, 250, 500 and 1,000 characters at 25,000 and 50,000 rows, and propose per-column length limits (names, addresses, descriptions) with the numbers. A change to accepted input is my decision.
+
+ITEM 39F: the backend .dockerignore copies a local virtualenv
+Where: backend/.dockerignore. A local docker build backend/ copies a developer's venv/ into the image (order 19 item 14). Production builds from git and is unaffected.
+Change: exclude venv/, .venv/ and other local-only directories the image doesn't need. Check the image still builds and starts.
+
+ITEM 39G: re-measure
+After 39A–39F are committed, run the order 19 harness on the committed HEAD exactly as order 19 did (same container limits, same pass rule, same scenarios), using its resume rules and a fresh results file:
+    run --fresh --tools je,ap,payroll,twm,bank,tb --sizes 25000,50000,75000,100000
+Add 150000 and 250000 for any tool that passes 100,000. Add the padded and adverse shapes order 19 ran. Then the summary tables, side by side with order 19's.
+Don't change application code in this item. If a new failure appears, record where (py-spy, as order 19 did) and list it.
+
+DECISIONS ALREADY MADE
+- A run that fails or is cancelled costs nothing (the existing metering rule). 39A makes the code follow it.
+- Response bytes must not change in 39B and 39C.
+- Input limits (39E) and the published row limit (order 20) are my decisions. Propose; don't change them.
+
+FINISH WITH
+A table: item, outcome (fixed, not reproduced, blocked), files changed, tests added. Then:
+- The re-measured pass table per tool next to order 19's, the largest size each tool passes two-at-once, and what now binds each (memory, probe gap, time).
+- Your recommended single published row limit and per-tool limits, with the reasoning.
+- 39E's measurements and proposed cell-length limits.
+- The Gunicorn values chosen in 39D and why.
+- Anything that needs my decision.

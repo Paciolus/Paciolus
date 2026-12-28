@@ -27,6 +27,7 @@ from auth import User, require_verified_user
 from database import get_db
 from shared.entitlement_checks import check_export_access
 from shared.export_helpers import MEDIA_CSV, attachment_response
+from shared.methodology_schemas import MethodologyCarrier, MethodologyRecordModel
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.testing_route import enforce_tool_access, run_json_tool
 from sod_engine import (
@@ -79,6 +80,10 @@ class SodAnalysisRequest(BaseModel):
     engagement_id: Optional[int] = Field(None, description="Optional engagement to link this run to")
 
 
+class SodExportRequest(SodAnalysisRequest, MethodologyCarrier):
+    """The analysis inputs, and the methodology record the analysis returned (Sprint 1101)."""
+
+
 class SodAnalysisResponse(BaseModel):
     conflicts: list[dict]
     user_summaries: list[dict]
@@ -87,6 +92,7 @@ class SodAnalysisResponse(BaseModel):
     users_with_conflicts: int
     high_risk_users: int
     unmatched_permissions: list[str] = []
+    methodology: Optional[MethodologyRecordModel] = None  # Sprint 1101: what this run applied
 
 
 # =============================================================================
@@ -194,7 +200,7 @@ def analyze_sod(
 @limiter.limit(RATE_LIMIT_AUDIT)
 def analyze_sod_csv(
     request: Request,
-    payload: SodAnalysisRequest,
+    payload: SodExportRequest,
     current_user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> Response:
@@ -205,5 +211,5 @@ def analyze_sod_csv(
 
     users, roles, extra = _build_inputs(payload)
     result = analyze_segregation_of_duties(users, roles, extra_rules=extra or None)
-    csv_text = sod_result_to_csv(result)
+    csv_text = sod_result_to_csv(result, payload.record_for(result.methodology))
     return attachment_response(csv_text, "sod_analysis.csv", MEDIA_CSV, quote_filename=False)

@@ -21,9 +21,14 @@ USER_GUIDE = (REPO / "docs" / "07-user-facing" / "USER_GUIDE.md").read_text(enco
 
 
 def _faq(question: str) -> str:
-    m = re.search(re.escape(question) + r"',\s*answer:\s*'((?:[^'\\]|\\.)*)'", PRICING_TS)
+    # Pre-launch order 20: an answer may be a template literal (the limits answer is written from
+    # the upload capabilities) with a comment line before it.
+    m = re.search(
+        re.escape(question) + r"',\s*(?://[^\n]*\n\s*)*answer:\s*(?:'((?:[^'\\]|\\.)*)'|`((?:[^`\\]|\\.)*)`)",
+        PRICING_TS,
+    )
     assert m, question
-    return m.group(1)
+    return m.group(1) if m.group(1) is not None else m.group(2)
 
 
 def _enabled_extensions() -> set[str]:
@@ -99,4 +104,9 @@ def test_user_guide_states_share_lifetimes_per_plan():
     assert (pro, ent) == (24, 48)
     assert "up to 48 hours" not in USER_GUIDE
     assert f"after {pro} hours on Professional or {ent} hours on Enterprise" in USER_GUIDE
-    assert "hourly cleanup" in USER_GUIDE
+    # Pre-launch order 26 (16B): the purge that deletes a dead link's file runs every
+    # EXPORT_SHARE_PURGE_INTERVAL_MINUTES (it said "an hourly cleanup").
+    from cleanup_scheduler import EXPORT_SHARE_PURGE_INTERVAL_MINUTES
+
+    assert "hourly cleanup" not in USER_GUIDE
+    assert f"a cleanup that runs every {EXPORT_SHARE_PURGE_INTERVAL_MINUTES} minutes" in USER_GUIDE

@@ -3,6 +3,16 @@
  * Do not edit by hand. Sprint 891 (16A): one catalog for the dashboard, the activity feed and
  * the engagement workspace.
  */
+export interface BatteryTest {
+  key: string
+  name: string
+  tier: 'structural' | 'statistical' | 'advanced' | 'contract'
+  /** The optional input the test needs; empty when it runs on every upload. */
+  requires: string
+  /** Without that input: 'skipped' keeps a skipped result, 'omitted' leaves the test out. */
+  whenUnavailable: 'skipped' | 'omitted'
+}
+
 export interface CatalogTool {
   slug: string
   displayName: string
@@ -10,6 +20,12 @@ export interface CatalogTool {
   href: string | null
   category: 'Core Analysis' | 'Testing Suite' | 'Advanced'
   isMarketingAuditTool: boolean
+  /** Tests in the engine's battery; null for tools without one. */
+  testCount: number | null
+  /** Standards the tool cites: the registry tuple, by code in standards_registry.py. */
+  standards: readonly string[]
+  /** The battery as the engine returns it (tools_registry.BatteryTest). */
+  battery: readonly BatteryTest[]
   dashboard: { description: string; icon: string } | null
 }
 
@@ -21,6 +37,16 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "href": "/tools/trial-balance",
     "category": "Core Analysis",
     "isMarketingAuditTool": true,
+    "testCount": null,
+    "standards": [
+      "ISA 520",
+      "ISA 315",
+      "AU-C 520",
+      "AS 2305",
+      "ISA 570",
+      "AU-C 570"
+    ],
+    "battery": [],
     "dashboard": {
       "description": "Ratio analysis, anomaly detection, lead sheets",
       "icon": "chart"
@@ -33,6 +59,12 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "href": "/tools/multi-period",
     "category": "Core Analysis",
     "isMarketingAuditTool": true,
+    "testCount": null,
+    "standards": [
+      "ISA 520",
+      "AS 2305"
+    ],
+    "battery": [],
     "dashboard": {
       "description": "Trend analysis across reporting periods",
       "icon": "clock"
@@ -45,6 +77,11 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "href": "/tools/bank-rec",
     "category": "Core Analysis",
     "isMarketingAuditTool": true,
+    "testCount": null,
+    "standards": [
+      "ISA 500"
+    ],
+    "battery": [],
     "dashboard": {
       "description": "Bank-to-book reconciliation testing",
       "icon": "banknotes"
@@ -57,6 +94,12 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "href": "/tools/three-way-match",
     "category": "Core Analysis",
     "isMarketingAuditTool": true,
+    "testCount": null,
+    "standards": [
+      "ISA 500",
+      "AS 1105"
+    ],
+    "battery": [],
     "dashboard": {
       "description": "PO, receipt, and invoice matching",
       "icon": "receipt"
@@ -69,6 +112,147 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "href": "/tools/journal-entry-testing",
     "category": "Testing Suite",
     "isMarketingAuditTool": true,
+    "testCount": 19,
+    "standards": [
+      "ISA 240",
+      "AS 2401",
+      "Nigrini 2012"
+    ],
+    "battery": [
+      {
+        "key": "unbalanced_entries",
+        "name": "Unbalanced Entries",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "missing_fields",
+        "name": "Missing Fields",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "duplicate_entries",
+        "name": "Duplicate Entries",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "round_amounts",
+        "name": "Round Dollar Amounts",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "unusual_amounts",
+        "name": "Unusual Amounts",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "benford_law",
+        "name": "Benford's Law",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "weekend_postings",
+        "name": "Weekend Postings",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "month_end_clustering",
+        "name": "Month-End Clustering",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "single_user_high_volume",
+        "name": "Single-User High Volume",
+        "tier": "statistical",
+        "requires": "posted-by column",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "after_hours_postings",
+        "name": "After-Hours Postings",
+        "tier": "statistical",
+        "requires": "posting times",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "numbering_gaps",
+        "name": "Sequential Numbering Gaps",
+        "tier": "statistical",
+        "requires": "numeric entry ID column",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "backdated_entries",
+        "name": "Backdated Entries",
+        "tier": "statistical",
+        "requires": "posting date and entry date columns",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "suspicious_keywords",
+        "name": "Suspicious Keywords",
+        "tier": "statistical",
+        "requires": "description column",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "holiday_postings",
+        "name": "Holiday Postings",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "reciprocal_entries",
+        "name": "Reciprocal Entries",
+        "tier": "advanced",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "just_below_threshold",
+        "name": "Just-Below-Threshold",
+        "tier": "advanced",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "account_frequency_anomaly",
+        "name": "Account Frequency Anomaly",
+        "tier": "advanced",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "description_length_anomaly",
+        "name": "Description Length Anomaly",
+        "tier": "advanced",
+        "requires": "description column",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "unusual_account_combinations",
+        "name": "Unusual Account Combinations",
+        "tier": "advanced",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      }
+    ],
     "dashboard": {
       "description": "19-test battery incl. Benford and fraud-risk indicators",
       "icon": "shield"
@@ -81,6 +265,113 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "href": "/tools/ap-testing",
     "category": "Testing Suite",
     "isMarketingAuditTool": true,
+    "testCount": 14,
+    "standards": [
+      "ISA 240",
+      "AS 2401",
+      "ISA 500",
+      "ACFE 2026"
+    ],
+    "battery": [
+      {
+        "key": "exact_duplicate_payments",
+        "name": "Exact Duplicate Payments",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "missing_critical_fields",
+        "name": "Missing Critical Fields",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "check_number_gaps",
+        "name": "Check Number Gaps",
+        "tier": "structural",
+        "requires": "numeric check number column",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "round_dollar_amounts",
+        "name": "Round Dollar Amounts",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "payment_before_invoice",
+        "name": "Payment Before Invoice",
+        "tier": "structural",
+        "requires": "invoice date column",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "invoice_without_po",
+        "name": "Invoice Without PO",
+        "tier": "structural",
+        "requires": "PO number column",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "fuzzy_duplicate_payments",
+        "name": "Fuzzy Duplicate Payments",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "invoice_number_reuse",
+        "name": "Invoice Number Reuse",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "unusual_payment_amounts",
+        "name": "Unusual Payment Amounts",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "weekend_payments",
+        "name": "Weekend Payments",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "high_frequency_vendors",
+        "name": "High-Frequency Vendors",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "vendor_name_variations",
+        "name": "Vendor Name Variations",
+        "tier": "advanced",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "just_below_threshold",
+        "name": "Just-Below-Threshold",
+        "tier": "advanced",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "suspicious_descriptions",
+        "name": "Suspicious Descriptions",
+        "tier": "advanced",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      }
+    ],
     "dashboard": {
       "description": "Duplicate payments, vendor anomalies",
       "icon": "calculator"
@@ -93,6 +384,143 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "href": "/tools/revenue-testing",
     "category": "Testing Suite",
     "isMarketingAuditTool": true,
+    "testCount": 18,
+    "standards": [
+      "ASC 606",
+      "IFRS 15",
+      "ISA 240",
+      "AS 2401",
+      "ISA 500",
+      "Nigrini 2012"
+    ],
+    "battery": [
+      {
+        "key": "large_manual_entries",
+        "name": "Large Manual Revenue Entries",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "year_end_concentration",
+        "name": "Year-End Revenue Concentration",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "round_revenue_amounts",
+        "name": "Round Revenue Amounts",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "sign_anomalies",
+        "name": "Revenue Sign Anomalies",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "unclassified_entries",
+        "name": "Unclassified Revenue Entries",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "zscore_outliers",
+        "name": "Z-Score Outliers",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "trend_variance",
+        "name": "Revenue Trend Variance",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "concentration_risk",
+        "name": "Revenue Concentration Risk",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "cutoff_risk",
+        "name": "Cut-Off Risk",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "prior_period_timing",
+        "name": "Prior-Period Timing",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "benford_law",
+        "name": "Benford's Law Analysis",
+        "tier": "advanced",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "duplicate_entries",
+        "name": "Duplicate Revenue Entries",
+        "tier": "advanced",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "contra_revenue_anomalies",
+        "name": "Contra-Revenue Anomalies",
+        "tier": "advanced",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "contract_validity",
+        "name": "Contract Data Completeness (ASC 606 Step 1)",
+        "tier": "advanced",
+        "requires": "contract data columns",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "recognition_before_satisfaction",
+        "name": "Recognition Before Satisfaction",
+        "tier": "contract",
+        "requires": "contract data columns",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "missing_obligation_linkage",
+        "name": "Missing Obligation Linkage",
+        "tier": "contract",
+        "requires": "contract data columns",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "modification_treatment_mismatch",
+        "name": "Modification Treatment Mismatch",
+        "tier": "contract",
+        "requires": "contract data columns",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "allocation_inconsistency",
+        "name": "Allocation Inconsistency",
+        "tier": "contract",
+        "requires": "contract data columns",
+        "whenUnavailable": "skipped"
+      }
+    ],
     "dashboard": {
       "description": "ASC 606 / IFRS 15 contract analysis",
       "icon": "banknotes"
@@ -105,6 +533,101 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "href": "/tools/ar-aging",
     "category": "Testing Suite",
     "isMarketingAuditTool": true,
+    "testCount": 12,
+    "standards": [
+      "ISA 540",
+      "AS 2501",
+      "ISA 500",
+      "ASC 326",
+      "IFRS 9",
+      "AS 2310"
+    ],
+    "battery": [
+      {
+        "key": "ar_sign_anomalies",
+        "name": "AR Balance Sign Anomalies",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "missing_allowance",
+        "name": "Missing Contra-Account",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "ar_sl_negative_invoice",
+        "name": "AR Sub-ledger Negative Invoice",
+        "tier": "structural",
+        "requires": "AR sub-ledger file",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "negative_aging",
+        "name": "Negative Aging Buckets",
+        "tier": "structural",
+        "requires": "AR sub-ledger file",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "unreconciled_detail",
+        "name": "Unreconciled AR Detail",
+        "tier": "structural",
+        "requires": "AR sub-ledger file",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "bucket_concentration",
+        "name": "Aging Bucket Concentration",
+        "tier": "statistical",
+        "requires": "AR sub-ledger file",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "past_due_concentration",
+        "name": "Past-Due Concentration",
+        "tier": "statistical",
+        "requires": "AR sub-ledger file",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "allowance_adequacy",
+        "name": "Allowance Adequacy Ratio",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "customer_concentration",
+        "name": "Customer Concentration",
+        "tier": "statistical",
+        "requires": "AR sub-ledger file",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "dso_trend",
+        "name": "DSO Trend Variance",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "rollforward_reconciliation",
+        "name": "Roll-Forward Reconciliation",
+        "tier": "advanced",
+        "requires": "AR sub-ledger file",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "credit_limit_breaches",
+        "name": "Credit Limit Breaches",
+        "tier": "advanced",
+        "requires": "AR sub-ledger file",
+        "whenUnavailable": "skipped"
+      }
+    ],
     "dashboard": {
       "description": "Receivables aging and collectibility",
       "icon": "clock"
@@ -117,6 +640,107 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "href": "/tools/payroll-testing",
     "category": "Testing Suite",
     "isMarketingAuditTool": true,
+    "testCount": 13,
+    "standards": [
+      "ISA 240",
+      "AS 2401",
+      "ISA 500",
+      "ACFE 2026",
+      "Nigrini 2012"
+    ],
+    "battery": [
+      {
+        "key": "PR-T1",
+        "name": "Duplicate Employee IDs",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "PR-T12",
+        "name": "Duplicate Employee Names",
+        "tier": "advanced",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "PR-T13",
+        "name": "Gross-to-Net Reconciliation",
+        "tier": "structural",
+        "requires": "deductions and net pay columns",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "PR-T2",
+        "name": "Missing Critical Fields",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "PR-T3",
+        "name": "Round Salary Amounts",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "PR-T4",
+        "name": "Pay After Termination",
+        "tier": "structural",
+        "requires": "termination date column",
+        "whenUnavailable": "omitted"
+      },
+      {
+        "key": "PR-T5",
+        "name": "Check Number Gaps",
+        "tier": "structural",
+        "requires": "check number column",
+        "whenUnavailable": "omitted"
+      },
+      {
+        "key": "PR-T6",
+        "name": "Unusual Pay Amounts",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "PR-T7",
+        "name": "Pay Frequency Anomalies",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "PR-T8",
+        "name": "Benford's Law — Gross Pay",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "PR-T9",
+        "name": "Ghost Employee Indicators",
+        "tier": "advanced",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "PR-T10",
+        "name": "Duplicate Bank Accounts / Addresses",
+        "tier": "advanced",
+        "requires": "bank account or address column",
+        "whenUnavailable": "omitted"
+      },
+      {
+        "key": "PR-T11",
+        "name": "Duplicate Tax IDs",
+        "tier": "advanced",
+        "requires": "tax ID column",
+        "whenUnavailable": "omitted"
+      }
+    ],
     "dashboard": {
       "description": "Ghost-employee indicators, rate anomalies",
       "icon": "calculator"
@@ -129,6 +753,95 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "href": "/tools/fixed-assets",
     "category": "Testing Suite",
     "isMarketingAuditTool": true,
+    "testCount": 11,
+    "standards": [
+      "ISA 500",
+      "ISA 540",
+      "AS 2501",
+      "IAS 16",
+      "ASC 360",
+      "ASC 842",
+      "IFRS 16"
+    ],
+    "battery": [
+      {
+        "key": "fully_depreciated",
+        "name": "Fully Depreciated Assets",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "missing_fields",
+        "name": "Missing Required Fields",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "negative_values",
+        "name": "Negative Values",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "over_depreciation",
+        "name": "Over-Depreciation",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "useful_life_outliers",
+        "name": "Useful Life Outliers",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "cost_zscore_outliers",
+        "name": "Cost Z-Score Outliers",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "age_concentration",
+        "name": "Asset Age Concentration",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "depreciation_recalc",
+        "name": "Depreciation Recalculation",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "duplicate_assets",
+        "name": "Duplicate Assets",
+        "tier": "advanced",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "residual_value_anomalies",
+        "name": "Residual Value Anomalies",
+        "tier": "advanced",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "lease_indicators",
+        "name": "Lease Asset Indicators",
+        "tier": "advanced",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      }
+    ],
     "dashboard": {
       "description": "Depreciation, disposals, lease flags",
       "icon": "building"
@@ -141,6 +854,86 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "href": "/tools/inventory-testing",
     "category": "Testing Suite",
     "isMarketingAuditTool": true,
+    "testCount": 10,
+    "standards": [
+      "ISA 500",
+      "ISA 540",
+      "AS 2501",
+      "IAS 2",
+      "ASC 330"
+    ],
+    "battery": [
+      {
+        "key": "missing_fields",
+        "name": "Missing Required Fields",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "negative_values",
+        "name": "Negative Values",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "value_mismatch",
+        "name": "Extended Value Mismatch",
+        "tier": "structural",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "unit_cost_outliers",
+        "name": "Unit Cost Outliers",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "quantity_outliers",
+        "name": "Quantity Outliers",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "slow_moving",
+        "name": "Slow-Moving Inventory",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "category_concentration",
+        "name": "Category Concentration",
+        "tier": "statistical",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "duplicate_items",
+        "name": "Duplicate Items",
+        "tier": "advanced",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "zero_value_items",
+        "name": "Zero-Value Items",
+        "tier": "advanced",
+        "requires": "",
+        "whenUnavailable": "skipped"
+      },
+      {
+        "key": "lcm_nrv_indicator",
+        "name": "LCM / NRV Indicator",
+        "tier": "advanced",
+        "requires": "selling price column",
+        "whenUnavailable": "skipped"
+      }
+    ],
     "dashboard": {
       "description": "Valuation, obsolescence, cutoff",
       "icon": "box"
@@ -153,6 +946,14 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "href": "/tools/statistical-sampling",
     "category": "Advanced",
     "isMarketingAuditTool": true,
+    "testCount": null,
+    "standards": [
+      "ISA 530",
+      "AS 2315",
+      "AU-C 530",
+      "AICPA Audit Sampling Guide"
+    ],
+    "battery": [],
     "dashboard": {
       "description": "ISA 530 sample design and evaluation",
       "icon": "percentage"
@@ -165,6 +966,12 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "href": "/tools/sod",
     "category": "Advanced",
     "isMarketingAuditTool": true,
+    "testCount": null,
+    "standards": [
+      "COSO 2013",
+      "ISA 315"
+    ],
+    "battery": [],
     "dashboard": {
       "description": "Conflicting roles and access combinations",
       "icon": "shield"
@@ -177,6 +984,13 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "href": "/tools/intercompany",
     "category": "Advanced",
     "isMarketingAuditTool": true,
+    "testCount": null,
+    "standards": [
+      "ASC 810",
+      "IFRS 10",
+      "ISA 600"
+    ],
+    "battery": [],
     "dashboard": {
       "description": "Elimination entries and mismatches",
       "icon": "building"
@@ -189,6 +1003,14 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "href": "/tools/w2-reconciliation",
     "category": "Advanced",
     "isMarketingAuditTool": true,
+    "testCount": null,
+    "standards": [
+      "IRC §6051",
+      "Form W-2",
+      "Form W-3",
+      "Form 941"
+    ],
+    "battery": [],
     "dashboard": {
       "description": "W-2, W-3 and Form 941 reconciliation",
       "icon": "receipt"
@@ -201,6 +1023,12 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "href": "/tools/form-1099",
     "category": "Advanced",
     "isMarketingAuditTool": true,
+    "testCount": null,
+    "standards": [
+      "IRC §6041",
+      "IRC §6041A"
+    ],
+    "battery": [],
     "dashboard": {
       "description": "Vendor payments against 1099 thresholds",
       "icon": "receipt"
@@ -213,6 +1041,13 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "href": "/tools/book-to-tax",
     "category": "Advanced",
     "isMarketingAuditTool": true,
+    "testCount": null,
+    "standards": [
+      "Form 1120 Schedule M-1",
+      "Form 1120 Schedule M-3",
+      "ASC 740"
+    ],
+    "battery": [],
     "dashboard": {
       "description": "Schedule M-1 / M-3 and tax provision draft",
       "icon": "calculator"
@@ -225,6 +1060,12 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "href": "/tools/cash-flow-projector",
     "category": "Advanced",
     "isMarketingAuditTool": true,
+    "testCount": null,
+    "standards": [
+      "ISA 570",
+      "AU-C 570"
+    ],
+    "battery": [],
     "dashboard": {
       "description": "90-day cash position across scenarios",
       "icon": "banknotes"
@@ -237,6 +1078,12 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     "href": "/tools/multi-currency",
     "category": "Advanced",
     "isMarketingAuditTool": false,
+    "testCount": null,
+    "standards": [
+      "IAS 21",
+      "ASC 830"
+    ],
+    "battery": [],
     "dashboard": null
   }
 ]

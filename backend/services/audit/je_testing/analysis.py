@@ -36,8 +36,8 @@ ZERO-STORAGE COMPLIANCE:
 
 PCAOB / ISA References:
 - PCAOB AS 2315: Audit Sampling
-- ISA 330: Auditor's Responses to Assessed Risks
-- ISA 240: Auditor's Responsibilities Relating to Fraud
+- ISA 330: The Auditor's Responses to the Assessed Risks
+- ISA 240: The Auditor's Responsibilities Relating to Fraud
 - ISA 520: Analytical Procedures (Benford's Law as analytical procedure)
 """
 
@@ -58,7 +58,16 @@ from shared.benford import BenfordAnalysis, analyze_benford, get_first_digit  # 
 from shared.column_detector import ColumnFieldConfig, detect_columns  # noqa: E402
 from shared.data_quality import FieldQualityConfig  # noqa: E402
 from shared.data_quality import assess_data_quality as _shared_assess_dq
+from shared.flag_listing import (
+    ROUND_AMOUNT_SELECTION,
+    FlagRecord,
+    build_listing,
+    flag_records,
+    representative_group,
+    severity_counts,
+)
 from shared.holiday_calendar import COMMONLY_WORKED_HOLIDAYS, get_holiday_dates, holiday_base_name  # noqa: E402
+from shared.methodology_record import MethodologyRecord, build_methodology_record
 from shared.monetary import decimals_to_floats, quantize_monetary
 from shared.parsing_helpers import memoized_parse, parse_date, safe_decimal, safe_str, with_parse_memo  # noqa: E402
 from shared.test_aggregator import FLOOR_ELEVATED, FLOOR_MODERATE, apply_score_floor
@@ -180,6 +189,35 @@ class JETestingConfig:
 
     # Stratified Sampling
     sampling_default_rate: float = 0.10  # 10% default sample rate
+
+
+# =============================================================================
+# FIXED RULES (Sprint 1088)
+# =============================================================================
+# The cut-offs no setting changes: severity bands and the small-population guards. They were
+# literals inside the tests; named here so the tests and the methodology record (methodology.py)
+# read the same value. All are Paciolus conventions. Changing one changes the methodology version.
+
+UNBALANCED_HIGH_DIFFERENCE = 1000  # T1: HIGH above
+UNBALANCED_MEDIUM_DIFFERENCE = 10  # T1: MEDIUM above
+LARGE_AMOUNT_MEDIUM_DIVISOR = 5  # T7/T19: MEDIUM from the large-amount threshold divided by this
+MONTH_END_MIN_MONTH_ENTRIES = 10  # T8: months with fewer entries are not analysed
+MONTH_END_SEVERE_RATIO = 4  # T8: one severity higher above this multiple
+SINGLE_USER_HIGH_SHARE = 0.50  # T9: HIGH above
+AFTER_HOURS_MEDIUM_AMOUNT = 1000  # T10: MEDIUM above
+NUMBERING_GAP_HIGH = 100  # T11: HIGH above
+NUMBERING_GAP_MEDIUM = 10  # T11: MEDIUM above
+BACKDATE_HIGH_DAYS = 90  # T12: HIGH above
+BACKDATE_MEDIUM_DAYS = 30  # T12: MEDIUM above
+KEYWORD_HIGH_CONFIDENCE = 0.85  # T13: HIGH needs this match weight ...
+KEYWORD_HIGH_AMOUNT = 10000  # ... and an amount above this
+KEYWORD_MEDIUM_CONFIDENCE = 0.70  # T13: MEDIUM from this match weight ...
+KEYWORD_MEDIUM_AMOUNT = 5000  # ... or an amount above this
+THRESHOLD_HIGH_LIMIT = 50000  # T15: HIGH when the approval threshold is at least this
+FREQUENCY_HIGH_ZSCORE = 4  # T16: HIGH above
+DESC_LENGTH_MIN_MEAN = 5  # T17: accounts whose mean description length is above this
+DESC_LENGTH_SHORT_SHARE = 0.3  # T17: short means below this share of the account mean
+UNUSUAL_COMBO_HIGH_AMOUNT = 10000  # T18: HIGH above (large populations only)
 
 
 # =============================================================================
@@ -607,6 +645,13 @@ class TestResult:
     # Sprint 1003: a pair test (T14) lists each group of rows that pair with
     # one another once, with the rule that rebuilds every pair from it.
     pair_groups: Optional[list[dict]] = None
+    # Sprint 1015 (10A/10B): a round-amount list cut at its cap says so, and keeps
+    # one record per flag for the composite counts. ``uncapped_flags`` is never
+    # serialized: the cap bounds the response.
+    listing: Optional[dict[str, Any]] = None
+    uncapped_flags: Optional[list[FlagRecord]] = field(default=None, repr=False, compare=False)
+    # Sprint 1019 (10E): groups of which only the largest few are flagged (T9).
+    representative: Optional[list[dict[str, Any]]] = None
 
     def __post_init__(self) -> None:
         if self.skipped and not self.skip_reason:
@@ -628,6 +673,8 @@ class TestResult:
             "skipped": self.skipped,
             "skip_reason": self.skip_reason,
             **({"pair_groups": decimals_to_floats(self.pair_groups)} if self.pair_groups is not None else {}),
+            **({"listing": self.listing} if self.listing is not None else {}),
+            **({"representative": self.representative} if self.representative else {}),
         }
 
 
@@ -757,6 +804,7 @@ class JETestingResult:
     column_detection: Optional[GLColumnDetectionResult] = None
     benford_result: Optional[BenfordResult] = None
     sampling_result: Optional[SamplingResult] = None
+    methodology: Optional[MethodologyRecord] = None  # Sprint 1088: what this run applied
 
     def to_dict(self) -> dict:
         return {
@@ -767,6 +815,7 @@ class JETestingResult:
             "column_detection": self.column_detection.to_dict() if self.column_detection else None,
             "benford_result": self.benford_result.to_dict() if self.benford_result else None,
             "sampling_result": self.sampling_result.to_dict() if self.sampling_result else None,
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
         }
 
 
@@ -997,7 +1046,11 @@ def test_unbalanced_entries(
         diff = abs(total_debit - total_credit)
 
         if diff > config.balance_tolerance:
-            severity = Severity.HIGH if diff > 1000 else (Severity.MEDIUM if diff > 10 else Severity.LOW)
+            severity = (
+                Severity.HIGH
+                if diff > UNBALANCED_HIGH_DIFFERENCE
+                else (Severity.MEDIUM if diff > UNBALANCED_MEDIUM_DIFFERENCE else Severity.LOW)
+            )
             for e in group_entries:
                 flagged.append(
                     FlaggedEntry(
@@ -1159,11 +1212,31 @@ def test_round_amounts(
 
     # Sprint 829/831: count every round amount, keep the most severe then the
     # largest (shared helper since Sprint 819 item 3).
+    all_flags = flagged
     flagged, total_flagged = keep_most_severe(
-        flagged,
+        all_flags,
         severity_of=lambda f: f.severity,
         amount_of=lambda f: f.entry.abs_amount,
         cap=config.round_amount_max_flags,
+    )
+    # Sprint 1015 (10A/10B): a cut list says how many it shows of how many, and
+    # keeps a record of every flag for the composite counts.
+    uncapped = (
+        flag_records(
+            all_flags,
+            row_of=lambda f: f.entry.row_number,
+            severity_of=lambda f: f.severity.value,
+            amount_of=lambda f: f.entry.abs_amount,
+        )
+        if total_flagged > len(flagged)
+        else None
+    )
+    listing = build_listing(
+        shown=len(flagged),
+        flagged=total_flagged,
+        cap=config.round_amount_max_flags,
+        selection=ROUND_AMOUNT_SELECTION,
+        by_severity=severity_counts(uncapped) if uncapped is not None else None,
     )
 
     flag_rate = total_flagged / max(len(entries), 1)
@@ -1177,6 +1250,8 @@ def test_round_amounts(
         severity=Severity.LOW,
         description="Flags entries at round dollar amounts that may indicate estimates or manipulation.",
         flagged_entries=flagged,
+        listing=listing,
+        uncapped_flags=uncapped,
     )
 
 
@@ -1409,7 +1484,7 @@ def test_weekend_postings(
             # Weight by amount
             if amt >= config.weekend_large_amount_threshold:
                 severity = Severity.HIGH
-            elif amt >= config.weekend_large_amount_threshold / 5:
+            elif amt >= config.weekend_large_amount_threshold / LARGE_AMOUNT_MEDIUM_DIVISOR:
                 severity = Severity.MEDIUM
             else:
                 severity = Severity.LOW
@@ -1515,7 +1590,7 @@ def test_month_end_clustering(
     month_stats: dict[tuple[int, int], tuple[list[tuple[date, JournalEntry]], float, float, float, float]] = {}
     for (year, month), dated_entries in monthly_entries.items():
         total_in_month = len(dated_entries)
-        if total_in_month < 10:
+        if total_in_month < MONTH_END_MIN_MONTH_ENTRIES:
             continue  # Too few entries for meaningful analysis
 
         days_in_month = monthrange(year, month)[1]
@@ -1540,10 +1615,10 @@ def test_month_end_clustering(
         month_label = f"{year}-{month:02d}"
         month_end_count = len(month_end_entries)
         if is_outlier:
-            severity = Severity.HIGH if ratio > 4 else Severity.MEDIUM
+            severity = Severity.HIGH if ratio > MONTH_END_SEVERE_RATIO else Severity.MEDIUM
             reason = f"unusual for this client: {share:.0%} of the month's entries vs a typical {outliers[(year, month)]:.0%}"
         else:
-            severity = Severity.MEDIUM if ratio > 4 else Severity.LOW
+            severity = Severity.MEDIUM if ratio > MONTH_END_SEVERE_RATIO else Severity.LOW
             reason = f"{ratio:.1f}x avg daily volume"
         for d, e in month_end_entries:
             flagged.append(
@@ -1746,13 +1821,22 @@ def test_single_user_high_volume(
             high_volume_users.append((user, count, pct))
 
     # For each high-volume user, flag their top entries by amount
+    representative: list[dict[str, Any]] = []
     for user, count, pct in high_volume_users:
         user_entries = sorted(
             [e for e in entries_with_user if (e.posted_by or "").strip().lower() == user],
             key=lambda e: e.abs_amount,
             reverse=True,
         )
-        severity = Severity.HIGH if pct > 0.50 else Severity.MEDIUM
+        severity = Severity.HIGH if pct > SINGLE_USER_HIGH_SHARE else Severity.MEDIUM
+        group = representative_group(
+            shown=min(len(user_entries), config.single_user_max_flags),
+            of=len(user_entries),
+            unit="entries",
+            group=f"posted by user '{user}'",
+        )
+        if group is not None:
+            representative.append(group)
         for e in user_entries[: config.single_user_max_flags]:
             flagged.append(
                 FlaggedEntry(
@@ -1776,8 +1860,9 @@ def test_single_user_high_volume(
         total_entries=len(entries),
         flag_rate=flag_rate,
         severity=Severity.MEDIUM,
-        description=f"Flags users posting >{config.single_user_volume_pct:.0%} of all entries.",
+        description=f"Flags users posting >{config.single_user_volume_pct * 100:g}% of all entries.",
         flagged_entries=flagged,
+        representative=representative or None,
     )
 
 
@@ -1838,7 +1923,7 @@ def test_after_hours_postings(
         amt = e.abs_amount
         if amt > config.after_hours_large_threshold:
             severity = Severity.HIGH
-        elif amt > 1000:
+        elif amt > AFTER_HOURS_MEDIUM_AMOUNT:
             severity = Severity.MEDIUM
         else:
             severity = Severity.LOW
@@ -1942,9 +2027,9 @@ def test_numbering_gaps(
         gap = curr_num - prev_num
 
         if gap >= config.numbering_gap_min_size:
-            if gap > 100:
+            if gap > NUMBERING_GAP_HIGH:
                 severity = Severity.HIGH
-            elif gap > 10:
+            elif gap > NUMBERING_GAP_MEDIUM:
                 severity = Severity.MEDIUM
             else:
                 severity = Severity.LOW
@@ -2015,9 +2100,9 @@ def test_backdated_entries(
         days_diff = abs((posting - entry).days)
 
         if days_diff >= config.backdate_days_threshold:
-            if days_diff > 90:
+            if days_diff > BACKDATE_HIGH_DAYS:
                 severity = Severity.HIGH
-            elif days_diff > 30:
+            elif days_diff > BACKDATE_MEDIUM_DAYS:
                 severity = Severity.MEDIUM
             else:
                 severity = Severity.LOW
@@ -2114,9 +2199,9 @@ def test_suspicious_keywords(
         if best_confidence >= config.suspicious_keyword_threshold:
             amt = e.abs_amount
             # Severity based on confidence + amount
-            if best_confidence >= 0.85 and amt > 10000:
+            if best_confidence >= KEYWORD_HIGH_CONFIDENCE and amt > KEYWORD_HIGH_AMOUNT:
                 severity = Severity.HIGH
-            elif best_confidence >= 0.70 or amt > 5000:
+            elif best_confidence >= KEYWORD_MEDIUM_CONFIDENCE or amt > KEYWORD_MEDIUM_AMOUNT:
                 severity = Severity.MEDIUM
             else:
                 severity = Severity.LOW
@@ -2254,7 +2339,7 @@ def test_holiday_postings(
             severity = Severity.LOW
         elif amt >= config.holiday_large_amount_threshold:
             severity = Severity.HIGH
-        elif amt >= config.holiday_large_amount_threshold / 5:
+        elif amt >= config.holiday_large_amount_threshold / LARGE_AMOUNT_MEDIUM_DIVISOR:
             severity = Severity.MEDIUM
         else:
             severity = Severity.LOW
@@ -2495,8 +2580,8 @@ def test_reciprocal_entries(
         severity=Severity.HIGH,
         description=(
             f"Flags matching debit/credit pairs within {config.reciprocal_days_window} days "
-            "(round-tripping indicator). Sprint 686: categorized as same_period / "
-            "accrual_reversal / cross_month."
+            "(round-tripping indicator). Each pair is categorized by timing: same period, "
+            "accrual reversal or cross-month."
         ),
         flagged_entries=flagged,
         pair_groups=pair_groups,
@@ -2696,7 +2781,7 @@ def test_just_below_threshold(
             t = Decimal(str(threshold))
             lower_bound = t * (1 - Decimal(str(margin)))
             if lower_bound <= amt < t:
-                severity = Severity.HIGH if threshold >= 50000 else Severity.MEDIUM
+                severity = Severity.HIGH if threshold >= THRESHOLD_HIGH_LIMIT else Severity.MEDIUM
                 flagged.append(
                     FlaggedEntry(
                         entry=e,
@@ -2836,7 +2921,7 @@ def test_account_frequency_anomaly(
             count = len(month_entries)
             if count > threshold:
                 z_score = (count - mean_freq) / stdev_freq
-                severity = Severity.HIGH if z_score > 4 else Severity.MEDIUM
+                severity = Severity.HIGH if z_score > FREQUENCY_HIGH_ZSCORE else Severity.MEDIUM
                 # Flag the largest entry in the anomalous month as representative
                 representative = max(month_entries, key=lambda e: e.abs_amount)
                 flagged.append(
@@ -2867,7 +2952,7 @@ def test_account_frequency_anomaly(
         total_entries=len(entries),
         flag_rate=flag_rate,
         severity=Severity.MEDIUM,
-        description=f"Flags accounts with monthly posting frequency >{config.frequency_anomaly_stddev:.1f} std devs above normal.",
+        description=f"Flags accounts with monthly posting frequency >{config.frequency_anomaly_stddev:g} std devs above normal.",
         flagged_entries=flagged,
     )
 
@@ -2937,7 +3022,7 @@ def test_description_length_anomaly(
         stdev_len = statistics.stdev(non_zero_lengths) if len(non_zero_lengths) > 1 else 0
 
         # Flag blank descriptions when account typically has them
-        if mean_len > 5:
+        if mean_len > DESC_LENGTH_MIN_MEAN:
             for desc_len, e in desc_entries:
                 if desc_len == 0:
                     flagged.append(
@@ -2954,7 +3039,7 @@ def test_description_length_anomaly(
                     )
                 elif stdev_len > 0:
                     z_score = (mean_len - desc_len) / stdev_len
-                    if z_score > config.desc_length_stddev and desc_len < mean_len * 0.3:
+                    if z_score > config.desc_length_stddev and desc_len < mean_len * DESC_LENGTH_SHORT_SHARE:
                         flagged.append(
                             FlaggedEntry(
                                 entry=e,
@@ -3073,7 +3158,9 @@ def test_unusual_account_combinations(
                 # Sprint 831: rarity only means something in a population large
                 # enough for pairings to repeat; below that every pairing is
                 # "rare", so large ones stay MEDIUM (Paciolus convention).
-                severity = Severity.HIGH if e.abs_amount > 10000 and large_population else Severity.MEDIUM
+                severity = (
+                    Severity.HIGH if e.abs_amount > UNUSUAL_COMBO_HIGH_AMOUNT and large_population else Severity.MEDIUM
+                )
                 flagged.append(
                     FlaggedEntry(
                         entry=e,
@@ -3412,6 +3499,11 @@ class JETestingEngine(AuditEngineBase):
     def extract_test_results(self, test_output: Any) -> list:
         # run_test_battery returns (test_results, benford_data)
         return list(test_output[0])
+
+    def methodology(self, test_results: list) -> MethodologyRecord:
+        from shared.methodology_je_testing import JE_METHODOLOGY  # reads this module's constants
+
+        return build_methodology_record(JE_METHODOLOGY, self.config, test_results)
 
     def compute_score(self, test_results: list, entry_count: int) -> Any:
         return calculate_composite_score(test_results, entry_count)

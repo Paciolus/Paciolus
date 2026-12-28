@@ -16,10 +16,10 @@ from revenue_testing_memo_generator import generate_revenue_testing_memo
 from tests.test_revenue_testing_memo import _make_revenue_result
 
 
-def _entry(row: int, amount: float) -> dict:
+def _entry(row: int, amount: float, severity: str = "high") -> dict:
     return {
         "entry": {"date": "2025-12-31", "amount": amount, "account_name": "Product Revenue", "row_number": row},
-        "severity": "high",
+        "severity": severity,
         "issue": "flagged",
         "details": {},
     }
@@ -75,13 +75,45 @@ def test_distinct_transactions_across_tests_all_count():
     assert "$1,250.00 (12.5% of amount tested)" in text
 
 
-def test_medium_severity_tests_are_not_counted():
+def test_a_high_entry_in_a_medium_test_counts():
+    """Sprint 1017 (decision 6): each entry's own severity decides, not the test's.
+
+    Replaces ``test_medium_severity_tests_are_not_counted``, which pinned the old
+    selection by test severity (a HIGH round amount in a MEDIUM test was left out).
+    """
     text = _memo(
         [
             _test("cutoff_risk", [_entry(7, -1000.0)]),
             _test("round_revenue_amounts", [_entry(9, -250.0)], severity="medium"),
         ]
     )
+    assert "$1,250.00 (12.5% of amount tested)" in text
+
+
+def test_a_medium_entry_in_a_high_test_does_not_count():
+    text = _memo(
+        [
+            _test("large_manual_entries", [_entry(7, -1000.0), _entry(8, -400.0, severity="medium")]),
+            _test("duplicate_entries", [_entry(9, -300.0, severity="low")]),
+        ]
+    )
+    assert "$1,000.00 (10.0% of amount tested)" in text
+    assert "$1,400.00" not in text
+
+
+def test_the_engine_figure_is_printed_when_the_export_carries_it():
+    text = _memo([_test("cutoff_risk", [_entry(7, -1000.0)])], high_severity_amount=2_000.0)
+    assert "$2,000.00 (20.0% of amount tested)" in text
+
+
+def test_an_aggregate_finding_adds_nothing():
+    aggregate = {
+        "entry": {"date": None, "amount": 9_000.0, "account_name": "[Aggregate Revenue]", "row_number": 0},
+        "severity": "high",
+        "issue": "Revenue changed 80%",
+        "details": {"is_aggregate": True},
+    }
+    text = _memo([_test("cutoff_risk", [_entry(7, -1000.0)]), _test("revenue_trend_variance", [aggregate])])
     assert "$1,000.00 (10.0% of amount tested)" in text
 
 

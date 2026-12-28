@@ -20,11 +20,12 @@ from shared.filenames import number_cell, safe_csv_writer
 
 BACKEND = Path(__file__).resolve().parent.parent
 
-# Not export code: a developer fixture generator and an operator script whose
+# Not export code: developer generators of input files and an operator script whose
 # output never reaches a customer.
 _EXEMPT = {
     "shared/filenames.py",  # SafeCsvWriter wraps the one raw writer
     "generate_large_tb.py",
+    "sample_report_data.py",  # builds the synthetic files the sample script uploads
     "scripts/invalidate_legacy_passcode_shares.py",
 }
 _SKIP_DIRS = {"tests", "venv", ".venv", "migrations", "alembic", "__pycache__"}

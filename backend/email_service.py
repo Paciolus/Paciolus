@@ -19,7 +19,7 @@ import secrets
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Optional
 
@@ -266,6 +266,49 @@ def send_verification_email(to_email: str, token: str, user_name: Optional[str] 
     except (OSError, ValueError, RuntimeError) as e:
         logger.exception("Verification email send failed")
         log_secure_operation("email_error", sanitize_exception(e, context="email delivery"))
+        return EmailResult(success=False, message="Email delivery failed. Please try again later.")
+
+
+# =============================================================================
+# UNVERIFIED ACCOUNT REMINDER (Sprint 1077)
+# =============================================================================
+
+
+def send_unverified_account_reminder_email(
+    to_email: str, token: str, *, days_left: int, deletion_date: date, user_name: Optional[str] = None
+) -> EmailResult:
+    """Tell a never-verified account it will be deleted in ``days_left`` days unless it verifies."""
+    import html as html_mod
+
+    if not RESEND_API_KEY:
+        log_secure_operation("email_skipped", "Resend API key not configured")
+        return EmailResult(success=False, message="Email service is not configured.")
+
+    values = {
+        "verification_url": f"{FRONTEND_URL}/verify-email?token={token}",
+        "days_left": f"{days_left} day" if days_left == 1 else f"{days_left} days",
+        "deletion_date": f"{deletion_date.day} {deletion_date:%B %Y}",
+        "frontend_url": FRONTEND_URL.rstrip("/"),
+        "year": datetime.now(UTC).year,
+    }
+    text = _load_template("unverified_reminder_email.txt").format(
+        greeting=f"Hello {user_name}," if user_name else "Hello,", **values
+    )
+    html = _load_template("unverified_reminder_email.html").format(
+        greeting=f"Hello {html_mod.escape(user_name)}," if user_name else "Hello,", **values
+    )
+    subject = f"Your Paciolus account will be deleted in {values['days_left']} unless you verify your email"
+
+    try:
+        message_id = _send_email(to_email, subject, text, html=html)
+        log_secure_operation("email_sent", "Unverified account reminder sent")
+        return EmailResult(success=True, message="Unverified account reminder sent", message_id=message_id)
+    except EmailProviderError as e:
+        log_secure_operation("email_error", f"Resend HTTP error (unverified reminder) status={e.status_code}")
+        return EmailResult(success=False, message=f"Email delivery failed (Resend {e.status_code}).")
+    except (OSError, ValueError, RuntimeError) as e:
+        logger.exception("Unverified account reminder send failed")
+        log_secure_operation("email_error", sanitize_exception(e, context="unverified account reminder"))
         return EmailResult(success=False, message="Email delivery failed. Please try again later.")
 
 

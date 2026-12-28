@@ -3,10 +3,12 @@
 import { useState, useCallback } from 'react'
 import dynamic from 'next/dynamic'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
+import { ShareLinkControl } from '@/components/export/ShareLinkControl'
 import { JEScoreCard, TestResultGrid, GLDataQualityBadge, FlaggedEntryTable, PairGroupsTable, SamplingPanel, HolidayCalendarPanel } from '@/components/jeTesting'
 import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, TemplateDownloadLink, DisclaimerBox, ToolStatePresence, ToolSettingsDrawer, Citation, CitationFooter, UpgradeGate, SavedSettingsNotice } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractJEProof } from '@/components/shared/proof'
 import { ChartSkeleton } from '@/components/shared/skeletons'
+import { BatteryInfoCards } from '@/components/shared/testing/BatteryInfoCards'
 import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useFileUpload } from '@/hooks/useFileUpload'
@@ -14,6 +16,7 @@ import { useJETesting } from '@/hooks/useJETesting'
 import { useTestingExport } from '@/hooks/useTestingExport'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
 import { useUploadFileCheck } from '@/hooks/useUploadFileCheck'
+import { registryStandards, testCountFor } from '@/content/tool-ledger'
 import type { HolidayCalendar } from '@/types/jeTesting'
 
 // Sprint 772a: BenfordChart pulls recharts (~90 kB gzipped). Defer until
@@ -37,7 +40,7 @@ export default function JournalEntryTestingPage() {
   const { status, result, error, runTests, reset } = useJETesting(holidayCalendar)
   useCanvasAccentSync(status)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const { exporting, handleExportMemo, handleExportCSV } = useTestingExport(
+  const { exporting, handleExportMemo, handleExportCSV, fetchExport } = useTestingExport(
     '/export/je-testing-memo', '/export/csv/je-testing',
     'JE_Testing_Memo.pdf', 'JE_Flagged_Entries.csv',
   )
@@ -68,6 +71,8 @@ export default function JournalEntryTestingPage() {
     // Sprint 836: the memo states which thresholds differed from the defaults.
     settings_applied: result.settings_applied ?? null,
     settings_ignored: result.settings_ignored ?? null,
+    // Sprint 1088: the run's methodology record, printed by the memo and the CSV.
+    methodology: result.methodology ?? null,
     filename: selectedFile?.name || 'je_testing',
   } : null
 
@@ -155,7 +160,7 @@ export default function JournalEntryTestingPage() {
                     Your file needs: a date, an account, and an amount or debit and credit columns — header names can vary.
                   </p>
                   <p className="font-sans text-xs text-content-tertiary">
-                    CSV, TSV, TXT, or Excel — up to {upload.sizeLabel}
+                    CSV, TSV, TXT, or Excel — up to {upload.sizeLabel} and {upload.rowLimitLabel('journal_entry_testing')}
                   </p>
                 </div>
 
@@ -172,7 +177,7 @@ export default function JournalEntryTestingPage() {
                 <div className="inline-flex items-center gap-3 px-6 py-4 ledger-panel">
                   <div className="w-5 h-5 border-2 border-oatmeal-300 border-t-sage-500 rounded-full animate-spin" />
                   <span className="font-sans text-content-primary">
-                    Running 19-test battery on {selectedFile?.name}...
+                    Running {testCountFor('journal_entry_testing')}-test battery on {selectedFile?.name}...
                   </span>
                 </div>
               </div>
@@ -222,6 +227,20 @@ export default function JournalEntryTestingPage() {
                 >
                   {exporting === 'csv' ? 'Exporting...' : 'Export Flagged CSV'}
                 </button>
+{/* Sprint 1038: Professional and Enterprise only (hidden for other plans). */}
+<ShareLinkControl
+  toolName="journal_entry_testing"
+  options={[
+    { format: 'pdf', label: 'Testing memo (PDF)' },
+    { format: 'csv', label: 'Flagged entries (CSV)' },
+  ]}
+  runExport={format =>
+    jeExportBody
+      ? fetchExport(format === 'csv' ? 'csv' : 'pdf', format === 'csv' ? jeExportBody : { ...jeExportBody, client_name: null, period_tested: null, prepared_by: null, reviewed_by: null, workpaper_date: null })
+      : Promise.resolve({ ok: false, error: 'Run the tests first.' })
+  }
+  disabled={exporting !== null || !result}
+/>
                 <button
                   onClick={handleNewTest}
                   className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xs text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
@@ -282,11 +301,11 @@ export default function JournalEntryTestingPage() {
             {/* Disclaimer */}
             <DisclaimerBox sourcesFor="journal_entry_testing">
               This automated journal entry testing
-              tool provides analytical procedures to assist professional auditors per <Citation code="ISA 240" /> and <Citation code="ISA 530" />.
+              tool provides analytical procedures to assist professional auditors per <Citation code="ISA 240" /> and <Citation code="AS 2401" />.
               Results should be interpreted in the context of the specific engagement and are not a substitute for
-              professional judgment or sufficient audit evidence per <Citation code="ISA 500" />.
+              professional judgment or sufficient audit evidence.
             </DisclaimerBox>
-            <CitationFooter standards={['ISA 240', 'ISA 500', 'ISA 530']} />
+            <CitationFooter standards={registryStandards('journal_entry_testing')} />
               </div>
             )}
           </ToolStatePresence>
@@ -296,27 +315,7 @@ export default function JournalEntryTestingPage() {
         {/* Info cards for idle state */}
         {status === 'idle' && isAuthenticated && isVerified && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12">
- <div className="ledger-panel p-6">
-              <div className="text-2xl mb-3">5 Tests</div>
-              <h3 className="font-serif text-content-primary text-sm mb-2">Structural Tests</h3>
-              <p className="font-sans text-content-tertiary text-xs">
-                Unbalanced entries, missing fields, duplicates, round amounts, unusual amounts
-              </p>
-            </div>
- <div className="ledger-panel p-6">
-              <div className="text-2xl mb-3">3 Tests</div>
-              <h3 className="font-serif text-content-primary text-sm mb-2">Statistical Tests</h3>
-              <p className="font-sans text-content-tertiary text-xs">
-                Benford&apos;s Law analysis, weekend postings, month-end clustering
-              </p>
-            </div>
- <div className="ledger-panel p-6">
-              <div className="text-2xl mb-3">10 Tests</div>
-              <h3 className="font-serif text-content-primary text-sm mb-2">Advanced Tests</h3>
-              <p className="font-sans text-content-tertiary text-xs">
-                User analysis, after-hours, backdating, reciprocal entries, threshold splitting, frequency anomalies
-              </p>
-            </div>
+            <BatteryInfoCards toolId="journal_entry_testing" />
           </div>
         )}
       </div>

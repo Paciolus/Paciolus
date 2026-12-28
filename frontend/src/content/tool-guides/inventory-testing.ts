@@ -1,4 +1,5 @@
 import { riskTierBands } from './riskTierBands'
+import { testCountFor } from '../tool-ledger'
 import type { ToolGuide } from './types'
 
 /** Inventory Testing — reviewed against `backend/services/audit/inventory_testing/analysis.py`, `backend/routes/inventory_testing.py` and METHODOLOGY_SOURCES. */
@@ -6,11 +7,11 @@ export const INVENTORY_TESTING_GUIDE: ToolGuide = {
   toolKey: 'inventory_testing',
   steps: {
     load: 'Drop in your inventory listing. Start from the template if your columns are unclear.',
-    generate: 'All 10 tests run over every item. Some need optional columns.',
+    generate: `Up to ${testCountFor('inventory_testing')} tests run over every item. A test that needs an optional column you did not supply is shown as not run.`,
     interpret: 'Read the risk tier, then the flagged items. The reference guide explains every test.',
   },
   whatItDoes: [
-    'You upload an inventory listing. Paciolus runs 10 tests over every item and flags records worth a closer look: negative quantities or costs, extended values that do not equal quantity times cost, unusual costs and quantities, likely duplicates, stock that has not moved for months, and items whose cost is close to or above their selling price.',
+    `You upload an inventory listing. Paciolus runs ${testCountFor('inventory_testing')} tests over every item and flags records worth a closer look: negative quantities or costs, extended values that do not equal quantity times cost, unusual costs and quantities, likely duplicates, stock that has not moved for months, and items whose cost is close to or above their selling price.`,
     'You get a composite score with a risk tier, the flagged items with the test that flagged each one, and a testing memo you can file.',
   ],
   whyItMatters: {
@@ -46,7 +47,7 @@ export const INVENTORY_TESTING_GUIDE: ToolGuide = {
     'IN-08 Duplicate Items': 'One item entered under two IDs (same description and unit cost), or the same ID recorded twice at one location.',
     'IN-09 Zero-Value Items': 'Items with a quantity on hand but no cost and no value.',
     'IN-T10 Lower of Cost and NRV Indicator': 'Items whose unit cost is close to or above their selling price, when the file has a selling price or NRV column.',
-    'Composite score': 'One 0–100 score that summarises all the tests. Any high-severity item lifts it to at least Moderate.',
+    'Composite score': 'One 0–100 score that summarises the tests. Tests that did not run are left out of the score. Any high-severity item lifts it to at least Moderate.',
   },
   reading: {
     quick: [
@@ -57,7 +58,7 @@ export const INVENTORY_TESTING_GUIDE: ToolGuide = {
     sections: [
       {
         heading: 'The composite score',
-        body: 'Each test\'s flag rate is weighted by severity (high 3, medium 2, low 1) and combined into a score from 0 to 100. Items flagged by three or more tests push it up. High-severity items set a minimum: any one gives at least 11; at least 1% of items (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. When a minimum applies, the score card says so under "Why this score". The score places the listing in one of four tiers:',
+        body: 'Tests that did not run are left out of the score. Each test\'s flag rate is weighted by severity (high 3, medium 2, low 1) and combined into a score from 0 to 100. Items flagged by three or more tests push it up. High-severity items set a minimum: any one gives at least 11; at least 1% of items (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. When a minimum applies, the score card says so under "Why this score". The score places the listing in one of four tiers:',
         bands: riskTierBands({
           low: 'Few or minor flags. Usual follow-up on what was flagged.',
           moderate: 'Some patterns worth a closer look.',

@@ -1,5 +1,6 @@
 import type { EngagementMetadata } from '@/components/diagnostic/EngagementDetailsPanel'
 import type { LeadSheetGrouping } from '@/types/leadSheet'
+import type { MethodologyRecord } from '@/types/testingShared'
 
 export interface StatementLineItem {
   label: string
@@ -58,6 +59,8 @@ export interface FinancialStatementsPreviewProps {
   disabled?: boolean
   /** Sprint 983: Engagement Details printed on the PDF cover (blank → "—"). */
   engagementMetadata?: EngagementMetadata | null
+  /** Order 22: the record of the analysis the statements come from. */
+  methodology?: MethodologyRecord | null
 }
 
 export interface MappingTraceAccount {

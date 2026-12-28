@@ -223,6 +223,16 @@ def upload_window_start(sub: object, now: datetime | None = None) -> datetime:
     return _monthly_anniversary_on_or_before(anchor, now_n)
 
 
+def upload_window_start_for(db: Session, user_id: int) -> datetime:
+    """Start of the allowance window ``uploads_used_this_period`` counts in (naive UTC; Sprint 1080)."""
+    sub = _meter_subscription(db, user_id)
+    if sub is not None:
+        return upload_window_start(sub)
+    now_n = _naive_utc(datetime.now(UTC))
+    assert now_n is not None
+    return now_n.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+
 def upload_window_reset(db: Session, user_id: int, now: datetime | None = None) -> datetime:
     """When the user's current monthly upload allowance resets (naive UTC; Sprint 903).
 

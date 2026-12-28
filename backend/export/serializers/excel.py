@@ -46,6 +46,7 @@ def serialize_financial_statements_excel(payload: FinancialStatementsInput, stat
         reviewed_by=payload.reviewed_by,
         workpaper_date=payload.workpaper_date,
         include_signoff=payload.include_signoff,
+        methodology=payload.model_dump(include={"methodology"})["methodology"],
     )
 
 

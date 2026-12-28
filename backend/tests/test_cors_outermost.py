@@ -31,8 +31,16 @@ def _assert_readable_cross_origin(response: httpx.Response) -> None:
 
 
 def test_cors_is_the_outermost_user_middleware():
-    """``user_middleware[0]`` is the outermost layer (``add_middleware`` inserts at 0)."""
-    assert app.user_middleware[0].cls is CORSMiddleware
+    """``user_middleware[0]`` is the outermost layer (``add_middleware`` inserts at 0).
+
+    Sprint 1044: the metering middleware sits outside CORS. It never builds a response (it only
+    records a delivered run as the response starts), so every response a middleware builds still
+    passes out through CORS.
+    """
+    from shared.metered_delivery import MeteredDeliveryMiddleware
+
+    assert app.user_middleware[0].cls is MeteredDeliveryMiddleware
+    assert app.user_middleware[1].cls is CORSMiddleware
     assert sum(1 for m in app.user_middleware if m.cls is CORSMiddleware) == 1
 
 

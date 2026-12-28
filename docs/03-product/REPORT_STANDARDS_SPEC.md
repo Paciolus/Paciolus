@@ -435,25 +435,25 @@ Where both ISA and PCAOB/US GAAP standards apply, cite both with a slash:
 
 | Report | Required Framework Citations |
 |--------|------------------------------|
-| TB Diagnostic | ISA 520, ISA 315 |
-| Financial Statements | ASC 230 / IAS 7 (Cash Flow), IAS 1 (Presentation) |
+| TB Diagnostic | ISA 520, ISA 315, AU-C 520, PCAOB AS 2305, ISA 570, AU-C 570 |
+| Financial Statements | ASC 230 / IAS 7 (Cash Flow), IAS 1 (Presentation; replaced by IFRS 18 for periods beginning on or after 1 January 2027) |
 | JE Testing | PCAOB AS 2401, ISA 240 |
 | AP Testing | ISA 240, ISA 500, PCAOB AS 2401 |
 | Payroll Testing | ISA 240, ISA 500, PCAOB AS 2401 |
-| Revenue Testing | ISA 240, ISA 500, ASC 606 / IFRS 15 |
-| AR Aging | ISA 500, ISA 540 |
-| Fixed Asset Testing | ISA 500, ISA 540, IAS 16 / ASC 360 |
-| Inventory Testing | ISA 500, ISA 540, IAS 2 / ASC 330 |
-| Three-Way Match | ISA 500, ISA 505 |
-| Bank Reconciliation | ISA 500, ISA 505, PCAOB AS 2310 |
+| Revenue Testing | ISA 240, PCAOB AS 2401, ISA 500, ASC 606 / IFRS 15 |
+| AR Aging | ISA 540, PCAOB AS 2501, ISA 500, ASC 326 / IFRS 9 (PCAOB AS 2310 only as a separate confirmation procedure) |
+| Fixed Asset Testing | ISA 500, ISA 540, PCAOB AS 2501, IAS 16 / ASC 360, ASC 842 / IFRS 16 |
+| Inventory Testing | ISA 500, ISA 540, PCAOB AS 2501, IAS 2 / ASC 330 |
+| Three-Way Match | ISA 500, PCAOB AS 1105 |
+| Bank Reconciliation | ISA 500 (ISA 505 / PCAOB AS 2310 only as a separate confirmation procedure) |
 | Multi-Period | ISA 520, PCAOB AS 2305 |
-| Statistical Sampling | ISA 530, PCAOB AS 2315 |
-| Multi-Currency | IAS 21 |
-| Preflight | ISA 500, ISA 330 |
-| Population Profile | ISA 520, ISA 530 |
-| Expense Category | ISA 520 |
-| Accrual Completeness | ISA 520 |
-| Flux Expectations | ISA 520, ISA 330 |
+| Statistical Sampling | ISA 530, PCAOB AS 2315, AU-C 530, AICPA Audit Sampling Guide |
+| Multi-Currency | IAS 21, ASC 830 |
+| Preflight | ISA 500 |
+| Population Profile | AU-C 520, PCAOB AS 2305 |
+| Expense Category | AU-C 520, PCAOB AS 2305 |
+| Accrual Completeness | ISA 520, AU-C 520 |
+| Flux Expectations | ISA 520, AU-C 520, PCAOB AS 2305 |
 | Anomaly Summary | ISA 265 (referenced only in disclaimer — platform does NOT classify deficiencies) |
 
 ### 11.4 Citation Placement

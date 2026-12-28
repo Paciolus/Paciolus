@@ -3,7 +3,7 @@ Shared single-file testing route factory.
 
 Encapsulates the boilerplate shared by 6 single-file testing endpoints:
   validate_file_size → parse_uploaded_file → run_engine → cleanup →
-  score extraction → maybe_record_tool_run → to_dict
+  score extraction → record_run_on_delivery → to_dict
 
 Used by: AP, Payroll, JE (main), Revenue, Fixed Asset, Inventory routes.
 NOT used by: Three-Way Match (3-file), AR Aging (dual-file + config).
@@ -31,6 +31,7 @@ from shared.entitlement_checks import check_upload_limit, get_effective_entitlem
 from shared.error_messages import sanitize_error
 from shared.helpers import parse_json_mapping
 from shared.json_response_builder import prebuilt_json_response
+from shared.metered_delivery import record_run_on_delivery, session_factory_for
 from shared.tool_run_recorder import maybe_record_tool_run
 from shared.upload_pipeline import (
     memory_cleanup,
@@ -103,9 +104,11 @@ def run_json_tool(
          request validation, and KeyError/TypeError propagate as before).
        Anything else — including the ``HTTPException`` a request-decimal parse
        raises — propagates without recording, as it always has.
-    4. On success, a COMPLETED ToolRun is recorded **synchronously**, before the
-       response is sent (PR #183 review: a background task runs after the body
-       is sent, so the Sprint 791 hooks' immediate refresh missed the row).
+    4. On success, a COMPLETED ToolRun is recorded as the response starts, before the
+       browser receives it (PR #183 review: a background task runs after the body is
+       sent, so the Sprint 791 hooks' immediate refresh missed the row). Sprint 1044: it is
+       queued with ``record_run_on_delivery``, so a run whose response fails or whose client
+       has gone records nothing.
        ``composite_score`` and ``flagged_accounts`` are None by design: none of
        these engines produces a composite score, and their findings are not
        GL-account-level, so ``shared/account_extractors.py`` has no extractor.
@@ -129,7 +132,7 @@ def run_json_tool(
         maybe_record_tool_run(db, engagement_id, current_user.id, tool_name, False)
         raise
 
-    maybe_record_tool_run(db, engagement_id, current_user.id, tool_name, True, None, None, consumes_upload=True)
+    record_run_on_delivery(session_factory_for(db), engagement_id, current_user.id, tool_name)
     return result
 
 
@@ -198,7 +201,7 @@ async def run_single_file_testing(
             filename = file.filename or ""
 
             def _process_and_record() -> dict:
-                column_names, rows = parse_uploaded_file(file_bytes, filename)
+                column_names, rows = parse_uploaded_file(file_bytes, filename, tool=tool_name)
                 result = run_engine(rows, column_names, column_mapping_dict, filename)
                 # Sprint 1009: the parsed rows, then the engine's objects, are released before
                 # the response is built.
@@ -211,21 +214,19 @@ async def run_single_file_testing(
                 )
                 del result
                 flagged = extract_accounts(result_dict) if extract_accounts else None
-                with session_scope() as db:
-                    maybe_record_tool_run(
-                        db,
-                        engagement_id,
-                        user_id,
-                        tool_name,
-                        True,
-                        score,
-                        flagged,
-                        filename,
-                        result_dict.get("record_count"),
-                        consumes_upload=True,
-                        # Sprint 887 (OUT-20): distinct items the run flagged.
-                        flag_count=(result_dict.get("composite_score") or {}).get("total_flagged"),
-                    )
+                # Sprint 1044: recorded when the response is sent, not here (shared/metered_delivery.py).
+                record_run_on_delivery(
+                    session_scope,
+                    engagement_id,
+                    user_id,
+                    tool_name,
+                    score,
+                    flagged,
+                    filename,
+                    result_dict.get("record_count"),
+                    # Sprint 887 (OUT-20): distinct items the run flagged.
+                    flag_count=(result_dict.get("composite_score") or {}).get("total_flagged"),
+                )
                 if result_extras:
                     result_dict.update(result_extras)
                 return result_dict

@@ -11,6 +11,7 @@ import {
   TESTING_SEVERITY_COLORS,
 } from './testingShared'
 import type {
+  MethodologyRecord,
   TestingRiskTier,
   TestingTestTier,
   TestingSeverity,
@@ -71,6 +72,8 @@ export interface FixedAssetTestingResult {
   test_results: FATestResult[]
   data_quality: FADataQuality
   column_detection: FAColumnDetection
+  /** Order 22: what this run applied. */
+  methodology?: MethodologyRecord | null
 }
 
 // Re-export standardized color maps (backward compat — FA used prefixed names)

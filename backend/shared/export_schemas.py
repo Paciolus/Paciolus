@@ -12,6 +12,7 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 
 from shared.export_compact import CompactExportInput
+from shared.methodology_schemas import MethodologyCarrier, MethodologyRecordModel
 from shared.schemas import ExportAmount, _ExportItem
 
 # --- Workpaper Metadata Base ---
@@ -135,7 +136,7 @@ class LeadSheetGroupingInput(_ExportItem):
     summaries: list[LeadSheetSummaryInput] = []
 
 
-class FinancialStatementsInput(BaseModel):
+class FinancialStatementsInput(MethodologyCarrier):
     """Input model for financial statements export."""
 
     lead_sheet_grouping: LeadSheetGroupingInput
@@ -244,7 +245,9 @@ class _CompletenessInRange(BaseModel):
         return value
 
 
-class JETestingExportInput(CompactExportInput, _CompletenessInRange, SavedSettingsDisclosure, WorkpaperMetadata):
+class JETestingExportInput(
+    CompactExportInput, _CompletenessInRange, SavedSettingsDisclosure, MethodologyCarrier, WorkpaperMetadata
+):
     """Input model for JE testing exports."""
 
     compact_routes = ("/export/je-testing-memo", "/export/csv/je-testing")
@@ -258,7 +261,9 @@ class JETestingExportInput(CompactExportInput, _CompletenessInRange, SavedSettin
     filename: str = "je_testing"
 
 
-class APTestingExportInput(CompactExportInput, _CompletenessInRange, SavedSettingsDisclosure, WorkpaperMetadata):
+class APTestingExportInput(
+    CompactExportInput, _CompletenessInRange, SavedSettingsDisclosure, MethodologyCarrier, WorkpaperMetadata
+):
     """Input model for AP testing exports."""
 
     compact_routes = ("/export/ap-testing-memo", "/export/csv/ap-testing")
@@ -271,7 +276,9 @@ class APTestingExportInput(CompactExportInput, _CompletenessInRange, SavedSettin
     filename: str = "ap_testing"
 
 
-class PayrollTestingExportInput(CompactExportInput, _CompletenessInRange, SavedSettingsDisclosure, WorkpaperMetadata):
+class PayrollTestingExportInput(
+    CompactExportInput, _CompletenessInRange, SavedSettingsDisclosure, MethodologyCarrier, WorkpaperMetadata
+):
     """Input model for payroll testing exports."""
 
     compact_routes = ("/export/payroll-testing-memo", "/export/csv/payroll-testing")
@@ -286,7 +293,7 @@ class PayrollTestingExportInput(CompactExportInput, _CompletenessInRange, SavedS
     filename: str = "payroll_testing"
 
 
-class ThreeWayMatchExportInput(CompactExportInput, SavedSettingsDisclosure, WorkpaperMetadata):
+class ThreeWayMatchExportInput(CompactExportInput, SavedSettingsDisclosure, MethodologyCarrier, WorkpaperMetadata):
     """Input model for three-way match exports."""
 
     compact_routes = ("/export/three-way-match-memo", "/export/csv/three-way-match")
@@ -305,7 +312,7 @@ class ThreeWayMatchExportInput(CompactExportInput, SavedSettingsDisclosure, Work
     filename: str = "three_way_match"
 
 
-class RevenueTestingExportInput(CompactExportInput, _CompletenessInRange, WorkpaperMetadata):
+class RevenueTestingExportInput(CompactExportInput, _CompletenessInRange, MethodologyCarrier, WorkpaperMetadata):
     """Input model for revenue testing exports."""
 
     compact_routes = ("/export/revenue-testing-memo", "/export/csv/revenue-testing")
@@ -320,7 +327,7 @@ class RevenueTestingExportInput(CompactExportInput, _CompletenessInRange, Workpa
     filename: str = "revenue_testing"
 
 
-class ARAgingExportInput(CompactExportInput, _CompletenessInRange, WorkpaperMetadata):
+class ARAgingExportInput(CompactExportInput, _CompletenessInRange, MethodologyCarrier, WorkpaperMetadata):
     """Input model for AR aging exports."""
 
     compact_routes = ("/export/ar-aging-memo", "/export/csv/ar-aging")
@@ -335,7 +342,7 @@ class ARAgingExportInput(CompactExportInput, _CompletenessInRange, WorkpaperMeta
     filename: str = "ar_aging"
 
 
-class FixedAssetExportInput(CompactExportInput, _CompletenessInRange, WorkpaperMetadata):
+class FixedAssetExportInput(CompactExportInput, _CompletenessInRange, MethodologyCarrier, WorkpaperMetadata):
     """Input model for fixed asset testing exports."""
 
     compact_routes = ("/export/fixed-asset-memo", "/export/csv/fixed-assets")
@@ -347,7 +354,7 @@ class FixedAssetExportInput(CompactExportInput, _CompletenessInRange, WorkpaperM
     filename: str = "fixed_asset_testing"
 
 
-class InventoryExportInput(CompactExportInput, _CompletenessInRange, WorkpaperMetadata):
+class InventoryExportInput(CompactExportInput, _CompletenessInRange, MethodologyCarrier, WorkpaperMetadata):
     """Input model for inventory testing exports."""
 
     compact_routes = ("/export/inventory-memo", "/export/csv/inventory")
@@ -428,7 +435,7 @@ class BankRecThresholdsInput(_ExportItem):
     threshold_sources: Optional[BankRecThresholdSourcesInput] = None
 
 
-class BankRecExportResult(BaseModel):
+class BankRecExportResult(MethodologyCarrier):
     """Sprint 886 (OUT-10): one model for everything a bank rec run produced.
 
     The memo and the CSV both take it, so neither can silently drop a result
@@ -499,7 +506,7 @@ class MultiPeriodRatioTrendsInput(BaseModel):
     current: MultiPeriodRatioInputsInput
 
 
-class MultiPeriodMemoInput(WorkpaperMetadata):
+class MultiPeriodMemoInput(MethodologyCarrier, WorkpaperMetadata):
     """Input model for multi-period comparison memo export (MovementSummaryResponse shape)."""
 
     prior_label: str = "Prior"
@@ -545,7 +552,7 @@ class CurrencyConversionMemoInput(WorkpaperMetadata):
 # --- Sampling Models ---
 
 
-class SamplingDesignMemoInput(WorkpaperMetadata):
+class SamplingDesignMemoInput(MethodologyCarrier, WorkpaperMetadata):
     """Input model for sampling design memo export."""
 
     method: str = "mus"
@@ -572,7 +579,7 @@ class SamplingDesignMemoInput(WorkpaperMetadata):
     filename: str = "sampling_design"
 
 
-class SamplingEvaluationMemoInput(WorkpaperMetadata):
+class SamplingEvaluationMemoInput(MethodologyCarrier, WorkpaperMetadata):
     """Input model for sampling evaluation memo export."""
 
     method: str = "mus"
@@ -606,8 +613,17 @@ class SamplingEvaluationMemoInput(WorkpaperMetadata):
     design_result: Optional[dict] = None
     filename: str = "sampling_evaluation"
 
+    @field_validator("design_result")
+    @classmethod
+    def _design_record_is_well_formed(cls, value: Optional[dict]) -> Optional[dict]:
+        """Sprint 1100: the design's methodology record is printed, so it is checked like the evaluation's."""
+        if value and value.get("methodology"):
+            record = MethodologyRecordModel.model_validate(value["methodology"])
+            return {**value, "methodology": record.model_dump()}
+        return value
 
-class SamplingSelectionCSVInput(BaseModel):
+
+class SamplingSelectionCSVInput(MethodologyCarrier):
     """Input model for sampling selection CSV export."""
 
     selected_items: list
@@ -642,7 +658,7 @@ class PreFlightCSVInput(BaseModel):
 # --- Population Profile Models (Sprint 287) ---
 
 
-class PopulationProfileMemoInput(WorkpaperMetadata):
+class PopulationProfileMemoInput(MethodologyCarrier, WorkpaperMetadata):
     """Input model for population profile memo export."""
 
     account_count: int = 0
@@ -670,7 +686,7 @@ class PopulationProfileMemoInput(WorkpaperMetadata):
     filename: str = "population_profile"
 
 
-class PopulationProfileCSVInput(BaseModel):
+class PopulationProfileCSVInput(MethodologyCarrier):
     """Input model for population profile CSV export."""
 
     account_count: int = 0
@@ -692,7 +708,7 @@ class PopulationProfileCSVInput(BaseModel):
 # --- Expense Category Models (Sprint 289) ---
 
 
-class ExpenseCategoryMemoInput(WorkpaperMetadata):
+class ExpenseCategoryMemoInput(MethodologyCarrier, WorkpaperMetadata):
     """Input model for expense category analytical procedures memo export."""
 
     categories: list = []
@@ -707,7 +723,7 @@ class ExpenseCategoryMemoInput(WorkpaperMetadata):
     filename: str = "expense_category"
 
 
-class ExpenseCategoryCSVInput(BaseModel):
+class ExpenseCategoryCSVInput(MethodologyCarrier):
     """Input model for expense category CSV export."""
 
     categories: list = []
@@ -725,7 +741,7 @@ class ExpenseCategoryCSVInput(BaseModel):
 # --- Accrual Completeness Models (Sprint 290) ---
 
 
-class AccrualCompletenessMemoInput(WorkpaperMetadata):
+class AccrualCompletenessMemoInput(MethodologyCarrier, WorkpaperMetadata):
     """Input model for accrual completeness estimator memo export."""
 
     accrual_accounts: list = []
@@ -751,7 +767,7 @@ class AccrualCompletenessMemoInput(WorkpaperMetadata):
     filename: str = "accrual_completeness"
 
 
-class AccrualCompletenessCSVInput(BaseModel):
+class AccrualCompletenessCSVInput(MethodologyCarrier):
     """Input model for accrual completeness CSV export."""
 
     accrual_accounts: list = []

@@ -2,9 +2,11 @@
 
 import { useState, useCallback } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
+import { ShareLinkControl } from '@/components/export/ShareLinkControl'
 import { RevenueScoreCard, RevenueTestResultGrid, RevenueDataQualityBadge, FlaggedRevenueTable } from '@/components/revenueTesting'
 import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, TemplateDownloadLink, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractRevenueProof } from '@/components/shared/proof'
+import { BatteryInfoCards } from '@/components/shared/testing/BatteryInfoCards'
 import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { Button } from '@/components/ui/Button'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
@@ -13,7 +15,7 @@ import { useRevenueTesting } from '@/hooks/useRevenueTesting'
 import { useTestingExport } from '@/hooks/useTestingExport'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
 import { useUploadFileCheck } from '@/hooks/useUploadFileCheck'
-import { testCountFor } from '@/content/tool-ledger'
+import { registryStandards, testCountFor } from '@/content/tool-ledger'
 import type { ContractEvidenceLevel } from '@/types/revenueTesting'
 
 const EVIDENCE_LEVEL_CONFIG: Record<string, { label: string; color: string }> = {
@@ -56,7 +58,7 @@ function ContractEvidenceBadge({ evidence }: { evidence: ContractEvidenceLevel }
  * Revenue Testing — Tool 8 (Sprint 106)
  *
  * ISA 240: Presumed fraud risk in revenue recognition.
- * Upload a revenue GL extract for automated testing — up to 16-test battery
+ * Upload a revenue GL extract for automated testing — the battery declared in the registry
  * for revenue anomaly indicators across structural, statistical, advanced, and contract tiers.
  */
 export default function RevenueTestingPage() {
@@ -69,7 +71,7 @@ export default function RevenueTestingPage() {
   const [priorTotal, setPriorTotal] = useState('')
   const [periodStart, setPeriodStart] = useState('')
   const [periodEnd, setPeriodEnd] = useState('')
-  const { exporting, handleExportMemo, handleExportCSV } = useTestingExport(
+  const { exporting, handleExportMemo, handleExportCSV, fetchExport } = useTestingExport(
     '/export/revenue-testing-memo', '/export/csv/revenue-testing',
     'RevenueTesting_Memo.pdf', 'RevenueTesting_Flagged.csv',
   )
@@ -81,6 +83,8 @@ export default function RevenueTestingPage() {
     column_detection: result.column_detection,
     total_revenue: result.total_revenue ?? null,
     amount_tested: result.amount_tested ?? null,
+    // Sprint 1093: the run's methodology record, printed by the memo and the CSV.
+    methodology: result.methodology ?? null,
     filename: selectedFile?.name.replace(/\.[^.]+$/, '') || 'revenue_testing',
   } : null
 
@@ -193,7 +197,7 @@ export default function RevenueTestingPage() {
                     Your file needs: a date, an amount, and an account name or number — header names can vary.
                   </p>
                   <p className="font-sans text-xs text-content-tertiary">
-                    CSV, TSV, TXT, or Excel &mdash; up to {upload.sizeLabel}
+                    CSV, TSV, TXT, or Excel &mdash; up to {upload.sizeLabel} and {upload.rowLimitLabel('revenue_testing')}
                   </p>
                 </div>
 
@@ -255,6 +259,20 @@ export default function RevenueTestingPage() {
                     >
                       {exporting === 'csv' ? 'Exporting...' : 'Export Flagged CSV'}
                     </Button>
+{/* Sprint 1038: Professional and Enterprise only (hidden for other plans). */}
+<ShareLinkControl
+  toolName="revenue_testing"
+  options={[
+    { format: 'pdf', label: 'Testing memo (PDF)' },
+    { format: 'csv', label: 'Flagged entries (CSV)' },
+  ]}
+  runExport={format =>
+    exportBody
+      ? fetchExport(format === 'csv' ? 'csv' : 'pdf', format === 'csv' ? exportBody : exportBody)
+      : Promise.resolve({ ok: false, error: 'Run the tests first.' })
+  }
+  disabled={exporting !== null || !result}
+/>
                     <Button variant="secondary" onClick={handleNewTest}>
                       New Test
                     </Button>
@@ -297,7 +315,7 @@ export default function RevenueTestingPage() {
                   engagement. They are not a substitute for professional judgment or sufficient audit evidence
                   per <Citation code="ISA 500" />.
                 </DisclaimerBox>
-                <CitationFooter standards={['ISA 240', 'ISA 500', 'ASC 606', 'IFRS 15']} />
+                <CitationFooter standards={registryStandards('revenue_testing')} />
               </div>
             )}
           </ToolStatePresence>
@@ -307,34 +325,7 @@ export default function RevenueTestingPage() {
         {/* Info cards for idle state */}
         {status === 'idle' && isAuthenticated && isVerified && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-12">
-            <div className="ledger-panel p-6">
-              <div className="text-2xl mb-3">5 Tests</div>
-              <h3 className="font-serif text-content-primary text-sm mb-2">Structural Tests</h3>
-              <p className="font-sans text-content-secondary text-xs">
-                Large manual entries, year-end concentration, round amounts, sign anomalies, unclassified entries
-              </p>
-            </div>
-            <div className="ledger-panel p-6">
-              <div className="text-2xl mb-3">4 Tests</div>
-              <h3 className="font-serif text-content-primary text-sm mb-2">Statistical Tests</h3>
-              <p className="font-sans text-content-secondary text-xs">
-                Z-score outliers, trend variance, concentration risk, cut-off risk indicators
-              </p>
-            </div>
-            <div className="ledger-panel p-6">
-              <div className="text-2xl mb-3">3 Tests</div>
-              <h3 className="font-serif text-content-primary text-sm mb-2">Advanced Tests</h3>
-              <p className="font-sans text-content-secondary text-xs">
-                Benford&apos;s Law analysis, duplicate entry detection, contra-revenue anomalies
-              </p>
-            </div>
-            <div className="ledger-panel p-6">
-              <div className="text-2xl mb-3">4 Tests</div>
-              <h3 className="font-serif text-content-primary text-sm mb-2">Contract-Aware Tests</h3>
-              <p className="font-sans text-content-secondary text-xs">
-                ASC 606 / IFRS 15: recognition timing, obligation linkage, modification treatment, SSP allocation
-              </p>
-            </div>
+            <BatteryInfoCards toolId="revenue_testing" />
           </div>
         )}
       </div>

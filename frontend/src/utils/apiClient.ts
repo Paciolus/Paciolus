@@ -79,7 +79,8 @@ export {
   invalidateRelatedCaches,
   inflightRequests,
 } from '@/utils/cachePlugin'
-export { apiDownload, downloadBlob } from '@/utils/downloadAdapter'
+export { apiDownload, downloadBlob, EXPORT_TOKEN_HEADER } from '@/utils/downloadAdapter'
+export type { ApiDownloadResult } from '@/utils/downloadAdapter'
 
 const IDEMPOTENT = new Set(['GET', 'PUT', 'HEAD', 'OPTIONS']);
 

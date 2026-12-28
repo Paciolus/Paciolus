@@ -5,7 +5,7 @@
  */
 
 import type { Severity } from './shared'
-import type { SavedSettingsDisclosure, SavedSettingValue } from './testingShared'
+import type { MethodologyRecord, SavedSettingsDisclosure, SavedSettingValue } from './testingShared'
 
 // =============================================================================
 // ENUMS & CONSTANTS
@@ -197,4 +197,6 @@ export interface ThreeWayMatchResult extends SavedSettingsDisclosure {
    * over saved settings; the saved value each replaced is in settings_ignored.
    */
   settings_run_overrides?: Record<string, SavedSettingValue>
+  /** Sprint 1097: what this run applied. */
+  methodology?: MethodologyRecord | null
 }

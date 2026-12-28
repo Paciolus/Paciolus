@@ -22,6 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field
 # Sprint 884 (TQ-12, OUT-19): amounts validate as Decimal and go out as exact
 # JSON numbers (they were float fields, which rounded to 17 digits).
 from shared.exact_json import ExactMoney
+from shared.methodology_schemas import MethodologyRecordModel
 
 # ═══════════════════════════════════════════════════════════════
 # Shared Models (reused across tools)
@@ -141,6 +142,30 @@ class JEPairGroupResponse(BaseModel):
     pair_count: int
 
 
+class FlagListingResponse(BaseModel):
+    """How many flags a capped list shows of how many the test flagged (Sprint 1015, 10A).
+
+    Present only on a test whose list was cut at its cap; ``cap`` is the run's
+    value and ``selection`` the rule that chose the listed flags.
+    """
+
+    shown: int
+    flagged: int
+    cap: int
+    selection: str
+    # Sprint 1018 (10D): every flag of the test by severity, listed or not.
+    by_severity: Optional[dict[str, int]] = None
+
+
+class RepresentativeGroupResponse(BaseModel):
+    """A group of which a test flags only the largest few entries (Sprint 1019, 10E)."""
+
+    group: str
+    shown: int
+    of: int
+    text: str
+
+
 class JETestResultResponse(BaseModel):
     """Single JE test result with flagged entries."""
 
@@ -155,6 +180,10 @@ class JETestResultResponse(BaseModel):
     flagged_entries: list[JEFlaggedEntryResponse]
     skipped: bool = False
     skip_reason: Optional[str] = None
+    # Sprint 1019 (10E): groups of which only the largest few are flagged.
+    representative: Optional[list[RepresentativeGroupResponse]] = None
+    # Sprint 1015 (10A): present when the list was cut at its cap.
+    listing: Optional[FlagListingResponse] = None
     # Sprint 1003: the reciprocal-entries test's pair groups (absent on other tests).
     pair_groups: Optional[list[JEPairGroupResponse]] = None
 
@@ -240,6 +269,8 @@ class JETestingResponse(BaseModel):
     column_detection: Optional[GLColumnDetectionResponse] = None
     benford_result: Optional[BenfordAnalysisResponse] = None
     sampling_result: Optional[dict[str, Any]] = None
+    # Sprint 1088: what this run applied; the exports print it.
+    methodology: Optional[MethodologyRecordModel] = None
     settings_applied: dict[str, SettingsAppliedValue] = {}
     settings_ignored: list[SettingIgnoredResponse] = []
 
@@ -292,6 +323,8 @@ class APTestResultResponse(BaseModel):
     flagged_entries: list[APFlaggedEntryResponse]
     skipped: bool = False
     skip_reason: Optional[str] = None
+    # Sprint 1015 (10A): present when the list was cut at its cap.
+    listing: Optional[FlagListingResponse] = None
 
 
 class APColumnDetectionResponse(BaseModel):
@@ -353,6 +386,7 @@ class APTestingResponse(BaseModel):
     test_results: list[APTestResultResponse]
     data_quality: Optional[DataQualityResponse] = None
     column_detection: Optional[APColumnDetectionResponse] = None
+    methodology: Optional[MethodologyRecordModel] = None
     settings_applied: dict[str, SettingsAppliedValue] = {}
     settings_ignored: list[SettingIgnoredResponse] = []
     # Sprint 886 (OUT-12): emitted since Sprint 643 but undeclared, so it was dropped here.
@@ -473,6 +507,7 @@ class BankRecResponse(BaseModel):
     # Sprint 838: the engine has produced these since Sprint 639, but the
     # field was undeclared, so FastAPI's response_model dropped them.
     suggested_journal_entries: Optional[list[SuggestedJournalEntryResponse]] = None
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -693,6 +728,7 @@ class ThreeWayMatchResponse(BaseModel):
     # Sprint 839: values supplied for this run only (they win over saved
     # settings; the saved value each replaced is listed in settings_ignored).
     settings_run_overrides: dict[str, SettingsAppliedValue] = {}
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -741,6 +777,8 @@ class ARTestResultResponse(BaseModel):
     flagged_entries: list[ARFlaggedEntryResponse]
     skipped: bool
     skip_reason: Optional[str] = None
+    # Sprint 1019 (10E): groups of which only the largest few are flagged.
+    representative: Optional[list[RepresentativeGroupResponse]] = None
 
 
 class ARCompositeScoreResponse(BaseModel):
@@ -844,6 +882,7 @@ class ARAgingResponse(BaseModel):
     ar_summary: Optional[ARSummaryResponse] = None
     # Sprint 886 (OUT-12): emitted by the engine but undeclared, so it was dropped here.
     aging_schedule: Optional[list[ARAgingBucketResponse]] = None
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -885,6 +924,23 @@ class PayrollFlaggedEntryResponse(BaseModel):
     details: Optional[dict[str, Any]] = None
 
 
+class PayrollSharedAccountGroupResponse(BaseModel):
+    """One bank account used by more than one employee name, listed once (Sprint 1037).
+
+    Each PR-T10 bank-account flag names its group in ``details.account_group`` and
+    carries ``details.employee_count``; the names are listed here, not on every flag.
+    ``account_masked`` is the same masked value the flags carry.
+    """
+
+    group_id: str
+    match_type: Literal["bank_account"]
+    account_masked: str
+    employees: list[str]
+    employee_count: int
+    flagged_rows: int
+    rule: str
+
+
 class PayrollTestResultResponse(BaseModel):
     """Single payroll test result with flagged entries."""
 
@@ -899,6 +955,10 @@ class PayrollTestResultResponse(BaseModel):
     flagged_entries: list[PayrollFlaggedEntryResponse]
     skipped: bool = False
     skip_reason: Optional[str] = None
+    # Sprint 1015 (10A): present when the list was cut at its cap.
+    listing: Optional[FlagListingResponse] = None
+    # Sprint 1037 (35B): PR-T10's shared bank accounts, each listed once.
+    shared_account_groups: Optional[list[PayrollSharedAccountGroupResponse]] = None
 
 
 class PayrollColumnDetectionResponse(BaseModel):
@@ -986,6 +1046,7 @@ class PayrollTestingResponse(BaseModel):
     payroll_register_total: Optional[ExactMoney] = None
     department_summary: Optional[list[PayrollDepartmentSummaryResponse]] = None
     headcount_rollforward: Optional[HeadcountRollforwardResponse] = None
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -1041,6 +1102,8 @@ class RevenueTestResultResponse(BaseModel):
     flagged_entries: list[RevenueFlaggedEntryResponse]
     skipped: bool = False
     skip_reason: Optional[str] = None
+    # Sprint 1015 (10A): present when the list was cut at its cap.
+    listing: Optional[FlagListingResponse] = None
     # Sprint 998: what the analysis used (RT-02 period end and window; RT-08 grouping).
     analysis_basis: Optional[dict[str, Any]] = None
 
@@ -1096,6 +1159,9 @@ class RevenueTestingResponse(BaseModel):
     # these; without them here extra="ignore" dropped both on the way to the page.
     total_revenue: Optional[ExactMoney] = None
     amount_tested: Optional[ExactMoney] = None
+    # Sprint 1017 (decision 6): the memo's High-Risk Entries amount (entries by their own severity).
+    high_severity_amount: Optional[ExactMoney] = None
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -1145,6 +1211,9 @@ class FATestResultResponse(BaseModel):
     severity: Literal["high", "medium", "low"]
     description: str
     flagged_entries: list[FAFlaggedEntryResponse]
+    # Sprint 1032: a test that did not run says so (as JE, AP and payroll results do).
+    skipped: bool = False
+    skip_reason: Optional[str] = None
 
 
 class FAColumnDetectionResponse(BaseModel):
@@ -1179,6 +1248,7 @@ class FATestingResponse(BaseModel):
     test_results: list[FATestResultResponse]
     data_quality: Optional[DataQualityResponse] = None
     column_detection: Optional[FAColumnDetectionResponse] = None
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -1225,6 +1295,9 @@ class InvTestResultResponse(BaseModel):
     severity: Literal["high", "medium", "low"]
     description: str
     flagged_entries: list[InvFlaggedEntryResponse]
+    # Sprint 1032: a test that did not run says so (as JE, AP and payroll results do).
+    skipped: bool = False
+    skip_reason: Optional[str] = None
 
 
 class InvColumnDetectionResponse(BaseModel):
@@ -1256,6 +1329,7 @@ class InvTestingResponse(BaseModel):
     test_results: list[InvTestResultResponse]
     data_quality: Optional[DataQualityResponse] = None
     column_detection: Optional[InvColumnDetectionResponse] = None
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -1308,6 +1382,7 @@ class SamplingDesignResponse(BaseModel):
     # Sprint 898 (A-F1): credit balances MUS could not select (count and value).
     mus_negative_excluded_count: int = 0
     mus_negative_excluded_value: ExactMoney = Decimal("0")
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 class SamplingErrorResponse(BaseModel):
@@ -1355,3 +1430,4 @@ class SamplingEvaluationResponse(BaseModel):
     understatement_incremental_allowance: ExactMoney = Decimal("0")
     understatement_upper_error_limit: ExactMoney = Decimal("0")
     understatement_taintings_ranked: list[float] = []
+    methodology: Optional[MethodologyRecordModel] = None

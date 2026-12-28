@@ -433,8 +433,7 @@ class TestPreflightMemoGuardrails:
     def test_isa_references_present(self):
         source = inspect.getsource(inspect.getmodule(generate_preflight_memo))
         assert "ISA 500" in source
-        assert "ISA 330" in source
-        assert "ISA 315" in source
+        assert "ISA 330" not in source and "ISA 315" not in source  # order 45: neither governs the checks
 
     def test_disclaimer_called(self):
         source = inspect.getsource(generate_preflight_memo)

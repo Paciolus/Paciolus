@@ -3,6 +3,8 @@
  *
  * Every image is a real frame from a local build run on the synthetic sample
  * trial balance. They are cropped in CSS (`ProductFrame`), never edited.
+ * The two memo pages (`f3-memo-p4`, `je-memo-proof-summary`) are drawn from the committed sample
+ * PDFs by `backend/generate_sample_reports.py --images`; a backend test fails when they are old.
  * Each file is served as WebP with a PNG fallback from `public/marketing/`.
  *
  * Not here on purpose: the lead-sheet frames (E2/E2b), the financial

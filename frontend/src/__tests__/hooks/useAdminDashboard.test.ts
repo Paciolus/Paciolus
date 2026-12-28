@@ -44,9 +44,11 @@ describe('useAdminDashboard', () => {
   it('fetchOverview sets overview data on success', async () => {
     const mockOverview = {
       total_members: 5,
-      total_uploads_30d: 42,
+      uploads_this_period: 42,
+      uploads_limit: 500,
       active_members_30d: 3,
-      top_tool: 'trial_balance',
+      tool_usage: {},
+      organization_name: 'Test Firm',
     }
     mockApiGet.mockResolvedValueOnce({ data: mockOverview, ok: true })
 
@@ -89,9 +91,15 @@ describe('useAdminDashboard', () => {
     )
   })
 
-  it('fetchUsageByMember returns member usage', async () => {
+  it('fetchUsageByMember stores the UsageByMemberResponse rows unchanged', async () => {
     const mockUsage = [
-      { user_id: 1, email: 'a@test.com', uploads_30d: 10, last_active: '2026-03-17', top_tool: 'ap_testing' },
+      {
+        user_id: 1,
+        user_name: 'Olive Owner',
+        analyses_run: 10,
+        top_tool: 'AP Testing',
+        last_active: '2026-03-17T15:00:00Z',
+      },
     ]
     mockApiGet.mockResolvedValueOnce({ data: mockUsage, ok: true })
 

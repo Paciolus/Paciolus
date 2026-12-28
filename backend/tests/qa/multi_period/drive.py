@@ -382,7 +382,7 @@ def main() -> None:
     st, same = compare(P, Pc, tag="prior_xlsx_vs_csv")
     print(f"  HTTP {st}; by_type={same.get('movements_by_type')}")
 
-    print("\n== 8. Direct JSON edge cases (the route takes list[dict], AccountEntry is unused)")
+    print("\n== 8. Direct JSON edge cases (AccountEntry enforced: negative_debit and empty_lists 200; the rest 422)")
     cases = {
         "negative_debit": (
             [{"account": "Cash", "debit": -500, "credit": 0, "type": "asset"}],

@@ -6,6 +6,7 @@
  */
 
 import { PLANS, type PlanTier } from '@/content/plans.generated'
+import { DEFAULT_UPLOAD_CAPABILITIES, uploadLimitsSummary } from '@/utils/fileFormats'
 
 export const TRIAL_DAYS = 7
 
@@ -253,7 +254,7 @@ export const tiers: Tier[] = [
       { text: 'All export formats' },
       { text: `${ENT.professional.seats_included} seats included (up to ${ENT.professional.max_team_seats})` },
       { text: 'Export sharing' },
-      { text: 'Admin dashboard & activity logs' },
+      { text: 'Admin dashboard' },
       { text: 'Email support (we aim to reply within 1–2 business days)' },
       // Sprint 858: no self-serve trial while the plan is sales-only.
       ...(isSelfServePlan('professional') ? [{ text: '7-day free trial' }] : []),
@@ -306,7 +307,6 @@ export const comparisonRows: ComparisonRow[] = [
   { feature: 'Team Seats', free: seatsLabel('free'), solo: seatsLabel('solo'), professional: seatsLabel('professional'), enterprise: seatsLabel('enterprise') },
   { feature: 'Export Sharing', free: ENT.free.export_sharing, solo: ENT.solo.export_sharing, professional: ENT.professional.export_sharing, enterprise: ENT.enterprise.export_sharing },
   { feature: 'Admin Dashboard', free: ENT.free.admin_dashboard, solo: ENT.solo.admin_dashboard, professional: ENT.professional.admin_dashboard, enterprise: ENT.enterprise.admin_dashboard },
-  { feature: 'Activity Logs', free: ENT.free.activity_logs, solo: ENT.solo.activity_logs, professional: ENT.professional.activity_logs, enterprise: ENT.enterprise.activity_logs },
   { feature: 'Custom PDF Branding', free: ENT.free.custom_branding, solo: ENT.solo.custom_branding, professional: ENT.professional.custom_branding, enterprise: ENT.enterprise.custom_branding },
   { feature: 'Support', free: 'Email', solo: 'Email', professional: 'Email', enterprise: 'Email' },
   {
@@ -372,7 +372,7 @@ export const faqItems: FaqItem[] = [
   },
   {
     question: 'What is the difference between Solo and Professional?',
-    answer: 'Both Solo and Professional include all 18 diagnostic tools and all export formats. Professional adds team collaboration (7 seats included), export sharing, and an admin dashboard with activity logs. Professional is ideal for growing firms that need team-level visibility and collaboration.',
+    answer: 'Both Solo and Professional include all 18 diagnostic tools and all export formats. Professional adds team collaboration (7 seats included), export sharing, and an admin dashboard. Professional is ideal for growing firms that need team-level visibility and collaboration.',
   },
   {
     question: 'What does Enterprise include beyond Professional?',
@@ -388,11 +388,14 @@ export const faqItems: FaqItem[] = [
   },
   {
     question: 'Are there file size or row limits?',
-    answer: 'Files can be up to 100 MB and 500,000 rows. The platform reads these file types: CSV, TSV, TXT, Excel (.xlsx, .xls), Word (.docx, tables), QBO, OFX, IIF and PDF (tables). The Free plan accepts CSV, TSV, TXT and Excel.',
+    // Pre-launch order 20: the limits are written from the backend's upload capabilities.
+    answer: `${uploadLimitsSummary(DEFAULT_UPLOAD_CAPABILITIES)} The platform reads these file types: CSV, TSV, TXT, Excel (.xlsx, .xls), Word (.docx, tables), QBO, OFX, IIF and PDF (tables). The Free plan accepts CSV, TSV, TXT and Excel.`,
   },
   {
+    // Pre-launch order 26 (16A, decision 8): says what the product does today. The app
+    // offers cancellation, not a scheduled downgrade; other plan changes go through us.
     question: 'Can I downgrade my plan?',
-    answer: 'Yes. You can downgrade at any time. When downgrading, your current plan remains active until the end of the billing period. After that, your account transitions to the lower tier. Your client list, analysis summaries and engagement entries stay in your account; upload limits adjust to the new tier. Exports are sent to your browser and not saved by Paciolus (except a report you share by link, which is deleted after 24 or 48 hours), so keep the ones you downloaded.',
+    answer: `To move from Solo to Free, cancel in Settings → Billing. Solo stays on until the end of the period you have paid for, then your account moves to Free. You can undo the cancellation before then. To switch between monthly and annual billing, to move to or between Professional and Enterprise, or to add seats, contact us. When a firm's plan ends, its members move to Free unless they pay for a plan of their own. Your client list, analysis summaries and engagement entries stay in your account. On Free you can use TB Diagnostics and Flux Analysis with up to ${uploadsPerMonth('free')} uploads a month; you cannot add clients beyond ${clientsLimit('free')} or export. Exports are sent to your browser and not saved by Paciolus (except a report you share by link, which is deleted after 24 or 48 hours), so keep the ones you downloaded.`,
   },
   {
     question: 'Does Paciolus keep my workpapers?',

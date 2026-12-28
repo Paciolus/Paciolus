@@ -13,6 +13,7 @@ import {
   formatsLabel,
   getUploadCapabilities,
   isAcceptedFileType,
+  rowLimitLabel,
   setUploadCapabilities,
   sizeLimitLabel,
   subscribeUploadCapabilities,
@@ -50,6 +51,8 @@ export interface UseUploadCapabilitiesReturn {
   sizeLabel: string
   tooLargeMessage: string
   isTooLarge: (file: File) => boolean
+  /** Pre-launch order 20: the row limit the backend serves for `tool`, e.g. "N rows" */
+  rowLimitLabel: (tool: string) => string
 }
 
 export function useUploadCapabilities(): UseUploadCapabilitiesReturn {
@@ -65,5 +68,6 @@ export function useUploadCapabilities(): UseUploadCapabilitiesReturn {
     sizeLabel: sizeLimitLabel(capabilities),
     tooLargeMessage: fileTooLargeMessage(capabilities),
     isTooLarge: (file: File) => file.size > capabilities.max_file_size_bytes,
+    rowLimitLabel: (tool: string) => rowLimitLabel(tool, capabilities),
   }
 }

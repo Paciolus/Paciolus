@@ -24,6 +24,7 @@ from decimal import Decimal
 from enum import Enum
 from typing import Any, Optional
 
+import standards_registry
 from security_utils import log_secure_operation
 from shared.monetary import BALANCE_TOLERANCE, quantize_monetary
 
@@ -128,6 +129,9 @@ DIO_EXTENDED = 90
 
 # CCC threshold — negative CCC below this signals aggressive financing
 CCC_NEGATIVE_THRESHOLD = -30
+CCC_SHORT = 30
+CCC_MODERATE = 60
+CCC_EXTENDED = 90
 
 # Equity Ratio thresholds
 EQUITY_RATIO_STRONG = 0.5
@@ -428,7 +432,8 @@ def equity_basis_disclosure(adjustment: Decimal | float) -> Optional[str]:
     return (
         f"Equity includes {sign}${abs(amount):,.2f} of unclosed current-period earnings "
         "(revenue less expenses not yet closed to retained earnings); equity-based ratios "
-        "use equity on the basis a balance sheet presents it (ASC 505 / IAS 1)."
+        "use equity on the basis a balance sheet presents it (ASC 505 / IAS 1). "
+        f"IAS 1: {standards_registry.get('IAS 1').revision_note}"
     )
 
 
@@ -1463,13 +1468,13 @@ class RatioEngine:
         elif ccc < 0:
             health = "above_threshold"
             interpretation = "Negative cycle — cash collected before supplier payment due"
-        elif ccc <= 30:
+        elif ccc <= CCC_SHORT:
             health = "above_threshold"
             interpretation = "Short cash cycle"
-        elif ccc <= 60:
+        elif ccc <= CCC_MODERATE:
             health = "above_threshold"
             interpretation = "Standard cash cycle"
-        elif ccc <= 90:
+        elif ccc <= CCC_EXTENDED:
             health = "at_threshold"
             interpretation = "Extended cash cycle"
         else:

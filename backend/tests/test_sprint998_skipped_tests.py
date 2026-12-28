@@ -115,16 +115,18 @@ class TestEngine:
             assert result["composite_score"]["tests_run"] == len(ran)
         assert _run(MIN_IDS)["composite_score"]["tests_run"] == _run(MIN_IDS - 1)["composite_score"]["tests_run"] + 1
 
-    def test_score_is_unchanged_by_the_flag(self):
-        """Scoring is the owner's call: the skipped test still sits in the
-        denominator exactly as before (flag rate 0 at its severity weight)."""
+    def test_score_leaves_out_the_skipped_test(self):
+        """Sprint 1032 (owner decision 2026-12-23): a skipped test is out of the
+        score's denominator too, not only out of ``tests_run``."""
         from services.audit.je_testing.analysis import JETestingEngine
         from services.audit.je_testing.analysis import calculate_composite_score as je_score
 
         rows, cols = _gl_rows(MIN_IDS - 1)
         result = JETestingEngine(JETestingConfig()).run_pipeline(rows, cols, None)
-        as_before = je_score([_Unflagged(tr) for tr in result.test_results], result.composite_score.total_entries)
-        assert result.composite_score.score == as_before.score
+        n = result.composite_score.total_entries
+        ran_only = je_score([tr for tr in result.test_results if not tr.skipped], n)
+        assert result.composite_score.score == ran_only.score
+        as_before = je_score([_Unflagged(tr) for tr in result.test_results], n)
         assert as_before.tests_run == len(result.test_results)  # the old count
         assert result.composite_score.tests_run < len(result.test_results)
 
@@ -278,12 +280,12 @@ class TestOtherBatteries:
         assert tr.skip_reason == "Test disabled."
 
 
-class TestRevenueScoreUnchanged:
-    """Revenue's composite has always left out only the contract tests skipped for
-    missing contract columns. Marking more revenue results ``skipped`` must not
-    take them out of the score (scoring is the owner's decision)."""
+class TestRevenueScoreLeavesOutSkippedTests:
+    """Sprint 1032: revenue's composite used to leave out only the contract
+    tests skipped for missing contract columns (an internal marker kept that
+    set after Sprint 998). It now leaves out every test that did not run."""
 
-    def test_newly_skipped_revenue_tests_stay_in_the_score(self):
+    def test_every_skipped_revenue_test_is_out_of_the_score(self):
         from services.audit.revenue_testing.analysis import TestTier
         from shared.test_aggregator import calculate_composite_score as shared_score
 
@@ -302,10 +304,12 @@ class TestRevenueScoreUnchanged:
         res, n = result.test_results, result.composite_score.total_entries
         newly_skipped = {r.test_key for r in res if r.skipped and r.test_tier != TestTier.CONTRACT}
         assert {"trend_variance", "benford_law"} <= newly_skipped
+        assert not hasattr(res[0], "excluded_from_score")
 
-        # The pre-998 rule: drop only the contract-column skips (built with total_entries=0).
+        ran = [r for r in res if not r.skipped]
+        assert result.composite_score.score == shared_score([_Unflagged(r) for r in ran], n).score
+        # The pre-1032 rule (drop only the contract-column skips) gave a lower score.
         as_before = [r for r in res if not (r.skipped and r.test_tier == TestTier.CONTRACT and r.total_entries == 0)]
-        assert result.composite_score.score == shared_score(as_before, n).score
-        # The test bites: dropping every skipped result would have moved the score.
-        assert shared_score([r for r in res if not r.skipped], n).score != result.composite_score.score
-        assert result.composite_score.tests_run == sum(1 for r in res if not r.skipped)
+        old = shared_score([_Unflagged(r) for r in as_before], n).score
+        assert old < result.composite_score.score
+        assert result.composite_score.tests_run == len(ran)

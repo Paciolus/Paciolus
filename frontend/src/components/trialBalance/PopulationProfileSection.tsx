@@ -1,12 +1,17 @@
 'use client'
 
 import { useState } from 'react'
+import { ShareLinkControl } from '@/components/export/ShareLinkControl'
+import type { ShareFormat } from '@/types/exportSharing'
 import type { PopulationProfile } from '@/types/populationProfile'
+import type { ApiDownloadResult } from '@/utils/downloadAdapter'
 
 interface PopulationProfileSectionProps {
   data: PopulationProfile
   onExportPDF?: () => void
   onExportCSV?: () => void
+  /** Sprint 1038: runs this section's export for the Share link control (Professional+). */
+  shareExport?: (format: ShareFormat) => Promise<ApiDownloadResult>
 }
 
 const GINI_COLORS: Record<string, string> = {
@@ -20,7 +25,7 @@ function formatCurrency(value: number): string {
   return `$${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
-export function PopulationProfileSection({ data, onExportPDF, onExportCSV }: PopulationProfileSectionProps) {
+export function PopulationProfileSection({ data, onExportPDF, onExportCSV, shareExport }: PopulationProfileSectionProps) {
   const [expanded, setExpanded] = useState(false)
 
   const maxBucketCount = Math.max(...data.buckets.map(b => b.count), 1)
@@ -226,6 +231,17 @@ export function PopulationProfileSection({ data, onExportPDF, onExportCSV }: Pop
                 >
                   Export CSV
                 </button>
+              )}
+              {shareExport && (
+                <ShareLinkControl
+                  toolName="population_profile"
+                  size="sm"
+                  options={[
+                    { format: 'pdf', label: 'Population profile memo (PDF)' },
+                    { format: 'csv', label: 'Population profile (CSV)' },
+                  ]}
+                  runExport={shareExport}
+                />
               )}
             </div>
           )}

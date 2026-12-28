@@ -23,6 +23,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from enum import Enum
 from typing import Any, Literal
 
+from shared.methodology_record import MethodologyRecord, build_methodology_record, ran
+
 CENT = Decimal("0.01")
 ZERO = Decimal("0")
 
@@ -37,6 +39,13 @@ AP_DEFERRAL_RULE = (
     "AP not paid on schedule in this scenario is deferred, not forgiven: the unpaid share of each "
     f"aging bucket is paid evenly over the {AP_DEFERRAL_DAYS} days after that bucket's scheduled payment window."
 )
+
+# Days over which each AR bucket's expected collections arrive, from day 0.
+_AR_COLLECTION_DAYS: dict[str, int] = {"current": 30, "1-30": 20, "31-60": 15, "61-90": 10, "over-90": 45}
+
+# Days, or calendar months, between the occurrences of a recurring flow.
+_STEP_DAYS = {"weekly": 7, "biweekly": 14}
+_STEP_MONTHS = {"monthly": 1, "quarterly": 3}
 
 # Scheduled payment window per AP bucket: (first day, number of days).
 _AP_WINDOWS: dict[str, tuple[int, int]] = {
@@ -171,6 +180,21 @@ class CashFlowConfig:
     min_safe_cash: Decimal | None = None
 
 
+@dataclass(frozen=True)
+class CashFlowSettings:
+    """What one run applied, for its methodology record (Sprint 1106). ``None``: not supplied."""
+
+    start_date: date | None = None
+    min_safe_cash: Decimal | None = None
+
+
+def _methodology(config: CashFlowConfig) -> MethodologyRecord:
+    from shared.methodology_specs import SPECS  # the specs read the engine's constants
+
+    applied = CashFlowSettings(start_date=config.start_date, min_safe_cash=config.min_safe_cash)
+    return build_methodology_record(SPECS["cash_flow_projector"], applied, ran(*(s.value for s in SCENARIOS)))
+
+
 @dataclass
 class DailyPoint:
     day_index: int  # 0..89
@@ -264,9 +288,11 @@ class CashFlowForecast:
     inputs: dict[str, Any]
     scenarios: dict[str, ScenarioResult]
     horizon_days: tuple[int, ...] = HORIZON_BUCKETS
+    methodology: MethodologyRecord | None = None  # Sprint 1106: what this run applied
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
             "inputs": self.inputs,
             "scenarios": {k: v.to_dict() for k, v in self.scenarios.items()},
             "horizon_days": list(self.horizon_days),
@@ -280,6 +306,16 @@ class CashFlowForecast:
 
 def _quantise(value: Decimal) -> Decimal:
     return value.quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def _ar_rows(ar: AgingBuckets, assumptions: ScenarioAssumptions) -> list[tuple[str, Decimal, Decimal]]:
+    return [
+        ("current", ar.current, assumptions.ar_current_collection),
+        ("1-30", ar.days_1_30, assumptions.ar_1_30_collection),
+        ("31-60", ar.days_31_60, assumptions.ar_31_60_collection),
+        ("61-90", ar.days_61_90, assumptions.ar_61_90_collection),
+        ("over-90", ar.days_over_90, assumptions.ar_over_90_collection),
+    ]
 
 
 def _ar_inflow_schedule(ar: AgingBuckets, assumptions: ScenarioAssumptions) -> dict[int, Decimal]:
@@ -304,11 +340,8 @@ def _ar_inflow_schedule(ar: AgingBuckets, assumptions: ScenarioAssumptions) -> d
         for d in range(min(days, FORECAST_DAYS)):
             schedule[d] += per_day
 
-    _spread(ar.current, assumptions.ar_current_collection, 30)
-    _spread(ar.days_1_30, assumptions.ar_1_30_collection, 20)
-    _spread(ar.days_31_60, assumptions.ar_31_60_collection, 15)
-    _spread(ar.days_61_90, assumptions.ar_61_90_collection, 10)
-    _spread(ar.days_over_90, assumptions.ar_over_90_collection, 45)
+    for name, total, rate in _ar_rows(ar, assumptions):
+        _spread(total, rate, _AR_COLLECTION_DAYS[name])
 
     return schedule
 
@@ -374,17 +407,14 @@ def _recurring_schedule(flows: list[RecurringFlow], start: date) -> dict[int, De
     """Flatten recurring flows into per-day amounts over the 90-day horizon."""
     schedule: dict[int, Decimal] = {d: ZERO for d in range(FORECAST_DAYS)}
 
-    step_days = {"weekly": 7, "biweekly": 14}
     # Sprint 827 (C1): calendar months, not 30-day steps. Rent due Jan 31 fell
     # on Mar 2 and a whole payment dropped out of the horizon; a Feb 1 start in
     # 2028 landed on Mar 2 instead of Mar 1. Each occurrence is computed from
     # the first date, so a month-end anchor does not drift (Jan 31 -> Feb 28 ->
     # Mar 31).
-    step_months = {"monthly": 1, "quarterly": 3}
-
     for flow in flows:
-        if flow.frequency in step_months:
-            months = step_months[flow.frequency]
+        if flow.frequency in _STEP_MONTHS:
+            months = _STEP_MONTHS[flow.frequency]
             n = 0
             while True:
                 occurrence = _add_months(flow.first_date, n * months)
@@ -396,7 +426,7 @@ def _recurring_schedule(flows: list[RecurringFlow], start: date) -> dict[int, De
                 n += 1
             continue
 
-        step = step_days[flow.frequency]
+        step = _STEP_DAYS[flow.frequency]
         # First hit day relative to the forecast start.
         day = (flow.first_date - start).days
         while day < 0:
@@ -519,14 +549,7 @@ def _collection_priorities(ar: AgingBuckets) -> list[CollectionPriority]:
     buckets typically have the widest expected / outstanding gap — that
     delta is where chasing pays off most.
     """
-    base = SCENARIOS[ScenarioName.BASE]
-    rows = [
-        ("current", ar.current, base.ar_current_collection),
-        ("1-30", ar.days_1_30, base.ar_1_30_collection),
-        ("31-60", ar.days_31_60, base.ar_31_60_collection),
-        ("61-90", ar.days_61_90, base.ar_61_90_collection),
-        ("over-90", ar.days_over_90, base.ar_over_90_collection),
-    ]
+    rows = _ar_rows(ar, SCENARIOS[ScenarioName.BASE])
     results = [
         CollectionPriority(
             bucket=name,
@@ -618,4 +641,4 @@ def project_cash_flow(config: CashFlowConfig) -> CashFlowForecast:
         "min_safe_cash": str(_quantise(config.min_safe_cash)) if config.min_safe_cash is not None else None,
     }
 
-    return CashFlowForecast(inputs=inputs, scenarios=scenarios)
+    return CashFlowForecast(inputs=inputs, scenarios=scenarios, methodology=_methodology(config))

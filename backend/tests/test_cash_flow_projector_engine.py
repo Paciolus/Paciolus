@@ -144,7 +144,7 @@ class TestSerialisation:
     def test_to_dict_roundtrip(self):
         forecast = project_cash_flow(_basic_config())
         d = forecast.to_dict()
-        assert set(d) == {"inputs", "scenarios", "horizon_days"}
+        assert set(d) == {"inputs", "scenarios", "horizon_days", "methodology"}
         assert "base" in d["scenarios"]
         assert d["horizon_days"] == list(HORIZON_BUCKETS)
         # Daily points serialised as strings.

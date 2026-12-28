@@ -1,0 +1,74 @@
+{
+  "ap_testing": {
+    "logic_digest": "c2b25cb92478d97c",
+    "revision": 1
+  },
+  "ar_aging": {
+    "logic_digest": "46993b77a7089a57",
+    "revision": 1
+  },
+  "bank_reconciliation": {
+    "logic_digest": "e39d4111b927e8fe",
+    "revision": 1
+  },
+  "book_to_tax": {
+    "logic_digest": "43e0dd0e5242dafb",
+    "revision": 1
+  },
+  "cash_flow_projector": {
+    "logic_digest": "32d38bf1ba376832",
+    "revision": 1
+  },
+  "fixed_asset_testing": {
+    "logic_digest": "619ddaaba69d352e",
+    "revision": 1
+  },
+  "form_1099": {
+    "logic_digest": "e009397553828f6e",
+    "revision": 1
+  },
+  "intercompany_elimination": {
+    "logic_digest": "84f50a329943167b",
+    "revision": 1
+  },
+  "inventory_testing": {
+    "logic_digest": "8834e4c46987f69b",
+    "revision": 1
+  },
+  "journal_entry_testing": {
+    "logic_digest": "9a36a93c9e7cff21",
+    "revision": 1
+  },
+  "multi_period": {
+    "logic_digest": "7f0bddb4c20defab",
+    "revision": 1
+  },
+  "payroll_testing": {
+    "logic_digest": "1271028a9ae92eca",
+    "revision": 1
+  },
+  "revenue_testing": {
+    "logic_digest": "2e16f94255c6999a",
+    "revision": 1
+  },
+  "sod_checker": {
+    "logic_digest": "2a45971bd17a40ef",
+    "revision": 1
+  },
+  "statistical_sampling": {
+    "logic_digest": "71c2abf1b2b66f41",
+    "revision": 1
+  },
+  "three_way_match": {
+    "logic_digest": "716b2bd289a62f5f",
+    "revision": 1
+  },
+  "trial_balance": {
+    "logic_digest": "a0453ac81f798a11",
+    "revision": 2
+  },
+  "w2_reconciliation": {
+    "logic_digest": "d65e65a9c000eeed",
+    "revision": 1
+  }
+}

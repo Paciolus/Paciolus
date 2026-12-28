@@ -17,9 +17,12 @@ import { CurrencyConversionSection } from '@/components/trialBalance/CurrencyCon
 import { ExpenseCategorySection } from '@/components/trialBalance/ExpenseCategorySection'
 import { PopulationProfileSection } from '@/components/trialBalance/PopulationProfileSection'
 import { LedgerTable } from '@/components/ui/ledger'
+import type { TbShareKind } from '@/hooks/useTrialBalanceExports'
 import type { BenchmarkComparisonResponse } from '@/hooks'
 import type { AuditResult } from '@/types/diagnostic'
+import type { ShareFormat } from '@/types/exportSharing'
 import { AccountType } from '@/types/mapping'
+import type { ApiDownloadResult } from '@/utils/downloadAdapter'
 import { formatCurrency, formatNumber } from '@/utils/formatting'
 
 interface AuditResultsPanelProps {
@@ -46,6 +49,8 @@ interface AuditResultsPanelProps {
   onExportExpenseCategoryCSV?: () => void
   onExportAccrualCompletenessPDF?: () => void
   onExportAccrualCompletenessCSV?: () => void
+  /** Sprint 1038: runs a TB export for the Share link controls (Professional+). */
+  shareTbExport?: (kind: TbShareKind, format: ShareFormat) => Promise<ApiDownloadResult>
 }
 
 export function AuditResultsPanel({
@@ -71,6 +76,7 @@ export function AuditResultsPanel({
   onExportExpenseCategoryCSV,
   onExportAccrualCompletenessPDF,
   onExportAccrualCompletenessCSV,
+  shareTbExport,
 }: AuditResultsPanelProps) {
   const mappingContext = useMappings()
   // Sprint 918: the pipeline drops a TOTAL row equal to the column sums (Sprint 917 MP-11)
@@ -235,6 +241,7 @@ export function AuditResultsPanel({
               data={result.population_profile}
               onExportPDF={onExportPopulationProfilePDF}
               onExportCSV={onExportPopulationProfileCSV}
+              shareExport={shareTbExport ? format => shareTbExport('population_profile', format) : undefined}
             />
           </div>
         )}
@@ -245,6 +252,7 @@ export function AuditResultsPanel({
               data={result.expense_category_analytics}
               onExportPDF={onExportExpenseCategoryPDF}
               onExportCSV={onExportExpenseCategoryCSV}
+              shareExport={shareTbExport ? format => shareTbExport('expense_category', format) : undefined}
             />
           </div>
         )}
@@ -255,6 +263,7 @@ export function AuditResultsPanel({
               data={result.accrual_completeness}
               onExportPDF={onExportAccrualCompletenessPDF}
               onExportCSV={onExportAccrualCompletenessCSV}
+              shareExport={shareTbExport ? format => shareTbExport('accrual_completeness', format) : undefined}
             />
           </div>
         )}
@@ -325,6 +334,7 @@ export function AuditResultsPanel({
             filename={filename}
             token={token}
             engagementMetadata={engagementMetadata}
+            methodology={result.methodology}
             disabled={isRecalculating}
           />
         )}

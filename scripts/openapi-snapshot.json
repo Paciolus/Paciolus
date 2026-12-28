@@ -366,6 +366,16 @@
             "title": "Flagged Entries",
             "type": "array"
           },
+          "listing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FlagListingResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "severity": {
             "enum": [
               "high",
@@ -517,6 +527,16 @@
             "default": false,
             "title": "Include Signoff",
             "type": "boolean"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "period_tested": {
             "anyOf": [
@@ -674,6 +694,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/DuplicatePaymentSummaryResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
               },
               {
                 "type": "null"
@@ -887,6 +917,16 @@
             "title": "Include Signoff",
             "type": "boolean"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "period_tested": {
             "anyOf": [
               {
@@ -1025,6 +1065,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/ARDataQualityResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
               },
               {
                 "type": "null"
@@ -1700,6 +1750,20 @@
             "title": "Flagged Entries",
             "type": "array"
           },
+          "representative": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RepresentativeGroupResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representative"
+          },
           "severity": {
             "enum": [
               "high",
@@ -2127,6 +2191,48 @@
         "title": "AccountDeleteRequest",
         "type": "object"
       },
+      "AccountEntry": {
+        "description": "One trial-balance account. Debit and credit are finite JSON numbers and may be negative.",
+        "properties": {
+          "account": {
+            "maxLength": 500,
+            "title": "Account",
+            "type": "string"
+          },
+          "credit": {
+            "title": "Credit",
+            "type": "number"
+          },
+          "debit": {
+            "title": "Debit",
+            "type": "number"
+          },
+          "subtype": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtype"
+          },
+          "type": {
+            "default": "unknown",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account",
+          "debit",
+          "credit"
+        ],
+        "title": "AccountEntry",
+        "type": "object"
+      },
       "AccountMovementResponse": {
         "description": "Account movement between two periods.",
         "properties": {
@@ -2447,6 +2553,16 @@
             "title": "Meets Threshold",
             "type": "boolean"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "monthly_run_rate": {
             "anyOf": [
               {
@@ -2624,6 +2740,16 @@
             "default": false,
             "title": "Meets Threshold",
             "type": "boolean"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "monthly_run_rate": {
             "anyOf": [
@@ -3283,14 +3409,19 @@
             "title": "Total Members",
             "type": "integer"
           },
-          "uploads_this_month": {
-            "title": "Uploads This Month",
+          "uploads_limit": {
+            "title": "Uploads Limit",
+            "type": "integer"
+          },
+          "uploads_this_period": {
+            "title": "Uploads This Period",
             "type": "integer"
           }
         },
         "required": [
           "total_members",
-          "uploads_this_month",
+          "uploads_this_period",
+          "uploads_limit",
           "active_members_30d",
           "organization_name"
         ],
@@ -4236,6 +4367,16 @@
             "title": "Message",
             "type": "string"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "prepared_by": {
             "anyOf": [
               {
@@ -4756,6 +4897,16 @@
             "title": "Matches",
             "type": "array"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "outstanding_aging": {
             "anyOf": [
               {
@@ -4912,6 +5063,16 @@
             ],
             "title": "Ledger Column Detection"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "outstanding_aging": {
             "anyOf": [
               {
@@ -5062,6 +5223,16 @@
           },
           "ledger_column_detection": {
             "$ref": "#/components/schemas/BankColumnDetectionResponse"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "outstanding_aging": {
             "anyOf": [
@@ -7144,6 +7315,82 @@
         "title": "BookToTaxDeferredTaxResponse",
         "type": "object"
       },
+      "BookToTaxExportRequest": {
+        "description": "The analysis inputs, and the methodology record the analysis returned (Sprint 1105).",
+        "properties": {
+          "adjustments": {
+            "items": {
+              "$ref": "#/components/schemas/AdjustmentRequest"
+            },
+            "maxItems": 500,
+            "title": "Adjustments",
+            "type": "array"
+          },
+          "book_pretax_income": {
+            "maxLength": 24,
+            "minLength": 1,
+            "title": "Book Pretax Income",
+            "type": "string"
+          },
+          "engagement_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional engagement to link this run to",
+            "title": "Engagement Id"
+          },
+          "federal_tax_rate": {
+            "maxLength": 12,
+            "minLength": 1,
+            "title": "Federal Tax Rate",
+            "type": "string"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rollforward": {
+            "$ref": "#/components/schemas/RollforwardRequest"
+          },
+          "state_tax_rate": {
+            "default": "0",
+            "maxLength": 12,
+            "title": "State Tax Rate",
+            "type": "string"
+          },
+          "tax_year": {
+            "maximum": 2099.0,
+            "minimum": 2000.0,
+            "title": "Tax Year",
+            "type": "integer"
+          },
+          "total_assets": {
+            "maxLength": 24,
+            "minLength": 1,
+            "title": "Total Assets",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tax_year",
+          "book_pretax_income",
+          "total_assets",
+          "federal_tax_rate"
+        ],
+        "title": "BookToTaxExportRequest",
+        "type": "object"
+      },
       "BookToTaxProvisionResponse": {
         "additionalProperties": false,
         "description": "``TaxProvision.to_dict`` (Sprint 889: ``is_complete`` + ``limitations``).",
@@ -7276,6 +7523,16 @@
             ],
             "title": "Entity Size",
             "type": "string"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "schedule_m1": {
             "$ref": "#/components/schemas/BookToTaxScheduleM1Response"
@@ -7862,6 +8119,76 @@
         "title": "CashFlowDailyPointResponse",
         "type": "object"
       },
+      "CashFlowExportRequest": {
+        "description": "The analysis inputs, and the methodology record the analysis returned (Sprint 1106).",
+        "properties": {
+          "ap_aging": {
+            "$ref": "#/components/schemas/AgingBucketsRequest"
+          },
+          "ar_aging": {
+            "$ref": "#/components/schemas/AgingBucketsRequest"
+          },
+          "engagement_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional engagement to link this run to",
+            "title": "Engagement Id"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "min_safe_cash": {
+            "anyOf": [
+              {
+                "maxLength": 24,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Safe Cash"
+          },
+          "opening_balance": {
+            "maxLength": 24,
+            "minLength": 1,
+            "title": "Opening Balance",
+            "type": "string"
+          },
+          "recurring_flows": {
+            "items": {
+              "$ref": "#/components/schemas/RecurringFlowRequest"
+            },
+            "maxItems": 100,
+            "title": "Recurring Flows",
+            "type": "array"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "opening_balance",
+          "start_date"
+        ],
+        "title": "CashFlowExportRequest",
+        "type": "object"
+      },
       "CashFlowForecastResponse": {
         "additionalProperties": false,
         "description": "``CashFlowForecast.to_dict`` — ``POST /audit/cash-flow-projector``.",
@@ -7875,6 +8202,16 @@
           },
           "inputs": {
             "$ref": "#/components/schemas/CashFlowInputsResponse"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "scenarios": {
             "$ref": "#/components/schemas/CashFlowScenariosResponse"
@@ -8420,7 +8757,7 @@
         "type": "object"
       },
       "ClassificationQualityResponse": {
-        "description": "Structural COA validation result.",
+        "description": "Structural COA validation result.\n\n``skipped``: the check did not run (``skip_reason`` says why), so there is no score or issue count.",
         "properties": {
           "issue_counts": {
             "additionalProperties": {
@@ -8437,12 +8774,42 @@
             "type": "array"
           },
           "quality_score": {
-            "title": "Quality Score",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Score"
+          },
+          "skip_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Reason"
+          },
+          "skipped": {
+            "default": false,
+            "title": "Skipped",
+            "type": "boolean"
           },
           "total_issues": {
-            "title": "Total Issues",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Issues"
           }
         },
         "required": [
@@ -9171,8 +9538,7 @@
           "current_accounts": {
             "description": "Current period account list",
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/AccountEntry"
             },
             "title": "Current Accounts",
             "type": "array"
@@ -9207,8 +9573,7 @@
           "prior_accounts": {
             "description": "Prior period account list",
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/AccountEntry"
             },
             "title": "Prior Accounts",
             "type": "array"
@@ -12421,6 +12786,16 @@
             "title": "Materiality Threshold",
             "type": "number"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "prior_available": {
             "default": false,
             "title": "Prior Available",
@@ -12642,6 +13017,16 @@
             "default": 0.0,
             "title": "Materiality Threshold",
             "type": "number"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "period_tested": {
             "anyOf": [
@@ -13259,6 +13644,22 @@
             "title": "Severity",
             "type": "string"
           },
+          "skip_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Reason"
+          },
+          "skipped": {
+            "default": false,
+            "title": "Skipped",
+            "type": "boolean"
+          },
           "test_key": {
             "title": "Test Key",
             "type": "string"
@@ -13315,6 +13716,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/DataQualityResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
               },
               {
                 "type": "null"
@@ -13501,6 +13912,16 @@
           },
           "lead_sheet_grouping": {
             "$ref": "#/components/schemas/LeadSheetGroupingInput"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "period_end": {
             "anyOf": [
@@ -13787,6 +14208,16 @@
             "title": "Include Signoff",
             "type": "boolean"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "period_tested": {
             "anyOf": [
               {
@@ -13864,6 +14295,49 @@
           "test_results"
         ],
         "title": "FixedAssetExportInput",
+        "type": "object"
+      },
+      "FlagListingResponse": {
+        "description": "How many flags a capped list shows of how many the test flagged (Sprint 1015, 10A).\n\nPresent only on a test whose list was cut at its cap; ``cap`` is the run's\nvalue and ``selection`` the rule that chose the listed flags.",
+        "properties": {
+          "by_severity": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By Severity"
+          },
+          "cap": {
+            "title": "Cap",
+            "type": "integer"
+          },
+          "flagged": {
+            "title": "Flagged",
+            "type": "integer"
+          },
+          "selection": {
+            "title": "Selection",
+            "type": "string"
+          },
+          "shown": {
+            "title": "Shown",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "shown",
+          "flagged",
+          "cap",
+          "selection"
+        ],
+        "title": "FlagListingResponse",
         "type": "object"
       },
       "FlaggedAccountInput": {
@@ -14979,6 +15453,60 @@
         "title": "Form1099DataQualityResponse",
         "type": "object"
       },
+      "Form1099ExportRequest": {
+        "description": "The analysis inputs, and the methodology record the analysis returned (Sprint 1104).",
+        "properties": {
+          "engagement_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional engagement to link this run to",
+            "title": "Engagement Id"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentRequest"
+            },
+            "maxItems": 50000,
+            "title": "Payments",
+            "type": "array"
+          },
+          "tax_year": {
+            "maximum": 2099.0,
+            "minimum": 2000.0,
+            "title": "Tax Year",
+            "type": "integer"
+          },
+          "vendors": {
+            "items": {
+              "$ref": "#/components/schemas/VendorRequest"
+            },
+            "maxItems": 5000,
+            "title": "Vendors",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tax_year"
+        ],
+        "title": "Form1099ExportRequest",
+        "type": "object"
+      },
       "Form1099Request": {
         "properties": {
           "engagement_id": {
@@ -15046,6 +15574,16 @@
             },
             "title": "Data Quality",
             "type": "array"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "notices": {
             "items": {
@@ -16295,6 +16833,16 @@
             "title": "Intercompany Lines",
             "type": "array"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "mismatches": {
             "items": {
               "$ref": "#/components/schemas/IntercompanyMismatchResponse"
@@ -16325,6 +16873,53 @@
           "summary"
         ],
         "title": "IntercompanyEliminationResponse",
+        "type": "object"
+      },
+      "IntercompanyExportRequest": {
+        "description": "The analysis inputs, and the methodology record the analysis returned (Sprint 1102).",
+        "properties": {
+          "engagement_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional engagement to link this run to",
+            "title": "Engagement Id"
+          },
+          "entities": {
+            "items": {
+              "$ref": "#/components/schemas/EntityTBRequest"
+            },
+            "maxItems": 50,
+            "minItems": 2,
+            "title": "Entities",
+            "type": "array"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tolerance": {
+            "default": "1.00",
+            "maxLength": 12,
+            "title": "Tolerance",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entities"
+        ],
+        "title": "IntercompanyExportRequest",
         "type": "object"
       },
       "IntercompanyLineResponse": {
@@ -16764,6 +17359,22 @@
             "title": "Severity",
             "type": "string"
           },
+          "skip_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Reason"
+          },
+          "skipped": {
+            "default": false,
+            "title": "Skipped",
+            "type": "boolean"
+          },
           "test_key": {
             "title": "Test Key",
             "type": "string"
@@ -16820,6 +17431,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/DataQualityResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
               },
               {
                 "type": "null"
@@ -17012,6 +17633,16 @@
             "default": false,
             "title": "Include Signoff",
             "type": "boolean"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "period_tested": {
             "anyOf": [
@@ -17537,6 +18168,16 @@
             "title": "Flagged Entries",
             "type": "array"
           },
+          "listing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FlagListingResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "pair_groups": {
             "anyOf": [
               {
@@ -17550,6 +18191,20 @@
               }
             ],
             "title": "Pair Groups"
+          },
+          "representative": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RepresentativeGroupResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representative"
           },
           "severity": {
             "enum": [
@@ -17704,6 +18359,16 @@
             "default": false,
             "title": "Include Signoff",
             "type": "boolean"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "multi_currency_warning": {
             "anyOf": [
@@ -17873,6 +18538,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/DataQualityResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
               },
               {
                 "type": "null"
@@ -19081,6 +19756,253 @@
         "title": "MemberInfo",
         "type": "object"
       },
+      "MethodologyParameterModel": {
+        "description": "One effective setting (``adjustable``) or fixed rule.",
+        "properties": {
+          "adjustable": {
+            "title": "Adjustable",
+            "type": "boolean"
+          },
+          "default": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Default"
+          },
+          "key": {
+            "maxLength": 200,
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "title": "Name",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "default",
+              "user_set"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "test_key": {
+            "maxLength": 200,
+            "title": "Test Key",
+            "type": "string"
+          },
+          "unit": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "key",
+          "test_key",
+          "name",
+          "value",
+          "default",
+          "source",
+          "adjustable"
+        ],
+        "title": "MethodologyParameterModel",
+        "type": "object"
+      },
+      "MethodologyRecordModel": {
+        "description": "What the analysis applied. Built once by the engine; the exports print it as sent.",
+        "properties": {
+          "app_version": {
+            "maxLength": 200,
+            "title": "App Version",
+            "type": "string"
+          },
+          "methodology_version": {
+            "maxLength": 200,
+            "title": "Methodology Version",
+            "type": "string"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/MethodologyParameterModel"
+            },
+            "maxItems": 500,
+            "title": "Parameters",
+            "type": "array"
+          },
+          "run_at_utc": {
+            "maxLength": 200,
+            "title": "Run At Utc",
+            "type": "string"
+          },
+          "standards": {
+            "items": {
+              "$ref": "#/components/schemas/MethodologyStandardModel"
+            },
+            "maxItems": 50,
+            "title": "Standards",
+            "type": "array"
+          },
+          "tests": {
+            "items": {
+              "$ref": "#/components/schemas/MethodologyTestModel"
+            },
+            "maxItems": 100,
+            "title": "Tests",
+            "type": "array"
+          },
+          "tool": {
+            "maxLength": 200,
+            "title": "Tool",
+            "type": "string"
+          },
+          "tool_name": {
+            "maxLength": 200,
+            "title": "Tool Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "tool_name",
+          "methodology_version",
+          "app_version",
+          "run_at_utc",
+          "parameters",
+          "tests",
+          "standards"
+        ],
+        "title": "MethodologyRecordModel",
+        "type": "object"
+      },
+      "MethodologyStandardModel": {
+        "description": "One cited standard, as backend/standards_registry.py gave it when the analysis ran.",
+        "properties": {
+          "applicability": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Applicability",
+            "type": "string"
+          },
+          "code": {
+            "maxLength": 200,
+            "title": "Code",
+            "type": "string"
+          },
+          "edition": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Edition",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 2000,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "title"
+        ],
+        "title": "MethodologyStandardModel",
+        "type": "object"
+      },
+      "MethodologyTestModel": {
+        "description": "One test of the battery and whether it ran.",
+        "properties": {
+          "key": {
+            "maxLength": 200,
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ran",
+              "skipped",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "status"
+        ],
+        "title": "MethodologyTestModel",
+        "type": "object"
+      },
       "MisstatementClassification": {
         "description": "ISA 450 §A6 classification.",
         "enum": [
@@ -19118,8 +20040,7 @@
             "anyOf": [
               {
                 "items": {
-                  "additionalProperties": true,
-                  "type": "object"
+                  "$ref": "#/components/schemas/AccountEntry"
                 },
                 "type": "array"
               },
@@ -19141,8 +20062,7 @@
           "current_accounts": {
             "description": "Current period account list",
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/AccountEntry"
             },
             "title": "Current Accounts",
             "type": "array"
@@ -19174,11 +20094,20 @@
             "title": "Materiality Threshold",
             "type": "number"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "prior_accounts": {
             "description": "Prior period account list",
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/AccountEntry"
             },
             "title": "Prior Accounts",
             "type": "array"
@@ -19298,6 +20227,16 @@
             },
             "title": "Lead Sheet Summaries",
             "type": "array"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "movements_by_significance": {
             "additionalProperties": {
@@ -19569,6 +20508,16 @@
             "items": {},
             "title": "Lead Sheet Summaries",
             "type": "array"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "movements_by_significance": {
             "additionalProperties": true,
@@ -21350,6 +22299,54 @@
         "title": "PayrollFlaggedEntryResponse",
         "type": "object"
       },
+      "PayrollSharedAccountGroupResponse": {
+        "description": "One bank account used by more than one employee name, listed once (Sprint 1037).\n\nEach PR-T10 bank-account flag names its group in ``details.account_group`` and\ncarries ``details.employee_count``; the names are listed here, not on every flag.\n``account_masked`` is the same masked value the flags carry.",
+        "properties": {
+          "account_masked": {
+            "title": "Account Masked",
+            "type": "string"
+          },
+          "employee_count": {
+            "title": "Employee Count",
+            "type": "integer"
+          },
+          "employees": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Employees",
+            "type": "array"
+          },
+          "flagged_rows": {
+            "title": "Flagged Rows",
+            "type": "integer"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "match_type": {
+            "const": "bank_account",
+            "title": "Match Type",
+            "type": "string"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group_id",
+          "match_type",
+          "account_masked",
+          "employees",
+          "employee_count",
+          "flagged_rows",
+          "rule"
+        ],
+        "title": "PayrollSharedAccountGroupResponse",
+        "type": "object"
+      },
       "PayrollTestResultResponse": {
         "description": "Single payroll test result with flagged entries.",
         "properties": {
@@ -21372,6 +22369,16 @@
             "title": "Flagged Entries",
             "type": "array"
           },
+          "listing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FlagListingResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "severity": {
             "enum": [
               "high",
@@ -21380,6 +22387,20 @@
             ],
             "title": "Severity",
             "type": "string"
+          },
+          "shared_account_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PayrollSharedAccountGroupResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shared Account Groups"
           },
           "skip_reason": {
             "anyOf": [
@@ -21537,6 +22558,16 @@
             "default": false,
             "title": "Include Signoff",
             "type": "boolean"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "payroll_register_total": {
             "anyOf": [
@@ -21732,6 +22763,16 @@
               }
             ]
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "payroll_register_total": {
             "anyOf": [
               {
@@ -21875,6 +22916,42 @@
           "passes_quality_gate"
         ],
         "title": "PdfPreviewResponse",
+        "type": "object"
+      },
+      "PendingTermination": {
+        "properties": {
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "terminated_at": {
+            "format": "date-time",
+            "title": "Terminated At",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "terminated_at",
+          "due_at"
+        ],
+        "title": "PendingTermination",
         "type": "object"
       },
       "PeriodBalanceResponse": {
@@ -22521,6 +23598,16 @@
             "title": "Median Abs Balance",
             "type": "number"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "min_abs_balance": {
             "default": 0.0,
             "title": "Min Abs Balance",
@@ -22703,6 +23790,16 @@
             "default": 0.0,
             "title": "Median Abs Balance",
             "type": "number"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "min_abs_balance": {
             "default": 0.0,
@@ -25150,6 +26247,53 @@
         "title": "RefundRequest",
         "type": "object"
       },
+      "ReinstateResponse": {
+        "properties": {
+          "reinstated": {
+            "title": "Reinstated",
+            "type": "boolean"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reinstated",
+          "user_id"
+        ],
+        "title": "ReinstateResponse",
+        "type": "object"
+      },
+      "RepresentativeGroupResponse": {
+        "description": "A group of which a test flags only the largest few entries (Sprint 1019, 10E).",
+        "properties": {
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "of": {
+            "title": "Of",
+            "type": "integer"
+          },
+          "shown": {
+            "title": "Shown",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group",
+          "shown",
+          "of",
+          "text"
+        ],
+        "title": "RepresentativeGroupResponse",
+        "type": "object"
+      },
       "ResendVerificationResponse": {
         "properties": {
           "cooldown_minutes": {
@@ -25779,6 +26923,16 @@
             "title": "Flagged Entries",
             "type": "array"
           },
+          "listing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FlagListingResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "severity": {
             "enum": [
               "high",
@@ -25933,6 +27087,16 @@
             "title": "Include Signoff",
             "type": "boolean"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "period_tested": {
             "anyOf": [
               {
@@ -26065,6 +27229,27 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/DataQualityResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "high_severity_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High Severity Amount"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
               },
               {
                 "type": "null"
@@ -26435,6 +27620,16 @@
             "title": "Method",
             "type": "string"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "mus_negative_excluded_count": {
             "default": 0,
             "title": "Mus Negative Excluded Count",
@@ -26606,6 +27801,16 @@
             ],
             "title": "Method",
             "type": "string"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "mus_negative_excluded_count": {
             "default": 0,
@@ -26850,6 +28055,16 @@
             "title": "Method",
             "type": "string"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "period_tested": {
             "anyOf": [
               {
@@ -27087,6 +28302,16 @@
             ],
             "title": "Method",
             "type": "string"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "overstatement_errors_found": {
             "default": 0,
@@ -27341,6 +28566,16 @@
             "default": "mus",
             "title": "Method",
             "type": "string"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "population_size": {
             "default": 0,
@@ -27856,6 +29091,16 @@
             "title": "High Risk Users",
             "type": "integer"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "rules_evaluated": {
             "title": "Rules Evaluated",
             "type": "integer"
@@ -27894,6 +29139,63 @@
           "high_risk_users"
         ],
         "title": "SodAnalysisResponse",
+        "type": "object"
+      },
+      "SodExportRequest": {
+        "description": "The analysis inputs, and the methodology record the analysis returned (Sprint 1101).",
+        "properties": {
+          "engagement_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional engagement to link this run to",
+            "title": "Engagement Id"
+          },
+          "extra_rules": {
+            "items": {
+              "$ref": "#/components/schemas/CustomRuleRequest"
+            },
+            "maxItems": 200,
+            "title": "Extra Rules",
+            "type": "array"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "role_permissions": {
+            "items": {
+              "$ref": "#/components/schemas/RolePermissionRequest"
+            },
+            "maxItems": 2000,
+            "title": "Role Permissions",
+            "type": "array"
+          },
+          "user_assignments": {
+            "items": {
+              "$ref": "#/components/schemas/UserAssignmentRequest"
+            },
+            "maxItems": 10000,
+            "title": "User Assignments",
+            "type": "array"
+          }
+        },
+        "required": [
+          "user_assignments",
+          "role_permissions"
+        ],
+        "title": "SodExportRequest",
         "type": "object"
       },
       "SplitSearchDisclosureResponse": {
@@ -28763,72 +30065,85 @@
         "title": "TaxFigureSourcesResponse",
         "type": "object"
       },
-      "TeamActivityEntryResponse": {
-        "description": "Single entry in the team-activity list.",
+      "TerminateRequest": {
+        "description": "A fixed reason code only; no free text is stored with a termination.",
         "properties": {
-          "action_type": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+          "reason": {
+            "enum": [
+              "customer_request",
+              "terms_violation",
+              "nonpayment",
+              "other"
             ],
-            "title": "Action Type"
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "TerminateRequest",
+        "type": "object"
+      },
+      "TerminationListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PendingTermination"
+            },
+            "title": "Items",
+            "type": "array"
           },
-          "created_at": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Created At"
-          },
-          "id": {
-            "title": "Id",
+          "total": {
+            "title": "Total",
             "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "TerminationListResponse",
+        "type": "object"
+      },
+      "TerminationResponse": {
+        "properties": {
+          "changed": {
+            "title": "Changed",
+            "type": "boolean"
           },
-          "organization_id": {
-            "title": "Organization Id",
-            "type": "integer"
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
           },
-          "tool_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tool Name"
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "terminated": {
+            "default": true,
+            "title": "Terminated",
+            "type": "boolean"
+          },
+          "terminated_at": {
+            "format": "date-time",
+            "title": "Terminated At",
+            "type": "string"
           },
           "user_id": {
             "title": "User Id",
             "type": "integer"
-          },
-          "user_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "User Name"
           }
         },
         "required": [
-          "id",
-          "organization_id",
-          "user_id"
+          "changed",
+          "user_id",
+          "terminated_at",
+          "due_at",
+          "reason"
         ],
-        "title": "TeamActivityEntryResponse",
+        "title": "TerminationResponse",
         "type": "object"
       },
       "ThreeWayComparisonRequest": {
@@ -28837,8 +30152,7 @@
           "budget_accounts": {
             "description": "Budget/forecast account list",
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/AccountEntry"
             },
             "title": "Budget Accounts",
             "type": "array"
@@ -28854,8 +30168,7 @@
           "current_accounts": {
             "description": "Current period account list",
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/AccountEntry"
             },
             "title": "Current Accounts",
             "type": "array"
@@ -28890,8 +30203,7 @@
           "prior_accounts": {
             "description": "Prior period account list",
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/AccountEntry"
             },
             "title": "Prior Accounts",
             "type": "array"
@@ -29282,6 +30594,16 @@
             "title": "Include Signoff",
             "type": "boolean"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "partial_matches": {
             "items": {},
             "title": "Partial Matches",
@@ -29542,6 +30864,16 @@
             },
             "title": "Full Matches",
             "type": "array"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "partial_matches": {
             "items": {
@@ -29862,6 +31194,16 @@
             "title": "Lead Sheet Summaries",
             "type": "array"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "movements_by_significance": {
             "additionalProperties": {
               "type": "integer"
@@ -30122,6 +31464,34 @@
           "tool_name"
         ],
         "title": "ToolLogRequest",
+        "type": "object"
+      },
+      "ToolRowLimitResponse": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "max_rows": {
+            "title": "Max Rows",
+            "type": "integer"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "label",
+          "max_rows",
+          "scope"
+        ],
+        "title": "ToolRowLimitResponse",
         "type": "object"
       },
       "ToolRunResponse": {
@@ -30744,6 +32114,16 @@
             "title": "Message",
             "type": "string"
           },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "population_profile": {
             "anyOf": [
               {
@@ -31320,6 +32700,10 @@
             "title": "Bulk Max Files",
             "type": "integer"
           },
+          "default_max_rows": {
+            "title": "Default Max Rows",
+            "type": "integer"
+          },
           "formats": {
             "items": {
               "$ref": "#/components/schemas/UploadFormatResponse"
@@ -31339,15 +32723,24 @@
             "title": "Max Request Body Bytes",
             "type": "integer"
           },
-          "max_rows": {
-            "title": "Max Rows",
+          "row_limits": {
+            "items": {
+              "$ref": "#/components/schemas/ToolRowLimitResponse"
+            },
+            "title": "Row Limits",
+            "type": "array"
+          },
+          "trial_balance_max_rows": {
+            "title": "Trial Balance Max Rows",
             "type": "integer"
           }
         },
         "required": [
           "max_file_size_bytes",
           "max_file_size_mb",
-          "max_rows",
+          "default_max_rows",
+          "trial_balance_max_rows",
+          "row_limits",
           "bulk_max_files",
           "max_request_body_bytes",
           "formats"
@@ -31390,11 +32783,34 @@
         "type": "object"
       },
       "UsageByMemberResponse": {
-        "description": "Single entry in the usage-by-member list.",
+        "description": "Single entry in the usage-by-member list.\n\nSprint 1080: computed from the member's ``ToolActivity`` rows in the firm's current allowance\nwindow. Those rows include failed runs, so ``analyses_run`` is not the metered unit and does\nnot add up to ``AdminOverviewResponse.uploads_this_period``.",
         "properties": {
-          "uploads": {
-            "title": "Uploads",
+          "analyses_run": {
+            "title": "Analyses Run",
             "type": "integer"
+          },
+          "last_active": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Active"
+          },
+          "top_tool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Tool"
           },
           "user_id": {
             "title": "User Id",
@@ -31408,7 +32824,7 @@
         "required": [
           "user_id",
           "user_name",
-          "uploads"
+          "analyses_run"
         ],
         "title": "UsageByMemberResponse",
         "type": "object"
@@ -31987,6 +33403,85 @@
         "title": "W2DiscrepancyResponse",
         "type": "object"
       },
+      "W2ExportRequest": {
+        "description": "The analysis inputs, and the methodology record the analysis returned (Sprint 1103).",
+        "properties": {
+          "employees": {
+            "items": {
+              "$ref": "#/components/schemas/EmployeePayrollRequest"
+            },
+            "maxItems": 10000,
+            "title": "Employees",
+            "type": "array"
+          },
+          "engagement_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional engagement to link this run to",
+            "title": "Engagement Id"
+          },
+          "form_941_quarters": {
+            "items": {
+              "$ref": "#/components/schemas/Form941QuarterRequest"
+            },
+            "maxItems": 4,
+            "title": "Form 941 Quarters",
+            "type": "array"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "statutory_limits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatutoryLimitOverrides"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Override the statutory limits for this run. Limits are selected by tax year; a year with no table is refused unless all eleven required limits are supplied. For a tabulated year, omitted fields keep that year's figure. Catch-up limits are optional; a check whose limit is missing is reported in checks_not_run."
+          },
+          "tax_year": {
+            "maximum": 2099.0,
+            "minimum": 2000.0,
+            "title": "Tax Year",
+            "type": "integer"
+          },
+          "tolerance": {
+            "default": "1.00",
+            "maxLength": 12,
+            "title": "Tolerance",
+            "type": "string"
+          },
+          "w2_drafts": {
+            "items": {
+              "$ref": "#/components/schemas/EmployeeW2DraftRequest"
+            },
+            "maxItems": 10000,
+            "title": "W2 Drafts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tax_year"
+        ],
+        "title": "W2ExportRequest",
+        "type": "object"
+      },
       "W2Form941MismatchResponse": {
         "additionalProperties": false,
         "description": "``Form941Mismatch.to_dict``. ``quarter`` is None for the four-quarter sum.",
@@ -32161,6 +33656,16 @@
             },
             "title": "Form 941 Mismatches",
             "type": "array"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MethodologyRecordModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "statutory_basis": {
             "anyOf": [
@@ -32971,7 +34476,7 @@
     },
     "/admin/export-activity-csv": {
       "get": {
-        "description": "Export team activity as CSV.",
+        "description": "Not available yet: nothing records team activity, so there is nothing to export.",
         "operationId": "export_activity_csv_admin_export_activity_csv_get",
         "parameters": [
           {
@@ -32988,14 +34493,6 @@
           }
         ],
         "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
           "422": {
             "content": {
               "application/json": {
@@ -33005,6 +34502,14 @@
               }
             },
             "description": "Validation Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Team activity history is not available yet."
           }
         },
         "security": [
@@ -33020,7 +34525,7 @@
     },
     "/admin/overview": {
       "get": {
-        "description": "Overview: seats, uploads this month, active members.",
+        "description": "Overview: seats, the firm's metered uploads this allowance period, active members.",
         "operationId": "get_overview_admin_overview_get",
         "responses": {
           "200": {
@@ -33047,7 +34552,7 @@
     },
     "/admin/team-activity": {
       "get": {
-        "description": "Filterable team activity log.",
+        "description": "Not available yet: nothing records team activity, so there is no history to list.",
         "operationId": "get_team_activity_admin_team_activity_get",
         "parameters": [
           {
@@ -33096,20 +34601,6 @@
           }
         ],
         "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/TeamActivityEntryResponse"
-                  },
-                  "title": "Response Get Team Activity Admin Team Activity Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
           "422": {
             "content": {
               "application/json": {
@@ -33119,6 +34610,14 @@
               }
             },
             "description": "Validation Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Team activity history is not available yet."
           }
         },
         "security": [
@@ -33134,7 +34633,7 @@
     },
     "/admin/usage-by-member": {
       "get": {
-        "description": "Per-member upload counts for the current month.",
+        "description": "Per-member analysis runs in the firm's current allowance period.\n\nSprint 1080 (owner decision 2026-12-24): counted from ToolActivity, which the server writes\nfor each tool run, failed ones included; the metered count is not split by member.\nEvery member has a row, with 0 for no runs; most runs first, then by name (Sprint 1081).",
         "operationId": "get_usage_by_member_admin_usage_by_member_get",
         "responses": {
           "200": {
@@ -33640,7 +35139,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/BookToTaxRequest"
+                "$ref": "#/components/schemas/BookToTaxExportRequest"
               }
             }
           },
@@ -33759,7 +35258,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CashFlowProjectionRequest"
+                "$ref": "#/components/schemas/CashFlowExportRequest"
               }
             }
           },
@@ -34421,7 +35920,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Form1099Request"
+                "$ref": "#/components/schemas/Form1099ExportRequest"
               }
             }
           },
@@ -34618,7 +36117,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/IntercompanyEliminationRequest"
+                "$ref": "#/components/schemas/IntercompanyExportRequest"
               }
             }
           },
@@ -35529,7 +37028,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SodAnalysisRequest"
+                "$ref": "#/components/schemas/SodExportRequest"
               }
             }
           },
@@ -35743,7 +37242,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/W2ReconciliationRequest"
+                "$ref": "#/components/schemas/W2ExportRequest"
               }
             }
           },
@@ -40096,18 +41595,18 @@
         ]
       }
     },
-    "/export-sharing/{token}": {
+    "/export-sharing/shares/{share_id}": {
       "delete": {
-        "description": "Revoke a share link. Creator only.",
-        "operationId": "revoke_share_export_sharing__token__delete",
+        "description": "Revoke a share link by its ID. Creator only.\n\nSprint 1040 (pre-launch order 36C): the list returns share IDs and never the\nraw token (only its hash is stored), so revoke works by ID. The token-based\nDELETE is gone. No plan check: a downgraded user can still revoke a live\nlink. Another user's ID, a missing ID and an already-purged share all answer\nthe same 404, so the route doesn't reveal which IDs exist.\n\n``revoked_at`` is committed first, so the link stops at once; then the file\nis deleted and the row only once the delete is confirmed (``_retire_share``).\nIf the delete fails, the revoked, unservable row stays for the purge.",
+        "operationId": "revoke_share_export_sharing_shares__share_id__delete",
         "parameters": [
           {
             "in": "path",
-            "name": "token",
+            "name": "share_id",
             "required": true,
             "schema": {
-              "title": "Token",
-              "type": "string"
+              "title": "Share Id",
+              "type": "integer"
             }
           }
         ],
@@ -40142,7 +41641,9 @@
         "tags": [
           "export-sharing"
         ]
-      },
+      }
+    },
+    "/export-sharing/{token}": {
       "get": {
         "description": "Download a non-passcode-protected shared export.\n\nPublic endpoint (no auth required).  Passcode-protected shares MUST\nuse the POST /{token}/download endpoint.\n\nSprint 718 hardening: passcode-protected shares now return 404 (not\na 403 with \"passcode required\") so the GET endpoint cannot be used\nto enumerate which random tokens are real and worth concentrated\nbrute-force. The intended POST flow signals the passcode requirement\nvia its own response shape; clients exclusively using the GET\nendpoint never need to discriminate \"exists+passcode\" from \"doesn't\nexist.\"\n\n2026-04-20 hardening: the ``?passcode=`` query-string pattern has been\nREMOVED.  Query-string secrets leak via access logs, browser history,\nand transparent proxies.  Callers must migrate to the POST variant.",
         "operationId": "download_share_export_sharing__token__get",
@@ -43306,6 +44807,33 @@
         ]
       }
     },
+    "/internal/admin/terminations": {
+      "get": {
+        "description": "Terminated accounts not yet erased, oldest first, with the day-30 due date.",
+        "operationId": "list_terminations_internal_admin_terminations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminationListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Terminations",
+        "tags": [
+          "internal-admin"
+        ]
+      }
+    },
     "/internal/admin/users/{user_id}/erase": {
       "post": {
         "description": "Erase a customer's account — for privacy@ requests and terminations.\n\nRuns the same `services.account_erasure.erase_account` as self-service, so\nthe Privacy Policy's \"deleted within 30 days\" has one implementation. The\nadmin audit log keeps the user ID and row counts, nothing else.",
@@ -43351,6 +44879,112 @@
           }
         ],
         "summary": "Erase User",
+        "tags": [
+          "internal-admin"
+        ]
+      }
+    },
+    "/internal/admin/users/{user_id}/reinstate": {
+      "post": {
+        "description": "Undo a termination before the account is erased: clears the record and reactivates it.",
+        "operationId": "reinstate_user_internal_admin_users__user_id__reinstate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReinstateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Reinstate User",
+        "tags": [
+          "internal-admin"
+        ]
+      }
+    },
+    "/internal/admin/users/{user_id}/terminate": {
+      "post": {
+        "description": "Record a termination (Terms §12.2, or a customer's request to close the account).\n\nSets ``terminated_at`` to now, deactivates the account and ends every\nsession, so access ends at once (Terms §12.3). The scheduled deletion job\nerases the account before day 30. Refused (409, nothing recorded) for any\naccount the erasure would refuse, and while a Stripe subscription is live —\ncancel it in Stripe first; Paciolus makes no Stripe call. Terminating an\naccount already terminated changes nothing.",
+        "operationId": "terminate_user_internal_admin_users__user_id__terminate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TerminateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Terminate User",
         "tags": [
           "internal-admin"
         ]

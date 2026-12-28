@@ -12,6 +12,7 @@ import {
   TESTING_SEVERITY_COLORS,
 } from './testingShared'
 import type {
+  MethodologyRecord,
   TestingRiskTier,
   TestingTestTier,
   TestingSeverity,
@@ -35,7 +36,7 @@ export type AREntryData = {
   amount: number
   aging_days: number | null
   row_number: number
-  entry_source: 'tb' | 'subledger'
+  entry_source: 'tb' | 'subledger' | 'reconciliation' | 'analysis'
 }
 
 export interface FlaggedAREntry extends BaseFlaggedEntry<AREntryData> {}
@@ -70,6 +71,8 @@ export interface ARAgingResult {
   } | null
   /** Sprint 886 (OUT-12): the sub-ledger aging schedule the memo prints (sub-ledger runs only). */
   aging_schedule?: Array<{ bucket: string; count: number; amount: number; percentage: number }> | null
+  /** Order 22: what this run applied. */
+  methodology?: MethodologyRecord | null
 }
 
 // Re-export standardized color maps (backward compat)

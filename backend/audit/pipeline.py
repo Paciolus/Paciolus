@@ -45,7 +45,94 @@ from security_utils import (
 from shared.intake_utils import SUBTOTAL_ROWS_REPORTED
 from shared.monetary import BALANCE_TOLERANCE, quantize_monetary
 from shared.parse_concurrency import limit_parse_concurrency
+from shared.row_limits import TRIAL_BALANCE, max_rows_for
 from shared.upload_pipeline import enforce_tb_row_cap
+
+
+@dataclasses.dataclass(frozen=True)
+class TBSettings:
+    """What one trial balance analysis was run with, as its methodology record states it (Sprint 1107)."""
+
+    materiality_threshold: float = 0.0
+    materiality_origin: str = "None set"
+    selected_sheets: int = 1
+    column_mapping: str = "Detected from the file"
+    account_type_overrides: int = 0
+
+
+def _methodology_record(
+    result: dict[str, Any],
+    materiality_threshold: float,
+    materiality_origin: Optional[str],
+    column_mapping: Optional[dict[str, str]],
+    account_type_overrides: Optional[dict[str, str]],
+) -> dict[str, Any]:
+    """The record of the finished analysis. ``materiality_origin``: an ``ORIGIN_LABELS`` key or None."""
+    from shared.materiality_resolver import ORIGIN_LABELS
+    from shared.methodology_record import build_methodology_record
+    from shared.methodology_specs import SPECS  # the specs read the engine's constants
+    from shared.methodology_trial_balance import step_results
+
+    defaults = TBSettings()
+    origin = materiality_origin or ("entered" if materiality_threshold > 0 else "none")
+    settings = TBSettings(
+        materiality_threshold=float(materiality_threshold),
+        materiality_origin=ORIGIN_LABELS.get(origin, defaults.materiality_origin),
+        selected_sheets=result.get("sheet_count") or 1,
+        column_mapping="Set by the user" if column_mapping else defaults.column_mapping,
+        account_type_overrides=len(account_type_overrides or {}),
+    )
+    return build_methodology_record(SPECS["trial_balance"], settings, step_results(result)).to_dict()
+
+
+def _classification_not_run(reason: str) -> dict[str, Any]:
+    """The classification quality of an analysis that did not check it: no score and no issue count."""
+    return {
+        "issues": [],
+        "quality_score": None,
+        "issue_counts": {},
+        "total_issues": None,
+        "skipped": True,
+        "skip_reason": reason,
+    }
+
+
+def _out_of_balance_entry(balanced: Any, difference: Any) -> tuple[Optional[dict[str, Any]], Decimal]:
+    """The exception row for a trial balance that does not reconcile, and the absolute difference.
+
+    One definition for the single-sheet and the combined-sheet analysis. ``(None, 0)`` when it balances.
+    """
+    if balanced is not False:
+        return None, Decimal(0)
+    try:
+        amount = abs(Decimal(str(difference)))
+    except (ValueError, InvalidOperation):
+        return None, Decimal(0)
+    if amount == 0:
+        return None, Decimal(0)
+    return {
+        "account": "Trial Balance — Overall",
+        "type": "structural",
+        "issue": (
+            f"Trial balance is out of balance by ${amount:,.2f}. "
+            f"Total debits do not equal total credits; all downstream "
+            f"diagnostic results are unreliable until this is corrected."
+        ),
+        "amount": float(amount),
+        # Every field AbnormalBalanceResponse requires. Without them every
+        # out-of-balance trial balance failed response validation and
+        # /audit/trial-balance answered 500 (Sprint 667 → 2026-11-25).
+        "debit": 0.0,
+        "credit": 0.0,
+        "category": "unknown",
+        "matched_keywords": [],
+        "requires_review": True,
+        "suggestions": [],
+        "materiality": "material",
+        "anomaly_type": "tb_out_of_balance",
+        "severity": "high",
+        "confidence": 1.0,
+    }, amount
 
 
 @limit_parse_concurrency  # Sprint 897 (O-2): bounded concurrent parses per process
@@ -57,6 +144,7 @@ def audit_trial_balance_streaming(
     progress_callback: Optional[Callable[[int, str], None]] = None,
     account_type_overrides: Optional[dict[str, str]] = None,
     column_mapping: Optional[dict[str, str]] = None,
+    materiality_origin: Optional[str] = None,
 ) -> dict[str, Any]:
     """Perform a complete streaming audit of a trial balance file."""
     log_secure_operation("streaming_audit_start", f"Starting streaming audit: {filename}")
@@ -185,12 +273,7 @@ def audit_trial_balance_streaming(
                     "risk_factors": [],
                     "coverage_pct": 0.0,
                 },
-                "classification_quality": {
-                    "issues": [],
-                    "quality_score": 0.0,
-                    "issue_counts": {},
-                    "total_issues": 0,
-                },
+                "classification_quality": _classification_not_run("Not run: the analysis could not be completed."),
                 "column_detection": (
                     auditor.get_column_detection().to_dict() if auditor.get_column_detection() else None
                 ),
@@ -246,47 +329,13 @@ def audit_trial_balance_streaming(
         )
 
         # ── Sprint 667 Issue 3: TB Out-of-Balance as P1 Exception ────
-        # When the trial balance does not reconcile we inject a synthetic
-        # entry at the top of abnormal_balances so it renders as the
-        # first material exception in the report. The companion flag
-        # passed to compute_tb_diagnostic_score below produces a
-        # dominant +60 risk factor so the composite score always lands
-        # in the High tier on an out-of-balance TB.
-        _tb_imbalance_amount = Decimal(0)
-        _tb_out_of_balance = False
-        if result.get("balanced") is False:
-            try:
-                _tb_imbalance_amount = abs(Decimal(str(result.get("difference", 0))))
-            except (ValueError, InvalidOperation):
-                _tb_imbalance_amount = Decimal(0)
-            if _tb_imbalance_amount != 0:
-                _tb_out_of_balance = True
-                _oob_entry: dict[str, Any] = {
-                    "account": "Trial Balance — Overall",
-                    "type": "structural",
-                    "issue": (
-                        f"Trial balance is out of balance by ${_tb_imbalance_amount:,.2f}. "
-                        f"Total debits do not equal total credits; all downstream "
-                        f"diagnostic results are unreliable until this is corrected."
-                    ),
-                    "amount": float(_tb_imbalance_amount),
-                    # Every field AbnormalBalanceResponse requires. Without them every
-                    # out-of-balance trial balance failed response validation and
-                    # /audit/trial-balance answered 500 (Sprint 667 → 2026-11-25).
-                    "debit": 0.0,
-                    "credit": 0.0,
-                    "category": "unknown",
-                    "matched_keywords": [],
-                    "requires_review": True,
-                    "suggestions": [],
-                    "materiality": "material",
-                    "anomaly_type": "tb_out_of_balance",
-                    "severity": "high",
-                    "confidence": 1.0,
-                }
-                # Prepend so the OOB entry is P1 regardless of per-account
-                # amount sort ordering downstream.
-                abnormal_balances = [_oob_entry] + list(abnormal_balances)
+        # The entry goes first so it renders as the first material exception; the companion
+        # flag passed to compute_tb_diagnostic_score below produces a dominant +60 risk
+        # factor, so the composite score always lands in the High tier.
+        _oob_entry, _tb_imbalance_amount = _out_of_balance_entry(result.get("balanced"), result.get("difference", 0))
+        _tb_out_of_balance = _oob_entry is not None
+        if _oob_entry is not None:
+            abnormal_balances = [_oob_entry, *abnormal_balances]
 
         # ── Stage 4: Risk Summary ────────────────────────────────────
         result["abnormal_balances"] = abnormal_balances
@@ -569,6 +618,9 @@ def audit_trial_balance_streaming(
             subtypes=display_subtypes,
         )
         result["lead_sheet_grouping"] = lead_sheet_grouping_to_dict(lead_sheet_result)
+        result["methodology"] = _methodology_record(
+            result, materiality_threshold, materiality_origin, column_mapping, account_type_overrides
+        )
 
         log_secure_operation(
             "streaming_audit_complete",
@@ -622,6 +674,7 @@ def audit_trial_balance_multi_sheet(
     progress_callback: Optional[Callable[[int, str], None]] = None,
     account_type_overrides: Optional[dict[str, str]] = None,
     column_mapping: Optional[dict[str, str]] = None,
+    materiality_origin: Optional[str] = None,
 ) -> dict[str, Any]:
     """Perform a multi-sheet consolidated audit, aggregating totals across selected sheets."""
     # Sprint 941: a Paciolus input template's Instructions and Example tabs are never
@@ -678,6 +731,13 @@ def audit_trial_balance_multi_sheet(
     consolidated_subtotal_rows: list[dict[str, str]] = []
 
     rows_read = 0  # Sprint 974: the cap counts every selected sheet
+    # Pre-launch order 24 (11B): a legacy .xls is refused from its selected sheets' dimensions,
+    # summed, before any of their rows is read; each sheet is then read bounded.
+    tb_max_rows = max_rows_for(TRIAL_BALANCE)
+    if filename.lower().endswith(".xls"):
+        from shared.xls_reader import data_row_counts
+
+        enforce_tb_row_cap(sum(data_row_counts(file_bytes, list(selected_sheets)).values()))
     try:
         for sheet_name in selected_sheets:
             log_secure_operation("multi_sheet_processing", f"Processing sheet: {sheet_name}")
@@ -691,8 +751,20 @@ def audit_trial_balance_multi_sheet(
                 account_keys=account_keys,
             )
 
+            # Pre-launch order 20 (13C): each sheet is read with at most the rows the limit has
+            # left + 1, and refused on that count (with the earlier sheets' rows) before any of
+            # its rows is processed.
+            rows_before_sheet = rows_read
+
+            def _refuse_sheet(sheet_rows: int, before: int = rows_before_sheet) -> None:
+                enforce_tb_row_cap(before + sheet_rows)
+
             for chunk, rows_processed, current_sheet in read_excel_multi_sheet_chunked(
-                file_bytes, [sheet_name], chunk_size
+                file_bytes,
+                [sheet_name],
+                chunk_size,
+                max_rows=tb_max_rows - rows_before_sheet,
+                refuse_rows=_refuse_sheet,
             ):
                 rows_read += len(chunk)
                 enforce_tb_row_cap(rows_read)
@@ -805,6 +877,13 @@ def audit_trial_balance_multi_sheet(
         consolidated_difference = consolidated_debits - consolidated_credits
         is_consolidated_balanced = abs(consolidated_difference) < BALANCE_TOLERANCE
 
+        # An out-of-balance total is the first exception, as on a single sheet.
+        ms_oob_entry, ms_imbalance_amount = _out_of_balance_entry(
+            is_consolidated_balanced, quantize_monetary(consolidated_difference)
+        )
+        if ms_oob_entry is not None:
+            all_abnormal_balances = [ms_oob_entry, *all_abnormal_balances]
+
         # Sprint 927: the single-sheet split (Sprint 668) — coverage rows are not
         # anomalies and are left out of every count and the score.
         ms_findings = structural_findings(all_abnormal_balances)
@@ -826,14 +905,18 @@ def audit_trial_balance_multi_sheet(
         )
         _ms_flagged_value, ms_coverage_pct = material_exception_coverage(all_abnormal_balances, consolidated_debits)
 
+        # The +60 factor scores the out-of-balance entry, so it is not counted as an exception too.
+        ms_scoring_findings = [ab for ab in ms_findings if ab is not ms_oob_entry]
         ms_risk_score, ms_risk_factors = compute_tb_diagnostic_score(
-            material_count,
+            sum(1 for ab in ms_scoring_findings if ab.get("materiality") == "material"),
             immaterial_count,
             ms_coverage_pct,
             ms_has_suspense,
             ms_has_credit_balance,
-            abnormal_balances=ms_findings,
+            abnormal_balances=ms_scoring_findings,
             informational_count=ms_informational_count,
+            tb_out_of_balance=ms_oob_entry is not None,
+            tb_imbalance_amount=ms_imbalance_amount,
         )
         risk_summary["risk_score"] = ms_risk_score
         risk_summary["risk_tier"] = get_diagnostic_tier(ms_risk_score)
@@ -940,13 +1023,10 @@ def audit_trial_balance_multi_sheet(
             result["data_quality"]["subtotal_rows_excluded"] = consolidated_subtotal_rows_excluded
             result["data_quality"]["subtotal_rows"] = consolidated_subtotal_rows[:SUBTOTAL_ROWS_REPORTED]
 
-        if "classification_quality" not in result:
-            result["classification_quality"] = {
-                "issues": [],
-                "quality_score": 100.0,
-                "issue_counts": {},
-                "total_issues": 0,
-            }
+        # The validator reads one sheet's chart of accounts. The record gives the same reason.
+        from shared.methodology_trial_balance import COMBINED_SHEETS
+
+        result["classification_quality"] = _classification_not_run(COMBINED_SHEETS)
 
         # Full parsed account list (Sprint 921: display labels + classifications above)
         all_accounts_list = []
@@ -974,6 +1054,9 @@ def audit_trial_balance_multi_sheet(
                     for acct, sub in consolidated_account_subtypes.items()
                 },
             )
+        )
+        result["methodology"] = _methodology_record(
+            result, materiality_threshold, materiality_origin, column_mapping, account_type_overrides
         )
 
         log_secure_operation(

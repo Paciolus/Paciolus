@@ -18,7 +18,8 @@ from billing.price_config import (
     SELF_SERVE_TEAM_TIERS_ENABLED,
     TRIAL_PERIOD_DAYS,
 )
-from shared.upload_pipeline import MAX_FILE_SIZE_MB, MAX_ROW_COUNT
+from shared.row_limits import published_limits_summary
+from shared.upload_pipeline import MAX_FILE_SIZE_MB
 
 REPO = Path(__file__).resolve().parents[2]
 PRICING_TS = (REPO / "frontend/src/domain/pricing.ts").read_text(encoding="utf-8")
@@ -44,9 +45,10 @@ def test_self_serve_team_tier_flag_matches_backend():
 
 
 def test_ledger_test_counts_match_the_registry():
-    ledger_total = sum(int(n) for n in re.findall(r"testCount: (\d+)", LEDGER_TS))
-    registry_total = sum(t.test_count or 0 for t in tools_registry.all_tools())
-    assert ledger_total == registry_total
+    """Order 23: the ledger reads every test count from the registry (generated catalog)."""
+    assert not re.findall(r"testCount: (\d+|null)", LEDGER_TS), "tool-ledger.ts types a test count"
+    derived = re.findall(r"testCount: registryTestCount\('([^']+)'\)", LEDGER_TS)
+    assert sorted(derived) == sorted(t.slug for t in tools_registry.marketing_audit_tools())
 
 
 def test_marketing_test_count_is_derived_not_typed():
@@ -80,9 +82,15 @@ def test_seat_configs_are_derived_from_the_plan_file():
 
 
 def test_file_limits_in_copy_match_the_upload_pipeline():
-    limit_text = f"{MAX_FILE_SIZE_MB} MB and {MAX_ROW_COUNT:,} rows"
-    assert limit_text in PRICING_TS
-    assert limit_text in USER_GUIDE
+    # Pre-launch order 20: the pricing FAQ is written from the upload capabilities
+    # (uploadLimitsSummary); the user guide carries the same sentence between markers.
+    assert "uploadLimitsSummary(DEFAULT_UPLOAD_CAPABILITIES)" in PRICING_TS
+    block = re.search(r"<!-- row-limits:start -->(.*?)<!-- row-limits:end -->", USER_GUIDE)
+    assert block, "the user guide's row-limits block is missing"
+    assert block.group(1) == published_limits_summary(MAX_FILE_SIZE_MB), (
+        "docs/07-user-facing/USER_GUIDE.md §2.2 drifted from shared/row_limits.py; "
+        "write published_limits_summary() between the markers"
+    )
     assert "50 MB" not in USER_GUIDE
 
 
@@ -117,6 +125,43 @@ def test_retired_billing_claims_stay_retired():
     assert not hits, hits
 
 
+def _guide_section(heading: str) -> str:
+    start = USER_GUIDE.index(heading)
+    end = USER_GUIDE.find("\n#", start + len(heading))
+    return USER_GUIDE[start : end if end > 0 else None]
+
+
+# Pre-launch order 26 (16A, decision 8): the app offers cancellation (Solo stays on to
+# the end of the paid period, then Free) and no scheduled downgrade; the one plan change
+# the backend makes (/billing/change-plan) is immediate and prorated, and nothing calls it.
+RETIRED_PLAN_CHANGE_CLAIMS = (
+    "at the end of the billing period for downgrades",
+    "upgrade or downgrade at any time",
+    "upgrade/downgrade",
+    '"manage billing"',
+)
+
+
+def test_user_guide_describes_plan_changes_the_product_makes():
+    text = USER_GUIDE.lower()
+    hits = [p for p in RETIRED_PLAN_CHANGE_CLAIMS if p in text]
+    assert not hits, hits
+    plan = _guide_section("### 21.4")
+    assert 'To move from Solo to Free, click **"Cancel Subscription"**' in plan
+    assert "until the end of the period you have paid for, then your account moves to Free" in plan
+    assert '**"Manage Payment Details"**' in plan
+    faq = USER_GUIDE[USER_GUIDE.index("**Q: Can I change my plan?**") :]
+    faq = faq[: faq.index("\n\n")]
+    assert "To move from Solo to Free, cancel in Settings > Billing" in faq
+    assert "end of the billing period" not in faq
+
+
+def test_settings_billing_card_offers_no_downgrade():
+    page = (REPO / "frontend/src/app/settings/page.tsx").read_text(encoding="utf-8")
+    assert "Upgrade or downgrade" not in page
+    assert "Upgrade or cancel" in page
+
+
 def test_standard_setter_count_matches_the_registry():
     """The proof band shows the number of standard-setters cited (Sprint 843; Sprint 950).
 
@@ -144,3 +189,18 @@ def test_standard_setter_count_matches_the_registry():
     proof = (REPO / "frontend/src/components/marketing/stage/ProofBand.tsx").read_text(encoding="utf-8")
     assert "STANDARD_SETTERS.length" in proof
     assert "STANDARD_SETTERS.join(" in proof
+
+
+def test_user_guide_history_passage_names_both_ways_to_delete():
+    """Pre-launch order 26 (16B): no app control clears history (DELETE /activity/clear
+    has no caller), and self-service deletion exists at Settings > Profile > Your Data."""
+    assert "Clear All Activity History" not in USER_GUIDE
+    passage = USER_GUIDE[USER_GUIDE.index("**Keeping and deleting history:**") :]
+    passage = passage[: passage.index("\n\n")]
+    assert "Settings > Profile > Your Data" in passage
+    assert "privacy@paciolus.com" in passage
+    frontend = REPO / "frontend/src"
+    callers = [
+        p for p in frontend.rglob("*.ts*") if "__tests__" not in p.parts and "/activity/clear" in p.read_text("utf-8")
+    ]
+    assert not callers, f"an app control now clears history; update the guide: {callers}"

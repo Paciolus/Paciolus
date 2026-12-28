@@ -1,4 +1,6 @@
-const { withSentryConfig } = require('@sentry/nextjs');
+// @sentry/nextjs 11 exports withSentryConfig only from the /config entry point; the package root
+// no longer has it, so the old import made every build with a DSN set fail to load this file.
+const { withSentryConfig } = require('@sentry/nextjs/config');
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -76,8 +78,10 @@ module.exports = process.env.NEXT_PUBLIC_SENTRY_DSN
   ? withSentryConfig(nextConfig, {
       // Suppress source map upload logs during build
       silent: true,
-      // Don't upload source maps by default (opt-in via SENTRY_AUTH_TOKEN)
-      disableServerWebpackPlugin: !process.env.SENTRY_AUTH_TOKEN,
-      disableClientWebpackPlugin: !process.env.SENTRY_AUTH_TOKEN,
+      // Don't upload source maps by default (opt-in via SENTRY_AUTH_TOKEN). The token, org and
+      // project are read from SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT.
+      sourcemaps: {
+        upload: Boolean(process.env.SENTRY_AUTH_TOKEN),
+      },
     })
   : nextConfig;

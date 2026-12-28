@@ -8,7 +8,7 @@ exported, Paciolus-branded memo. Every value from an upload or a user is now
 fully escaped before it is joined to template markup; the filter stays as a
 second layer.
 
-The detector: every memo the sample-report script renders is rendered again
+The detector: every memo in the harness inputs (fixtures/memo_render_inputs.py) is rendered again
 with a white-text ``<font>`` tag appended to each free-text input (account
 names, descriptions, client name, file name, period, preparer …). Escaped,
 the tag prints literally and text extraction shows it; obeyed, only the bare
@@ -96,7 +96,7 @@ def _taint(value: Any, key: str | None = None) -> Any:
 
 def _sample_targets() -> dict[str, list[tuple[str, str]]]:
     """gen_* function → the (module, generator) pairs it imports and calls."""
-    src = (Path(__file__).parent.parent / "generate_sample_reports.py").read_text(encoding="utf-8")
+    src = (Path(__file__).parent / "fixtures" / "memo_render_inputs.py").read_text(encoding="utf-8")
     out: dict[str, list[tuple[str, str]]] = {}
     for fn in ast.parse(src).body:
         if isinstance(fn, ast.FunctionDef) and fn.name.startswith("gen_"):
@@ -117,7 +117,7 @@ SAMPLES = _sample_targets()
 def _render_tainted(gen_name: str, monkeypatch: pytest.MonkeyPatch) -> bytes:
     import importlib
 
-    import generate_sample_reports as samples
+    from tests.fixtures import memo_render_inputs as samples
 
     for module_name, func_name in SAMPLES[gen_name]:
         module = importlib.import_module(module_name)
@@ -190,7 +190,7 @@ class TestEscapingHelpers:
         assert user_text(user_text("PP&E")) == "PP&amp;E"
 
 
-# ─────────────── memos built from engagement records, not the sample script ───────────────
+# ─────────────── memos built from engagement records, not the harness inputs ───────────────
 
 
 def _assert_all_escaped(pdf: bytes) -> None:

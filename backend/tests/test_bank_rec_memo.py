@@ -611,8 +611,7 @@ class TestBankRecMemoGuardrails:
     def test_isa_references_present(self):
         source = inspect.getsource(generate_bank_rec_memo)
         assert "ISA 500" in source
-        assert "ISA 505" in source
-        assert "PCAOB AS 2310" in source
+        assert "ISA 505" in source and "AS 2310" in source  # confirmation, a separate procedure
 
     def test_no_forbidden_audit_assertions(self):
         source = inspect.getsource(generate_bank_rec_memo)

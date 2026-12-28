@@ -22,6 +22,7 @@ from shared.expectation_evaluation import (
     propose_expectation_actuals,
 )
 from shared.materiality_resolver import resolve_materiality
+from shared.metered_delivery import consume_upload_on_delivery
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.testing_route import enforce_tool_access
 from shared.tool_run_recorder import maybe_record_tool_run, record_failed_run
@@ -94,6 +95,12 @@ async def flux_analysis(
             flux_dict = flux_result.to_dict()
             flagged = extract_flux_accounts({"items": flux_dict.get("items", [])})
 
+            # Sprint 1044: the upload is counted when the response is sent (shared/metered_delivery.py).
+            # The tool run itself is still written here: each proposed actual's capture token names it,
+            # so it must exist before the response is built. A cancelled flux run therefore leaves its
+            # workpaper-trail row but costs no upload.
+            consume_upload_on_delivery(session_scope, user_id, "flux_analysis")
+
             def _record_and_propose() -> list[dict[str, Any]]:
                 with session_scope() as db:
                     tool_run_id = maybe_record_tool_run(
@@ -104,7 +111,6 @@ async def flux_analysis(
                         True,
                         None,
                         flagged,
-                        consumes_upload=True,
                     )
 
                     # Sprint 879b (DH-04): propose actuals for open ISA 520

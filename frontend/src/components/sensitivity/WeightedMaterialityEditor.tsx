@@ -20,6 +20,8 @@ interface WeightedMaterialityEditorProps {
 }
 
 /**
+ * Parked, not offered at launch: no analysis applies these weights yet (owner decision, 2026-12-23). Kept on purpose; don't delete as unused.
+ *
  * Sprint 32: Weighted Materiality Editor
  *
  * Allows practitioners to configure per-account-category materiality weights.

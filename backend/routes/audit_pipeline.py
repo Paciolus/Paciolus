@@ -9,7 +9,7 @@ import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal, Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from sqlalchemy import text
 
 from audit_engine import (
@@ -30,10 +30,12 @@ from shared.helpers import (
     parse_json_list,
     parse_json_mapping,
 )
+from shared.json_response_builder import prebuilt_json_response
 from shared.materiality_resolver import resolve_materiality_basis
+from shared.metered_delivery import record_run_on_delivery
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.tb_post_processor import apply_currency_conversion, apply_section_density
-from shared.tool_run_recorder import maybe_record_tool_run, record_failed_run
+from shared.tool_run_recorder import record_failed_run
 from shared.upload_pipeline import (
     memory_cleanup,
     validate_upload_contents,
@@ -62,7 +64,7 @@ async def audit_trial_balance(
     current_user: User = Depends(check_diagnostic_limit),
     _verified: User = Depends(require_verified_user),
     session_scope: SessionScope = Depends(get_session_scope),
-) -> TrialBalanceResponse:
+) -> Response:
     """Analyze a trial balance file for balance validation using streaming processing."""
     # Sprint 986 (council C-04): the database work runs in the thread pool, in sessions of its own
     # (``database.get_session_scope``), as Sprint 890 did for the testing tools: the format gate and
@@ -169,7 +171,7 @@ async def audit_trial_balance(
     # Council 2026-12-15 C-08: the dedup row marks a request that ran. If this run
     # fails (400, 403, 500 or a busy-server 503), remove it, so retrying the same
     # request is not answered "you ran this file in the last 5 minutes".
-    async def _run() -> dict[str, Any]:
+    async def _run() -> Response:
         nonlocal materiality_threshold
         overrides_dict: Optional[dict[str, str]] = None
         if account_type_overrides:
@@ -225,6 +227,7 @@ async def audit_trial_balance(
                             chunk_size=DEFAULT_CHUNK_SIZE,
                             account_type_overrides=overrides_dict,
                             column_mapping=column_mapping_dict,
+                            materiality_origin=materiality_basis.origin,
                         )
                     else:
                         result = audit_trial_balance_streaming(
@@ -234,12 +237,12 @@ async def audit_trial_balance(
                             chunk_size=DEFAULT_CHUNK_SIZE,
                             account_type_overrides=overrides_dict,
                             column_mapping=column_mapping_dict,
+                            materiality_origin=materiality_basis.origin,
                         )
 
                     apply_section_density(result, materiality_threshold)
 
-                    # Sprint 986: the conversion's rate-table read and the run recording
-                    # share one session, opened after the engine has finished.
+                    # Sprint 986: the conversion's rate-table read, opened after the engine has finished.
                     with session_scope() as db:
                         # Sprint 258: Auto-convert if user has rate table in session
                         apply_currency_conversion(result, current_user.id, db)
@@ -261,27 +264,27 @@ async def audit_trial_balance(
                             "was_balanced": result.get("was_balanced"),
                             "anomaly_count": result.get("anomaly_count", 0),
                         }
-                        maybe_record_tool_run(
-                            db,
+                        # Sprint 1044: recorded when the response is sent (shared/metered_delivery.py).
+                        record_run_on_delivery(
+                            session_scope,
                             engagement_id,
                             current_user.id,
                             "trial_balance",
-                            True,
                             None,
                             flagged,
                             tb_filename,
                             tb_record_count,
                             tb_summary,
-                            consumes_upload=True,
                             # Sprint 887 (OUT-20): the analysis's flagged-account count.
                             flag_count=result.get("anomaly_count"),
                         )
 
                     return result
 
-                analysis_result: dict[str, Any] = await asyncio.to_thread(_analyze)
-
-                return analysis_result
+                # Sprint 1045 (pre-launch order 39B): validated and encoded in the worker thread, not
+                # on the event loop, as Sprint 1009 did for the other large analyses. The bytes are
+                # unchanged. See shared/json_response_builder.py.
+                return await asyncio.to_thread(prebuilt_json_response, TrialBalanceResponse, _analyze)
 
             except (ValueError, KeyError, TypeError) as e:
                 # Sprint 713: these map to user-facing HTTP 400 (malformed upload),
@@ -294,7 +297,7 @@ async def audit_trial_balance(
                 raise HTTPException(status_code=400, detail=sanitize_error(e, "upload", "audit_error"))
 
     try:
-        return await _run()  # type: ignore[return-value]
+        return await _run()
     except Exception:
         await asyncio.to_thread(_release_dedup_key, session_scope, dedup_key, reserved_at=now)
         raise

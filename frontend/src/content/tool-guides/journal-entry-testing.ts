@@ -1,4 +1,5 @@
 import { riskTierBands } from './riskTierBands'
+import { testCountFor } from '../tool-ledger'
 import type { ToolGuide } from './types'
 
 /** Journal Entry Testing — reviewed against `backend/services/audit/je_testing/analysis.py` and METHODOLOGY_SOURCES. */
@@ -6,11 +7,11 @@ export const JOURNAL_ENTRY_TESTING_GUIDE: ToolGuide = {
   toolKey: 'journal_entry_testing',
   steps: {
     load: 'Drop in your general-ledger export. Start from the template if your columns are unclear.',
-    generate: 'Up to 19 tests run over every line of the file. A test that lacks a column it needs, or its minimum population, is shown as not run and is not counted.',
+    generate: `Up to ${testCountFor('journal_entry_testing')} tests run over every line of the file. A test that lacks a column it needs, or its minimum population, is shown as not run and is not counted.`,
     interpret: 'Read the risk tier, then the flagged entries. The reference guide explains every test.',
   },
   whatItDoes: [
-    'You upload a general-ledger extract. Paciolus runs 19 tests over every line and flags entries that show patterns often associated with error or with management override of controls: postings at unusual times, amounts that look estimated, entries that do not balance, and digit patterns that depart from Benford\'s Law.',
+    `You upload a general-ledger extract. Paciolus runs ${testCountFor('journal_entry_testing')} tests over every line and flags entries that show patterns often associated with error or with management override of controls: postings at unusual times, amounts that look estimated, entries that do not balance, and digit patterns that depart from Benford's Law.`,
     'You get a composite score with a risk tier, the flagged entries with the test that flagged each one, a testing memo you can file, and an optional stratified sample of entries to vouch.',
   ],
   whyItMatters: {
@@ -18,7 +19,7 @@ export const JOURNAL_ENTRY_TESTING_GUIDE: ToolGuide = {
     standards: [
       { code: 'ISA 240', why: 'Requires the auditor to design and perform procedures to test the appropriateness of journal entries recorded in the general ledger, as a response to the risk of management override.' },
       { code: 'AS 2401', why: 'The PCAOB equivalent: directs the auditor to examine journal entries and other adjustments for evidence of possible material misstatement due to fraud, and describes characteristics of entries that warrant attention.' },
-      { code: 'ISA 530', why: 'Governs the sample of entries you select for follow-up. The stratified sample panel under the results helps you select it.' },
+      { code: 'Nigrini 2012', why: 'The source of the conformity bands used in the Benford test. It is a book on the method, not an auditing standard.' },
     ],
   },
   whatYouNeed: {
@@ -50,7 +51,7 @@ export const JOURNAL_ENTRY_TESTING_GUIDE: ToolGuide = {
     'T10 After-Hours Postings': 'Lines posted before 6 am or from 6 pm, when the file has real posting times.',
     'T11 Sequential Numbering Gaps': 'Missing numbers in the entry-ID sequence.',
     'T12 Backdated Entries': 'Lines whose posting date is 30 days or more away from the entry date.',
-    'T13 Suspicious Keywords': 'Descriptions with words such as "manual adjustment", "override", "reversal" or "dummy".',
+    'T13 Suspicious Keywords': 'Descriptions that match a fixed list of keywords associated with management override and unusual entries.',
     'T14 Reciprocal Entries': 'A debit and a credit of the same amount posted in separate entries within a week, which can indicate round-tripping.',
     'T15 Just-Below-Threshold': 'Amounts just under a common approval limit, and same-day pieces that together pass one.',
     'T16 Account Frequency Anomaly': 'Months in which an account is used far more often than usual.',
@@ -58,7 +59,7 @@ export const JOURNAL_ENTRY_TESTING_GUIDE: ToolGuide = {
     'T18 Unusual Account Combinations': 'Debit-and-credit account pairings that appear only once or twice in the file.',
     'T19 Holiday Postings': 'Lines dated on a US federal holiday.',
     'Stratified sample selection': 'An optional random sample of entries, stratified by account, amount, period or user, with the seed recorded so it can be re-performed.',
-    'Composite score': 'One 0–100 score that summarises all the tests. Any unbalanced entry lifts it to at least Moderate.',
+    'Composite score': 'One 0–100 score that summarises the tests. Tests that did not run are left out of the score. Any unbalanced entry lifts it to at least Moderate.',
   },
   reading: {
     quick: [
@@ -69,7 +70,7 @@ export const JOURNAL_ENTRY_TESTING_GUIDE: ToolGuide = {
     sections: [
       {
         heading: 'The composite score',
-        body: 'Each test\'s flag rate is weighted by severity (high 3, medium 2, low 1) and combined into a score from 0 to 100. Entries flagged by three or more tests push it up, and a few serious items cannot be averaged away in a large file. The score places the file in one of four tiers:',
+        body: 'Tests that did not run are left out of the score. Each test\'s flag rate is weighted by severity (high 3, medium 2, low 1) and combined into a score from 0 to 100. Entries flagged by three or more tests push it up, and a few serious items cannot be averaged away in a large file. The score places the file in one of four tiers:',
         bands: riskTierBands({
           low: 'Few or minor flags. Usual follow-up on what was flagged.',
           moderate: 'Some patterns worth a closer look.',

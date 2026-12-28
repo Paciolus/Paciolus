@@ -1,0 +1,16 @@
+{
+  "f3-memo-p4": {
+    "sample": "01_trial_balance_diagnostic.pdf",
+    "page": 4,
+    "page_sha256": "3258ccda0fa1f255ea34a38d26471a0149eace82551dac02b3e42150cad7120d",
+    "png_sha256": "72d889e2accce8908b441a83703b3cf1232290acbc182525766da7acc993a471",
+    "webp_sha256": "3bd3a896f0d197c5c0199563ddccf6713dfca4fc6e4d6d719f61f4afea38a300"
+  },
+  "je-memo-proof-summary": {
+    "sample": "03_journal_entry_testing.pdf",
+    "page": 2,
+    "page_sha256": "eea9626f388d456a1809f9747748d715e855c8f4dffac48254d4665fb9843fe4",
+    "png_sha256": "80e96235af82ebb43646902d0f556cf7a35241938d1894c8075f388d34d54053",
+    "webp_sha256": "06aec2e6dcf73971e1bd8e3cf8b5aa2aca449ff1921c1f5cb599c30fa1b7c599"
+  }
+}

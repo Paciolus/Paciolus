@@ -100,7 +100,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: [],
         configurable: true,
-        note: 'The 3 / 4 / 5 standard-deviation cut-offs and the 5-line minimum are Paciolus defaults. A code comment describes the 4 / 5 severity bands as adapted from Nigrini (2012); Paciolus does not present them as a published threshold.',
+        note: 'The 3 / 4 / 5 standard-deviation cut-offs and the 5-line minimum are Paciolus defaults.',
       },
       {
         test: 'T6 Benford\'s Law',
@@ -168,7 +168,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'T13 Suspicious Keywords',
-        rule: 'Scores each description against a weighted keyword list (for example manual adjustment, override, reversal, dummy, related party, loan to officer) and flags matches with a weight of 0.60 or more. HIGH when the weight is 0.85 or more and the amount exceeds $10,000; MEDIUM when the weight is 0.70 or more or the amount exceeds $5,000; otherwise LOW.',
+        rule: 'Scores each description against a fixed list of weighted keywords associated with management override and unusual entries, and flags matches with a weight of 0.60 or more. HIGH when the weight is 0.85 or more and the amount exceeds $10,000; MEDIUM when the weight is 0.70 or more or the amount exceeds $5,000; otherwise LOW.',
         kind: 'convention',
         sources: [],
         configurable: true,
@@ -220,7 +220,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: ['5 U.S.C. §6103'],
         configurable: true,
-        note: 'The holiday list comes from statute; using it as a selection criterion is a Paciolus choice. Code comments and the memo describe holiday postings as an ISA 240 fraud-risk indicator, but ISA 240 does not list holiday postings among its characteristics, so Paciolus does not attribute the test to it. The $2,000 / $10,000 bands are Paciolus defaults.',
+        note: 'The holiday list comes from statute; using it as a selection criterion is a Paciolus choice. ISA 240 does not list holiday postings among its characteristics, so Paciolus does not attribute the test to it. The $2,000 / $10,000 bands are Paciolus defaults.',
       },
       {
         test: 'Stratified sample selection',
@@ -232,7 +232,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: 'Uses the shared test-battery score (see Composite risk score). In addition, any unbalanced entry floors the score at 11 (Moderate), and an unbalanced entry over $1,000 floors it at 26 (Elevated).',
+        rule: 'Tests that did not run are left out of the score. Uses the shared test-battery score (see Composite risk score). In addition, any unbalanced entry floors the score at 11 (Moderate), and an unbalanced entry over $1,000 floors it at 26 (Elevated).',
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -342,7 +342,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'AP-T13 Suspicious Descriptions',
-        rule: 'Scans payment descriptions against a weighted keyword list (e.g. petty cash, void reissue, manual check, override, rush, one-time vendor) and flags matches weighted 0.60 or more. Severity: weight 0.85 or more and amount over $10,000 HIGH; weight 0.75 or more MEDIUM; otherwise LOW.',
+        rule: 'Scans payment descriptions against a fixed list of weighted keywords associated with payments made outside the normal purchasing process, and flags matches weighted 0.60 or more. Severity: weight 0.85 or more and amount over $10,000 HIGH; weight 0.75 or more MEDIUM; otherwise LOW.',
         kind: 'convention',
         sources: [],
         configurable: true,
@@ -354,11 +354,11 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: ['ACFE 2026'],
         configurable: false,
-        note: 'The ACFE 2026 Report to the Nations describes billing schemes (fictitious invoices) as a category of occupational fraud. It is a fraud survey and does not prescribe a PO-matching test. The $10K floor (reused from AP-T4) and the 5x severity line are Paciolus defaults. A billing-scheme percentage quoted in the code has not been verified and is not repeated here.',
+        note: 'Occupational Fraud 2026: A Report to the Nations (ACFE) describes billing schemes (fictitious invoices) as a category of occupational fraud. It is a fraud survey and does not prescribe a PO-matching test. The $10K floor (reused from AP-T4) and the 5x severity line are Paciolus defaults. A billing-scheme percentage quoted in the code has not been verified and is not repeated here.',
       },
       {
         test: 'Composite score',
-        rule: `Each test's flag rate is weighted by its severity (HIGH 3, MEDIUM 2, LOW 1); the weighted sum is divided by the maximum possible and scaled to 0-100. It is then multiplied by 1 + 0.25 x (share of payments flagged by 3 or more tests) and capped at 100. HIGH-severity floors: any HIGH-severity payment lifts the score to at least 11 (Moderate); HIGH payments that are at least 1% of the population and at least 2 lift it to at least 26 (Elevated); at least 5% and at least 5 lift it to at least 51 (High). Tiers: ${RISK_TIER_SCALE_TEXT}.`,
+        rule: `Tests that did not run are left out of the score. Each test's flag rate is weighted by its severity (HIGH 3, MEDIUM 2, LOW 1); the weighted sum is divided by the maximum possible and scaled to 0-100. It is then multiplied by 1 + 0.25 x (share of payments flagged by 3 or more tests) and capped at 100. HIGH-severity floors: any HIGH-severity payment lifts the score to at least 11 (Moderate); HIGH payments that are at least 1% of the population and at least 2 lift it to at least 26 (Elevated); at least 5% and at least 5 lift it to at least 51 (High). Tiers: ${RISK_TIER_SCALE_TEXT}.`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -464,7 +464,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: ['ACFE 2026'],
         configurable: false,
-        note: 'The ACFE 2026 Report to the Nations describes ghost-employee payroll schemes. It is a fraud survey and does not prescribe this name-matching screen. A ghost-employee percentage quoted in the code has not been verified and is not repeated here. Two employees can genuinely share a name.',
+        note: 'Occupational Fraud 2026: A Report to the Nations (ACFE) describes ghost-employee payroll schemes. It is a fraud survey and does not prescribe this name-matching screen. A ghost-employee percentage quoted in the code has not been verified and is not repeated here. Two employees can genuinely share a name.',
       },
       {
         test: 'PR-T13 Gross-to-Net Reconciliation',
@@ -476,7 +476,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: `Each flag is weighted by its severity (HIGH 3, MEDIUM 2, LOW 1); the total is divided by the number of payroll entries and scaled to 0-100. It is then multiplied by 1 + 0.25 x (share of entries flagged by 3 or more tests) and capped at 100. HIGH-severity floors: any HIGH-severity entry lifts the score to at least 11 (Moderate); HIGH entries that are at least 1% of the population and at least 2 lift it to at least 26 (Elevated); at least 5% and at least 5 lift it to at least 51 (High). Tiers: ${RISK_TIER_SCALE_TEXT}.`,
+        rule: `Tests that did not run are left out of the score. For payroll this changes nothing: a test that did not run raises no flags. Each flag is weighted by its severity (HIGH 3, MEDIUM 2, LOW 1); the total is divided by the number of payroll entries and scaled to 0-100. It is then multiplied by 1 + 0.25 x (share of entries flagged by 3 or more tests) and capped at 100. HIGH-severity floors: any HIGH-severity entry lifts the score to at least 11 (Moderate); HIGH entries that are at least 1% of the population and at least 2 lift it to at least 26 (Elevated); at least 5% and at least 5 lift it to at least 51 (High). Tiers: ${RISK_TIER_SCALE_TEXT}.`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -614,7 +614,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: ['ASC 606', 'IFRS 15'],
         configurable: false,
-        note: 'ASC 606 / IFRS 15 require performance obligations to be identified (Step 2). They do not require the ledger to tag each entry with an obligation ID, so a missing tag is a documentation signal, not a breach. The severities are Paciolus choices. The memo mentions "purchase order", which the code does not check.',
+        note: 'ASC 606 / IFRS 15 require performance obligations to be identified (Step 2). They do not require the ledger to tag each entry with an obligation ID, so a missing tag is a documentation signal, not a breach. The severities are Paciolus choices.',
       },
       {
         test: 'RT-15 Modification Treatment Mismatch (contract-aware)',
@@ -622,7 +622,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: ['ASC 606', 'IFRS 15'],
         configurable: false,
-        note: 'ASC 606 / IFRS 15 set out how contract modifications are accounted for. A contract can properly carry several modifications treated in different ways, so mixed treatment is a reason to look, not evidence of non-compliance. The engine wording "risk indicator for non-compliance" overstates this. The severities are Paciolus choices.',
+        note: 'ASC 606 / IFRS 15 set out how contract modifications are accounted for. A contract can properly carry several modifications treated in different ways, so mixed treatment is a reason to look, not evidence of non-compliance. The severities are Paciolus choices.',
       },
       {
         test: 'RT-16 Allocation Inconsistency (contract-aware)',
@@ -642,7 +642,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: `Each test that ran (skipped tests are left out) contributes its flag rate, weighted by test severity (HIGH 3, MEDIUM 2, LOW 1) and scaled to 0-100. The score is then multiplied by 1 + 0.25 x the share of entries flagged by 3 or more tests, capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Minimum scores apply when HIGH-severity rows exist: any HIGH row gives at least 11 (Moderate); HIGH rows that are at least 1% of entries and at least 2 rows give at least 26 (Elevated); at least 5% and at least 5 rows give at least 51 (High).`,
+        rule: `Tests that did not run are left out of the score. Each test that ran contributes its flag rate, weighted by test severity (HIGH 3, MEDIUM 2, LOW 1) and scaled to 0-100. The score is then multiplied by 1 + 0.25 x the share of entries flagged by 3 or more tests, capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Minimum scores apply when HIGH-severity rows exist: any HIGH row gives at least 11 (Moderate); HIGH rows that are at least 1% of entries and at least 2 rows give at least 26 (Elevated); at least 5% and at least 5 rows give at least 51 (High).`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -684,7 +684,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'guidance',
         sources: ['ASC 326', 'IFRS 9'],
         configurable: false,
-        note: 'ASC 326 / IFRS 9 require expected credit losses to be measured on receivables. They do not require a separately named allowance account in the trial balance (it may be netted, mapped differently, or immaterial). The engine and memo say the account is "required under IFRS 9 / ASC 326", which overstates this. The HIGH severity is a Paciolus choice.',
+        note: 'ASC 326 / IFRS 9 require expected credit losses to be measured on receivables. They do not require a separately named allowance account in the trial balance (it may be netted, mapped differently, or immaterial). The HIGH severity is a Paciolus choice.',
       },
       {
         test: 'AR-03 Negative Aging',
@@ -724,7 +724,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: ['ASC 326', 'IFRS 9', 'ISA 540'],
         configurable: false,
-        note: 'The 1% / 10% range is a fixed Paciolus default, not an industry benchmark (the memo says "industry benchmarks", which the code does not use). Whether the allowance is sufficient remains the auditor\'s judgement under ISA 540 / AS 2501.',
+        note: 'The 1% / 10% range is a fixed Paciolus default, not an industry benchmark. Whether the allowance is sufficient remains the auditor\'s judgement under ISA 540 / AS 2501.',
       },
       {
         test: 'AR-08 Customer Concentration',
@@ -760,7 +760,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: `Only tests that ran count (without a sub-ledger, only the trial-balance tests AR-01, AR-02, AR-07 and AR-09 can run). Each test contributes its flag rate, weighted by test severity (HIGH 3, MEDIUM 2, LOW 1) and scaled to 0-100. The score is then multiplied by 1 + 0.25 x the share of items flagged by 2 or more tests (AR uses 2, not 3), capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Minimum scores apply when HIGH-severity rows exist: any HIGH row gives at least 11 (Moderate); HIGH rows that are at least 1% of items and at least 2 rows give at least 26 (Elevated); at least 5% and at least 5 rows give at least 51 (High).`,
+        rule: `Tests that did not run are left out of the score. Without a sub-ledger, only the trial-balance tests AR-01, AR-02, AR-07 and AR-09 can run. Each test that ran contributes its flag rate, weighted by test severity (HIGH 3, MEDIUM 2, LOW 1) and scaled to 0-100. The score is then multiplied by 1 + 0.25 x the share of items flagged by 2 or more tests (AR uses 2, not 3), capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Minimum scores apply when HIGH-severity rows exist: any HIGH row gives at least 11 (Moderate); HIGH rows that are at least 1% of items and at least 2 rows give at least 26 (Elevated); at least 5% and at least 5 rows give at least 51 (High).`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -818,7 +818,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: [],
         configurable: false,
-        note: 'A standard z-score, measured against the whole register. The 2.5 cut-off, the 10-asset minimum and the 4/5 severity bands are Paciolus defaults. The code comment attributes the severity bands to Nigrini 2012; we treat them as a Paciolus choice.',
+        note: 'A standard z-score, measured against the whole register. The 2.5 cut-off, the 10-asset minimum and the 4/5 severity bands are Paciolus defaults.',
       },
       {
         test: 'FA-07 Asset Age Concentration',
@@ -862,7 +862,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: `For each test, the flag rate is multiplied by the test's severity weight (HIGH 3, MEDIUM 2, LOW 1). The total is divided by the sum of the weights and scaled to 0-100. It is then multiplied by 1 + 0.25 x the share of rows flagged by 3 or more tests, and capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Floors for HIGH-severity rows: any HIGH row sets a minimum of 11 (Moderate). HIGH rows that are at least 1% of rows and at least 2 in number set a minimum of 26 (Elevated). At least 5% and at least 5 set a minimum of 51 (High).`,
+        rule: `Tests that did not run are left out of the score. For each test that ran, the flag rate is multiplied by the test's severity weight (HIGH 3, MEDIUM 2, LOW 1). The total is divided by the sum of the weights and scaled to 0-100. It is then multiplied by 1 + 0.25 x the share of rows flagged by 3 or more tests, and capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Floors for HIGH-severity rows: any HIGH row sets a minimum of 11 (Moderate). HIGH rows that are at least 1% of rows and at least 2 in number set a minimum of 26 (Elevated). At least 5% and at least 5 set a minimum of 51 (High).`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -956,7 +956,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: `For each test, the flag rate is multiplied by the test's severity weight (HIGH 3, MEDIUM 2, LOW 1). The total is divided by the sum of the weights and scaled to 0-100. It is then multiplied by 1 + 0.25 x the share of rows flagged by 3 or more tests, and capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Floors for HIGH-severity rows: any HIGH row sets a minimum of 11 (Moderate). HIGH rows that are at least 1% of rows and at least 2 in number set a minimum of 26 (Elevated). At least 5% and at least 5 set a minimum of 51 (High).`,
+        rule: `Tests that did not run are left out of the score. For each test that ran, the flag rate is multiplied by the test's severity weight (HIGH 3, MEDIUM 2, LOW 1). The total is divided by the sum of the weights and scaled to 0-100. It is then multiplied by 1 + 0.25 x the share of rows flagged by 3 or more tests, and capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Floors for HIGH-severity rows: any HIGH row sets a minimum of 11 (Moderate). HIGH rows that are at least 1% of rows and at least 2 in number set a minimum of 26 (Elevated). At least 5% and at least 5 set a minimum of 51 (High).`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -1100,7 +1100,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: [],
         configurable: false,
-        note: `The ${INTERBANK_TRANSFER.thresholdText} threshold and ${INTERBANK_TRANSFER.pairToleranceText} tolerance are Paciolus defaults. Most such pairs are legitimate transfers between the entity's own accounts. The memo cites a specific ISA 240 paragraph for kiting. We could not confirm that citation, so it is not repeated here.`,
+        note: `The ${INTERBANK_TRANSFER.thresholdText} threshold and ${INTERBANK_TRANSFER.pairToleranceText} tolerance are Paciolus defaults. Most such pairs are legitimate transfers between the entity's own accounts.`,
       },
       {
         test: 'High-value transactions',
@@ -1136,9 +1136,9 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         test: 'Materiality threshold',
         rule: 'Every TB finding is labelled material or immaterial against a dollar materiality threshold that you enter for the run (default 0, meaning no materiality split). Many findings below are HIGH when material and MEDIUM or LOW when not.',
         kind: 'convention',
-        sources: ['ISA 320'],
+        sources: [],
         configurable: true,
-        note: 'ISA 320 frames materiality as auditor judgment; Paciolus does not compute it for you on this screen.',
+        note: 'Materiality is the auditor\'s judgment; Paciolus does not compute it for you on this screen.',
       },
       {
         test: 'Trial balance in balance',
@@ -1174,7 +1174,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Suspense and clearing accounts',
-        rule: 'Accounts whose names match weighted suspense/clearing keywords (for example suspense, clearing, to be allocated) or structural signals (no letters, placeholder names) at a confidence of 0.60 or more, and that carry a balance, are flagged. HIGH when material, otherwise MEDIUM.',
+        rule: 'Accounts whose names match a fixed list of weighted keywords associated with suspense and clearing accounts, or structural signals (no letters, placeholder names) at a confidence of 0.60 or more, and that carry a balance, are flagged. HIGH when material, otherwise MEDIUM.',
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -1198,7 +1198,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Related-party accounts',
-        rule: 'Accounts whose names indicate related-party activity (for example officer, shareholder, related party) are flagged for a disclosure assessment. HIGH when material, otherwise MEDIUM.',
+        rule: 'Accounts whose names match a fixed list of words associated with related-party balances are flagged for a disclosure assessment. HIGH when material, otherwise MEDIUM.',
         kind: 'guidance',
         sources: ['ASC 850'],
         configurable: false,
@@ -1206,7 +1206,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Intercompany imbalance (single TB)',
-        rule: 'Intercompany receivable and payable accounts within one trial balance are paired by counterparty (from a mapping you supply, else parsed from the account name) and flagged when they do not offset. HIGH when material, otherwise MEDIUM.',
+        rule: 'Intercompany receivable and payable accounts within one trial balance are paired by counterparty (parsed from the account name) and flagged when they do not offset. HIGH when material, otherwise MEDIUM.',
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -1298,7 +1298,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: [],
         configurable: false,
-        note: 'All three triggers are Paciolus defaults. Cut-off is an assertion considered under ISA 315; the engine does not cite ISA 501.',
+        note: 'All three triggers are Paciolus defaults. Cut-off is an assertion considered under ISA 315.',
       },
     ],
   },
@@ -1325,7 +1325,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         test: 'Material movement',
         rule: 'A movement at or above the materiality amount you enter is classified Material.',
         kind: 'convention',
-        sources: ['ISA 320'],
+        sources: [],
         configurable: true,
         note: 'Materiality is your input.',
       },
@@ -1756,7 +1756,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         test: 'Data quality and W-9 list',
         rule: 'Vendors with a missing TIN, a TIN that is not 9 digits, an incomplete address or unknown entity type are flagged; candidates missing or with invalid TINs go on a W-9 collection list.',
         kind: 'convention',
-        sources: ['Pub 1220'],
+        sources: [],
         configurable: false,
         note: 'Format check only; no IRS TIN matching is performed.',
       },
@@ -1870,7 +1870,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
     rules: [
       {
         test: 'Base score',
-        rule: 'For Journal Entry, AP, Revenue, AR Aging, Fixed Asset and Inventory testing: each test\'s flag rate is weighted by the test\'s severity (HIGH 3, MEDIUM 2, LOW 1), summed, and divided by the sum of the weights, giving 0-100. Payroll instead divides the severity-weighted count of flags by the number of rows. The score is then multiplied by 1 + 0.25 x (share of rows flagged by 3 or more tests) and capped at 100.',
+        rule: 'Tests that did not run are left out of the score. For Journal Entry, AP, Revenue, AR Aging, Fixed Asset and Inventory testing: each test\'s flag rate is weighted by the test\'s severity (HIGH 3, MEDIUM 2, LOW 1), summed, and divided by the sum of the weights, giving 0-100. Payroll instead divides the severity-weighted count of flags by the number of rows. The score is then multiplied by 1 + 0.25 x (share of rows flagged by 3 or more tests) and capped at 100.',
         kind: 'convention',
         sources: [],
         configurable: false,

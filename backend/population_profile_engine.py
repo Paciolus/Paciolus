@@ -60,6 +60,22 @@ NEAR_ZERO_THRESHOLD = 100.0
 # Dominant account threshold (% of total population value)
 DOMINANT_ACCOUNT_PCT = 10.0
 
+# Upper fence: the 75th percentile plus this many interquartile ranges.
+FENCE_IQR_MULTIPLE = 1.5
+
+# Largest accounts listed.
+TOP_ACCOUNTS = 10
+
+# Benford's Law on account balances: minimum accounts, amount and orders of magnitude.
+BENFORD_MIN_ENTRIES = 10  # Relaxed for population profiles
+BENFORD_MIN_AMOUNT = 0.01
+BENFORD_MIN_MAGNITUDE_RANGE = 2.0
+
+# Weights of the data quality score.
+QUALITY_WEIGHT_COMPLETENESS = 0.40
+QUALITY_WEIGHT_NORMAL_BALANCE = 0.35
+QUALITY_WEIGHT_ZERO_BALANCE = 0.25
+
 # Account type display order
 ACCOUNT_TYPE_ORDER = ["asset", "liability", "equity", "revenue", "expense"]
 
@@ -734,7 +750,11 @@ def _compute_data_quality(
     zero_rate = zero_count / n if n > 0 else 0.0
     zero_score = max(0.0, (1.0 - zero_rate) * 100)
 
-    overall = completeness * 0.40 + violation_score * 0.35 + zero_score * 0.25
+    overall = (
+        completeness * QUALITY_WEIGHT_COMPLETENESS
+        + violation_score * QUALITY_WEIGHT_NORMAL_BALANCE
+        + zero_score * QUALITY_WEIGHT_ZERO_BALANCE
+    )
 
     return DataQualityScore(
         overall_score=overall,
@@ -753,7 +773,7 @@ def compute_population_profile(
     account_balances: dict[str, dict[str, Any]],
     classified_accounts: Optional[dict[str, str]] = None,
     account_numbers: Optional[dict[str, str]] = None,
-    top_n: int = 10,
+    top_n: int = TOP_ACCOUNTS,
     missing_names: int = 0,
     missing_balances: int = 0,
 ) -> PopulationProfileReport:
@@ -824,7 +844,7 @@ def compute_population_profile(
     upper_fence: Optional[float] = None
     above_fence: Optional[int] = None
     if n >= 4:
-        upper_fence = p75 + 1.5 * (p75 - p25)
+        upper_fence = p75 + FENCE_IQR_MULTIPLE * (p75 - p25)
         above_fence = sum(1 for v in abs_values if v > upper_fence)
 
     # Gini coefficient
@@ -877,8 +897,9 @@ def compute_population_profile(
         benford = analyze_benford(
             net_values,
             total_count=n,
-            min_entries=10,  # Relaxed for population profiles
-            min_amount=0.01,
+            min_entries=BENFORD_MIN_ENTRIES,
+            min_amount=BENFORD_MIN_AMOUNT,
+            min_magnitude_range=BENFORD_MIN_MAGNITUDE_RANGE,
         )
         benford_result = benford.to_dict()
 

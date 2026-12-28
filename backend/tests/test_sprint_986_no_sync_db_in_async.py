@@ -228,15 +228,17 @@ async def test_route_entitlement_gate_leaves_the_loop_free(override_auth_verifie
 
 
 RECORDING_PROBES = [
+    # Sprint 1044: the trial balance's run is recorded as its response starts, by the metering
+    # middleware, still in the thread pool (shared/metered_delivery.py).
     pytest.param(
-        "routes.audit_pipeline.maybe_record_tool_run",
+        "shared.metered_delivery.maybe_record_tool_run",
         "/audit/trial-balance",
         lambda: {"file": ("tb.csv", TB_CSV, "text/csv")},
         {"force_resubmit": "true"},
         id="trial-balance",
     ),
     pytest.param(
-        "routes.audit_pipeline.maybe_record_tool_run",
+        "shared.metered_delivery.maybe_record_tool_run",
         "/audit/trial-balance",
         lambda: {
             "file": ("tb.xlsx", _xlsx_bytes(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")

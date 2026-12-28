@@ -40,8 +40,8 @@ GitHub's source-code hosting, Cloudflare DNS and Dependabot handle no customer d
 
 | Date | Change |
 |------|--------|
-| 2026-12-04 | v2.3 — SendGrid replaced by Resend (Resend, Inc.) for transactional email and contact-form delivery (Sprint 915); same data, same purpose. |
-| 2026-11-20 | v2.2 — checked against the code (Sprint 888): Amazon S3 added (firm logos); Render Key Value's security counters and SendGrid's contact-form use stated. |
+| 2026-12-04 | v2.3 — SendGrid replaced by Resend (Resend, Inc.) for transactional email and contact-form delivery; same data, same purpose. |
+| 2026-11-20 | v2.2 — checked against the code: Amazon S3 added (firm logos); Render Key Value's security counters and SendGrid's contact-form use stated. |
 | 2026-11-14 | v2.1 — database backups added: Cloudflare R2 `paciolus-backups` and GitHub Actions (which runs the backup and restore tests) listed; share-link retention stated per plan. |
-| 2026-10-24 | v2.0 — rewritten to the facts (Sprint 845): Neon and Render Key Value added, regions corrected, unverified "DPA Signed" and certification columns removed. |
+| 2026-10-24 | v2.0 — rewritten to the facts: Neon and Render Key Value added, regions corrected, unverified "DPA Signed" and certification columns removed. |
 | 2026-10-23 | v1.1 — Cloudflare R2 added; Google Fonts eliminated (fonts self-hosted). |

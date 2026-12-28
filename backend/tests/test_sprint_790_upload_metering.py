@@ -689,6 +689,13 @@ _GATES = {"check_upload_limit", "check_diagnostic_limit"}
 # answers 501 without a quota check, so it is not gated and needs no exemption.
 # When it is built it must meter like every other gated route.
 _EXEMPT: set[str] = set()
+# Sprint 1044: a route queues its metered success with one of these (shared/metered_delivery.py).
+_DELIVERY_METERING = ("record_run_on_delivery", "consume_upload_on_delivery")
+# Sprint 1044: the shared path itself — it consumes on behalf of the gated route that queued it.
+_DELIVERY_MODULE = "shared/metered_delivery.py"
+# Sprint 1044: flux writes its tool run before the response (each proposed actual's capture token
+# names it) and counts its upload through consume_upload_on_delivery in the same function.
+_RECORDS_WITH_SEPARATE_CONSUMPTION = {"routes/audit_flux.py::flux_analysis"}
 _SCAN_DIRS = ("routes", "shared", "services")
 
 
@@ -755,6 +762,9 @@ def _meters_directly(fn) -> bool:
         # called directly by a gated route with no tool run to record.
         if name in ("increment_upload_count", "consume_upload"):
             return True
+        # Sprint 1044: the shared path that records a success when its response is sent.
+        if name in _DELIVERY_METERING:
+            return True
         if name == "maybe_record_tool_run" and _recorder_success(node) and _consumes(node):
             return True
     return False
@@ -806,8 +816,8 @@ class TestCheckAndIncrementAreSymmetric:
         assert "shared/testing_route.py::run_json_tool" in gated  # the six promoted JSON tools
         assert not unmetered, (
             "These functions call check_upload_limit but never advance the counter on success, "
-            "so the quota is inert for paid tiers there. Pass consumes_upload=True on the success "
-            f"maybe_record_tool_run call: {unmetered}"
+            "so the quota is inert for paid tiers there. Queue the success with "
+            f"shared.metered_delivery.record_run_on_delivery: {unmetered}"
         )
 
     def test_exemptions_are_still_true(self):
@@ -841,7 +851,7 @@ class TestCheckAndIncrementAreSymmetric:
         offenders: list[str] = []
         for rel, tree in _module_functions():
             for fn in _functions(tree):
-                if not _is_gated(fn):
+                if not _is_gated(fn) or f"{rel}::{fn.name}" in _RECORDS_WITH_SEPARATE_CONSUMPTION:
                     continue
                 for node in ast.walk(fn):
                     if (
@@ -857,13 +867,29 @@ class TestCheckAndIncrementAreSymmetric:
         """The converse: metering a run that was never checked would spend allowance unchecked."""
         offenders: list[str] = []
         for rel, tree in _module_functions():
+            if rel == _DELIVERY_MODULE:
+                continue
             for fn in _functions(tree):
                 if _is_gated(fn):
                     continue
                 for node in ast.walk(fn):
                     if isinstance(node, ast.Call) and _name(node.func) == "maybe_record_tool_run" and _consumes(node):
                         offenders.append(f"{rel}::{fn.name}:{node.lineno}")
+                    if isinstance(node, ast.Call) and _name(node.func) in _DELIVERY_METERING:
+                        offenders.append(f"{rel}::{fn.name}:{node.lineno}")
         assert not offenders, offenders
+
+    def test_separate_consumption_exemptions_still_consume(self):
+        """Sprint 1044: an exempt function must still count its upload through the shared path."""
+        found: set[str] = set()
+        for rel, tree in _module_functions():
+            for fn in _functions(tree):
+                key = f"{rel}::{fn.name}"
+                if key in _RECORDS_WITH_SEPARATE_CONSUMPTION:
+                    names = {_name(n.func) for n in ast.walk(fn) if isinstance(n, ast.Call)}
+                    assert "consume_upload_on_delivery" in names, key
+                    found.add(key)
+        assert found == _RECORDS_WITH_SEPARATE_CONSUMPTION
 
     def test_failure_records_never_consume(self):
         offenders: list[str] = []

@@ -1,7 +1,76 @@
 {
   "max_file_size_bytes": 104857600,
   "max_file_size_mb": 100,
-  "max_rows": 500000,
+  "default_max_rows": 25000,
+  "trial_balance_max_rows": 50000,
+  "row_limits": [
+    {
+      "tool": "trial_balance",
+      "label": "Trial Balance Diagnostics",
+      "max_rows": 50000,
+      "scope": "across the selected sheets"
+    },
+    {
+      "tool": "journal_entry_testing",
+      "label": "Journal Entry Testing",
+      "max_rows": 50000,
+      "scope": "per file"
+    },
+    {
+      "tool": "ap_testing",
+      "label": "AP Payment Testing",
+      "max_rows": 150000,
+      "scope": "per file"
+    },
+    {
+      "tool": "payroll_testing",
+      "label": "Payroll Testing",
+      "max_rows": 150000,
+      "scope": "per file"
+    },
+    {
+      "tool": "revenue_testing",
+      "label": "Revenue Testing",
+      "max_rows": 25000,
+      "scope": "per file"
+    },
+    {
+      "tool": "ar_aging",
+      "label": "AR Aging",
+      "max_rows": 25000,
+      "scope": "per file"
+    },
+    {
+      "tool": "fixed_asset_testing",
+      "label": "Fixed Assets",
+      "max_rows": 25000,
+      "scope": "per file"
+    },
+    {
+      "tool": "inventory_testing",
+      "label": "Inventory Testing",
+      "max_rows": 25000,
+      "scope": "per file"
+    },
+    {
+      "tool": "bank_reconciliation",
+      "label": "Bank Reconciliation",
+      "max_rows": 75000,
+      "scope": "per file"
+    },
+    {
+      "tool": "three_way_match",
+      "label": "Three-Way Match",
+      "max_rows": 25000,
+      "scope": "per file"
+    },
+    {
+      "tool": "statistical_sampling",
+      "label": "Statistical Sampling",
+      "max_rows": 25000,
+      "scope": "per file"
+    }
+  ],
   "bulk_max_files": 5,
   "max_request_body_bytes": 115343360,
   "formats": [

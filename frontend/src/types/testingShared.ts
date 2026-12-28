@@ -28,7 +28,30 @@ export interface BaseFlaggedEntry<TEntry> {
   details: Record<string, unknown> | null
 }
 
-/** Shared shape for per-test results (6/7 tools; AR adds skipped fields). */
+/** Sprint 1015: how many flags a capped list shows of how many the test flagged. */
+export interface FlagListing {
+  /** Flags in the list. */
+  shown: number
+  /** Flags the test raised (the count the flag rate uses). */
+  flagged: number
+  /** The cap that applied on this run. */
+  cap: number
+  /** How the listed flags were chosen. */
+  selection: string
+  /** Sprint 1018: every flag of the test by severity, listed or not. */
+  by_severity?: { high: number; medium: number; low: number } | null
+}
+
+/** Sprint 1019: a group of which a test flags only the largest few entries. */
+export interface RepresentativeGroup {
+  group: string
+  shown: number
+  of: number
+  /** "the 20 largest of 3,100 entries posted by user 'akim'" (built by the backend) */
+  text: string
+}
+
+/** Shared shape for per-test results (6/7 tools). */
 export interface BaseTestResult<TFlagged> {
   test_name: string
   test_key: string
@@ -39,9 +62,13 @@ export interface BaseTestResult<TFlagged> {
   severity: TestingSeverity
   description: string
   flagged_entries: TFlagged[]
-  /** Sprint 998: the test did not run (disabled, a needed column absent, population below its minimum). */
+  /** Sprint 998 (JE, AP, payroll, revenue, AR) and Sprint 1032 (fixed assets, inventory): the test did not run (disabled, a needed column absent, population below its minimum). It is not in the composite score. */
   skipped?: boolean
   skip_reason?: string | null
+  /** Sprint 1015: present when the flagged list was cut at its cap ("50 of 812 shown"). */
+  listing?: FlagListing | null
+  /** Sprint 1019: groups of which only the largest few entries are flagged. */
+  representative?: RepresentativeGroup[] | null
 }
 
 /** Shared shape for composite diagnostic scores (core fields only). */
@@ -120,4 +147,31 @@ export interface SavedSettingIgnored {
 export interface SavedSettingsDisclosure {
   settings_applied?: Record<string, SavedSettingValue>
   settings_ignored?: SavedSettingIgnored[]
+}
+
+/** Sprint 1088: one effective setting or fixed rule (`adjustable: false`) of a run. */
+export interface MethodologyParameter {
+  key: string
+  test_key: string
+  name: string
+  value: boolean | number | string | number[] | string[]
+  default: boolean | number | string | number[] | string[]
+  unit: string
+  source: 'default' | 'user_set'
+  adjustable: boolean
+}
+
+/**
+ * Sprint 1088: what a run applied, built once by the engine. The page sends it back
+ * unchanged with each export; the memo and the CSV print it.
+ */
+export interface MethodologyRecord {
+  tool: string
+  tool_name: string
+  methodology_version: string
+  app_version: string
+  run_at_utc: string
+  parameters: MethodologyParameter[]
+  tests: { key: string; name: string; status: 'ran' | 'skipped' | 'unavailable'; reason: string }[]
+  standards: { code: string; title: string; edition: string; applicability: string }[]
 }

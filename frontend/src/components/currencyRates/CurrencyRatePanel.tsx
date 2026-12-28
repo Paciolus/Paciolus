@@ -283,7 +283,7 @@ export function CurrencyRatePanel({ defaultOpen = false }: CurrencyRatePanelProp
           {/* Help Text */}
           <p className="text-xs text-content-tertiary leading-relaxed">
             Upload exchange rates before your trial balance to enable automatic
-            multi-currency conversion. Rates are kept for up to 2 hours, then deleted.
+            multi-currency conversion. Rates can be used for 2 hours, then are deleted within 30 minutes.
           </p>
         </div>
       )}

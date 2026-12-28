@@ -36,6 +36,9 @@ from shared.memo_base import (
     build_workpaper_signoff,
     render_memo,
 )
+from shared.memo_run_values import fill_run_values, run_values
+from shared.methodology_render import build_methodology_appendix, build_methodology_identity
+from shared.methodology_specs import SPECS
 from shared.safe_paragraph import Paragraph, user_text
 from shared.saved_testing_config import engine_defaults_for_domain
 from shared.scope_methodology import (
@@ -139,8 +142,12 @@ def build_testing_results_summary(composite: dict[str, Any], test_results: list[
                 f"({flags:,} flags: {int(sev.get('high') or 0):,} high, {int(sev.get('medium') or 0):,} medium, "
                 f"{int(sev.get('low') or 0):,} low severity)."
             )
-        if skipped:
-            parts.append(f"{skipped} {'test was' if skipped == 1 else 'tests were'} not executed (Section II).")
+    if skipped:
+        # Sprint 1032: the score leaves them out (Section III names them).
+        parts.append(
+            f"{skipped} {'test was' if skipped == 1 else 'tests were'} not executed (Section II) "
+            f"and {'is' if skipped == 1 else 'are'} not in the score."
+        )
     parts.append("The auditor evaluates these results.")
     return " ".join(parts)
 
@@ -235,23 +242,35 @@ def generate_testing_memo(
         # 2b. PROOF SUMMARY (between Scope and Methodology)
         build_proof_summary_section(story, styles, doc_width, result, figures=proof_figures)
 
+        # The run's own settings, for the text that names one (Sprint 1113).
+        values = run_values(config.tool, result) if config.tool in SPECS else {}
+
         # 3. METHODOLOGY
         build_methodology_section(
             story,
             styles,
             doc_width,
             test_results,
-            config.test_descriptions,
+            {key: fill_run_values(text, values) for key, text in config.test_descriptions.items()},
             config.methodology_intro,
         )
         if config.standards_note:
             story.append(Paragraph(config.standards_note, styles["MemoBody"]))
             story.append(Spacer(1, 4))
 
+        # Sprint 1088: which methodology ran; the full record is the appendix.
+        build_methodology_identity(story, styles, result.get("methodology"))
+
         # 3b-pre. Sprint 836: thresholds that differed from the Paciolus defaults.
-        build_saved_settings_disclosure(
-            story, styles, doc_width, result, defaults=engine_defaults_for_domain(config.tool_domain)
+        # Sprint 1088: the defaults of the run come from its record; only a result without one
+        # falls back to the current defaults.
+        record = result.get("methodology")
+        defaults = (
+            {p["key"]: p["default"] for p in record["parameters"]}
+            if record
+            else engine_defaults_for_domain(config.tool_domain)
         )
+        build_saved_settings_disclosure(story, styles, doc_width, result, defaults=defaults)
 
         # 3a. METHODOLOGY STATEMENT (interpretive context)
         if config.tool_domain:
@@ -301,7 +320,7 @@ def generate_testing_memo(
                 benchmark = get_finding_benchmark(tool, test_key)
                 if benchmark:
                     story.append(Paragraph(f"<i>{user_text(benchmark)}</i>", styles["MemoBodySmall"]))
-                procedure = get_follow_up_procedure(tool, test_key, seed=seed)
+                procedure = get_follow_up_procedure(tool, test_key, seed=seed, values=values)
                 if procedure:
                     story.append(
                         Paragraph(
@@ -370,6 +389,9 @@ def generate_testing_memo(
             isa_reference=config.isa_reference,
             sources_tool=config.tool or None,
         )
+
+        # APPENDIX (Sprint 1088)
+        build_methodology_appendix(story, styles, doc_width, result.get("methodology"))
 
     # Sprint 679 / 813: ``render_memo`` resolves the branding (explicit
     # kwarg wins — test injection — else the route-scoped ContextVar) and

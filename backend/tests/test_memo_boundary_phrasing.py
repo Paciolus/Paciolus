@@ -22,6 +22,8 @@ Sprint 779 widened the scope. The glob-only version is why
 procure-to-pay controls recommended" months after the shipped generators
 were cleaned of it: the sample generator produces the output a prospect
 is most likely to read first, and nothing held it to the same rules.
+Since pre-launch order 27 that script holds no memo text; the samples it writes
+are scanned as rendered text in ``test_sample_reports_current.py``.
 
 Pattern selection: deny patterns are word-boundary regex matches against
 the lexicon table. Adding/removing a pattern requires updating both this
@@ -87,7 +89,7 @@ ALLOW_ANNOTATION: re.Pattern[str] = re.compile(r"#\s*allow-deny-phrase\s*:")
 # Content producers that match neither memo glob but emit the
 # same practitioner-facing narrative text. Paths are relative to backend/.
 EXTRA_SCANNED_FILES: tuple[str, ...] = (
-    "generate_sample_reports.py",
+    "tests/fixtures/memo_render_inputs.py",
     "anomaly_summary_generator.py",
     "shared/follow_up_procedures.py",
     "shared/memo_base.py",

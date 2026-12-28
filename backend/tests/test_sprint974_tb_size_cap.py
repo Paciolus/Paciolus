@@ -2,7 +2,8 @@
 
 O-2 (2026-12-16): a 240k-row TB took ~9 minutes and ~2 GB per process. The
 classifier was asked about each account ~8 times per run (80% of the time); it
-now memoises. A TB past TB_MAX_ROW_COUNT rows is refused during ingestion.
+now memoises. A TB past its row limit (shared/row_limits.py, pre-launch order 20) is refused
+during ingestion.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from __future__ import annotations
 import pytest
 from fastapi import HTTPException
 
+import shared.row_limits as rl
 import shared.upload_pipeline as up
 from account_classifier import create_classifier
 from audit.pipeline import audit_trial_balance_streaming
@@ -80,27 +82,27 @@ class TestClassifierMemo:
 
 
 class TestTrialBalanceRowCap:
-    def test_cap_is_below_the_general_row_limit(self):
-        assert up.TB_MAX_ROW_COUNT == 100_000
-        assert up.TB_MAX_ROW_COUNT < up.MAX_ROW_COUNT
+    def test_the_limit_is_the_approved_one(self):
+        # Pre-launch order 20: 50,000 rows across the selected sheets (owner, 2026-12-24).
+        assert rl.max_rows_for(rl.TRIAL_BALANCE) == 50_000
 
     def test_at_the_cap_passes(self):
-        up.enforce_tb_row_cap(up.TB_MAX_ROW_COUNT)
+        up.enforce_tb_row_cap(rl.max_rows_for(rl.TRIAL_BALANCE))
 
     def test_past_the_cap_is_a_400_naming_the_limit(self):
         with pytest.raises(HTTPException) as exc:
-            up.enforce_tb_row_cap(up.TB_MAX_ROW_COUNT + 1)
+            up.enforce_tb_row_cap(rl.max_rows_for(rl.TRIAL_BALANCE) + 1)
         assert exc.value.status_code == 400
-        assert "100,000 rows" in exc.value.detail
+        assert "50,000 rows" in exc.value.detail
         assert "Journal Entry Testing" in exc.value.detail
 
     def test_the_streaming_audit_refuses_an_oversized_tb(self, monkeypatch):
-        monkeypatch.setattr(up, "TB_MAX_ROW_COUNT", 50)
+        monkeypatch.setitem(rl.MAX_ROWS_BY_TOOL, rl.TRIAL_BALANCE, 50)
         with pytest.raises(HTTPException) as exc:
             audit_trial_balance_streaming(file_bytes=_tb_csv(200), filename="tb.csv", materiality_threshold=100.0)
         assert exc.value.status_code == 400
 
     def test_a_tb_inside_the_cap_runs(self, monkeypatch):
-        monkeypatch.setattr(up, "TB_MAX_ROW_COUNT", 500)
+        monkeypatch.setitem(rl.MAX_ROWS_BY_TOOL, rl.TRIAL_BALANCE, 500)
         result = audit_trial_balance_streaming(file_bytes=_tb_csv(200), filename="tb.csv", materiality_threshold=100.0)
         assert result.get("analysis_failed") is not True

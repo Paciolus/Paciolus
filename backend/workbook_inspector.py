@@ -5,7 +5,6 @@ import io
 from dataclasses import asdict, dataclass
 from typing import Any
 
-import pandas as pd
 from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
@@ -167,27 +166,28 @@ def _inspect_xlsx(buffer: io.BytesIO, filename: str) -> list[SheetInfo]:
 
 
 def _inspect_xls(buffer: io.BytesIO, filename: str) -> list[SheetInfo]:
-    """Inspect an .xls file using xlrd sheet metadata (no DataFrame materialization)."""
-    sheets: list[SheetInfo] = []
+    """Inspect an .xls file from the reader's sheet dimensions (no DataFrame materialization).
 
-    excel_file = pd.ExcelFile(buffer, engine="xlrd")
+    Pre-launch order 24 (11B): the workbook is opened on demand and one sheet is loaded
+    at a time, instead of every sheet at once.
+    """
+    from shared import xls_reader
+
+    sheets: list[SheetInfo] = []
+    book = xls_reader.open_book(buffer.getvalue())
 
     try:
-        book = excel_file.book
-        for sheet_name in excel_file.sheet_names:
-            sheet = book.sheet_by_name(sheet_name)
-            total_rows = sheet.nrows
-            col_count = sheet.ncols
+        for sheet_name in xls_reader.sheet_names(book):
+            total_rows, col_count, header = xls_reader.sheet_summary(book, sheet_name)
 
             # First row is the header; data rows exclude it
             columns: list[str] = []
             if total_rows > 0:
-                columns = [
-                    str(v) if v not in (None, "") else f"Column {i + 1}" for i, v in enumerate(sheet.row_values(0))
-                ]
+                columns = [str(v) if v not in (None, "") else f"Column {i + 1}" for i, v in enumerate(header)]
 
             row_count = max(0, total_rows - 1) if total_rows > 0 else 0
-            has_data = row_count > 0
+            # The same rule as _inspect_xlsx, so one workbook reports the same in both formats.
+            has_data = total_rows > 1 or (total_rows == 1 and col_count > 0)
 
             sheets.append(
                 SheetInfo(
@@ -202,7 +202,7 @@ def _inspect_xls(buffer: io.BytesIO, filename: str) -> list[SheetInfo]:
             log_secure_operation("inspect_sheet", f"Sheet '{sheet_name}': {row_count} rows, {col_count} cols")
 
     finally:
-        excel_file.close()
+        book.release_resources()
 
     return sheets
 

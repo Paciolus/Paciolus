@@ -10,6 +10,7 @@ import {
   TESTING_SEVERITY_COLORS,
 } from './testingShared'
 import type {
+  MethodologyRecord,
   SavedSettingsDisclosure,
   TestingRiskTier,
   TestingTestTier,
@@ -196,6 +197,8 @@ export interface JETestingResult extends SavedSettingsDisclosure {
   column_detection: GLColumnDetection
   benford_result: BenfordResult | null
   sampling_result?: SamplingResult | null
+  /** Sprint 1088: what this run applied; sent back with each export. */
+  methodology?: MethodologyRecord | null
 }
 
 // Re-export standardized color maps (backward compat)

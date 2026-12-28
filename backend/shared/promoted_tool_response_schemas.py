@@ -22,6 +22,8 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict
 
+from shared.methodology_schemas import MethodologyRecordModel
+
 
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
@@ -136,6 +138,7 @@ class Form1099Response(_Strict):
     thresholds: Optional[Form1099ThresholdScheduleResponse]
     notices: list[str]
     below_threshold_payees: list[Form1099BelowThresholdPayeeResponse]
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # =============================================================================
@@ -219,6 +222,7 @@ class BookToTaxResponse(_Strict):
     schedule_m3: BookToTaxScheduleM3Response
     deferred_tax: BookToTaxDeferredTaxResponse
     tax_provision: BookToTaxProvisionResponse
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # =============================================================================
@@ -309,6 +313,7 @@ class CashFlowForecastResponse(_Strict):
     inputs: CashFlowInputsResponse
     scenarios: CashFlowScenariosResponse
     horizon_days: list[int]
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # =============================================================================
@@ -411,6 +416,7 @@ class IntercompanyEliminationResponse(_Strict):
     elimination_journal_entries: list[IntercompanyEliminationJEResponse]
     worksheet: IntercompanyWorksheetResponse
     summary: IntercompanySummaryResponse
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # =============================================================================
@@ -516,3 +522,4 @@ class W2ReconciliationResponse(_Strict):
     statutory_basis_source: Optional[str]
     checks_not_run: list[W2CheckNotRunResponse]
     statutory_basis_note: str
+    methodology: Optional[MethodologyRecordModel] = None

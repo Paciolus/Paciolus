@@ -307,13 +307,13 @@ class TestAuthoritativeReferences:
         content = get_tool_content("statistical_sampling", ResolvedFramework.FASB)
         refs = content.references
         ref_ids = [r.reference for r in refs]
-        assert "AU-C Section 530" in ref_ids
+        assert "AU-C 530" in ref_ids
 
-    def test_fasb_references_contain_asc_450(self):
+    def test_fasb_references_no_asc_450(self):
         content = get_tool_content("statistical_sampling", ResolvedFramework.FASB)
         refs = content.references
         ref_ids = [r.reference for r in refs]
-        assert "ASC 450-20" in ref_ids
+        assert "ASC 450-20" not in ref_ids  # loss contingencies do not govern sampling
 
     def test_fasb_references_no_asc_250(self):
         """ASC 250-10 should be removed from statistical sampling."""
@@ -328,8 +328,7 @@ class TestAuthoritativeReferences:
         bodies = {r.reference: r.body for r in content.references}
         assert bodies["ISA 530"] == "IAASB"
         assert bodies["AS 2315"] == "PCAOB"
-        assert bodies["AU-C Section 530"] == "AICPA"
-        assert bodies["ASC 450-20"] == "FASB"
+        assert bodies["AU-C 530"] == "AICPA"
 
     def test_gasb_references_contain_isa_530(self):
         content = get_tool_content("statistical_sampling", ResolvedFramework.GASB)
@@ -647,13 +646,13 @@ class TestGuardrails:
             violations = validate_non_committal(note)
             assert violations == [], f"Banned phrase in confidence note {level}: {violations}"
 
-    def test_references_exactly_4_for_fasb(self):
+    def test_references_exactly_3_for_fasb(self):
         content = get_tool_content("statistical_sampling", ResolvedFramework.FASB)
-        assert len(content.references) == 4
+        assert len(content.references) == 3
 
-    def test_references_exactly_4_for_gasb(self):
+    def test_references_exactly_3_for_gasb(self):
         content = get_tool_content("statistical_sampling", ResolvedFramework.GASB)
-        assert len(content.references) == 4
+        assert len(content.references) == 3
 
     def test_all_population_types_have_5_steps(self):
         for pop_type, steps in NEXT_STEPS_BY_POPULATION_TYPE.items():

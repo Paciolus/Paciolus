@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { getCitation } from '@/lib/citations'
 
 interface CitationFooterProps {
-  standards: string[]
+  standards: readonly string[]
 }
 
 /**
@@ -34,15 +34,22 @@ export function CitationFooter({ standards }: CitationFooterProps) {
                 {citation.fullName}
               </span>
             </div>
+            {citation.note && (
+              <p className="font-sans text-[11px] text-content-secondary">{citation.note}</p>
+            )}
             <div className="flex items-center gap-3 pl-0">
-              <a
-                href={citation.officialUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-sans text-[11px] text-sage-700 hover:text-obsidian-800 underline underline-offset-2"
-              >
-                {citation.officialNote}
-              </a>
+              {citation.officialUrl ? (
+                <a
+                  href={citation.officialUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-sans text-[11px] text-sage-700 hover:text-obsidian-800 underline underline-offset-2"
+                >
+                  {citation.officialNote}
+                </a>
+              ) : (
+                <span className="font-sans text-[11px] text-content-secondary">{citation.officialNote}</span>
+              )}
               {citation.freeUrl && (
                 <a
                   href={citation.freeUrl}

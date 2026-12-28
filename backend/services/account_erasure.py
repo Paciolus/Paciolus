@@ -9,10 +9,22 @@ WHY THIS MAY HARD-DELETE PROTECTED TABLES
 ----------------------------------------
 ``activity_logs``, ``diagnostic_summaries``, ``tool_runs``,
 ``follow_up_items`` and ``follow_up_item_comments`` are under the Phase XLVI
-audit-immutability invariant: ordinary code paths must soft-delete them. An
-erasure request is the exception the law makes — the user's own records, on
-the user's own request (GDPR Art. 17, CCPA §1798.105) — and the CEO approved
-it on 2026-10-24. The exemption is narrow: this file is listed in
+audit-immutability invariant: ordinary code paths must soft-delete them.
+Erasure is the exception, in two approved cases:
+
+* the user's own records, on the user's own request (GDPR Art. 17, CCPA
+  §1798.105), approved by the CEO on 2026-10-24;
+* a recorded termination (``users.terminated_at``), including one the user did
+  not ask for (Terms violation, nonpayment), approved by the owner on
+  2026-12-23/24. The Terms promise deletion within 30 days of any termination,
+  and the HMAC chain is per user, so erasing one user's rows does not break
+  another user's chain.
+
+The owner also approved, on 2026-12-24, erasing an account whose email is still
+unverified 30 days after sign-up (Sprint 1077). The tools need a verified email,
+so such an account normally has no rows in these tables.
+
+The exemption is narrow: this file is listed in
 ``guards/accounting_policy.toml`` ``no_hard_delete.exclude_patterns`` with this
 justification, and nothing else is.
 
@@ -329,11 +341,47 @@ def _delete_logo_objects(db: Session, org_ids: list[int], shares_removed: int) -
     return removed
 
 
-def erase_account(db: Session, user: Any) -> dict[str, int]:
+def _confirm_still_scheduled(db: Session, user_id: int, scheduled_termination_at: datetime) -> None:
+    """Lock the user's row and refuse unless it still carries the termination the run selected.
+
+    PR #508 review (Codex P1). The lock is taken in the deletion's own transaction and held
+    until its commit, and ``reinstate_account`` takes the same lock, so a reinstatement either
+    lands first (and this refuses) or waits until the account is gone (and finds no row). A
+    termination recorded again later has a new date and is not due yet, so it refuses too.
+    """
+
+    def _utc(moment: datetime) -> datetime:
+        return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+    users = _t("users")
+    row = db.execute(select(users.c.terminated_at).where(users.c.id == user_id).with_for_update()).first()
+    current = row[0] if row is not None else None
+    if current is None or _utc(current) != _utc(scheduled_termination_at):
+        raise ErasureBlocked(
+            "The account was reinstated or terminated again after the deletion run selected it. It was not erased.",
+            "ERASURE_NOT_DUE",
+        )
+
+
+def erase_account(
+    db: Session, user: Any, *, scheduled_termination_at: datetime | None = None, never_verified: bool = False
+) -> dict[str, int]:
     """Physically delete ``user`` and everything they own. Returns row counts.
 
     Call ``check_erasable`` first. Commits on success; on any failure nothing is
     committed.
+
+    Covers the user's own request and a recorded termination, whether or not the
+    user asked for it (owner approval 2026-12-23/24): the Terms promise deletion
+    within 30 days of any termination, and the HMAC chain is per user, so one
+    user's erasure does not break another's. See the module docstring.
+
+    ``scheduled_termination_at`` is passed only by the scheduled deletion of a
+    terminated account (Sprint 1062). The ``account_erased`` security event then
+    records the source, the erased user ID and the termination date, and
+    nothing else. ``never_verified`` is passed only by the scheduled deletion of
+    accounts whose email was never verified (Sprint 1077), and is recorded as
+    the source.
     """
     import_all_models()
     check_erasable(db, user)
@@ -374,6 +422,8 @@ def erase_account(db: Session, user: Any) -> dict[str, int]:
 
     e_ids, item_ids, c_ids = scope["engagements"], scope["items"], scope["clients"]
     try:
+        if scheduled_termination_at is not None:
+            _confirm_still_scheduled(db, user_id, scheduled_termination_at)
         for table, column in _NULLABLE_USER_REFS:
             t = _t(table)
             db.execute(update(t).where(t.c[column] == user_id).values({column: None}))
@@ -443,7 +493,16 @@ def erase_account(db: Session, user: Any) -> dict[str, int]:
 
     from security_utils import log_secure_operation
 
-    log_secure_operation("account_erased", f"Account erased; {sum(counts.values())} rows removed", db=db, user_id=None)
+    if never_verified:
+        details = f"Account erased; source=unverified 30 days after sign-up; {sum(counts.values())} rows removed"
+    elif scheduled_termination_at is None:
+        details = f"Account erased; {sum(counts.values())} rows removed"
+    else:
+        details = (
+            f"Account erased; source=scheduled termination; erased_user_id={user_id}; "
+            f"terminated_at={scheduled_termination_at.date().isoformat()}"
+        )
+    log_secure_operation("account_erased", details, db=db, user_id=None)
     return counts
 
 

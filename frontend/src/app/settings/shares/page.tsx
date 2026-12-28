@@ -4,18 +4,20 @@
  * Export Sharing Page — Sprint 545c
  *
  * List active share links with revoke, expiry countdown, access count.
- * Professional+ tier (gated by FeatureGate).
+ * Creating links is Professional+ (the Share link control on tool pages).
+ * Sprint 1041 (pre-launch order 36D): seeing and revoking them needs only a
+ * signed-in account, because a downgrade doesn't end a live link.
  */
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
-import { FeatureGate } from '@/components/shared/FeatureGate'
 import { Reveal } from '@/components/ui/Reveal'
 import { useExportSharing } from '@/hooks/useExportSharing'
 
-function formatTimeRemaining(expiresAt: string): string {
+function formatTimeRemaining(expiresAt: string | null | undefined): string {
+  if (!expiresAt) return '—'
   const diff = new Date(expiresAt).getTime() - Date.now()
   if (diff <= 0) return 'Expired'
   const hours = Math.floor(diff / (1000 * 60 * 60))
@@ -35,7 +37,7 @@ export default function ExportSharingPage() {
     revokeShare,
   } = useExportSharing()
 
-  const [revoking, setRevoking] = useState<string | null>(null)
+  const [revoking, setRevoking] = useState<number | null>(null)
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -49,9 +51,9 @@ export default function ExportSharingPage() {
     }
   }, [isAuthenticated, listShares])
 
-  async function handleRevoke(token: string) {
-    setRevoking(token)
-    await revokeShare(token)
+  async function handleRevoke(shareId: number) {
+    setRevoking(shareId)
+    await revokeShare(shareId)
     setRevoking(null)
   }
 
@@ -84,7 +86,7 @@ export default function ExportSharingPage() {
             </p>
           </div>
 
-          <FeatureGate feature="export_sharing">
+          <>
             {/* Error Banner */}
             {error && (
               <div className="bg-clay-50 border border-clay-200 text-clay-700 rounded-lg p-3 mb-6 text-sm font-sans" role="alert">
@@ -100,7 +102,7 @@ export default function ExportSharingPage() {
                   <div className="px-4 py-12 text-center">
                     <p className="text-content-tertiary text-sm font-sans mb-2">No active share links.</p>
                     <p className="text-content-tertiary text-xs font-sans">
-                      Share links are created from the export toolbar on any tool page.
+                      Create one with Share link, beside the export buttons on a tool page.
                     </p>
                   </div>
                 ) : (
@@ -118,11 +120,11 @@ export default function ExportSharingPage() {
                     </thead>
                     <tbody>
                       {shares.map(share => {
-                        const isExpired = new Date(share.expires_at).getTime() <= Date.now()
+                        const isExpired = share.expires_at ? new Date(share.expires_at).getTime() <= Date.now() : false
                         return (
-                          <tr key={share.token} className="border-b border-theme last:border-0">
-                            <td className="px-4 py-3 text-content-primary">{share.tool}</td>
-                            <td className="px-4 py-3 text-content-secondary uppercase font-mono text-xs">{share.format}</td>
+                          <tr key={share.id} className="border-b border-theme last:border-0">
+                            <td className="px-4 py-3 text-content-primary">{share.tool_name}</td>
+                            <td className="px-4 py-3 text-content-secondary uppercase font-mono text-xs">{share.export_format}</td>
                             <td className="px-4 py-3 text-center">
                               <span className="inline-flex items-center gap-1">
                                 {share.has_passcode && (
@@ -149,11 +151,11 @@ export default function ExportSharingPage() {
                             <td className="px-4 py-3 text-right">
                               {!isExpired && (
                                 <button
-                                  onClick={() => handleRevoke(share.token)}
-                                  disabled={revoking === share.token}
+                                  onClick={() => handleRevoke(share.id)}
+                                  disabled={revoking === share.id}
                                   className="px-3 py-1 border border-clay-200 text-clay-600 rounded-lg text-xs font-medium hover:bg-clay-50 transition-colors disabled:opacity-50"
                                 >
-                                  {revoking === share.token ? 'Revoking...' : 'Revoke'}
+                                  {revoking === share.id ? 'Revoking...' : 'Revoke'}
                                 </button>
                               )}
                             </td>
@@ -166,7 +168,7 @@ export default function ExportSharingPage() {
                 )}
               </div>
             </Reveal>
-          </FeatureGate>
+          </>
         </div>
       </div>
     </main>

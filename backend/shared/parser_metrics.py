@@ -147,3 +147,22 @@ export_share_oldest_undeleted_seconds = Gauge(
     "Age of the oldest expired or revoked share whose stored file has not been deleted",
     registry=PARSER_REGISTRY,
 )
+
+# Sprint 1062 (pre-launch order 37C): set by every run of the scheduled account
+# deletion job. Seconds since the oldest terminated account still present was
+# terminated; 0 when none is left. Terms §12.3 promises deletion within 30
+# days, so a value past 2592000 means the promise is broken.
+terminated_account_oldest_seconds = Gauge(
+    "paciolus_terminated_account_oldest_seconds",
+    "Age of the oldest terminated account not yet erased, measured from its termination",
+    registry=PARSER_REGISTRY,
+)
+
+# Accounts whose email was never verified (Sprint 1077): "reminded" at day 23,
+# "erased" at day 30, by the same job.
+unverified_accounts_total = Counter(
+    "paciolus_unverified_accounts_total",
+    "Never-verified accounts the deletion job reminded or erased",
+    ["action"],
+    registry=PARSER_REGISTRY,
+)

@@ -67,6 +67,8 @@ export function useTrialBalanceAudit({ engagementMetadata = null }: UseTrialBala
     // Accrual Completeness (Sprint 290)
     handleAccrualCompletenessExportPDF: exports.handleAccrualCompletenessExportPDF,
     handleAccrualCompletenessExportCSV: exports.handleAccrualCompletenessExportCSV,
+    // Sprint 1038: the Share link control's export runner
+    shareTbExport: exports.shareExport,
     // Audit state
     auditStatus: upload.auditStatus,
     auditResult: upload.auditResult,

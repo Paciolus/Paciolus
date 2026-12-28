@@ -15,6 +15,7 @@
 import { useState, useCallback } from 'react'
 import type { ProposedActual } from '@/types/analytical-expectations'
 import type { AuditResult } from '@/types/diagnostic'
+import type { MethodologyRecord } from '@/types/testingShared'
 import { apiPost, apiDownload, downloadBlob } from '@/utils'
 import { useUnexportedResultsGuard } from '@/lib/unexportedResults'
 
@@ -138,6 +139,8 @@ export interface MovementSummaryResponse {
   } | null
   // Sprint 917: MP-8 balance check per period; MP-1 ratio inputs for the memo.
   period_balances?: PeriodBalance[]
+  /** Sprint 1099: what this comparison applied. */
+  methodology?: MethodologyRecord | null
   ratio_trends?: RatioTrends | null
   // Three-way fields (Sprint 63)
   budget_label?: string
@@ -341,6 +344,7 @@ export function useMultiPeriodComparison(engagementId?: number | null): UseMulti
         prior_label: priorLabel,
         current_label: currentLabel,
         materiality_threshold: materialityThreshold,
+        methodology: comparison?.methodology ?? null,
       }
 
       // Sprint 103: Link to engagement workspace if active
@@ -370,7 +374,7 @@ export function useMultiPeriodComparison(engagementId?: number | null): UseMulti
     } finally {
       setIsExporting(false)
     }
-  }, [extractAccounts, engagementId])
+  }, [extractAccounts, engagementId, comparison])
 
   const clear = useCallback(() => {
     setComparison(null)

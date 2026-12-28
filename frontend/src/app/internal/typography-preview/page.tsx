@@ -140,7 +140,7 @@ const PULL_QUOTE_ATTR = 'Paciolus — About page, 2026'
 const REPORT_HEADING = 'Trial Balance Diagnostic'
 const REPORT_SUBHEAD = 'Material Misstatement Risk: Elevated'
 const REPORT_BODY =
-  'Three accounts in the revenue ledger exhibit an unusually narrow variance band relative to the industry benchmark (1.2σ vs. 3.4σ), consistent with period-end smoothing rather than normal operating fluctuation. Recommend substantive procedures under ISA 240 paragraphs A24–A27; reference the Revenue Testing report (RT-09 cut-off, RT-17 contract validity) for sample selection.'
+  'Three accounts in the revenue ledger exhibit an unusually narrow variance band relative to the industry benchmark (1.2σ vs. 3.4σ), consistent with period-end smoothing rather than normal operating fluctuation. Recommend substantive procedures that respond to the fraud risk in revenue recognition (ISA 240); reference the Revenue Testing report (RT-09 cut-off, RT-17 contract validity) for sample selection.'
 
 const STATS = [
   { value: '1,452', label: 'Automated Tests' },
@@ -176,8 +176,6 @@ export default function TypographyPreviewPage() {
           <Reveal>
             <header className="mb-8">
               <div className="flex items-center gap-2 text-xs font-sans uppercase tracking-wider text-content-tertiary mb-2">
-                <span>Sprint 703</span>
-                <span className="text-content-tertiary">·</span>
                 <span>Internal decision aid</span>
               </div>
               <h1 className="text-3xl md:text-4xl font-serif font-bold text-content-primary mb-2">
@@ -342,9 +340,9 @@ export default function TypographyPreviewPage() {
               <h2 className="font-serif text-lg font-bold text-content-primary mb-2">Your pick</h2>
               <p className="text-sm font-sans text-content-secondary">
                 Drop your decision in <Link href="/internal/admin" className="text-sage-700 underline">the CEO action
-                log</Link>, or reply on PR #89 with the candidate key. Sprint 703 will integrate the chosen serif
+                log</Link>, or reply on PR #89 with the candidate key. The chosen serif is then integrated
                 via <code className="font-mono text-xs bg-surface-card-secondary px-1 rounded">next/font</code> in
-                the root layout; every downstream design sprint (704–708) composes against it.
+                the root layout; all later design work composes against it.
               </p>
             </section>
           </Reveal>

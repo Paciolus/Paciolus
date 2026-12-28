@@ -17,6 +17,7 @@ export const STATISTICAL_SAMPLING_GUIDE: ToolGuide = {
     standards: [
       { code: 'ISA 530', why: 'Governs the design, size and selection of audit samples and the evaluation of their results, including projecting misstatements to the population.' },
       { code: 'AS 2315', why: 'The PCAOB standard on audit sampling, covering the same ground in audits of issuers.' },
+      { code: 'AU-C 530', why: 'The US standard on audit sampling for audits of non-public entities.' },
       { code: 'AICPA Audit Sampling Guide', why: 'The source of the MUS reliability and expansion factors Paciolus uses, and of the rule that overstatements and understatements are evaluated separately.' },
       { code: 'ISA 450', why: 'Deals with evaluating the misstatements identified during the audit. Projected misstatement from a sample is part of what the auditor accumulates and evaluates.' },
     ],

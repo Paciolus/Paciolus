@@ -50,8 +50,8 @@ PYTEST_TIMEOUT_S = 1500         # 25 min ceiling for pytest run w/ coverage
 # the production runtime surface.  These persistently topped the "worst
 # coverage" list every night even though covering them would be noise:
 #
-#   * generate_sample_reports.py — fixture-data generator used by
-#     docs/marketing; never imported by the FastAPI app.
+#   * generate_sample_reports.py, sample_report_data.py — build the published
+#     samples from synthetic files; never imported by the FastAPI app.
 #   * scripts/validate_report_standards.py — one-off structural validator
 #     run by humans, not by tests.
 #   * alembic/versions/*baseline*.py — the frozen baseline migration; any
@@ -61,6 +61,7 @@ PYTEST_TIMEOUT_S = 1500         # 25 min ceiling for pytest run w/ coverage
 # forward-slash and backslash path forms in coverage.json are handled.
 NON_PRODUCTION_FILE_SUFFIXES: tuple[str, ...] = (
     "generate_sample_reports.py",
+    "sample_report_data.py",
     "scripts/validate_report_standards.py",
     "scripts\\validate_report_standards.py",
 )

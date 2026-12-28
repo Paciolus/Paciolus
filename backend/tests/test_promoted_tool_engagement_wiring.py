@@ -367,7 +367,9 @@ class TestEveryPromotedToolIsCovered:
                 continue
 
             # (2) records directly, or calls a helper that does?
-            if "maybe_record_tool_run" in src:
+            # Sprint 1044: a metered success is queued with record_run_on_delivery, which calls
+            # maybe_record_tool_run when the response is sent (shared/metered_delivery.py).
+            if "maybe_record_tool_run" in src or "record_run_on_delivery(" in src:
                 continue
             if any(re.search(rf"\b{d}\s*\(", src) for d in DELEGATES):
                 continue
@@ -397,7 +399,7 @@ class TestEveryPromotedToolIsCovered:
         ):
             src = (backend / rel).read_text(encoding="utf-8")
             assert f"def {func}(" in src, f"{func} no longer lives in {rel}"
-            assert "maybe_record_tool_run" in src, (
+            assert "maybe_record_tool_run" in src or "record_run_on_delivery(" in src, (
                 f"{rel} no longer calls maybe_record_tool_run, so treating "
                 f"{func} as a recording delegate is wrong — every route that "
                 "relies on it has silently stopped filing tool runs."

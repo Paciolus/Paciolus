@@ -3,8 +3,8 @@ AR Aging Analysis Engine — Sprint 107
 
 Accounts receivable aging analysis: aging bucket analysis, allowance adequacy,
 customer concentration. Accepts TB (for balance-level checks) + optional
-AR sub-ledger (for aging detail). Runs 11 tests across structural, statistical,
-and advanced tiers.
+AR sub-ledger (for aging detail). Runs a structural, statistical and advanced
+battery; the test list and count are declared in tools_registry.py.
 
 ZERO-STORAGE COMPLIANCE:
 - All files processed in-memory only
@@ -13,22 +13,25 @@ ZERO-STORAGE COMPLIANCE:
 
 Audit Standards References:
 - ISA 500: Audit Evidence
-- ISA 540: Auditing Accounting Estimates (allowance for doubtful accounts)
+- ISA 540: Auditing Accounting Estimates and Related Disclosures (allowance for doubtful accounts)
 - PCAOB AS 2501: Auditing Accounting Estimates (estimation uncertainty)
 
 DUAL-INPUT ARCHITECTURE:
 - TB file (required): balance-level AR, allowance, revenue accounts
 - Sub-ledger file (optional): customer/invoice-level aging detail
-- TB-only: 4 tests (AR01, AR02, AR07, AR09)
-- TB + sub-ledger: all 11 tests
+- TB-only: AR01, AR02, AR07 and AR09 run; every sub-ledger test returns a
+  skipped result, so the result slots are the same in both modes
+- TB + sub-ledger: every test runs
 """
 
 import re
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Optional
+from typing import Any, Optional
 
 from shared.column_detector import ColumnFieldConfig, detect_columns, match_column
+from shared.flag_listing import representative_group
+from shared.methodology_record import MethodologyRecord, build_methodology_record
 from shared.monetary import decimals_to_floats
 from shared.parsing_helpers import parse_date, safe_decimal, safe_int, with_parse_memo
 from shared.test_aggregator import calculate_composite_score as _shared_calc_cs
@@ -95,6 +98,20 @@ class ARAgingConfig:
 
     # Reference date for aging bucket computation (prevents date.today() fallback)
     as_of_date: Optional[str] = None
+
+
+# Sprint 1094 (pre-launch order 22): cut-offs no setting changes, named so the tests and the
+# methodology record read the same value. All are Paciolus conventions. Changing one changes the
+# methodology version.
+SIGN_HIGH_AMOUNT = 10000  # AR-01 and AR-01b: HIGH above
+RECONCILIATION_HIGH_SHARE = Decimal("0.05")
+AGED_BUCKETS = ("91-120", "over_120")  # AR-05: HIGH when the concentration is in one of these
+ROLLFORWARD_MIN_DIFFERENCE = Decimal("100")
+ROLLFORWARD_HIGH_SHARE = Decimal("0.10")
+MULTI_FLAG_MIN_FLAGS = 2
+CLASSIFICATION_MIN_WEIGHT = 0.50
+BUCKET_CURRENT_DAYS = 15  # days assumed for a "current" item that states only its bucket
+BUCKET_OPEN_ENDED_EXTRA_DAYS = 30  # and added to the lower bound of an open-ended bucket
 
 
 # =============================================================================
@@ -431,6 +448,8 @@ class ARTestResult:
     flagged_entries: list[FlaggedAR] = field(default_factory=list)
     skipped: bool = False
     skip_reason: Optional[str] = None
+    # Sprint 1019 (10E): groups of which only the largest few are flagged.
+    representative: Optional[list[dict[str, Any]]] = None
 
     def to_dict(self) -> dict:
         return {
@@ -445,6 +464,7 @@ class ARTestResult:
             "flagged_entries": [f.to_dict() for f in self.flagged_entries],
             "skipped": self.skipped,
             "skip_reason": self.skip_reason,
+            **({"representative": self.representative} if self.representative else {}),
         }
 
 
@@ -628,6 +648,7 @@ class ARAgingResult:
     sl_column_detection: Optional[SLColumnDetection] = None
     ar_summary: Optional[dict] = None
     aging_schedule: Optional[list[dict]] = None
+    methodology: Optional[MethodologyRecord] = None  # Sprint 1094: what this run applied
 
     def to_dict(self) -> dict:
         result = {
@@ -640,6 +661,8 @@ class ARAgingResult:
         }
         if self.aging_schedule is not None:
             result["aging_schedule"] = self.aging_schedule
+        if self.methodology is not None:
+            result["methodology"] = self.methodology.to_dict()
         return result
 
 
@@ -796,7 +819,7 @@ def _classify_account(account_name: str) -> tuple[str, float]:
         best_class = "revenue"
         best_score = revenue_score
 
-    return (best_class, best_score) if best_score >= 0.50 else ("other", 0.0)
+    return (best_class, best_score) if best_score >= CLASSIFICATION_MIN_WEIGHT else ("other", 0.0)
 
 
 # =============================================================================
@@ -931,7 +954,7 @@ def _parse_aging_bucket_to_days(bucket_str: Optional[str]) -> Optional[int]:
 
     # "current" or "0-30"
     if "current" in s or re.match(r"0\s*[-–]\s*30", s):
-        return 15
+        return BUCKET_CURRENT_DAYS
     # "31-60"
     m = re.match(r"(\d+)\s*[-–]\s*(\d+)", s)
     if m:
@@ -941,7 +964,7 @@ def _parse_aging_bucket_to_days(bucket_str: Optional[str]) -> Optional[int]:
     if re.search(r"over|>|\+", s):
         m2 = re.search(r"(\d+)", s)
         if m2:
-            return int(m2.group(1)) + 30
+            return int(m2.group(1)) + BUCKET_OPEN_ENDED_EXTRA_DAYS
     return None
 
 
@@ -1140,7 +1163,7 @@ def test_ar_sign_anomalies(
         for acct in ar_accounts:
             # AR should have debit (positive) balance; credit = anomaly
             if acct.balance < 0:
-                severity = Severity.HIGH if abs(acct.balance) > 10000 else Severity.MEDIUM
+                severity = Severity.HIGH if abs(acct.balance) > SIGN_HIGH_AMOUNT else Severity.MEDIUM
                 flagged.append(
                     FlaggedAR(
                         entry=_tb_to_entry(acct),
@@ -1198,10 +1221,12 @@ def test_ar_sl_negative_invoice(
             # a negative ``amount``. Auditor needs visibility: was this
             # an approved credit memo, or a data-entry error?
             if entry.amount < 0:
-                severity = Severity.HIGH if abs(entry.amount) > 10000 else Severity.MEDIUM
+                severity = Severity.HIGH if abs(entry.amount) > SIGN_HIGH_AMOUNT else Severity.MEDIUM
                 flagged.append(
                     FlaggedAR(
-                        entry=entry,
+                        # Sprint 1036: the response's entry shape, like every other
+                        # sub-ledger test (the raw row failed response validation).
+                        entry=_sl_to_entry(entry),
                         test_name="AR Sub-ledger Negative Invoice",
                         test_key="ar_sl_negative_invoice",
                         test_tier=TestTier.STRUCTURAL,
@@ -1338,7 +1363,7 @@ def test_unreconciled_detail(
     )
 
     if difference > threshold and tb_ar_total != 0:
-        severity = Severity.HIGH if difference > abs(tb_ar_total) * Decimal("0.05") else Severity.MEDIUM
+        severity = Severity.HIGH if difference > abs(tb_ar_total) * RECONCILIATION_HIGH_SHARE else Severity.MEDIUM
         # Flag the difference as a conceptual entry
         flagged.append(
             FlaggedAR(
@@ -1377,12 +1402,21 @@ def test_unreconciled_detail(
 # =============================================================================
 
 
+# Sprint 1019 (10E): how many of a group's largest items four tests flag as
+# representative of the group (unchanged; named so the outputs can say so).
+BUCKET_TOP_N = 5
+PAST_DUE_TOP_N = 10
+CUSTOMER_TOP_N = 3
+CREDIT_LIMIT_TOP_N = 3
+
+
 def test_bucket_concentration(
     sl_entries: list[ARSubledgerEntry],
     config: ARAgingConfig,
 ) -> ARTestResult:
     """T2-AR05: Flag when >60% of AR is concentrated in a single aging bucket."""
     flagged: list[FlaggedAR] = []
+    representative: list[dict[str, Any]] = []
     total_ar = sum(e.amount for e in sl_entries)
 
     if total_ar <= 0:
@@ -1409,11 +1443,19 @@ def test_bucket_concentration(
         pct = amount / total_ar
         if pct > config.bucket_concentration_threshold:
             # Concentration in old buckets is worse
-            is_old = bucket in ("91-120", "over_120")
+            is_old = bucket in AGED_BUCKETS
             severity = Severity.HIGH if is_old else Severity.MEDIUM
 
             # Flag representative entries from this bucket (top 5 by amount)
-            top_entries = sorted(bucket_entries[bucket], key=lambda x: abs(x.amount), reverse=True)[:5]
+            top_entries = sorted(bucket_entries[bucket], key=lambda x: abs(x.amount), reverse=True)[:BUCKET_TOP_N]
+            group = representative_group(
+                shown=len(top_entries),
+                of=len(bucket_entries[bucket]),
+                unit="sub-ledger items",
+                group=f"in aging bucket '{bucket}'",
+            )
+            if group is not None:
+                representative.append(group)
             for entry in top_entries:
                 flagged.append(
                     FlaggedAR(
@@ -1438,6 +1480,7 @@ def test_bucket_concentration(
         severity=max((f.severity for f in flagged), default=Severity.LOW, key=lambda s: SEVERITY_WEIGHTS[s]),
         description="Concentration of AR balance across aging buckets",
         flagged_entries=flagged,
+        representative=representative or None,
     )
 
 
@@ -1447,6 +1490,7 @@ def test_past_due_concentration(
 ) -> ARTestResult:
     """T2-AR06: Flag when >25% of AR is past due (>30 days)."""
     flagged: list[FlaggedAR] = []
+    representative: list[dict[str, Any]] = []
     total_ar = sum(e.amount for e in sl_entries)
 
     if total_ar <= 0:
@@ -1475,7 +1519,15 @@ def test_past_due_concentration(
         severity = Severity.HIGH if past_due_pct > config.past_due_high_pct else Severity.MEDIUM
 
         # Flag top past-due entries
-        top_entries = sorted(past_due, key=lambda x: abs(x.amount), reverse=True)[:10]
+        top_entries = sorted(past_due, key=lambda x: abs(x.amount), reverse=True)[:PAST_DUE_TOP_N]
+        group = representative_group(
+            shown=len(top_entries),
+            of=len(past_due),
+            unit="sub-ledger items",
+            group=f"past due more than {config.past_due_days} days",
+        )
+        if group is not None:
+            representative.append(group)
         for entry in top_entries:
             flagged.append(
                 FlaggedAR(
@@ -1500,6 +1552,7 @@ def test_past_due_concentration(
         severity=max((f.severity for f in flagged), default=Severity.LOW, key=lambda s: SEVERITY_WEIGHTS[s]),
         description="Concentration of AR balance in past-due categories",
         flagged_entries=flagged,
+        representative=representative or None,
     )
 
 
@@ -1572,6 +1625,7 @@ def test_customer_concentration(
 ) -> ARTestResult:
     """T2-AR08: Flag when a single customer exceeds 20% of total AR."""
     flagged: list[FlaggedAR] = []
+    representative: list[dict[str, Any]] = []
 
     # Group by customer
     customer_totals: dict[str, Decimal] = {}
@@ -1604,7 +1658,15 @@ def test_customer_concentration(
             severity = Severity.HIGH if pct > config.customer_concentration_high else Severity.MEDIUM
 
             # Flag representative entries
-            top = sorted(customer_entries[customer], key=lambda x: abs(x.amount), reverse=True)[:3]
+            top = sorted(customer_entries[customer], key=lambda x: abs(x.amount), reverse=True)[:CUSTOMER_TOP_N]
+            group = representative_group(
+                shown=len(top),
+                of=len(customer_entries[customer]),
+                unit="sub-ledger items",
+                group=f"for customer '{customer}'",
+            )
+            if group is not None:
+                representative.append(group)
             for entry in top:
                 flagged.append(
                     FlaggedAR(
@@ -1629,6 +1691,7 @@ def test_customer_concentration(
         severity=max((f.severity for f in flagged), default=Severity.LOW, key=lambda s: SEVERITY_WEIGHTS[s]),
         description="Concentration of AR balance by customer",
         flagged_entries=flagged,
+        representative=representative or None,
     )
 
 
@@ -1717,10 +1780,10 @@ def test_rollforward_reconciliation(
             Decimal(str(config.beginning_ar_balance)) + total_revenue - Decimal(str(config.collections_total))
         )
         difference = abs(ending_ar - expected_ending)
-        threshold = max(abs(ending_ar) * Decimal(str(config.rollforward_threshold_pct)), Decimal("100"))
+        threshold = max(abs(ending_ar) * Decimal(str(config.rollforward_threshold_pct)), ROLLFORWARD_MIN_DIFFERENCE)
 
         if difference > threshold:
-            severity = Severity.HIGH if difference > abs(ending_ar) * Decimal("0.10") else Severity.MEDIUM
+            severity = Severity.HIGH if difference > abs(ending_ar) * ROLLFORWARD_HIGH_SHARE else Severity.MEDIUM
             flagged.append(
                 FlaggedAR(
                     entry=AREntry(
@@ -1772,6 +1835,7 @@ def test_credit_limit_breaches(
 ) -> ARTestResult:
     """T3-AR11: Flag customers whose total AR exceeds their credit limit."""
     flagged: list[FlaggedAR] = []
+    representative: list[dict[str, Any]] = []
 
     if not config.credit_limit_enabled:
         return ARTestResult(
@@ -1821,7 +1885,15 @@ def test_credit_limit_breaches(
             ratio = total / limit
             severity = Severity.HIGH if ratio > config.credit_limit_high_pct else Severity.MEDIUM
 
-            top = sorted(customer_entries[customer], key=lambda x: abs(x.amount), reverse=True)[:3]
+            top = sorted(customer_entries[customer], key=lambda x: abs(x.amount), reverse=True)[:CREDIT_LIMIT_TOP_N]
+            group = representative_group(
+                shown=len(top),
+                of=len(customer_entries[customer]),
+                unit="sub-ledger items",
+                group=f"for customer '{customer}'",
+            )
+            if group is not None:
+                representative.append(group)
             for entry in top:
                 flagged.append(
                     FlaggedAR(
@@ -1851,6 +1923,7 @@ def test_credit_limit_breaches(
         severity=max((f.severity for f in flagged), default=Severity.LOW, key=lambda s: SEVERITY_WEIGHTS[s]),
         description="Customer AR balances exceeding approved credit limits",
         flagged_entries=flagged,
+        representative=representative or None,
     )
 
 
@@ -1893,7 +1966,7 @@ def run_ar_test_battery(
     config: ARAgingConfig,
     has_subledger: bool,
 ) -> list[ARTestResult]:
-    """Run the full 11-test AR aging battery."""
+    """Run the AR aging battery (one result slot per test in tools_registry.py)."""
     results: list[ARTestResult] = []
 
     # T1 — Structural (always run AR01, AR02; sub-ledger for AR03, AR04)
@@ -2099,7 +2172,7 @@ def calculate_ar_composite_score(
     result = _shared_calc_cs(
         active_results,
         total_entries,
-        multi_flag_threshold=2,
+        multi_flag_threshold=MULTI_FLAG_MIN_FLAGS,
         row_accessor=lambda fe: fe.entry.row_number if fe.entry.row_number > 0 else id(fe),
         entity_label="flagged",
     )
@@ -2209,6 +2282,8 @@ def run_ar_aging(
     # 8. Calculate composite score
     composite = calculate_ar_composite_score(test_results, has_subledger)
 
+    from shared.methodology_specs import SPECS  # the specs read the engines' constants
+
     return ARAgingResult(
         composite_score=composite,
         test_results=test_results,
@@ -2217,6 +2292,7 @@ def run_ar_aging(
         sl_column_detection=sl_detection,
         ar_summary=ar_summary,
         aging_schedule=aging_schedule,
+        methodology=build_methodology_record(SPECS["ar_aging"], config, test_results),
     )
 
 

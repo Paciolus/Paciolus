@@ -5,6 +5,7 @@ Paciolus API — Bank Reconciliation Routes
 import asyncio
 import logging
 import math
+from io import StringIO
 from typing import Optional
 
 logger = logging.getLogger(__name__)
@@ -34,12 +35,14 @@ from shared.error_messages import sanitize_error
 from shared.export_compact import CompactExportInput
 from shared.export_helpers import csv_response
 from shared.export_schemas import BankRecExportResult
-from shared.filenames import safe_download_filename
+from shared.filenames import safe_csv_writer, safe_download_filename
 from shared.helpers import parse_json_mapping
 from shared.json_response_builder import prebuilt_json_response
+from shared.metered_delivery import record_run_on_delivery
+from shared.methodology_render import write_methodology_csv
 from shared.rate_limits import RATE_LIMIT_AUDIT, RATE_LIMIT_EXPORT, limiter
 from shared.testing_response_schemas import BankRecResponse
-from shared.tool_run_recorder import maybe_record_tool_run, record_failed_run
+from shared.tool_run_recorder import record_failed_run
 from shared.upload_pipeline import (
     memory_cleanup,
     parse_uploaded_file,
@@ -119,8 +122,10 @@ async def audit_bank_reconciliation(
             materiality_source = "caller" if config_kwargs else "default"
 
             def _analyze() -> dict[str, Any]:
-                bank_columns, bank_rows = parse_uploaded_file(bank_bytes, bank_filename)
-                ledger_columns, ledger_rows = parse_uploaded_file(ledger_bytes, ledger_filename)
+                bank_columns, bank_rows = parse_uploaded_file(bank_bytes, bank_filename, tool="bank_reconciliation")
+                ledger_columns, ledger_rows = parse_uploaded_file(
+                    ledger_bytes, ledger_filename, tool="bank_reconciliation"
+                )
                 result = reconcile_bank_statement(
                     bank_rows=bank_rows,
                     ledger_rows=ledger_rows,
@@ -144,16 +149,14 @@ async def audit_bank_reconciliation(
 
                 # Sprint 887 (OUT-20): the run's flagged-item count, for the anomaly summary.
                 bank_flags = (result.composite_score or {}).get("total_flagged")
-                with session_scope() as db:
-                    maybe_record_tool_run(
-                        db,
-                        engagement_id,
-                        user_id,
-                        "bank_reconciliation",
-                        True,
-                        consumes_upload=True,
-                        flag_count=bank_flags if isinstance(bank_flags, int) else None,
-                    )
+                # Sprint 1044: recorded when the response is sent (shared/metered_delivery.py).
+                record_run_on_delivery(
+                    session_scope,
+                    engagement_id,
+                    user_id,
+                    "bank_reconciliation",
+                    flag_count=bank_flags if isinstance(bank_flags, int) else None,
+                )
 
                 response: dict[str, Any] = result.to_dict()
                 return response
@@ -263,6 +266,11 @@ def export_csv_bank_rec(
             composite_score=export_input.composite_score.model_dump() if export_input.composite_score else None,
             active_thresholds=export_input.active_thresholds.model_dump() if export_input.active_thresholds else None,
         )
+        # Sprint 1098: what the run applied.
+        if export_input.methodology is not None:
+            output = StringIO()
+            write_methodology_csv(safe_csv_writer(output), export_input.methodology.model_dump())
+            csv_content += output.getvalue()
         csv_bytes = csv_content.encode("utf-8-sig")
 
         download_filename = safe_download_filename(export_input.filename, "BankRec", "csv")

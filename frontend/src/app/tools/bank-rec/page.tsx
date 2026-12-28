@@ -11,6 +11,7 @@ import { ProofSummaryBar, ProofPanel, extractBankRecProof } from '@/components/s
 import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { useBankReconciliation } from '@/hooks/useBankReconciliation'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
+import { registryStandards } from '@/content/tool-ledger'
 import { bankRecExportBody, type BankColumnDetectionData } from '@/types/bankRec'
 import { deliverDownload } from '@/utils/deliverDownload'
 import { exportTooLargeMessage, prepareExportRequest } from '@/utils/exportRequest'
@@ -323,9 +324,9 @@ export default function BankRecPage() {
                   Results should be reviewed in the context of the specific engagement. Column auto-detection may require
                   manual verification for non-standard file formats. The tool reconciles the client&apos;s own bank
                   and ledger records (<Citation code="ISA 500" />); it is not a bank confirmation. Confirming balances
-                  directly with the bank (<Citation code="ISA 505" />) is a separate procedure the auditor may perform.
+                  directly with the bank (<Citation code="ISA 505" /> / <Citation code="AS 2310" />) is a separate procedure the auditor may perform.
                 </DisclaimerBox>
-                <CitationFooter standards={['ISA 500']} />
+                <CitationFooter standards={registryStandards('bank_reconciliation')} />
               </div>
             )}
           </ToolStatePresence>

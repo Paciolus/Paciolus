@@ -3,7 +3,7 @@
 /**
  * Practice Settings Page - Sprint 48
  *
- * Business configuration: materiality formulas, weighted thresholds, export preferences.
+ * Business configuration: materiality formulas, testing thresholds, export preferences.
  * Separate from Profile Settings (personal account info).
  *
  * Sprint 519 Phase 4: Decomposed into MaterialitySection, ExportPreferencesSection,
@@ -30,7 +30,6 @@ import type {
   MaterialityFormula,
   MaterialityFormulaType,
   MaterialityPreview,
-  WeightedMaterialityConfig,
   JETestingConfig,
   JETestingPreset,
   APTestingConfig,
@@ -42,7 +41,6 @@ import type {
 } from '@/types/settings'
 import {
   DEFAULT_MATERIALITY_FORMULA,
-  DEFAULT_WEIGHTED_MATERIALITY,
   DEFAULT_JE_TESTING_CONFIG,
   JE_TESTING_PRESETS,
   JE_PRESET_LABELS,
@@ -87,10 +85,8 @@ export default function PracticeSettingsPage() {
   const [autoSaveSummaries, setAutoSaveSummaries] = useState(true)
   const [defaultExportFormat, setDefaultExportFormat] = useState('pdf')
 
-  // Weighted materiality state
-  const [weightedMateriality, setWeightedMateriality] = useState<WeightedMaterialityConfig>(
-    DEFAULT_WEIGHTED_MATERIALITY
-  )
+  // Weighted materiality is not edited or sent from this page: no analysis
+  // applies it yet, and leaving it out of the save keeps the stored value.
 
   // Testing config states
   const [jeTestingPreset, setJeTestingPreset] = useState<JETestingPreset>('standard')
@@ -125,9 +121,6 @@ export default function PracticeSettingsPage() {
       setDefaultFYE(practiceSettings.default_fiscal_year_end)
       setAutoSaveSummaries(practiceSettings.auto_save_summaries)
       setDefaultExportFormat(practiceSettings.default_export_format)
-      if (practiceSettings.weighted_materiality) {
-        setWeightedMateriality(practiceSettings.weighted_materiality)
-      }
       if (practiceSettings.je_testing_config) {
         setJeTestingConfig({ ...DEFAULT_JE_TESTING_CONFIG, ...practiceSettings.je_testing_config })
         setJeTestingPreset('custom')
@@ -203,7 +196,6 @@ export default function PracticeSettingsPage() {
       default_fiscal_year_end: defaultFYE,
       auto_save_summaries: autoSaveSummaries,
       default_export_format: defaultExportFormat,
-      weighted_materiality: weightedMateriality,
       je_testing_config: jeTestingConfig,
       ap_testing_config: apTestingConfig,
       payroll_testing_config: payrollTestingConfig,
@@ -273,13 +265,12 @@ export default function PracticeSettingsPage() {
             </div>
           )}
 
-          {/* Materiality Formula + Weighted Materiality */}
+          {/* Materiality Formula */}
           <MaterialitySection
             formulaType={formulaType}
             formulaValue={formulaValue}
             minThreshold={minThreshold}
             maxThreshold={maxThreshold}
-            weightedMateriality={weightedMateriality}
             preview={preview}
             sampleRevenue={sampleRevenue}
             sampleAssets={sampleAssets}
@@ -290,7 +281,6 @@ export default function PracticeSettingsPage() {
             onFormulaValueChange={setFormulaValue}
             onMinThresholdChange={setMinThreshold}
             onMaxThresholdChange={setMaxThreshold}
-            onWeightedMaterialityChange={setWeightedMateriality}
             onTouched={handleTouched}
           />
 

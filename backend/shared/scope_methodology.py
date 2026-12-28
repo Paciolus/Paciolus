@@ -22,6 +22,7 @@ import yaml  # type: ignore[import-untyped]
 from reportlab.lib.units import inch
 from reportlab.platypus import Spacer, Table, TableStyle
 
+import standards_registry
 from pdf import LedgerRule
 from shared.framework_resolution import ResolvedFramework
 from shared.report_styles import ledger_table_style
@@ -84,13 +85,14 @@ _CONTENT_DIR = Path(__file__).parent / "authoritative_language"
 
 @dataclass(frozen=True)
 class AuthoritativeReference:
-    """A single authoritative citation entry."""
+    """A single authoritative citation entry, built from ``standards_registry`` (see ``reference``)."""
 
-    body: str  # "FASB" or "GASB"
-    reference: str  # "ASC 606-10-25" or "Statement No. 33"
-    topic: str  # Human-readable topic
-    paragraph: str  # Paragraph reference
-    status: str  # "Current"
+    code: str  # registry code: "ASC 606-10-25", "GASB Statement No. 33"
+    body: str  # the issuing body as printed: "FASB", "GASB", "IAASB", "PCAOB", "AICPA"
+    reference: str  # "ASC 606-10-25", "Statement No. 33", "ISA 240 (Revised, July 2025)"
+    topic: str  # official title, the topic it is cited for, and the registry's applicability note
+    paragraph: str  # Paragraph reference, when the procedures cite paragraphs
+    status: str  # "Current": a superseded standard is not registered, so it cannot be cited
 
 
 @dataclass(frozen=True)
@@ -102,6 +104,25 @@ class ToolContent:
     references: tuple[AuthoritativeReference, ...]
     body: str  # "FASB" or "GASB"
     body_full: str  # "Financial Accounting Standards Board"
+
+
+_PRINTED_BODY = {"ASC": "FASB", "ISA": "IAASB", "IAS": "IASB", "IFRS": "IASB"}
+
+
+def reference(code: str, subject: str = "", paragraph: str = "") -> AuthoritativeReference:
+    """The citation of a registered standard. An unregistered code raises ``KeyError``."""
+    standard = standards_registry.get(code)
+    topic = f"{standard.title} ({subject})" if subject else standard.title
+    if standard.revision_note:
+        topic = f"{topic}. {standard.revision_note}"
+    return AuthoritativeReference(
+        code=code,
+        body=_PRINTED_BODY.get(standard.body, standard.body),
+        reference=(standard.edition or code).removeprefix("PCAOB ").removeprefix("GASB "),
+        topic=topic,
+        paragraph=paragraph,
+        status="Current",
+    )
 
 
 @lru_cache(maxsize=2)
@@ -147,19 +168,7 @@ def get_tool_content(
     body = data["body"]
     body_full = data["body_full"]
 
-    refs: list[AuthoritativeReference] = []
-    for ref in tool_data.get("references", []):
-        # FASB uses "codification", GASB uses "statement"
-        ref_id = ref.get("codification") or ref.get("statement", "")
-        refs.append(
-            AuthoritativeReference(
-                body=ref.get("body", body),
-                reference=ref_id,
-                topic=ref.get("topic", ""),
-                paragraph=ref.get("paragraph", ""),
-                status=ref.get("status", "Current"),
-            )
-        )
+    refs = [reference(**ref) for ref in tool_data.get("references", [])]
 
     return ToolContent(
         scope_statement=scope,

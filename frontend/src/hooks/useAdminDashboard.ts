@@ -42,6 +42,7 @@ export function useAdminDashboard() {
     return null
   }, [token])
 
+  // Parked, not offered at launch: no route or screen uses this (owner decision, 2026-12-23). Kept on purpose; don't delete as unused.
   const fetchTeamActivity = useCallback(async (
     days?: number,
     tool?: string,
@@ -75,6 +76,7 @@ export function useAdminDashboard() {
     return null
   }, [token])
 
+  // Parked, not offered at launch: no route or screen uses this (owner decision, 2026-12-23). Kept on purpose; don't delete as unused.
   const exportActivityCsv = useCallback(async () => {
     const { blob, filename, ok } = await apiDownload('/admin/export-activity-csv', token)
     if (ok && blob) {

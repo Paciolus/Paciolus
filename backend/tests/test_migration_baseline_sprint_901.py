@@ -65,11 +65,30 @@ def _orm_enum_labels() -> dict[str, tuple[str, ...]]:
     return found
 
 
+def _labels_added_after_the_fix() -> dict[str, tuple[str, ...]]:
+    """Labels later revisions append (Sprint 1061+), declared as ``ADDED_ENUM_LABELS``, in chain order."""
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    cfg = Config(str(BACKEND / "alembic.ini"))
+    cfg.set_main_option("script_location", str(BACKEND / "migrations" / "alembic"))
+    script = ScriptDirectory.from_config(cfg)
+    added: dict[str, tuple[str, ...]] = {}
+    for rev in reversed(list(script.walk_revisions())):  # base first
+        if rev.revision in (BASELINE, LABEL_FIX):
+            continue
+        for name, labels in getattr(rev.module, "ADDED_ENUM_LABELS", {}).items():
+            added[name] = added.get(name, ()) + tuple(labels)
+    return added
+
+
 def _labels_after_migrations() -> dict[str, tuple[str, ...]]:
     baseline, fix = _load(BASELINE), _load(LABEL_FIX)
     labels = dict(baseline.ENUMS)
     for name, lowered in fix.LOWERCASE_TYPES.items():
         labels[name] = tuple(label.upper() if label in lowered else label for label in labels[name])
+    for name, extra in _labels_added_after_the_fix().items():
+        labels[name] = labels[name] + tuple(label for label in extra if label not in labels[name])
     return labels
 
 
@@ -104,7 +123,11 @@ def test_migration_labels_equal_the_labels_the_orm_binds():
 
 def test_the_label_fix_is_needed_against_the_baseline():
     """Without the rename, the baseline's labels disagree — this test has teeth."""
-    orm = _orm_enum_labels()
+    added = _labels_added_after_the_fix()
+    orm = {
+        name: tuple(label for label in labels if label not in added.get(name, ()))
+        for name, labels in _orm_enum_labels().items()
+    }
     baseline = _load(BASELINE).ENUMS
     lowered = set(_load(LABEL_FIX).LOWERCASE_TYPES)
     assert {name for name in orm if baseline[name] != orm[name]} == lowered

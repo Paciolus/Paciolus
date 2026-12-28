@@ -30,6 +30,7 @@ from shared.memo_base import (
     wrap_table_strings,
 )
 from shared.memo_template import _roman
+from shared.methodology_record import standard_citation
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 from shared.scope_methodology import (
@@ -383,7 +384,7 @@ def generate_preflight_memo(
             styles,
             sources_tool=None,
             domain="data quality assessment",
-            isa_reference="ISA 500 (Audit Evidence), ISA 330 (Auditor's Responses), and ISA 315 (Risk Assessment)",
+            isa_reference=standard_citation("ISA 500"),
         )
 
     return render_memo(

@@ -381,16 +381,16 @@ class TestScopeStatement:
 
 class TestAuthoritativeReferences:
     def test_fasb_references(self):
-        """FASB should include AU-C 520, AS 2305, ASC 220-10, ASC 720-10."""
+        """FASB should include AU-C 520, AS 2305 and ASC 220-10."""
         from shared.framework_resolution import ResolvedFramework
         from shared.scope_methodology import get_tool_content
 
         content = get_tool_content("expense_category", ResolvedFramework.FASB)
         ref_ids = [r.reference for r in content.references]
-        assert "AU-C § 520" in ref_ids
+        assert "AU-C 520" in ref_ids
         assert "AS 2305" in ref_ids
         assert "ASC 220-10" in ref_ids
-        assert "ASC 720-10" in ref_ids
+        assert "ASC 720-10" not in ref_ids
 
     def test_no_asc_250_10(self):
         """ASC 250-10 should NOT be present."""
@@ -407,17 +407,17 @@ class TestAuthoritativeReferences:
         from shared.scope_methodology import get_tool_content
 
         content = get_tool_content("expense_category", ResolvedFramework.FASB)
-        auc_ref = next(r for r in content.references if r.reference == "AU-C § 520")
+        auc_ref = next(r for r in content.references if r.reference == "AU-C 520")
         assert auc_ref.body == "AICPA"
         as_ref = next(r for r in content.references if r.reference == "AS 2305")
         assert as_ref.body == "PCAOB"
 
     def test_gasb_references(self):
-        """GASB should include AU-C 520, AS 2305, and a GASB statement."""
+        """GASB should include AU-C 520, AS 2305; no GASB statement governs expense categories."""
         from shared.framework_resolution import ResolvedFramework
         from shared.scope_methodology import get_tool_content
 
         content = get_tool_content("expense_category", ResolvedFramework.GASB)
         ref_ids = [r.reference for r in content.references]
-        assert "AU-C § 520" in ref_ids
+        assert "AU-C 520" in ref_ids
         assert "AS 2305" in ref_ids

@@ -1,4 +1,5 @@
 import { riskTierBands } from './riskTierBands'
+import { testCountFor } from '../tool-ledger'
 import type { ToolGuide } from './types'
 
 /** AP Payment Testing — reviewed against `backend/services/audit/ap_testing/analysis.py` and METHODOLOGY_SOURCES. */
@@ -6,11 +7,11 @@ export const AP_TESTING_GUIDE: ToolGuide = {
   toolKey: 'ap_testing',
   steps: {
     load: 'Drop in your AP payments register. Start from the template if your columns are unclear.',
-    generate: 'Up to 14 tests run over every payment. A test that needs an optional column you did not supply is shown as not run.',
+    generate: `Up to ${testCountFor('ap_testing')} tests run over every payment. A test that needs an optional column you did not supply is shown as not run.`,
     interpret: 'Read the risk tier, then the flagged payments. The reference guide explains every test.',
   },
   whatItDoes: [
-    'You upload a register of payments to vendors. Paciolus runs 14 tests over every payment and flags patterns often associated with error or misuse: the same invoice paid twice, payments made before the invoice, vendor names that look alike, and amounts just under an approval limit.',
+    `You upload a register of payments to vendors. Paciolus runs ${testCountFor('ap_testing')} tests over every payment and flags patterns often associated with error or misuse: the same invoice paid twice, payments made before the invoice, vendor names that look alike, and amounts just under an approval limit.`,
     'You get a composite score with a risk tier, the flagged payments with the test that flagged each one, and a testing memo you can file.',
   ],
   whyItMatters: {
@@ -19,6 +20,7 @@ export const AP_TESTING_GUIDE: ToolGuide = {
       { code: 'ISA 240', why: 'Requires the auditor to identify and respond to risks of material misstatement due to fraud, which include misappropriation of assets such as paying for goods or services that were not received.' },
       { code: 'AS 2401', why: 'The PCAOB equivalent: the auditor considers fraud risks from both fraudulent financial reporting and misappropriation of assets.' },
       { code: 'ISA 500', why: 'Requires sufficient appropriate audit evidence. The flagged payments show where to look for it: invoices, approvals and bank records.' },
+      { code: 'ACFE 2026', why: 'A survey of reported fraud cases that describes billing schemes. It does not prescribe tests or thresholds.' },
     ],
   },
   whatYouNeed: {
@@ -49,9 +51,9 @@ export const AP_TESTING_GUIDE: ToolGuide = {
     'AP-T10 High-Frequency Vendors': 'Vendors paid many times on the same day, which can indicate a split invoice.',
     'AP-T11 Vendor Name Variations': 'Pairs of vendor names that are almost the same, which can indicate a duplicate or fictitious vendor.',
     'AP-T12 Just-Below-Threshold': 'Payments just under a common approval limit, and same-day payments to one vendor that together pass one.',
-    'AP-T13 Suspicious Descriptions': 'Descriptions with words such as "petty cash", "manual check", "override" or "rush".',
+    'AP-T13 Suspicious Descriptions': 'Descriptions that match a fixed list of keywords associated with payments made outside the normal purchasing process.',
     'AP-T14 Invoice Without PO': 'Large payments with no purchase-order number, when the file has a PO column.',
-    'Composite score': 'One 0–100 score that summarises all the tests. Any high-severity payment lifts it to at least Moderate.',
+    'Composite score': 'One 0–100 score that summarises the tests. Tests that did not run are left out of the score. Any high-severity payment lifts it to at least Moderate.',
   },
   reading: {
     quick: [
@@ -62,7 +64,7 @@ export const AP_TESTING_GUIDE: ToolGuide = {
     sections: [
       {
         heading: 'The composite score',
-        body: 'Each test\'s flag rate is weighted by severity (high 3, medium 2, low 1) and combined into a score from 0 to 100. Payments flagged by three or more tests push it up. High-severity payments set a minimum: any one gives at least 11; at least 1% of payments (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. When a minimum applies, the score card says so under "Why this score". The score places the file in one of four tiers:',
+        body: 'Tests that did not run are left out of the score. Each test\'s flag rate is weighted by severity (high 3, medium 2, low 1) and combined into a score from 0 to 100. Payments flagged by three or more tests push it up. High-severity payments set a minimum: any one gives at least 11; at least 1% of payments (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. When a minimum applies, the score card says so under "Why this score". The score places the file in one of four tiers:',
         bands: riskTierBands({
           low: 'Few or minor flags. Usual follow-up on what was flagged.',
           moderate: 'Some patterns worth a closer look.',

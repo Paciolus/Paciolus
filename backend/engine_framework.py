@@ -32,6 +32,9 @@ class AuditEngineBase(ABC):
     # name (e.g. "amount_column"). Applied in this order.
     OVERRIDABLE_COLUMNS: tuple[str, ...] = ()
 
+    # Sprint 1091: the tools_registry slug whose methodology spec this engine applies ("" = none).
+    methodology_tool: str = ""
+
     def __init__(self, config: Any = None):
         self.config = config
         self.detection: Any = None  # Set during pipeline execution
@@ -115,6 +118,19 @@ class AuditEngineBase(ABC):
         """
         return None
 
+    def methodology(self, test_results: list) -> Any:
+        """Sprint 1088: the run's ``MethodologyRecord``, from the config the tests just read.
+
+        ``methodology_tool`` names the engine's spec in ``shared.methodology_specs``; an engine
+        without one builds no record.
+        """
+        if not self.methodology_tool:
+            return None
+        from shared.methodology_record import build_methodology_record
+        from shared.methodology_specs import SPECS  # the specs read the engines' constants
+
+        return build_methodology_record(SPECS[self.methodology_tool], self.config, test_results)
+
     def cleanup(self, rows: list[dict]) -> None:
         """Optional cleanup hook after result is built.
 
@@ -170,6 +186,11 @@ class AuditEngineBase(ABC):
             entries=entries,
             enrichment=enrichment,
         )
+
+        # 9b. The methodology record of this run (Sprint 1088)
+        record = self.methodology(test_results)
+        if record is not None:
+            result.methodology = record
 
         # 10. Cleanup
         self.cleanup(rows)

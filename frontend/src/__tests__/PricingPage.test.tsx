@@ -6,6 +6,7 @@
  */
 import React from 'react'
 import PricingPage from '@/app/(marketing)/pricing/page'
+import { comparisonRows, faqItems, tiers } from '@/domain/pricing'
 import { render, screen, within, fireEvent } from '@/test-utils'
 
 jest.mock('framer-motion', () => {
@@ -122,6 +123,17 @@ describe('PricingPage', () => {
   it('"forever free" does not appear anywhere on the page', () => {
     const { container } = render(<PricingPage />)
     expect(container.textContent).not.toMatch(/forever free/i)
+  })
+
+  // ── Team activity history is parked (owner decision 2026-12-23) ──
+
+  it('does not sell activity logs anywhere on the page or in the plan data', () => {
+    const { container } = render(<PricingPage />)
+    expect(container.textContent).not.toMatch(/activity log/i)
+    const planText = JSON.stringify({ tiers: tiers.map(t => t.features), comparisonRows, faqItems })
+    expect(planText).not.toMatch(/activity log/i)
+    const pro = tiers.find(t => t.name === 'Professional')!
+    expect(pro.features.map(f => f.text)).toContain('Admin dashboard')
   })
 
   // ── Comparison table ──────────────────────────────

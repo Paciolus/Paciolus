@@ -17,12 +17,15 @@ from reportlab.platypus import CondPageBreak, KeepTogether, Spacer, Table, Table
 from pdf.components import DoubleRule, LedgerRule, create_leader_dots
 from pdf.styles import ClassicalColors
 from shared.materiality_resolver import materiality_basis_label
+from shared.methodology_record import applicability_note, standard_label
 from shared.safe_paragraph import Paragraph, template_markup, user_text
 
 # Sprint 927: printed for an intake value the analysis did not supply.
 NOT_REPORTED = "Not reported"
 # Printed for a check the trial balance analysis does not run.
 NOT_CHECKED = "Not checked"
+# Printed for a figure of the classification validator, which a combined-sheet analysis does not run.
+NOT_RUN_COMBINED = "Not run when the analysis combines selected sheets"
 
 # ---------------------------------------------------------------------------
 # Table of Contents
@@ -33,7 +36,7 @@ NOT_CHECKED = "Not checked"
 _HEADING_MIN_SPACE = 1.6 * inch
 
 
-def render_table_of_contents(story: list, styles: dict) -> None:
+def render_table_of_contents(story: list, styles: dict, *, methodology: bool = False) -> None:
     """Fix 5: Build a compact Table of Contents on page 2."""
     story.append(Paragraph("Table of Contents", styles["SectionHeader"]))
     story.append(LedgerRule(color=ClassicalColors.GOLD_INSTITUTIONAL, thickness=1))
@@ -46,7 +49,9 @@ def render_table_of_contents(story: list, styles: dict) -> None:
         "Diagnostic Score",
         "Exception Details",
         "Going Concern Indicators",
+        *(["Methodology"] if methodology else []),
         "Limitations",
+        *(["Appendix: Methodology Record"] if methodology else []),
     ]
 
     for i, entry in enumerate(toc_entries, 1):
@@ -283,6 +288,8 @@ def render_data_intake_summary(story: list, styles: dict, audit_result: dict, fi
     def _count(value: Any) -> str:
         return f"{value:,}" if isinstance(value, int) else NOT_REPORTED
 
+    combined = bool(audit_result.get("is_consolidated"))
+    unrecognized_text = NOT_RUN_COMBINED if combined and unrecognized_types is None else _count(unrecognized_types)
     rows_accepted = rows_submitted - rows_skipped if isinstance(rows_skipped, int) else None
 
     cell_style = styles["TableCell"]
@@ -299,7 +306,7 @@ def render_data_intake_summary(story: list, styles: dict, audit_result: dict, fi
             Paragraph("Duplicate Account Codes", cell_style),
             Paragraph(_duplicate_codes_text(duplicates_detected, data_quality), cell_style),
         ],
-        [Paragraph("Unrecognized Account Types", cell_style), Paragraph(_count(unrecognized_types), cell_style)],
+        [Paragraph("Unrecognized Account Types", cell_style), Paragraph(unrecognized_text, cell_style)],
         [
             Paragraph("Data Completeness", cell_style),
             Paragraph(f"{completeness:.0f}%" if isinstance(completeness, (int, float)) else NOT_REPORTED, cell_style),
@@ -642,8 +649,8 @@ def render_population_composition(story: list, styles: dict, audit_result: dict)
     story.append(comp_table)
 
     gross_footnote = (
-        "Each type's balance is its net total as used by the analysis (contra accounts such as "
-        "accumulated depreciation or sales returns reduce it); unclassified accounts are shown as "
+        "Each type's balance is its net total as used by the analysis (contra accounts "
+        "reduce it); unclassified accounts are shown as "
         "the sum of their absolute balances. Percentages are of the sum of the rows, which mixes "
         "debit- and credit-natured types and is not a trial balance total."
     )
@@ -1260,7 +1267,8 @@ def _render_gc_disclaimer(story: list, styles: dict, gc_data: dict) -> None:
         disclaimer = (
             "These indicators are analytical observations only. The assessment of "
             "an entity\u2019s ability to continue as a going concern is the responsibility "
-            "of the auditor under ISA 570 (Revised 2024) / AU-C 570. For periods beginning before 15 December 2026, the earlier versions apply."
+            f"of the auditor under {standard_label('ISA 570')} / {standard_label('AU-C 570')}. "
+            f"{applicability_note('ISA 570', 'AU-C 570')}"
         )
     story.append(Spacer(1, 4))
     story.append(
@@ -1274,6 +1282,21 @@ def _render_gc_disclaimer(story: list, styles: dict, gc_data: dict) -> None:
 # ---------------------------------------------------------------------------
 # Limitations
 # ---------------------------------------------------------------------------
+
+
+def render_methodology(story: list, styles: dict, record: dict[str, Any] | None) -> None:
+    """Which methodology ran (Sprint 1107). The full record is the report's appendix."""
+    if not record:
+        return
+    from shared.memo_base import create_memo_styles  # both import pdf
+    from shared.methodology_render import build_methodology_identity
+
+    story.append(Spacer(1, 16))
+    story.append(CondPageBreak(_HEADING_MIN_SPACE))
+    story.append(Paragraph("Methodology", styles["SectionHeader"]))
+    story.append(LedgerRule(color=ClassicalColors.OBSIDIAN_DEEP, thickness=1))
+    story.append(Spacer(1, 4))
+    build_methodology_identity(story, create_memo_styles(), record, document="report")
 
 
 def render_limitations(story: list, styles: dict) -> None:

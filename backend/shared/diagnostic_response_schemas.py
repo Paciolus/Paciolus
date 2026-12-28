@@ -16,6 +16,7 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, ConfigDict
 
 from shared.exact_json import ExactMoney
+from shared.methodology_schemas import MethodologyRecordModel
 
 # Monetary Decimal: stores as Decimal in Python, serializes as a JSON number.
 # Sprint 884 (TQ-12): the number carries the exact digits (it was float(v), so
@@ -299,6 +300,7 @@ class MovementSummaryResponse(BaseModel):
     # Sprint 765: declarative variance basis on the response.
     variance_basis: Optional[str] = None
     variance_formula: Optional[str] = None
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 class BudgetVarianceResponse(BaseModel):
@@ -386,6 +388,7 @@ class ThreeWayMovementSummaryResponse(BaseModel):
     # Sprint 765: declarative variance basis on the response.
     variance_basis: Optional[str] = None
     variance_formula: Optional[str] = None
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -789,12 +792,17 @@ class ClassificationIssueResponse(BaseModel):
 
 
 class ClassificationQualityResponse(BaseModel):
-    """Structural COA validation result."""
+    """Structural COA validation result.
+
+    ``skipped``: the check did not run (``skip_reason`` says why), so there is no score or issue count.
+    """
 
     issues: list[ClassificationIssueResponse]
-    quality_score: float
+    quality_score: Optional[float]
     issue_counts: dict[str, int]
-    total_issues: int
+    total_issues: Optional[int]
+    skipped: bool = False
+    skip_reason: Optional[str] = None
 
 
 class ColumnDetectionResponse(BaseModel):
@@ -967,6 +975,9 @@ class TrialBalanceResponse(BaseModel):
     materiality_source: Optional[str] = None
     # Sprint 886 (OUT-16): amount, purpose and origin, printed by every export.
     materiality_basis: Optional[MaterialityBasisResponse] = None
+
+    # Sprint 1107: what this run applied (absent when the analysis failed).
+    methodology: Optional[MethodologyRecordModel] = None
 
     # Optional: single-sheet only (added post-engine by route handler)
     lead_sheet_grouping: Optional[dict[str, Any]] = None

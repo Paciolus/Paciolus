@@ -1,4 +1,5 @@
 import { riskTierBands } from './riskTierBands'
+import { testCountFor } from '../tool-ledger'
 import type { ToolGuide } from './types'
 
 /** Revenue Testing — reviewed against `backend/services/audit/revenue_testing/analysis.py` and METHODOLOGY_SOURCES. */
@@ -6,11 +7,11 @@ export const REVENUE_TESTING_GUIDE: ToolGuide = {
   toolKey: 'revenue_testing',
   steps: {
     load: 'Drop in your revenue ledger extract. Add contract columns if you have them. Start from the template if your columns are unclear.',
-    generate: 'Up to 18 tests run over every entry. The contract tests need contract columns.',
+    generate: `Up to ${testCountFor('revenue_testing')} tests run over every entry. The contract tests need contract columns.`,
     interpret: 'Read the risk tier, then the flagged entries. The reference guide explains every test.',
   },
   whatItDoes: [
-    'You upload the revenue entries from the general ledger. Paciolus runs up to 18 tests over every entry and flags patterns often associated with error or with improper revenue recognition: large manual entries, revenue bunched at period end, entries with the wrong sign, duplicates, and digit patterns that depart from Benford\'s Law.',
+    `You upload the revenue entries from the general ledger. Paciolus runs up to ${testCountFor('revenue_testing')} tests over every entry and flags patterns often associated with error or with improper revenue recognition: large manual entries, revenue bunched at period end, entries with the wrong sign, duplicates, and digit patterns that depart from Benford's Law.`,
     'If your file carries contract data (contract ID, performance obligation, recognition method and similar), further tests check that data for gaps and inconsistencies. You get a composite score with a risk tier, the flagged entries with the test that flagged each one, and a testing memo you can file.',
   ],
   whyItMatters: {
@@ -59,7 +60,7 @@ export const REVENUE_TESTING_GUIDE: ToolGuide = {
     'RT-15 Modification Treatment Mismatch (contract-aware)': 'Contracts whose entries record modifications in more than one way.',
     'RT-16 Allocation Inconsistency (contract-aware)': 'Contracts whose entries use more than one basis for allocating the price, or record it only on some entries.',
     'RT-17 Contract Data Completeness': 'Entries whose contract data is incomplete, such as a contract with no obligation, or point-in-time revenue with no satisfaction date.',
-    'Composite score': 'One 0–100 score that summarises the tests that ran. Skipped tests are left out, and any high-severity entry lifts it to at least Moderate.',
+    'Composite score': 'One 0–100 score that summarises the tests. Tests that did not run are left out of the score. Any high-severity entry lifts it to at least Moderate.',
   },
   reading: {
     quick: [
@@ -70,7 +71,7 @@ export const REVENUE_TESTING_GUIDE: ToolGuide = {
     sections: [
       {
         heading: 'The composite score',
-        body: 'Each test that ran contributes its flag rate, weighted by severity (high 3, medium 2, low 1), and the result is a score from 0 to 100. Entries flagged by three or more tests push it up. High-severity entries set a minimum: any one gives at least 11; at least 1% of entries (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. When a minimum applies, the score card says so under "Why this score". The score places the file in one of four tiers:',
+        body: 'Tests that did not run are left out of the score. Each test that ran contributes its flag rate, weighted by severity (high 3, medium 2, low 1), and the result is a score from 0 to 100. Entries flagged by three or more tests push it up. High-severity entries set a minimum: any one gives at least 11; at least 1% of entries (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. When a minimum applies, the score card says so under "Why this score". The score places the file in one of four tiers:',
         bands: riskTierBands({
           low: 'Few or minor flags. Usual follow-up on what was flagged.',
           moderate: 'Some patterns worth a closer look.',

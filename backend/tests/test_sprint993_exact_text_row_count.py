@@ -20,11 +20,15 @@ from fastapi import HTTPException
 from openpyxl import Workbook
 
 import shared.upload_pipeline as upload_pipeline
+from shared.row_limits import max_rows_for
 from shared.upload_pipeline import (
-    MAX_ROW_COUNT,
     _validate_and_convert_df,
     parse_uploaded_file_by_format,
 )
+
+# Pre-launch order 20: the slow tests use the largest per-tool limit (AP payment testing).
+SLOW_TOOL = "ap_testing"
+MAX_ROW_COUNT = max_rows_for(SLOW_TOOL)
 
 LIMIT = 1_000  # small limit for the fast tests; the slow tests use the real constants
 HEADER = ["Date", "Account", "Description", "Amount"]
@@ -240,7 +244,7 @@ def test_xlsx_with_exactly_the_limit_of_data_rows_is_accepted():
 def test_xlsx_one_data_row_over_is_refused_before_parsing():
     with pytest.raises(HTTPException) as exc:
         parse_uploaded_file_by_format(_workbook(LIMIT + 1), "ledger.xlsx", max_rows=LIMIT)
-    assert f"estimated {LIMIT + 1:,} rows" in exc.value.detail
+    assert f"more than {LIMIT:,} rows" in exc.value.detail
 
 
 # ---------------------------------------------------------------------------
@@ -264,7 +268,7 @@ def _review_file(path, rows: int) -> bytes:
 @pytest.mark.slow
 def test_review_file_100k_rows_is_accepted(tmp_path):
     data = _review_file(tmp_path / "ledger_100k.csv", 100_000)
-    _, parsed = parse_uploaded_file_by_format(data, "ledger.csv")
+    _, parsed = parse_uploaded_file_by_format(data, "ledger.csv", tool=SLOW_TOOL)
     assert len(parsed) == 100_000
 
 
@@ -272,7 +276,7 @@ def test_review_file_100k_rows_is_accepted(tmp_path):
 def test_review_file_at_the_row_limit_is_accepted(tmp_path):
     data = _review_file(tmp_path / "ledger_limit.csv", MAX_ROW_COUNT)
     assert len(data) <= upload_pipeline.MAX_FILE_SIZE_BYTES
-    _, parsed = parse_uploaded_file_by_format(data, "ledger.csv")
+    _, parsed = parse_uploaded_file_by_format(data, "ledger.csv", tool=SLOW_TOOL)
     assert len(parsed) == MAX_ROW_COUNT
 
 
@@ -280,5 +284,5 @@ def test_review_file_at_the_row_limit_is_accepted(tmp_path):
 def test_review_file_one_over_the_row_limit_is_refused(tmp_path):
     data = _review_file(tmp_path / "ledger_over.csv", MAX_ROW_COUNT + 1)
     with pytest.raises(HTTPException) as exc:
-        parse_uploaded_file_by_format(data, "ledger.csv")
+        parse_uploaded_file_by_format(data, "ledger.csv", tool=SLOW_TOOL)
     assert f"more than {MAX_ROW_COUNT:,} rows" in exc.value.detail

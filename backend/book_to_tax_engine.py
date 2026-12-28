@@ -23,6 +23,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from enum import Enum
 from typing import Any
 
+from shared.methodology_record import MethodologyRecord, build_methodology_record, ran
+
 CENT = Decimal("0.01")
 ZERO = Decimal("0")
 
@@ -194,6 +196,28 @@ class BookToTaxConfig:
     state_tax_rate: Decimal = ZERO
 
 
+@dataclass(frozen=True)
+class BookToTaxSettings:
+    """What one run applied, for its methodology record (Sprint 1105). ``None``: not supplied."""
+
+    tax_year: int | None = None
+    federal_tax_rate: Decimal | None = None
+    state_tax_rate: Decimal = ZERO
+
+
+# The steps of every run, in the order the record lists them.
+STEPS = ("schedule_m1", "schedule_m3", "deferred_tax", "tax_provision")
+
+
+def _methodology(config: BookToTaxConfig) -> MethodologyRecord:
+    from shared.methodology_specs import SPECS  # the specs read the engine's constants
+
+    applied = BookToTaxSettings(
+        tax_year=config.tax_year, federal_tax_rate=config.federal_tax_rate, state_tax_rate=config.state_tax_rate
+    )
+    return build_methodology_record(SPECS["book_to_tax"], applied, ran(*STEPS))
+
+
 # =============================================================================
 # Outputs
 # =============================================================================
@@ -335,9 +359,11 @@ class BookToTaxResult:
     schedule_m3: ScheduleM3
     deferred_tax: DeferredTaxRollforward
     tax_provision: TaxProvision
+    methodology: MethodologyRecord | None = None  # Sprint 1105: what this run applied
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
             "tax_year": self.tax_year,
             "entity_size": self.entity_size,
             "schedule_m1": self.schedule_m1.to_dict(),
@@ -562,4 +588,5 @@ def calculate_book_to_tax(config: BookToTaxConfig) -> BookToTaxResult:
         schedule_m3=schedule_m3,
         deferred_tax=deferred,
         tax_provision=provision,
+        methodology=_methodology(config),
     )

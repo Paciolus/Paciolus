@@ -910,6 +910,10 @@ ROUND_NUMBER_CONTRA_REVENUE: list[str] = [
 ]
 
 
+# A round balance above this share of the trial balance total is material whatever its account.
+ROUND_NUMBER_TB_SHARE = 0.10
+
+
 def classify_round_number_tier(
     account_name: str,
     account_type: AccountCategory,
@@ -980,7 +984,7 @@ def classify_round_number_tier(
         return "informational"
 
     # 5f. Balance > 10% of TB total (general-purpose escalation)
-    if tb_total > 0 and balance > Decimal(str(tb_total)) * Decimal("0.10"):
+    if tb_total > 0 and balance > Decimal(str(tb_total)) * Decimal(str(ROUND_NUMBER_TB_SHARE)):
         return "material"
 
     # ── Step 6: Tier 2 keyword list ───────────────────────────────────

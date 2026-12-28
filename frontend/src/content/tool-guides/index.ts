@@ -1,6 +1,7 @@
 import { METHODOLOGY_SOURCES, type MethodologyRule } from '@/content/methodology-sources'
 import { TOOL_CATALOG } from '@/content/tool-catalog.generated'
 import { TOOL_IO } from '@/content/tool-io'
+import { registryStandards } from '@/content/tool-ledger'
 import { AP_TESTING_GUIDE } from './ap-testing'
 import { AR_AGING_GUIDE } from './ar-aging'
 import { BANK_REC_GUIDE } from './bank-rec'
@@ -77,6 +78,7 @@ export function guideSourceCodes(guide: ToolGuide): string[] {
   const codes = [
     ...guide.whyItMatters.standards.map(s => s.code),
     ...toolRules(guide.toolKey).flatMap(r => r.sources),
+    ...registryStandards(guide.toolKey),
   ]
   return Array.from(new Set(codes))
 }

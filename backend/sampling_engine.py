@@ -18,7 +18,7 @@ Zero-Storage: All data ephemeral — processed in-memory, never persisted.
 import logging
 import math
 import secrets
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from decimal import Decimal
 from typing import Optional
 
@@ -28,6 +28,7 @@ from shared.column_detector import (
     DetectionResult,
     detect_columns,
 )
+from shared.methodology_record import MethodologyRecord, RanTest, build_methodology_record
 from shared.monetary import quantize_monetary
 from shared.parsing_helpers import safe_decimal
 from shared.upload_pipeline import parse_uploaded_file
@@ -59,6 +60,11 @@ logger = logging.getLogger(__name__)
 #
 # Minimum non-zero population size for a statistically meaningful sample
 MIN_POPULATION_SIZE = 5
+
+# Sprint 1100 (pre-launch order 22): rules no setting changes, named so the engine and the
+# methodology record read the same value. Both are Paciolus conventions.
+MISSTATEMENT_BELOW = 0.005  # a smaller difference between recorded and audited is rounding
+MISSING_AUDITED_THRESHOLD = 0.10  # warn above this share of items without an audited amount
 
 # Poisson confidence factors for zero expected misstatements, by confidence
 # level. Derived from the registry so there is one series, not two.
@@ -108,6 +114,29 @@ class SamplingConfig:
     expected_misstatement: float = 0.0
     stratification_threshold: Optional[float] = None  # None = no stratification
     sample_size_override: Optional[int] = None  # Manual override for random sampling
+
+
+@dataclass
+class SamplingRun(SamplingConfig):
+    """What one step applied: the configuration, and the figures the evaluation was given (Sprint 1100)."""
+
+    population_value: Optional[float] = None
+    sample_size: Optional[int] = None
+    sampling_interval: Optional[float] = None
+
+
+DESIGN_STEP = "sample_design"
+EVALUATION_STEP = "sample_evaluation"
+
+
+def _methodology(config: SamplingConfig, step: str, **evaluated: Optional[float]) -> MethodologyRecord:
+    """The record of one step. The other step is a run of its own, with a record of its own."""
+    from shared.methodology_specs import SPECS  # the specs read the engines' constants
+
+    other = EVALUATION_STEP if step == DESIGN_STEP else DESIGN_STEP
+    steps = (RanTest(step), RanTest(other, skipped=True, skip_reason="A separate step with its own record."))
+    run = SamplingRun(**asdict(config), **evaluated)  # type: ignore[arg-type]
+    return build_methodology_record(SPECS["statistical_sampling"], run, steps)
 
 
 @dataclass
@@ -174,6 +203,7 @@ class SampleDesignResult:
     # how many and how much were outside the selection, so the memo discloses it.
     mus_negative_excluded_count: int = 0
     mus_negative_excluded_value: float = 0.0
+    methodology: Optional[MethodologyRecord] = None  # Sprint 1100: what this step applied
 
 
 @dataclass
@@ -217,6 +247,7 @@ class SampleEvaluationResult:
     understatement_incremental_allowance: float = 0.0
     understatement_upper_error_limit: float = 0.0
     understatement_taintings_ranked: list[float] = field(default_factory=list)
+    methodology: Optional[MethodologyRecord] = None  # Sprint 1100: what this step applied
 
 
 @dataclass
@@ -774,7 +805,7 @@ def design_sample(
     5. Select sample items
     6. Return result with all selected items
     """
-    column_names, rows = parse_uploaded_file(file_bytes, filename)
+    column_names, rows = parse_uploaded_file(file_bytes, filename, tool="statistical_sampling")
     items, detection = _parse_population(rows, column_names, column_mapping)
 
     # Check minimum viable population size after zero-amount filtering
@@ -904,6 +935,7 @@ def design_sample(
         strata_summary=strata_summary,
         mus_negative_excluded_count=len(mus_negative_excluded),
         mus_negative_excluded_value=_money(math.fsum(abs(i.recorded_amount) for i in mus_negative_excluded)),
+        methodology=_methodology(config, DESIGN_STEP),
     )
 
 
@@ -974,7 +1006,7 @@ def _parse_evaluation_errors(
         evaluated_recorded_total += abs(recorded)
 
         misstatement = recorded - audited
-        if abs(misstatement) < 0.005:  # Tolerance for rounding
+        if abs(misstatement) < MISSTATEMENT_BELOW:
             continue
 
         # Tainting = |misstatement| / |recorded|. Capped at 1.0 for overstatements
@@ -1145,7 +1177,7 @@ def evaluate_sample(
        for overstatements and understatements
     4. Determine Pass/Fail: fail if either direction's bound exceeds TM
     """
-    column_names, rows = parse_uploaded_file(file_bytes, filename)
+    column_names, rows = parse_uploaded_file(file_bytes, filename, tool="statistical_sampling")
     errors, evaluated_count, skipped_missing_audited, evaluated_value = _parse_evaluation_errors(
         rows, column_names, column_mapping
     )
@@ -1161,7 +1193,6 @@ def evaluate_sample(
         )
 
     # Build missing audited amount warning if threshold exceeded
-    MISSING_AUDITED_THRESHOLD = 0.10  # 10% of evaluated population
     missing_audited_warning: Optional[str] = None
     total_assessable = evaluated_count + skipped_missing_audited
     if total_assessable > 0 and skipped_missing_audited / total_assessable > MISSING_AUDITED_THRESHOLD:
@@ -1200,10 +1231,17 @@ def evaluate_sample(
         result.skipped_missing_audited = skipped_missing_audited
         result.evaluated_count = evaluated_count
         result.missing_audited_warning = missing_audited_warning
+        result.methodology = _methodology(
+            config,
+            EVALUATION_STEP,
+            population_value=population_value,
+            sample_size=sample_size,
+            sampling_interval=sampling_interval,
+        )
         return result
 
     elif config.method == "random":
-        return _evaluate_random_sample(
+        result = _evaluate_random_sample(
             errors=errors,
             config=config,
             population_value=population_value,
@@ -1213,6 +1251,9 @@ def evaluate_sample(
             skipped_missing_audited=skipped_missing_audited,
             missing_audited_warning=missing_audited_warning,
         )
-
+        result.methodology = _methodology(
+            config, EVALUATION_STEP, population_value=population_value, sample_size=sample_size
+        )
+        return result
     else:
         raise ValueError(f"Unsupported evaluation method: {config.method}")

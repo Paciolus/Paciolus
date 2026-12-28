@@ -704,6 +704,36 @@ CLEANUP_VERIFICATION_TOKEN_INTERVAL_MINUTES = _load_optional_int("CLEANUP_VERIFI
 CLEANUP_TOOL_SESSION_INTERVAL_MINUTES = _load_optional_int("CLEANUP_TOOL_SESSION_INTERVAL_MINUTES", 30)
 CLEANUP_RETENTION_INTERVAL_HOURS = _load_optional_int("CLEANUP_RETENTION_INTERVAL_HOURS", 24)
 
+# Sprint 1062 (pre-launch order 37C): the hourly job that erases terminated
+# accounts before day 30 (cleanup_scheduler.purge_terminated_accounts).
+#   off     — the job does nothing.
+#   dry_run — selects and checks each due account and logs counts of what it
+#             would erase; deletes nothing and calls neither R2 nor Stripe.
+#   on      — erases each due account through services.account_erasure.
+# The same setting governs accounts whose email is never verified (Sprint 1077):
+# one reminder 23 days after sign-up (sent only when "on") and erasure at 30 days.
+# Defaults to dry_run. Switching it to "on" is an owner decision
+# (tasks/ceo-actions.md).
+ACCOUNT_DELETION_JOB_MODES = ("off", "dry_run", "on")
+DEFAULT_ACCOUNT_DELETION_JOB_MODE = "dry_run"
+
+
+def parse_account_deletion_job_mode(raw: str | None) -> str:
+    """Parse ACCOUNT_DELETION_JOB_MODE. Blank means the default; anything unknown is refused."""
+    if raw is None or raw.strip() == "":
+        return DEFAULT_ACCOUNT_DELETION_JOB_MODE
+    mode = raw.strip().lower()
+    if mode not in ACCOUNT_DELETION_JOB_MODES:
+        raise ValueError(f"ACCOUNT_DELETION_JOB_MODE={raw!r} must be one of: {', '.join(ACCOUNT_DELETION_JOB_MODES)}.")
+    return mode
+
+
+try:
+    ACCOUNT_DELETION_JOB_MODE = parse_account_deletion_job_mode(_resolve_secret("ACCOUNT_DELETION_JOB_MODE"))
+except ValueError as _deletion_mode_error:
+    _hard_fail(str(_deletion_mode_error))
+    raise SystemExit(1)  # unreachable, but satisfies mypy
+
 # =============================================================================
 # DATA RETENTION
 # =============================================================================

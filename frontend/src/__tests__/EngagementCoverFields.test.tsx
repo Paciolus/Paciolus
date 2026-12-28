@@ -39,6 +39,12 @@ jest.mock('framer-motion', () => {
 })
 
 const mockApiDownload = jest.fn()
+// Sprint 1038: the button now sits beside the Share link control, which reads the plan
+// (Free here, so the control renders nothing).
+jest.mock('@/contexts/AuthSessionContext', () => ({
+  useAuthSession: () => ({ user: { tier: 'free' }, token: 'tok', isAuthenticated: true, isLoading: false }),
+}))
+
 jest.mock('@/utils/apiClient', () => ({
   apiDownload: (...args: unknown[]) => mockApiDownload(...args),
   downloadBlob: jest.fn(),

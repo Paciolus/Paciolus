@@ -336,6 +336,10 @@ class TestRevenueContractRecognitionTiming:
         skipped = {r.test_key for r in self.results if r.skipped}
         assert skipped == {"trend_variance", "benford_law"}
         assert score.tests_run == 18 - len(skipped) == 16
+        # Sprint 1032: and the score leaves them out — it equals the score of
+        # the 16 tests that ran alone.
+        ran = [r for r in self.results if not r.skipped]
+        assert score.score == calculate_revenue_composite_score(ran, len(self.entries)).score
 
     def test_no_evidence_skips_all_contract_tests(self):
         """When evidence.level == 'none', all 4 contract tests are skipped."""

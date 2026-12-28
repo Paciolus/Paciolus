@@ -153,6 +153,7 @@ class Engagement(Base):
     completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     completed_by: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id"), nullable=True)
 
+    # Parked, not offered at launch: no route or screen uses this (owner decision, 2026-12-23). Kept on purpose; don't delete as unused.
     # Sprint 764 (Intercompany layered detection): engagement-scoped
     # counterparty mapping for ISA 550 related-party identification.
     # JSON-encoded ``{"<account_name>": "<counterparty>", ...}`` — both

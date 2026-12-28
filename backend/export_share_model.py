@@ -20,6 +20,19 @@ from database import Base
 DEFAULT_SHARE_EXPIRY_HOURS = 24
 
 
+def _utc_iso(value: datetime | None) -> str | None:
+    """ISO 8601 in UTC with an explicit ``+00:00`` (Sprint 1042, pre-launch order 36E).
+
+    The timestamp columns have no time zone, so a value read back is naive. It
+    holds UTC (written as ``datetime.now(UTC)``; the expiry check reads it the
+    same way), but without an offset a browser parses it as local time.
+    """
+    if value is None:
+        return None
+    aware = value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+    return aware.isoformat()
+
+
 class ExportShare(Base):
     """Temporary export share link with cached export data."""
 
@@ -99,9 +112,9 @@ class ExportShare(Base):
             "tool_name": self.tool_name,
             "export_format": self.export_format,
             "shared_by_name": self.shared_by_name,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "expires_at": self.expires_at.isoformat() if self.expires_at else None,
-            "revoked_at": self.revoked_at.isoformat() if self.revoked_at else None,
+            "created_at": _utc_iso(self.created_at),
+            "expires_at": _utc_iso(self.expires_at),
+            "revoked_at": _utc_iso(self.revoked_at),
             "access_count": self.access_count,
             "single_use": self.single_use,
             "has_passcode": self.passcode_hash is not None,

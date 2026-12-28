@@ -138,7 +138,8 @@ def test_benchmark_line_carries_its_compiled_date_and_no_checked_date():
     line = sc.sources_line("trial_balance")
     assert f"compiled {benchmark_engine.BENCHMARKS_COMPILED_ON.isoformat()}" in line
     assert "Paciolus values, not a published study" in line
-    assert "checked" not in line
+    # The Nigrini bands (population profile) come first, with their own checked date.
+    assert "checked" not in line.split("industry reference values")[1]
 
 
 def test_conventions_line_for_tools_without_outside_figures():

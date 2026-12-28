@@ -327,14 +327,17 @@ class TestInterbankFollowUp:
         with pytest.raises(KeyError):
             get_follow_up_procedure("bank_reconciliation", "interbank_transfers")
 
-    def test_only_the_transfer_pair_follow_up_has_a_placeholder(self):
+    def test_only_these_follow_ups_have_a_placeholder(self):
         with_braces = [
             (tool, key)
             for tool, tests in PROCEDURES.items()
             for key, variants in tests.items()
             if any("{" in v for v in variants)
         ]
-        assert with_braces == [("bank_reconciliation", "interbank_transfers")]
+        assert with_braces == [
+            ("fixed_asset_testing", "residual_value_anomalies"),  # Sprint 1113
+            ("bank_reconciliation", "interbank_transfers"),
+        ]
 
 
 # Statement closes 2026-03-31: one transfer pair of exactly $10,000.00.

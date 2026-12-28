@@ -7,6 +7,8 @@
  * Phase 2 (Evaluate): completed sample → projected misstatement → Pass/Fail
  */
 
+import type { MethodologyRecord } from './testingShared'
+
 // ═══════════════════════════════════════════════════════════════
 // Enums & Constants
 // ═══════════════════════════════════════════════════════════════
@@ -90,6 +92,8 @@ export interface SamplingDesignResult {
   /** Sprint 898: credit balances MUS could not select (disclosed in the memo). */
   mus_negative_excluded_count?: number
   mus_negative_excluded_value?: number
+  /** Order 22: what this run applied. */
+  methodology?: MethodologyRecord | null
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -147,4 +151,6 @@ export interface SamplingEvaluationResult {
   understatement_incremental_allowance?: number
   understatement_upper_error_limit?: number
   understatement_taintings_ranked?: number[]
+  /** Order 22: what this run applied. */
+  methodology?: MethodologyRecord | null
 }

@@ -16,17 +16,18 @@ from reportlab.platypus import Spacer, Table, TableStyle
 from pdf import LedgerRule
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_template import TestingMemoConfig, _roman, generate_testing_memo
+from shared.methodology_record import standard_citation, standard_from_registry, standard_label
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 
 INV_TEST_DESCRIPTIONS = {
-    "missing_fields": "Flags inventory entries missing critical register fields (identifier, quantity, cost or value), a data completeness anomaly indicator per ISA 500.",
+    "missing_fields": "Flags inventory entries missing critical register fields (identifier, quantity, cost or value), a data completeness indicator.",
     "negative_values": "Flags items with negative quantity, unit cost, or extended value, indicating data entry errors, returns, or adjustments requiring review.",
-    "value_mismatch": "Flags items where quantity times unit cost differs from extended value by more than the tolerance threshold, indicating calculation or data integrity anomalies.",
-    "unit_cost_outliers": "Uses z-score analysis to identify statistically unusual unit costs relative to the population mean, an anomaly indicator for pricing data integrity.",
-    "quantity_outliers": "Uses z-score analysis to identify statistically unusual quantities relative to the population mean, an anomaly indicator for potential count errors or obsolete stock.",
-    "slow_moving": "Flags items with no movement activity beyond the configured threshold period, an obsolescence anomaly indicator per ISA 540 (not an NRV determination).",
-    "category_concentration": "Flags disproportionate concentration of total inventory value in a single category, indicating potential valuation or diversification anomalies.",
+    "value_mismatch": "Flags items where quantity times unit cost differs from extended value by more than {value_mismatch_tolerance_pct} or by more than {value_mismatch_tolerance_abs}, indicating calculation or data integrity anomalies.",
+    "unit_cost_outliers": "Uses z-score analysis to identify unit costs {cost_zscore_threshold} or more standard deviations from the population mean, an anomaly indicator for pricing data integrity.",
+    "quantity_outliers": "Uses z-score analysis to identify quantities {qty_zscore_threshold} or more standard deviations from the population mean, an anomaly indicator for potential count errors or obsolete stock.",
+    "slow_moving": "Flags items with no movement activity for more than {slow_moving_days}, an obsolescence indicator that bears on the write-down estimate the auditor evaluates under ISA 540 (not an NRV determination).",
+    "category_concentration": "Flags concentration of more than {category_concentration_threshold_pct} of total inventory value in a single category, indicating potential valuation or diversification anomalies.",
     "duplicate_items": "Flags items with identical description and unit cost, indicating potential double-counting or duplicate record anomalies.",
     "zero_value_items": "Flags items with quantity on hand but zero value, indicating potential write-down anomalies or pricing data gaps (not an NRV conclusion).",
 }
@@ -43,13 +44,15 @@ _INV_CONFIG = TestingMemoConfig(
     methodology_intro=(
         "The following automated tests were applied to the inventory register "
         "with reference to professional auditing standards "
-        "(ASC 330-10: Inventory, "
-        "ISA 500: Audit Evidence, ISA 540: Auditing Accounting Estimates \u2014 "
+        f"({standard_citation('ASC 330-10')}, "
+        f"{standard_citation('ISA 500')}, {standard_citation('ISA 540')} \u2014 "
         "NRV estimation and obsolescence indicators, "
-        "PCAOB AS 2501: Auditing Accounting Estimates). "
+        f"{standard_citation('AS 2501')}). "
         "Results represent inventory anomaly indicators, not NRV adequacy conclusions:"
     ),
-    isa_reference="ISA 500 (Audit Evidence) and ISA 540 (Auditing Accounting Estimates)",
+    isa_reference=(
+        f"{standard_label('ISA 500')} ({standard_from_registry('ISA 500').title}) and {standard_label('ISA 540')}"
+    ),
     tool_domain="inventory_testing",
     tool="inventory_testing",  # Sprint 887 (OUT-17): procedure library key
 )
@@ -122,7 +125,7 @@ def _build_inventory_extra_sections(
                 Paragraph(
                     "The following table groups slow-moving inventory items by the duration "
                     "since their last recorded movement, providing an age-based risk stratification "
-                    "for obsolescence assessment per ISA 540.",
+                    "that bears on the obsolescence estimate the auditor evaluates under ISA 540.",
                     styles["MemoBody"],
                 )
             )
@@ -179,13 +182,14 @@ def _build_risk_score_note(
     score = composite.get("score", 0)
 
     if tests_clear == 0 and score < 30 and len(test_results) > 0:
+        # Sprint 1020 (10F): the counts, not a description of them the data may not support.
+        sev = composite.get("flags_by_severity") or {}
+        high, medium, low = (int(sev.get(k) or 0) for k in ("high", "medium", "low"))
         story.append(
             Paragraph(
-                "<i>Although all tests flagged items, the majority of flagged items are "
-                "low-to-medium severity slow-moving inventory indicators. The composite diagnostic "
-                "score reflects weighted severity, not test pass rate. A low composite score "
-                "with zero clear tests indicates broad but low-severity data quality flags "
-                "rather than concentrated high-risk anomalies.</i>",
+                "<i>Although every test flagged items, the composite diagnostic score reflects weighted "
+                f"severity, not test pass rate: of the {high + medium + low:,} flags, {high:,} are high, "
+                f"{medium:,} medium and {low:,} low severity.</i>",
                 styles["MemoBodySmall"],
             )
         )

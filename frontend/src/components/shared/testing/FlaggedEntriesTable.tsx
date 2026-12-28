@@ -3,7 +3,8 @@
 import { useState, useMemo, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import { Reveal } from '@/components/ui/Reveal'
-import type { TestingSeverity } from '@/types/testingShared'
+import type { FlagListing, RepresentativeGroup, TestingSeverity } from '@/types/testingShared'
+import { cutListing, listingShownText } from '@/utils/flagListing'
 import { TIMING, EASE } from '@/utils/motionTokens'
 
 const ITEMS_PER_PAGE = 25
@@ -39,6 +40,7 @@ export type FlatFlaggedEntry<TEntry extends Record<string, unknown> = Record<str
 /** Minimal result shape — compatible with all 7 domain TestResult types. */
 export type FlaggedResultInput<TEntry extends Record<string, unknown> = Record<string, unknown>> = {
   test_key: string
+  test_name?: string
   entries_flagged: number
   flagged_entries: Array<{
     entry: TEntry
@@ -49,6 +51,10 @@ export type FlaggedResultInput<TEntry extends Record<string, unknown> = Record<s
     confidence: number
   }>
   skipped?: boolean
+  /** Sprint 1015: present when the test's list was cut at its cap */
+  listing?: FlagListing | null
+  /** Sprint 1019: groups of which only the largest few entries are flagged */
+  representative?: RepresentativeGroup[] | null
 }
 
 export type FlaggedEntriesTableProps<TEntry extends Record<string, unknown> = Record<string, unknown>> = {
@@ -109,6 +115,29 @@ export function FlaggedEntriesTable<TEntry extends Record<string, unknown>>({
       }
     }
     return entries
+  }, [results, filterSkipped])
+
+  // Sprint 1015 (10A): tests whose list was cut at its cap ("50 of 812 shown").
+  const cutTests = useMemo(() => {
+    const out: { key: string; name: string; listing: FlagListing }[] = []
+    for (const tr of results) {
+      if (filterSkipped && tr.skipped) continue
+      const listing = cutListing(tr)
+      if (listing) out.push({ key: tr.test_key, name: tr.test_name ?? tr.test_key, listing })
+    }
+    return out
+  }, [results, filterSkipped])
+
+  // Sprint 1019 (10E): tests that flag the largest few entries of a group.
+  const selections = useMemo(() => {
+    const out: { key: string; text: string }[] = []
+    for (const tr of results) {
+      if (filterSkipped && tr.skipped) continue
+      for (const g of tr.representative ?? []) {
+        out.push({ key: `${tr.test_key}:${g.group}`, text: `${tr.test_name ?? tr.test_key}: flags ${g.text}` })
+      }
+    }
+    return out
   }, [results, filterSkipped])
 
   // Available test keys for filter
@@ -299,6 +328,16 @@ export function FlaggedEntriesTable<TEntry extends Record<string, unknown>>({
                 <span className="font-sans text-sm">
                   {filtered.length} of {allFlagged.length} {entityLabel}
                 </span>
+                {selections.map(t => (
+                  <span key={t.key} className="block font-sans text-xs text-content-secondary">
+                    {t.text}
+                  </span>
+                ))}
+                {cutTests.map(t => (
+                  <span key={t.key} className="block font-sans text-xs text-content-secondary">
+                    {t.name}: {listingShownText(t.listing)} ({t.listing.selection})
+                  </span>
+                ))}
               </td>
             </tr>
           </tfoot>

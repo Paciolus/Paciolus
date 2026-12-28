@@ -260,7 +260,8 @@ export const KeyMetricsSection = memo(function KeyMetricsSection({
               </span>{' '}
               of unclosed current-period earnings (revenue less expenses not yet closed to
               retained earnings); equity-based ratios use equity on the basis a balance sheet
-              presents it (ASC 505 / IAS 1).
+              presents it (ASC 505 / IAS 1; IAS 1 is replaced by IFRS 18 for periods beginning on or
+              after 1 January 2027).
             </p>
           )}
 

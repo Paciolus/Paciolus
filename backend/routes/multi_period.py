@@ -38,6 +38,7 @@ from shared.expectation_evaluation import (
     propose_expectation_actuals,
 )
 from shared.export_helpers import csv_response
+from shared.methodology_schemas import MethodologyCarrier
 from shared.rate_limits import RATE_LIMIT_AUDIT, RATE_LIMIT_EXPORT, limiter
 from shared.testing_route import enforce_tool_access
 from shared.tool_run_recorder import maybe_record_tool_run
@@ -45,15 +46,24 @@ from shared.tool_run_recorder import maybe_record_tool_run
 router = APIRouter(tags=["multi_period"])
 
 
+# Pre-launch order 25 (27B), owner decision 2026-12-24: the shape the trial-balance tool
+# produces, so no comparison of a file that tool accepts is refused. Debit and credit are
+# signed (a negative cell or a parenthesised amount stays negative); an empty name is accepted
+# (a name of spaces only is stripped to "").
 class AccountEntry(BaseModel):
-    """Single account entry in a trial balance."""
+    """One trial-balance account. Debit and credit are finite JSON numbers and may be negative."""
 
-    account: str = Field(..., min_length=1, max_length=500)
-    debit: float = Field(0.0, ge=0)
-    credit: float = Field(0.0, ge=0)
+    account: str = Field(..., max_length=500)
+    debit: float = Field(..., strict=True, allow_inf_nan=False)
+    credit: float = Field(..., strict=True, allow_inf_nan=False)
     type: str = "unknown"
     # Sprint 945: the file's subtype ("Current Asset" ...); decides current / non-current.
     subtype: Optional[str] = Field(None, max_length=200)
+
+
+def _engine_accounts(entries: list[AccountEntry]) -> list[dict]:
+    """Validated entries as the dictionaries the comparison engine reads."""
+    return [entry.model_dump() for entry in entries]
 
 
 # Significance-threshold bounds for the multi-period RPT-02 override.
@@ -109,8 +119,8 @@ def _engagement_clearly_trivial(engagement_id: Optional[int], user_id: int, db: 
 class ComparePeriodAccountsRequest(BaseModel):
     """Request to compare two trial balance datasets at the account level."""
 
-    prior_accounts: list[dict] = Field(..., description="Prior period account list")
-    current_accounts: list[dict] = Field(..., description="Current period account list")
+    prior_accounts: list[AccountEntry] = Field(..., description="Prior period account list")
+    current_accounts: list[AccountEntry] = Field(..., description="Current period account list")
     prior_label: str = Field("Prior Period", min_length=1, max_length=100, description="Label for prior period")
     current_label: str = Field("Current Period", min_length=1, max_length=100, description="Label for current period")
     materiality_threshold: float = Field(0.0, ge=0, description="Materiality threshold in dollars")
@@ -128,9 +138,9 @@ class ComparePeriodAccountsRequest(BaseModel):
 class ThreeWayComparisonRequest(BaseModel):
     """Request to compare three trial balance datasets (prior + current + budget)."""
 
-    prior_accounts: list[dict] = Field(..., description="Prior period account list")
-    current_accounts: list[dict] = Field(..., description="Current period account list")
-    budget_accounts: list[dict] = Field(..., description="Budget/forecast account list")
+    prior_accounts: list[AccountEntry] = Field(..., description="Prior period account list")
+    current_accounts: list[AccountEntry] = Field(..., description="Current period account list")
+    budget_accounts: list[AccountEntry] = Field(..., description="Budget/forecast account list")
     prior_label: str = Field("Prior Year", min_length=1, max_length=100, description="Label for prior period")
     current_label: str = Field("Current Year", min_length=1, max_length=100, description="Label for current period")
     budget_label: str = Field("Budget", min_length=1, max_length=100, description="Label for budget/forecast")
@@ -144,12 +154,12 @@ class ThreeWayComparisonRequest(BaseModel):
     engagement_id: Optional[int] = Field(None, description="Optional engagement to link this run to")
 
 
-class MovementExportRequest(BaseModel):
+class MovementExportRequest(MethodologyCarrier):
     """Request to export movement comparison as CSV."""
 
-    prior_accounts: list[dict] = Field(..., description="Prior period account list")
-    current_accounts: list[dict] = Field(..., description="Current period account list")
-    budget_accounts: Optional[list[dict]] = Field(None, description="Optional budget account list")
+    prior_accounts: list[AccountEntry] = Field(..., description="Prior period account list")
+    current_accounts: list[AccountEntry] = Field(..., description="Current period account list")
+    budget_accounts: Optional[list[AccountEntry]] = Field(None, description="Optional budget account list")
     prior_label: str = Field("Prior Period", min_length=1, max_length=100, description="Label for prior period")
     current_label: str = Field("Current Period", min_length=1, max_length=100, description="Label for current period")
     budget_label: str = Field("Budget", min_length=1, max_length=100, description="Label for budget/forecast")
@@ -178,8 +188,8 @@ def compare_period_trial_balances(
 
     thresholds = _resolve_sig_thresholds(payload.significant_variance_percent, payload.significant_variance_amount)
     result = compare_trial_balances(
-        prior_accounts=payload.prior_accounts,
-        current_accounts=payload.current_accounts,
+        prior_accounts=_engine_accounts(payload.prior_accounts),
+        current_accounts=_engine_accounts(payload.current_accounts),
         prior_label=payload.prior_label,
         current_label=payload.current_label,
         materiality_threshold=payload.materiality_threshold,
@@ -236,9 +246,9 @@ def compare_three_way_trial_balances(
 
     thresholds = _resolve_sig_thresholds(payload.significant_variance_percent, payload.significant_variance_amount)
     result = compare_three_periods(
-        prior_accounts=payload.prior_accounts,
-        current_accounts=payload.current_accounts,
-        budget_accounts=payload.budget_accounts,
+        prior_accounts=_engine_accounts(payload.prior_accounts),
+        current_accounts=_engine_accounts(payload.current_accounts),
+        budget_accounts=_engine_accounts(payload.budget_accounts),
         prior_label=payload.prior_label,
         current_label=payload.current_label,
         budget_label=payload.budget_label,
@@ -296,9 +306,9 @@ def export_csv_movements(
 
         if has_budget:
             three_way = compare_three_periods(
-                prior_accounts=payload.prior_accounts,
-                current_accounts=payload.current_accounts,
-                budget_accounts=payload.budget_accounts or [],
+                prior_accounts=_engine_accounts(payload.prior_accounts),
+                current_accounts=_engine_accounts(payload.current_accounts),
+                budget_accounts=_engine_accounts(payload.budget_accounts or []),
                 prior_label=payload.prior_label,
                 current_label=payload.current_label,
                 budget_label=payload.budget_label,
@@ -311,11 +321,12 @@ def export_csv_movements(
                 three_way,  # type: ignore[arg-type]
                 include_budget=True,
                 budget_data=True,  # type: ignore[arg-type]
+                methodology=payload.record_for(three_way.methodology),
             )
         else:
             two_way = compare_trial_balances(
-                prior_accounts=payload.prior_accounts,
-                current_accounts=payload.current_accounts,
+                prior_accounts=_engine_accounts(payload.prior_accounts),
+                current_accounts=_engine_accounts(payload.current_accounts),
                 prior_label=payload.prior_label,
                 current_label=payload.current_label,
                 materiality_threshold=payload.materiality_threshold,
@@ -323,7 +334,7 @@ def export_csv_movements(
                 de_minimis=clearly_trivial,
                 de_minimis_basis=DE_MINIMIS_BASIS_ENGAGEMENT,
             )
-            csv_content = export_movements_csv(two_way)
+            csv_content = export_movements_csv(two_way, methodology=payload.record_for(two_way.methodology))
 
         csv_bytes = csv_content.encode("utf-8-sig")
 

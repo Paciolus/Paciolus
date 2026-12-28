@@ -466,8 +466,13 @@ Asset,1000,
 class TestZeroStorageLeak:
     """Verify Zero-Storage policy - no data leaks."""
 
-    def test_no_temp_files_created(self, large_csv_bytes, tmp_path, monkeypatch):
-        """Verify no temporary files are created during processing."""
+    def test_no_data_files_remain_in_temp_directory_after_csv_analysis(self, large_csv_bytes, tmp_path, monkeypatch):
+        """After a CSV analysis, no .csv/.xlsx/.xls/.tmp file is left in the temp directory.
+
+        This inspects the directory once, after the analysis returns, and only for those
+        four suffixes. It cannot see a file that was created and deleted during processing,
+        or a file left behind with any other suffix.
+        """
         # Redirect tempdir to an isolated directory so other processes
         # can't create noise that causes false failures
         monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))

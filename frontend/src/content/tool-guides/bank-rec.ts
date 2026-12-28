@@ -18,8 +18,8 @@ export const BANK_REC_GUIDE: ToolGuide = {
     intro: 'Cash moves through every part of the business. Comparing the entity\'s own bank and ledger records shows whether they agree, and which items explain any difference.',
     standards: [
       { code: 'ISA 500', why: 'Deals with what makes audit evidence sufficient and appropriate. An auditor may use a bank reconciliation in obtaining evidence about cash; what the result supports is the auditor\'s decision.' },
-      { code: 'ISA 320', why: 'Defines materiality and performance materiality. You can enter both for the run; the reconciling-difference and high-value tests compare against them.' },
-      { code: 'ISA 240', why: 'Asks the auditor to consider the risk of fraud. Returned items and same-day transfers between accounts are patterns the auditor may want to understand in that light.' },
+      { code: 'ISA 505', why: 'Covers confirming balances directly with the bank. That is a separate procedure, which this tool does not perform.' },
+      { code: 'AS 2310', why: 'The PCAOB standard on confirmation, with the same place in audits of issuers. It too is a separate procedure from this reconciliation.' },
     ],
   },
   whatYouNeed: {

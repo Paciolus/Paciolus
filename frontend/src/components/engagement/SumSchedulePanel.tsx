@@ -146,8 +146,9 @@ export function SumSchedulePanel({
               </p>
               {schedule.bucket === 'material' && (
                 <p className="text-xs font-sans mt-2">
-                  Aggregate exceeds overall materiality. ISA 450 §11 requires
-                  documented disposition (override) before engagement completion.
+                  Aggregate exceeds overall materiality. ISA 450 requires the auditor to determine whether
+                  uncorrected misstatements are material. Paciolus asks for a documented disposition
+                  (override) before engagement completion.
                 </p>
               )}
             </div>

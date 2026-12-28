@@ -29,249 +29,118 @@ methodology_template: >-
   corroborating procedures as deemed necessary under applicable
   professional standards.
 
+
+# Each reference is a code registered in backend/standards_registry.py. The body, the official title,
+# the edition and any applicability note are read from there (shared/scope_methodology.py), so no
+# title is typed here. A tool lists only standards that govern the procedure it supports or the
+# balance it tests (owner, 2026-12-27). `subject` names the topic of a broad standard that applies.
+
 tools:
   journal_entry_testing:
     data_description: "General Ledger extract"
     references:
-      - statement: "Statement No. 62"
-        topic: "Codification of Accounting and Financial Reporting Guidance"
-        paragraph: "Various"
-        status: "Current"
-      - statement: "Statement No. 34"
-        topic: "Basic Financial Statements — and Management's Discussion and Analysis — for State and Local Governments"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ISA 240"
+      - code: "AS 2401"
 
   ap_payment_testing:
     data_description: "accounts payable payment detail"
     references:
-      - statement: "Statement No. 62"
-        topic: "Codification of Accounting and Financial Reporting Guidance"
-        paragraph: "Various"
-        status: "Current"
-      - statement: "Statement No. 70"
-        topic: "Accounting and Financial Reporting for Nonexchange Financial Guarantees"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ISA 240"
+      - code: "AS 2401"
+      - code: "ISA 500"
 
   payroll_testing:
     data_description: "payroll and employee compensation detail"
     references:
-      # Sprint 887 (OUT-32): Statement 101 replaced Statement 16 for fiscal years
-      # beginning after December 15, 2023; each is cited for the periods it governs.
-      - statement: "Statement No. 101"
-        topic: "Compensated Absences"
-        paragraph: "Various"
-        status: "Current — fiscal years beginning after December 15, 2023"
-      - statement: "Statement No. 16"
-        topic: "Accounting for Compensated Absences"
-        paragraph: "Various"
-        status: "Superseded by Statement No. 101 — applies to fiscal years beginning on or before December 15, 2023"
-      - statement: "Statement No. 73"
-        topic: "Accounting and Financial Reporting for Pensions and Related Assets That Are Not within the Scope of GASB Statement 68"
-        paragraph: "Various"
-        status: "Current"
+      - code: "GASB Statement No. 101"
 
   revenue_testing:
     data_description: "revenue transaction detail"
     references:
-      - statement: "Statement No. 33"
-        topic: "Accounting and Financial Reporting for Nonexchange Transactions"
-        paragraph: "Various"
-        status: "Current"
-      - statement: "Statement No. 65"
-        topic: "Items Previously Reported as Assets and Liabilities"
-        paragraph: "Various"
-        status: "Current"
+      - code: "GASB Statement No. 33"
+      - code: "GASB Statement No. 65"
 
   ar_aging_testing:
     data_description: "accounts receivable aging detail"
     references:
-      - statement: "Statement No. 62"
-        topic: "Codification of Accounting and Financial Reporting Guidance"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ISA 540"
+      - code: "AS 2501"
+      - code: "ISA 500"
 
   fixed_asset_testing:
     data_description: "capital asset register"
     references:
-      - statement: "Statement No. 34"
-        topic: "Basic Financial Statements — and Management's Discussion and Analysis — for State and Local Governments"
-        paragraph: "Various"
-        status: "Current"
-      - statement: "Statement No. 42"
-        topic: "Accounting and Financial Reporting for Impairment of Capital Assets"
-        paragraph: "Various"
-        status: "Current"
+      - code: "GASB Statement No. 34"
 
   inventory_testing:
     data_description: "inventory listing and valuation data"
     references:
-      - statement: "Statement No. 62"
-        topic: "Codification of Accounting and Financial Reporting Guidance"
-        paragraph: "Various"
-        status: "Current"
+      - code: "GASB Statement No. 62"
+        subject: "inventory"
 
   bank_reconciliation:
     data_description: "bank statement and general ledger cash records"
     references:
-      - statement: "Statement No. 9"
-        topic: "Reporting Cash Flows of Proprietary and Nonexpendable Trust Funds"
-        paragraph: "Various"
-        status: "Current"
-      - statement: "Statement No. 34"
-        topic: "Basic Financial Statements — and Management's Discussion and Analysis — for State and Local Governments"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ISA 500"
 
   three_way_match:
     data_description: "purchase order, invoice, and receiving documents"
     references:
-      - statement: "Statement No. 62"
-        topic: "Codification of Accounting and Financial Reporting Guidance"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ISA 500"
+      - code: "AS 1105"
 
   multi_period_comparison:
     data_description: "trial balance data across reporting periods"
     references:
-      - statement: "Statement No. 62"
-        topic: "Codification of Accounting and Financial Reporting Guidance"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ISA 520"
+      - code: "AS 2305"
 
   statistical_sampling:
     data_description: "population data subject to sampling procedures"
     references:
-      - body: "IAASB"
-        codification: "ISA 530"
-        topic: "Audit Sampling"
-        paragraph: "Various"
-        status: "Current"
-      - body: "PCAOB"
-        codification: "AS 2315"
-        topic: "Audit Sampling"
-        paragraph: "Various"
-        status: "Current"
-      - body: "AICPA"
-        codification: "AU-C Section 530"
-        topic: "Audit Sampling"
-        paragraph: "Various"
-        status: "Current"
-      - statement: "Statement No. 62"
-        topic: "Codification of Accounting and Financial Reporting Guidance"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ISA 530"
+      - code: "AS 2315"
+      - code: "AU-C 530"
 
   data_quality_preflight:
     data_description: "trial balance data file"
     references:
-      - body: "IAASB"
-        codification: "ISA 500"
-        topic: "Audit Evidence — Data Reliability"
-        paragraph: "Various"
-        status: "Current"
-      - body: "IAASB"
-        codification: "ISA 330"
-        topic: "Auditor's Responses to Assessed Risks"
-        paragraph: "Various"
-        status: "Current"
-      - body: "IAASB"
-        codification: "ISA 315"
-        topic: "Identifying and Assessing Risks of Material Misstatement"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ISA 500"
 
   population_profile:
     data_description: "trial balance population"
     references:
-      - body: "AICPA"
-        codification: "AU-C Section 520"
-        topic: "Analytical Procedures"
-        paragraph: "Various"
-        status: "Current"
-      - body: "AICPA"
-        codification: "AU-C Section 530"
-        topic: "Audit Sampling"
-        paragraph: "Various"
-        status: "Current"
-      - body: "PCAOB"
-        codification: "AS 2305"
-        topic: "Substantive Analytical Procedures"
-        paragraph: "Various"
-        status: "Current"
+      - code: "AU-C 520"
+      - code: "AS 2305"
 
   expense_category:
     data_description: "expense account detail"
     references:
-      - body: "AICPA"
-        codification: "AU-C § 520"
-        topic: "Analytical Procedures"
-        paragraph: "Various"
-        status: "Current"
-      - body: "PCAOB"
-        codification: "AS 2305"
-        topic: "Substantive Analytical Procedures"
-        paragraph: "Various"
-        status: "Current"
-      - statement: "Statement No. 62"
-        topic: "Codification of Accounting and Financial Reporting Guidance"
-        paragraph: "Various"
-        status: "Current"
+      - code: "AU-C 520"
+      - code: "AS 2305"
 
   flux_analysis:
     data_description: "period-over-period flux analysis data"
     references:
-      - body: "AICPA"
-        codification: "AU-C § 520"
-        topic: "Analytical Procedures"
-        paragraph: "Various"
-        status: "Current"
-      - body: "AICPA"
-        codification: "AU-C § 330"
-        topic: "Performing Audit Procedures in Response to Assessed Risks"
-        paragraph: "Various"
-        status: "Current"
-      - body: "PCAOB"
-        codification: "AS 2305"
-        topic: "Substantive Analytical Procedures"
-        paragraph: "Various"
-        status: "Current"
-      - statement: "Statement No. 34"
-        topic: "Basic Financial Statements — and Management's Discussion and Analysis — for State and Local Governments"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ISA 520"
+      - code: "AU-C 520"
+      - code: "AS 2305"
 
   accrual_completeness:
     data_description: "accrual account balances and run-rate data"
     references:
-      - body: "AICPA"
-        statement: "AU-C § 520"
-        topic: "Analytical Procedures"
-        paragraph: "Various"
-        status: "Current"
-      - statement: "Statement No. 62"
-        topic: "Codification of Accounting and Financial Reporting Guidance"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ISA 520"
+      - code: "AU-C 520"
+      - code: "GASB Statement No. 62"
+        subject: "contingencies"
 
   currency_conversion:
     data_description: "multi-currency trial balance data"
     references:
-      - statement: "Statement No. 62"
-        topic: "Codification of Accounting and Financial Reporting Guidance"
-        paragraph: "Various"
-        status: "Current"
+      - code: "GASB Statement No. 62"
+        subject: "foreign currency transactions"
 
   anomaly_summary:
     data_description: "engagement-level diagnostic results"
-    references:
-      - body: "AICPA"
-        statement: "AU-C § 520"
-        topic: "Analytical Procedures"
-        paragraph: "Various"
-        status: "Current"
-      - statement: "Statement No. 62"
-        topic: "Codification of Accounting and Financial Reporting Guidance"
-        paragraph: "Various"
-        status: "Current"
+    # The anomaly summary prints its own table (anomaly_summary_generator.py).
+    references: []

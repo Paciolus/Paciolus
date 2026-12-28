@@ -12,10 +12,10 @@ import pandas as pd
 import pytest
 from fastapi import HTTPException
 
+from shared.row_limits import DEFAULT_MAX_ROWS as MAX_ROW_COUNT  # the limit without a tool
 from shared.upload_pipeline import (
     MAX_CELL_LENGTH,
     MAX_COL_COUNT,
-    MAX_ROW_COUNT,
     MAX_ZIP_ENTRIES,
     _validate_and_convert_df,
     _validate_xlsx_archive,

@@ -122,7 +122,7 @@ Paciolus accepts the following file formats for upload. Format availability depe
 
 ### 2.2 File Requirements
 
-- **Maximum file size:** 100 MB and 500,000 rows per upload
+- **Limits:** <!-- row-limits:start -->Files can be up to 100 MB. A trial balance can have up to 50,000 rows, counted across the sheets you select. Other tools count rows in each file (each file separately where a tool takes more than one): 50,000 for Journal Entry Testing, 150,000 for AP Payment Testing and Payroll Testing, 75,000 for Bank Reconciliation and 25,000 for every other tool.<!-- row-limits:end --> A file over its tool's row limit is refused before the analysis starts, with a message that states the limit.
 - **Headers:** Place column headers in the first row
 - **Column detection:** Paciolus auto-detects columns using weighted pattern matching. If detection fails, use "Manual Mapping" to assign columns
 - **Encoding:** UTF-8 recommended for CSV/TSV/TXT files
@@ -179,7 +179,7 @@ Each tool expects specific columns. Paciolus uses pattern matching to identify t
 - **Classification Validator** — 6 structural COA checks (duplicates, orphans, unclassified, gaps, naming, sign anomalies)
 - **Account-to-Statement Mapping Trace** — Raw aggregate and sign correction for each financial statement line
 - **Lease Account Diagnostic** — IFRS 16/ASC 842 consistency tests
-- **Cutoff Risk Indicator** — ISA 501 cutoff risk tests
+- **Cutoff Risk Indicator** — three cutoff tests (Paciolus conventions; cutoff is an assertion the auditor considers under ISA 315)
 - **Going Concern Indicator Profile** — ISA 570 six-indicator assessment (mandatory disclaimer)
 
 ### 3.3 Multi-Currency Support
@@ -298,7 +298,7 @@ Upload a General Ledger export. Required columns: Entry Number, Date, Account, D
 
 1. Configure sample parameters (confidence level, expected error rate)
 2. Preview stratification (strata breakdown by amount range)
-3. Execute CSPRNG-based sample selection (designed to support PCAOB AS 2315 work)
+3. Execute CSPRNG-based sample selection — picks entries for your follow-up; you set the rate or the number per stratum
 
 ### 5.5 Exporting
 
@@ -331,8 +331,8 @@ Upload an AP payment register. Key columns: Vendor, Invoice Number, Amount, Paym
 - **AP-T4:** Round dollar amounts ($10K+ thresholds)
 - **AP-T5:** Payment before invoice date
 - **AP-T14:** Invoice without PO — payments above materiality with a blank purchase-order
-  reference. The ACFE *Report to the Nations* discusses billing schemes as a common
-  occupational fraud scheme; a payment with no PO linkage may warrant review.
+  reference. *Occupational Fraud 2026: A Report to the Nations* (ACFE) discusses billing schemes as a
+  common occupational fraud scheme; a payment with no PO linkage may warrant review.
   Requires a PO-number column; skipped with a reason when absent.
 
 **Tier 2 — Statistical (5 tests):**
@@ -459,7 +459,7 @@ than failing the run.
 
 ### 8.4 Exporting
 
-- **Payroll Testing Memo (PDF)** — ISA 500 workpaper memo
+- **Payroll Testing Memo (PDF)** — workpaper memo (ISA 240 / PCAOB AS 2401 / ISA 500)
 - **Flagged Entries (CSV)** — All flagged items with test details
 
 ---
@@ -529,14 +529,14 @@ Upload a revenue register or sales journal. Key columns: Transaction ID, Date, A
   contract fields; it does not evaluate whether a contract is valid. Flags three combinations:
   a `contract_id` with no `performance_obligation_id` (Step 2 requires identified obligations);
   a `recognition_method` with no `contract_id` (no underlying contract to support recognition);
-  and point-in-time recognition with no `obligation_satisfaction_date` (ASC 606-10-25-30 requires
-  the transfer-of-control moment to be identified). Two or more issues on one entry raise it to
+  and point-in-time recognition with no `obligation_satisfaction_date` (ASC 606-10-25-30 covers
+  the point in time at which control transfers). Two or more issues on one entry raise it to
   high severity. Skipped entirely when no contract-aware columns are detected.
 
 **Tier 4 — Contract-Aware (4 tests, optional):**
 - **RT-13:** Recognition timing (ASC 606 Step 5)
 - **RT-14:** Obligation linkage (ASC 606 Step 2)
-- **RT-15:** Modification treatment (ASC 606-10-25-12). Mixed modification treatments within a
+- **RT-15:** Modification treatment (ASC 606-10-25-12 and 25-13). Mixed modification treatments within a
   contract may warrant review; ASC 606 / IFRS 15 can require different treatments for different
   modifications, so a flag is not a finding of non-compliance.
 - **RT-16:** SSP allocation (ASC 606 Step 4). Mixed allocation bases within a contract may
@@ -590,7 +590,7 @@ it each emits a skipped result with a reason, so the test-slot count stays stabl
 
 ### 11.3 Exporting
 
-- **AR Aging Memo (PDF)** — ISA 500/540 receivables valuation workpaper memo
+- **AR Aging Memo (PDF)** — receivables valuation workpaper memo (ISA 540 / PCAOB AS 2501 / ISA 500)
 - **Flagged Accounts (CSV)** — All flagged items with severity and test details
 
 ---
@@ -702,9 +702,9 @@ Upload an inventory listing. Key columns: Item Description, Quantity, Unit Cost.
 
 ## 15. Tool 13: Segregation of Duties
 
-**Purpose:** Detect incompatible access combinations — one person who can both create a vendor and approve its invoice, or post a journal entry and close the period. Built for SOC 1 and internal-audit engagements.
+**Purpose:** Detect incompatible access combinations — one person who can both create a vendor and approve its invoice, or post a journal entry and close the period. It can support the auditor's understanding of control activities.
 
-**Standards:** SOC 1, COSO 2013 Principle 10 (selects and develops control activities), AICPA segregation-of-incompatible-duties guidance.
+**Standards:** COSO 2013 Principle 10 (selects and develops control activities), ISA 315.
 
 **Availability:** every paid plan.
 
@@ -870,7 +870,7 @@ A PDF memo for this tool is not yet available.
 
 **Purpose:** Aggregate vendor payments across a tax year, apply the common 1099 reporting thresholds, and produce a candidate filing list with a data-quality report.
 
-**Standards:** IRC §6041, IRC §6041A, IRS Publication 1220.
+**Standards:** IRC §6041, IRC §6041A.
 
 **Availability:** every paid plan.
 
@@ -981,7 +981,7 @@ A PDF memo for this tool is not yet available.
 
 **Purpose:** Project the forward 30 / 60 / 90-day cash position from AR aging, AP aging, opening cash and recurring flows, across three scenarios, and flag where the balance breaches a minimum safe level.
 
-**Standards:** ASC 230.
+**Standards:** none sets how to build the forecast. The auditor may use it when evaluating management's going concern assessment (ISA 570, AU-C 570).
 
 **Availability:** every paid plan.
 
@@ -1097,7 +1097,7 @@ Professional and Enterprise plans include a base number of seats. Additional sea
 - **Enterprise:** 20 seats included; additional seats $45/month ($450/year) each, up to 100 seats in total
 - **More than 100 seats:** contact us
 
-Manage seats from **Settings > Billing > Manage Seats**.
+On a Professional or Enterprise plan, **Settings > Billing** shows your seats. To add seats, use **Contact us to add seats** there; you can remove additional seats yourself with **Remove Seat**. Firm owners and admins invite members from **Settings > Team**.
 
 > **Professional and Enterprise are not sold online yet.** Solo can be bought at checkout today. To start a
 > Professional or Enterprise plan, or to add seats to one, use **Contact us** on the pricing page and we will set
@@ -1105,14 +1105,20 @@ Manage seats from **Settings > Billing > Manage Seats**.
 
 ### 21.4 Upgrading and Managing Your Plan
 
+Solo can be bought online. Professional and Enterprise are set up with us: use **Contact us**.
+
 1. Go to **Settings > Billing** or use the command palette (Cmd+K > "Billing")
-2. Click "Upgrade" on the desired plan
+2. Click **"Start Free Trial"** (or **"Choose a Plan"**) and choose Solo
 3. Complete checkout via Stripe (secure payment processing)
 4. Your plan activates immediately
 
-To manage payment methods, view invoices, or cancel, click **"Manage Billing"** to open the Stripe Customer Portal.
+To manage payment methods or view invoices, click **"Manage Payment Details"** to open the Stripe Customer Portal.
 
-**Cancellation:** Plans cancel at the end of the current billing period. You retain access until then. You can reactivate before the period ends.
+**Moving to Free (cancellation):** To move from Solo to Free, click **"Cancel Subscription"** in Settings > Billing. Solo stays on until the end of the period you have paid for, then your account moves to Free. You can click **"Reactivate Subscription"** to undo the cancellation before then.
+
+**Other plan changes:** To switch between monthly and annual billing, to move to or between Professional and Enterprise, or to add seats, contact us. The app does not schedule a downgrade for the end of a period.
+
+**When a firm's plan ends**, its members move to Free unless they pay for a plan of their own. Your client list, analysis summaries and engagement entries stay in your account. On Free you can use TB Diagnostics and Flux Analysis within the Free upload allowance; you cannot add clients beyond the Free limit or export. Exports are sent to your browser and not saved by Paciolus, so keep the ones you downloaded.
 
 ---
 
@@ -1123,10 +1129,10 @@ To manage payment methods, view invoices, or cancel, click **"Manage Billing"** 
 Your uploaded files are processed in memory and not kept after analysis. Paciolus does keep your account, your client list, a summary of each analysis and anything you enter in an engagement:
 
 - **Your uploaded files are not kept.** Files are processed in memory and released after analysis. (If you preview a PDF or workbook first, its contents are held in memory for up to 10 minutes so the tool can reuse them.)
-- **Line-level data from your uploads is not saved.** Trial balance rows, journal entries, invoices, payments and payroll records are not written to disk or to the database
+- **Line-level data from your uploads is not saved.** Trial balance rows, journal entries, invoices, payments and payroll records are not written to disk or to the database. The one exception is a currency rate table you load into Multi-Currency Conversion: its rates are saved so the conversion can be re-run, usable for 2 hours, then deleted within 30 minutes
 - **Aggregate results are retained.** Category totals, financial ratios, row counts, total debits and credits, and the names of accounts a tool flagged (without amounts) are stored for your activity history and workspace continuity
 - **What you type into an engagement is retained.** Materiality, follow-up notes, intercompany account mappings, analytical expectations (expected and actual values) and uncorrected misstatements (account, debit or credit, amount) are workpaper content you enter, and they are stored so the engagement persists
-- **Shared report links are temporary.** When you share a report by link, the generated file is held encrypted and the link stops working after 24 hours on Professional or 48 hours on Enterprise, or as soon as you revoke it. The file is then deleted by an hourly cleanup; if the storage service does not confirm the deletion, it is retried on the next pass
+- **Shared report links are temporary.** When you share a report by link, the generated file is held encrypted and the link stops working after 24 hours on Professional or 48 hours on Enterprise, or as soon as you revoke it. The file is then deleted by a cleanup that runs every 10 minutes; if the storage service does not confirm the deletion, it is retried on the next pass
 
 ### 22.2 What Is Stored vs. What Is Not
 
@@ -1137,8 +1143,9 @@ Your uploaded files are processed in memory and not kept after analysis. Paciolu
 | Aggregate results (ratio values, category totals, row counts) | Ledger entries or journal lines from uploads |
 | Names of accounts a tool flagged (no amounts) | Bank statement line items |
 | Engagement content you enter: materiality, follow-up notes, analytical expectations, uncorrected misstatements | Invoice, payment and payroll records from uploads |
-| Shared report files, until the link expires (24 hours on Professional, 48 on Enterprise) or is revoked, then deleted by an hourly cleanup | Flagged-entry details from uploads |
+| Shared report files, until the link expires (24 hours on Professional, 48 on Enterprise) or is revoked, then deleted by a cleanup that runs every 10 minutes | Flagged-entry details from uploads |
 | Billing and subscription records | |
+| A currency rate table you load (usable for 2 hours, then deleted within 30 minutes) | |
 | Activity log (filename prefix, timestamp) | |
 
 ### 22.3 Implications for You
@@ -1230,17 +1237,17 @@ Each testing tool generates a professional memorandum:
 | Tool | Memo | Standards Referenced |
 |------|------|---------------------|
 | TB Diagnostics | Diagnostic Report | — |
-| Multi-Period | Trend Analysis Memo | — |
+| Multi-Period | Trend Analysis Memo | ISA 520, PCAOB AS 2305 |
 | JE Testing | JE Testing Memo | PCAOB AS 2401, ISA 240 |
 | AP Testing | AP Testing Memo | ISA 240, ISA 500, PCAOB AS 2401 |
-| Bank Rec | Bank Rec Memo | — |
-| Payroll Testing | Payroll Testing Memo | ISA 500 |
-| Three-Way Match | Three-Way Match Memo | — |
-| Revenue Testing | Revenue Testing Memo | ASC 606, IFRS 15 |
-| AR Aging | AR Aging Memo | ISA 500, ISA 540 |
-| Fixed Assets | Fixed Asset Memo | IAS 16, ASC 360 |
-| Inventory | Inventory Memo | IAS 2, ASC 330 |
-| Statistical Sampling | Design Memo + Evaluation Memo | ISA 530, PCAOB AS 2315 |
+| Bank Rec | Bank Rec Memo | ISA 500 |
+| Payroll Testing | Payroll Testing Memo | ISA 240, PCAOB AS 2401, ISA 500 |
+| Three-Way Match | Three-Way Match Memo | ISA 500, PCAOB AS 1105 |
+| Revenue Testing | Revenue Testing Memo | ISA 240, PCAOB AS 2401, ISA 500, ASC 606, IFRS 15 |
+| AR Aging | AR Aging Memo | ISA 540, PCAOB AS 2501, ISA 500, ASC 326, IFRS 9 |
+| Fixed Assets | Fixed Asset Memo | ISA 500, ISA 540, PCAOB AS 2501, IAS 16, ASC 360, ASC 842, IFRS 16 |
+| Inventory | Inventory Memo | ISA 500, ISA 540, PCAOB AS 2501, IAS 2, ASC 330 |
+| Statistical Sampling | Design Memo + Evaluation Memo | ISA 530, PCAOB AS 2315, AU-C 530, AICPA Audit Sampling Guide |
 
 Additional memos: Currency Conversion Memo, Pre-Flight Memo, Population Profile Memo.
 
@@ -1276,7 +1283,7 @@ Email changes require re-verification. A security notification is sent to your p
 
 ### 26.3 Billing Settings
 
-**Settings > Billing:** View current plan, usage metrics, upgrade/downgrade, manage seats, access Stripe portal.
+**Settings > Billing:** View current plan and usage, start a plan or cancel it (see §21.4), see seats on a firm plan, and open the Stripe portal for payment details and invoices.
 
 ---
 
@@ -1310,7 +1317,7 @@ Shows a chronological list of all diagnostics run:
 - Balanced status, anomaly count, total debits and credits
 - Individual account balances from the upload are not stored
 
-**Clear History:** Settings > Privacy > "Clear All Activity History" removes the entries from your history view. They are archived rather than deleted; to have your data deleted, email privacy@paciolus.com.
+**Keeping and deleting history:** The app has no button to clear your history. Entries are kept while your account is open; after 365 days they are archived (hidden from this page), not deleted. To delete your history with the rest of your data, delete your account at **Settings > Profile > Your Data**, or email privacy@paciolus.com.
 
 ---
 
@@ -1325,7 +1332,7 @@ Ensure your file has headers in the first row. Try the following:
 
 ### "File Too Large"
 
-Maximum file size is 100 MB (500,000 rows). Remove unnecessary columns or split into smaller files.
+Files can be up to 100 MB, and each tool has a row limit (Section 2.2). The message states the limit the file is over. Remove unnecessary columns, export a shorter period, or split the file into smaller files.
 
 ### "Unsupported Format"
 
@@ -1381,13 +1388,13 @@ A: Paciolus is a diagnostic intelligence tool, not an audit. It provides data-dr
 A: Ten formats: CSV, Excel (.xlsx/.xls), TSV, TXT, Word (.docx tables), OFX, QBO, IIF and PDF. Some formats require a Solo plan or higher. See Section 2 for details.
 
 **Q: What is the maximum file size?**
-A: 100 MB and 500,000 rows per upload, across all formats.
+A: 100 MB per file, across all formats. Row limits depend on the tool; Section 2.2 lists them.
 
 **Q: How do I add team members?**
-A: Professional and Enterprise plans support multiple seats. Go to Settings > Billing > Manage Seats to add users.
+A: Professional and Enterprise plans support multiple seats. Firm owners and admins invite members from Settings > Team. To add seats beyond those your plan includes, contact us (Settings > Billing shows **Contact us to add seats**).
 
 **Q: Can I change my plan?**
-A: Yes. Upgrade or downgrade at any time from Settings > Billing. Plan changes take effect immediately for upgrades and at the end of the billing period for downgrades/cancellations.
+A: Solo can be bought online from Settings > Billing, and it starts at once. To move from Solo to Free, cancel in Settings > Billing: Solo stays on until the end of the period you have paid for, then your account moves to Free, and you can undo the cancellation before then. To switch between monthly and annual billing, to move to or between Professional and Enterprise, or to add seats, contact us. See §21.4.
 
 ---
 

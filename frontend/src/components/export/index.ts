@@ -6,3 +6,5 @@
  */
 
 export { DownloadReportButton } from './DownloadReportButton'
+export { ShareLinkControl } from './ShareLinkControl'
+export type { ShareLinkControlProps, ShareOption } from './ShareLinkControl'

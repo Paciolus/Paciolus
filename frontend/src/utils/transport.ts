@@ -173,6 +173,14 @@ const SAFE_PASSTHROUGH = [
   'Access denied.',
   // Rate limit (Sprint 872: the 429 now arrives in the common error shape)
   'Too many requests. Please try again later.',
+  // Export sharing (Sprint 1038): the server's refusals of a share it won't create.
+  'Passcode must be at least 10 characters long.',
+  'Passcode must not exceed 128 characters.',
+  'Passcode must include at least 3 of: lowercase, uppercase, digit, symbol.',
+  'Only exports Paciolus generated for you can be shared. Export the report again, then share it.',
+  'Export data exceeds 50MB limit.',
+  'Export storage is temporarily unavailable. Please try again.',
+  'Export sharing is not available on your current plan.',
 ];
 
 /**

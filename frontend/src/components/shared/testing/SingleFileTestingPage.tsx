@@ -17,6 +17,7 @@
  */
 import { useCallback, useState, type ReactNode } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
+import { ShareLinkControl } from '@/components/export/ShareLinkControl'
 import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, ToolStatePresence, UpgradeGate, ToolSettingsDrawer, TemplateDownloadLink, type TemplateLinkSpec, type ToolSettingsKey } from '@/components/shared'
 import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { Button } from '@/components/ui/Button'
@@ -94,7 +95,7 @@ export function SingleFileTestingPage<R extends TestingResultCore>(props: Single
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const { problem: fileProblem, check: checkFile, clear: clearFileProblem } = useUploadFileCheck()
-  const { exporting, handleExportMemo, handleExportCSV } = useTestingExport(
+  const { exporting, handleExportMemo, handleExportCSV, fetchExport } = useTestingExport(
     props.exports.memoEndpoint,
     props.exports.csvEndpoint,
     props.exports.memoFilename,
@@ -220,7 +221,7 @@ export function SingleFileTestingPage<R extends TestingResultCore>(props: Single
                       </p>
                     )}
                     <p className="font-sans text-xs text-content-secondary">
-                      CSV, TSV, TXT, or Excel &mdash; up to {upload.sizeLabel}
+                      CSV, TSV, TXT, or Excel &mdash; up to {upload.sizeLabel} and {upload.rowLimitLabel(toolName)}
                     </p>
                   </div>
 
@@ -273,6 +274,20 @@ export function SingleFileTestingPage<R extends TestingResultCore>(props: Single
                       >
                         {exporting === 'csv' ? 'Exporting...' : 'Export Flagged CSV'}
                       </Button>
+                      {/* Sprint 1038: Professional and Enterprise only (hidden for other plans). */}
+                      <ShareLinkControl
+                        toolName={toolName}
+                        options={[
+                          { format: 'pdf', label: 'Testing memo (PDF)' },
+                          { format: 'csv', label: 'Flagged entries (CSV)' },
+                        ]}
+                        runExport={format =>
+                          exportBody
+                            ? fetchExport(format === 'csv' ? 'csv' : 'pdf', exportBody)
+                            : Promise.resolve({ ok: false, error: 'Run the tests first.' })
+                        }
+                        disabled={exporting !== null || !result}
+                      />
                       <Button variant="secondary" onClick={handleNewTest}>
                         New Test
                       </Button>

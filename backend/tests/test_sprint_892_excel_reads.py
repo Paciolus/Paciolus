@@ -29,8 +29,8 @@ def test_sized_workbook_over_the_limit_is_refused_before_parsing_with_the_same_m
         parse_uploaded_file_by_format(_sized_workbook(30), "tb.xlsx", max_rows=10)
     assert exc.value.status_code == 400
     assert exc.value.detail == (
-        # Sprint 993: the count is data rows; it used to include the header row (31)
-        "File appears to exceed the maximum row limit of 10 rows (estimated 30 rows). Please reduce the file size."
+        # Pre-launch order 20: the one row-limit message, whichever check refuses the file.
+        "The file has more than 10 rows, the maximum. Please reduce the file size or split into smaller files."
     )
 
 

@@ -19,8 +19,10 @@ from reportlab.platypus import Spacer, Table, TableStyle
 from pdf import ClassicalColors, LedgerRule, create_leader_dots
 from shared.drill_down import format_currency
 from shared.framework_resolution import ResolvedFramework
+from shared.high_severity_detail import high_detail_tests, high_heading_counts, truncation_note
 from shared.memo_base import benford_indicator_note, build_scope_section
 from shared.memo_template import TestingMemoConfig, _roman, generate_testing_memo
+from shared.methodology_record import applicability_note, standard_citation, standard_from_registry, standard_label
 from shared.parsing_helpers import safe_decimal
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
@@ -28,7 +30,7 @@ from shared.safe_paragraph import Paragraph, user_text
 PAYROLL_TEST_DESCRIPTIONS = {
     "PR-T1": "Identifies employee IDs associated with multiple different names, indicating possible data integrity issues.",
     "PR-T2": "Flags payroll entries with blank employee names, zero gross pay, or missing pay dates.",
-    "PR-T3": "Flags round-dollar pay amounts ($100K, $50K, $25K, $10K multiples) that may indicate estimates.",
+    "PR-T3": "Flags round-dollar pay amounts of {round_amount_threshold} or more ($100K, $50K, $25K, $10K multiples) that may indicate estimates.",
     "PR-T4": "Flags payments made after the employee's recorded termination date.",
     "PR-T5": "Detects gaps in sequential payroll check numbering that may indicate voided or missing checks.",
     "PR-T6": "Uses z-score analysis to identify statistically unusual pay amounts per department.",
@@ -53,11 +55,13 @@ _PAYROLL_CONFIG = TestingMemoConfig(
     methodology_intro=(
         "The following automated tests were applied to the payroll register "
         "with reference to professional auditing standards "
-        "(ISA 240 (Revised): The Auditor's Responsibilities Relating to Fraud in an Audit of Financial Statements, "
-        "ISA 500: Audit Evidence, PCAOB AS 2401: Consideration of Fraud):"
+        f"({standard_citation('ISA 240')}, {standard_citation('ISA 500')}, {standard_citation('AS 2401')}):"
     ),
-    isa_reference="ISA 240 (Revised, Fraud), ISA 500 (Audit Evidence), and PCAOB AS 2401",
-    standards_note="For periods beginning before 15 December 2026, the earlier versions apply.",
+    isa_reference=(
+        f"{standard_label('ISA 240')}, {standard_label('ISA 500')} ({standard_from_registry('ISA 500').title}), "
+        f"and {standard_label('AS 2401')}"
+    ),
+    standards_note=applicability_note("ISA 240"),
     tool_domain="payroll_testing",
     tool="payroll_testing",  # Sprint 887 (OUT-17): procedure library key
 )
@@ -429,14 +433,6 @@ def _build_pay_after_term_table(
             )
         )
 
-    if len(flagged_entries) > _MAX_DETAIL_ROWS:
-        story.append(
-            Paragraph(
-                f"<i>Showing {user_text(_MAX_DETAIL_ROWS)} of {len(flagged_entries)} flagged entries.</i>",
-                styles["MemoBodySmall"],
-            )
-        )
-
 
 def _build_ghost_employee_table(
     story: list,
@@ -478,14 +474,6 @@ def _build_ghost_employee_table(
     table.setStyle(TableStyle(style_cmds))
     story.append(table)
 
-    if len(flagged_entries) > _MAX_DETAIL_ROWS:
-        story.append(
-            Paragraph(
-                f"<i>Showing {user_text(_MAX_DETAIL_ROWS)} of {len(flagged_entries)} flagged entries.</i>",
-                styles["MemoBodySmall"],
-            )
-        )
-
 
 def _build_duplicate_bank_table(
     story: list,
@@ -519,14 +507,6 @@ def _build_duplicate_bank_table(
     )
     table.setStyle(TableStyle(ledger_table_style()))
     story.append(table)
-
-    if len(flagged_entries) > _MAX_DETAIL_ROWS:
-        story.append(
-            Paragraph(
-                f"<i>Showing {user_text(_MAX_DETAIL_ROWS)} of {len(flagged_entries)} flagged entries.</i>",
-                styles["MemoBodySmall"],
-            )
-        )
 
 
 def _build_duplicate_id_table(
@@ -587,11 +567,8 @@ def _build_high_severity_detail(
     """BUG-02: Build High Severity Employee Detail section."""
     test_results = result.get("test_results", [])
 
-    high_tests = [
-        tr
-        for tr in test_results
-        if tr.get("severity") == "high" and tr.get("entries_flagged", 0) > 0 and tr.get("flagged_entries")
-    ]
+    # Sprint 1018 (10D): tests with HIGH entries, each entry by its own severity.
+    high_tests = high_detail_tests(test_results)
 
     if not high_tests:
         return section_counter
@@ -600,16 +577,15 @@ def _build_high_severity_detail(
     story.append(Paragraph(f"{user_text(label)}. High Severity Employee Detail", styles["MemoSection"]))
     story.append(LedgerRule(doc_width))
 
-    for tr in high_tests:
+    for tr, flagged in high_tests:
         test_key = tr.get("test_key", "")
-        flagged = tr.get("flagged_entries", [])
-        count = tr.get("entries_flagged", 0)
+        count = high_heading_counts(tr, flagged)
 
         title = _DETAIL_TABLE_TITLES.get(
             test_key,
             f"{tr.get('test_name', '')} \u2014 Employee Detail",
         )
-        story.append(Paragraph(f"<b>{user_text(title)} ({user_text(count)} items)</b>", styles["MemoBody"]))
+        story.append(Paragraph(f"<b>{user_text(title)} ({user_text(count)})</b>", styles["MemoBody"]))
         story.append(Spacer(1, 4))
 
         if not flagged:
@@ -654,6 +630,10 @@ def _build_high_severity_detail(
                 gen_table.setStyle(TableStyle(ledger_table_style() + [("ALIGN", (3, 0), (3, -1), "RIGHT")]))
                 story.append(gen_table)
 
+        # Sprint 1020 (10F): a cut table says how many of the test's HIGH entries it shows.
+        note = truncation_note(tr, flagged, _MAX_DETAIL_ROWS) if test_key not in ("PR-T1",) else None
+        if note:
+            story.append(Paragraph(f"<i>{user_text(note)}</i>", styles["MemoBodySmall"]))
         procedure = _DETAIL_PROCEDURES.get(test_key, "")
         if procedure:
             story.append(Paragraph(f"<i>{user_text(procedure)}</i>", styles["MemoBodySmall"]))

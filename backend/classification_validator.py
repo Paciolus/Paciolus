@@ -27,6 +27,13 @@ DEFAULT_GAP_THRESHOLD = 100
 SIMILARITY_THRESHOLD = 0.6
 PREFIX_DOMINANCE_RATIO = 0.4
 MIN_NAMING_GROUP_SIZE = 4
+ZERO_BELOW = 0.01
+# A gap counts only from this many times the chart's own median step.
+GAP_MEDIAN_STEP_MULTIPLE = 3
+# Points each issue takes from the quality score of 100, by severity.
+PENALTY_HIGH = 5.0
+PENALTY_MEDIUM = 3.0
+PENALTY_LOW = 1.0
 
 
 class ClassificationIssueType(str, Enum):
@@ -222,7 +229,7 @@ def check_orphan_accounts(
         debit = balances.get("debit", 0.0)
         credit = balances.get("credit", 0.0)
         # Zero balance AND zero activity
-        if abs(debit) < 0.01 and abs(credit) < 0.01:
+        if abs(debit) < ZERO_BELOW and abs(credit) < ZERO_BELOW:
             issues.append(
                 ClassificationIssue(
                     account_number=extract_account_number(name) or "",
@@ -293,7 +300,7 @@ def check_number_gaps(
     )
     effective_threshold = gap_threshold
     if len(steps) >= 3:
-        effective_threshold = max(gap_threshold, 3 * steps[len(steps) // 2])
+        effective_threshold = max(gap_threshold, GAP_MEDIAN_STEP_MULTIPLE * steps[len(steps) // 2])
 
     issues = []
     for cat, entries in category_numbers.items():
@@ -389,7 +396,7 @@ def check_sign_anomalies(
         credit = balances.get("credit", 0.0)
         net_balance = debit - credit
 
-        if abs(net_balance) < 0.01:
+        if abs(net_balance) < ZERO_BELOW:
             continue
 
         category = classifications.get(name, "unknown")
@@ -592,11 +599,11 @@ def run_classification_validation(
     penalty = 0.0
     for issue in all_issues:
         if issue.severity == "high":
-            penalty += 5.0
+            penalty += PENALTY_HIGH
         elif issue.severity == "medium":
-            penalty += 3.0
+            penalty += PENALTY_MEDIUM
         else:
-            penalty += 1.0
+            penalty += PENALTY_LOW
 
     quality_score = max(0.0, 100.0 - penalty)
 

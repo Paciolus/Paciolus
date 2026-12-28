@@ -1,8 +1,9 @@
 # Data Handling Architecture
 
-**Version:** 3.3 · **Effective:** 2026-12-07 · **Owner:** security@paciolus.com · **Classification:** Public
+**Version:** 3.5 · **Effective:** 2026-12-24 · **Owner:** security@paciolus.com · **Classification:** Public
 
-*(v3.3, 2026-12-07: "delete client" archives the client, its workspaces and their records, like "delete
+*(v3.5, 2026-12-24: the upload row limits stated per tool. v3.4, 2026-12-24: the currency rate table's
+lifetime stated from the code — usable for 2 hours, then deleted within 30 minutes (it said "1–2 hours"). v3.3, 2026-12-07: "delete client" archives the client, its workspaces and their records, like "delete
 engagement". v3.2, 2026-11-20: checked against the code — flagged account names are saved with engagement tool runs,
 not every summary; adjusting entries are saved without their accounts and amounts; the currency tool's
 rate rows named as the one upload kept; Render Key Value's security counters listed. v3.1, 2026-11-14: renamed from its earlier filename, database backups added, and the deletion section
@@ -15,8 +16,9 @@ list, analysis summaries and anything you enter in an engagement.
 
 ## The life of an upload
 
-1. **Receive.** The file arrives in the request body (capped at 110 MB; files at 100 MB / 500,000
-   rows). Multipart parts are kept in memory up to the request cap rather than spooled to disk.
+1. **Receive.** The file arrives in the request body (capped at 110 MB; files at 100 MB, and at the
+   tool's row limit: 25,000 to 150,000 rows per file, 50,000 for a trial balance). Multipart parts are
+   kept in memory up to the request cap rather than spooled to disk.
 2. **Validate.** Signature, size, row/column/cell-length limits, archive-bomb limits per format, `defusedxml`.
 3. **Analyse** in memory. If you previewed the file first, its bytes are held in an in-memory cache for
    up to 10 minutes, bound to your account and consumable once.
@@ -76,7 +78,9 @@ Per analysis: category totals (assets, liabilities, revenue, expenses …), rati
 
 #### Tool Sessions Table
 
-Currency rate tables you load: each rate (date, currencies, rate). For 1–2 hours.
+Currency rate tables you load: each rate (date, currencies, rate). Usable for 2 hours after you load the table; a
+read after that deletes it, and a cleanup that runs every 30 minutes deletes it otherwise, so it is deleted within
+30 minutes of expiring.
 
 #### Engagements Table
 

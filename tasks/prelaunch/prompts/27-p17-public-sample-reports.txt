@@ -1,0 +1,69 @@
+TASK: Make every public sample report what the product produces today. Build the samples by running synthetic data through the current engines, the export path and the memo generators, with one repeatable script, and add a guard that fails when a published sample no longer matches what that script produces.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. This item comes from an independent read-only review of the GitHub repository (21-22 December 2026, finding CHG-34) and from later pre-launch runs. Unlike most prompts in this queue, the locations below were checked against the code on branch prelaunch-queue at commit a86eb858 (23 December 2026). Paths, function names and snippets are real as of that commit. Orders 18-22 run before this one and will have changed nearby code, so treat every location as a lead to confirm. Where I could not confirm something it says so. CPA firms read these samples to decide whether to trust the product's workpapers.
+
+This prompt runs after orders 8, 9, 14, 21 and 22, which all changed memo content: skipped tests and revenue headings (8), risk-tier bands and bank transfer wording (9), grouped pair evidence (14), flag counts and severity (21), and a methodology record in every workpaper (22). The runner checks those reports say STATUS: done.
+
+WHAT IS PUBLISHED TODAY
+- Five PDFs in frontend/public/samples/ (paciolus-sample-trial-balance-diagnostic, -je-testing-memo, -ap-payment-testing, -revenue-testing, -bank-reconciliation). /demo links all five with page counts (SAMPLE_MEMOS in frontend/src/app/(marketing)/demo/page.tsx, around 74-85). The homepage links the JE one (SAMPLE_MEMO_HREF in frontend/src/app/(marketing)/page.tsx, around 47 and 178). They are byte copies of sample-reports/01, 03, 04, 06 and 10, made by hand (Sprints 972 and 976).
+- Twenty-one PDFs in sample-reports/, tracked in git. The repository is public, so these are published too.
+- Two images rasterised from the memo PDFs: frontend/public/marketing/f3-memo-p4.png/.webp and je-memo-proof-summary.png/.webp (MARKETING_IMAGES.memoScore and .jeMemo in frontend/src/content/marketing-images.ts). memoScore is on the homepage and on /sources, with the callout "Sample memo · “Paciolus conventions, not measures prescribed by any standard”" (sources/page.tsx, around 310-320). jeMemo is on the homepage and in the /demo tour. frontend/scripts/capture-marketing-frames.mjs says these two are not captured by it, and I found no script that makes them. f3-memo-p4 appears to be page 4 of the trial balance diagnostic sample; confirm.
+- Already known to be out of date: order 9 found that all five public PDFs and f3-memo-p4 show the old risk-tier legend ("0–10 = Low | 11–25 = Moderate ...") and that the bank rec sample says "pairs above $10,000 (a Paciolus default)".
+
+WHAT WAS FOUND
+- backend/generate_sample_reports.py (about 4,400 lines, 21 gen_* functions, GENERATORS at the end) writes to sample-reports/. It does not run any engine. Each function hand-builds the result dictionary and passes it to the memo generator. For example gen_je_testing writes its flagged entries out by hand, and around lines 369 and 382 a sample computes its severity counts from the tests' severity:
+      "high": sum(t["entries_flagged"] for t in tests if t["severity"] == "high"),
+  So a sample can show figures and sections the engines never produce. Order 9 recorded one: the live bank rec memo never prints the per-test methodology table, because the screen sends rec_tests and not test_results; only this script reaches that table (tasks/lessons.md, around 517).
+- The same script is the fixture source for the memo regression harness. test_memo_render_equivalence.py renders every SAMPLE_GENERATORS entry and compares it with fixtures/memo_render_snapshot.json (with the clock frozen). test_memo_page_chrome.py and test_sprint885_pdf_markup_escape.py import it, and test_memo_boundary_phrasing.py and test_sprint885 scan its source text.
+- Order 5 recorded that test_memo_render_equivalence[bank_rec-*] depends on test order: _SHARED_REFS in the script is module-global, so the bank rec memo's AR cross-reference differs depending on whether gen_ar_aging ran first.
+- The guard today: backend/tests/test_demo_sample_memos.py checks that the five /demo files exist, that the page counts on /demo are the files', and that they name only the fictional company ("example company", no "meridian"). Nothing checks that a sample matches what the product produces.
+- Seeded synthetic engine inputs already exist in backend/tests/test_sprint819_output_snapshots.py (_je_case, _ap_case, _payroll_case, _revenue_case, _ar_case, _fa_case, _inventory_case, _three_way_case, _currency_case and others: fixed seed, fixed dates, frozen clock). They are test data, not designed to read well in a sample.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- Before changing anything, extract the text of every PDF in sample-reports/ and frontend/public/samples/ and keep it outside the repository, for the old-beside-new comparison at the end.
+- Synthetic data only. No real company, person, address or bank. Keep the fictional client and the placeholders the samples use today (CLIENT = "Example Company, Inc.", the FY 2025 period, "Preparer Name (sample)", "Reviewer Name (sample)").
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md). Data handling: nothing new is stored on the server and nothing leaves the machine.
+
+ITEM 17A: keep the memo regression harness on fixed inputs
+Change: move the hand-built inputs the render harness depends on into the test tree unchanged (for example backend/tests/fixtures/memo_render_inputs.py), and point test_memo_render_equivalence.py, test_memo_page_chrome.py, test_sprint885_pdf_markup_escape.py and test_memo_boundary_phrasing.py at them. Set the AR cross-reference explicitly so the bank rec case no longer depends on test order.
+Keep exactly as now: the render snapshot. It must pass without re-recording. That proves the move changed nothing.
+Tests: the four files pass, and test_memo_render_equivalence passes when only the bank rec cases run, on one worker.
+
+ITEM 17B: one script that builds the samples through the product's own path
+Change:
+1. Replace generate_sample_reports.py with a script that, for each sample: builds a synthetic input file from a fixed seed; runs it through the same code the route runs (parser, column detection, engine, the response schema), then through the export input model the export route uses, then the memo generator. Running the routes in-process with the test harness's auth override is best if it's practical. The point is that the memo receives what an export from the screen would send, so it shows only what a customer would see, including order 22's methodology record and the 10A listing notes where a list is cut.
+2. Make the output repeatable: a fixed generation time and reference numbers, so two runs give the same text. Order 22's methodology record carries a run time and an application version; fix the run time for samples and say what the version shows.
+3. Design each synthetic file so the sample shows the memo's main sections with plausible figures: some HIGH entries so the detail tables print, at least one skipped test, and enough rows that a sample reads like a real engagement. Write these as new seeded builders. Don't reuse the Sprint 819 test cases unless they read well.
+4. The script writes sample-reports/ and the five files in frontend/public/samples/ itself, so the public copies are never made by hand. Keep the public file names.
+5. Produce the two memo images the same way: rasterise the page each one shows today from the new PDF at the same pixel size, as PNG and WebP (the backend environment has pypdfium2 through pdfplumber; check). Write the page numbers into the script. Don't commit the images until 17D.
+6. If a memo can't be reached from an engine (the anomaly summary reads engagement records, and the financial statements are built from a trial balance by financial_statement_builder), build it from engine outputs in memory. Where that isn't possible, keep a hand-built input, mark it in the script and list it for me.
+Keep exactly as now: the client name and placeholders, the five public file names and URLs, the set of 21 samples (tell me if one no longer has a matching memo).
+Tests: the script runs twice with identical text output. Every sample passes the banned-phrase and boundary-phrasing rules (point those tests at the generated text, not the script source). No sample names anything but the fictional company.
+
+ITEM 17C: a guard that fails when a sample drifts
+Change: a backend test that regenerates each sample in-process and compares it with the committed file: page count and each page's extracted text, masking nothing if 17B made the output repeatable. It also checks that each public PDF is identical to its sample-reports/ counterpart, and that the images match the pages they were cut from, or records a digest of each source page that the test checks. The failure message names the sample and says to run the script. Keep it fast enough for the normal suite (say what it takes); if it can't be, tell me and propose where it runs.
+Keep: test_demo_sample_memos.py and its checks.
+Tests: change one memo string in a scratch copy and show the guard fails on the samples that print it and passes on the rest.
+
+ITEM 17D: publish, unless a website claim would change
+Change:
+1. Regenerate everything. Show me, for each of the 21 samples, the old text beside the new: sections added or removed, every figure that changed, page counts.
+2. Update the /demo page counts to the new files. That is a mechanical consequence and test_demo_sample_memos.py checks it.
+3. Check every website statement that describes a sample or a memo image against the new files: the /demo lead and captions, the homepage note ("A Journal Entry Testing memo in its default layout (sign-off lines are optional, completed by the firm). Synthetic data."), the /sources callout quotation, the image alt texts in marketing-images.ts, and the crop offsets in page.tsx, demo/page.tsx and sources/page.tsx (the crop must still frame what the caption describes).
+4. If every statement is still true of the new files, commit the PDFs, the images and the page counts. If any statement would have to change (a quotation no longer in the memo, a caption that no longer fits the page shown, an image whose crop now shows something else), stop and ask: show me the statement, the new file or image, and your proposed wording, and commit only the script, the tests and 17A until I approve.
+Keep: every other page of the website.
+
+DON'T
+- Don't change any engine, memo generator, threshold, test or score to make a sample look better. If a sample shows a memo defect, list it for me.
+- Don't add sample data downloads, new samples or new links.
+- Don't touch frontend/src/data/demoData.ts (hard-coded "Acme Manufacturing Corp" results; I found nothing that imports it) or frontend/public/screenshots/ (three files; I found nothing that references them). List them; order 30 deals with unused files.
+
+DECISIONS ALREADY MADE
+- Samples use synthetic data only. No real client, person or company name appears in any sample.
+- The samples stay public and are rebuilt from the current engines, not hand-built inputs.
+- A website statement about a sample changes only after I approve the new wording (17D's stop).
+
+FINISH WITH
+A table: sample, how it is now built (engine path or hand-built input), old and new page count, what changed in it, files changed. Then the guard's run time, every website statement you checked and whether it still holds, the memo defects the new samples show, and anything that needs my decision.

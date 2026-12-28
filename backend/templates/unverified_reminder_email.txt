@@ -1,0 +1,14 @@
+Verify your email to keep your Paciolus account
+
+{greeting}
+
+You created a Paciolus account, but its email address has not been verified. The account will be deleted in {days_left}, on {deletion_date}, unless you verify this address by opening the link below:
+
+{verification_url}
+
+This link expires in 24 hours. After that, sign in at {frontend_url}/login and choose Resend Email to get a new one.
+
+If you don't want the account, or you didn't create it, you don't need to do anything.
+
+---
+(c) {year} Paciolus LLC. All rights reserved.

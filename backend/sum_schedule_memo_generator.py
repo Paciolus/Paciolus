@@ -36,6 +36,7 @@ from shared.report_chrome import (
     find_logo,
 )
 from shared.safe_paragraph import Paragraph, user_text
+from shared.scope_methodology import reference
 from uncorrected_misstatements_model import (
     MisstatementClassification,
     MisstatementDisposition,
@@ -51,13 +52,7 @@ DISCLAIMER_TEXT = (
     "to require correction are matters of auditor judgment and engagement scope."
 )
 
-AUTHORITATIVE_REFERENCES = [
-    ("AICPA", "AU-C § 450", "Evaluation of Misstatements Identified During the Audit"),
-    ("IAASB", "ISA 450", "Evaluation of Misstatements Identified During the Audit"),
-    ("AICPA", "AU-C § 320", "Materiality in Planning and Performing an Audit"),
-    ("IAASB", "ISA 320", "Materiality in Planning and Performing an Audit"),
-    ("PCAOB", "AS 2810", "Evaluating Audit Results"),
-]
+AUTHORITATIVE_REFERENCES = [reference(code) for code in ("ISA 450", "AU-C 450", "ISA 320", "AU-C 320", "AS 2810")]
 
 _CLASSIFICATION_LABEL = {
     MisstatementClassification.FACTUAL: "Factual",
@@ -472,9 +467,9 @@ class SumScheduleMemoGenerator:
                 story.append(
                     Paragraph(
                         "<b>NOTE:</b> Aggregate misstatement exceeds overall materiality. "
-                        "Per ISA 450 §11, the auditor should communicate uncorrected "
-                        "misstatements to those charged with governance and consider whether "
-                        "the financial statements as a whole are free from material misstatement.",
+                        "ISA 450 requires the auditor to determine whether uncorrected misstatements "
+                        "are material, individually or in aggregate (paragraph 11), and to communicate "
+                        "them to those charged with governance (paragraph 12).",
                         styles["MemoBodySmall"],
                     )
                 )
@@ -484,12 +479,12 @@ class SumScheduleMemoGenerator:
         story.append(LedgerRule(doc_width))
 
         ref_data = [["Body", "Reference", "Topic"]]
-        for body, ref_id, topic in AUTHORITATIVE_REFERENCES:
+        for ref in AUTHORITATIVE_REFERENCES:
             ref_data.append(
                 [
-                    Paragraph(body, styles["MemoTableCell"]),
-                    Paragraph(ref_id, styles["MemoTableCell"]),
-                    Paragraph(topic, styles["MemoTableCell"]),
+                    Paragraph(ref.body, styles["MemoTableCell"]),
+                    Paragraph(ref.reference, styles["MemoTableCell"]),
+                    Paragraph(ref.topic, styles["MemoTableCell"]),
                 ]
             )
         ref_table = Table(ref_data, colWidths=[0.8 * inch, 1.4 * inch, 4.2 * inch])
@@ -523,9 +518,9 @@ class SumScheduleMemoGenerator:
             story.append(
                 Paragraph(
                     f"<b>DRAFT — INCOMPLETE:</b> {user_text(unreviewed_count)} item(s) remain "
-                    f"unreviewed. ISA 450 requires the auditor to reach a documented "
-                    f"disposition for each uncorrected misstatement before this "
-                    f"workpaper is included in the engagement file.",
+                    f"unreviewed. Record a disposition for each one before this workpaper is "
+                    f"included in the engagement file; ISA 450 (paragraph 15) requires the auditor "
+                    f"to document the conclusion on uncorrected misstatements and its basis.",
                     ParagraphStyle(
                         "_DraftNote",
                         fontName="Times-Bold",

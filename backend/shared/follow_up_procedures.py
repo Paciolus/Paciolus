@@ -116,7 +116,7 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
             (
                 "The auditor may consider obtaining, for each holiday posting, documentation supporting business "
                 "necessity and checking whether the entry received proper authorization and supervisory review "
-                "per the client's journal entry policy (ISA 240 journal entry fraud risk indicator)."
+                "per the client's journal entry policy."
             ),
             (
                 "The auditor may consider cross-referencing holiday entries to system access logs and the "
@@ -234,12 +234,12 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
             (
                 "The auditor may consider inspecting each payment flagged for suspicious description keywords, "
                 "obtaining supporting documentation and management explanation, and escalating any payments "
-                "lacking adequate support per ISA 240 fraud risk procedures."
+                "lacking adequate support."
             ),
             (
                 "The auditor may consider stratifying flagged payments by vendor and preparer and establishing "
                 "whether suspicious descriptions cluster around specific preparers or vendors, which may indicate"
-                " a pattern for which expanded fraud-risk procedures per ISA 240 may be appropriate."
+                " a pattern for which expanded fraud-risk procedures under ISA 240 may be appropriate."
             ),
         ),
         "high_frequency_vendors": (
@@ -405,7 +405,7 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
             (
                 "The auditor may consider obtaining preparer identification and approval documentation for each "
                 "large manual revenue entry and checking whether entries were reviewed by a supervisor and "
-                "supported by a contract or binding commitment per ISA 240."
+                "supported by a contract or binding commitment."
             ),
             (
                 "The auditor may consider comparing flagged manual entries to the entity's standard revenue "
@@ -461,13 +461,13 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
         "sign_anomalies": (
             (
                 "The auditor may consider investigating debit balances in revenue accounts, establishing whether "
-                "each debit represents a legitimate return, allowance, or contra-revenue entry, or a misposting "
+                "each debit represents a legitimate contra-revenue entry or a misposting "
                 "that may call for further review, and obtaining supporting documentation for each."
             ),
             (
                 "The auditor may consider obtaining a detailed listing of debit-balance revenue accounts and "
                 "stratifying it by customer and product line to establish whether the pattern reflects a specific"
-                " return/refund trend or a systematic misposting that may call for reclassification."
+                " contra-revenue trend or a systematic misposting that may call for reclassification."
             ),
         ),
         "trend_variance": (
@@ -484,14 +484,14 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
         ),
         "contra_revenue_anomalies": (
             (
-                "The auditor may consider calculating the contra-revenue ratio (returns and allowances / gross "
-                "revenue), comparing it to the prior period, obtaining detail of returns and allowances, and "
+                "The auditor may consider calculating the ratio of contra-revenue to gross revenue, comparing it "
+                "to the prior period, obtaining detail of the contra-revenue entries, and "
                 "assessing whether elevated levels point to channel stuffing reversal or aggressive prior-period "
                 "recognition."
             ),
             (
-                "The auditor may consider stratifying returns and allowances by customer and product line and "
-                "establishing whether elevated contra-revenue is concentrated in specific channels that may "
+                "The auditor may consider stratifying contra-revenue entries by customer and product line and "
+                "establishing whether elevated amounts are concentrated in specific channels that may "
                 "indicate channel-stuffing reversal or aggressive prior-period recognition."
             ),
         ),
@@ -514,7 +514,7 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
             (
                 "The auditor may consider obtaining contract modification documentation for each flagged contract"
                 " and establishing whether modifications were properly accounted for as separate contracts or "
-                "prospective/cumulative adjustments per ASC 606-10-25-13."
+                "prospective/cumulative adjustments per ASC 606-10-25-12 and 25-13."
             ),
         ),
         "allocation_inconsistency": (
@@ -598,7 +598,7 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
             ),
             (
                 "The auditor may consider obtaining a listing of fully depreciated assets still in productive use"
-                " and assessing whether useful life estimates call for revision per ISA 540 and whether the "
+                " and assessing whether management's useful life estimates remain reasonable (ISA 540) and whether the "
                 "carrying amount understates the entity's asset base."
             ),
         ),
@@ -640,7 +640,7 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
         ),
         "residual_value_anomalies": (
             (
-                "The auditor may consider reviewing residual value estimates exceeding 30% of cost against "
+                "The auditor may consider reviewing residual value estimates exceeding {residual_max_pct} of cost against "
                 "management's disposal assumptions and industry resale data and assessing reasonableness per ISA "
                 "540."
             ),
@@ -778,8 +778,8 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
         "nsf_items": (
             (
                 "The auditor may consider tracing NSF/returned items to subsequent collection or write-off, "
-                "assessing whether returned items point to customer financial distress or payment fraud per ISA "
-                "240, and checking the recording of the reversal and any subsequent re-presentment."
+                "assessing whether returned items point to customer financial distress or payment fraud, "
+                "and checking the recording of the reversal and any subsequent re-presentment."
             ),
         ),
         "interbank_transfers": (
@@ -793,7 +793,7 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
         "high_value_transactions": (
             (
                 "The auditor may consider obtaining supporting documentation for transactions exceeding "
-                "performance materiality, examining high-value items individually per ISA 500 for proper "
+                "performance materiality, examining high-value items individually for proper "
                 "authorization and recording, and inspecting underlying contracts, approvals, and bank "
                 "confirmations."
             ),
@@ -861,7 +861,7 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
                 "The auditor may consider obtaining the original PO, invoice, and GRN for this transaction, "
                 "establishing the actual delivery date and whether the invoice represents goods received, and "
                 "investigating whether the invoice date or PO date was altered after original entry. Date gaps "
-                "exceeding 60 days are a backdating indicator per ISA 240."
+                "exceeding 60 days may indicate backdating (a Paciolus convention, not a figure from a standard)."
             ),
         ),
         "twm_duplicate_invoice": (

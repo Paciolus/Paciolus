@@ -118,7 +118,8 @@ These changes are safe and should NOT be rolled back:
 ### Signoff Process
 
 1. **Engineer generates pilot samples:**
-   - Run `python backend/generate_sample_reports.py` (if available)
+   - Run `python generate_sample_reports.py --images` in `backend/`: it rewrites `sample-reports/`, the public
+     samples and the two website memo images
    - Or trigger exports via the UI for each pilot report type
    - Save PDFs to `sample-reports/` for review
 

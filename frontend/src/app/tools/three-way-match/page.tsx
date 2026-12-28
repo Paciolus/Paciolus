@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useMemo } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
+import { ShareLinkControl } from '@/components/export/ShareLinkControl'
 import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, DisclaimerBox, ToolStatePresence, FileDropZone, PrimaryActionButton, TemplateDownloadLink, UpgradeGate, ToolSettingsDrawer, CitationFooter, SavedSettingsNotice } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractTWMProof } from '@/components/shared/proof'
 import { MatchSummaryCard, MatchResultsTable, UnmatchedDocumentsPanel, VarianceDetailCard } from '@/components/threeWayMatch'
@@ -11,6 +12,7 @@ import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useSettings } from '@/hooks/useSettings'
 import { useTestingExport } from '@/hooks/useTestingExport'
 import { useThreeWayMatch } from '@/hooks/useThreeWayMatch'
+import { registryStandards } from '@/content/tool-ledger'
 
 /**
  * Three-Way Match Validator — Tool 7 (Sprint 93)
@@ -45,7 +47,7 @@ export default function ThreeWayMatchPage() {
   )
   const { status, result, error, runMatch, reset } = useThreeWayMatch(validatedRun.overrides)
   useCanvasAccentSync(status)
-  const { exporting, handleExportMemo, handleExportCSV } = useTestingExport(
+  const { exporting, handleExportMemo, handleExportCSV, fetchExport } = useTestingExport(
     '/export/three-way-match-memo',
     '/export/csv/three-way-match',
     'three_way_match_memo.pdf',
@@ -85,7 +87,7 @@ export default function ThreeWayMatchPage() {
         {/* Sprint 965 (E2): shared tool masthead */}
         <ToolMasthead
           toolKey="three_way_match"
-          eyebrow={<>References ISA 500</>}
+          eyebrow={<>References ISA 500 · AS 1105</>}
           title={<>Three-Way Match Validator</>}
           subtitle={<>Match purchase orders, invoices, and receipts to validate AP completeness and detect procurement variances.</>}
           leadingActions={
@@ -255,6 +257,20 @@ export default function ThreeWayMatchPage() {
                       >
                         {exporting === 'csv' ? 'Exporting...' : 'Export CSV'}
                       </button>
+{/* Sprint 1038: Professional and Enterprise only (hidden for other plans). */}
+<ShareLinkControl
+  toolName="three_way_match"
+  options={[
+    { format: 'pdf', label: 'Match memo (PDF)' },
+    { format: 'csv', label: 'Match results (CSV)' },
+  ]}
+  runExport={format =>
+    result
+      ? fetchExport(format === 'csv' ? 'csv' : 'pdf', format === 'csv' ? result : result)
+      : Promise.resolve({ ok: false, error: 'Run the tests first.' })
+  }
+  disabled={!!exporting}
+/>
                       <button
                         onClick={handleNewMatch}
                         className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xs text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
@@ -308,7 +324,7 @@ export default function ThreeWayMatchPage() {
                   of the specific engagement and are not a substitute for professional judgment. Matching uses configurable
                   thresholds that may require adjustment for specific industries or entity procurement processes.
                 </DisclaimerBox>
-                <CitationFooter standards={['ISA 500']} />
+                <CitationFooter standards={registryStandards('three_way_match')} />
               </div>
             )}
           </ToolStatePresence>

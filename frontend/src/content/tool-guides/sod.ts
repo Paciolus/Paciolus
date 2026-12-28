@@ -17,8 +17,6 @@ export const SOD_GUIDE: ToolGuide = {
     standards: [
       { code: 'COSO 2013', why: 'The internal control framework most US entities use. It treats segregation of incompatible duties as part of the control activities an entity selects and develops.' },
       { code: 'ISA 315', why: 'Requires the auditor to obtain an understanding of the entity\'s system of internal control, including control activities, as part of identifying and assessing the risks of material misstatement.' },
-      { code: 'SOC 1', why: 'Reports on controls at a service organization often cover logical access and segregation of duties. This analysis can support that work; it is not a procedure SOC 1 requires.' },
-      { code: 'ISA 265', why: 'Sets out how the auditor communicates deficiencies in internal control. Deciding whether a conflict is a deficiency, and how serious it is, stays with the auditor.' },
     ],
   },
   whatYouNeed: {

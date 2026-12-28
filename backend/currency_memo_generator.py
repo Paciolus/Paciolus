@@ -36,6 +36,7 @@ from shared.memo_base import (
     source_line,
 )
 from shared.memo_template import _roman
+from shared.methodology_record import standard_citation
 from shared.monetary import quantize_monetary
 from shared.safe_paragraph import Paragraph, user_text
 from shared.scope_methodology import (
@@ -50,7 +51,7 @@ SEVERITY_COLORS = {
     "low": ClassicalColors.SAGE,
 }
 
-# Non-monetary account keywords for IAS 21 / ASC 830-30 identification
+# Non-monetary account keywords for IAS 21 / ASC 830-10 identification
 _NON_MONETARY_KEYWORDS = [
     "inventory",
     "pp&e",
@@ -355,7 +356,7 @@ def generate_currency_conversion_memo(
             Paragraph(
                 "<b>Non-Monetary Account Identification:</b> "
                 "Non-monetary account identification requires account type metadata "
-                "(monetary/non-monetary classification per IAS 21.23 and ASC 830-30-45). "
+                "(monetary/non-monetary classification under IAS 21.23 and ASC 830-10-45). "
                 "Add an account_type column to the trial balance to enable automatic identification. "
                 "Accounts likely requiring historical rate treatment include: "
                 "Inventory, PP&amp;E, Intangible Assets, Goodwill, and Prepaid Expenses. "
@@ -446,7 +447,7 @@ def generate_currency_conversion_memo(
         conclusion_parts.append(
             " The conversion applies the closing rate uniformly. The auditor should evaluate "
             "whether material non-monetary balances (inventory, PP&amp;E) require adjustment "
-            "to historical rates per IAS 21 and ASC 830-30 before issuing a conclusion "
+            "to historical rates under IAS 21 and ASC 830-10 before issuing a conclusion "
             "on the translated balances."
         )
 
@@ -475,7 +476,7 @@ def generate_currency_conversion_memo(
             styles,
             sources_tool="currency_rates",
             domain="multi-currency conversion",
-            isa_reference="IAS 21 (Effects of Changes in Foreign Exchange Rates)",
+            isa_reference=f"{standard_citation('IAS 21')}; {standard_citation('ASC 830')}",
         )
 
     pdf_bytes = render_memo(

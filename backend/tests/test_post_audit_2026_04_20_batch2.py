@@ -356,7 +356,8 @@ class TestEveryExportRouteIsGated:
         # A user who downgrades must still be able to list and revoke what
         # they previously shared — gating revocation behind a paid tier would
         # trap data in a link they can no longer cancel.
-        ("DELETE", "/export-sharing/{token}"),
+        # Sprint 1040: revoke is by share ID (the token-based DELETE is gone).
+        ("DELETE", "/export-sharing/shares/{share_id}"),
         ("GET", "/export-sharing/"),
     }
 
@@ -510,11 +511,12 @@ class TestUploadFormatGateIsWiredNotMerelyImportable:
 
     # The entry points that accept a user-supplied file and must therefore
     # check the format against the tier. Bulk upload is deliberately absent:
-    # it is Enterprise-gated by `check_bulk_upload_access`, and Enterprise has
-    # an empty `formats_allowed` (= all formats), so there is nothing for a
-    # format gate to decide. If bulk upload is ever opened below Enterprise
-    # this list must grow — which `test_format_gated_entry_points_still_exist`
-    # will not tell you, so it is written down here instead.
+    # Bulk upload is unavailable. The registered placeholder requires
+    # verification and refuses processing. It reads no file, so there is
+    # nothing for a format gate to decide. When bulk upload is built to read
+    # files, this list must grow — which
+    # `test_format_gated_entry_points_still_exist` will not tell you, so it is
+    # written down here instead.
     FORMAT_GATED_ENTRY_POINTS = ("routes.audit_upload", "routes.audit_pipeline")
 
     def test_each_upload_entry_point_calls_the_format_gate(self):

@@ -121,7 +121,8 @@ def random_config(rng: random.Random) -> ThreeWayMatchConfig:
 
 
 def serialized(result) -> str:
-    return json.dumps(result.to_dict(), default=str)
+    # Sprint 1097: the reference builds no methodology record (and a record states its run time).
+    return json.dumps({k: v for k, v in result.to_dict().items() if k != "methodology"}, default=str)
 
 
 def assert_same_as_reference(pos, invs, recs, config=None) -> None:

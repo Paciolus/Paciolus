@@ -40,7 +40,8 @@ export const EXPORT_SPECS: Readonly<Record<string, ExportSpecNode>> = {
                     "partner_count": true,
                     "pair_group": true,
                     "reversal_category": true,
-                    "pair_flags_by_severity": true
+                    "pair_flags_by_severity": true,
+                    "is_aggregate": true
                   },
                   "other": false
                 },
@@ -90,13 +91,13 @@ export const EXPORT_SPECS: Readonly<Record<string, ExportSpecNode>> = {
                     "vendor_2_name": true,
                     "vendor_2_amount": true,
                     "vendor_2_date": true,
-                    "threshold_amount": true,
-                    "amount_below_threshold": true,
+                    "threshold": true,
                     "name_a": true,
                     "name_b": true,
                     "similarity": true,
                     "total_paid_a": true,
-                    "total_paid_b": true
+                    "total_paid_b": true,
+                    "is_aggregate": true
                   },
                   "other": false
                 },
@@ -138,7 +139,8 @@ export const EXPORT_SPECS: Readonly<Record<string, ExportSpecNode>> = {
                     "indicators": true,
                     "account_masked": true,
                     "names": true,
-                    "entry_count": true
+                    "entry_count": true,
+                    "is_aggregate": true
                   },
                   "other": false
                 },
@@ -158,7 +160,10 @@ export const EXPORT_SPECS: Readonly<Record<string, ExportSpecNode>> = {
               "other": false
             }
           },
-          "other": true
+          "other": true,
+          "drop": [
+            "shared_account_groups"
+          ]
         }
       }
     },
@@ -185,7 +190,8 @@ export const EXPORT_SPECS: Readonly<Record<string, ExportSpecNode>> = {
                     "entry_date": true,
                     "period_end": true,
                     "account": true,
-                    "account_total": true
+                    "account_total": true,
+                    "is_aggregate": true
                   },
                   "other": false
                 },
@@ -229,7 +235,8 @@ export const EXPORT_SPECS: Readonly<Record<string, ExportSpecNode>> = {
                     "description": true,
                     "cost": true,
                     "acquisition_date": true,
-                    "amount": true
+                    "amount": true,
+                    "is_aggregate": true
                   },
                   "other": false
                 },
@@ -585,7 +592,10 @@ export const EXPORT_SPECS: Readonly<Record<string, ExportSpecNode>> = {
               "other": false
             }
           },
-          "other": true
+          "other": true,
+          "drop": [
+            "shared_account_groups"
+          ]
         }
       }
     },

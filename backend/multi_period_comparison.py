@@ -20,7 +20,7 @@ GAAP/IFRS Notes:
 """
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from enum import Enum
 from typing import Any, ClassVar, Optional
@@ -38,6 +38,8 @@ from ratio_engine import (
     summarize_unclassified,
 )
 from shared.filenames import number_cell, safe_csv_writer, sanitize_csv_value
+from shared.methodology_record import MethodologyRecord, build_methodology_record, ran
+from shared.methodology_render import write_methodology_csv
 from shared.monetary import quantize_monetary
 from shared.parsing_helpers import safe_decimal
 
@@ -94,6 +96,11 @@ DE_MINIMIS_BASIS_NONE = "none"
 # is out of balance (the trial balance upload's tolerance).
 PERIOD_BALANCE_TOLERANCE = 0.01
 
+# Sprint 1099 (pre-launch order 22): cut-offs that were literals, named so the comparison and the
+# methodology record read the same value.
+UNCHANGED_BELOW = 0.01  # a smaller change is "unchanged"; a balance under it counts as zero
+ON_BUDGET_BELOW = 0.01  # a smaller variance is "on budget"
+
 # Sprint 917 (MP-1): marketing spend for the ratio trends. Matched by name, and only
 # on accounts the trial balance typed as an expense or left unclassified — an
 # accrual ("Accrued Advertising", a liability) is not spend.
@@ -143,6 +150,44 @@ class SignificanceThresholds:
             "significant_variance_percent": self.variance_percent,
             "significant_variance_amount": self.variance_amount,
         }
+
+
+DE_MINIMIS_BASIS_TEXT = {
+    DE_MINIMIS_BASIS_ENGAGEMENT: "the engagement's clearly trivial amount",
+    DE_MINIMIS_BASIS_MATERIALITY: "share of the materiality threshold",
+}
+
+
+@dataclass(frozen=True)
+class ComparisonSettings:
+    """Sprint 1099: everything a user or engagement set for one comparison, as it was applied."""
+
+    variance_percent: float = SIGNIFICANT_VARIANCE_PERCENT
+    variance_amount: float = SIGNIFICANT_VARIANCE_AMOUNT
+    materiality_threshold: Optional[float] = None  # None: not supplied
+    de_minimis: Optional[float] = None  # None: no floor
+    de_minimis_basis: str = DE_MINIMIS_BASIS_NONE
+
+
+def _comparison_settings(
+    thresholds: Optional[SignificanceThresholds],
+    materiality_threshold: float,
+    de_minimis: Optional[float],
+    de_minimis_basis: Optional[str],
+) -> ComparisonSettings:
+    t = thresholds or SignificanceThresholds()
+    floor, basis = resolve_de_minimis(materiality_threshold, de_minimis, de_minimis_basis)
+    return ComparisonSettings(
+        t.variance_percent, t.variance_amount, materiality_threshold or None, floor or None, basis
+    )
+
+
+def _methodology(settings: ComparisonSettings, *comparisons: str) -> MethodologyRecord:
+    """The record of one comparison, from the settings it applied."""
+    from shared.methodology_specs import SPECS  # the specs read the engines' constants
+
+    basis = DE_MINIMIS_BASIS_TEXT.get(settings.de_minimis_basis, settings.de_minimis_basis)
+    return build_methodology_record(SPECS["multi_period"], replace(settings, de_minimis_basis=basis), ran(*comparisons))
 
 
 # Account matching
@@ -385,6 +430,7 @@ class MovementSummary:
     period_balances: list[dict] = field(default_factory=list)
     # Sprint 917 (MP-1): each period's ratio inputs over every account (the memo's Ratio Trends).
     ratio_trends: Optional[dict] = None
+    methodology: Optional[MethodologyRecord] = None  # Sprint 1099: what this comparison applied
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -413,6 +459,7 @@ class MovementSummary:
             # Sprint 765: declarative variance basis on the response.
             "variance_basis": VARIANCE_BASIS,
             "variance_formula": VARIANCE_FORMULA,
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
         }
 
 
@@ -495,7 +542,7 @@ def build_ratio_trends(prior_accounts: list[dict], current_accounts: list[dict])
     return {
         "basis": (
             "Every account in each period, classified by the trial balance; net sales are revenue "
-            "less returns and discounts, excluding interest income and gains; gross margin is the "
+            "less contra-revenue, leaving out income that does not come from sales; gross margin is the "
             "trial balance tool's own calculation."
         ),
         "prior": compute_period_ratio_inputs(prior_accounts),
@@ -683,7 +730,7 @@ def calculate_movement(
             return MovementType.SIGN_CHANGE, change_amount, change_percent
 
     # Standard movement classification
-    if abs(change_amount) < 0.01:  # Effectively unchanged (floating point)
+    if abs(change_amount) < UNCHANGED_BELOW:  # Effectively unchanged (floating point)
         return MovementType.UNCHANGED, 0.0, 0.0
 
     if change_amount > 0:
@@ -857,7 +904,8 @@ def compare_trial_balances(
         MovementSummary with all movements classified and grouped by lead sheet.
     """
     active_thresholds = thresholds or SignificanceThresholds()
-    floor, floor_basis = resolve_de_minimis(materiality_threshold, de_minimis, de_minimis_basis)
+    settings = _comparison_settings(active_thresholds, materiality_threshold, de_minimis, de_minimis_basis)
+    floor = settings.de_minimis or 0.0
     matched, duplicate_account_warnings = match_accounts(prior_accounts, current_accounts)
 
     all_movements: list[AccountMovement] = []
@@ -907,7 +955,9 @@ def compare_trial_balances(
 
         # Detect dormant accounts (unchanged with zero balance)
         is_dormant = (
-            movement_type == MovementType.UNCHANGED and abs(current_balance) < 0.01 and abs(prior_balance) < 0.01
+            movement_type == MovementType.UNCHANGED
+            and abs(current_balance) < UNCHANGED_BELOW
+            and abs(prior_balance) < UNCHANGED_BELOW
         )
 
         movement = AccountMovement(
@@ -967,6 +1017,14 @@ def compare_trial_balances(
     # Sort by absolute change amount descending
     significant.sort(key=lambda m: abs(m.change_amount), reverse=True)
 
+    # Sprint 887: the materiality threshold applied is disclosed with the others.
+    # Sprint 917 (MP-15): so is the de minimis floor and its basis.
+    applied = {
+        **active_thresholds.to_dict(),
+        "materiality_threshold": settings.materiality_threshold or 0.0,
+        "de_minimis_amount": _money(floor),
+        "de_minimis_basis": settings.de_minimis_basis,
+    }
     return MovementSummary(
         prior_label=prior_label,
         current_label=current_label,
@@ -985,14 +1043,8 @@ def compare_trial_balances(
         current_total_debits=float(current_total_debits),
         current_total_credits=float(current_total_credits),
         duplicate_account_warnings=duplicate_account_warnings,
-        # Sprint 887: the materiality threshold applied is disclosed with the others.
-        # Sprint 917 (MP-15): so is the de minimis floor and its basis.
-        active_thresholds={
-            **active_thresholds.to_dict(),
-            "materiality_threshold": materiality_threshold,
-            "de_minimis_amount": _money(floor),
-            "de_minimis_basis": floor_basis,
-        },
+        active_thresholds=applied,
+        methodology=_methodology(settings, "prior"),
         period_balances=[
             period_balance("prior", prior_label, prior_accounts),
             period_balance("current", current_label, current_accounts),
@@ -1056,7 +1108,7 @@ _INCOME_STATEMENT_CATEGORIES: frozenset[str] = frozenset(
 def _classify_variance_direction(
     variance_amount: float,
     lead_sheet_category: str,
-    on_budget_tolerance: float = 0.01,
+    on_budget_tolerance: float = ON_BUDGET_BELOW,
 ) -> str:
     """Return favorable / unfavorable / on_budget / neutral.
 
@@ -1202,6 +1254,7 @@ class ThreeWayMovementSummary:
 
     # Active significance thresholds (RPT-02, 2026-04-20).
     active_thresholds: Optional[dict] = None
+    methodology: Optional[MethodologyRecord] = None  # Sprint 1099: what this comparison applied
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -1242,10 +1295,13 @@ class ThreeWayMovementSummary:
             # prior↔current and current↔budget comparisons).
             "variance_basis": VARIANCE_BASIS,
             "variance_formula": VARIANCE_FORMULA,
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
         }
 
 
-def _economic_budget_position(variance_amount: float, lead_sheet_category: str, tolerance: float = 0.01) -> str:
+def _economic_budget_position(
+    variance_amount: float, lead_sheet_category: str, tolerance: float = ON_BUDGET_BELOW
+) -> str:
     """Sprint 917 (MP-9): "over" / "under" / "on" budget on the economic basis.
 
     Debit-positive ``variance_amount`` is current − budget. Revenue is credit-normal,
@@ -1334,7 +1390,8 @@ def compare_three_periods(
     # threaded through so budget-variance classification uses the same
     # policy as the prior/current comparison.
     active_thresholds = thresholds or SignificanceThresholds()
-    floor, _ = resolve_de_minimis(materiality_threshold, de_minimis, de_minimis_basis)
+    settings = _comparison_settings(active_thresholds, materiality_threshold, de_minimis, de_minimis_basis)
+    floor = settings.de_minimis or 0.0
     two_way = compare_trial_balances(
         prior_accounts,
         current_accounts,
@@ -1528,6 +1585,7 @@ def compare_three_periods(
         duplicate_account_warnings=two_way.duplicate_account_warnings,
         # Sprint 887: the materiality threshold applied is disclosed with the others.
         active_thresholds=two_way.active_thresholds,
+        methodology=_methodology(settings, "prior", "budget"),
     )
 
 
@@ -1547,6 +1605,7 @@ def export_movements_csv(
     summary: MovementSummary,
     include_budget: bool = False,
     budget_data: Optional[dict] = None,
+    methodology: Optional[dict[str, Any]] = None,
 ) -> str:
     """
     Generate CSV content for movement comparison data.
@@ -1555,6 +1614,7 @@ def export_movements_csv(
         summary: A MovementSummary from compare_trial_balances().
         include_budget: Whether to include budget columns.
         budget_data: Optional dict mapping account_name → budget_balance.
+        methodology: The record to print after the summary (Sprint 1099).
 
     Returns:
         CSV string content (encode with utf-8-sig for Excel compatibility).
@@ -1686,5 +1746,6 @@ def export_movements_csv(
     # Sprint 945: accounts placed on the current period's type, prior balance alongside.
     reclassified = getattr(summary, "reclassified_accounts", None) or []
     writer.writerow(["Reclassified Between Periods", number_cell(len(reclassified))])
+    write_methodology_csv(writer, methodology)
 
     return output.getvalue()

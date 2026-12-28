@@ -23,20 +23,23 @@ from shared.drill_down import (
     format_currency,
     safe_str_value,
 )
+from shared.flag_listing import preparer_population_label
 from shared.framework_resolution import ResolvedFramework
+from shared.high_severity_detail import high_detail_tests, high_heading_counts, truncation_note
 from shared.memo_base import benford_indicator_note, build_scope_section
 from shared.memo_template import TestingMemoConfig, _roman, generate_testing_memo
+from shared.methodology_record import applicability_note, standard_citation, standard_from_registry, standard_label
 from shared.parsing_helpers import safe_decimal
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 
 REVENUE_TEST_DESCRIPTIONS = {
     "large_manual_entries": (
-        "Flags manual revenue entries of $50,000 or more (a fixed Paciolus default threshold, not "
+        "Flags manual revenue entries of {large_entry_threshold} or more (a fixed threshold, not "
         "performance materiality). Revenue is a presumed fraud risk under ISA 240."
     ),
     "year_end_concentration": (
-        "Flags revenue concentrated in the last days of the period, a common revenue recognition anomaly indicator."
+        "Flags revenue concentrated in the last {year_end_days} of the period, a common revenue recognition anomaly indicator."
     ),
     "round_revenue_amounts": (
         "Flags revenue entries with round dollar amounts that may indicate estimated "
@@ -53,25 +56,25 @@ REVENUE_TEST_DESCRIPTIONS = {
     ),
     "trend_variance": (
         "Compares the period\u2019s net revenue total with the prior-period total supplied "
-        "by the auditor and flags a change above the configured percentage (Paciolus default 30%). "
+        "by the auditor and flags a change above {trend_variance_pct}. "
         "Skipped when no prior-period total is provided."
     ),
     "concentration_risk": ("Flags single accounts representing a disproportionate share of total revenue."),
     "cutoff_risk": (
-        "Flags revenue entries recorded within a configurable window of the "
+        "Flags revenue entries recorded within {cutoff_days} of the "
         "period-end date, where timing of recognition is most susceptible to "
-        "error or manipulation (ISA 240 cut-off fraud risk indicator)."
+        "error or manipulation (ISA 240 presumes a fraud risk in revenue recognition)."
     ),
     "benford_law": ("Applies Benford\u2019s Law first-digit analysis to revenue transaction amounts."),
     "duplicate_entries": (
         "Flags revenue entries with identical amount, date, and account \u2014 potential duplicate postings."
     ),
     "contra_revenue_anomalies": (
-        "Flags elevated returns/allowances relative to gross revenue, a fraud risk indicator."
+        "Flags contra-revenue that is high relative to gross revenue, a fraud risk indicator."
     ),
     # Sprint 838: RT-09b and RT-17 (Sprint 683) shipped without memo descriptions.
     "prior_period_timing": (
-        "Flags revenue entries recorded within a configurable window (Paciolus default 3 days) "
+        "Flags revenue entries recorded within {cutoff_days} "
         "of the period-start date, where revenue belonging to the prior period may have been "
         "booked late. Distinct from the period-end cut-off test; skipped when the period "
         "boundaries cannot be determined."
@@ -120,15 +123,18 @@ _REVENUE_CONFIG = TestingMemoConfig(
     methodology_intro=(
         "The following automated tests were applied to the revenue GL extract "
         "with reference to professional auditing standards "
-        "(ISA 240 (Revised): The Auditor's Responsibilities Relating to Fraud in an Audit of Financial Statements \u2014 "
+        f"({standard_citation('ISA 240')} \u2014 "
         "presumed fraud risk in revenue recognition, "
-        "ISA 500: Audit Evidence, PCAOB AS 2401: Consideration of Fraud). "
+        f"{standard_citation('ISA 500')}, {standard_citation('AS 2401')}). "
         "Where contract data columns were detected, additional contract-aware tests "
-        "were applied per ASC 606 / IFRS 15 revenue recognition standards. "
+        f"were applied with reference to {standard_citation('ASC 606')} / {standard_label('IFRS 15')}. "
         "Results represent revenue anomaly indicators, not fraud detection conclusions:"
     ),
-    isa_reference="ISA 240 (Revised; presumed fraud risk in revenue recognition) and ISA 500",
-    standards_note="For periods beginning before 15 December 2026, the earlier versions apply.",
+    isa_reference=(
+        f"{standard_label('ISA 240')} (presumed fraud risk in revenue recognition) "
+        f"and {standard_label('ISA 500')} ({standard_from_registry('ISA 500').title})"
+    ),
+    standards_note=applicability_note("ISA 240"),
     tool_domain="revenue_testing",
     tool="revenue_testing",  # Sprint 887 (OUT-17): procedure library key
 )
@@ -154,8 +160,7 @@ _DETAIL_PROCEDURES = {
         "ASC 606-10-25."
     ),
     "sign_anomalies": (
-        "Confirm whether each debit represents a legitimate contra-revenue "
-        "entry (return, allowance) or a misposting requiring correction."
+        "Confirm whether each debit represents a legitimate contra-revenue entry or a misposting requiring correction."
     ),
     # Sprint 998: RT-08 groups by ledger account, not by customer, so the
     # procedure starts by finding out what the account holds.
@@ -208,6 +213,32 @@ def _sum_flagged_amounts_once(test_results: list[dict]) -> Decimal:
                 seen_rows.add(row)
             total += abs(safe_decimal(entry.get("amount", 0)))
     return total
+
+
+def _sum_high_severity_entries_once(test_results: list[dict]) -> Decimal:
+    """HIGH-severity entries of the listed flags, every test, each source row once, no aggregates."""
+    entries = [
+        {"flagged_entries": [fe for fe in tr.get("flagged_entries", []) if _is_high_entry(fe)]} for tr in test_results
+    ]
+    return _sum_flagged_amounts_once(entries)
+
+
+def _is_high_entry(fe: dict[str, Any]) -> bool:
+    return fe.get("severity") == "high" and not (fe.get("details") or {}).get("is_aggregate")
+
+
+def high_severity_amount_of(result: dict[str, Any]) -> Decimal:
+    """The High-Risk Entries amount: entries whose own severity is HIGH (Sprint 1017, decision 6).
+
+    The engine computes it (``high_severity_amount``), counting HIGH round
+    amounts the list cap left out. An export without the field (from a page
+    loaded before Sprint 1017) is summed the same way from the flags it lists,
+    which differs only when more than the cap of round amounts are HIGH.
+    """
+    figure = result.get("high_severity_amount")
+    if figure is not None:
+        return abs(safe_decimal(figure))
+    return _sum_high_severity_entries_once(result.get("test_results", []))
 
 
 def period_end_concentration_label(basis: Optional[dict[str, Any]]) -> str:
@@ -276,9 +307,9 @@ def _build_revenue_quality_indicators(
     concentration_amount = 0.0
     concentration_label = concentration_grouping_label(None)
 
-    high_risk_amount = _sum_flagged_amounts_once(
-        [tr for tr in test_results if tr.get("severity", "") == "high" and tr.get("entries_flagged", 0) > 0]
-    )
+    # Sprint 1017 (decision 6): entries by their own severity, from the engine's
+    # figure (it counts HIGH round amounts beyond the list cap).
+    high_risk_amount = high_severity_amount_of(result)
 
     for tr in test_results:
         test_key = tr.get("test_key", "")
@@ -409,7 +440,7 @@ def _build_post_results_notes(
                 if ratio < 0.02:
                     interp = "Within normal range \u2014 document as baseline for trend analysis."
                 elif ratio <= 0.05:
-                    interp = "Warrants inquiry into the nature of returns and allowances."
+                    interp = "Warrants inquiry into the nature of the contra-revenue entries."
                 else:
                     interp = (
                         "Elevated \u2014 assess for channel stuffing reversal or aggressive prior-period recognition."
@@ -492,14 +523,6 @@ def _build_cutoff_table(
     table.setStyle(TableStyle(style_cmds))
     story.append(table)
 
-    if len(flagged_entries) > _MAX_DETAIL_ROWS:
-        story.append(
-            Paragraph(
-                f"<i>Showing {user_text(_MAX_DETAIL_ROWS)} of {len(flagged_entries)} flagged entries.</i>",
-                styles["MemoBodySmall"],
-            )
-        )
-
 
 def _build_recognition_table(
     story: list,
@@ -530,14 +553,6 @@ def _build_recognition_table(
     )
     table.setStyle(TableStyle(style_cmds))
     story.append(table)
-
-    if len(flagged_entries) > _MAX_DETAIL_ROWS:
-        story.append(
-            Paragraph(
-                f"<i>Showing {user_text(_MAX_DETAIL_ROWS)} of {len(flagged_entries)} flagged entries.</i>",
-                styles["MemoBodySmall"],
-            )
-        )
 
 
 def _build_sign_anomalies_table(
@@ -636,11 +651,8 @@ def _build_high_severity_detail(
     """
     test_results = result.get("test_results", [])
 
-    high_tests = [
-        tr
-        for tr in test_results
-        if tr.get("severity") == "high" and tr.get("entries_flagged", 0) > 0 and tr.get("flagged_entries")
-    ]
+    # Sprint 1018 (10D): tests with HIGH entries, each entry by its own severity.
+    high_tests = high_detail_tests(test_results)
 
     has_detail = False
 
@@ -650,16 +662,15 @@ def _build_high_severity_detail(
         story.append(LedgerRule(doc_width))
         has_detail = True
 
-        for tr in high_tests:
+        for tr, flagged in high_tests:
             test_key = tr.get("test_key", "")
-            flagged = tr.get("flagged_entries", [])
-            count = tr.get("entries_flagged", 0)
+            count = high_heading_counts(tr, flagged)
 
             title = _DETAIL_TABLE_TITLES.get(
                 test_key,
                 f"{tr.get('test_name', '')} \u2014 Entry Detail",
             )
-            story.append(Paragraph(f"<b>{user_text(title)} ({user_text(count)} items)</b>", styles["MemoBody"]))
+            story.append(Paragraph(f"<b>{user_text(title)} ({user_text(count)})</b>", styles["MemoBody"]))
             story.append(Spacer(1, 4))
 
             if not flagged:
@@ -703,6 +714,10 @@ def _build_high_severity_detail(
                 gen_table.setStyle(TableStyle(ledger_table_style() + [("ALIGN", (3, 0), (3, -1), "RIGHT")]))
                 story.append(gen_table)
 
+            # Sprint 1020 (10F): a cut table says how many of the test's HIGH entries it shows.
+            note = truncation_note(tr, flagged, _MAX_DETAIL_ROWS) if test_key not in ("concentration_risk",) else None
+            if note:
+                story.append(Paragraph(f"<i>{user_text(note)}</i>", styles["MemoBodySmall"]))
             procedure = _DETAIL_PROCEDURES.get(test_key, "")
             if procedure:
                 story.append(Paragraph(f"<i>{user_text(procedure)}</i>", styles["MemoBodySmall"]))
@@ -731,7 +746,8 @@ def _build_high_severity_detail(
 
         story.append(
             Paragraph(
-                f"{user_text(total_flagged_with_preparer)} of {user_text(total_flagged_count)} flagged entries "
+                f"{user_text(total_flagged_with_preparer)} of {user_text(total_flagged_count)} "
+                f"{preparer_population_label(test_results)} "
                 f"({total_flagged_with_preparer / total_flagged_count:.0%}) include preparer identification:",
                 styles["MemoBody"],
             )

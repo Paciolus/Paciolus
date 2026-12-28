@@ -135,10 +135,10 @@ def _measure(pdf: bytes) -> dict[str, Any]:
 
 
 def _sample(generator_name: str) -> Callable[[Any], bytes]:
-    """Render one ``generate_sample_reports`` generator and return its PDF."""
+    """Render one ``memo_render_inputs`` generator and return its PDF."""
 
     def render(_request: Any) -> bytes:
-        import generate_sample_reports as samples
+        from tests.fixtures import memo_render_inputs as samples
 
         captured: list[bytes] = []
         original = samples.save_pdf
@@ -402,9 +402,9 @@ def _measure_xlsx(data: bytes) -> dict[str, Any]:
 
 def _tb_audit_result(monkeypatch) -> dict[str, Any]:
     """The audit result the TB diagnostic sample renders, captured in flight."""
-    import generate_sample_reports as samples
     import pdf
     import pdf_generator
+    from tests.fixtures import memo_render_inputs as samples
 
     captured: dict[str, Any] = {}
 

@@ -22,20 +22,22 @@
  *   - `number`: catalog order (Roman-adjacent kicker derived at render time).
  *   - `name`: short name as shown in nav.
  *   - `testCount`: number of automated tests in the engine, or null for
- *     non-test-suite tools.
- *   - `standards`: 2-3 standard codes; every code must be registered in
- *     `backend/standards_registry.py`.
+ *     non-test-suite tools. Read from the registry via the generated catalog
+ *     (order 23) — never typed here.
+ *   - `standards`: the tool's registry tuple, read from the generated catalog — never typed here.
  *   - `summary`: one-liner shown in the accordion body — describes auditor
  *     value in functional terms, not marketing copy.
  *   - `href`: canonical catalog URL.
  */
+
+import { TOOL_CATALOG, type BatteryTest } from './tool-catalog.generated'
 
 export interface LedgerEntry {
   id: string
   number: number
   name: string
   testCount: number | null
-  standards: string[]
+  standards: readonly string[]
   summary: string
   href: string
   /**
@@ -43,6 +45,27 @@ export interface LedgerEntry {
    * `BETA_TOOL_LABEL` wherever it is listed, and kept out of lead marketing.
    */
   beta?: true
+}
+
+/** The registry's test count for a tool (generated catalog), null when it has no battery. */
+function registryTestCount(id: string): number | null {
+  const tool = TOOL_CATALOG.find(t => t.slug === id)
+  if (!tool) throw new Error(`tool-ledger: ${id} is not in the generated tool catalog`)
+  return tool.testCount
+}
+
+/** The standards a tool cites, from its registry entry (generated catalog). */
+export function registryStandards(id: string): readonly string[] {
+  const tool = TOOL_CATALOG.find(t => t.slug === id)
+  if (!tool) throw new Error(`tool-ledger: ${id} is not in the generated tool catalog`)
+  return tool.standards
+}
+
+/** A tool's battery as the engine returns it, from the registry (order 23). */
+export function batteryFor(id: string): readonly BatteryTest[] {
+  const battery = TOOL_CATALOG.find(t => t.slug === id)?.battery
+  if (!battery || battery.length === 0) throw new Error(`tool-ledger: ${id} has no declared battery`)
+  return battery
 }
 
 export const BETA_TOOL_LABEL = 'Beta — CSV export, no memo'
@@ -53,8 +76,8 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     id: 'trial_balance',
     number: 1,
     name: 'Trial Balance Diagnostics',
-    testCount: null,
-    standards: ['ISA 520', 'ISA 315'],
+    testCount: registryTestCount('trial_balance'),
+    standards: registryStandards('trial_balance'),
     summary: 'Ratio analysis, anomaly detection, lead-sheet mapping, and financial-statement generation from a single TB upload.',
     href: '/tools/trial-balance',
   },
@@ -62,8 +85,8 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     id: 'multi_period',
     number: 2,
     name: 'Multi-Period Comparison',
-    testCount: null,
-    standards: ['ISA 520'],
+    testCount: registryTestCount('multi_period'),
+    standards: registryStandards('multi_period'),
     summary: 'Side-by-side variance analysis across up to three periods.',
     href: '/tools/multi-period',
   },
@@ -71,8 +94,8 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     id: 'bank_reconciliation',
     number: 3,
     name: 'Bank Reconciliation',
-    testCount: null,
-    standards: ['ISA 500'],
+    testCount: registryTestCount('bank_reconciliation'),
+    standards: registryStandards('bank_reconciliation'),
     summary: 'Match bank statements against book records to surface reconciling items and unexplained discrepancies.',
     href: '/tools/bank-rec',
   },
@@ -80,8 +103,8 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     id: 'three_way_match',
     number: 4,
     name: 'Three-Way Match',
-    testCount: null,
-    standards: ['ISA 500'],
+    testCount: registryTestCount('three_way_match'),
+    standards: registryStandards('three_way_match'),
     summary: 'PO / receiving report / vendor invoice reconciliation to surface procurement anomalies.',
     href: '/tools/three-way-match',
   },
@@ -91,17 +114,17 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     id: 'journal_entry_testing',
     number: 5,
     name: 'Journal Entry Testing',
-    testCount: 19,
-    standards: ['ISA 240', 'PCAOB AS 2401'],
-    summary: "Benford's Law, structural validation, weekend/holiday posting, round-dollar, reversal-window — 19-test battery over the GL.",
+    testCount: registryTestCount('journal_entry_testing'),
+    standards: registryStandards('journal_entry_testing'),
+    summary: `Benford's Law, structural validation, weekend/holiday posting, round-dollar, reversal-window — ${registryTestCount('journal_entry_testing')}-test battery over the GL.`,
     href: '/tools/journal-entry-testing',
   },
   {
     id: 'ap_testing',
     number: 6,
     name: 'AP Payment Testing',
-    testCount: 14,
-    standards: ['ISA 240', 'ISA 500'],
+    testCount: registryTestCount('ap_testing'),
+    standards: registryStandards('ap_testing'),
     summary: 'Duplicate payments, vendor anomalies, ghost vendors, and invoice-without-PO flags across the AP register.',
     href: '/tools/ap-testing',
   },
@@ -109,8 +132,8 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     id: 'revenue_testing',
     number: 7,
     name: 'Revenue Testing',
-    testCount: 18,
-    standards: ['ASC 606', 'IFRS 15', 'ISA 240'],
+    testCount: registryTestCount('revenue_testing'),
+    standards: registryStandards('revenue_testing'),
     summary: 'ASC 606 / IFRS 15 contract-aware revenue testing including cut-off, prior-period timing, and contract validity.',
     href: '/tools/revenue-testing',
   },
@@ -118,8 +141,8 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     id: 'ar_aging',
     number: 8,
     name: 'AR Aging',
-    testCount: 12,
-    standards: ['ISA 540', 'ISA 500'],
+    testCount: registryTestCount('ar_aging'),
+    standards: registryStandards('ar_aging'),
     summary: 'Aged receivables analysis with collectibility risk, concentration, and sign-anomaly detection.',
     href: '/tools/ar-aging',
   },
@@ -127,8 +150,8 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     id: 'payroll_testing',
     number: 9,
     name: 'Payroll Testing',
-    testCount: 13,
-    standards: ['ISA 240'],
+    testCount: registryTestCount('payroll_testing'),
+    standards: registryStandards('payroll_testing'),
     summary: 'Ghost-employee indicators, rate anomalies, overtime spikes, gross-to-net reconciliation across the payroll register.',
     href: '/tools/payroll-testing',
   },
@@ -136,8 +159,8 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     id: 'fixed_asset_testing',
     number: 10,
     name: 'Fixed Assets',
-    testCount: 11,
-    standards: ['ISA 500', 'IAS 16', 'ASC 360'],
+    testCount: registryTestCount('fixed_asset_testing'),
+    standards: registryStandards('fixed_asset_testing'),
     summary: 'Depreciation recalc, disposals, and lease-classification flags against the FA register.',
     href: '/tools/fixed-assets',
   },
@@ -145,8 +168,8 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     id: 'inventory_testing',
     number: 11,
     name: 'Inventory Testing',
-    testCount: 10,
-    standards: ['ISA 500', 'IAS 2', 'ASC 330'],
+    testCount: registryTestCount('inventory_testing'),
+    standards: registryStandards('inventory_testing'),
     summary: 'Valuation anomalies, LCM/NRV, obsolescence indicators, and cutoff issues across inventory records.',
     href: '/tools/inventory-testing',
   },
@@ -156,8 +179,8 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     id: 'statistical_sampling',
     number: 12,
     name: 'Statistical Sampling',
-    testCount: null,
-    standards: ['ISA 530', 'PCAOB AS 2315'],
+    testCount: registryTestCount('statistical_sampling'),
+    standards: registryStandards('statistical_sampling'),
     summary: 'Monetary unit sampling (Stringer bound) and simple random sampling per ISA 530, with stratification, projection and evaluation.',
     href: '/tools/statistical-sampling',
   },
@@ -167,8 +190,8 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     id: 'sod_checker',
     number: 13,
     name: 'Segregation of Duties',
-    testCount: null,
-    standards: ['SOC 1', 'COSO 2013'],
+    testCount: registryTestCount('sod_checker'),
+    standards: registryStandards('sod_checker'),
     summary: 'User-role × role-permission matrix analysis against an SoD rule library — per-user risk ranking with mitigating-control suggestions.',
     href: '/tools/sod',
     beta: true,
@@ -177,8 +200,8 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     id: 'intercompany_elimination',
     number: 14,
     name: 'Intercompany Elimination',
-    testCount: null,
-    standards: ['ASC 810', 'IFRS 10', 'ISA 600'],
+    testCount: registryTestCount('intercompany_elimination'),
+    standards: registryStandards('intercompany_elimination'),
     summary: 'Multi-entity TB upload to match reciprocal intercompany balances, propose elimination journal entries, and render a consolidation worksheet.',
     href: '/tools/intercompany',
     beta: true,
@@ -187,8 +210,8 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     id: 'w2_reconciliation',
     number: 15,
     name: 'W-2 / W-3 Reconciliation',
-    testCount: null,
-    standards: ['IRC §6051', 'Form 941'],
+    testCount: registryTestCount('w2_reconciliation'),
+    standards: registryStandards('w2_reconciliation'),
     summary: 'Reconcile payroll YTD to draft W-2s and Form 941 quarterlies before year-end — box mismatches, SS wage-base overages, 941-to-payroll-YTD tie-out gaps.',
     href: '/tools/w2-reconciliation',
     beta: true,
@@ -197,8 +220,8 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     id: 'form_1099',
     number: 16,
     name: '1099 Vendor Threshold Review',
-    testCount: null,
-    standards: ['IRC §6041', 'Pub 1220'],
+    testCount: registryTestCount('form_1099'),
+    standards: registryStandards('form_1099'),
     summary: 'Identify vendors meeting 1099-NEC / 1099-MISC / 1099-INT thresholds — corporate safe-harbor, processor exemptions, W-9-on-file flags.',
     href: '/tools/form-1099',
     beta: true,
@@ -207,8 +230,8 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     id: 'book_to_tax',
     number: 17,
     name: 'Book-to-Tax Reconciliation',
-    testCount: null,
-    standards: ['Form 1120 Schedule M-1', 'ASC 740'],
+    testCount: registryTestCount('book_to_tax'),
+    standards: registryStandards('book_to_tax'),
     summary: 'Bridge book pretax income to taxable income via Schedule M-1 / M-3 reconciliation; ASC 740 deferred-tax roll with effective-rate reconciliation.',
     href: '/tools/book-to-tax',
     beta: true,
@@ -217,8 +240,8 @@ export const TOOL_LEDGER: LedgerEntry[] = [
     id: 'cash_flow_projector',
     number: 18,
     name: 'Cash Flow Projector',
-    testCount: null,
-    standards: [],
+    testCount: registryTestCount('cash_flow_projector'),
+    standards: registryStandards('cash_flow_projector'),
     summary: 'Direct-method 90-day cash projection across base / stress / best scenarios — AR/AP aging plus recurring flows for liquidity-breach flagging.',
     href: '/tools/cash-flow-projector',
     beta: true,

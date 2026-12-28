@@ -33,11 +33,11 @@ from shared.helpers import (
     parse_json_mapping,
 )
 from shared.holiday_calendar import us_federal_holiday_names
+from shared.metered_delivery import consume_upload_on_delivery
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.saved_testing_config import JE_SPEC, load_saved_testing_config
 from shared.testing_response_schemas import JETestingResponse, SamplingResultResponse
 from shared.testing_route import enforce_tool_access, run_single_file_testing
-from shared.tool_run_recorder import consume_upload
 from shared.upload_pipeline import (
     memory_cleanup,
     parse_uploaded_file,
@@ -186,7 +186,7 @@ async def sample_journal_entries(
             filename = file.filename or ""
 
             def _sample() -> Any:
-                column_names, rows = parse_uploaded_file(file_bytes, filename)
+                column_names, rows = parse_uploaded_file(file_bytes, filename, tool="journal_entry_testing")
 
                 col_detection = detect_gl_columns(column_names)
                 if column_mapping_dict:
@@ -204,11 +204,8 @@ async def sample_journal_entries(
 
             sampling_result = await asyncio.to_thread(_sample)
 
-            def _consume() -> None:
-                with session_scope() as db:
-                    consume_upload(db, current_user.id, "journal_entry_testing")
-
-            await asyncio.to_thread(_consume)
+            # Sprint 1044: counted when the response is sent (shared/metered_delivery.py).
+            consume_upload_on_delivery(session_scope, current_user.id, "journal_entry_testing")
             return sampling_result.to_dict()  # type: ignore[no-any-return]
 
         except (ValueError, KeyError, TypeError) as e:
@@ -248,7 +245,7 @@ async def preview_sampling(
             filename = file.filename or ""
 
             def _preview() -> dict[str, Any]:
-                column_names, rows = parse_uploaded_file(file_bytes, filename)
+                column_names, rows = parse_uploaded_file(file_bytes, filename, tool="journal_entry_testing")
 
                 col_detection = detect_gl_columns(column_names)
                 if column_mapping_dict:

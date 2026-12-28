@@ -77,11 +77,11 @@ interface SampleMemo {
 }
 
 const SAMPLE_MEMOS: SampleMemo[] = [
-  { title: 'Trial Balance Diagnostic', href: '/samples/paciolus-sample-trial-balance-diagnostic.pdf', pages: 8 },
-  { title: 'Journal Entry Testing', href: '/samples/paciolus-sample-je-testing-memo.pdf', pages: 6 },
-  { title: 'AP Payment Testing', href: '/samples/paciolus-sample-ap-payment-testing.pdf', pages: 6 },
-  { title: 'Revenue Testing', href: '/samples/paciolus-sample-revenue-testing.pdf', pages: 7 },
-  { title: 'Bank Reconciliation', href: '/samples/paciolus-sample-bank-reconciliation.pdf', pages: 6 },
+  { title: 'Trial Balance Diagnostic', href: '/samples/paciolus-sample-trial-balance-diagnostic.pdf', pages: 17 },
+  { title: 'Journal Entry Testing', href: '/samples/paciolus-sample-je-testing-memo.pdf', pages: 15 },
+  { title: 'AP Payment Testing', href: '/samples/paciolus-sample-ap-payment-testing.pdf', pages: 12 },
+  { title: 'Revenue Testing', href: '/samples/paciolus-sample-revenue-testing.pdf', pages: 11 },
+  { title: 'Bank Reconciliation', href: '/samples/paciolus-sample-bank-reconciliation.pdf', pages: 8 },
 ]
 
 // Crops: 397 x 300 viewports (d2-product/src/demo.html); the screenshot offsets were refit in Sprint 967

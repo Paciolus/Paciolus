@@ -31,6 +31,7 @@ from typing import Any, Optional, TypeVar
 
 from shared.column_detector import ColumnFieldConfig, detect_columns
 from shared.fuzzy_match import SimilarityCandidateIndex, similarity_at_least
+from shared.methodology_record import MethodologyRecord, build_methodology_record
 from shared.monetary import MONETARY_NEAR_ZERO, quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal, safe_float, safe_str, with_parse_memo
 
@@ -404,6 +405,27 @@ REC_COLUMN_CONFIGS: list[ColumnFieldConfig] = [
 # =============================================================================
 # CONFIGURATION
 # =============================================================================
+
+
+# Sprint 1097 (pre-launch order 22): rules no setting changes, named so the matching and the
+# methodology record read the same value. All are Paciolus conventions. Changing one changes the
+# methodology version.
+VARIANCE_HIGH_SHARE = 0.10  # amount, quantity and price differences: HIGH above
+VARIANCE_MEDIUM_SHARE = 0.05  # and MEDIUM above
+OVERBILLED_HIGH_SHARE = 0.05  # billed above received: HIGH above, else MEDIUM
+UNDERBILLED_MEDIUM_SHARE = 0.10  # billed below received: MEDIUM above, else LOW
+DATE_HIGH_DAYS = 60
+DATE_MEDIUM_DAYS = 30
+INVOICE_VENDOR_WEIGHT = 0.40
+INVOICE_AMOUNT_WEIGHT = 0.30
+INVOICE_DATE_WEIGHT = 0.30
+RECEIPT_VENDOR_WEIGHT = 0.50
+RECEIPT_QUANTITY_WEIGHT = 0.50
+NO_DATE_SCORE = 0.5
+PARTIAL_MATCH_WEIGHT = 0.5
+LOW_RISK_MATCH_RATE = 0.90
+MEDIUM_RISK_MATCH_RATE = 0.70
+MEDIUM_RISK_MAX_VARIANCES = 5
 
 
 @dataclass
@@ -1142,6 +1164,7 @@ class ThreeWayMatchResult:
     data_quality: ThreeWayMatchDataQuality = field(default_factory=ThreeWayMatchDataQuality)
     column_detection: dict = field(default_factory=dict)
     config: ThreeWayMatchConfig = field(default_factory=ThreeWayMatchConfig)
+    methodology: Optional[MethodologyRecord] = None  # Sprint 1097: what this run applied
 
     def to_dict(self) -> dict:
         return {
@@ -1155,6 +1178,7 @@ class ThreeWayMatchResult:
             "data_quality": self.data_quality.to_dict(),
             "column_detection": self.column_detection,
             "config": self.config.to_dict(),
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
         }
 
 
@@ -1187,7 +1211,7 @@ def _compute_variances(
             else:
                 pct = 1.0  # near-zero base, cap variance percentage
             if float(diff) > config.amount_tolerance:
-                sev = "high" if pct > 0.10 else ("medium" if pct > 0.05 else "low")
+                sev = "high" if pct > VARIANCE_HIGH_SHARE else ("medium" if pct > VARIANCE_MEDIUM_SHARE else "low")
                 variances.append(
                     MatchVariance(
                         field="amount",
@@ -1214,7 +1238,7 @@ def _compute_variances(
             else:
                 pct = 1.0  # near-zero base, cap variance percentage
             if diff_qty > config.quantity_tolerance:
-                sev = "high" if pct > 0.10 else ("medium" if pct > 0.05 else "low")
+                sev = "high" if pct > VARIANCE_HIGH_SHARE else ("medium" if pct > VARIANCE_MEDIUM_SHARE else "low")
                 variances.append(
                     MatchVariance(
                         field="quantity",
@@ -1239,9 +1263,9 @@ def _compute_variances(
             # Billing more than was received is the payment risk; billing less
             # (a partial invoice) is still a difference but a lower one.
             if inv_qty > rec_qty:
-                sev = "high" if pct > 0.05 else "medium"
+                sev = "high" if pct > OVERBILLED_HIGH_SHARE else "medium"
             else:
-                sev = "medium" if pct > 0.10 else "low"
+                sev = "medium" if pct > UNDERBILLED_MEDIUM_SHARE else "low"
             variances.append(
                 MatchVariance(
                     field="billed_quantity",
@@ -1265,7 +1289,7 @@ def _compute_variances(
         else:
             pct = 1.0  # near-zero base, cap variance percentage
         if pct > config.price_variance_threshold:
-            sev = "high" if pct > 0.10 else ("medium" if pct > 0.05 else "low")
+            sev = "high" if pct > VARIANCE_HIGH_SHARE else ("medium" if pct > VARIANCE_MEDIUM_SHARE else "low")
             variances.append(
                 MatchVariance(
                     field="price",
@@ -1284,7 +1308,7 @@ def _compute_variances(
         if po_date and rec_date:
             days_diff = abs((rec_date - po_date).days)
             if days_diff > config.date_window_days:
-                sev = "high" if days_diff > 60 else ("medium" if days_diff > 30 else "low")
+                sev = "high" if days_diff > DATE_HIGH_DAYS else ("medium" if days_diff > DATE_MEDIUM_DAYS else "low")
                 variances.append(
                     MatchVariance(
                         field="date",
@@ -1753,23 +1777,31 @@ def _match_fuzzy(
 
         po_date = parse_date(po.order_date) if po.order_date else None
         # Every candidate's date part is exactly 0.5 when the PO has no usable date.
-        date_cap = 1.0 if po_date else 0.5
+        date_cap = 1.0 if po_date else NO_DATE_SCORE
 
         def inv_score(inv: Invoice, vendor_score: float) -> float:
             amount_score = _invoice_amount_score(po, inv, config)
-            date_score = 0.5  # default if no dates
+            date_score = NO_DATE_SCORE  # default if no dates
             inv_date = inv_dates[id(inv)]
             if po_date and inv_date:
                 days = abs((inv_date - po_date).days)
                 date_score = max(0.0, 1.0 - days / window)
-            return vendor_score * 0.40 + amount_score * 0.30 + date_score * 0.30
+            return (
+                vendor_score * INVOICE_VENDOR_WEIGHT
+                + amount_score * INVOICE_AMOUNT_WEIGHT
+                + date_score * INVOICE_DATE_WEIGHT
+            )
 
         best_inv, best_inv_score = inv_pool.best(
             po,
             po.total_amount,
             inv_score,
-            lambda inv, v: v * 0.40 + _invoice_amount_score(po, inv, config) * 0.30 + date_cap * 0.30,
-            lambda v: v * 0.40 + 1.0 * 0.30 + date_cap * 0.30,
+            lambda inv, v: (
+                v * INVOICE_VENDOR_WEIGHT
+                + _invoice_amount_score(po, inv, config) * INVOICE_AMOUNT_WEIGHT
+                + date_cap * INVOICE_DATE_WEIGHT
+            ),
+            lambda v: v * INVOICE_VENDOR_WEIGHT + 1.0 * INVOICE_AMOUNT_WEIGHT + date_cap * INVOICE_DATE_WEIGHT,
             threshold,
         )
 
@@ -1780,9 +1812,13 @@ def _match_fuzzy(
         best_rec, best_rec_score = rec_pool.best(
             po,
             po.quantity,
-            lambda rec, v: v * 0.50 + _receipt_quantity_score(po, rec, config) * 0.50,
-            lambda rec, v: v * 0.50 + _receipt_quantity_score(po, rec, config) * 0.50,
-            lambda v: v * 0.50 + 1.0 * 0.50,
+            lambda rec, v: (
+                v * RECEIPT_VENDOR_WEIGHT + _receipt_quantity_score(po, rec, config) * RECEIPT_QUANTITY_WEIGHT
+            ),
+            lambda rec, v: (
+                v * RECEIPT_VENDOR_WEIGHT + _receipt_quantity_score(po, rec, config) * RECEIPT_QUANTITY_WEIGHT
+            ),
+            lambda v: v * RECEIPT_VENDOR_WEIGHT + 1.0 * RECEIPT_QUANTITY_WEIGHT,
             threshold,
         )
         variances = _compute_variances(
@@ -1898,10 +1934,10 @@ def _build_match_summary(
     )
 
     # Risk assessment
-    match_rate = summary.full_match_rate + summary.partial_match_rate * 0.5
-    if match_rate >= 0.90 and summary.material_variances_count == 0:
+    match_rate = summary.full_match_rate + summary.partial_match_rate * PARTIAL_MATCH_WEIGHT
+    if match_rate >= LOW_RISK_MATCH_RATE and summary.material_variances_count == 0:
         summary.risk_assessment = MatchRiskLevel.LOW.value
-    elif match_rate >= 0.70 and summary.material_variances_count <= 5:
+    elif match_rate >= MEDIUM_RISK_MATCH_RATE and summary.material_variances_count <= MEDIUM_RISK_MAX_VARIANCES:
         summary.risk_assessment = MatchRiskLevel.MEDIUM.value
     else:
         summary.risk_assessment = MatchRiskLevel.HIGH.value
@@ -1935,4 +1971,8 @@ def run_three_way_match(
         _match_fuzzy(pos, invoices, receipts, config, state)
     _collect_unmatched(pos, invoices, receipts, state)
     state.result.summary = _build_match_summary(pos, invoices, receipts, state.result)
+
+    from shared.methodology_specs import SPECS  # the specs read the engines' constants
+
+    state.result.methodology = build_methodology_record(SPECS["three_way_match"], config, [])
     return state.result

@@ -16,6 +16,7 @@ import { WorkbookInspector } from '@/components/workbook'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useTrialBalanceAudit } from '@/hooks/useTrialBalanceAudit'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
+import { registryStandards } from '@/content/tool-ledger'
 import { PLANS_HREF } from '@/utils/tierLimit'
 
 /** Extended preflight report type that includes balance_check (not in base PreFlightReport type) */
@@ -50,6 +51,7 @@ function HomeContent() {
     handleExpenseCategoryExportPDF, handleExpenseCategoryExportCSV,
     // Accrual Completeness (Sprint 290)
     handleAccrualCompletenessExportPDF, handleAccrualCompletenessExportCSV,
+    shareTbExport,
     // Audit state
     auditStatus, auditResult, auditError, isDuplicate, showPlansLink, forceRerunAudit,
     selectedFile, isRecalculating, elapsedSeconds,
@@ -147,7 +149,7 @@ function HomeContent() {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                     </svg>
                     <p className="text-content-primary font-serif font-bold text-lg mb-2">Drag and drop your trial balance</p>
-                    <p className="text-content-secondary text-sm font-sans">or click to browse. CSV, TSV, TXT, or Excel &mdash; up to {upload.sizeLabel}</p>
+                    <p className="text-content-secondary text-sm font-sans">or click to browse. CSV, TSV, TXT, or Excel &mdash; up to {upload.sizeLabel} and {upload.rowLimitLabel('trial_balance')}</p>
                   </>
                 )}
 
@@ -164,6 +166,7 @@ function HomeContent() {
                     onProceed={handlePreflightProceed}
                     onExportPDF={handlePreflightExportPDF}
                     onExportCSV={handlePreflightExportCSV}
+                    shareExport={format => shareTbExport('preflight', format)}
                   />
                 )}
 
@@ -216,6 +219,7 @@ function HomeContent() {
                     onExportExpenseCategoryCSV={handleExpenseCategoryExportCSV}
                     onExportAccrualCompletenessPDF={handleAccrualCompletenessExportPDF}
                     onExportAccrualCompletenessCSV={handleAccrualCompletenessExportCSV}
+                    shareTbExport={shareTbExport}
                   />
                 )}
 
@@ -276,7 +280,7 @@ function HomeContent() {
                   and ratio analysis and are not audit conclusions. They are not a substitute for professional
                   judgment or sufficient audit evidence per <Citation code="ISA 500" />.
                 </DisclaimerBox>
-                <CitationFooter standards={['ISA 520', 'ISA 500', 'ISA 315']} />
+                <CitationFooter standards={registryStandards('trial_balance')} />
               </div>
             )}
 

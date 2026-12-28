@@ -57,6 +57,14 @@ MONTHS_PER_YEAR = 12
 REASONABLE_VARIANCE_PCT = 0.20
 MODERATE_VARIANCE_PCT = 0.50
 
+# Share of prior-period operating expenses taken as the yearly driver of an accrual.
+PAYROLL_DRIVER_SHARE = 0.25
+UTILITIES_DRIVER_SHARE = 0.02
+RENT_DRIVER_SHARE = 0.05
+
+# Up to this many missing accrual types are a moderate finding; more are high.
+MISSING_TYPES_MODERATE_MAX = 3
+
 # ═══════════════════════════════════════════════════════════════
 # Expected Accruals Checklist (CONTENT-09)
 # ═══════════════════════════════════════════════════════════════
@@ -477,7 +485,7 @@ def _build_reasonableness_results(
         if any(kw in name_lower for kw in ["payroll", "salary", "wages", "compensation"]):
             # Payroll typically ~25% of operating expenses (rough heuristic)
             if prior_operating_expenses is not None:
-                driver = prior_operating_expenses * 0.25
+                driver = prior_operating_expenses * PAYROLL_DRIVER_SHARE
                 source = "Estimated from operating expenses (25% allocation)"
         elif "interest" in name_lower:
             # Interest is hard to estimate without debt schedule
@@ -485,7 +493,7 @@ def _build_reasonableness_results(
         elif any(kw in name_lower for kw in ["utilities", "electric", "gas", "water"]):
             # Utilities typically ~2% of operating expenses
             if prior_operating_expenses is not None:
-                driver = prior_operating_expenses * 0.02
+                driver = prior_operating_expenses * UTILITIES_DRIVER_SHARE
                 source = "Estimated from operating expenses (2% allocation)"
         elif any(kw in name_lower for kw in ["legal", "litigation"]):
             # Legal fees are judgment-dependent. Sprint 664: avoid directing the
@@ -503,7 +511,7 @@ def _build_reasonableness_results(
             )
         elif any(kw in name_lower for kw in ["rent", "lease"]):
             if prior_operating_expenses is not None:
-                driver = prior_operating_expenses * 0.05
+                driver = prior_operating_expenses * RENT_DRIVER_SHARE
                 source = "Estimated from operating expenses (5% allocation)"
         elif any(kw in name_lower for kw in ["bonus", "incentive"]):
             source = (
@@ -706,7 +714,7 @@ def _generate_findings(
                     f"{', '.join(missing_names[:5])}"
                     + (f" and {len(missing_names) - 5} more" if len(missing_names) > 5 else "")
                 ),
-                risk="Moderate" if len(missing_names) <= 3 else "High",
+                risk="Moderate" if len(missing_names) <= MISSING_TYPES_MODERATE_MAX else "High",
                 action_required="The auditor may consider asking management whether these accrual types apply to the entity.",
             )
         )

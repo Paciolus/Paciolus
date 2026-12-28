@@ -22,6 +22,7 @@ from shared.drill_down import (
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_base import mean_confidence, standard_proof_figures
 from shared.memo_template import TestingMemoConfig, _roman, generate_testing_memo
+from shared.methodology_record import applicability_note, standard_citation, standard_from_registry, standard_label
 from shared.safe_paragraph import Paragraph, user_text
 
 AR_AGING_TEST_DESCRIPTIONS = {
@@ -31,14 +32,14 @@ AR_AGING_TEST_DESCRIPTIONS = {
     "negative_aging": "Flags sub-ledger entries with negative aging days, indicating date logic errors or future-dated invoices.",
     "negative_aging_buckets": "Identifies aging buckets with negative balances, which may indicate unapplied credits, overpayments, or data entry errors in the subledger.",
     "unreconciled_detail": "Compares the AR sub-ledger total to the TB AR balance to identify unreconciled differences.",
-    "bucket_concentration": "Flags disproportionate concentration in a single aging bucket (e.g., >60% in current or over-120).",
-    "aging_bucket_concentration": "Flags disproportionate concentration of total AR balance in a single aging bucket (e.g., >70% current), which may indicate manual aging overrides or inaccurate aging calculations.",
+    "bucket_concentration": "Flags disproportionate concentration in a single aging bucket (more than {bucket_concentration_threshold} of total AR).",
+    "aging_bucket_concentration": "Flags disproportionate concentration of total AR balance in a single aging bucket (more than {bucket_concentration_threshold}), which may indicate manual aging overrides or inaccurate aging calculations.",
     "past_due_concentration": "Flags elevated past-due receivables as a proportion of total AR, an indicator of collection risk.",
-    "allowance_adequacy": "Compares the allowance-to-AR ratio against a Paciolus default range (1%–10%, configurable) — an anomaly indicator, not a sufficiency determination.",
-    "allowance_adequacy_ratio": "Computes the allowance for doubtful accounts as a percentage of gross AR and compares it to a Paciolus default range (1%–10%, configurable; not an industry benchmark), flagging ratios outside that range as an allowance-coverage anomaly indicator. Sufficiency of the allowance estimate is an auditor judgment; this test surfaces a quantitative signal only.",
+    "allowance_adequacy": "Compares the allowance-to-AR ratio against the range this run used ({allowance_low_pct} to {allowance_high_pct}, a Paciolus convention) — an anomaly indicator, not a sufficiency determination.",
+    "allowance_adequacy_ratio": "Computes the allowance for doubtful accounts as a percentage of gross AR and compares it to the range this run used ({allowance_low_pct} to {allowance_high_pct}, a Paciolus convention and not an industry benchmark), flagging ratios outside that range as an allowance-coverage anomaly indicator. Sufficiency of the allowance estimate is an auditor judgment; this test surfaces a quantitative signal only.",
     "customer_concentration": "Flags single customers representing a disproportionate share of total receivables (credit concentration risk).",
     "dso_trend": "Compares current-period DSO to prior-period DSO to identify significant trend changes in collection efficiency.",
-    "dso_trend_variance": "Computes days sales outstanding from the AR balance and period revenue, then compares to the prior-period DSO supplied by the auditor; flags deviations above the configured percentage as a collection risk or revenue recognition indicator.",
+    "dso_trend_variance": "Computes days sales outstanding from the AR balance and period revenue, then compares to the prior-period DSO supplied by the auditor; flags deviations above {dso_variance_threshold} as a collection risk or revenue recognition indicator.",
     "rollforward_reconciliation": "Tests the AR roll-forward: beginning balance + revenue - collections should approximate ending AR balance.",
     "roll_forward_reconciliation": "Tests the AR roll-forward: beginning balance + revenue - collections should approximate ending AR balance.",
     "credit_limit_breaches": "Flags customers whose outstanding balance exceeds their approved credit limit.",
@@ -56,12 +57,17 @@ _AR_CONFIG = TestingMemoConfig(
     methodology_intro=(
         "The following automated tests were applied to the accounts receivable "
         "trial balance and sub-ledger data with reference to professional auditing standards "
-        "(ISA 500: Audit Evidence, ISA 540: Auditing Accounting Estimates \u2014 "
+        f"({standard_citation('ISA 500')}, {standard_citation('ISA 540')} \u2014 "
         "receivables valuation and expected credit loss estimation, "
-        "PCAOB AS 2501: Auditing Accounting Estimates). "
+        f"{standard_citation('AS 2501')}). "
         "Results represent receivables anomaly indicators, not allowance sufficiency conclusions:"
     ),
-    isa_reference="ISA 500 (Audit Evidence) and ISA 540 (Auditing Accounting Estimates)",
+    isa_reference=(
+        f"{standard_label('ISA 500')} ({standard_from_registry('ISA 500').title}), {standard_label('ISA 540')} "
+        f"and {standard_label('AS 2501')}. It is not a confirmation of balances with customers; under "
+        f"{standard_label('AS 2310')} ({standard_from_registry('AS 2310').title}) that is a separate procedure "
+        f"the auditor may perform. {applicability_note('AS 2310').rstrip('.')}"
+    ),
     tool_domain="ar_aging_testing",
     tool="ar_aging",  # Sprint 887 (OUT-17): procedure library key
 )
@@ -99,7 +105,9 @@ def _build_ar_scope_section(
 
     scope_lines.append(create_leader_dots("Tests Applied", str(tests_run)))
     if tests_skipped > 0:
-        scope_lines.append(create_leader_dots("Tests Skipped", f"{tests_skipped} (require sub-ledger)"))
+        # Sprint 1032: tests skip for a missing sub-ledger and for missing run
+        # inputs (prior-period DSO, roll-forward figures); Section II gives each reason.
+        scope_lines.append(create_leader_dots("Tests Not Executed", f"{tests_skipped} (Section II; not in the score)"))
 
     scope_lines.append(
         create_leader_dots(
@@ -192,7 +200,7 @@ def _build_ar_extra_sections(
                 "The following analysis compares the recorded allowance for doubtful accounts "
                 "against common benchmark rates applied to the total AR balance. "
                 "This is an anomaly indicator, not a sufficiency determination — "
-                "allowance adequacy requires management judgment per ISA 540 / PCAOB AS 2501.",
+                "the allowance is management's estimate, which the auditor evaluates under ISA 540 / PCAOB AS 2501.",
                 styles["MemoBody"],
             )
         )

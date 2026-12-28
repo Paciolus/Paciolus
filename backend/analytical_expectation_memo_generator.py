@@ -43,6 +43,7 @@ from shared.report_chrome import (
     find_logo,
 )
 from shared.safe_paragraph import Paragraph, user_text
+from shared.scope_methodology import reference
 
 DISCLAIMER_TEXT = (
     "DATA ANALYTICS REPORT — NOT AN AUDIT COMMUNICATION. "
@@ -52,13 +53,7 @@ DISCLAIMER_TEXT = (
     "are matters of auditor judgment."
 )
 
-AUTHORITATIVE_REFERENCES = [
-    ("AICPA", "AU-C § 520", "Analytical Procedures"),
-    ("IAASB", "ISA 520", "Analytical Procedures"),
-    ("PCAOB", "AS 2305", "Substantive Analytical Procedures"),
-    ("AICPA", "AU-C § 330", "Performing Audit Procedures in Response to Assessed Risks"),
-    ("IAASB", "ISA 320", "Materiality in Planning and Performing an Audit"),
-]
+AUTHORITATIVE_REFERENCES = [reference(code) for code in ("ISA 520", "AU-C 520", "AS 2305")]
 
 _TARGET_TYPE_LABEL = {
     ExpectationTargetType.ACCOUNT: "Account",
@@ -439,12 +434,12 @@ class AnalyticalExpectationMemoGenerator:
         story.append(LedgerRule(doc_width))
 
         ref_data = [["Body", "Reference", "Topic"]]
-        for body, ref_id, topic in AUTHORITATIVE_REFERENCES:
+        for ref in AUTHORITATIVE_REFERENCES:
             ref_data.append(
                 [
-                    Paragraph(body, styles["MemoTableCell"]),
-                    Paragraph(ref_id, styles["MemoTableCell"]),
-                    Paragraph(topic, styles["MemoTableCell"]),
+                    Paragraph(ref.body, styles["MemoTableCell"]),
+                    Paragraph(ref.reference, styles["MemoTableCell"]),
+                    Paragraph(ref.topic, styles["MemoTableCell"]),
                 ]
             )
 
@@ -475,9 +470,9 @@ class AnalyticalExpectationMemoGenerator:
             story.append(
                 Paragraph(
                     f"<b>DRAFT — INCOMPLETE:</b> {user_text(unevaluated_count)} expectation(s) "
-                    f"remain unevaluated. ISA 520 requires the auditor to complete the "
-                    f"analytical procedure (capture actual + assess variance) before this "
-                    f"workpaper is included in the engagement file.",
+                    f"remain unevaluated. Record the actual amount and assess the variance "
+                    f"before this workpaper is included in the engagement file; ISA 520 requires "
+                    f"the auditor to investigate significant differences from expected values.",
                     ParagraphStyle(
                         "_DraftNote",
                         fontName="Times-Bold",

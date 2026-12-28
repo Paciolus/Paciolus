@@ -13,6 +13,7 @@ import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { CashFlowForm } from '@/components/cashFlowProjector/CashFlowForm'
 import { CashFlowResults } from '@/components/cashFlowProjector/CashFlowResults'
 import {
+  Citation,
   CitationFooter,
   DisclaimerBox,
   GuestCTA,
@@ -21,7 +22,7 @@ import {
 } from '@/components/shared'
 import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { useCashFlowProjector } from '@/hooks/useCashFlowProjector'
-import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
+import { BETA_TOOL_LABEL, registryStandards } from '@/content/tool-ledger'
 
 export default function CashFlowProjectorPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
@@ -97,9 +98,11 @@ export default function CashFlowProjectorPage() {
                 Projections here use mechanical AR collection and AP payment curves derived from the
                 supplied aging buckets. Business-judgment overrides (customer-specific risk, vendor
                 negotiations, revolver availability) are not modelled; treat the output as a liquidity
-                sensitivity, not a budget.
+                sensitivity, not a budget. An auditor may use it when evaluating management&apos;s going concern
+                assessment (<Citation code="ISA 570" /> / <Citation code="AU-C 570" />); it does not conclude on
+                going concern.
               </DisclaimerBox>
-              <CitationFooter standards={[]} />
+              <CitationFooter standards={registryStandards('cash_flow_projector')} />
             </div>
           </UpgradeGate>
         )}

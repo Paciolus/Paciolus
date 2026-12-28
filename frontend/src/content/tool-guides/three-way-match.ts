@@ -17,7 +17,6 @@ export const THREE_WAY_MATCH_GUIDE: ToolGuide = {
     standards: [
       { code: 'ISA 500', why: 'Deals with what makes audit evidence sufficient and appropriate. Agreeing purchase orders, receiving records and invoices is a way of gathering evidence about recorded purchases.' },
       { code: 'AS 1105', why: 'The PCAOB standard on audit evidence, with the same role in audits of issuers.' },
-      { code: 'ISA 330', why: 'Asks the auditor to respond to assessed risks with tests of controls, substantive procedures or both. A three-way match can support either, depending on how the auditor uses it.' },
     ],
   },
   whatYouNeed: {
