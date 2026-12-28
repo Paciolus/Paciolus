@@ -1,20 +1,12 @@
+"""Fixed, hand-built memo inputs for the memo regression harness.
+
+Each ``gen_*`` function hands one memo generator a fixed result and passes the PDF to
+``save_pdf``, which the tests replace. ``test_memo_render_equivalence.py`` compares the PDFs with
+``memo_render_snapshot.json``, so a change here is a change to the harness, not to a memo.
+
+These are not the published samples and are not what the engines produce: some reach memo tables
+that no real export sends. ``backend/generate_sample_reports.py`` builds the samples.
 """
-Generate Sample PDF Reports for All Paciolus Tools
-===================================================
-Creates realistic fictional data and produces PDFs for every memo generator.
-
-Usage: python generate_sample_reports.py
-Output: ../sample-reports/*.pdf
-"""
-
-import os
-import sys
-
-# Ensure backend is on the path
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-
-OUTPUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sample-reports")
-os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 # Shared fictional company metadata
 CLIENT = "Example Company, Inc."
@@ -26,15 +18,8 @@ ERP_NOTE = "Exported from the example company's accounting system on Jan 15, 202
 
 
 def save_pdf(name: str, pdf_bytes: bytes) -> None:
-    path = os.path.join(OUTPUT_DIR, name)
-    with open(path, "wb") as f:
-        f.write(pdf_bytes)
-    print(f"  [OK] {name} ({len(pdf_bytes):,} bytes)")
-
-
-# Shared cross-reference numbers for inter-report consistency
-# Generated once and reused wherever reports cross-reference each other.
-_SHARED_REFS: dict[str, str] = {}
+    """Receives each finished PDF. The tests replace it; nothing here writes files."""
+    raise NotImplementedError("replace save_pdf before calling a generator")
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -1575,10 +1560,6 @@ def gen_revenue_testing() -> None:
 # ─────────────────────────────────────────────────────────────────────
 def gen_ar_aging() -> None:
     from ar_aging_memo_generator import generate_ar_aging_memo
-    from pdf import generate_reference_number
-
-    # Generate and store AR aging reference for cross-report consistency
-    _SHARED_REFS["ar_aging"] = generate_reference_number("ARA")
 
     tests = [
         _test("Sign Anomalies", "sign_anomalies", "structural", 3, 0.008, "medium"),
@@ -2235,7 +2216,7 @@ def gen_bank_rec() -> None:
         },
         "ar_cross_reference": {
             "ar_reconciling_difference": 8_450.00,
-            "ar_reference": _SHARED_REFS.get("ar_aging", "ARA-2026-0316-789"),
+            "ar_reference": "ARA-2026-0302-215",
         },
     }
 
@@ -4381,29 +4362,3 @@ GENERATORS = [
     ("Flux Expectations", gen_flux_expectations),
     ("Anomaly Summary", gen_anomaly_summary),
 ]
-
-
-if __name__ == "__main__":
-    print("\nPaciolus Sample Report Generator")
-    print(f"{'=' * 50}")
-    print(f"Client: {CLIENT}")
-    print(f"Output: {OUTPUT_DIR}\n")
-
-    success = 0
-    failed = 0
-
-    for name, fn in GENERATORS:
-        try:
-            print(f"Generating: {name}...")
-            fn()
-            success += 1
-        except Exception as e:
-            print(f"  [FAIL] {name}: {e}")
-            import traceback
-
-            traceback.print_exc()
-            failed += 1
-
-    print(f"\n{'=' * 50}")
-    print(f"Complete: {success} succeeded, {failed} failed")
-    print(f"PDFs saved to: {OUTPUT_DIR}")

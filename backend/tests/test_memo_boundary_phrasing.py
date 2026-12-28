@@ -87,7 +87,7 @@ ALLOW_ANNOTATION: re.Pattern[str] = re.compile(r"#\s*allow-deny-phrase\s*:")
 # Content producers that match neither memo glob but emit the
 # same practitioner-facing narrative text. Paths are relative to backend/.
 EXTRA_SCANNED_FILES: tuple[str, ...] = (
-    "generate_sample_reports.py",
+    "tests/fixtures/memo_render_inputs.py",
     "anomaly_summary_generator.py",
     "shared/follow_up_procedures.py",
     "shared/memo_base.py",
