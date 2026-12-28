@@ -85,6 +85,18 @@ def _methodology_record(
     return build_methodology_record(SPECS["trial_balance"], settings, step_results(result)).to_dict()
 
 
+def _classification_not_run(reason: str) -> dict[str, Any]:
+    """The classification quality of an analysis that did not check it: no score and no issue count."""
+    return {
+        "issues": [],
+        "quality_score": None,
+        "issue_counts": {},
+        "total_issues": None,
+        "skipped": True,
+        "skip_reason": reason,
+    }
+
+
 def _out_of_balance_entry(balanced: Any, difference: Any) -> tuple[Optional[dict[str, Any]], Decimal]:
     """The exception row for a trial balance that does not reconcile, and the absolute difference.
 
@@ -261,12 +273,7 @@ def audit_trial_balance_streaming(
                     "risk_factors": [],
                     "coverage_pct": 0.0,
                 },
-                "classification_quality": {
-                    "issues": [],
-                    "quality_score": 0.0,
-                    "issue_counts": {},
-                    "total_issues": 0,
-                },
+                "classification_quality": _classification_not_run("Not run: the analysis could not be completed."),
                 "column_detection": (
                     auditor.get_column_detection().to_dict() if auditor.get_column_detection() else None
                 ),
@@ -1016,13 +1023,10 @@ def audit_trial_balance_multi_sheet(
             result["data_quality"]["subtotal_rows_excluded"] = consolidated_subtotal_rows_excluded
             result["data_quality"]["subtotal_rows"] = consolidated_subtotal_rows[:SUBTOTAL_ROWS_REPORTED]
 
-        if "classification_quality" not in result:
-            result["classification_quality"] = {
-                "issues": [],
-                "quality_score": 100.0,
-                "issue_counts": {},
-                "total_issues": 0,
-            }
+        # The validator reads one sheet's chart of accounts. The record gives the same reason.
+        from shared.methodology_trial_balance import COMBINED_SHEETS
+
+        result["classification_quality"] = _classification_not_run(COMBINED_SHEETS)
 
         # Full parsed account list (Sprint 921: display labels + classifications above)
         all_accounts_list = []

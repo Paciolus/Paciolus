@@ -8757,7 +8757,7 @@
         "type": "object"
       },
       "ClassificationQualityResponse": {
-        "description": "Structural COA validation result.",
+        "description": "Structural COA validation result.\n\n``skipped``: the check did not run (``skip_reason`` says why), so there is no score or issue count.",
         "properties": {
           "issue_counts": {
             "additionalProperties": {
@@ -8774,12 +8774,42 @@
             "type": "array"
           },
           "quality_score": {
-            "title": "Quality Score",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Score"
+          },
+          "skip_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Reason"
+          },
+          "skipped": {
+            "default": false,
+            "title": "Skipped",
+            "type": "boolean"
           },
           "total_issues": {
-            "title": "Total Issues",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Issues"
           }
         },
         "required": [

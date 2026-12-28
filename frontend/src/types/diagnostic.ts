@@ -157,9 +157,12 @@ export interface AuditResult {
       category: string
       suggested_action: string
     }>
-    quality_score: number
+    /** Null when the check did not run (`skipped`). */
+    quality_score: number | null
     issue_counts: Record<string, number>
-    total_issues: number
+    total_issues: number | null
+    skipped?: boolean
+    skip_reason?: string | null
   }
   population_profile?: PopulationProfile
   expense_category_analytics?: ExpenseCategoryReport

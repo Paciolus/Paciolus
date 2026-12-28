@@ -15,9 +15,12 @@ interface ClassificationIssue {
 
 interface ClassificationQualityData {
   issues: ClassificationIssue[]
-  quality_score: number
+  /** Null when the check did not run (`skipped`). */
+  quality_score: number | null
   issue_counts: Record<string, number>
-  total_issues: number
+  total_issues: number | null
+  skipped?: boolean
+  skip_reason?: string | null
 }
 
 interface ClassificationQualitySectionProps {
@@ -67,14 +70,33 @@ export function ClassificationQualitySection({ data }: ClassificationQualitySect
   const [expanded, setExpanded] = useState(false)
   const [activeType, setActiveType] = useState<string | null>(null)
 
-  if (data.total_issues === 0 && data.quality_score >= 100) {
+  const { quality_score: score, total_issues: totalIssues } = data
+
+  // No score is not a perfect score: say the check did not run, and why.
+  if (data.skipped || score === null || totalIssues === null) {
+    return (
+      <div className="ledger-panel p-6">
+        <div className="flex items-center justify-between">
+          <h3 className="font-serif text-sm text-content-primary">Chart of Accounts Quality</h3>
+          <span className="px-3 py-1 rounded-full border bg-oatmeal-100 border-oatmeal-300 font-sans text-sm font-medium text-content-secondary">
+            Not run
+          </span>
+        </div>
+        <p className="font-sans text-xs text-content-secondary mt-2">
+          {data.skip_reason || 'The chart of accounts was not checked.'}
+        </p>
+      </div>
+    )
+  }
+
+  if (totalIssues === 0 && score >= 100) {
     return (
  <div className="ledger-panel p-6">
         <div className="flex items-center justify-between">
           <h3 className="font-serif text-sm text-content-primary">Chart of Accounts Quality</h3>
-          <div className={`px-3 py-1 rounded-full border ${getScoreBg(data.quality_score)}`}>
-            <span className={`font-mono text-sm font-medium ${getScoreColor(data.quality_score)}`}>
-              {data.quality_score.toFixed(0)}%
+          <div className={`px-3 py-1 rounded-full border ${getScoreBg(score)}`}>
+            <span className={`font-mono text-sm font-medium ${getScoreColor(score)}`}>
+              {score.toFixed(0)}%
             </span>
           </div>
         </div>
@@ -106,14 +128,14 @@ export function ClassificationQualitySection({ data }: ClassificationQualitySect
       >
         <div className="flex items-center gap-3">
           <h3 className="font-serif text-sm text-content-primary">Chart of Accounts Quality</h3>
-          <div className={`px-3 py-1 rounded-full border ${getScoreBg(data.quality_score)}`}>
-            <span className={`font-mono text-sm font-medium ${getScoreColor(data.quality_score)}`}>
-              {data.quality_score.toFixed(0)}%
+          <div className={`px-3 py-1 rounded-full border ${getScoreBg(score)}`}>
+            <span className={`font-mono text-sm font-medium ${getScoreColor(score)}`}>
+              {score.toFixed(0)}%
             </span>
           </div>
-          {data.total_issues > 0 && (
+          {totalIssues > 0 && (
             <span className="px-2 py-0.5 rounded-full bg-clay-50 border border-clay-200 text-xs font-sans text-clay-700">
-              {data.total_issues} issue{data.total_issues !== 1 ? 's' : ''}
+              {totalIssues} issue{totalIssues !== 1 ? 's' : ''}
             </span>
           )}
         </div>

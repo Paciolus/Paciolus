@@ -24,6 +24,8 @@ from shared.safe_paragraph import Paragraph, template_markup, user_text
 NOT_REPORTED = "Not reported"
 # Printed for a check the trial balance analysis does not run.
 NOT_CHECKED = "Not checked"
+# Printed for a figure of the classification validator, which a combined-sheet analysis does not run.
+NOT_RUN_COMBINED = "Not run when the analysis combines selected sheets"
 
 # ---------------------------------------------------------------------------
 # Table of Contents
@@ -286,6 +288,8 @@ def render_data_intake_summary(story: list, styles: dict, audit_result: dict, fi
     def _count(value: Any) -> str:
         return f"{value:,}" if isinstance(value, int) else NOT_REPORTED
 
+    combined = bool(audit_result.get("is_consolidated"))
+    unrecognized_text = NOT_RUN_COMBINED if combined and unrecognized_types is None else _count(unrecognized_types)
     rows_accepted = rows_submitted - rows_skipped if isinstance(rows_skipped, int) else None
 
     cell_style = styles["TableCell"]
@@ -302,7 +306,7 @@ def render_data_intake_summary(story: list, styles: dict, audit_result: dict, fi
             Paragraph("Duplicate Account Codes", cell_style),
             Paragraph(_duplicate_codes_text(duplicates_detected, data_quality), cell_style),
         ],
-        [Paragraph("Unrecognized Account Types", cell_style), Paragraph(_count(unrecognized_types), cell_style)],
+        [Paragraph("Unrecognized Account Types", cell_style), Paragraph(unrecognized_text, cell_style)],
         [
             Paragraph("Data Completeness", cell_style),
             Paragraph(f"{completeness:.0f}%" if isinstance(completeness, (int, float)) else NOT_REPORTED, cell_style),

@@ -792,12 +792,17 @@ class ClassificationIssueResponse(BaseModel):
 
 
 class ClassificationQualityResponse(BaseModel):
-    """Structural COA validation result."""
+    """Structural COA validation result.
+
+    ``skipped``: the check did not run (``skip_reason`` says why), so there is no score or issue count.
+    """
 
     issues: list[ClassificationIssueResponse]
-    quality_score: float
+    quality_score: Optional[float]
     issue_counts: dict[str, int]
-    total_issues: int
+    total_issues: Optional[int]
+    skipped: bool = False
+    skip_reason: Optional[str] = None
 
 
 class ColumnDetectionResponse(BaseModel):
