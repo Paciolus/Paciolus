@@ -406,20 +406,23 @@ class TestSprint837ThresholdsByYear:
         assert result.candidates == []
         assert result.below_threshold_payees == []
 
-    def test_2027_uses_2000_with_a_notice_that_the_indexed_figure_is_not_in_paciolus(self):
+    def test_2028_uses_the_latest_figure_with_a_notice_that_the_indexed_one_is_not_in_paciolus(self):
         result = prepare_1099s(
             Form1099Config(
-                tax_year=2027,
+                tax_year=2028,
                 vendors=[_vendor(), _vendor(vendor_id="V2", tin="98-7654321")],
-                payments=[_payment(amount="1999.99"), _payment(vendor_id="V2", amount="2000")],
+                payments=[_payment(amount="2099.99"), _payment(vendor_id="V2", amount="2100")],
             )
         )
         assert [c.vendor_id for c in result.candidates] == ["V2"]
         assert [b.vendor_id for b in result.below_threshold_payees] == ["V1"]
-        assert any("inflation-adjusted" in n and "2027" in n and "not in Paciolus" in n for n in result.notices)
+        assert any(
+            "inflation-adjusted" in n and "2028" in n and "$2,100" in n and "not in Paciolus" in n
+            for n in result.notices
+        )
         d = result.to_dict()
-        assert d["thresholds"]["tax_year"] == 2027
-        assert d["thresholds"]["figures_from_tax_year"] == 2026
+        assert d["thresholds"]["tax_year"] == 2028
+        assert d["thresholds"]["figures_from_tax_year"] == 2027
         assert d["notices"] == result.notices
 
     @pytest.mark.parametrize("year", [2025, 2026, 2027])
@@ -484,7 +487,7 @@ class TestSprint837ThresholdsByYear:
 
     @pytest.mark.parametrize(
         ("year", "table_year", "nec"),
-        [(2000, 2025, "600"), (2025, 2025, "600"), (2026, 2026, "2000"), (2031, 2026, "2000")],
+        [(2000, 2025, "600"), (2025, 2025, "600"), (2026, 2026, "2000"), (2027, 2027, "2100"), (2031, 2027, "2100")],
     )
     def test_thresholds_for_year(self, year, table_year, nec):
         schedule = thresholds_for_year(year)

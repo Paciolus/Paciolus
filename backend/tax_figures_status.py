@@ -76,7 +76,7 @@ def _sign_off_clause(tool: str) -> str:
         f"{_join_years(years)} signed off by {who}{f' on {on}' if on else ''}" for (who, on), years in groups.items()
     ]
     if unsigned:
-        parts.append(f"not yet signed off: {_join_years(unsigned)}")
+        parts.append(f"not yet signed off, so not available: {_join_years(unsigned)}")
     return "; ".join(parts)
 
 
@@ -176,6 +176,32 @@ def runnable_years(tool: str) -> list[int]:
     return [y for y in tax_tables.years_for(tool) if in_grace or tax_tables.is_signed_off(tool, y)]
 
 
+# Tax years before the first 1099 table that the page offers: the 2025 table
+# holds the $600 rules that applied to them, for late or corrected filings.
+EARLIER_1099_YEARS_OFFERED = 3
+
+
+def tax_year_options(tool: str) -> dict:
+    """The tax years a page offers for one tool (Sprint 1133).
+
+    ``tax_years`` can be run today. ``awaiting_sign_off`` have built-in figures
+    no practitioner has signed off: shown, never selectable, and refused by
+    ``enforce_tax_year_signed_off``. ``earlier_years`` have no table of their
+    own and run on the first table (Form 1099 only).
+    """
+    runnable = runnable_years(tool)
+    first = min(tax_tables.years_for(tool))
+    earlier: list[int] = []
+    if tool == "form_1099" and first in runnable:
+        earlier = list(range(first - EARLIER_1099_YEARS_OFFERED, first))
+    return {
+        "tax_years": runnable,
+        "awaiting_sign_off": [y for y in tax_tables.years_for(tool) if y not in runnable],
+        "earlier_years": earlier,
+        "figures_for_earlier_years": first if earlier else None,
+    }
+
+
 def season_tax_year(today: date) -> tuple[int, str]:
     """The tax year whose table must be ready, and whether a gap warns or fails.
 
@@ -203,13 +229,14 @@ def figure_sources(tool: str, tax_year: int | None = None) -> dict:
     """Where each figure a run for ``tax_year`` applies was read, and who signed it off.
 
     The sources panel, the CSV sources block and ``GET .../sources`` all read
-    this. ``tax_year=None`` means the latest built-in year. Raises
+    this. ``tax_year=None`` means the latest year a run can use (the latest
+    built-in year when none can). Raises
     ``HTTPException(400, TAX_YEAR_NOT_AVAILABLE)`` when the year has no
     built-in table for the tool.
     """
     years = tax_tables.years_for(tool)
     if tax_year is None:
-        tax_year = max(years)
+        tax_year = max(runnable_years(tool) or years)
     table_year = table_year_for(tool, tax_year)
     if table_year is None:
         raise HTTPException(

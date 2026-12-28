@@ -276,14 +276,20 @@ class TestTwmMemoRunOverrides:
 
 class TestW2SupportedYears:
     @pytest.mark.asyncio
-    async def test_lists_the_tabulated_years(self):
+    async def test_lists_the_tabulated_years_that_are_signed_off(self, monkeypatch):
+        from datetime import timedelta
+
+        import tax_figures_status as tfs
+        import tax_tables
         from main import app
         from w2_reconciliation_engine import STATUTORY_LIMITS_BY_YEAR
 
+        monkeypatch.setattr(tfs, "_today", lambda: tfs.UNSIGNED_GRACE_UNTIL + timedelta(days=1))
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
             response = await client.get("/audit/w2-reconciliation/supported-years")
         assert response.status_code == 200, response.text
         body = response.json()
-        assert body["tax_years"] == sorted(STATUTORY_LIMITS_BY_YEAR)
+        assert sorted(body["tax_years"] + body["awaiting_sign_off"]) == sorted(STATUTORY_LIMITS_BY_YEAR)
+        assert body["tax_years"] == tax_tables.signed_off_years("w2_reconciliation")
         assert 2025 in body["tax_years"]
         assert body["note"]

@@ -215,9 +215,9 @@ class TestSprint856TaxFiguresBanner:
 
     @pytest.mark.asyncio
     async def test_a_year_after_the_latest_table_is_refused(self, professional_user, db_session):
-        """Sprint 860: 2027 has no table; it used to reuse 2026's with a notice."""
+        """Sprint 860: a year with no table is refused, not run on the latest one."""
         payload = _valid_payload()
-        payload["tax_year"] = 2027
+        payload["tax_year"] = 2028
         _override(professional_user, db_session)
         try:
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:

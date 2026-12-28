@@ -46,6 +46,7 @@ NOT_STATUTORY: dict[tuple[str, str, str], str] = {
     ("w2_reconciliation_engine.py", "ZERO", "0"): "zero",
     ("w2_reconciliation_engine.py", "DEFAULT_TOLERANCE", "1.00"): "rounding tolerance, caller-overridable",
     ("w2_reconciliation_engine.py", "HIGH_ABOVE_TOLERANCES", "100"): "severity band multiplier on the tolerance",
+    ("tax_figures_status.py", "EARLIER_1099_YEARS_OFFERED", "3"): "how many earlier years the page lists",
     ("form_1099_engine.py", "CENT", "0.01"): "rounding unit",
     ("form_1099_engine.py", "ZERO", "0"): "zero",
     ("form_1099_engine.py", "TIN_DIGITS", "9"): "digits in an EIN or SSN",

@@ -127,7 +127,7 @@ def test_age_60_63_catch_ups_respect_their_statutory_floor(year):
 
 @pytest.mark.parametrize(
     "year, max_tax",
-    [(2025, Decimal("10918.20")), (2026, Decimal("11439.00"))],
+    [(2025, Decimal("10918.20")), (2026, Decimal("11439.00")), (2027, Decimal("11922.60"))],
 )
 def test_social_security_maximum_tax_is_wage_base_times_rate(year, max_tax):
     limits = STATUTORY_LIMITS_BY_YEAR[year]
@@ -167,9 +167,10 @@ class TestSeason:
     def test_gaps_name_missing_and_unsigned_tables(self, monkeypatch):
         monkeypatch.setattr(tax_tables, "is_signed_off", lambda tool, year: tool == "form_1099")
         assert tfs.season_table_gaps(date(2026, 11, 2)) == ["w2_reconciliation: 2026 table not signed off"]
-        assert tfs.season_table_gaps(date(2027, 11, 2)) == [
-            "w2_reconciliation: no 2027 table",
-            "form_1099: no 2027 table",
+        assert tfs.season_table_gaps(date(2027, 11, 2)) == ["w2_reconciliation: 2027 table not signed off"]
+        assert tfs.season_table_gaps(date(2028, 11, 2)) == [
+            "w2_reconciliation: no 2028 table",
+            "form_1099: no 2028 table",
         ]
 
 

@@ -28,13 +28,13 @@ from shared.methodology_schemas import MethodologyCarrier
 from shared.promoted_tool_response_schemas import W2ReconciliationResponse
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.request_decimal import parse_request_decimal as _to_decimal
-from shared.tax_figure_sources_schema import TaxFigureSourcesResponse
+from shared.tax_figure_sources_schema import TaxFigureSourcesResponse, TaxYearOptionsResponse
 from shared.testing_route import enforce_tool_access, run_json_tool
 from tax_figures_status import (
     W2_TAX_FIGURES_BANNER,
     enforce_tax_year_signed_off,
     figure_sources,
-    runnable_years,
+    tax_year_options,
     write_sources_csv_block,
 )
 from w2_reconciliation_engine import (
@@ -238,25 +238,16 @@ def _build_config(payload: W2ReconciliationRequest) -> W2ReconciliationConfig:
     )
 
 
-class W2SupportedYearsResponse(BaseModel):
-    """Tax years the app can reconcile without a statutory-limits override."""
-
-    tax_years: list[int]
-    note: str
-
-
-@router.get("/audit/w2-reconciliation/supported-years", response_model=W2SupportedYearsResponse)
-def get_supported_tax_years() -> W2SupportedYearsResponse:
+@router.get("/audit/w2-reconciliation/supported-years", response_model=TaxYearOptionsResponse)
+def get_supported_tax_years() -> TaxYearOptionsResponse:
     """Tax years with a built-in statutory limit table (Sprint 839).
 
     Read-only reference data, so public like the benchmark lists. The web form
     cannot send ``statutory_limits``, so these are the only years it can run;
     the page reads them here instead of hard-coding them.
     """
-    return W2SupportedYearsResponse(
-        # Sprint 860: only the years a run can use today (signed off, or awaiting
-        # sign-off within the grace period).
-        tax_years=runnable_years("w2_reconciliation"),
+    return TaxYearOptionsResponse(
+        **tax_year_options("w2_reconciliation"),
         note=(
             "Each year's wage base and contribution limits are built in from the IRS and SSA figures and "
             "need a practitioner's sign-off. Other years are refused rather than reconciled with another "
@@ -267,7 +258,7 @@ def get_supported_tax_years() -> W2SupportedYearsResponse:
 
 @router.get("/audit/w2-reconciliation/sources", response_model=TaxFigureSourcesResponse)
 def get_figure_sources(
-    tax_year: Optional[int] = Query(None, ge=2000, le=2099, description="Defaults to the latest built-in year."),
+    tax_year: Optional[int] = Query(None, ge=2000, le=2099, description="Defaults to the latest year a run can use."),
     current_user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> TaxFigureSourcesResponse:
@@ -348,6 +339,8 @@ def export_reconciliation_csv(
     # Sprint 856: the export is what gets filed, so it carries the same
     # tax-figures banner as the page, as its first line.
     writer.writerow([W2_TAX_FIGURES_BANNER])
+    writer.writerow([])
+    writer.writerow([f"Tax year {result.tax_year}"])
     writer.writerow([])
     writer.writerow(["Employee Discrepancies"])
     writer.writerow(

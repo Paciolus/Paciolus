@@ -25,7 +25,7 @@ has no table for rather than substituting another year's figures. See the
 comment on that table for why (Sprint 811, finding A-7).
 
 Tabulated (Sprint 860, one file per year in ``backend/tax_tables``): tax years
-2025 and 2026. Any other year must supply the figures via the per-request
+2025, 2026 and 2027. Any other year must supply the figures via the per-request
 ``statutory_limits`` override (Sprint 793a). A built-in year whose figures no
 practitioner has signed off is refused by the routes after 2026-12-15
 (``tax_figures_status.enforce_tax_year_signed_off``).
@@ -133,6 +133,7 @@ class StatutoryLimitsUnavailableError(W2ReconciliationInputError):
 #   plan using them is checked against the standard figures above.
 #
 #   Tax year 2026: Sprint 860, read from IRS sources (backend/tax_tables/ty2026.py).
+#   Tax year 2027: Sprint 1133 (backend/tax_tables/ty2027.py).
 #   The figures themselves now live in backend/tax_tables/; this list is kept as
 #   the authorities' index.
 # ---------------------------------------------------------------------------

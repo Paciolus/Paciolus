@@ -20,9 +20,11 @@ Reporting thresholds are keyed by tax year (Sprint 837); see
     Beautiful Bill Act, 2025, for payments made after December 31, 2025);
     royalties and 1099-INT stay $10; box 10 attorney gross proceeds stays
     $600 (IRS Instructions for Forms 1099-MISC and 1099-NEC, Sprint 860).
-  * Tax years 2027+: the inflation-indexed figure is not tabulated; the 2026
-    figures are applied with a notice (an indexed threshold can only be
-    at least $2,000, so applying $2,000 cannot miss a required filing).
+  * Tax year 2027: the same boxes at $2,100, the first inflation adjustment
+    (Rev. Proc. 2026-35, Sprint 1133); the others are unchanged.
+  * Later years: the inflation-indexed figure is not tabulated; the latest
+    figures are applied with a notice (an indexed threshold can only be equal
+    or higher, so applying them cannot miss a required filing).
   * The result carries the thresholds applied and their basis, and lists
     payees at or above $600 but below the year's threshold separately.
   * Corporations are generally exempt, except for medical/legal payments
@@ -251,9 +253,9 @@ def thresholds_for_year(tax_year: int) -> ThresholdSchedule:
     """Resolve the reporting thresholds for ``tax_year``.
 
     Years up to 2025 use the 2025 table (the $600 rules applied for decades).
-    Years after the latest table use the latest table with a notice: for 2027+
-    that is the 2026 $2,000 figure, which an inflation-indexed threshold can
-    only equal or exceed, so applying it cannot miss a required filing.
+    Years after the latest table use the latest table with a notice: an
+    inflation-indexed threshold can only equal or exceed that figure, so
+    applying it cannot miss a required filing.
     """
     eligible = [y for y in THRESHOLDS_BY_TABLE_YEAR if y <= tax_year]
     table_year = max(eligible) if eligible else min(THRESHOLDS_BY_TABLE_YEAR)
@@ -265,10 +267,18 @@ def thresholds_for_year(tax_year: int) -> ThresholdSchedule:
             "Instructions for Forms 1099-MISC and 1099-NEC. Royalties and 1099-INT remain $10, and attorney "
             "gross proceeds (1099-MISC box 10) remain $600."
         )
+    if table_year >= 2027 and tax_year == table_year:
+        general = THRESHOLDS_BY_TABLE_YEAR[table_year][0].amount
+        notices.append(
+            f"For payments made in {tax_year}, the 1099-NEC and 1099-MISC (rents, other income, medical) reporting "
+            f"threshold is ${general:,.0f}: the $2,000 set by the One Big Beautiful Bill Act (2025), adjusted for "
+            "inflation. Royalties and 1099-INT remain $10, and attorney gross proceeds (1099-MISC box 10) remain $600."
+        )
     if tax_year > LATEST_TABULATED_YEAR:
         notices.append(
             f"The inflation-adjusted 1099-NEC / 1099-MISC threshold for {tax_year} is not in Paciolus. "
-            f"The {LATEST_TABULATED_YEAR} figures are applied ($2,000 for 1099-NEC and 1099-MISC boxes 1, 3 "
+            f"The {LATEST_TABULATED_YEAR} figures are applied "
+            f"(${THRESHOLDS_BY_TABLE_YEAR[LATEST_TABULATED_YEAR][0].amount:,.0f} for 1099-NEC and 1099-MISC boxes 1, 3 "
             "and 6). An indexed threshold can only be equal or higher, so no required filing is missed, but "
             f"some candidates may fall below the actual {tax_year} threshold. Confirm the {tax_year} figure "
             f"against the IRS Instructions for Forms 1099-MISC and 1099-NEC for {tax_year}."

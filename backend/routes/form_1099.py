@@ -37,12 +37,13 @@ from shared.methodology_schemas import MethodologyCarrier
 from shared.promoted_tool_response_schemas import Form1099Response
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.request_decimal import parse_request_decimal as _to_decimal
-from shared.tax_figure_sources_schema import TaxFigureSourcesResponse
+from shared.tax_figure_sources_schema import TaxFigureSourcesResponse, TaxYearOptionsResponse
 from shared.testing_route import enforce_tool_access, run_json_tool
 from tax_figures_status import (
     FORM_1099_TAX_FIGURES_BANNER,
     enforce_tax_year_signed_off,
     figure_sources,
+    tax_year_options,
     write_sources_csv_block,
 )
 
@@ -133,9 +134,21 @@ def _build_config(payload: Form1099Request) -> Form1099Config:
     )
 
 
+@router.get("/audit/form-1099/supported-years", response_model=TaxYearOptionsResponse)
+def get_supported_tax_years() -> TaxYearOptionsResponse:
+    """The tax years the page offers (Sprint 1133). Public reference data, like the W-2 list."""
+    return TaxYearOptionsResponse(
+        **tax_year_options("form_1099"),
+        note=(
+            "Each year's reporting thresholds are built in from the IRS documents and need a practitioner's "
+            "sign-off. Years before 2025 use the 2025 thresholds."
+        ),
+    )
+
+
 @router.get("/audit/form-1099/sources", response_model=TaxFigureSourcesResponse)
 def get_threshold_sources(
-    tax_year: Optional[int] = Query(None, ge=2000, le=2099, description="Defaults to the latest built-in year."),
+    tax_year: Optional[int] = Query(None, ge=2000, le=2099, description="Defaults to the latest year a run can use."),
     current_user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> TaxFigureSourcesResponse:
@@ -203,6 +216,8 @@ def export_1099_csv(
     # Sprint 856: the export is what gets filed, so it carries the same
     # tax-figures banner as the page, as its first line.
     writer.writerow([FORM_1099_TAX_FIGURES_BANNER])
+    writer.writerow([])
+    writer.writerow([f"Tax year {result.tax_year}"])
     writer.writerow([])
     writer.writerow(
         [
