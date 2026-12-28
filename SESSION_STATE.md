@@ -63,7 +63,9 @@ and a full local backend run before each push (all passed, 8 skipped).
   through a node_modules junction). Run one heavy job at a time: an `npm ci` that runs out of memory leaves truncated
   files (seen 2026-12-19: a jsdom file, "Invalid or unexpected token") — re-run `npm ci`.
 - `main` protection: strict up-to-date + linear history + conversation resolution.
-- `generate_sample_reports.py` rewrites `sample-reports/` — run it deliberately, not by accident.
+- `backend/generate_sample_reports.py --images` rewrites `sample-reports/`, the public samples and the two memo images.
+  Run it when `test_sample_reports_current.py` fails: any memo, engine setting or app version change can make a sample
+  old. Then check the website's statements and the `/demo` page counts. `--out DIR` builds to a scratch folder.
 - Commit-msg hook: `Sprint N:` commits need `tasks/todo.md` staged; hotfix/docs commits use `fix:`.
 - **Vercel CLI (v50):** `vercel env rm NAME production` removes the variable from **every** environment; re-add each.
   Preview for all branches: `vercel env add NAME preview "" --value <v> --yes` (the suggested form without `""` loops).
