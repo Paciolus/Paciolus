@@ -7,6 +7,7 @@ page leaves out, a field an export model drops and a sentence a memo writes are 
 from __future__ import annotations
 
 import io
+import re
 from collections.abc import Callable
 from decimal import Decimal
 
@@ -41,8 +42,12 @@ class TestSampling:
     def test_the_evaluation_prints_the_design_it_was_sent(self, memo):
         text = memo(generator.sampling_evaluation)
         assert "Population Size" in text
-        assert "Population Value .................................. $0.00" not in text
-        assert "Confidence Factor ................................. 0.0000" not in text
+        for line in (
+            r"Confidence Level [. ]+95%",
+            r"Confidence Factor [. ]+3\.0000",
+            r"Calculated Sample Size [. ]+58",
+        ):
+            assert re.search(line, text), line
         assert "Not provided" not in text
 
     def test_a_design_field_the_request_leaves_out_is_not_a_zero(self):
@@ -476,13 +481,15 @@ class TestKeywordsAreWords:
         flux = FluxEngine(1e9).compare(
             {"1999": {"net": 17.0, "type": "asset", "name": name}}, {"1999": {"net": 17.0, "type": "asset"}}
         )
-        factors = ReconEngine(1e9).calculate_scores(flux).scores[0].factors
-        assert [f for f in factors if "Keyword" in f or "Discrepancy" in f] == ([factor] if factor else [])
+        by_name = FluxEngine(1e9).compare(
+            {name: {"net": 17.0, "type": "asset"}}, {name: {"net": 17.0, "type": "asset"}}
+        )
+        for result in (flux, by_name):
+            factors = ReconEngine(1e9).calculate_scores(result).scores[0].factors
+            assert [f for f in factors if "Keyword" in f or "Discrepancy" in f] == ([factor] if factor else [])
 
 
 def test_the_readiness_score_and_its_breakdown_agree(memo):
-    import re
-
     text = memo(generator.preflight_report)
     score = re.search(r"Readiness Score [. ]+([\d.]+) / 100", text)
     total = re.search(r"Total 100% ([\d.]+) / 100", text)

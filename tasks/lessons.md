@@ -629,7 +629,7 @@
   place typed its own. Rule: print a citation from `standards_registry.py` and name an extra standard for a tool only with a reason in
   `NAMED_BY_TOOL`. Also: a guard that lists files with `git ls-files` does not see a new file until it is tracked, so stage new files before the
   full run. And never run `ruff format .`: format only the files you changed.
-- **2026-12-28 (Sprints 1126–1132, pre-launch order 46):** seventeen keyword lists matched letters, not words: "contra" in "contract",
+- **2026-12-28 (Sprints 1126–1132, pre-launch order 46):** many keyword lists matched letters, not words: "contra" in "contract",
   "ask" in "Basket", "land" in "Cleveland", "cto" in "contractor". Rule: match a name with `shared/keyword_match.py`
   (`contains_keyword`, or `word_in` where a list adds up weights), and give each list a near-miss test. Also: an export model silently
   drops a field it does not declare, and a memo default then prints 0%, $0.00 or "no exceptions". Rule: a missing input reads
