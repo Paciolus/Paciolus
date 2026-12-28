@@ -71,6 +71,7 @@ export const STANDARDS: Readonly<Record<string, RegisteredStandard>> = {
   "IRC §6051": { title: "Receipts for employees" },
   "IRC §223": { title: "Health savings accounts" },
   "IRC §414(v)": { title: "Catch-up contributions for individuals age 50 or over" },
+  "IRC §408(p)": { title: "Simple retirement accounts" },
   "IRC §4973": { title: "Tax on excess contributions to certain tax-favored accounts and annuities" },
   "Pub 946": { title: "How To Depreciate Property" },
   "Pub 969": { title: "Health Savings Accounts and Other Tax-Favored Health Plans" },

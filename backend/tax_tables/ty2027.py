@@ -221,7 +221,7 @@ FORM_1099: tuple[ThresholdFigure, ...] = (
 # Empty until the practitioner has checked each figure. Every source above is a
 # final document, so the line to record is:
 #   SignOff(signed_off_by="Collin McGee", signed_off_on=date(<year>, <month>, <day>), sources_final=True)
-_SIGN_OFF = SignOff()
+_SIGN_OFF = SignOff(signed_off_by="Collin McGee", signed_off_on=date(2026, 12, 28), sources_final=True)
 
 TABLE = TaxYearTable(
     tax_year=TAX_YEAR,

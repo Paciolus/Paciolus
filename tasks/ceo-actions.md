@@ -27,7 +27,7 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
 5. [ ] Optional: Sentry → monitor 11126252 → Edit → assertion `$.status` equals `healthy` (catches "degraded"). Still no assertion (checked 2026-12-12).
 6. [ ] **Every Monday:** `docs/runbooks/account-deletion.md`. One-time superadmin: **done 2026-12-12** (CEO ran
       `set_superadmin.py` in the Render Shell; production shows the CEO account as superadmin).
-6b. [ ] **Switch the account deletion job on** (pre-launch orders 37 and 41, Sprints 1062, 1076 and 1077): on Render, set
+6b. [x] **Switch the account deletion job on** (done 2026-12-28: dry run checked, `would_erase=4`, `failed=0`; the 4 were never-verified accounts from April and October; set on Render with your OK) (pre-launch orders 37 and 41, Sprints 1062, 1076 and 1077): on Render, set
       `ACCOUNT_DELETION_JOB_MODE=on` (it ships as `dry_run`). **Approved; may be done once** the `prelaunch-queue`
       branch is deployed **and** one dry run has been checked in the Render logs: search `unverified_accounts:
       mode=dry_run`, written every hour, and check `failed=0` and that `would_erase` is a number you expect. For
@@ -39,7 +39,7 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
       promise deletion within 30 days of any termination and the HMAC chain is per user, so one user's erasure
       doesn't break another's. **Do it right after the deploy** (order 42): the published Privacy Policy then says
       unverified accounts are deleted after 30 days, which is true only once the job is on.
-6c. [ ] **Sign off the 2027 tax figures** (pre-launch order 47): check the 21 figures in
+6c. [x] **Sign off the 2027 tax figures** (done 2026-12-28: you checked the figures; signed off in `ty2027.py`, both banners and the runbook) (pre-launch order 47): check the 21 figures in
       `tasks/prelaunch/reports/47-p46-tax-year-2027-and-tax-year-choice.md`, then tell a session "I sign off tax year 2027".
       Until then 2027 is listed but cannot be chosen. Not urgent: needed by November 2027.
 - [x] **A2 — finish:** DMARC `rua=` done 2026-12-12. Gmail sends as `support@paciolus.com` through Resend SMTP (use it

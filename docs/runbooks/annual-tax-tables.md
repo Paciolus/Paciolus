@@ -119,7 +119,7 @@ Run it locally any time (needs `pypdf`): `python scripts/fetch_tax_tables.py --c
 |------|------------|--------------|
 | 2025 | Collin McGee, 2026-12-05 (both tools) | 2026-12-05 (2025 editions, archived URLs) |
 | 2026 | Collin McGee, 2026-12-05 (both tools) | 2026-11-24 (1099-INT instructions re-read 2026-12-05: Rev. December 2026, same $10; wage base re-cited 2026-12-16 to Publication 15 (2026), same $184,500, CEO-approved) |
-| 2027 | **Awaiting sign-off** | 2026-12-28 (Notice 2026-66, Rev. Procs. 2026-24 and 2026-35, Publication 15 (2027), 1099 instructions Rev. December 2026) |
+| 2027 | Collin McGee, 2026-12-28 (both tools; checked against the sources) | 2026-12-28 (Notice 2026-66, Rev. Procs. 2026-24 and 2026-35, Publication 15 (2027), 1099 instructions Rev. December 2026) |
 
 ## Signing off
 
