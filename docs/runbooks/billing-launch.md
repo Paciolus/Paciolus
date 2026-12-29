@@ -69,6 +69,11 @@ For seat add-ons (V2 pricing only), create **graduated** prices:
      - `customer.subscription.trial_will_end`
      - `invoice.payment_failed`
      - `invoice.paid`
+   - Payload format: **Snapshot** (the handler does not read thin events).
+   - API version: **`2026-12-16.endive`**, the value of `STRIPE_API_VERSION` in `backend/billing/stripe_client.py`.
+     The version is fixed when the endpoint is created. The Dashboard offers only the latest version: if that is a
+     newer `endive` release, take it (Stripe makes no breaking changes within a major release). If it is no longer
+     `endive`, stop and read the Stripe API changelog first.
 2. Copy the signing secret (`whsec_...`) to `STRIPE_WEBHOOK_SECRET`.
 
 ### Step 5: Customer Portal

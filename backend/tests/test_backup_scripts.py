@@ -974,6 +974,28 @@ def test_tax_check_due_matches_the_workflow_cron(day, due):
     assert db.tax_check_due(day) is due
 
 
+UPTIME = "uptime-check.yml/dispatches"
+
+
+def test_the_uptime_check_can_be_dispatched_without_inputs():
+    workflow = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / db.UPTIME_CHECK_WORKFLOW).read_text("utf-8"))
+    assert "workflow_dispatch" in workflow[True]
+    assert not workflow[True]["workflow_dispatch"]
+
+
+def test_a_failed_uptime_dispatch_fails_the_run_but_not_the_backup():
+    sent: list[str] = []
+
+    def opener(req, timeout):
+        if "uptime-check" in req.full_url:
+            raise urllib.error.URLError("down")
+        sent.append(req.full_url)
+        return _Resp(204)
+
+    assert db.main(now=datetime(2026, 12, 15, 8, 17), env={"GITHUB_DISPATCH_TOKEN": "x"}, opener=opener) == 1
+    assert len(sent) == 1 and "backup-pg-dump.yml" in sent[0]
+
+
 def test_main_dispatches_the_tax_check_on_its_days_only():
     urls: list[tuple[str, dict]] = []
 
@@ -983,14 +1005,15 @@ def test_main_dispatches_the_tax_check_on_its_days_only():
 
     env = {"GITHUB_DISPATCH_TOKEN": "s3cr3t-value"}
     assert db.main(now=datetime(2026, 12, 15, 2, 17), env=env, opener=opener) == 0
-    assert [u for u, _ in urls] == ["backup-pg-dump.yml/dispatches"]
+    assert [u for u, _ in urls] == ["backup-pg-dump.yml/dispatches", UPTIME]
     urls.clear()
-    assert db.main(now=datetime(2026, 12, 14, 8, 17), env=env, opener=opener) == 0  # a later slot: backup only
-    assert [u for u, _ in urls] == ["backup-pg-dump.yml/dispatches"]
+    assert db.main(now=datetime(2026, 12, 14, 8, 17), env=env, opener=opener) == 0  # a later slot: no tax check
+    assert [u for u, _ in urls] == ["backup-pg-dump.yml/dispatches", UPTIME]
     urls.clear()
     assert db.main(now=datetime(2026, 12, 14, 2, 17), env=env, opener=opener) == 0
     assert urls == [
         ("backup-pg-dump.yml/dispatches", {"ref": "main", "inputs": {"gate": "true"}}),
+        (UPTIME, {"ref": "main", "inputs": {}}),
         ("tax-tables-fetch.yml/dispatches", {"ref": "main", "inputs": {}}),
     ]
 

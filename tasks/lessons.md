@@ -639,3 +639,14 @@
   written for: the 1099 instructions still say $2,000 while the 2027 threshold is $2,100. Rule: read an indexed figure only from a document
   issued for that year, and make a checker report it missing when that document is absent. Also: the test clock is pinned to 2026-12-15
   (`_tax_tables_in_grace`), when unsigned tax tables still ran, so a test of the sign-off refusal must move `tax_figures_status._today` itself.
+- **2026-12-28 (Sprints 1135–1136, pre-launch order 48):** a lock that is deleted when the run ends stops two runs at once, not two runs
+  an interval: the second worker fired 15 seconds later and took the free lock. Rule: a job that must run once per interval records its last
+  start in the database and checks it when taking the lock. Also: anything that reads per-process state ("when did this job last run")
+  goes wrong once another worker may do the work, so move the reader to the shared record in the same change.
+- **2026-12-29 (Sprint 1137, pre-launch order 51):** a test that signs with a timestamp taken at import passes alone and fails in the full
+  suite, because Stripe accepts a signature for 300 seconds and the suite runs for 29 minutes. Rule: take "now" inside the test or helper
+  whenever the code under test compares it with the clock.
+- **2026-12-29 (Sprint 1138, pre-launch order 52):** moving Python broke two tests that had pinned details of the interpreter, not of our
+  output: a fingerprint over every syntax-tree field (3.15 added `is_lazy`) and a snapshot holding the byte size of a compressed PDF
+  (another zlib, another size). Rule: a digest or snapshot covers content we produce; check sizes against the body, and skip syntax-tree
+  fields that hold their default. Also: a base-image bump must change the site-packages path with it (`tests/test_python_version_pins.py`).

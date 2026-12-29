@@ -17,7 +17,7 @@ Paciolus is an 18-tool AI-powered audit intelligence suite for financial profess
 ## Quick Start
 
 ### Prerequisites
-- Python 3.12+
+- Python 3.12+ (production and CI run 3.15)
 - Node.js 22+
 - npm or yarn
 
@@ -78,7 +78,7 @@ paciolus/
 | Layer | Technology |
 |-------|------------|
 | Frontend | Next.js 16, React, TypeScript, Tailwind CSS, Framer Motion |
-| Backend | FastAPI, Python 3.12, SQLAlchemy, Pandas |
+| Backend | FastAPI, Python 3.15, SQLAlchemy, Pandas |
 | Database | SQLite (dev), PostgreSQL (prod) |
 | Auth | JWT with bcrypt password hashing |
 | Exports | ReportLab (PDF), openpyxl (Excel) |

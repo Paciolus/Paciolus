@@ -76,7 +76,7 @@ The term "Diagnostic Workspace" is retired. Use "Workspace" throughout.
         ▼                                         ▼
 ┌───────────────────┐                    ┌──────────────────┐
 │  Vercel CDN       │                    │  FastAPI Backend │
-│  (Global Edge)    │                    │  (Python 3.12)   │
+│  (Global Edge)    │                    │  (Python 3.15)   │
 │                   │                    │                  │
 │  - Static assets  │                    │  - REST API      │
 │  - Next.js SSG    │                    │  - JWT auth      │
@@ -138,7 +138,7 @@ The term "Diagnostic Workspace" is retired. Use "Workspace" throughout.
 | Technology | Version | Purpose | License |
 |------------|---------|---------|---------|
 | **FastAPI** | 0.135+ | Web framework | MIT |
-| **Python** | 3.12 | Language | PSF |
+| **Python** | 3.15 | Language | PSF |
 | **pandas** | 2.x | Data processing | BSD |
 | **NumPy** | 1.x | Numerical computing | BSD |
 | **SQLAlchemy** | 2.x | ORM | MIT |

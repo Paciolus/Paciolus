@@ -6,6 +6,7 @@ API returns it and the memo and the CSV print that record, never today's default
 
 from __future__ import annotations
 
+import ast
 import csv
 import dataclasses
 import inspect
@@ -314,6 +315,17 @@ def test_source_digest_follows_code_not_comments():
     same = "# note\ndef f(x):\n\n    return (x > 5)  # why\n"
     assert mr.source_digest(base) == mr.source_digest(same)
     assert mr.source_digest(base) != mr.source_digest(base.replace("> 5", ">= 5"))
+
+
+def test_source_digest_ignores_the_lazy_marker_of_an_ordinary_import():
+    """Python 3.15 gives every import node ``is_lazy``; the digest must match older versions."""
+    node = ast.parse("import json").body[0]
+    before = [["names", [["alias", ["name", "'json'"]]]]]
+    node._fields = ("names", "is_lazy")
+    node.is_lazy = 0  # type: ignore[attr-defined]
+    assert mr._canonical(node) == ["Import", *before]
+    node.is_lazy = 1  # type: ignore[attr-defined]
+    assert mr._canonical(node) != ["Import", *before]
 
 
 @pytest.mark.parametrize("tool", sorted(SPECS))

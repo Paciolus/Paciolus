@@ -10,6 +10,12 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
+# The API version every request carries, stated here so that a library update cannot change it
+# unnoticed (owner decision 2026-12-13). Keep it equal to the version the installed SDK is
+# generated from; tests/test_stripe_sdk_contract.py fails when the two differ. Webhook payloads
+# do not follow it: they use the version set on the webhook endpoint in the Stripe Dashboard.
+STRIPE_API_VERSION = "2026-12-16.endive"
+
 _stripe_module: Any | None = None
 
 
@@ -29,6 +35,7 @@ def get_stripe() -> Any:
         import stripe
 
         stripe.api_key = STRIPE_SECRET_KEY
+        stripe.api_version = STRIPE_API_VERSION
         _stripe_module = stripe
         logger.info("Stripe SDK initialized")
 

@@ -11095,6 +11095,60 @@
         "title": "DeferredRevenueAnalysisResponse",
         "type": "object"
       },
+      "DeletionJobHealthResponse": {
+        "description": "Freshness of the account deletion job. Carries no counts and no account data.",
+        "properties": {
+          "age_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age Minutes"
+          },
+          "mode": {
+            "enum": [
+              "off",
+              "dry_run",
+              "on"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "waiting",
+              "off",
+              "stale",
+              "error",
+              "unknown"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "timestamp": {
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "window_minutes": {
+            "title": "Window Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "mode",
+          "age_minutes",
+          "window_minutes",
+          "timestamp"
+        ],
+        "title": "DeletionJobHealthResponse",
+        "type": "object"
+      },
       "DependencyStatus": {
         "properties": {
           "details": {
@@ -44022,6 +44076,38 @@
           }
         },
         "summary": "Health Check",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/health/deletion-job": {
+      "get": {
+        "description": "Whether the hourly account deletion job still runs, read from the database.\n\n200 for ``ok``, ``waiting`` (switched on inside the window, first run still\nto come) and ``off``; 503 for ``stale``, ``error`` and ``unknown`` (the\ndatabase could not be read). Never use this for restarts or traffic: the API\ncan be healthy while the job is not, so /health/ready does not include it.",
+        "operationId": "deletion_job_probe_health_deletion_job_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionJobHealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionJobHealthResponse"
+                }
+              }
+            },
+            "description": "The job is stale, failing or unreadable"
+          }
+        },
+        "summary": "Deletion Job Probe",
         "tags": [
           "health"
         ]

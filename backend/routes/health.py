@@ -9,6 +9,8 @@ Endpoints:
                         when REDIS_URL is set — slowapi rate-limit storage)
   GET /health/r2      — R2 export-share-storage probe (Sprint 730; only
                         meaningful when R2 env vars are configured)
+  GET /health/deletion-job — Whether the account deletion job is still running
+                        (freshness only; 503 when stale or failing)
   POST /waitlist      — Email waitlist signup
 """
 
@@ -76,6 +78,16 @@ class ReadinessResponse(BaseModel):
     timestamp: str
     version: str
     dependencies: dict[str, DependencyStatus]
+
+
+class DeletionJobHealthResponse(BaseModel):
+    """Freshness of the account deletion job. Carries no counts and no account data."""
+
+    status: Literal["ok", "waiting", "off", "stale", "error", "unknown"]
+    mode: Literal["off", "dry_run", "on"]
+    age_minutes: int | None  # since the last successful run
+    window_minutes: int
+    timestamp: str
 
 
 # ---------------------------------------------------------------------------
@@ -412,6 +424,54 @@ def r2_probe(request: Request) -> DependencyStatus:
                 details={"r2": type(exc).__name__},
             ).model_dump(),
         )
+
+
+# ---------------------------------------------------------------------------
+# GET /health/deletion-job — outside alarm for the account deletion job
+# ---------------------------------------------------------------------------
+
+
+# HEAD too: free uptime monitors send HEAD and see only the status code.
+@router.head("/health/deletion-job", include_in_schema=False)
+@router.get(
+    "/health/deletion-job",
+    response_model=DeletionJobHealthResponse,
+    responses={503: {"model": DeletionJobHealthResponse, "description": "The job is stale, failing or unreadable"}},
+)
+@limiter.limit(RATE_LIMIT_HEALTH)
+def deletion_job_probe(request: Request, response: Response) -> DeletionJobHealthResponse:
+    """Whether the hourly account deletion job still runs, read from the database.
+
+    200 for ``ok``, ``waiting`` (switched on inside the window, first run still
+    to come) and ``off``; 503 for ``stale``, ``error`` and ``unknown`` (the
+    database could not be read). Never use this for restarts or traffic: the API
+    can be healthy while the job is not, so /health/ready does not include it.
+    """
+    from cleanup_scheduler import ACCOUNT_DELETION_FRESH_WINDOW, account_deletion_health
+    from config import ACCOUNT_DELETION_JOB_MODE
+    from database import SessionLocal
+
+    status, age_minutes = "unknown", None
+    try:
+        db = SessionLocal()
+        try:
+            health = account_deletion_health(db)
+        finally:
+            db.close()
+        status, age_minutes = health.status, health.age_minutes
+    except (SQLAlchemyError, OSError) as exc:
+        logger.warning("Deletion job probe: database unreadable (%s)", type(exc).__name__)
+
+    # Set on the response, not raised: a poll of a stale job is not an API error.
+    if status in ("stale", "error", "unknown"):
+        response.status_code = 503
+    return DeletionJobHealthResponse(
+        status=status,  # type: ignore[arg-type]
+        mode=ACCOUNT_DELETION_JOB_MODE,  # type: ignore[arg-type]
+        age_minutes=age_minutes,
+        window_minutes=int(ACCOUNT_DELETION_FRESH_WINDOW.total_seconds() // 60),
+        timestamp=datetime.now(UTC).isoformat(),
+    )
 
 
 @router.post("/waitlist", response_model=WaitlistResponse, status_code=201)

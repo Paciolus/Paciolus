@@ -72,7 +72,7 @@ from billing.price_config import (  # noqa: E402
     PRICE_TABLE,
     PROFESSIONAL_SEAT_PRICE,
 )
-from billing.stripe_client import to_plain_dict  # noqa: E402
+from billing.stripe_client import STRIPE_API_VERSION, to_plain_dict  # noqa: E402
 
 _INTERVAL_TO_STRIPE = {"monthly": "month", "annual": "year"}
 
@@ -286,6 +286,7 @@ def run(require_all: bool, stripe_module=None, env: dict[str, str] | None = None
         except ImportError:
             return 2, ["the `stripe` package is not installed in this interpreter"]
         stripe_module.api_key = secret_key
+        stripe_module.api_version = STRIPE_API_VERSION
 
     report.append(f"Stripe price-parity preflight — {mode} mode")
     report.append("")

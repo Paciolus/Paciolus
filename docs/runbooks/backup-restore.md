@@ -304,6 +304,9 @@ would fail. See the finding in `tasks/todo.md`.
 
 ### Render cron job `paciolus-backup-trigger` (Sprint 913)
 
+Each run also starts `uptime-check.yml` (the outside alarm for the account deletion job) and, on its days,
+`tax-tables-fetch.yml`, with the same token.
+
 | Variable | What it protects | Issuer / where created | Expires |
 |---|---|---|---|
 | `GITHUB_DISPATCH_TOKEN` | Can start (and read) Actions runs on `Paciolus/Paciolus`, nothing else | GitHub fine-grained token (§2) | **2027-12-04** (created 2026-12-04; CEO read it off GitHub 2026-12-05). Renew by 2027-11-27 — a calendar reminder is set |

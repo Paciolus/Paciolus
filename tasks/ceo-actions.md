@@ -42,6 +42,14 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
 6c. [x] **Sign off the 2027 tax figures** (done 2026-12-28: you checked the figures; signed off in `ty2027.py`, both banners and the runbook) (pre-launch order 47): check the 21 figures in
       `tasks/prelaunch/reports/47-p46-tax-year-2027-and-tax-year-choice.md`, then tell a session "I sign off tax year 2027".
       Until then 2027 is listed but cannot be chosen. Not urgent: needed by November 2027.
+6d. [ ] **Deletion job alarm** (pre-launch order 48), after the deploy: open `https://api.paciolus.com/health/deletion-job`
+      (`waiting`, then `ok` within about an hour), and look for `uptime-check.yml@main` in the `paciolus-backup-trigger` logs.
+      Recommended, free: an UptimeRobot HTTP(s) monitor on that address. Steps in
+      `tasks/prelaunch/reports/48-p47-deletion-job-alarm-without-sentry.md`.
+6e. [ ] **Stripe 17 check in the sandbox** (pre-launch order 51), after the deploy: buy Solo monthly with a test card. The
+      checkout page opens, `/checkout/success` says the plan is active, and the webhook delivery shows 200 in the Stripe
+      Dashboard. On the same screen read the endpoint's API version: any `endive` version needs nothing. If it is older,
+      the steps are in `prelaunch/reports/51-p50-stripe-17.md`.
 - [x] **A2 — finish:** DMARC `rua=` done 2026-12-12. Gmail sends as `support@paciolus.com` through Resend SMTP (use it
       to answer customers: choose support@ in From). **Auto-reply: tried and switched off 2026-12-12.** A Gmail template
       reply came from `+canned.response@gmail.com` (your personal address) and went to ImprovMX's bounce address, not the
@@ -202,7 +210,7 @@ The goal is to catch anything broken in normal usage before you start charging r
   - 4 seat add-on price IDs: `STRIPE_SEAT_PRICE_{PRO,ENT}_{MONTHLY,ANNUAL}`
   - 2 coupon IDs: `STRIPE_COUPON_MONTHLY_20`, `STRIPE_COUPON_ANNUAL_10`
 - [ ] **Vercel env vars** → set any `NEXT_PUBLIC_STRIPE_*` IDs the frontend reads directly (publishable key, etc.)
-- [ ] Stripe Dashboard → Developers → Webhooks → configure endpoint → copy the signing secret into `STRIPE_WEBHOOK_SECRET`. **`api.paciolus.com` 404s as of 2026-10-20** (Phase 4.3 has not run), so either do 4.3 first and use `https://api.paciolus.com/billing/webhook`, or use `https://paciolus-api.onrender.com/billing/webhook` now and re-point the endpoint after the domain exists. Do not configure it against the custom domain before that domain resolves — the webhook will fail silently.
+- [ ] Stripe Dashboard → Developers → Webhooks → configure endpoint (Snapshot payload, API version `2026-12-16.endive` or a later `endive`; see `docs/runbooks/billing-launch.md` Step 4) → copy the signing secret into `STRIPE_WEBHOOK_SECRET`. **`api.paciolus.com` 404s as of 2026-10-20** (Phase 4.3 has not run), so either do 4.3 first and use `https://api.paciolus.com/billing/webhook`, or use `https://paciolus-api.onrender.com/billing/webhook` now and re-point the endpoint after the domain exists. Do not configure it against the custom domain before that domain resolves — the webhook will fail silently.
 - [ ] **Run the Sprint 780 price-parity preflight FIRST**, as soon as the live price IDs are set on Render and before any real card is used.
 
   It reads the ten `STRIPE_PRICE_*` / `STRIPE_SEAT_PRICE_*` env vars, so it has to run **where those variables exist**. Setting them on Render does not put them in your local shell — run it locally with only the secret key exported and it will report every price ID as unset, and `--require-all` will then fail for the wrong reason.

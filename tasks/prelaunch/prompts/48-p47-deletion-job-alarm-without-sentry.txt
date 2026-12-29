@@ -1,0 +1,27 @@
+TASK: Give the hourly account deletion job an outside alarm that costs nothing, and stop it running twice an hour. The owner approved both on 2026-12-28.
+
+BACKGROUND
+- The account deletion job (_job_account_deletion in backend/cleanup_scheduler.py, Sprints 1062, 1076, 1077, 1125) runs hourly inside the API process under APScheduler. It erases terminated accounts and accounts never verified 30 days after sign-up. The owner switched it on (ACCOUNT_DELETION_JOB_MODE=on) on 2026-12-28. The Privacy Policy and Terms promise these deletions, so a job that silently stops is a broken promise.
+- Its only outside alarm was the Sentry cron monitor "account-deletion-hourly" (_account_deletion_checkin). Sentry's free plan allows one cron monitor, already used by "backup-pg-dump-daily", so Sentry disabled the deletion monitor on 2026-12-28 ("You've hit your Cron monitors limit"). Sentry sells extra monitors only on paid plans; the owner chose a free alarm instead. Leave the check-in code in place (harmless, and it works again if the plan changes), but do not count on it.
+- The in-process watchdog (_watchdog) cannot see a dead scheduler: it runs in the same process and only logs a warning.
+- The Render logs show each hourly run twice, 15 to 25 seconds apart (unverified_accounts: mode=dry_run ... at 20:37:12 and 20:37:26, 21:37:27 and 21:37:52, and so on). The service runs WEB_CONCURRENCY workers, each with its own scheduler; with_scheduler_lock deletes its lock row when a run ends, so the second worker, firing a few seconds later because of the 60 s jitter, takes the free lock and runs again. A second run finds nothing more to do, so it is harmless today, but it doubles database work and log lines, and it would double any job that is not naturally idempotent. Check whether the other interval jobs in the scheduler have the same fault.
+- .github/workflows/uptime-check.yml runs every 15 minutes, checks /health/ready and opens or comments on an issue when something fails. Its header explains that GitHub's schedule is unreliable during quiet periods; memory of this project: Render's own cron service already dispatches the backup workflow because GitHub's cron ran late or not at all.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit and whether the working tree is clean. If there are uncommitted changes you didn't make, stop and ask.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md). Commit in reviewable steps. Keep test runs within RUNNER.md's machine limits (pytest -n 2, jest --maxWorkers=2, one suite at a time).
+- No new paid service, and no new third-party account the owner would have to create. If you conclude one is needed, stop at a recommendation in the report.
+
+ITEM 48A: an outside alarm for the deletion job
+- Record when the deletion job last finished and how (ok or error) somewhere every worker and process can read: the database, not process memory. Use what exists (for example the scheduler_locks table or a small table of job runs) before adding a table; a new table needs a migration in the repository's usual way.
+- Expose freshness, not data: the health endpoint (or a small new endpoint the uptime check can call) states whether the deletion job has finished successfully within a stated window (suggest 3 hours, so one missed run does not alarm) and the age in minutes. No counts of users, no IDs, no emails. Mode "off" must read as off, not as stale, and mode "dry_run" as running.
+- Make the uptime check fail and open or comment on its issue when the job is stale or its last run ended in error, with a message that says which, and what to look at (the Render log line names). Do not fail /health/ready itself on a stale job: Render would then restart a healthy API over a job problem.
+- Say in the report how dependable the alarm is, given GitHub's schedule, and whether the Render cron that already dispatches the backup workflow should also dispatch the uptime check. If that change is small and safe, make it; if it needs the owner on Render, give exact steps.
+
+ITEM 48B: one run per hour
+- Make each interval job run once per interval across all workers, not once per worker. For example, keep the lock row after a run until a minimum gap has passed, or skip a run when the last finished run is younger than most of the interval. Keep the protections the lock has today (a crashed run's lock still expires; two runs never overlap).
+- Apply it to every interval job that has the fault, not only the deletion job, and say which ones you changed.
+- Tests: two workers firing a few seconds apart give one run; a run an interval later goes ahead; a crashed run does not block the next interval; the alarm reads fresh, stale, error, off and dry_run correctly; the endpoint carries no user data.
+
+FINISH WITH
+How the alarm works end to end and how quickly it would notice a stopped job, what the owner needs to do on Render or GitHub (if anything, with exact steps), which jobs ran twice and now run once, the tests run with counts (finish with the full backend suite, the frontend tests if you touched the frontend, and the build), and anything that needs my decision.

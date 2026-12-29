@@ -351,7 +351,7 @@ class Sampler:
 
 
 PYSPY_IMAGE = "plt-pyspy"
-PYSPY_DOCKERFILE = "FROM public.ecr.aws/docker/library/python:3.12-slim-bookworm\nRUN pip install --no-cache-dir py-spy==0.4.1\n"
+PYSPY_DOCKERFILE = "FROM public.ecr.aws/docker/library/python:3.15-slim-bookworm\nRUN pip install --no-cache-dir py-spy==0.4.4\n"
 PYSPY_LOOP = r"""
 while true; do
   for d in /proc/[0-9]*; do

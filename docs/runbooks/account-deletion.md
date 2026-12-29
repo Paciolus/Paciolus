@@ -59,8 +59,8 @@ out of the register once erased; the user ID and dates are enough. The admin aud
 2. Check the terminations list (`GET /internal/admin/terminations`): every row with its due date. Nothing should be
    past its due date.
 3. Check the overdue alarm: Sentry issues from `account_deletion: … overdue=N` or `failed=N` (logged at ERROR),
-   the `account-deletion-hourly` cron monitor, and the gauge `paciolus_terminated_account_oldest_seconds`
-   (above 2592000 = past 30 days).
+   the open GitHub issue "Production uptime check FAILING" if there is one (§5, "The outside alarm"), and the gauge
+   `paciolus_terminated_account_oldest_seconds` (above 2592000 = past 30 days).
 4. While the job is in `dry_run`: erase each listed account by hand before its due date (§4), or run the CLI with
    `--apply` (§4).
 5. Record the date and row count; reply to the customer: "Your Paciolus account and its stored data have been
@@ -140,6 +140,32 @@ partial cleanup is retried on the next run from where it stopped. It logs counts
 neither R2 nor Stripe), `on` (erases). The owner approved switching it on (2026-12-24), once the release that carries
 it is deployed and one dry run has been checked in the logs (`tasks/ceo-actions.md` 6b). Until then
 §3 step 4 is the control; keep this runbook on the Monday list either way.
+
+**One run an hour.** Every worker has its own scheduler. The job's row in `scheduler_locks` stays after a run and
+blocks another start until 80% of the interval has passed, so the workers together run it once. The same rule covers
+every other interval job.
+
+**The outside alarm.** `GET /health/deletion-job` (public, no counts and no account data) reads that row:
+
+| `status` | HTTP | Means |
+|---|---|---|
+| `ok` | 200 | A run succeeded in the last 3 hours (`mode` says `on` or `dry_run`) |
+| `waiting` | 200 | Switched on less than 3 hours ago; the first run comes an hour after startup |
+| `off` | 200 | `ACCOUNT_DELETION_JOB_MODE=off` |
+| `stale` | 503 | No successful run in 3 hours: the scheduler is off or dead, or every run crashes |
+| `error` | 503 | The last run raised, an erasure was refused or failed, or an account is past day 30 |
+| `unknown` | 503 | The database could not be read |
+
+`uptime-check.yml` fails on every 503 and opens or comments on the issue "Production uptime check FAILING". GitHub
+schedules it every 15 minutes but often starts it late; the Render cron job `paciolus-backup-trigger` also starts it at
+02:17, 08:17, 14:17 and 20:17 UTC. `/health/ready` does not include this, so a stopped job never restarts the API. The
+Sentry cron monitor `account-deletion-hourly` is disabled (the free plan allows one monitor); don't rely on it.
+
+What to do, in Render → `paciolus-api` → **Logs**:
+- `stale`: search `Cleanup scheduler started` (missing: `CLEANUP_SCHEDULER_ENABLED` is `false`, or startup failed) and
+  `Cleanup job failed` with `account_deletion`. Restarting the service starts the scheduler; the first run is an hour later.
+- `error`: search `account_deletion:` and `unverified_accounts:` and read `errors=`. A refused account needs the steps
+  in §4; the alarm stays on until a run ends without a failure.
 
 ## 6. Accounts that never verify their email
 

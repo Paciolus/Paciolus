@@ -14,10 +14,10 @@ All PRs must pass the following CI checks before merging. The authoritative sour
 
 | Job | Requirement |
 |-----|-------------|
-| `backend-tests` | All pytest tests pass on Python 3.12 with SQLite (`-m "not slow"`) |
-| `backend-tests-postgres` | All pytest tests pass on Python 3.12 against PostgreSQL 15 |
+| `backend-tests` | All pytest tests pass on Python 3.15 with SQLite (`-m "not slow"`) |
+| `backend-tests-postgres` | All pytest tests pass on Python 3.15 against PostgreSQL 15 |
 
-PR CI runs Python 3.12 on SQLite and PostgreSQL 15. Python 3.11 is checked separately each week (`.github/workflows/backend-py311-weekly.yml`).
+PR CI runs Python 3.15 on SQLite and PostgreSQL 15. The first of these still reports as "Backend Tests (Python 3.12)", the name branch protection requires. Python 3.12, the oldest supported version, is checked separately each week (`.github/workflows/backend-oldest-python-weekly.yml`).
 | `frontend-build` | `npm run build` succeeds, ESLint error/warning counts extracted |
 | `frontend-tests` | All Jest tests pass with coverage |
 | `backend-lint` | Ruff error count extracted for baseline gate |

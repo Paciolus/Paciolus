@@ -1,0 +1,16 @@
+TASK: Move the backend from stripe-python 16 to 17 (Dependabot #496: stripe 16.0.1 to 17.2.0) without changing what billing does. The owner approved the major updates on 2026-12-28 to launch on current versions.
+
+BACKGROUND
+- Billing (Stripe checkout, customer portal, webhooks, entitlements, dunning) is in the backend; find it from the stripe imports. Production runs on Stripe sandbox keys; live keys are not yet set, so no money moves today, but this code is what will take payments at launch.
+- On #496 the backend test jobs (Python 3.12 and PostgreSQL 15) failed, so 17 has a breaking change the code meets.
+- A stripe-python major version usually pins a newer Stripe API version. The API version decides the shape of objects the code reads and of the webhook events Stripe sends. Webhook event shapes follow the API version set on the webhook endpoint in the Stripe Dashboard (or in code, if the code pins one), not the library.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit and whether the working tree is clean. If there are uncommitted changes you didn't make, stop and ask.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md). Keep test runs within RUNNER.md's machine limits (pytest -n 2).
+- Read the stripe-python changelog and migration notes from 16.0.1 to 17.2.0, and the Stripe API changelog for every API version between the one 16.0.1 pins and the one 17.2.0 pins. List each breaking change, and for each say whether this code meets it and what you changed.
+- Check how the code sets the API version (explicit pin or library default), and which version the webhook handler expects. If the upgrade changes the API version the code talks to, make sure webhook parsing still matches what the endpoint will send, and write exact owner steps for the Stripe Dashboard (the webhook endpoint's API version, sandbox now and live at cutover) if any are needed. Do not call the Stripe API with live keys; sandbox calls are fine only if the existing tests or scripts already do so.
+- If a breaking change touches money (amounts, currency, proration, tax, refunds, subscription status mapping), test it explicitly against recorded fixtures. If you cannot make 17 behave the same as 16 for billing, revert to 16, leave the tree clean, and report what blocks.
+
+FINISH WITH
+The breaking changes and how each was handled, the API version before and after and what the owner must do in the Stripe Dashboard (if anything), the tests run with counts (billing tests named, then the full backend suite without slow tests, ruff, mypy), and whether #496 is superseded.

@@ -108,10 +108,9 @@ def _extract_period_bounds(stripe_subscription: dict, items: list[dict]) -> tupl
 
     Sprint 786b: Stripe API ``2025-03-31.basil`` moved ``current_period_start``
     / ``current_period_end`` off the Subscription and onto each Subscription
-    Item. Every SDK this code has shipped on since then (stripe 15 pins
-    ``2026-04-22.dahlia``, stripe 16 pins ``2026-09-30.endive``) sends a basil-or-
-    later ``Stripe-Version``, so ``stripe.Subscription.retrieve()`` responses
-    carry the period only on the items. Webhook payloads follow the *endpoint's*
+    Item. ``stripe_client.STRIPE_API_VERSION`` is later than that, so
+    ``stripe.Subscription.retrieve()`` responses carry the period only on the
+    items. Webhook payloads follow the *endpoint's*
     API version (set in the Stripe Dashboard), so they may still carry the
     legacy top-level fields.
 
