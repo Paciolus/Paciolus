@@ -8,10 +8,10 @@ pytest-xdist>=3.8.0  # Sprint 971: CI runs pytest -n auto
 freezegun>=1.5.0
 hypothesis>=6.170.23
 psutil>=5.9.0
-httpx>=0.28.0
+httpx>=0.29.0
 
 # Linting
-ruff>=0.17.6
+ruff>=0.17.8
 
 # Type checking
 mypy>=2.4.1
