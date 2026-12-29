@@ -643,3 +643,6 @@
   an interval: the second worker fired 15 seconds later and took the free lock. Rule: a job that must run once per interval records its last
   start in the database and checks it when taking the lock. Also: anything that reads per-process state ("when did this job last run")
   goes wrong once another worker may do the work, so move the reader to the shared record in the same change.
+- **2026-12-29 (Sprint 1137, pre-launch order 51):** a test that signs with a timestamp taken at import passes alone and fails in the full
+  suite, because Stripe accepts a signature for 300 seconds and the suite runs for 29 minutes. Rule: take "now" inside the test or helper
+  whenever the code under test compares it with the clock.
