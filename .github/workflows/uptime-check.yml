@@ -29,6 +29,10 @@
 #      `backend`, so commits touching only tasks/, scripts/, reports/ or
 #      docs never deploy, and a SHA comparison would report permanent false
 #      drift after every such merge.
+#   4. The account deletion job: GET /health/deletion-job says whether the
+#      hourly job that erases closed and never-verified accounts has succeeded
+#      in the last 3 hours. It is separate from /health/ready because a job
+#      problem must not make Render replace a healthy API.
 #
 # ⚠️ LIMITATION — READ THIS
 # GitHub disables scheduled workflows after ~60 days with no repo activity.
@@ -40,6 +44,10 @@
 # /health/ready — Better Stack, Healthchecks.io and UptimeRobot all have
 # free tiers sufficient at this scale — configured to alert on
 # status != "healthy", not merely on a non-200.
+#
+# Second trigger: the Render cron job that starts the backup
+# (scripts/dispatch_backup.py) also starts this workflow, four times a day, so
+# a late or missing GitHub schedule leaves at most about six hours between runs.
 #
 # Cost: the repo is public, so Actions minutes are free.
 
@@ -140,6 +148,50 @@ jobs:
             echo "result=FAIL" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Probe the account deletion job
+        id: deletion
+        run: |
+          set -uo pipefail
+          RESP=$(curl -sS --max-time 60 -w '\n%{http_code}' "$API_BASE/health/deletion-job" || printf '\n000')
+          CODE="${RESP##*$'\n'}"
+          JSON="${RESP%$'\n'*}"
+          field() {
+            printf '%s' "$JSON" | python3 -c 'import sys,json;v=json.load(sys.stdin).get(sys.argv[1]);print("none" if v is None else v)' "$1" 2>/dev/null | tr -d '\r' || true
+          }
+          STATUS=$(field status)
+          MODE=$(field mode)
+          AGE=$(field age_minutes)
+          WINDOW=$(field window_minutes)
+          {
+            echo ""
+            echo "## Account deletion job"
+            echo ""
+            echo "- **Endpoint:** \`$API_BASE/health/deletion-job\`"
+            echo "- **HTTP:** $CODE"
+            echo "- **Status:** \`${STATUS:-<unreadable>}\`, mode \`${MODE:-<unreadable>}\`, minutes since the last successful run: ${AGE:-<unreadable>}"
+          } >> report.md
+
+          LOGS="In the Render logs of \`paciolus-api\`, look for"
+          case "$CODE:$STATUS" in
+            200:ok|200:waiting|200:off)
+              echo "result=PASS" >> "$GITHUB_OUTPUT"
+              echo "- **Verdict:** PASS" >> report.md
+              ;;
+            *:stale)
+              echo "result=FAIL" >> "$GITHUB_OUTPUT"
+              echo "- **Verdict:** FAIL — the job is STALE: no successful run in the last $WINDOW minutes. Closed accounts may not be erased on time. $LOGS \`Cleanup scheduler started\` (is the scheduler on?), \`Cleanup job failed\` with \`account_deletion\`, and worker restarts." >> report.md
+              ;;
+            *:error)
+              echo "result=FAIL" >> "$GITHUB_OUTPUT"
+              echo "- **Verdict:** FAIL — the job runs, but its last run ended in ERROR. $LOGS \`account_deletion:\` and \`unverified_accounts:\` (\`failed=\`, \`errors=\`, \`overdue=\`), and \`Cleanup job failed\` with \`account_deletion\`." >> report.md
+              ;;
+            *)
+              echo "result=FAIL" >> "$GITHUB_OUTPUT"
+              echo "- **Verdict:** FAIL — the job's state could not be read (API down, database unreadable, or a release without this endpoint). $LOGS \`Deletion job probe\`." >> report.md
+              ;;
+          esac
+          echo "- **Runbook:** docs/runbooks/account-deletion.md, section 5" >> report.md
+
       - name: Deploy-drift check (live SHA vs origin/main)
         id: drift
         env:
@@ -219,8 +271,9 @@ jobs:
           API="${{ steps.api.outputs.result }}"
           SITE="${{ steps.site.outputs.result }}"
           DRIFT="${{ steps.drift.outputs.result }}"
-          echo "api=$API site=$SITE drift=$DRIFT"
-          if [ "$API" = "FAIL" ] || [ "$SITE" = "FAIL" ] || [ "$DRIFT" = "FAIL" ]; then
+          DELETION="${{ steps.deletion.outputs.result }}"
+          echo "api=$API site=$SITE drift=$DRIFT deletion=$DELETION"
+          if [ "$API" = "FAIL" ] || [ "$SITE" = "FAIL" ] || [ "$DRIFT" = "FAIL" ] || [ "$DELETION" = "FAIL" ]; then
             echo "overall=FAIL" >> "$GITHUB_OUTPUT"
           else
             echo "overall=PASS" >> "$GITHUB_OUTPUT"
