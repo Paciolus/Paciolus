@@ -179,5 +179,8 @@ See `skills/theme-factory/themes/oat-and-obsidian.md` for the complete specifica
 5. **Headers** must use `font-serif` class
 6. **Financial numbers** must use `font-mono` class
 
+### Marketing Imagery (CEO 2026-12-29)
+The homepage hero has the one background video (`HeroVideo`), with an imagery-only Emerald & Copper palette. Rules: "Marketing Imagery" in the theme file. It does not extend to buttons, text, charts or the app.
+
 ### Audit Penalty
 UI changes that deviate from this palette without CEO approval will result in audit score deductions.
