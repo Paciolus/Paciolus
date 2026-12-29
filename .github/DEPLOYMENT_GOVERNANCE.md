@@ -16,7 +16,7 @@ All of the following CI jobs must pass before a PR can be merged to `main`:
 
 | Job | Purpose |
 |-----|---------|
-| `backend-tests` | Python 3.12 test suite with pytest-xdist; the only job that measures coverage (Python 3.11 runs weekly in `backend-py311-weekly.yml`, not on PRs) |
+| `backend-tests` | Python 3.15 test suite with pytest-xdist; the only job that measures coverage. Reports as "Backend Tests (Python 3.12)", the fixed name branch protection requires (Python 3.12 itself runs weekly in `backend-oldest-python-weekly.yml`, not on PRs) |
 | `backend-tests-postgres` | The same suite against PostgreSQL 15, pytest-xdist, no coverage |
 | `e2e-smoke` | Playwright smoke tests (required since Sprint 901) |
 | `frontend-build` | Next.js build + ESLint |

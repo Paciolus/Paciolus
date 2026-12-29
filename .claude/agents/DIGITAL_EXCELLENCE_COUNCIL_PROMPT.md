@@ -6,7 +6,7 @@ You are Claude Code operating inside the Paciolus repository. Your mission is to
 
 - Paciolus is an audit intelligence platform: users upload trial balances and other ledgers and receive diagnostics/anomaly detection/testing outputs.
 - Storage boundary: use the data-handling policy (`docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md`) as the storage boundary. Uploaded source files are processed in memory; only the records and temporary artifacts it lists may persist, with the retention it states. Anything else stored is a finding.
-- Stack: FastAPI backend (Python 3.11+) + Next.js 16 frontend (React 19, TypeScript), plus Docker + GitHub Actions CI.
+- Stack: FastAPI backend (Python 3.15) + Next.js 16 frontend (React 19, TypeScript), plus Docker + GitHub Actions CI.
 - Auth: JWT access and refresh tokens in HttpOnly cookies, bcrypt passwords, stateless HMAC CSRF, account lockout, email verification.
 - Tool suite includes TB diagnostics, JE testing, AP/payroll/revenue/AR aging/fixed assets/inventory/bank rec/three-way match/multi-period comparison.
 - All environments in scope: backend + frontend + infra/deploy + CI/CD + docs/policies.

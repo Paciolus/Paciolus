@@ -9,7 +9,7 @@ Provides:
 - Factory fixtures for User and Client models
 
 CI runs both:
-- backend-tests: SQLite in-memory (Python 3.12; 3.11 weekly in backend-py311-weekly.yml)
+- backend-tests: SQLite in-memory (Python 3.15; 3.12 weekly in backend-oldest-python-weekly.yml)
 - backend-tests-postgres: PostgreSQL 15 (TEST_DATABASE_URL set)
 """
 
@@ -132,7 +132,7 @@ def db_engine():
     - PostgreSQL: pool_pre_ping=True, no SQLite-specific connect_args
 
     CI runs both:
-    - backend-tests: SQLite in-memory (Python 3.12; 3.11 weekly in backend-py311-weekly.yml)
+    - backend-tests: SQLite in-memory (Python 3.15; 3.12 weekly in backend-oldest-python-weekly.yml)
     - backend-tests-postgres: PostgreSQL 15 (TEST_DATABASE_URL set)
     """
     if _is_test_sqlite:

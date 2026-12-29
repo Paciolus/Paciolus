@@ -111,7 +111,7 @@ Backups: Neon point-in-time recovery + a daily pg_dump in Cloudflare R2.
 
 **Required:**
 - Node.js 20+ (`node --version`)
-- Python 3.12 (`python --version`; the production image uses 3.12)
+- Python 3.12 or newer (`python --version`; the production image uses 3.15)
 - Git (`git --version`)
 
 **Optional:**
@@ -377,7 +377,7 @@ Not in use. The service runs one instance (confirmed 2026-12-23).
 
 ```dockerfile
 # === Stage 1: Builder ===
-FROM python:3.11-slim AS builder
+FROM python:3.15-slim AS builder
 
 WORKDIR /app
 
@@ -391,7 +391,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --user -r requirements.txt
 
 # === Stage 2: Runtime ===
-FROM python:3.11-slim
+FROM python:3.15-slim
 
 WORKDIR /app
 

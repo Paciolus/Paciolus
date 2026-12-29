@@ -69,7 +69,7 @@ updates:
       prefix: "deps(actions):"
 
   # Docker base images — Sprint 897 (O-7). The backend image's
-  # python:3.12-slim-bookworm digest was pinned by hand on 2026-03-18 and never
+  # python digest (then 3.12-slim-bookworm) was pinned by hand on 2026-03-18 and never
   # moved since, so OS-level fixes in the base layer never reached production.
   - package-ecosystem: "docker"
     directory: "/backend"
@@ -82,6 +82,10 @@ updates:
     commit-message:
       prefix: "deps(docker):"
     ignore:
-      # Python 3.12 is the supported runtime; moving minor/major is deliberate work.
+      # Python 3.15 is the production runtime; moving minor/major is deliberate work.
+      # The image comes from AWS's mirror, so Dependabot calls it "docker/library/python";
+      # the plain name no longer matched and #497 was opened despite this rule.
       - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "docker/library/python"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]

@@ -28,6 +28,7 @@ import copy
 import hashlib
 import io
 import json
+import re
 import zipfile
 from decimal import Decimal
 from typing import Any
@@ -466,6 +467,22 @@ _PIPELINE: dict[str, tuple[str, dict, str]] = {
 }
 
 
+def _events(events: list[list[str]], response: httpx.Response) -> list[list[str]]:
+    """The logged events, with the size of a compressed file checked and then replaced.
+
+    A PDF or xlsx has the same content but another size under another zlib (Python 3.14+ on
+    Windows ships zlib-ng), so the byte count is compared with the body, not with the snapshot.
+    """
+    if response.content[:2] != b"PK" and response.content[:5] != b"%PDF-":
+        return list(events)
+    out = []
+    for event in events:
+        for logged in re.findall(r"(\d+) bytes", " ".join(event)):
+            assert int(logged) == len(response.content), event
+        out.append([re.sub(r"\d+ bytes", "<body size> bytes", part) for part in event])
+    return out
+
+
 @pytest.mark.asyncio
 async def test_diagnostic_export_pipeline_unchanged(db_session, make_user):
     user = make_user(email="snap819_pipeline@example.com")
@@ -479,8 +496,9 @@ async def test_diagnostic_export_pipeline_unchanged(db_session, make_user):
         ):
             for label, (url, payload, serializer) in _PIPELINE.items():
                 events.clear()
-                case = _capture(await _call("POST", url, json=payload))
-                case["events"] = list(events)
+                response = await _call("POST", url, json=payload)
+                case = _capture(response)
+                case["events"] = _events(events, response)
                 out[label] = case
                 for exc in (ValueError("boom"), OSError("disk"), UnicodeEncodeError("utf-8", "x", 0, 1, "bad")):
                     events.clear()

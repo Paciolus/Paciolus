@@ -278,6 +278,10 @@ def _canonical(node: Any) -> Any:
                     value = value[1:]
             if value is None or value == [] or name in ("kind", "type_comment"):
                 continue
+            if name == "is_lazy" and not value:
+                # Python 3.15 marks every ordinary import is_lazy=0; older versions have no such
+                # field. A real lazy import (is_lazy=1) still changes the digest.
+                continue
             out.append([name, _canonical(value)])
         return out
     if isinstance(node, list):
