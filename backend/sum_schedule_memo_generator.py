@@ -30,6 +30,7 @@ from models import Client
 from pdf import ClassicalColors, LedgerRule, generate_reference_number
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_base import MemoContext, SignoffRequest, render_memo
+from shared.plurals import counted, pick
 from shared.report_chrome import (
     ReportMetadata,
     build_cover_page,
@@ -517,7 +518,7 @@ class SumScheduleMemoGenerator:
         if unreviewed_count > 0:
             story.append(
                 Paragraph(
-                    f"<b>DRAFT — INCOMPLETE:</b> {user_text(unreviewed_count)} item(s) remain "
+                    f"<b>DRAFT — INCOMPLETE:</b> {user_text(counted(unreviewed_count, 'item'))} {pick(unreviewed_count, 'remains', 'remain')} "
                     f"unreviewed. Record a disposition for each one before this workpaper is "
                     f"included in the engagement file; ISA 450 (paragraph 15) requires the auditor "
                     f"to document the conclusion on uncorrected misstatements and its basis.",

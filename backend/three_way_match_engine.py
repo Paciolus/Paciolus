@@ -1047,10 +1047,17 @@ class MatchVariance:
     variance_amount: float = 0.0
     variance_pct: float = 0.0
     severity: str = "low"  # high, medium, low
+    # The matched documents the variance is between.
+    vendor: Optional[str] = None
+    po_number: Optional[str] = None
+    invoice_number: Optional[str] = None
 
     def to_dict(self) -> dict:
         return {
             "field": self.field,
+            "vendor": self.vendor,
+            "po_number": self.po_number,
+            "invoice_number": self.invoice_number,
             "po_value": self.po_value,
             "invoice_value": self.invoice_value,
             "receipt_value": self.receipt_value,
@@ -1118,7 +1125,7 @@ class ThreeWayMatchSummary:
     partial_match_rate: float = 0.0
     total_po_amount: Decimal = Decimal("0")
     total_invoice_amount: Decimal = Decimal("0")
-    total_receipt_amount: Decimal = Decimal("0")
+    total_receipt_amount: Optional[Decimal] = None  # None: a receipt file carries quantities, not amounts
     net_variance: Decimal = Decimal("0")
     material_variances_count: int = 0
     risk_assessment: str = "low"  # low, medium, high
@@ -1141,7 +1148,9 @@ class ThreeWayMatchSummary:
             # Sprint 884: half-up cents (round() on a Decimal is half-even).
             "total_po_amount": quantize_monetary(self.total_po_amount),
             "total_invoice_amount": quantize_monetary(self.total_invoice_amount),
-            "total_receipt_amount": quantize_monetary(self.total_receipt_amount),
+            "total_receipt_amount": (
+                None if self.total_receipt_amount is None else quantize_monetary(self.total_receipt_amount)
+            ),
             "net_variance": quantize_monetary(self.net_variance),
             "material_variances_count": self.material_variances_count,
             "risk_assessment": self.risk_assessment,
@@ -1319,6 +1328,14 @@ def _compute_variances(
                     )
                 )
 
+    for v in variances:
+        v.vendor = next((d.vendor for d in (po, invoice, receipt) if d and d.vendor), None)
+        v.po_number = (
+            (po.po_number if po else None)
+            or (invoice.po_reference if invoice else None)
+            or (receipt.po_reference if receipt else None)
+        )
+        v.invoice_number = invoice.invoice_number if invoice else None
     return variances
 
 
@@ -1921,7 +1938,6 @@ def _build_match_summary(
         # Sprint 884 (TQ-12, OUT-19): Decimal totals, not float().
         total_po_amount=quantize_monetary(sum((po.total_amount for po in pos), Decimal("0"))),
         total_invoice_amount=quantize_monetary(sum((inv.total_amount for inv in invoices), Decimal("0"))),
-        total_receipt_amount=Decimal("0"),  # Receipts don't always have amounts
         net_variance=quantize_monetary(
             abs(
                 sum((po.total_amount for po in pos), Decimal("0"))

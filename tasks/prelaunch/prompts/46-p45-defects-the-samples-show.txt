@@ -1,0 +1,52 @@
+TASK: Fix every product defect the rebuilt public samples show, plus four small leftovers from orders 43 and 45, then rebuild the samples. The owner approved fixing all of it in one order on 2026-12-28.
+
+BACKGROUND
+Order 27 (tasks/prelaunch/reports/27-p17-public-sample-reports.md) rebuilt the 21 samples through the product's own routes and listed 18 defects under "Memo and product defects the new samples show" (1 to 12 wrong results or failures, 13 to 18 wording and layout) and two "Needs the owner" items. Order 45 rebuilt the samples again with corrected citations. Read order 27's report, and the "For the owner to read" sections of orders 43 and 45, before you start. Line numbers in them have moved.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit and whether the working tree is clean. If there are uncommitted changes you didn't make, stop and ask.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md). Commit in reviewable steps (one per item or small group). Keep test runs within RUNNER.md's machine limits (pytest -n 2, jest --maxWorkers=2, one suite at a time).
+- Each fix comes with a test that fails before it and passes after.
+- Where a fix changes a flag, severity, score or what a test detects, it is a logic change: answer scripts/methodology_version.py with --logic-changed. Wording and layout fixes are not.
+- Re-record memo and route snapshots only after reading the differences.
+- Don't change detection thresholds or defaults beyond what a fix needs. If a fix would need a methodology choice the report doesn't settle, take the safer choice (the one that flags rather than hides, or says "not run" rather than a value) and list it.
+
+ITEM 46A: wrong results and failures (order 27 defects 1 to 12)
+1. Pre-flight returns 500 when an engagement is linked (preflight missing from the tools an engagement can record).
+2. Sampling evaluation memo prints zeros in its design section: the page leaves the design fields out of its request (statistical-sampling/page.tsx). Send them; if a field is genuinely unknown, print "Not provided", never 0.
+3. Three-way match memo: data completeness printed as 1% (a 0-to-1 score shown as 0 to 100); receipts total $0.00; the variance table lacks vendor, PO and invoice number; "HIGH" risk beside "Within best practice — no concern".
+4. Revenue testing reads "contract" as "contra": match contra-revenue words as whole words or prefixes that cannot catch "contract".
+5. Revenue memo says "SSP Allocation testing flagged no exceptions" when that test did not run. Search every memo for the same pattern (a summary sentence about a test that did not run) and fix them all.
+6. AP memo just-below-threshold table lists same-day split payments as single payments "below" the limit; the duplicate table's "Payment 2" date is always empty.
+7. AR memo: "Overall Flag Rate 0.0%" with 16 items flagged.
+8. Population profile: says a chi-square of 15.25 "exceeds the conformance threshold" while giving the limit as 15.507.
+9. Accrual memo: lists a tax accrual as not found although the file has Income Taxes Payable.
+10. Expense memo: "changed $0 (N/A)" with no prior period (say there is no prior period); it compares a manufacturer with ranges for professional services firms (use the engagement's industry, or say no industry comparison was made).
+11. Payroll memo: bank accounts print as "****" under "last 4"; total post-termination pay counts one of three flagged payments.
+12. Pre-flight memo: a credit written "512866.39 CR" is read as zero without saying so (parse it, or report it as unreadable); three blank account names are not reported; "Review Recommended" on one page and "Review Required" on another.
+
+ITEM 46B: wording and layout (order 27 defects 13 to 18)
+13. "missing-field findings" (revenue) and "for each finding" (AR) in the methodology appendix break the wording rule; fix them and remove their allowance from the sample wording test.
+14. JE detail tables break the date over two lines and cut the issue text mid-sentence: fit the date, and wrap the text instead of cutting it.
+15. Sampling evaluation memo prints a literal <br/>.
+16. "1 flagged carry", "1 entries flagged": singular and plural.
+17. The flux memo identifies accounts by number only (add the name), and shows growth in revenue or equity as negative where the multi-period memo shows it as positive: use one sign convention, explained once.
+18. With no prior year, the financial statements still print a cash flow total and call earnings quality "strong": say what cannot be computed without a prior period instead.
+
+ITEM 46C: memo covers
+The testing pages send the client name and period from the linked engagement to the memo routes, so a customer's cover shows them instead of a dash. Preparer and reviewer stay for the firm to complete. Where no engagement is linked, keep the dash. Also check order 27's table for other places where "the page does not send" something the memo prints (bank reconciliation ending-balance section, sampling design selection preview, financial statements prior year): fix where the page simply omits data it already has; list the rest.
+
+ITEM 46D: leftovers from orders 43 and 45
+1. The citation tooltips' ifac.org PDF links (frontend/src/lib/citations.ts and wherever the registry holds them) all return 404 (they redirect to a private storage path; checked 2026-12-28). Point each to the IAASB's own page for that standard (iaasb.org) or the IAASB handbook page; check every new link answers 200 for a normal browser, and add the check to the citation guard if it can run offline (otherwise a test that no link points to ifac.org/system/files).
+2. The public methodology page and guide say suspense accounts are also found by "structural signals (no letters, placeholder names)". Shorten to "or the form of the name" (order 22 withheld those name shapes).
+3. The signed-in fixed asset and revenue tool pages still name words from withheld lists (order 43's "Noticed and left alone"). Make them match the memos.
+4. The lead sheet workbook's "High Risk Keyword (Suspense/Clearing)" note fires on any name containing "ask" (Basket, Task). Match whole words, as the suspense test itself does; check the other keyword matchers for the same substring fault and fix those too (this is a logic change where it alters flags).
+
+ITEM 46E: samples
+Rebuild all samples with python generate_sample_reports.py --images in backend/, check the website statements and the /demo page counts as order 27 did, and update the page counts.
+
+DECISIONS ALREADY MADE
+- The AICPA Audit Sampling Guide stays cited as the 2019 edition (owner 2026-12-28: the 2025 edition was not bought). Don't change it.
+
+FINISH WITH
+A table: item, what changed, the commit, the test that proves it. Then any methodology version changes, the samples rebuilt and page counts, places found but left alone, the tests run with counts (finish with the full backend suite, the frontend tests and the build), and anything that needs my decision.

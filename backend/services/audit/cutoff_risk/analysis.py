@@ -20,6 +20,8 @@ was removed — it does not govern cut-off testing.)
 from dataclasses import dataclass, field
 from typing import Optional
 
+from shared.plurals import counted
+
 NEAR_ZERO = 1e-10
 
 ROUND_MULTIPLE = 1000  # a round balance is a multiple of this
@@ -333,9 +335,9 @@ def compute_cutoff_risk(
     if cutoff_count == 0:
         narrative = "No cutoff-sensitive accounts detected in the trial balance."
     else:
-        narrative = f"{cutoff_count} cutoff-sensitive account(s) identified."
+        narrative = f"{counted(cutoff_count, 'cutoff-sensitive account')} identified."
         if len(flags) > 0:
-            narrative += f" {len(flags)} flag(s) raised across {round_count} round-number, {zero_count} zero-balance, and {spike_count} spike test(s)."
+            narrative += f" {counted(len(flags), 'flag')} raised across {round_count} round-number, {zero_count} zero-balance, and {spike_count} spike tests."
         else:
             narrative += " No cutoff risk flags raised."
         if not prior_available:

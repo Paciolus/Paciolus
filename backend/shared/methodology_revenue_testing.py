@@ -33,6 +33,7 @@ REVENUE_METHODOLOGY = MethodologySpec(
     config_cls=rv.RevenueTestingConfig,
     standards=("ISA 240", "ISA 500", "AS 2401", "ASC 606", "IFRS 15", "Nigrini 2012"),
     logic_sources=(
+        "shared/keyword_match.py",
         "services/audit/revenue_testing/analysis.py",
         "shared/benford.py",
         "shared/round_amounts.py",
@@ -108,7 +109,7 @@ REVENUE_METHODOLOGY = MethodologySpec(
             "contract_fields_high",
             "contract_validity",
             "High severity from",
-            "missing-field findings",
+            "missing contract fields",
             rv,
             "CONTRACT_FIELDS_HIGH_COUNT",
         ),

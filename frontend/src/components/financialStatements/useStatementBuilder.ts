@@ -19,6 +19,11 @@ export const UNCLOSED_EARNINGS_LABEL = 'Current-Period Earnings (Not Yet Closed)
 
 const BALANCE_TOLERANCE = 0.01
 
+/** Sprint 1129: the same sentence as the exported statements (financial_statement_builder.py). */
+export const NO_PRIOR_PERIOD_NOTE =
+  'Prior period required for working capital changes, investing and financing cash flows and the net change in ' +
+  'cash. No prior-period trial balance was provided, so these are not computed.'
+
 /**
  * Current-period earnings still open on the TB, i.e. not yet closed into equity.
  *
@@ -259,7 +264,7 @@ function buildCashFlowStatement(
     const deltaH = change('H')
     if (Math.abs(deltaH) > CHANGE_THRESHOLD) operatingItems.push({ label: 'Change in Accrued Liabilities', amount: -deltaH, source: 'H', indentLevel: 1 })
   } else {
-    notes.push('Prior period required for working capital changes')
+    notes.push(NO_PRIOR_PERIOD_NOTE)
   }
 
   const operatingSubtotal = operatingItems.reduce((sum, i) => sum + i.amount, 0)

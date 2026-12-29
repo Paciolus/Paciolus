@@ -102,6 +102,9 @@ def vendor_name_variations_reference(
                                 "name_b": name_b,
                                 "similarity": round(ratio, 2),
                                 "combined_amount": round(combined_amount, 2),
+                                # Sprint 1127 added the two totals to the output, not to the matching.
+                                "total_paid_a": round(vendor_totals[name_a], 2),
+                                "total_paid_b": round(vendor_totals[name_b], 2),
                             },
                         )
                     )
@@ -172,7 +175,7 @@ def duplicate_bank_accounts_reference(
                                 details={
                                     "match_type": "bank_account",
                                     "shared_employees": sorted(emp_names),
-                                    "account_masked": acct[:4] + "****",
+                                    "account_masked": "****" + (acct[-4:] if len(acct) > 4 else ""),
                                 },
                             )
                         )

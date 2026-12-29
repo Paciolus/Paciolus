@@ -382,6 +382,7 @@ TRIAL_BALANCE_METHODOLOGY = MethodologySpec(
         "ASC 850",
     ),
     logic_sources=(
+        "shared/keyword_match.py",
         "account_classifier.py",
         "accrual_completeness_engine.py",
         "audit/classification.py",

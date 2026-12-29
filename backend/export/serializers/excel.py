@@ -6,6 +6,7 @@ to the underlying Excel generator modules (generate_workpaper,
 generate_financial_statements_excel, generate_leadsheets).
 """
 
+from column_detector import ACCOUNT_DISPLAY_SEPARATOR
 from excel_generator import generate_financial_statements_excel, generate_workpaper
 from flux_engine import FluxItem, FluxResult
 from leadsheet_generator import generate_leadsheets
@@ -61,6 +62,7 @@ def serialize_leadsheets_excel(payload: LeadSheetInput) -> bytes:
             FluxItem(
                 account_name=i.account,
                 account_type=i.type,
+                name=(i.account_label or "").removeprefix(f"{i.account}{ACCOUNT_DISPLAY_SEPARATOR}"),
                 current_balance=i.current,
                 prior_balance=i.prior,
                 delta_amount=i.delta_amount,

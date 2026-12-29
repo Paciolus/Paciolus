@@ -7,7 +7,7 @@ import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { TaxFigureSources } from '@/components/shared/TaxFigureSources'
 import type { TaxFigureSourcesResponse } from '@/types/taxFigureSources'
 import { apiGet } from '@/utils/apiClient'
-import { fireEvent, render, screen, waitFor } from '@/test-utils'
+import { render, screen, waitFor } from '@/test-utils'
 
 jest.mock('@/contexts/AuthSessionContext', () => ({
   useAuthSession: jest.fn(),
@@ -84,7 +84,7 @@ describe('TaxFigureSources', () => {
     await screen.findByRole('table')
   })
 
-  it('follows the tax year of the latest run', async () => {
+  it('follows the tax year chosen on the page', async () => {
     const { rerender } = render(<TaxFigureSources tool="w2_reconciliation" taxYear={2026} />)
     await screen.findByText('$184,500')
     rerender(<TaxFigureSources tool="w2_reconciliation" taxYear={2025} />)
@@ -92,12 +92,10 @@ describe('TaxFigureSources', () => {
     expect(mockApiGet).toHaveBeenLastCalledWith('/audit/w2-reconciliation/sources?tax_year=2025', 't')
   })
 
-  it('switches year from its labelled selector', async () => {
-    render(<TaxFigureSources tool="w2_reconciliation" />)
+  it('has no year selector of its own: the page has one', async () => {
+    render(<TaxFigureSources tool="w2_reconciliation" taxYear={2026} />)
     await screen.findByText('$184,500')
-    fireEvent.change(screen.getByLabelText('Tax year'), { target: { value: '2025' } })
-    expect(await screen.findByText('$176,100')).toBeInTheDocument()
-    expect(screen.queryByText('$184,500')).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
   })
 
   it('says when an early 1099 year uses the first table', async () => {
@@ -108,7 +106,6 @@ describe('TaxFigureSources', () => {
     })
     render(<TaxFigureSources tool="form_1099" taxYear={2019} />)
     expect(await screen.findByText(/uses the/)).toHaveTextContent('Tax year 2019 uses the 2025 figures.')
-    expect(screen.getByRole('option', { name: '2025 and earlier' })).toBeInTheDocument()
   })
 
   it('shows the refusal instead of another year’s figures', async () => {

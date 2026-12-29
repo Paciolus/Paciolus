@@ -38,15 +38,19 @@ FRONTEND_TRANSPORT = REPO_ROOT / "frontend" / "src" / "utils" / "transport.ts"
 
 class TestBannerMatchesTables:
     def test_w2_banner_names_the_tabulated_and_signed_off_years(self):
-        assert "tax years 2025 and 2026" in tfs.W2_TAX_FIGURES_BANNER
-        assert tax_tables.signed_off_years("w2_reconciliation") == [2025, 2026]
-        assert "2025 and 2026 signed off by Collin McGee on 2026-12-05." in tfs.W2_TAX_FIGURES_BANNER
+        assert "tax years 2025, 2026 and 2027;" in tfs.W2_TAX_FIGURES_BANNER
+        assert tax_tables.signed_off_years("w2_reconciliation")[:2] == [2025, 2026]
+        assert "2025 and 2026 signed off by Collin McGee on 2026-12-05; " in tfs.W2_TAX_FIGURES_BANNER
+        signed = tax_tables.is_signed_off("w2_reconciliation", 2027)
+        assert ("not yet signed off, so not available: 2027." in tfs.W2_TAX_FIGURES_BANNER) is not signed
         assert "refused" in tfs.W2_TAX_FIGURES_BANNER
 
     def test_1099_banner_names_the_tabulated_and_signed_off_years(self):
-        assert "through 2026" in tfs.FORM_1099_TAX_FIGURES_BANNER
-        assert tax_tables.signed_off_years("form_1099") == [2025, 2026]
-        assert "2025 and 2026 signed off by Collin McGee on 2026-12-05." in tfs.FORM_1099_TAX_FIGURES_BANNER
+        assert "through 2027" in tfs.FORM_1099_TAX_FIGURES_BANNER
+        assert tax_tables.signed_off_years("form_1099")[:2] == [2025, 2026]
+        assert "2025 and 2026 signed off by Collin McGee on 2026-12-05; " in tfs.FORM_1099_TAX_FIGURES_BANNER
+        signed = tax_tables.is_signed_off("form_1099", 2027)
+        assert ("not yet signed off, so not available: 2027." in tfs.FORM_1099_TAX_FIGURES_BANNER) is not signed
         assert "Later years are refused" in tfs.FORM_1099_TAX_FIGURES_BANNER
 
     def test_banners_point_to_the_sources_without_overclaiming(self):
@@ -57,8 +61,14 @@ class TestBannerMatchesTables:
 
     def test_banner_follows_a_sign_off(self, monkeypatch):
         monkeypatch.setattr(tax_tables, "is_signed_off", lambda tool, year: year == 2026)
-        assert "2026 signed off by Collin McGee on 2026-12-05; not yet signed off: 2025." in tfs.w2_banner()
-        assert "2026 signed off by Collin McGee on 2026-12-05; not yet signed off: 2025." in tfs.form_1099_banner()
+        assert (
+            "2026 signed off by Collin McGee on 2026-12-05; not yet signed off, so not available: 2025 and 2027."
+            in tfs.w2_banner()
+        )
+        assert (
+            "2026 signed off by Collin McGee on 2026-12-05; not yet signed off, so not available: 2025 and 2027."
+            in tfs.form_1099_banner()
+        )
 
     def test_banner_with_nothing_signed(self, monkeypatch):
         monkeypatch.setattr(tax_tables, "is_signed_off", lambda tool, year: False)
@@ -143,17 +153,17 @@ class TestGate:
 
     def test_1099_year_after_latest_table_is_not_available(self):
         with pytest.raises(HTTPException) as exc:
-            tfs.enforce_tax_year_signed_off("form_1099", 2027)
+            tfs.enforce_tax_year_signed_off("form_1099", 2028)
         assert exc.value.status_code == 400
         assert _code(exc) == "TAX_YEAR_NOT_AVAILABLE"
 
     def test_w2_year_without_a_table_is_left_to_the_engine(self, after_grace, unsigned):
         # The engine refuses it, or the caller supplied every figure.
-        tfs.enforce_tax_year_signed_off("w2_reconciliation", 2027)
+        tfs.enforce_tax_year_signed_off("w2_reconciliation", 2028)
 
     def test_runnable_years(self, monkeypatch, unsigned):
         monkeypatch.setattr(tfs, "_today", lambda: tfs.UNSIGNED_GRACE_UNTIL)
-        assert tfs.runnable_years("w2_reconciliation") == [2025, 2026]
+        assert tfs.runnable_years("w2_reconciliation") == [2025, 2026, 2027]
         monkeypatch.setattr(tfs, "_today", lambda: tfs.UNSIGNED_GRACE_UNTIL + timedelta(days=1))
         assert tfs.runnable_years("w2_reconciliation") == []
 

@@ -10,7 +10,8 @@ copies figures into the year's file and a practitioner signs off
 Two modes:
 
 * ``--year Y`` — read one year's figures from that year's documents (IRS Tax
-  Topic 751, the retirement-limits notice, the HSA revenue procedure,
+  Topic 751 or Publication 15, the retirement-limits notice, the HSA revenue
+  procedure, the inflation revenue procedure for the indexed 1099 threshold,
   Publication 969, the 1099 instructions) and compare with ``ty<Y>.py`` if it
   exists. Used to propose the next year's table.
 * ``--check-built-in`` — for every year in ``tax_tables.TABLES``, read each
@@ -26,8 +27,8 @@ naming the document, and the script exits 1.
 
 Usage::
 
-    python scripts/fetch_tax_tables.py --year 2027 --notice-url URL --hsa-url URL \\
-        [--report report.md] [--json out.json]
+    python scripts/fetch_tax_tables.py --year 2028 --notice-url URL --hsa-url URL \\
+        [--threshold-url URL] [--p15-url URL] [--report report.md] [--json out.json]
     python scripts/fetch_tax_tables.py --check-built-in [--report check.md]
 
 Exit codes: 0 every figure read and matching any existing table; 1 a figure
@@ -45,6 +46,7 @@ import sys
 import urllib.request
 from dataclasses import asdict, dataclass
 from decimal import Decimal
+from functools import lru_cache
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -73,12 +75,26 @@ KNOWN_SOURCES: dict[int, dict[str, str | None]] = {
         "notice": "https://www.irs.gov/pub/irs-drop/n-25-67.pdf",
         "hsa": "https://www.irs.gov/pub/irs-drop/rp-25-19.pdf",
     },
+    2027: {
+        "tt751": None,  # moves on to 2028 in October 2027
+        "p15": "https://www.irs.gov/pub/irs-prior/p15--2027.pdf",
+        "notice": "https://www.irs.gov/pub/irs-drop/n-26-66.pdf",
+        "hsa": "https://www.irs.gov/pub/irs-drop/rp-26-24.pdf",
+        # The indexed 1099 threshold: the instructions keep stating the 2026 figure.
+        "threshold": "https://www.irs.gov/pub/irs-drop/rp-26-35.pdf",
+        "p15_nec": "https://www.irs.gov/pub/irs-prior/p15--2027.pdf",
+    },
 }
+
+# From this year the $2,000 threshold is indexed, and the continuous-use 1099
+# instructions do not state the new figure. An indexed box is then read only from
+# the yearly revenue procedure and Publication 15, never from the instructions.
+FIRST_INDEXED_1099_YEAR = 2027
 
 _AMOUNT = r"\$(?P<v>[\d,]+(?:\.\d+)?)"
 _PERCENT = r"(?P<v>\d+(?:\.\d+)?)%"
-# "is increased from $X to $Y", "remains $Y", or (a new limit) "is $Y".
-_NOTICE_TAIL = r".{0,400}?\b(?:increased from \$[\d,]+ to|remains|is) " + _AMOUNT
+# "is increased from $X to $Y", "increases from $X to $Y", "remains $Y", or (a new limit) "is $Y".
+_NOTICE_TAIL = r".{0,400}?\b(?:increase[sd] from \$[\d,]+ to|remains|is) " + _AMOUNT
 _SEC = r"(?:section|§)\s*"
 # Within one "At least $X in: ..." list, without running into the next "At least".
 _SAME_LIST = r"(?:(?!At least).){0,900}?"
@@ -87,7 +103,7 @@ _SAME_LIST = r"(?:(?!At least).){0,900}?"
 @dataclass(frozen=True)
 class Spec:
     key: str  # field in W2Figures, or "1099-MISC box 1" etc.
-    document: str  # tt751 | p15 | notice | hsa | p969 | i1099mec | i1099int
+    document: str  # tt751 | p15 | notice | hsa | p969 | i1099mec | i1099int | threshold | p15_nec
     pattern: str  # regex with a ``v`` group; ``{year}`` is substituted
     percent: bool = False
 
@@ -130,7 +146,7 @@ SPECS: tuple[Spec, ...] = (
     Spec(
         "hsa_self_only",
         "hsa",
-        r"For calendar year {year}, the annual limitation on deductions under \W{0,3}\s*223\(b\)\(2\)\(A\)"
+        r"For calendar year {year}, the annual limitation on deductions under (?:section|\W{0,3})\s*223\(b\)\(2\)\(A\)"
         r".{0,120}?is " + _AMOUNT,
     ),
     Spec("hsa_family", "hsa", r"223\(b\)\(2\)\(B\) for an individual with family coverage.{0,80}?is " + _AMOUNT),
@@ -159,6 +175,23 @@ SPECS: tuple[Spec, ...] = (
         "i1099mec",
         r"At least " + _AMOUNT + r" in(?:: " + _SAME_LIST + r"| )[Gg]ross proceeds paid to an attorney",
     ),
+    # The indexed 1099 threshold (from 2027): the yearly inflation revenue procedure, and Publication 15.
+    *(
+        Spec(
+            f"1099-MISC box {box}",
+            "threshold",
+            r"For payments made in calendar year {year}, the reporting threshold for payments described in "
+            r"\W{0,3}\s*6041\(a\) is " + _AMOUNT,
+        )
+        for box in (1, 3, 6)
+    ),
+    Spec(
+        "1099-NEC box 1",
+        "p15_nec",
+        r"Form 1099 ?-NEC, Nonemployee Compensation, to report payments of \$[\d,]+ or more made in \d{4} \("
+        + _AMOUNT
+        + r" or more for payments made in {year}\)",
+    ),
     # Instructions for Forms 1099-INT and 1099-OID.
     Spec("1099-INT box 1", "i1099int", r"reportable in boxes 1, 3, or 8 of at least " + _AMOUNT),
 )
@@ -181,10 +214,10 @@ INDEXED_FROM: dict[str, int] = {
     "hsa_self_only": 0,
     "hsa_family": 0,
     # IRC §6041(a) $2,000 threshold, adjusted for inflation from calendar year 2027.
-    "1099-NEC box 1": 2027,
-    "1099-MISC box 1": 2027,
-    "1099-MISC box 3": 2027,
-    "1099-MISC box 6": 2027,
+    "1099-NEC box 1": FIRST_INDEXED_1099_YEAR,
+    "1099-MISC box 1": FIRST_INDEXED_1099_YEAR,
+    "1099-MISC box 3": FIRST_INDEXED_1099_YEAR,
+    "1099-MISC box 6": FIRST_INDEXED_1099_YEAR,
 }
 
 # A numbered IRS notice or revenue procedure (irs-drop/n-25-67.pdf) never changes.
@@ -206,6 +239,20 @@ def is_versioned(url: str, year: int) -> bool:
 def needs_versioned_source(key: str, year: int) -> bool:
     first = INDEXED_FROM.get(key)
     return first is not None and year >= first
+
+
+def specs_for(key: str, year: int) -> list[Spec]:
+    """The reading rules for one figure in one year.
+
+    An indexed 1099 threshold is never read from the continuous-use instructions:
+    they go on stating the figure of the year they were written for.
+    """
+    specs = [s for s in SPECS if s.key == key]
+    if INDEXED_FROM.get(key) == FIRST_INDEXED_1099_YEAR:
+        indexed = year >= FIRST_INDEXED_1099_YEAR
+        specs = [s for s in specs if (s.document != "i1099mec") == indexed]
+    return specs
+
 
 # Stated in the statute (IRC §223(b)(3)(B)); used by ``--year`` only when no
 # Publication 969 source is configured.
@@ -235,6 +282,7 @@ def pdf_to_text(data: bytes) -> str:
     return re.sub(r"\s+", " ", " ".join(page.extract_text() or "" for page in reader.pages)).strip()
 
 
+@lru_cache(maxsize=None)  # one document is read for several figures, and by both modes
 def fetch_text(url: str) -> str:
     request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; tax-table-check)"})
     with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310 (fixed https URLs)
@@ -341,7 +389,7 @@ def run(year: int, sources: dict[str, str | None], texts: dict[str, str] | None 
         if is_draft(texts[document]):
             drafts.append(document)
     for key in KEYS:
-        specs = [s for s in SPECS if s.key == key]
+        specs = specs_for(key, year)
         configured = [s for s in specs if texts.get(s.document)]
         if not configured:
             if key in STATUTORY and not any(sources.get(s.document) for s in specs):
@@ -395,7 +443,7 @@ def check_table(year: int, texts_by_url: dict[str, str] | None = None) -> dict:
         if url in unreadable or not texts.get(url):
             found.append(Found(key, None, "cited source", url, "", unreadable.get(url, f"no text from {url}")))
             continue
-        specs = [s for s in SPECS if s.key == key]
+        specs = specs_for(key, year)
         if not specs:
             found.append(Found(key, None, "cited source", url, "", "no reading rule for this figure"))
             continue
@@ -457,6 +505,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--notice-url")
     parser.add_argument("--hsa-url")
+    parser.add_argument("--threshold-url", help="the yearly inflation revenue procedure (1099 threshold)")
+    parser.add_argument("--p15-url", help="Publication 15 for the year (wage base, 1099-NEC threshold)")
     parser.add_argument("--report", type=Path)
     parser.add_argument("--json", type=Path)
     args = parser.parse_args(argv)
@@ -476,6 +526,10 @@ def main(argv: list[str] | None = None) -> int:
             sources["notice"] = args.notice_url
         if args.hsa_url:
             sources["hsa"] = args.hsa_url
+        if args.threshold_url:
+            sources["threshold"] = args.threshold_url
+        if args.p15_url:
+            sources["p15"] = sources["p15_nec"] = args.p15_url
         results = [run(args.year, sources)]
         header = ""
     markdown = header + "\n".join(report_markdown(r) for r in results)

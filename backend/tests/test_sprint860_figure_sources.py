@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import csv
 import io
-from datetime import date
+from datetime import date, timedelta
 
 import httpx
 import pytest
@@ -122,16 +122,18 @@ class TestSourcesEndpoint:
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("path", ["/audit/form-1099/sources", "/audit/w2-reconciliation/sources"])
-    async def test_without_a_year_the_latest_built_in_year(self, professional_user, db_session, path):
+    async def test_without_a_year_the_latest_year_a_run_can_use(self, professional_user, db_session, path, monkeypatch):
+        monkeypatch.setattr(tfs, "_today", lambda: tfs.UNSIGNED_GRACE_UNTIL + timedelta(days=1))
         response = await _get(path, professional_user, db_session)
         assert response.status_code == 200, response.text
         body = response.json()
-        assert body["built_in_years"] == [2025, 2026]
-        assert body["tax_year"] == body["figures_from_tax_year"] == 2026
+        assert body["built_in_years"] == [2025, 2026, 2027]
+        signed = [y for y in body["built_in_years"] if tax_tables.is_signed_off(body["tool"], y)]
+        assert body["tax_year"] == body["figures_from_tax_year"] == max(signed)
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
-        "path", ["/audit/form-1099/sources?tax_year=2027", "/audit/w2-reconciliation/sources?tax_year=2024"]
+        "path", ["/audit/form-1099/sources?tax_year=2028", "/audit/w2-reconciliation/sources?tax_year=2024"]
     )
     async def test_a_year_without_figures_is_not_available(self, professional_user, db_session, path):
         response = await _get(path, professional_user, db_session)

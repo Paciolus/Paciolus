@@ -29,6 +29,7 @@ from pdf import (
 )
 from security_utils import log_secure_operation
 from shared.analytical_procedures_score import compute_apc_diagnostic_score, derive_score_inputs
+from shared.drill_down import ECONOMIC_BASIS_NOTE, format_balance
 from shared.follow_up_procedures import get_follow_up_procedure
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_base import (
@@ -44,6 +45,7 @@ from shared.memo_base import (
 )
 from shared.methodology_record import standard_from_registry, standard_label
 from shared.methodology_render import build_methodology_appendix, build_methodology_identity
+from shared.plurals import counted
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 from shared.scope_methodology import (
@@ -59,13 +61,6 @@ def _format_currency(value: float) -> str:
     if value >= 0:
         return f"${value:,.2f}"
     return f"-${abs(value):,.2f}"
-
-
-def _format_balance(value: float) -> str:
-    """Sprint 917 (MP-4): a debit-positive balance as "$x Dr" / "$x Cr"."""
-    if abs(value) < 0.005:
-        return "$0.00"
-    return f"${abs(value):,.2f} {'Dr' if value > 0 else 'Cr'}"
 
 
 def _display_change(movement: dict[str, Any]) -> tuple[float, Optional[float]]:
@@ -149,8 +144,8 @@ def _build_significant_movements_table(
 
     for m in sorted_movements:
         name = m.get("account_name", "")
-        prior = _format_balance(m.get("prior_balance", 0))
-        current = _format_balance(m.get("current_balance", 0))
+        prior = format_balance(m.get("prior_balance", 0))
+        current = format_balance(m.get("current_balance", 0))
         # Sprint 917 (MP-4): the change on the economic basis the Type column uses.
         change_amount, pct = _display_change(m)
         change = _format_currency(change_amount)
@@ -169,8 +164,7 @@ def _build_significant_movements_table(
     story.append(table)
     story.append(
         Paragraph(
-            "Balances show Dr or Cr. Change and % Change are on the economic basis: for a liability, "
-            "equity or revenue account, growth in the credit balance is a positive change.",
+            ECONOMIC_BASIS_NOTE,
             styles["MemoBodySmall"],
         )
     )
@@ -486,7 +480,7 @@ def _build_sign_change_detail(
     story.append(Spacer(1, 2))
     story.append(
         Paragraph(
-            "The following account(s) changed sign during the comparison period. A sign change "
+            "The following accounts changed sign during the comparison period. A sign change "
             "indicates a shift from debit to credit balance (or vice versa), which may indicate "
             "a misclassification, an unusual transaction, or a legitimate business change "
             "requiring disclosure:",
@@ -635,7 +629,7 @@ def _build_new_closed_account_detail(
         has_detail = isinstance(new_accounts[0], dict) if new_accounts else False
         story.append(
             Paragraph(
-                f"<b>New Accounts ({len(new_accounts)} items)</b> — accounts present "
+                f"<b>New Accounts ({counted(len(new_accounts), 'item')})</b> — accounts present "
                 "in the current period but not in the prior period:",
                 styles["MemoBodySmall"],
             )
@@ -674,7 +668,7 @@ def _build_new_closed_account_detail(
         has_detail = isinstance(closed_accounts[0], dict) if closed_accounts else False
         story.append(
             Paragraph(
-                f"<b>Closed Accounts ({len(closed_accounts)} items)</b> — accounts present "
+                f"<b>Closed Accounts ({counted(len(closed_accounts), 'item')})</b> — accounts present "
                 "in the prior period but not in the current period:",
                 styles["MemoBodySmall"],
             )
@@ -801,8 +795,8 @@ def _build_lead_sheet_table(
                 code,
                 Paragraph(user_text(name), styles["MemoTableCell"]),
                 count,
-                _format_balance(prior_total),
-                _format_balance(current_total),
+                format_balance(prior_total),
+                format_balance(current_total),
                 _format_currency(net_change),
                 pct_str,
             ]

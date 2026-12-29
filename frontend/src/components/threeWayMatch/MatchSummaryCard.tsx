@@ -68,7 +68,7 @@ export function MatchSummaryCard({ summary }: MatchSummaryCardProps) {
         </div>
         <div className="text-center">
           <p className="font-sans text-xs text-content-tertiary mb-1">Total Receipt Amount</p>
-          <p className="font-mono text-sm text-content-primary">${fmt(summary.total_receipt_amount)}</p>
+          <p className="font-mono text-sm text-content-primary">{summary.total_receipt_amount == null ? 'Quantities only' : `$${fmt(summary.total_receipt_amount)}`}</p>
           <p className="font-sans text-xs text-content-tertiary">{summary.total_receipts} Receipts</p>
         </div>
       </div>

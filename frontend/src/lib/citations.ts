@@ -22,6 +22,13 @@ export interface CitationData {
 
 type CitationLinks = Pick<CitationData, 'officialUrl' | 'officialNote' | 'freeUrl' | 'freeNote'>
 
+/**
+ * The IAASB's page for the current handbook, for a standard with no page of its own there.
+ * The ifac.org/system/files PDFs this list used before Sprint 1131 all answer 404.
+ */
+const IAASB_HANDBOOK =
+  'https://www.iaasb.org/publications/2025-handbook-international-quality-management-auditing-review-other-assurance-and-related-services'
+
 /** Links by registry code. A registered code without an entry links to its publisher. */
 const LINKS: Record<string, CitationLinks> = {
   'ISA 240': {
@@ -31,34 +38,34 @@ const LINKS: Record<string, CitationLinks> = {
     freeNote: 'PCAOB AS 2401 (US equivalent, free)',
   },
   'ISA 315': {
-    officialUrl: 'https://www.ifac.org/system/files/publications/files/ISA-315-Revised-2019.pdf',
-    officialNote: 'IFAC (free PDF)',
+    officialUrl: 'https://www.iaasb.org/publications/isa-315-revised-2019-identifying-and-assessing-risks-material-misstatement',
+    officialNote: 'IAASB (free)',
   },
   'ISA 500': {
-    officialUrl: 'https://www.ifac.org/system/files/publications/files/ISA-500-Revised_0.pdf',
-    officialNote: 'IFAC (free PDF)',
+    officialUrl: IAASB_HANDBOOK,
+    officialNote: 'IAASB handbook (free PDF)',
   },
   'ISA 501': {
-    officialUrl: 'https://www.ifac.org/system/files/publications/files/ISA-501.pdf',
-    officialNote: 'IFAC (free PDF)',
+    officialUrl: IAASB_HANDBOOK,
+    officialNote: 'IAASB handbook (free PDF)',
   },
   'ISA 505': {
-    officialUrl: 'https://www.ifac.org/system/files/publications/files/ISA-505-Revised_0.pdf',
-    officialNote: 'IFAC (free PDF)',
+    officialUrl: IAASB_HANDBOOK,
+    officialNote: 'IAASB handbook (free PDF)',
   },
   'ISA 520': {
-    officialUrl: 'https://www.ifac.org/system/files/publications/files/ISA-520.pdf',
-    officialNote: 'IFAC (free PDF)',
+    officialUrl: IAASB_HANDBOOK,
+    officialNote: 'IAASB handbook (free PDF)',
   },
   'ISA 530': {
-    officialUrl: 'https://www.ifac.org/system/files/publications/files/ISA-530.pdf',
-    officialNote: 'IFAC (free PDF)',
+    officialUrl: IAASB_HANDBOOK,
+    officialNote: 'IAASB handbook (free PDF)',
     freeUrl: 'https://pcaobus.org/oversight/standards/auditing-standards/details/AS2315',
     freeNote: 'PCAOB AS 2315 (US equivalent, free)',
   },
   'ISA 540': {
-    officialUrl: 'https://www.ifac.org/system/files/publications/files/ISA-540-Revised_0.pdf',
-    officialNote: 'IFAC (free PDF)',
+    officialUrl: 'https://www.iaasb.org/publications/isa-540-revised-auditing-accounting-estimates-and-related-disclosures-9',
+    officialNote: 'IAASB (free)',
   },
   'AS 2315': {
     officialUrl: 'https://pcaobus.org/oversight/standards/auditing-standards/details/AS2315',

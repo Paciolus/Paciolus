@@ -11,7 +11,8 @@ import {
   parseVendorsCsv,
   readFileAsText,
 } from '@/components/form1099/parseCsv'
-import { FileDropZone, PrimaryActionButton, TemplateDownloadLink } from '@/components/shared'
+import { FileDropZone, PrimaryActionButton, TaxYearSelect, TemplateDownloadLink } from '@/components/shared'
+import type { TaxYearState } from '@/hooks/useTaxYear'
 import type {
   Form1099Request,
   PaymentRequest,
@@ -22,6 +23,8 @@ interface Form1099FileUploadProps {
   onAnalyze: (payload: Form1099Request) => void
   onExport: (payload: Form1099Request) => void
   loading: boolean
+  /** The tax years with built-in thresholds and the one chosen (Sprint 1134); no run without one. */
+  taxYears: TaxYearState
 }
 
 interface ParsedState {
@@ -29,10 +32,10 @@ interface ParsedState {
   payments: PaymentRequest[]
 }
 
-export function Form1099FileUpload({ onAnalyze, onExport, loading }: Form1099FileUploadProps) {
+export function Form1099FileUpload({ onAnalyze, onExport, loading, taxYears }: Form1099FileUploadProps) {
   const [vendorsFile, setVendorsFile] = useState<File | null>(null)
   const [paymentsFile, setPaymentsFile] = useState<File | null>(null)
-  const [taxYear, setTaxYear] = useState<string>(String(new Date().getUTCFullYear() - 1))
+  const { year } = taxYears
   const [parsed, setParsed] = useState<ParsedState>({ vendors: [], payments: [] })
   const [parseError, setParseError] = useState('')
 
@@ -61,15 +64,13 @@ export function Form1099FileUpload({ onAnalyze, onExport, loading }: Form1099Fil
   }, [])
 
   const payload = useMemo<Form1099Request | null>(() => {
-    if (parsed.vendors.length === 0 || parsed.payments.length === 0) return null
-    const year = Number.parseInt(taxYear, 10)
-    if (!Number.isFinite(year) || year < 2000 || year > 2099) return null
+    if (parsed.vendors.length === 0 || parsed.payments.length === 0 || year === null) return null
     return {
       tax_year: year,
       vendors: parsed.vendors,
       payments: parsed.payments,
     }
-  }, [parsed, taxYear])
+  }, [parsed, year])
 
   const canRun = payload !== null && !loading
 
@@ -128,23 +129,14 @@ export function Form1099FileUpload({ onAnalyze, onExport, loading }: Form1099Fil
         </div>
       )}
 
+      {taxYears.note && <p className="mb-3 text-xs font-sans text-content-tertiary">{taxYears.note}</p>}
       <div className="flex flex-wrap items-start gap-3">
-        <label className="flex items-center gap-2 text-xs font-sans text-content-secondary">
-          <span>Tax year</span>
-          <input
-            type="text"
-            value={taxYear}
-            onChange={e => setTaxYear(e.target.value)}
-            disabled={loading}
-            className="w-20 px-2 py-1 rounded border border-theme bg-surface-card font-mono text-xs text-content-primary focus:outline-hidden focus:ring-2 focus:ring-sage-500"
-            aria-label="Tax year"
-          />
-        </label>
+        <TaxYearSelect state={taxYears} disabled={loading} />
         <PrimaryActionButton
           onClick={() => payload && onAnalyze(payload)}
           disabled={payload === null}
           busy={loading}
-          hint="Upload the required file above to prepare candidates"
+          hint={year === null ? 'Choose a tax year to run' : 'Upload the required file above to prepare candidates'}
         >
           {loading ? 'Preparing…' : 'Prepare 1099 Candidates'}
         </PrimaryActionButton>

@@ -37,6 +37,7 @@ export { FileProblemNotice } from './FileProblemNotice'
 export { DisclaimerBox } from './DisclaimerBox'
 export { TaxFiguresBanner } from './TaxFiguresBanner'
 export { TaxFigureSources } from './TaxFigureSources'
+export { TaxYearSelect } from './TaxYearSelect'
 export { BrandIcon, type BrandIconName, type IconSize, type IconTone, type IconState } from './BrandIcon'
 
 export {

@@ -27,6 +27,7 @@ from pdf import (
     create_leader_dots,
     format_classical_date,
 )
+from shared.drill_down import ECONOMIC_BASIS_NOTE, format_balance
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_base import (
     MemoContext,
@@ -42,6 +43,23 @@ from shared.scope_methodology import (
     build_methodology_statement,
     build_scope_statement,
 )
+
+
+def _label(item: dict) -> str:
+    """The account number with its name, when the payload carries it."""
+    return str(item.get("account_label") or item.get("account", "Unknown"))
+
+
+def _change(item: dict) -> str:
+    """The change and its % on the economic basis (the raw figures when the payload has no other)."""
+    amount = item.get("display_change_amount")
+    if amount is None:
+        amount, pct = item.get("delta_amount", 0), item.get("display_percent") or "N/m"
+    else:
+        value = item.get("display_change_percent")
+        pct = "N/m" if value is None else f"{value:.1f}%"
+    return f"{'-' if amount < 0 else ''}${abs(amount):,.2f} ({pct})"
+
 
 # Badge colors
 _AMBER = HexColor("#B8860B")
@@ -162,10 +180,7 @@ def generate_flux_expectations_memo(
         highest_risk_item = flagged_items[0] if flagged_items else None
         highest_risk_label = ""
         if highest_risk_item:
-            pct = highest_risk_item.get("display_percent", "N/A")
-            delta = highest_risk_item.get("delta_amount", 0)
-            acct = highest_risk_item.get("account", "Unknown")
-            highest_risk_label = f"{acct} ({pct} / ${abs(delta):,.0f})"
+            highest_risk_label = f"{_label(highest_risk_item)}: {_change(highest_risk_item)}"
 
         # Total unexplained variance (sum of abs(delta) for pending items)
         total_unexplained = sum(
@@ -306,6 +321,7 @@ def generate_flux_expectations_memo(
                 )
             )
         else:
+            story.append(Paragraph(ECONOMIC_BASIS_NOTE, styles["MemoBodySmall"]))
             for item in flagged_items:
                 account = item.get("account", "Unknown")
                 account_note = item.get("account_note", "")
@@ -314,14 +330,12 @@ def generate_flux_expectations_memo(
                 expectation_text = exp_data.get("auditor_expectation", "").strip() if has_expectation else ""
                 explanation_text = exp_data.get("auditor_explanation", "").strip() if has_expectation else ""
 
-                delta = item.get("delta_amount", 0)
-                pct = item.get("display_percent", "N/A")
                 risk = item.get("risk_level", "low")
                 indicators = item.get("variance_indicators", [])
 
                 # Account header with optional note
                 story.append(Spacer(1, 6))
-                label = f"<b>{user_text(account)}</b>"
+                label = f"<b>{user_text(_label(item))}</b>"
                 if account_note:
                     label += f" &nbsp;<i>{user_text(account_note)}</i>"
                 label += f" &nbsp;({user_text(item.get('type', 'Unknown'))})"
@@ -333,9 +347,9 @@ def generate_flux_expectations_memo(
 
                 # Observed variance table
                 obs_data = [
-                    ["Prior", f"${item.get('prior', 0):,.2f}"],
-                    ["Current", f"${item.get('current', 0):,.2f}"],
-                    ["Variance", f"${delta:,.2f} ({pct})"],
+                    ["Prior", format_balance(item.get("prior", 0))],
+                    ["Current", format_balance(item.get("current", 0))],
+                    ["Change", _change(item)],
                     ["Risk Level", risk.upper()],
                     ["Indicators", ", ".join(indicators) if indicators else "None"],
                 ]

@@ -23,6 +23,7 @@ from typing import Any, Optional
 from column_detector import account_display_name, collect_account_names, detect_columns, key_by_display_name
 from shared.benford import analyze_benford
 from shared.parsing_helpers import safe_decimal
+from shared.plurals import counted, pick
 
 # ═══════════════════════════════════════════════════════════════
 # Constants
@@ -600,14 +601,14 @@ def _generate_suggested_procedures(
         conformity = benford_result.get("conformity_level", "")
         if conformity in ("nonconforming", "marginally_acceptable"):
             deviated = benford_result.get("most_deviated_digits", [])
-            chi_sq = benford_result.get("chi_squared", 0)
+            mad = benford_result.get("mad", 0)
             procedures.append(
                 SuggestedProcedure(
                     priority="High",
                     area="Benford's Law Deviation",
                     procedure=(
-                        f"The auditor may consider investigating the {len(deviated)} first-digit anomalies "
-                        f"(the chi-square statistic of {chi_sq:.2f} exceeds the conformance threshold) and "
+                        f"The auditor may consider investigating the {counted(len(deviated), 'most deviated digit')} "
+                        f"(the mean absolute deviation of {mad:.5f} is {conformity.replace('_', ' ')}) and "
                         "targeted journal entry testing for the digits with the largest deviation."
                     ),
                 )
@@ -621,8 +622,8 @@ def _generate_suggested_procedures(
                 priority="High",
                 area="Normal Balance Violations",
                 procedure=(
-                    f"{len(violations)} account(s) carry balances contrary to "
-                    "their expected normal balance. The auditor may consider obtaining management's "
+                    f"{counted(len(violations), 'account')} {pick(len(violations), 'carries a balance', 'carry balances')} "
+                    "contrary to their expected normal balance. The auditor may consider obtaining management's "
                     "explanation and checking whether the balances are intentional (e.g., contra accounts, "
                     "reclassifications)."
                 ),
@@ -654,7 +655,7 @@ def _generate_suggested_procedures(
                 priority="High",
                 area="Dominant Accounts",
                 procedure=(
-                    f"{len(dominant)} account(s) exceed 10% of total population value. "
+                    f"{counted(len(dominant), 'account')} {pick(len(dominant), 'exceeds', 'exceed')} 10% of total population value. "
                     "The auditor may consider detailed testing on each dominant account, including "
                     "independent substantive analytical procedures per AS 2305."
                 ),
@@ -669,7 +670,7 @@ def _generate_suggested_procedures(
                 priority="Low",
                 area="Zero-Balance Accounts",
                 procedure=(
-                    f"{len(zeros)} zero-balance account(s) identified. "
+                    f"{counted(len(zeros), 'zero-balance account')} identified. "
                     "The auditor may consider establishing whether the accounts should be closed or "
                     "retained for ongoing activity."
                 ),
@@ -684,7 +685,7 @@ def _generate_suggested_procedures(
                 priority="Low",
                 area="Near-Zero Accounts",
                 procedure=(
-                    f"{len(near_zeros)} near-zero account(s) (balance ≤ ${NEAR_ZERO_THRESHOLD:,.0f}) identified. "
+                    f"{counted(len(near_zeros), 'near-zero account')} (balance ≤ ${NEAR_ZERO_THRESHOLD:,.0f}) identified. "
                     "The auditor may consider evaluating whether these represent stale or orphaned accounts."
                 ),
             )

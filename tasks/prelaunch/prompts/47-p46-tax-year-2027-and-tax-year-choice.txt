@@ -1,0 +1,30 @@
+TASK: Add tax year 2027 to the built-in tax tables from the published IRS and SSA figures, ready for the owner's sign-off, and make the tax year easy to choose everywhere a tax year applies. The owner asked for both on 2026-12-28.
+
+BACKGROUND
+- Built-in tax figures live in backend/tax_tables/ (ty2025.py, ty2026.py, _schema.py). Each year carries its sources and an owner sign-off (SignOff, signed off by Collin McGee for 2025 and 2026); a year cannot be run until it is signed off (enforce_tax_year_signed_off, runnable_years in tax_tables/__init__.py). Users see the sources (TaxFigureSources, the /tax-figure-sources endpoints).
+- The weekly "Tax tables fetch and check" workflow (.github/workflows/tax-tables-fetch.yml, issue #410 "Tax tables 2027") has failed on every run since at least 2026-12-08. The 2027 table does not exist, the 401(k)/SIMPLE and HSA sources are not configured ("source not configured — pass its URL"), and the 2027 Social Security wage base was "not found in tt751".
+- The tax year is a free-text box defaulting to last year on three tools: W-2 / W-3 reconciliation (W2FileUpload.tsx, with an unsupported-year warning from taxYearSupport.ts), 1099 vendor review (Form1099FileUpload.tsx) and book-to-tax (BookToTaxForm.tsx, LabelledInput "Tax year").
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit and whether the working tree is clean. If there are uncommitted changes you didn't make, stop and ask.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md). Commit in reviewable steps. Keep test runs within RUNNER.md's machine limits (pytest -n 2, jest --maxWorkers=2, one suite at a time). UI follows the Oat & Obsidian design rules in CLAUDE.md.
+
+ITEM 47A: the 2027 table
+- Create backend/tax_tables/ty2027.py with every figure ty2026.py carries, each read from its primary published source for tax year 2027: the SSA's 2027 contribution and benefit base announcement (Social Security wage base), the IRS notice with the 2027 retirement plan limits (401(k) elective deferral and catch-ups including ages 60-63, SIMPLE and its catch-ups), the IRS revenue procedure with the 2027 HSA limits, Topic 751 for the rates, and the 2027 instructions for Forms 1099-MISC / 1099-NEC / 1099-INT and any other form the 1099 tool reads. Note: the One Big Beautiful Bill Act raised the 1099-NEC / 1099-MISC threshold to $2,000 for payments after 2025 and indexes it for inflation after 2026, so check whether 2027 has an adjusted figure rather than copying 2026.
+- Quote the sentence each figure is read from, as the other years do. If a 2027 document is not yet published, carry no guess: leave that figure out, mark the year's sources not final, and list it.
+- Do NOT sign off the year. Leave the sign-off empty so 2027 stays blocked until the owner signs off; prepare the exact sign-off line the owner (or a session on the owner's say-so) adds, and put a table of every 2027 figure beside its 2026 value, source and quoted sentence in the report for the owner to check.
+- Fix the weekly workflow so it can read 2027: configure the notice, HSA and wage-base sources (in the table or the fetch script, as the design intends), so a run goes green once the figures match. Run the fetch and check scripts locally if they can run offline, or say what you could not run.
+
+ITEM 47B: choosing the tax year
+- Find every place a tax year applies: the three tools above, and any tool, memo, export or calculation that uses a year-dependent figure without asking for the year (check depreciation (bonus percentage, section 179 limits), payroll testing (wage bases, limits), cash flow projector, intercompany, book-to-tax rates and anything that reads backend/tax_tables or hard-codes a yearly figure). Where a figure depends on the tax year, the user must be able to choose the year; where nothing depends on it, add no selector.
+- Replace the free-text boxes with one shared tax-year control used on every such page:
+  - a dropdown listing the years with built-in figures for that tool (from runnable_years / the supported-years endpoint), newest first;
+  - years present but not yet signed off appear disabled, labelled "awaiting sign-off" (so 2027 shows, disabled, until the owner signs off);
+  - the default is the year whose filing season it is: the prior calendar year (in 2027 that is 2026), falling back to the newest signed-off year;
+  - for a tool whose year only labels the work (no built-in figures, for example book-to-tax if it reads no table), a dropdown of recent years with the same default;
+  - the chosen year shows beside the results, in the memo or export header, and in the figure-sources panel, which follows the selected year.
+- The backend keeps refusing an unsigned year (no change to the sign-off rule); the page should never let a user submit one.
+- Tests: the control (default, disabled unsigned year, choice reaches the request), each page uses it, the backend refusal, and the memo/export print the chosen year.
+
+FINISH WITH
+The 2027 figures table (figure, 2026 value, 2027 value, source, quoted sentence, final or not), what the owner must do to sign off, every place a tax year now applies and how it is chosen, places checked where no year applies, the workflow state, the tests run with counts (finish with the full backend suite, the frontend tests and the build), and anything that needs my decision.

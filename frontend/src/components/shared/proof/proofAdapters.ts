@@ -266,8 +266,8 @@ export function extractTWMProof(result: ThreeWayMatchResult): ProofSummary {
     column_detection?.receipt?.overall_confidence,
   )
 
-  // Completeness from data_quality.overall_quality_score (0-100)
-  const completenessScore = data_quality?.overall_quality_score ?? 0
+  // data_quality.overall_quality_score is a share (0-1); the panel shows a percentage
+  const completenessScore = (data_quality?.overall_quality_score ?? 0) * 100
 
   // Unresolved = unmatched documents
   const unresolved = (result.unmatched_pos?.length ?? 0) +

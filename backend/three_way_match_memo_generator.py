@@ -45,6 +45,7 @@ from shared.memo_base import (
 from shared.memo_run_values import fill_run_values, run_values
 from shared.methodology_record import applicability_note, standard_from_registry, standard_label
 from shared.methodology_render import build_methodology_appendix, build_methodology_identity
+from shared.plurals import counted
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 from shared.saved_testing_config import engine_defaults_for_domain
@@ -103,12 +104,13 @@ _TEST_DESCRIPTIONS: dict[str, str] = {
 
 _MAX_UNMATCHED_ROWS = 20
 
-# Match rate benchmark thresholds
+# What the match rate alone says. The variances are read by the risk assessment, so no line here
+# clears the run.
 _MATCH_RATE_THRESHOLDS = [
-    (0.90, "Within best practice \u2014 no concern"),
-    (0.85, "Acceptable \u2014 monitor"),
-    (0.80, "Below best practice \u2014 investigate patterns"),
-    (0.00, "Below 80% threshold \u2014 match-rate anomaly indicator; auditor judgment required to determine cause"),
+    (0.90, "Match rate of 90% or more"),
+    (0.85, "Match rate of 85% to below 90%"),
+    (0.80, "Match rate of 80% to below 85% \u2014 look for a pattern in the unmatched documents"),
+    (0.00, "Match rate below 80% \u2014 auditor judgment required to determine cause"),
 ]
 
 # Conclusion text by the engine's risk assessment (Sprint 886, OUT-11).
@@ -240,24 +242,25 @@ def _build_match_results(
 
     story.append(
         Paragraph(
-            create_leader_dots("  Benchmark", "85\u201395% (best practice)"),
+            create_leader_dots("  Full Match Rate", benchmark_assessment),
             styles["MemoLeader"],
         )
     )
     story.append(
         Paragraph(
-            create_leader_dots("  Assessment", benchmark_assessment),
-            styles["MemoLeader"],
+            "The full match rate does not consider variances. The risk assessment above considers both.",
+            styles["MemoBodySmall"],
         )
     )
     story.append(Spacer(1, 6))
 
     # Amount totals table
+    receipts = summary.get("total_receipt_amount")
     amount_data = [
         ["Document Type", "Total Amount"],
         ["Purchase Orders", f"${summary.get('total_po_amount', 0):,.2f}"],
         ["Invoices", f"${summary.get('total_invoice_amount', 0):,.2f}"],
-        ["Receipts", f"${summary.get('total_receipt_amount', 0):,.2f}"],
+        ["Receipts", f"${receipts:,.2f}" if receipts else "Quantities only"],
     ]
     amount_table = Table(amount_data, colWidths=[3.0 * inch, 2.5 * inch])
     amount_table.setStyle(TableStyle(ledger_table_style() + [("ALIGN", (1, 0), (-1, -1), "RIGHT")]))
@@ -289,7 +292,8 @@ def _build_material_variances(
 
     story.append(
         Paragraph(
-            f"{len(material_variances)} material variance(s) were identified requiring review:",
+            f"{len(material_variances)} material "
+            f"{'variance was' if len(material_variances) == 1 else 'variances were'} identified requiring review:",
             styles["MemoBody"],
         )
     )
@@ -303,8 +307,8 @@ def _build_material_variances(
         rec_val = v.get("receipt_value")
 
         if field == "date":
-            po_str = str(po_val) if po_val is not None else "\u2014"
-            inv_str = str(inv_val) if inv_val is not None else "\u2014"
+            # The engine gives the days between the two dates, shown under Variance.
+            po_str = inv_str = "\u2014"
             var_str = f"{v.get('variance_amount', 0):.0f} days"
         elif field in ("quantity", "billed_quantity"):
             # Sprint 829: quantities are counts compared against the receipt \u2014
@@ -321,9 +325,9 @@ def _build_material_variances(
 
         var_data.append(
             [
-                Paragraph(user_text(v.get("vendor", "\u2014")), styles["MemoTableCell"]),
-                v.get("po_number", "\u2014"),
-                v.get("invoice_number", "\u2014"),
+                Paragraph(user_text(v.get("vendor") or "\u2014"), styles["MemoTableCell"]),
+                Paragraph(user_text(v.get("po_number") or "\u2014"), styles["MemoTableCell"]),
+                Paragraph(user_text(v.get("invoice_number") or "\u2014"), styles["MemoTableCell"]),
                 _VARIANCE_FIELD_LABELS.get(field, field.title()),
                 po_str,
                 inv_str,
@@ -334,7 +338,8 @@ def _build_material_variances(
 
     var_table = Table(
         var_data,
-        colWidths=[1.1 * inch, 0.85 * inch, 0.85 * inch, 0.55 * inch, 0.8 * inch, 0.8 * inch, 0.75 * inch, 0.6 * inch],
+        colWidths=[1.05 * inch, 1.0 * inch, 1.0 * inch, 0.55 * inch, 0.8 * inch, 0.8 * inch, 0.75 * inch, 0.65 * inch],
+        repeatRows=1,
     )
     var_table.setStyle(TableStyle(ledger_table_style(font_size=8, extra=[("ALIGN", (4, 0), (-1, -1), "RIGHT")])))
     story.append(var_table)
@@ -406,7 +411,7 @@ def _build_unmatched_documents(
     if unmatched_invoices:
         story.append(
             Paragraph(
-                f"Unmatched Invoices ({len(unmatched_invoices)} items) \u2014 HIGHEST RISK",
+                f"Unmatched Invoices ({counted(len(unmatched_invoices), 'item')}) \u2014 HIGHEST RISK",
                 styles["MemoBody"],
             )
         )
@@ -449,7 +454,7 @@ def _build_unmatched_documents(
     if unmatched_pos:
         story.append(
             Paragraph(
-                f"Unmatched Purchase Orders ({len(unmatched_pos)} items)",
+                f"Unmatched Purchase Orders ({counted(len(unmatched_pos), 'item')})",
                 styles["MemoBody"],
             )
         )
@@ -494,7 +499,7 @@ def _build_unmatched_documents(
     if unmatched_receipts:
         story.append(
             Paragraph(
-                f"Unmatched Receipts ({len(unmatched_receipts)} items)",
+                f"Unmatched Receipts ({counted(len(unmatched_receipts), 'item')})",
                 styles["MemoBody"],
             )
         )
@@ -642,7 +647,8 @@ def generate_three_way_match_memo(
             doc_width,
             twm_result,
             figures=ProofFigures(
-                completeness=data_quality.get("overall_quality_score") if data_quality else None,
+                # The engine's score is a share (0 to 1); the figure is a percentage.
+                completeness=(data_quality.get("overall_quality_score") or 0) * 100 if data_quality else None,
                 column_confidence=mean_confidence(
                     *((col_detection.get(k) or {}).get("overall_confidence") for k in ("po", "invoice", "receipt"))
                 ),

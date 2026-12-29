@@ -15,12 +15,13 @@ check the arithmetic. The tool refuses the year until the sign-off is recorded
 
 from __future__ import annotations
 
-from tax_tables import ty2025, ty2026
+from tax_tables import ty2025, ty2026, ty2027
 from tax_tables._schema import Figure, SignOff, TaxYearTable, ThresholdFigure, W2Figures
 
 TABLES: dict[int, TaxYearTable] = {
     2025: ty2025.TABLE,
     2026: ty2026.TABLE,
+    2027: ty2027.TABLE,
 }
 
 TOOLS: tuple[str, ...] = ("w2_reconciliation", "form_1099")

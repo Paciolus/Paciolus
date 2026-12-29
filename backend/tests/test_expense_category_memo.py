@@ -4,7 +4,6 @@ Tests for Expense Category Analytical Procedures Memo Generator — Sprint 512
 
 from expense_category_engine import change_band
 from expense_category_memo import (
-    _benchmark_flag,
     _generate_procedures,
     _generate_variance_commentary,
     _pct_change,
@@ -145,31 +144,6 @@ class TestChangeBand:
 
 
 # ═══════════════════════════════════════════════════════════════
-# Test _benchmark_flag
-# ═══════════════════════════════════════════════════════════════
-
-
-class TestBenchmarkFlag:
-    def test_within_range(self):
-        assert _benchmark_flag("COGS Ratio", 40.0) == "Within Range"
-
-    def test_below_range(self):
-        assert _benchmark_flag("COGS Ratio", 25.0) == "Below Range"
-
-    def test_above_range(self):
-        assert _benchmark_flag("COGS Ratio", 60.0) == "Above Range"
-
-    def test_unknown_ratio(self):
-        assert _benchmark_flag("Unknown Ratio", 50.0) == "N/A"
-
-    def test_payroll_within(self):
-        assert _benchmark_flag("Payroll Ratio", 20.0) == "Within Range"
-
-    def test_other_operating_above(self):
-        assert _benchmark_flag("Other Operating Ratio", 15.0) == "Above Range"
-
-
-# ═══════════════════════════════════════════════════════════════
 # Test _generate_variance_commentary
 # ═══════════════════════════════════════════════════════════════
 
@@ -238,12 +212,10 @@ class TestGenerateProcedures:
         other_proc = next(p for p in procs if p["area"] == "Other Operating Expenses")
         assert "sub-ledger" in other_proc["procedure"]
 
-    def test_benchmark_procedure_added(self):
-        """Benchmark above-range should generate a procedure."""
-        findings = []
+    def test_a_ratio_alone_adds_no_procedure(self):
+        """No industry comparison is made (order 46, item 10)."""
         cats = [{"label": "Other Operating Expenses", "pct_of_revenue": 15.0, "dollar_change": 0, "_pct_change": 0}]
-        procs = _generate_procedures(findings, cats)
-        assert any("benchmark" in p["area"].lower() for p in procs)
+        assert _generate_procedures([], cats) == []
 
     def test_priority_sorting(self):
         """Procedures should be sorted high → moderate."""
@@ -259,7 +231,7 @@ class TestGenerateProcedures:
         assert procs[0]["priority"] == "high"
 
     def test_empty_findings(self):
-        """No findings, no benchmark issues → no procedures."""
+        """No findings → no procedures."""
         procs = _generate_procedures([], [{"label": "Cost of Goods Sold", "pct_of_revenue": 40.0}])
         assert len(procs) == 0
 

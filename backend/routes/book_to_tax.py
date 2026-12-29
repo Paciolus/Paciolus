@@ -177,6 +177,8 @@ def export_book_to_tax_csv(
     buffer = io.StringIO()
     writer = safe_csv_writer(buffer)
 
+    writer.writerow([f"Tax year {result.tax_year}"])
+    writer.writerow([])
     writer.writerow(["Schedule M-1"])
     writer.writerow(["Line", "Description", "Amount"])
     writer.writerow(["1", "Book pretax income (lines 1 + 2)", number_cell(result.schedule_m1.net_income_per_books)])

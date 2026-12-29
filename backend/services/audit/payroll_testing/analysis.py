@@ -39,9 +39,11 @@ from shared.data_quality import FieldQualityConfig
 from shared.data_quality import assess_data_quality as _shared_assess_dq
 from shared.flag_listing import ROUND_AMOUNT_SELECTION, FlagRecord, build_listing, flag_records, severity_counts
 from shared.fuzzy_match import pairs_that_flag
+from shared.keyword_match import any_word_in
 from shared.methodology_record import MethodologyRecord
 from shared.monetary import decimals_to_floats, quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal, safe_float, safe_str, with_parse_memo
+from shared.plurals import counted
 from shared.round_amounts import ROUND_AMOUNT_PATTERNS_4TIER, keep_most_severe, match_round_amount
 from shared.test_aggregator import calculate_composite_score as _shared_calc_cs
 
@@ -588,7 +590,7 @@ HR_MASTER_ROLE_PATTERNS = [
 ]
 
 
-# Executive-like titles (case-insensitive substring match).
+# Executive-like titles, matched as words: "cto" is not in "contractor", nor "coo" in "coordinator".
 HR_EXECUTIVE_MARKERS = (
     "ceo",
     "cfo",
@@ -663,7 +665,7 @@ def parse_hr_master_rows(rows: list[dict]) -> dict[str, HRMasterRecord]:
         term_date = parse_date(safe_str(row.get(term_col, ""))) if term_col else None
         address = safe_str(row.get(addr_col, "")) if addr_col else ""
         role = safe_str(row.get(role_col, "")) if role_col else ""
-        is_exec = any(marker in role.lower() for marker in HR_EXECUTIVE_MARKERS) if role else False
+        is_exec = any_word_in(role, HR_EXECUTIVE_MARKERS)
 
         lookup[key] = HRMasterRecord(
             employee_id=emp_id,
@@ -944,7 +946,7 @@ def assess_payroll_data_quality(
     if zero_pay > 0:
         # Only add if not already reported (threshold check may have added a different message)
         if not any("zero gross pay" in i for i in issues):
-            issues.append(f"{zero_pay} entries with zero gross pay")
+            issues.append(f"{counted(zero_pay, 'entry')} with zero gross pay")
 
     return PayrollDataQuality(
         # Sprint 886 (OUT-14): 0–100 like every other tool (was / 100, so complete data showed as 1%).
@@ -1995,7 +1997,8 @@ def _test_duplicate_bank_accounts(
                 # Sprint 1037: the account and its names are listed once, in the
                 # group; each flag points at it (the names used to ride on every flag).
                 group_id = f"B{len(account_groups) + 1}"
-                masked = acct[:4] + "****"
+                # The last four, as a bank account is usually shown; a shorter number stays hidden.
+                masked = "****" + (acct[-4:] if len(acct) > 4 else "")
                 group_flags = 0
                 for entry in group:
                     if entry._row_index not in flagged_rows:

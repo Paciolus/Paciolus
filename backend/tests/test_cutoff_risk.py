@@ -277,7 +277,7 @@ class TestComputeCutoffRisk:
             "Accrued Expenses": {"debit": 0, "credit": 50000},
         }
         report = compute_cutoff_risk(balances, {"Accrued Expenses": "liability"}, materiality_threshold=10000)
-        assert "flag(s) raised" in report.narrative
+        assert " raised across " in report.narrative
 
     def test_narrative_no_flags(self):
         balances = {

@@ -69,6 +69,14 @@ DEPRECIATION_KEYWORDS: list[tuple[str, bool]] = [
 ]
 
 
+# Sprint 1129: without a prior period only net income and the non-cash items are known, so no
+# section total, net change in cash or cash conversion ratio is stated.
+NO_PRIOR_PERIOD_NOTE = (
+    "Prior period required for working capital changes, investing and financing cash flows and the net change in "
+    "cash. No prior-period trial balance was provided, so these are not computed."
+)
+
+
 @dataclass
 class StatementLineItem:
     """A single line on a financial statement."""
@@ -1216,7 +1224,7 @@ class FinancialStatementBuilder:
                     )
                 )
         else:
-            notes.append("Prior period required for working capital changes")
+            notes.append(NO_PRIOR_PERIOD_NOTE)
 
         return items
 

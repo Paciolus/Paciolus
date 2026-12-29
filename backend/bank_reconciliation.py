@@ -33,6 +33,7 @@ from shared.filenames import number_cell, safe_csv_writer, sanitize_csv_value
 from shared.methodology_record import MethodologyRecord, build_methodology_record
 from shared.monetary import quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal, safe_str, with_parse_memo
+from shared.plurals import counted
 from shared.testing_enums import score_to_risk_tier
 
 
@@ -2291,7 +2292,7 @@ def compute_bank_rec_diagnostic_score(
     for t in rec_tests:
         total_flagged += t.flagged_count
         if t.flagged_count > 0:
-            top_findings.append(f"{t.test_name}: {t.flagged_count} items flagged")
+            top_findings.append(f"{t.test_name}: {counted(t.flagged_count, 'item')} flagged")
         if t.pair_flags_by_severity is not None:
             # Sprint 1004: one flag per pair, as before the items became transactions.
             high_sev += t.pair_flags_by_severity.get("high", 0)

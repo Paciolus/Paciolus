@@ -14670,6 +14670,17 @@
             "title": "Account",
             "type": "string"
           },
+          "account_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Label"
+          },
           "current": {
             "title": "Current",
             "type": "number"
@@ -14688,6 +14699,28 @@
               }
             ],
             "title": "Delta Percent"
+          },
+          "display_change_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Change Amount"
+          },
+          "display_change_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Change Percent"
           },
           "display_percent": {
             "anyOf": [
@@ -14754,6 +14787,11 @@
             "title": "Account",
             "type": "string"
           },
+          "account_label": {
+            "default": "",
+            "title": "Account Label",
+            "type": "string"
+          },
           "current": {
             "title": "Current",
             "type": "number"
@@ -14772,6 +14810,28 @@
               }
             ],
             "title": "Delta Percent"
+          },
+          "display_change_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Change Amount"
+          },
+          "display_change_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Change Percent"
           },
           "display_percent": {
             "title": "Display Percent",
@@ -19372,6 +19432,17 @@
             "title": "Field",
             "type": "string"
           },
+          "invoice_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Number"
+          },
           "invoice_value": {
             "anyOf": [
               {
@@ -19382,6 +19453,17 @@
               }
             ],
             "title": "Invoice Value"
+          },
+          "po_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Po Number"
           },
           "po_value": {
             "anyOf": [
@@ -19421,6 +19503,17 @@
           "variance_pct": {
             "title": "Variance Pct",
             "type": "number"
+          },
+          "vendor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor"
           }
         },
         "required": [
@@ -24383,6 +24476,11 @@
             "title": "Difference",
             "type": "number"
           },
+          "skipped": {
+            "default": false,
+            "title": "Skipped",
+            "type": "boolean"
+          },
           "tolerance": {
             "default": "0.01",
             "title": "Tolerance",
@@ -24503,6 +24601,11 @@
               }
             ],
             "title": "Detected Name"
+          },
+          "downstream_use": {
+            "default": "",
+            "title": "Downstream Use",
+            "type": "string"
           },
           "role": {
             "title": "Role",
@@ -24640,6 +24743,18 @@
       "PreFlightMemoInput": {
         "description": "Input model for pre-flight report memo export.",
         "properties": {
+          "balance_check": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Check"
+          },
           "client_id": {
             "anyOf": [
               {
@@ -24760,6 +24875,12 @@
             "default": 0,
             "title": "Row Count",
             "type": "integer"
+          },
+          "score_breakdown": {
+            "default": [],
+            "items": {},
+            "title": "Score Breakdown",
+            "type": "array"
           },
           "source_context_note": {
             "anyOf": [
@@ -27525,14 +27646,26 @@
         "description": "Input model for sampling design memo export.",
         "properties": {
           "actual_sample_size": {
-            "default": 0,
-            "title": "Actual Sample Size",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Sample Size"
           },
           "calculated_sample_size": {
-            "default": 0,
-            "title": "Calculated Sample Size",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calculated Sample Size"
           },
           "client_id": {
             "anyOf": [
@@ -27558,14 +27691,26 @@
             "title": "Client Name"
           },
           "confidence_factor": {
-            "default": 3.0,
-            "title": "Confidence Factor",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence Factor"
           },
           "confidence_level": {
-            "default": 0.95,
-            "title": "Confidence Level",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence Level"
           },
           "engagement_id": {
             "anyOf": [
@@ -27580,9 +27725,15 @@
             "title": "Engagement Id"
           },
           "expected_misstatement": {
-            "default": 0.0,
-            "title": "Expected Misstatement",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Misstatement"
           },
           "filename": {
             "default": "sampling_design",
@@ -27652,9 +27803,15 @@
             "title": "Period Tested"
           },
           "population_size": {
-            "default": 0,
-            "title": "Population Size",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Population Size"
           },
           "population_type": {
             "default": "",
@@ -27662,9 +27819,15 @@
             "type": "string"
           },
           "population_value": {
-            "default": 0.0,
-            "title": "Population Value",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Population Value"
           },
           "prepared_by": {
             "anyOf": [
@@ -27744,9 +27907,15 @@
             "type": "array"
           },
           "tolerable_misstatement": {
-            "default": 0.0,
-            "title": "Tolerable Misstatement",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tolerable Misstatement"
           },
           "workpaper_date": {
             "anyOf": [
@@ -30065,6 +30234,61 @@
         "title": "TaxFigureSourcesResponse",
         "type": "object"
       },
+      "TaxYearOptionsResponse": {
+        "additionalProperties": false,
+        "description": "The tax years a page offers for one tool (Sprint 1133; W-2 since Sprint 839).",
+        "properties": {
+          "awaiting_sign_off": {
+            "description": "Built-in years refused until a practitioner signs them off.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Awaiting Sign Off",
+            "type": "array"
+          },
+          "earlier_years": {
+            "description": "Years with no table of their own that use the first table (1099).",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Earlier Years",
+            "type": "array"
+          },
+          "figures_for_earlier_years": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The table year the earlier years use.",
+            "title": "Figures For Earlier Years"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "tax_years": {
+            "description": "Tax years that can be run today.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Tax Years",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tax_years",
+          "awaiting_sign_off",
+          "earlier_years",
+          "figures_for_earlier_years",
+          "note"
+        ],
+        "title": "TaxYearOptionsResponse",
+        "type": "object"
+      },
       "TerminateRequest": {
         "description": "A fixed reason code only; no free text is stored with a termination.",
         "properties": {
@@ -30543,6 +30767,12 @@
               }
             ],
             "title": "Client Name"
+          },
+          "column_detection": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Column Detection",
+            "type": "object"
           },
           "config": {
             "additionalProperties": true,
@@ -31038,8 +31268,15 @@
             "type": "integer"
           },
           "total_receipt_amount": {
-            "title": "Total Receipt Amount",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Receipt Amount"
           },
           "total_receipts": {
             "title": "Total Receipts",
@@ -31056,7 +31293,6 @@
           "partial_match_rate",
           "total_po_amount",
           "total_invoice_amount",
-          "total_receipt_amount",
           "net_variance",
           "material_variances_count",
           "risk_assessment"
@@ -33815,28 +34051,6 @@
         "title": "W2SummaryResponse",
         "type": "object"
       },
-      "W2SupportedYearsResponse": {
-        "description": "Tax years the app can reconcile without a statutory-limits override.",
-        "properties": {
-          "note": {
-            "title": "Note",
-            "type": "string"
-          },
-          "tax_years": {
-            "items": {
-              "type": "integer"
-            },
-            "title": "Tax Years",
-            "type": "array"
-          }
-        },
-        "required": [
-          "tax_years",
-          "note"
-        ],
-        "title": "W2SupportedYearsResponse",
-        "type": "object"
-      },
       "W2W3TotalsResponse": {
         "additionalProperties": false,
         "description": "``W3Totals.to_dict``.",
@@ -35963,7 +36177,7 @@
         "operationId": "get_threshold_sources_audit_form_1099_sources_get",
         "parameters": [
           {
-            "description": "Defaults to the latest built-in year.",
+            "description": "Defaults to the latest year a run can use.",
             "in": "query",
             "name": "tax_year",
             "required": false,
@@ -35978,7 +36192,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Defaults to the latest built-in year.",
+              "description": "Defaults to the latest year a run can use.",
               "title": "Tax Year"
             }
           }
@@ -36011,6 +36225,28 @@
           }
         ],
         "summary": "Get Threshold Sources",
+        "tags": [
+          "form-1099"
+        ]
+      }
+    },
+    "/audit/form-1099/supported-years": {
+      "get": {
+        "description": "The tax years the page offers (Sprint 1133). Public reference data, like the W-2 list.",
+        "operationId": "get_supported_tax_years_audit_form_1099_supported_years_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxYearOptionsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Supported Tax Years",
         "tags": [
           "form-1099"
         ]
@@ -37285,7 +37521,7 @@
         "operationId": "get_figure_sources_audit_w2_reconciliation_sources_get",
         "parameters": [
           {
-            "description": "Defaults to the latest built-in year.",
+            "description": "Defaults to the latest year a run can use.",
             "in": "query",
             "name": "tax_year",
             "required": false,
@@ -37300,7 +37536,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Defaults to the latest built-in year.",
+              "description": "Defaults to the latest year a run can use.",
               "title": "Tax Year"
             }
           }
@@ -37347,7 +37583,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/W2SupportedYearsResponse"
+                  "$ref": "#/components/schemas/TaxYearOptionsResponse"
                 }
               }
             },

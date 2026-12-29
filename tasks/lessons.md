@@ -629,3 +629,13 @@
   place typed its own. Rule: print a citation from `standards_registry.py` and name an extra standard for a tool only with a reason in
   `NAMED_BY_TOOL`. Also: a guard that lists files with `git ls-files` does not see a new file until it is tracked, so stage new files before the
   full run. And never run `ruff format .`: format only the files you changed.
+- **2026-12-28 (Sprints 1126–1132, pre-launch order 46):** many keyword lists matched letters, not words: "contra" in "contract",
+  "ask" in "Basket", "land" in "Cleveland", "cto" in "contractor". Rule: match a name with `shared/keyword_match.py`
+  (`contains_keyword`, or `word_in` where a list adds up weights), and give each list a near-miss test. Also: an export model silently
+  drops a field it does not declare, and a memo default then prints 0%, $0.00 or "no exceptions". Rule: a missing input reads
+  "Not provided", "Not computed" or "did not run", never a number or a clean result. And a commit that adds a detail key to an
+  engine has to run that engine's reference-implementation test too: the related suites chosen by file name missed it.
+- **2026-12-28 (Sprints 1133–1134, pre-launch order 47):** a continuous-use IRS instruction keeps printing the figure of the year it was
+  written for: the 1099 instructions still say $2,000 while the 2027 threshold is $2,100. Rule: read an indexed figure only from a document
+  issued for that year, and make a checker report it missing when that document is absent. Also: the test clock is pinned to 2026-12-15
+  (`_tax_tables_in_grace`), when unsigned tax tables still ran, so a test of the sign-off refusal must move `tax_figures_status._today` itself.

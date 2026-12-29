@@ -47,6 +47,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 import standards_registry
+from shared.plurals import counted
 
 
 def _usd(value: float) -> str:
@@ -774,11 +775,11 @@ def _build_narrative(
     """
     parts: list[str] = []
 
-    parts.append(f"{checked_count} going concern indicator(s) evaluated.")
+    parts.append(f"{counted(checked_count, 'going concern indicator')} evaluated.")
 
     if triggered_count > 0:
         triggered_names = [i.indicator_name for i in indicators if i.triggered]
-        parts.append(f"{triggered_count} indicator(s) triggered: {', '.join(triggered_names)}.")
+        parts.append(f"{counted(triggered_count, 'indicator')} triggered: {', '.join(triggered_names)}.")
     else:
         parts.append("No going concern indicators triggered.")
 

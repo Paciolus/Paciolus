@@ -745,6 +745,15 @@ def _fs_amount(ws: Worksheet, row: int, value: Any, label: str) -> None:
         put(ws, row, 4, note)
 
 
+def _cash_flow_total(ws: Worksheet, row: int, cf: Any, value: Any, label: str) -> None:
+    """A section total or the net change in cash: a figure only when a prior period was given (Sprint 1129)."""
+    if cf.has_prior_period:
+        _fs_amount(ws, row, value, label)
+    else:
+        put(ws, row, 2, "Not computed")
+        ws.cell(row=row, column=2).alignment = Alignment(horizontal="right")
+
+
 def generate_financial_statements_excel(
     statements: Any,
     prepared_by: Optional[str] = None,
@@ -945,7 +954,7 @@ def generate_financial_statements_excel(
             # Section subtotal
             put(cf_ws, row, 1, f"    Net {section.label}")
             cf_ws.cell(row=row, column=1).font = Font(bold=True, color=ExcelColors.OBSIDIAN_600, size=10)
-            _fs_amount(cf_ws, row, section.subtotal, f"Net {section.label}")
+            _cash_flow_total(cf_ws, row, cf, section.subtotal, f"Net {section.label}")
             cf_ws.cell(row=row, column=2).font = Font(bold=True, color=ExcelColors.OBSIDIAN_600, size=10)
             cf_ws.cell(row=row, column=2).number_format = '"$"#,##0.00'
             cf_ws.cell(row=row, column=2).border = Border(top=Side(style="thin", color=ExcelColors.OBSIDIAN_500))
@@ -954,7 +963,7 @@ def generate_financial_statements_excel(
         # Net Change in Cash
         put(cf_ws, row, 1, "NET CHANGE IN CASH")
         cf_ws.cell(row=row, column=1).font = Font(bold=True, color=ExcelColors.OBSIDIAN, size=11)
-        _fs_amount(cf_ws, row, cf.net_change, "Net change in cash")
+        _cash_flow_total(cf_ws, row, cf, cf.net_change, "Net change in cash")
         cf_ws.cell(row=row, column=2).font = Font(bold=True, color=ExcelColors.OBSIDIAN, size=11)
         cf_ws.cell(row=row, column=2).number_format = '"$"#,##0.00'
         cf_ws.cell(row=row, column=2).border = Border(bottom=Side(style="double", color=ExcelColors.OBSIDIAN))

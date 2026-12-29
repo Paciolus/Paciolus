@@ -6,33 +6,22 @@
  * CEO decision 2026-12-05: every figure the W-2 and 1099 tools apply is shown
  * with its value, the IRS document it was read from (a link) and the sentence
  * that states it, with the year's sign-off. Collapsed by default; a native
- * <details> element, so it opens with the keyboard. Follows the tax year of
- * the latest result, and has its own selector.
+ * <details> element, so it opens with the keyboard. Follows the tax year chosen
+ * on the page (Sprint 1134).
  */
 
-import { useId, useState } from 'react'
 import { useTaxFigureSources } from '@/hooks/useTaxFigureSources'
 import type { TaxFigureTool } from '@/types/taxFigureSources'
 
 interface TaxFigureSourcesProps {
   tool: TaxFigureTool
-  /** The tax year of the latest run; the panel follows it. */
+  /** The tax year chosen on the page; null asks for the latest year a run can use. */
   taxYear?: number | null
   className?: string
 }
 
 export function TaxFigureSources({ tool, taxYear = null, className = '' }: TaxFigureSourcesProps) {
-  const [chosenYear, setChosenYear] = useState<number | null>(taxYear)
-  // Follow a new run's tax year (state derived from a prop, adjusted during render).
-  const [followedYear, setFollowedYear] = useState<number | null>(taxYear)
-  if (taxYear !== followedYear) {
-    setFollowedYear(taxYear)
-    if (taxYear !== null) setChosenYear(taxYear)
-  }
-
-  const { sources, error, loading } = useTaxFigureSources(tool, chosenYear)
-  const selectId = useId()
-  const years = sources?.built_in_years ?? []
+  const { sources, error, loading } = useTaxFigureSources(tool, taxYear)
   // Never show one year's figures under another year's request.
   const shown = error || loading ? null : sources
   const usesEarlierTable = shown !== null && shown.figures_from_tax_year !== shown.tax_year
@@ -48,26 +37,6 @@ export function TaxFigureSources({ tool, taxYear = null, className = '' }: TaxFi
           states it.
         </p>
 
-        {years.length > 0 && (
-          <div className="flex items-center gap-2">
-            <label htmlFor={selectId} className="font-sans text-xs text-content-secondary">
-              Tax year
-            </label>
-            <select
-              id={selectId}
-              value={(shown ?? sources)?.figures_from_tax_year ?? ''}
-              onChange={e => setChosenYear(Number.parseInt(e.target.value, 10))}
-              className="px-2 py-1 rounded-sm border border-theme bg-surface-card font-mono text-xs text-content-primary focus:outline-hidden focus:ring-2 focus:ring-sage-500"
-            >
-              {years.map((year, index) => (
-                <option key={year} value={year}>
-                  {tool === 'form_1099' && index === 0 ? `${year} and earlier` : year}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
         {loading && !shown && <p className="font-sans text-xs text-content-tertiary">Loading sources…</p>}
 
         {error && (
@@ -78,12 +47,14 @@ export function TaxFigureSources({ tool, taxYear = null, className = '' }: TaxFi
 
         {shown && (
           <>
-            {usesEarlierTable && (
-              <p className="font-sans text-xs text-content-secondary">
-                Tax year <span className="font-mono">{shown.tax_year}</span> uses the{' '}
-                <span className="font-mono">{shown.figures_from_tax_year}</span> figures.
-              </p>
-            )}
+            <p className="font-sans text-xs text-content-secondary">
+              Tax year <span className="font-mono">{shown.tax_year}</span>
+              {usesEarlierTable && (
+                <>
+                  {' '}uses the <span className="font-mono">{shown.figures_from_tax_year}</span> figures.
+                </>
+              )}
+            </p>
             <div className="overflow-x-auto">
               <table className="w-full text-xs font-sans">
                 <caption className="sr-only">

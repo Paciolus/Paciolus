@@ -2,6 +2,11 @@ import { formatCurrency } from '@/utils'
 import type { CashFlowStatement } from './types'
 
 export function CashFlowTable({ cashFlow }: { cashFlow: CashFlowStatement }) {
+  // Sprint 1129: every total needs the changes since a prior period, so without one none is stated.
+  const total = (amount: number) => (cashFlow.hasPriorPeriod ? formatCurrency(amount) : 'Not computed')
+  const totalColor = (amount: number) =>
+    cashFlow.hasPriorPeriod && amount < 0 ? 'text-theme-error-text' : 'text-content-primary'
+
   return (
     <div className="overflow-x-auto space-y-4">
       {[cashFlow.operating, cashFlow.investing, cashFlow.financing].map(section => (
@@ -26,8 +31,8 @@ export function CashFlowTable({ cashFlow }: { cashFlow: CashFlowStatement }) {
                 <td className="py-1.5 px-3 pl-8 font-sans font-medium text-content-primary">
                   Net {section.label.replace('Cash Flows from ', '')}
                 </td>
-                <td className={`py-1.5 px-3 text-right font-mono font-medium w-40 ${section.subtotal < 0 ? 'text-theme-error-text' : 'text-content-primary'}`}>
-                  {formatCurrency(section.subtotal)}
+                <td className={`py-1.5 px-3 text-right font-mono font-medium w-40 ${totalColor(section.subtotal)}`}>
+                  {total(section.subtotal)}
                 </td>
               </tr>
             </tbody>
@@ -42,8 +47,8 @@ export function CashFlowTable({ cashFlow }: { cashFlow: CashFlowStatement }) {
           <tbody>
             <tr>
               <td className="py-1.5 px-3 font-serif font-bold text-content-primary">NET CHANGE IN CASH</td>
-              <td className={`py-1.5 px-3 text-right font-mono font-bold w-40 ${cashFlow.netChange < 0 ? 'text-theme-error-text' : 'text-content-primary'}`}>
-                {formatCurrency(cashFlow.netChange)}
+              <td className={`py-1.5 px-3 text-right font-mono font-bold w-40 ${totalColor(cashFlow.netChange)}`}>
+                {total(cashFlow.netChange)}
               </td>
             </tr>
           </tbody>

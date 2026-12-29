@@ -20,6 +20,7 @@ from reportlab.platypus import Spacer, Table, TableStyle
 from pdf import LedgerRule, create_leader_dots
 from shared.drill_down import (
     build_drill_down_table,
+    cell_text,
     format_currency,
     safe_str_value,
 )
@@ -404,7 +405,7 @@ def _build_post_results_notes(
                 story.append(Spacer(1, 4))
 
         # IMPROVEMENT-02: SSP Allocation pass note
-        if test_key == "allocation_inconsistency" and tr.get("entries_flagged", 0) == 0:
+        if test_key == "allocation_inconsistency" and not tr.get("skipped") and tr.get("entries_flagged", 0) == 0:
             story.append(
                 Paragraph(
                     "<i>SSP Allocation testing flagged no exceptions in transaction price "
@@ -497,14 +498,14 @@ def _build_cutoff_table(
                 except (ValueError, TypeError):
                     days_from = None
 
-        customer = safe_str_value(entry.get("description"), "")[:20]
+        customer = cell_text(entry.get("description"))
         # Display absolute amount — sign convention not meaningful in cut-off detail context
         display_amount = abs(entry.get("amount", 0)) if isinstance(entry.get("amount"), (int, float)) else 0
         table_data.append(
             [
                 Paragraph(user_text(safe_str_value(entry.get("reference"))), styles["MemoTableCell"]),
                 Paragraph(user_text(safe_str_value(entry.get("date"))), styles["MemoTableCell"]),
-                Paragraph(user_text(safe_str_value(entry.get("account_name"), "")[:20]), styles["MemoTableCell"]),
+                Paragraph(user_text(cell_text(entry.get("account_name"))), styles["MemoTableCell"]),
                 Paragraph(format_currency(display_amount), styles["MemoTableCell"]),
                 Paragraph(user_text(customer), styles["MemoTableCell"]),
                 Paragraph(str(days_from) if days_from is not None else "\u2014", styles["MemoTableCell"]),
@@ -539,9 +540,9 @@ def _build_recognition_table(
             [
                 Paragraph(user_text(safe_str_value(entry.get("reference"))), styles["MemoTableCell"]),
                 Paragraph(user_text(safe_str_value(entry.get("date"))), styles["MemoTableCell"]),
-                Paragraph(user_text(safe_str_value(entry.get("account_name"), "")[:20]), styles["MemoTableCell"]),
+                Paragraph(user_text(cell_text(entry.get("account_name"))), styles["MemoTableCell"]),
                 Paragraph(format_currency(entry.get("amount", 0)), styles["MemoTableCell"]),
-                Paragraph(user_text(concern[:60] if concern else "\u2014"), styles["MemoTableCell"]),
+                Paragraph(user_text(cell_text(concern) or "\u2014"), styles["MemoTableCell"]),
             ]
         )
 
@@ -569,17 +570,17 @@ def _build_sign_anomalies_table(
             [
                 Paragraph(user_text(safe_str_value(entry.get("reference"))), styles["MemoTableCell"]),
                 Paragraph(user_text(safe_str_value(entry.get("date"))), styles["MemoTableCell"]),
-                Paragraph(user_text(safe_str_value(entry.get("account_name"), "")[:18]), styles["MemoTableCell"]),
+                Paragraph(user_text(cell_text(entry.get("account_name"))), styles["MemoTableCell"]),
                 Paragraph(format_currency(entry.get("amount", 0)), styles["MemoTableCell"]),
                 Paragraph("Credit", styles["MemoTableCell"]),
-                Paragraph(user_text(safe_str_value(entry.get("description"), "")[:25]), styles["MemoTableCell"]),
+                Paragraph(user_text(cell_text(entry.get("description"))), styles["MemoTableCell"]),
             ]
         )
 
     style_cmds = ledger_table_style() + [("ALIGN", (3, 0), (3, -1), "RIGHT")]
     table = Table(
         table_data,
-        colWidths=[0.8 * inch, 0.7 * inch, 1.1 * inch, 1.0 * inch, 0.9 * inch, 1.7 * inch],
+        colWidths=[0.8 * inch, 0.85 * inch, 1.1 * inch, 1.0 * inch, 0.9 * inch, 1.55 * inch],
         repeatRows=1,
     )
     table.setStyle(TableStyle(style_cmds))
@@ -613,7 +614,7 @@ def _build_concentration_table(
                 Paragraph(user_text(acct), styles["MemoTableCell"]),
                 Paragraph(format_currency(info["total"]), styles["MemoTableCell"]),
                 Paragraph(f"{info['pct']:.0%}" if info["pct"] else "\u2014", styles["MemoTableCell"]),
-                Paragraph(user_text(info["accounts"][:20] if info["accounts"] else "\u2014"), styles["MemoTableCell"]),
+                Paragraph(user_text(cell_text(info["accounts"]) or "\u2014"), styles["MemoTableCell"]),
             ]
         )
 

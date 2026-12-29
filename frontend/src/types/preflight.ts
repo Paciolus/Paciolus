@@ -9,6 +9,7 @@ export interface PreFlightColumnQuality {
   detected_name: string | null
   confidence: number
   status: 'found' | 'inferred' | 'low_confidence' | 'missing'
+  downstream_use?: string
 }
 
 export interface PreFlightIssue {
@@ -36,6 +37,16 @@ export interface PreFlightMixedSign {
   negative_count: number
 }
 
+/** Read only by the memo, which the page sends the whole report to. */
+export interface PreFlightBalanceCheck {
+  total_debits: string | number
+  total_credits: string | number
+  difference: string | number
+  balanced: boolean
+  tolerance: string | number
+  skipped?: boolean
+}
+
 export interface PreFlightReport {
   filename: string
   row_count: number
@@ -49,4 +60,6 @@ export interface PreFlightReport {
   mixed_sign_accounts: PreFlightMixedSign[]
   zero_balance_count: number
   null_counts: Record<string, number>
+  balance_check?: PreFlightBalanceCheck | null
+  score_breakdown?: { component: string; weight: number; score: number; contribution: number }[]
 }

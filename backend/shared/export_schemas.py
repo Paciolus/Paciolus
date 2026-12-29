@@ -49,6 +49,9 @@ class FluxItemInput(BaseModel):
     delta_amount: float
     delta_percent: Optional[float] = None
     display_percent: Optional[str] = None
+    account_label: Optional[str] = None
+    display_change_amount: Optional[float] = None
+    display_change_percent: Optional[float] = None
     is_new: bool
     is_removed: bool
     sign_flip: bool
@@ -306,6 +309,7 @@ class ThreeWayMatchExportInput(CompactExportInput, SavedSettingsDisclosure, Meth
     unmatched_receipts: list = []
     variances: list = []
     data_quality: dict = {}
+    column_detection: dict = {}
     config: dict = {}
     # Sprint 839: tolerances supplied for this run only; the memo states them.
     settings_run_overrides: Optional[dict[str, bool | int | float]] = Field(default=None, max_length=20)
@@ -556,15 +560,16 @@ class SamplingDesignMemoInput(MethodologyCarrier, WorkpaperMetadata):
     """Input model for sampling design memo export."""
 
     method: str = "mus"
-    confidence_level: float = 0.95
-    confidence_factor: float = 3.0
-    tolerable_misstatement: float = 0.0
-    expected_misstatement: float = 0.0
-    population_size: int = 0
-    population_value: float = 0.0
+    # None when the request leaves a figure out: the memo prints "Not provided", never a default as a fact.
+    confidence_level: Optional[float] = None
+    confidence_factor: Optional[float] = None
+    tolerable_misstatement: Optional[float] = None
+    expected_misstatement: Optional[float] = None
+    population_size: Optional[int] = None
+    population_value: Optional[float] = None
     sampling_interval: Optional[float] = None
-    calculated_sample_size: int = 0
-    actual_sample_size: int = 0
+    calculated_sample_size: Optional[int] = None
+    actual_sample_size: Optional[int] = None
     high_value_count: int = 0
     high_value_total: float = 0.0
     remainder_count: int = 0
@@ -645,6 +650,8 @@ class PreFlightMemoInput(WorkpaperMetadata):
     column_count: int = 0
     columns: list = []
     issues: list = []
+    balance_check: Optional[dict] = None
+    score_breakdown: list = []
     filename: str = "preflight_report"
 
 

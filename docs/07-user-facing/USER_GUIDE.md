@@ -809,7 +809,7 @@ Without a counterparty entity on at least one side, a balance cannot be paired a
 | Draft W-2 list | Optional | Same per-employee amounts as drafted for filing |
 | Form 941 quarters | Optional — but see below | Up to four quarters: total wages, federal withholding, SS wages, Medicare wages |
 
-Also supply the tax year and a tolerance (default `1.00`). Supplying only payroll YTD still produces internal-consistency checks; adding the W-2 drafts and 941s is what enables the cross-form reconciliation.
+Also choose the tax year from the list and set a tolerance (default `1.00`). Supplying only payroll YTD still produces internal-consistency checks; adding the W-2 drafts and 941s is what enables the cross-form reconciliation.
 
 ### 17.2 What It Catches
 
@@ -818,22 +818,21 @@ Also supply the tax year and a tolerance (default `1.00`). Supplying only payrol
 - Over-contributions to HSAs and retirement plans
 - Quarterly 941 totals that do not agree to the payroll year-to-date totals or to the W-3
 
-> **Statutory limits are selected by tax year — and only 2025 is tabulated today.** The engine
-> keeps one table of limits per tax year (Social Security wage base and rates, Additional Medicare
-> threshold, HSA self-only and family, 401(k) elective deferral and catch-ups, SIMPLE IRA) and
-> applies the table for the `tax_year` you supply. It **does not substitute another year's
-> figures**: for a year it has no table for (currently any year other than 2025), the run is
-> refused unless you supply all eleven required limits yourself through the API's per-request
-> `statutory_limits` override. For 2025 you may override individual figures; anything you omit
-> comes from the 2025 table. The result states which basis was used ("Statutory limits applied:
-> tax year 2025" or "supplied by the caller for this run"). The 2025 figures have not yet been
-> independently re-confirmed by a practitioner (tracked as Sprint 793b), so check them against
-> your filing year before relying on a wage-base or over-limit finding. The wage comparisons and
-> the 941 reconciliation are unaffected, since those compare your own numbers to each other.
+> **Statutory limits are selected by tax year.** The engine keeps one table of limits per tax year
+> (Social Security wage base and rates, Additional Medicare threshold, HSA self-only and family,
+> 401(k) elective deferral and catch-ups, SIMPLE IRA) and applies the table for the year you choose.
+> Tables exist for 2025, 2026 and 2027. A year can be run only once a practitioner has signed off its
+> figures: until then the list shows it as "awaiting sign-off" and it cannot be chosen. The list starts
+> on last calendar year. The engine **does not substitute another year's figures**: a year with no table
+> is refused unless you supply all eleven required limits yourself through the API's per-request
+> `statutory_limits` override. The **Sources of the statutory figures** panel shows each figure for the
+> chosen year with the IRS document and the sentence it was read from, and who signed the year off.
+> The CSV export names the tax year in its header. The wage comparisons and the 941 reconciliation do
+> not use these limits: they compare your own numbers to each other.
 >
 > **Catch-up limits are optional, and a check that cannot run says so.** The HSA age-55 catch-up
-> and the SIMPLE IRA age 50+ and age 60–63 catch-ups run only when the year's table (2025 has
-> them) or your override supplies the figure, and only for employees whose age is in the data.
+> and the SIMPLE IRA age 50+ and age 60–63 catch-ups run only when the year's table (every built-in
+> year has them) or your override supplies the figure, and only for employees whose age is in the data.
 > When the figure or the age is missing, the result's **Checks Not Run** section names the check,
 > the reason, and the employees affected, and any amount above the base limit is reported as over
 > the base limit — not as an excess contribution. The CSV export carries the same section. The
@@ -881,29 +880,28 @@ A PDF memo for this tool is not yet available.
 | Vendors (max 5,000) | Vendor ID, Vendor Name, TIN (EIN or SSN, formatted or not), Entity Type, Address, City, State, Postal Code |
 | Payments (max 50,000) | Vendor ID, Amount, Payment Category, Payment Method |
 
-Plus the tax year. Entity type drives the corporate safe harbour, and payment method drives the processor exemption, so both affect whether a vendor becomes a candidate.
+Plus the tax year, chosen from a list that starts on last calendar year. Years before 2025 use the 2025
+thresholds; a year awaiting sign-off is shown but cannot be chosen. Entity type drives the corporate safe harbour, and payment method drives the processor exemption, so both affect whether a vendor becomes a candidate.
 
 ### 18.2 Thresholds
 
-The engine selects thresholds by the `tax_year` you supply (aggregate per payee; 1099-MISC is
+The engine selects thresholds by the tax year you choose (aggregate per payee; 1099-MISC is
 tested box by box):
 
-| Form / box | Through 2025 | 2026 | 2027 and later |
-|------------|--------------|------|----------------|
-| 1099-NEC — nonemployee compensation | $600 | $2,000 | $2,000, with a notice |
-| 1099-MISC box 1 rents, box 3 other income, box 6 medical | $600 | $2,000 | $2,000, with a notice |
+| Form / box | Through 2025 | 2026 | 2027 |
+|------------|--------------|------|------|
+| 1099-NEC — nonemployee compensation | $600 | $2,000 | $2,100 |
+| 1099-MISC box 1 rents, box 3 other income, box 6 medical | $600 | $2,000 | $2,100 |
 | 1099-MISC box 2 royalties | $10 | $10 | $10 |
-| 1099-MISC box 10 gross proceeds to an attorney | $600 | $600 (confirm) | $600 (confirm) |
+| 1099-MISC box 10 gross proceeds to an attorney | $600 | $600 | $600 |
 | 1099-INT — interest | $10 | $10 | $10 |
 
-> **Where the 2026 figures come from.** Secondary sources report that the One Big Beautiful Bill
-> Act (2025) raised the 1099-NEC and 1099-MISC threshold to $2,000 for payments made after
-> December 31, 2025, indexed for inflation from 2027. Paciolus does not hold the indexed figure
-> for 2027 or later, so it applies $2,000 (an indexed threshold can only be equal or higher, so no
-> required filing is missed) and says so in a notice. Whether the change reaches attorney gross
-> proceeds (box 10, IRC §6045(f)) is not confirmed, so $600 is kept — the conservative choice.
-> Every run lists the thresholds applied and their basis: confirm them against the IRS
-> Instructions for Forms 1099-MISC and 1099-NEC for your year.
+> **Where the figures come from.** The One Big Beautiful Bill Act (2025) raised the 1099-NEC and
+> 1099-MISC threshold to $2,000 for payments made after December 31, 2025, adjusted for inflation from
+> 2027; the 2027 amount is in Rev. Proc. 2026-35. A year can be run only once a practitioner has signed
+> off its figures, and a year with no table is refused. Every run lists the thresholds applied and their
+> basis, and the **Sources of the statutory figures** panel links each one to the IRS document it was
+> read from.
 
 ### 18.3 Reading the Output
 
@@ -943,7 +941,7 @@ A PDF memo for this tool is not yet available.
 
 | Field | Notes |
 |-------|-------|
-| Tax year | |
+| Tax year | Chosen from a list of recent years, starting on last calendar year. It labels the work; the rates are the ones you enter |
 | Book pretax income | Per GAAP |
 | Total assets | **Drives the M-1 vs M-3 output** |
 | Federal tax rate, state tax rate | Decimal strings, e.g. `0.21` |

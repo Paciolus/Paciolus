@@ -676,7 +676,13 @@ def build_results_summary_section(
     )
     story.append(
         Paragraph(
-            create_leader_dots("Overall Flag Rate", f"{composite.get('flag_rate', 0):.1%}"),
+            # AR aging has no single rate: its tests read accounts and invoices, two populations.
+            create_leader_dots(
+                "Overall Flag Rate",
+                "Not computed; see the rate of each test"
+                if composite.get("flag_rate") is None
+                else f"{composite['flag_rate']:.1%}",
+            ),
             styles["MemoLeader"],
         )
     )

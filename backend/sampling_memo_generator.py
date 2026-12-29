@@ -16,6 +16,7 @@ Custom PDF structure (NOT using testing_memo_template — different workflow):
 """
 
 import math
+from collections.abc import Callable
 from typing import Any, Optional
 
 from reportlab.lib.units import inch
@@ -29,6 +30,7 @@ from pdf import (
 from sampling_engine import _get_incremental_factors
 from security_utils import log_secure_operation
 from shared import audit_figure_registry as _registry
+from shared.drill_down import cell_text
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_base import (
     MemoContext,
@@ -91,6 +93,16 @@ def _usd(value: Any) -> str:
     if isinstance(value, float) and not math.isfinite(value):
         return f"{value:,.2f}"
     return f"{quantize_monetary(value):,.2f}"
+
+
+def _dollars(value: Any) -> str:
+    return f"${_usd(value)}"
+
+
+def _given(source: dict[str, Any], key: str, fmt: Callable[[Any], str]) -> str:
+    """The figure as printed, or "Not provided" when the request did not carry it; never a zero in its place."""
+    value = source.get(key)
+    return "Not provided" if value is None else fmt(value)
 
 
 def _has_understatement_bound(evaluation_result: dict[str, Any]) -> bool:
@@ -601,8 +613,8 @@ def _generate_sampling_memo(
             story.append(LedgerRule(doc_width))
 
             scope_lines = [
-                create_leader_dots("Population Size", f"{design_result.get('population_size', 0):,}"),
-                create_leader_dots("Population Value", f"${_usd(design_result.get('population_value', 0))}"),
+                create_leader_dots("Population Size", _given(design_result, "population_size", "{:,}".format)),
+                create_leader_dots("Population Value", _given(design_result, "population_value", _dollars)),
             ]
 
             for line in scope_lines:
@@ -620,21 +632,19 @@ def _generate_sampling_memo(
                 story.append(Spacer(1, 4))
 
             confidence_lines = [
-                create_leader_dots("Confidence Level", f"{design_result.get('confidence_level', 0):.0%}"),
-                create_leader_dots("Confidence Factor", f"{design_result.get('confidence_factor', 0):.4f}"),
+                create_leader_dots("Confidence Level", _given(design_result, "confidence_level", "{:.0%}".format)),
+                create_leader_dots("Confidence Factor", _given(design_result, "confidence_factor", "{:.4f}".format)),
             ]
             for line in confidence_lines:
                 story.append(Paragraph(line, styles["MemoLeader"]))
 
             # ─── BUG-04: Confidence factor derivation note ──────────
-            conf_level = design_result.get("confidence_level", 0)
-            conf_note = CONFIDENCE_FACTOR_NOTES.get(conf_level)
-            if conf_note:
-                conf_factor = design_result.get("confidence_factor", 0)
+            conf_note = CONFIDENCE_FACTOR_NOTES.get(design_result.get("confidence_level") or 0)
+            conf_factor = design_result.get("confidence_factor")
+            if conf_note and conf_factor is not None:
                 story.append(
                     Paragraph(
-                        f"<i>Confidence factor of {conf_factor:.4f} corresponds to the "
-                        f"{user_text(conf_note)}. Per the Poisson distribution table used in MUS, "
+                        f"<i>Confidence factor: {user_text(conf_note)}. Per the Poisson distribution table used in MUS, "
                         f"the factor is derived as -ln(1 - confidence level).</i>",
                         styles["MemoBodySmall"],
                     )
@@ -642,10 +652,8 @@ def _generate_sampling_memo(
                 story.append(Spacer(1, 4))
 
             tm_em_lines = [
-                create_leader_dots(
-                    "Tolerable Misstatement", f"${_usd(design_result.get('tolerable_misstatement', 0))}"
-                ),
-                create_leader_dots("Expected Misstatement", f"${_usd(design_result.get('expected_misstatement', 0))}"),
+                create_leader_dots("Tolerable Misstatement", _given(design_result, "tolerable_misstatement", _dollars)),
+                create_leader_dots("Expected Misstatement", _given(design_result, "expected_misstatement", _dollars)),
             ]
             for line in tm_em_lines:
                 story.append(Paragraph(line, styles["MemoLeader"]))
@@ -658,20 +666,20 @@ def _generate_sampling_memo(
 
             story.append(
                 Paragraph(
-                    create_leader_dots("Calculated Sample Size", str(design_result.get("calculated_sample_size", 0))),
+                    create_leader_dots("Calculated Sample Size", _given(design_result, "calculated_sample_size", str)),
                     styles["MemoLeader"],
                 )
             )
             story.append(
                 Paragraph(
-                    create_leader_dots("Actual Sample Size", str(design_result.get("actual_sample_size", 0))),
+                    create_leader_dots("Actual Sample Size", _given(design_result, "actual_sample_size", str)),
                     styles["MemoLeader"],
                 )
             )
 
             # ─── BUG-03: Sample size gap explanation ───────────────
-            calc_size = design_result.get("calculated_sample_size", 0)
-            actual_size = design_result.get("actual_sample_size", 0)
+            calc_size = design_result.get("calculated_sample_size") or 0
+            actual_size = design_result.get("actual_sample_size") or 0
             if actual_size != calc_size and actual_size > 0 and calc_size > 0:
                 diff = actual_size - calc_size
                 hv_count = design_result.get("high_value_count", 0)
@@ -706,11 +714,12 @@ def _generate_sampling_memo(
             story.append(Spacer(1, 8))
 
             # ─── TM Derivation Note (CONTENT-10) ──────────────────
-            tm_value = design_result.get("tolerable_misstatement", 0)
+            tm_value = design_result.get("tolerable_misstatement") or 0
+            tm_text = f"The tolerable misstatement of ${_usd(tm_value)}" if tm_value else "The tolerable misstatement"
             story.append(Paragraph("<b>Tolerable Misstatement Derivation</b>", styles["MemoBody"]))
             story.append(
                 Paragraph(
-                    f"The tolerable misstatement of ${_usd(tm_value)} was entered by the practitioner "
+                    f"{tm_text} was entered by the practitioner "
                     "based on the engagement's overall materiality assessment. ISA 530 defines "
                     "tolerable misstatement as a monetary amount set by the auditor in respect of which "
                     "the auditor seeks an appropriate level of assurance that it is not exceeded by the "
@@ -723,7 +732,7 @@ def _generate_sampling_memo(
             story.append(Spacer(1, 8))
 
             # ─── IMP-01: Expected Misstatement Derivation ──────────
-            em_value = design_result.get("expected_misstatement", 0)
+            em_value = design_result.get("expected_misstatement") or 0
             if em_value > 0:
                 story.append(Paragraph("<b>Expected Misstatement Derivation</b>", styles["MemoBody"]))
                 em_note = design_result.get("expected_misstatement_note")
@@ -1213,7 +1222,7 @@ def _generate_sampling_memo(
             if selected_items:
                 preview_num = _roman_after(next_num2)
 
-                actual_size = design_result.get("actual_sample_size", len(selected_items))
+                actual_size = design_result.get("actual_sample_size") or len(selected_items)
                 story.append(Paragraph(f"{user_text(preview_num)}. Sample Selection Preview", styles["MemoSection"]))
                 story.append(LedgerRule(doc_width))
 
@@ -1230,14 +1239,11 @@ def _generate_sampling_memo(
 
                 preview_data = [["#", "Item Ref", "Description", "Amount", "Stratum"]]
                 for i, item in enumerate(selected_items[:10], 1):
-                    desc = str(item.get("description", ""))[:40]
-                    if len(str(item.get("description", ""))) > 40:
-                        desc += "..."
                     preview_data.append(
                         [
                             str(i),
                             Paragraph(user_text(str(item.get("item_id", ""))), styles["MemoTableCell"]),
-                            Paragraph(desc, styles["MemoTableCell"]),
+                            Paragraph(user_text(cell_text(item.get("description"))), styles["MemoTableCell"]),
                             f"${_usd(item.get('recorded_amount', 0))}",
                             _format_stratum(item.get("stratum", "")),
                         ]
@@ -1295,8 +1301,8 @@ def _generate_sampling_memo(
             actual_size = 0
             tm_value = 0.0
             if design_result:
-                actual_size = design_result.get("actual_sample_size", 0)
-                tm_value = design_result.get("tolerable_misstatement", 0)
+                actual_size = design_result.get("actual_sample_size") or 0
+                tm_value = design_result.get("tolerable_misstatement") or 0
 
             if pop_type and actual_size > 0:
                 story.append(
@@ -1465,8 +1471,8 @@ def _build_pass_fail_block(
         comparison = f"UEL ${_usd(uel)}  {_cmp(uel)}  TM ${_usd(tm)}"
     else:
         comparison = (
-            f"Overstatement UEL ${_usd(uel)}  {user_text(_cmp(uel))}  TM ${_usd(tm)}<br/>"
-            f"Understatement UEL ${_usd(under_uel)}  {user_text(_cmp(under_uel))}  TM ${_usd(tm)}"
+            f"Overstatement UEL ${_usd(uel)}  {_cmp(uel)}  TM ${_usd(tm)}<br/>"
+            f"Understatement UEL ${_usd(under_uel)}  {_cmp(under_uel)}  TM ${_usd(tm)}"
         )
 
     conclusion_line = f"EVALUATION RESULT:  {symbol} {label}"
@@ -1479,7 +1485,8 @@ def _build_pass_fail_block(
                 styles["MemoBody"],
             )
         ],
-        [Paragraph(f'<font size="10">{user_text(comparison)}</font>', styles["MemoBody"])],
+        # Built above from figures and two operators, with its own line break: no user text.
+        [Paragraph(f'<font size="10">{comparison}</font>', styles["MemoBody"])],
         [
             Paragraph(
                 f'<font size="9" color="{user_text(ClassicalColors.OBSIDIAN_500.hexval())}">{user_text(detail_line)}</font>',

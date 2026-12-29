@@ -166,6 +166,10 @@ def _memo_export_handler(
         )
         if framework is not None:
             common_kwargs["resolved_framework"] = framework.framework
+            # Sprint 1130: the linked engagement names the client and the period on the cover.
+            # What the page sent wins; preparer and reviewer stay for the firm to complete.
+            common_kwargs["client_name"] = common_kwargs["client_name"] or framework.client_name
+            common_kwargs["period_tested"] = common_kwargs["period_tested"] or framework.period
 
         # Sprint 679: resolve branding for the caller and scope it to the
         # PDF-generation call via ContextVar. Falls back to blank

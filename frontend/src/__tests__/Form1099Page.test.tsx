@@ -16,6 +16,22 @@ jest.mock('@/hooks/useForm1099', () => ({
   useForm1099: jest.fn(),
 }))
 
+// Sprint 1134: the tax years come from the backend; the page tests set them.
+jest.mock('@/hooks/useTaxYear', () => ({
+  useBuiltInTaxYear: jest.fn(() => ({
+    status: 'ready',
+    options: [
+      { year: 2027, label: '2027 (awaiting sign-off)', disabled: true },
+      { year: 2026, label: '2026', disabled: false },
+      { year: 2025, label: '2025', disabled: false },
+    ],
+    year: 2025,
+    setYear: jest.fn(),
+    note: 'Each year needs a sign-off.',
+    retry: jest.fn(),
+  })),
+}))
+
 // Sprint 860: the Sources panel reads its own endpoint.
 jest.mock('@/hooks/useTaxFigureSources', () => ({
   useTaxFigureSources: jest.fn(() => ({ sources: null, error: '', loading: true })),
@@ -101,6 +117,6 @@ describe('Form1099Page', () => {
     })
     render(<Form1099Page />)
     expect(screen.getByText('Sources of the statutory figures')).toBeInTheDocument()
-    expect(useTaxFigureSources).toHaveBeenCalledWith('form_1099', null)
+    expect(useTaxFigureSources).toHaveBeenCalledWith('form_1099', 2025)
   })
 })

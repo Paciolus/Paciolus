@@ -36,6 +36,7 @@ from shared.memo_base import (
     render_memo,
 )
 from shared.methodology_record import standard_citation
+from shared.plurals import counted, pick
 from shared.report_chrome import draw_page_footer
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
@@ -145,7 +146,7 @@ def generate_engagement_dashboard_memo(
         if threads:
             story.append(
                 Paragraph(
-                    f"{len(threads)} cross-report risk thread(s) were identified based on "
+                    f"{counted(len(threads), 'cross-report risk thread')} {pick(len(threads), 'was', 'were')} identified based on "
                     "correlated flags across multiple reports:",
                     styles["MemoBody"],
                 )
@@ -173,7 +174,9 @@ def generate_engagement_dashboard_memo(
             story.append(
                 Paragraph(
                     "No cross-report risk threads were identified. "
-                    "Flags in individual reports do not exhibit correlated patterns.",
+                    "Flags in individual reports do not exhibit correlated patterns."
+                    if dashboard_result.get("report_summaries")
+                    else "Not assessed: no report results were provided.",
                     styles["MemoBody"],
                 )
             )
@@ -211,7 +214,9 @@ def generate_engagement_dashboard_memo(
         else:
             story.append(
                 Paragraph(
-                    "No priority actions identified. All reports exhibit low risk profiles.",
+                    "No priority actions were identified from the report results listed above."
+                    if dashboard_result.get("report_summaries")
+                    else "Not assessed: no report results were provided.",
                     styles["MemoBody"],
                 )
             )

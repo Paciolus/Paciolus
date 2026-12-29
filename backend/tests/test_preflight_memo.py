@@ -365,8 +365,8 @@ class TestPreflightConclusion:
 
     _FORBIDDEN_PHRASE = "do not prevent diagnostic testing from proceeding"
 
-    def test_conclusion_high_severity_routes_to_review_required(self):
-        """Any high-severity issue must route to 'Review Required' and
+    def test_conclusion_high_severity_blocks_reliance(self):
+        """Any high-severity issue prints the engine's own assessment and
         must NOT contain the legacy 'do not prevent' phrase."""
         result = _make_preflight_result(readiness_score=72.0, readiness_label="Review Recommended")
         result["issues"] = [
@@ -382,15 +382,16 @@ class TestPreflightConclusion:
             }
         ]
         conclusion = _build_conclusion(result, "high_sev_tb.csv")
-        assert "Review Required" in conclusion
+        assert "assessed as Review Recommended" in conclusion
         assert self._FORBIDDEN_PHRASE not in conclusion
         assert "do not record conclusions" in conclusion
 
-    def test_conclusion_medium_only_routes_to_ready_with_caveats(self):
-        """Medium-only issues route to 'Ready with caveats' (never 'Review Required')."""
+    def test_conclusion_medium_only_lists_caveats(self):
+        """Medium-only issues are caveats, under the engine's own assessment."""
         result = _make_preflight_with_issues()  # null + duplicates medium, mixed_signs low
         conclusion = _build_conclusion(result, "med_only_tb.csv")
-        assert "Ready with caveats" in conclusion
+        assert f"assessed as {result['readiness_label']}" in conclusion
+        assert "subject to the following caveat" in conclusion
         assert "Review Required" not in conclusion
         assert self._FORBIDDEN_PHRASE not in conclusion
 
@@ -419,7 +420,7 @@ class TestPreflightConclusion:
         ]
         conclusion = _build_conclusion(result, "multi_col_tb.pdf")
         assert "out of balance" not in conclusion
-        assert "Ready with caveats" in conclusion
+        assert "assessed as Ready. The file is suitable" in conclusion
 
 
 # =============================================================================

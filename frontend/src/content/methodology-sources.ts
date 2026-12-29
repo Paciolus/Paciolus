@@ -1174,7 +1174,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Suspense and clearing accounts',
-        rule: 'Accounts whose names match a fixed list of weighted keywords associated with suspense and clearing accounts, or structural signals (no letters, placeholder names) at a confidence of 0.60 or more, and that carry a balance, are flagged. HIGH when material, otherwise MEDIUM.',
+        rule: 'Accounts whose names match a fixed list of weighted keywords associated with suspense and clearing accounts, or the form of the name, at a confidence of 0.60 or more, and that carry a balance, are flagged. HIGH when material, otherwise MEDIUM.',
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -1609,7 +1609,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
     rules: [
       {
         test: 'Statutory limits by tax year',
-        rule: 'Limits are applied for the tax year you select. Tax years 2025 and 2026 are tabulated from the IRS and SSA figures, and each runs only once a practitioner signs that year off; for any other year you must supply the figures, and the run is refused rather than using another year\'s limits.',
+        rule: 'Limits are applied for the tax year you select. Tax years 2025, 2026 and 2027 are tabulated from the IRS and SSA figures, and each runs only once a practitioner signs that year off; for any other year you must supply the figures, and the run is refused rather than using another year\'s limits.',
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -1617,11 +1617,11 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Social Security wage base',
-        rule: 'Box 3 Social Security wages must not exceed the annual wage base ($176,100 for 2025, $184,500 for 2026). Payroll wages above the base are flagged HIGH when the draft is not capped.',
+        rule: 'Box 3 Social Security wages must not exceed the annual wage base ($176,100 for 2025, $184,500 for 2026, $192,300 for 2027). Payroll wages above the base are flagged HIGH when the draft is not capped.',
         kind: 'requirement',
         sources: ['IRC §3121', 'Form W-2'],
         configurable: false,
-        note: 'The wage base is set annually by the Social Security Administration.',
+        note: 'The wage base is set annually by the Social Security Administration. Each year\'s figure is cited to that year\'s IRS Publication 15, which restates it.',
       },
       {
         test: 'Social Security and Medicare tax',
@@ -1648,26 +1648,27 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: '401(k) elective deferral limit',
-        rule: 'Deferrals above the year\'s limit ($23,500 for 2025, $24,500 for 2026), plus the age-50 catch-up ($7,500; $8,000 for 2026) or the ages 60 to 63 catch-up ($11,250 both years), are flagged HIGH. Age must be supplied for catch-up to apply.',
+        rule: 'Deferrals above the year\'s limit ($23,500 for 2025, $24,500 for 2026, $25,500 for 2027), plus the age-50 catch-up ($7,500 for 2025, $8,000 for 2026, $8,500 for 2027) or the ages 60 to 63 catch-up ($11,250 for 2025 and 2026, $11,750 for 2027), are flagged HIGH. Age must be supplied for catch-up to apply.',
         kind: 'requirement',
         sources: ['IRC §402(g)', 'IRC §414(v)'],
         configurable: false,
-        note: 'Figures from IRS Notice 2024-80 (2025) and Notice 2025-67 (2026); each figure, its source and the quoted sentence are listed in the Sources panel on the tool page.',
+        note: 'Figures from IRS Notice 2024-80 (2025), Notice 2025-67 (2026) and Notice 2026-66 (2027); each figure, its source and the quoted sentence are listed in the Sources panel on the tool page.',
       },
       {
         test: 'SIMPLE IRA deferral limit',
-        rule: 'SIMPLE deferrals above the year\'s limit ($16,500 for 2025, $17,000 for 2026) are flagged HIGH. The age-50 and age-60-to-63 SIMPLE catch-up limits are optional inputs; when they are not supplied the catch-up check is reported as not run rather than assumed.',
+        rule: 'SIMPLE deferrals above the year\'s limit ($16,500 for 2025, $17,000 for 2026, $17,500 for 2027) are flagged HIGH. The age-50 and age-60-to-63 SIMPLE catch-up limits are optional inputs; when they are not supplied the catch-up check is reported as not run rather than assumed.',
         kind: 'requirement',
-        sources: ['IRC §414(v)'],
+        sources: ['IRC §408(p)', 'IRC §414(v)'],
         configurable: false,
+        note: 'Deferral limits under IRC §408(p)(2)(E), from IRS Notice 2024-80 (2025), Notice 2025-67 (2026) and Notice 2026-66 (2027). The higher limits for some small employers are not modelled; such a plan is checked against the standard figures.',
       },
       {
         test: 'HSA contribution limit',
-        rule: 'HSA contributions above the year\'s limit for the employee\'s coverage ($4,300 self-only and $8,550 family for 2025; $4,400 and $8,750 for 2026) are flagged HIGH. The age-55 catch-up is an optional input; when it is not supplied the catch-up check is reported as not run.',
+        rule: 'HSA contributions above the year\'s limit for the employee\'s coverage ($4,300 self-only and $8,550 family for 2025; $4,400 and $8,750 for 2026; $4,500 and $9,000 for 2027) are flagged HIGH. The age-55 catch-up is an optional input; when it is not supplied the catch-up check is reported as not run.',
         kind: 'requirement',
-        sources: ['IRC §223(b)(3)'],
+        sources: ['IRC §223', 'IRC §223(b)(3)'],
         configurable: false,
-        note: 'Base limits from Rev. Proc. 2024-25 (2025) and Rev. Proc. 2025-19 (2026); the age-55 catch-up is statutory (IRC §223(b)(3)(B), stated in IRS Publication 969).',
+        note: 'Base limits from Rev. Proc. 2024-25 (2025), Rev. Proc. 2025-19 (2026) and Rev. Proc. 2026-24 (2027); the age-55 catch-up is statutory (IRC §223(b)(3)(B), stated in IRS Publication 969).',
       },
       {
         test: 'Form 941 quarters versus payroll and the W-3',
@@ -1685,15 +1686,15 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
     rules: [
       {
         test: '1099-NEC threshold',
-        rule: 'Nonemployee compensation (including attorney fees) per payee in the tax year at or above the threshold for the year produces a 1099-NEC candidate: $600 through tax year 2025, $2,000 for 2026. Payees between $600 and the threshold are listed separately as not required, for review.',
+        rule: 'Nonemployee compensation (including attorney fees) per payee in the tax year at or above the threshold for the year produces a 1099-NEC candidate: $600 through tax year 2025, $2,000 for 2026, $2,100 for 2027. A tax year can be run only once a practitioner has signed off its figures. Payees between $600 and the threshold are listed separately as not required, for review.',
         kind: 'requirement',
         sources: ['IRC §6041', 'IRC §6041A'],
         configurable: false,
-        note: 'The 2026 figure reflects 2025 legislation, as stated in the IRS Instructions for Forms 1099-MISC and 1099-NEC. From 2027 the threshold may be inflation-indexed; a year is offered once its figures are added and signed off.',
+        note: 'The 2026 figure reflects 2025 legislation, as stated in the IRS Instructions for Forms 1099-MISC and 1099-NEC. From 2027 the threshold is adjusted for inflation: $2,100 for payments made in 2027, per Rev. Proc. 2026-35, section 3.52, restated in IRS Publication 15 (2027).',
       },
       {
         test: '1099-MISC rents, medical, other income',
-        rule: 'A 1099-MISC is due when any one box reaches its own threshold: rents (box 1), other income (box 3), medical and health care payments (box 6) at $600 each through tax year 2025 and $2,000 each for 2026. Boxes are not added together.',
+        rule: 'A 1099-MISC is due when any one box reaches its own threshold: rents (box 1), other income (box 3), medical and health care payments (box 6) at $600 each through tax year 2025, $2,000 each for 2026 and $2,100 each for 2027. Boxes are not added together.',
         kind: 'requirement',
         sources: ['IRC §6041'],
         configurable: false,

@@ -38,6 +38,11 @@ class FluxItemResponse(BaseModel):
     delta_amount: MonetaryDecimal
     delta_percent: Optional[float] = None
     display_percent: str
+    # Sprint 1129: the account with its name, and the change on the economic basis
+    # (for a liability, equity or revenue account, growth in the credit balance is positive).
+    account_label: str = ""
+    display_change_amount: Optional[MonetaryDecimal] = None
+    display_change_percent: Optional[float] = None
     is_new: bool
     is_removed: bool
     sign_flip: bool
@@ -1007,6 +1012,7 @@ class PreFlightColumnQualityResponse(BaseModel):
     # (Sprint 668). Missing from this Literal until 2026-11-25, which 500'd preflight
     # on every header-less or generic-header file.
     status: Literal["found", "inferred", "low_confidence", "missing"]
+    downstream_use: str = ""
 
 
 class PreFlightIssueResponse(BaseModel):
@@ -1055,6 +1061,8 @@ class PreFlightBalanceCheckResponse(BaseModel):
     difference: MonetaryDecimal
     balanced: bool
     tolerance: MonetaryDecimal = Decimal("0.01")
+    # True when the check did not run (a layout it cannot total): the figures are not results.
+    skipped: bool = False
 
 
 class PreFlightScoreComponentResponse(BaseModel):

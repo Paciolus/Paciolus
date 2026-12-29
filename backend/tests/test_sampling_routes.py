@@ -227,7 +227,7 @@ class TestExportSchemas:
     def test_design_memo_input_defaults(self):
         inp = SamplingDesignMemoInput()
         assert inp.method == "mus"
-        assert inp.confidence_level == 0.95
+        assert inp.confidence_level is None  # left out of a request: printed "Not provided", not 95%
         assert inp.filename == "sampling_design"
 
     def test_design_memo_input_full(self):

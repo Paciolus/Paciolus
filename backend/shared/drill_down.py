@@ -141,6 +141,20 @@ def build_drill_down_table(
     story.append(Spacer(1, 6))
 
 
+# The one sign convention for a change between two periods (multi-period and flux memos).
+ECONOMIC_BASIS_NOTE = (
+    "Balances show Dr or Cr. Change and % Change are on the economic basis: for a liability, "
+    "equity or revenue account, growth in the credit balance is a positive change."
+)
+
+
+def format_balance(value: float) -> str:
+    """Sprint 917 (MP-4): a debit-positive balance as "$x Dr" / "$x Cr"."""
+    if abs(value) < 0.005:
+        return "$0.00"
+    return f"${abs(value):,.2f} {'Dr' if value > 0 else 'Cr'}"
+
+
 def format_currency(value: Any) -> str:
     """Format a numeric value as currency string.
 
@@ -165,6 +179,18 @@ def format_currency(value: Any) -> str:
         return f"${d:,.2f}"
     except (TypeError, ValueError, InvalidOperation):
         return str(value) if value is not None else "—"
+
+
+# A table cell wraps; only text long enough to push a row past the page is cut, at a word.
+_CELL_TEXT_LIMIT = 240
+
+
+def cell_text(value: Any, default: str = "") -> str:
+    """Uploaded or issue text for a wrapped table cell, in full up to ``_CELL_TEXT_LIMIT`` characters."""
+    text = safe_str_value(value, default)
+    if len(text) <= _CELL_TEXT_LIMIT:
+        return text
+    return text[:_CELL_TEXT_LIMIT].rsplit(" ", 1)[0] + " …"
 
 
 def safe_str_value(value: Any, default: str = "—") -> str:

@@ -1710,6 +1710,8 @@ def test_vendor_name_variations(
                             "name_b": name_b,
                             "similarity": round(ratio, 2),
                             "combined_amount": round(combined_amount, 2),
+                            "total_paid_a": round(vendor_totals[name_a], 2),
+                            "total_paid_b": round(vendor_totals[name_b], 2),
                         },
                     )
                 )

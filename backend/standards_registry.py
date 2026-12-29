@@ -490,6 +490,12 @@ STANDARDS: Final[tuple[Standard, ...]] = (
     ),
     Standard(
         body="IRS",
+        code="IRC §408(p)",
+        title="Simple retirement accounts",
+        usage=("W-2 reconciliation tool — SIMPLE IRA deferral limit",),
+    ),
+    Standard(
+        body="IRS",
         code="IRC §4973",
         title="Tax on excess contributions to certain tax-favored accounts and annuities",
         usage=("W-2 reconciliation tool — HSA excess-contribution message",),
@@ -830,6 +836,7 @@ NAMED_BY_TOOL: Final[dict[str, dict[str, str]]] = {
         "IRC §3121": "the social security wage base",
         "IRC §402(g)": "elective deferral limit",
         "IRC §414(v)": "catch-up contribution limits",
+        "IRC §408(p)": "SIMPLE IRA deferral limit",
         "IRC §223": "HSA contribution limit",
         "Pub 969": "states the age-55 HSA catch-up",
         "IRC §4973": "excise tax on an excess HSA contribution",

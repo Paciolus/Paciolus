@@ -45,6 +45,8 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from enum import Enum
 
+from shared.keyword_match import any_word_in
+
 logger = logging.getLogger(__name__)
 
 
@@ -828,6 +830,7 @@ ROUND_NUMBER_TIER2_INFORMATIONAL: list[str] = [
     "accounts payable — trade",
     "accounts payable - trade",
     "rent",
+    "rental",
     "utilities",
     "telephone",
     "internet",
@@ -939,14 +942,14 @@ def classify_round_number_tier(
     # ── Step 2: Tier 1 suppress (with carve-out override) ─────────────
     # Checked before contra accounts so that Non-Current Assets
     # (including accumulated depreciation) are fully suppressed.
-    has_carveout = any(kw in lower for kw in ROUND_NUMBER_TIER1_CARVEOUTS)
+    has_carveout = any_word_in(account_name, ROUND_NUMBER_TIER1_CARVEOUTS)
 
     if not has_carveout:
         # Suppress by subtype
         if sub_lower in ROUND_NUMBER_TIER1_SUBTYPE_SUPPRESS:
             return None
         # Suppress by keyword
-        if any(kw in lower for kw in ROUND_NUMBER_TIER1_SUPPRESS):
+        if any_word_in(account_name, ROUND_NUMBER_TIER1_SUPPRESS):
             return None
 
     # ── Step 3: Contra accounts → at most "minor" ─────────────────────
@@ -955,12 +958,12 @@ def classify_round_number_tier(
 
     # ── Step 5: Tier 3 triggers ───────────────────────────────────────
     # 5b. Miscellaneous / catch-all account names
-    if any(kw in lower for kw in ROUND_NUMBER_TIER3_MISC):
+    if any_word_in(account_name, ROUND_NUMBER_TIER3_MISC):
         return "material"
 
     # 5c. Revenue accounts (not contra-revenue)
     if account_type == AccountCategory.REVENUE:
-        is_contra_rev = any(kw in lower for kw in ROUND_NUMBER_CONTRA_REVENUE)
+        is_contra_rev = any_word_in(account_name, ROUND_NUMBER_CONTRA_REVENUE)
         if is_contra_rev:
             return "minor"
         return "material"
@@ -980,7 +983,7 @@ def classify_round_number_tier(
     # Transactional accounts where round balances are common in practice.
     # Must fire BEFORE the 10%-of-TB escalation so explicitly listed
     # informational accounts are not promoted to "material" by the general rule.
-    if any(kw in lower for kw in ROUND_NUMBER_TIER2_INFORMATIONAL):
+    if any_word_in(account_name, ROUND_NUMBER_TIER2_INFORMATIONAL):
         return "informational"
 
     # 5f. Balance > 10% of TB total (general-purpose escalation)
@@ -988,7 +991,7 @@ def classify_round_number_tier(
         return "material"
 
     # ── Step 6: Tier 2 keyword list ───────────────────────────────────
-    if any(kw in lower for kw in ROUND_NUMBER_TIER2_MINOR):
+    if any_word_in(account_name, ROUND_NUMBER_TIER2_MINOR):
         return "minor"
 
     # ── Step 7: Default → material (preserve current behavior) ────────

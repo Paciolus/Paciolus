@@ -16,8 +16,11 @@
 #
 # The retirement-limits notice and the HSA revenue procedure get a new number
 # every year, so their URLs come from the run's inputs (or KNOWN_SOURCES in
-# the script). Until they are supplied, the report says "source not configured"
-# for those figures — loudly, by design.
+# the script), like the inflation revenue procedure (the 1099 threshold, indexed
+# from 2027) and Publication 15 for the year. Until they are supplied, the report
+# says "source not configured" for those figures and the run fails — loudly, by
+# design. 2027 is configured (Sprint 1133): the run is green while every figure
+# read matches backend/tax_tables/ty2027.py.
 #
 # Like every scheduled workflow here, GitHub disables it after ~60 idle days;
 # the Nov 1 checklist (backup-restore.md §6) covers that.
@@ -41,6 +44,12 @@ on:
         required: false
       hsa_url:
         description: "HSA revenue procedure PDF for the year"
+        required: false
+      threshold_url:
+        description: "Inflation revenue procedure PDF for the year (1099 threshold)"
+        required: false
+      p15_url:
+        description: "Publication 15 PDF for the year"
         required: false
 
 permissions:
@@ -100,6 +109,8 @@ jobs:
           INPUT_YEAR: ${{ inputs.year }}
           NOTICE_URL: ${{ inputs.notice_url }}
           HSA_URL: ${{ inputs.hsa_url }}
+          THRESHOLD_URL: ${{ inputs.threshold_url }}
+          P15_URL: ${{ inputs.p15_url }}
         run: |
           month="$(date -u +%m)"
           if [ -z "$INPUT_YEAR" ] && [ "$month" -ge 2 ] && [ "$month" -le 9 ]; then
@@ -114,6 +125,8 @@ jobs:
           args=(--year "$year" --report report.md)
           [ -n "$NOTICE_URL" ] && args+=(--notice-url "$NOTICE_URL")
           [ -n "$HSA_URL" ] && args+=(--hsa-url "$HSA_URL")
+          [ -n "$THRESHOLD_URL" ] && args+=(--threshold-url "$THRESHOLD_URL")
+          [ -n "$P15_URL" ] && args+=(--p15-url "$P15_URL")
           set +e
           python scripts/fetch_tax_tables.py "${args[@]}"
           echo "exit=$?" >> "$GITHUB_OUTPUT"
@@ -138,7 +151,7 @@ jobs:
             gh issue create --title "$title" --body-file body.md
           fi
       - name: Fail on a built-in mismatch or an unread figure
-        if: steps.check.outputs.exit != '0' || steps.pub946.outputs.exit != '0' || steps.fetch.outputs.exit == '1'
+        if: steps.check.outputs.exit != '0' || steps.pub946.outputs.exit != '0' || steps.fetch.outputs.exit == '1' || steps.fetch.outputs.exit == '2'
         env:
           PUB946: ${{ steps.pub946.outputs.exit }}
           CHECK: ${{ steps.check.outputs.exit }}
@@ -151,6 +164,9 @@ jobs:
             echo "::error::The MACRS tables differ from Publication 946 or it could not be read (exit $PUB946) — see the issue \"Tax tables check\"."
           fi
           if [ "$FETCH" = "1" ]; then
-            echo "::warning::Some next-year figures could not be read — see the issue. Supply notice_url / hsa_url once published."
+            echo "::warning::Some next-year figures could not be read — see the issue. Supply the run's document URLs (or KNOWN_SOURCES in the script) once published."
+          fi
+          if [ "$FETCH" = "2" ]; then
+            echo "::error::A next-year figure differs from its table — see the year's issue."
           fi
           exit 1

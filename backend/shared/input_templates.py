@@ -1181,7 +1181,7 @@ def _w2_template(file: Literal["payroll", "drafts", "941"]) -> InputTemplate:
             ),  # fmt: skip
             detector_configs=(),
             example_rows=_w2_payroll_examples,
-            notes=(_W2_NOTE, "Enter the tax year on the tool page."),
+            notes=(_W2_NOTE, "Choose the tax year on the tool page."),
             input_format="csv",
             request_models=(EmployeePayrollRequest,),
             frontend_parser="components/w2Reconciliation/parseCsv#parsePayrollCsv",
@@ -1302,7 +1302,7 @@ def _form_1099_template(file: Literal["vendors", "payments"]) -> InputTemplate:
             ),  # fmt: skip
             detector_configs=(),
             example_rows=_form_1099_vendor_examples,
-            notes=(_1099_NOTE, "Enter the tax year on the tool page."),
+            notes=(_1099_NOTE, "Choose the tax year on the tool page."),
             input_format="csv",
             request_models=(VendorRequest,),
             frontend_parser="components/form1099/parseCsv#parseVendorsCsv",

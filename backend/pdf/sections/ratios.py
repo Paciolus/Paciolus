@@ -198,6 +198,22 @@ def render_quality_of_earnings(story: list, styles: dict, statements: Any, has_r
     story.append(LedgerRule(color=ClassicalColors.OBSIDIAN_DEEP, thickness=0.5))
     story.append(Spacer(1, 4))
 
+    # Sprint 1129: without a prior period the working capital changes are missing, so net income
+    # plus depreciation is not operating cash flow and the ratio would always look favourable.
+    if not statements.cash_flow_statement.has_prior_period:
+        line = create_leader_dots("      Cash Conversion Ratio (OCF / Net Income)", "Not computed")
+        story.append(Paragraph(line, styles["LeaderLine"]))
+        story.append(Spacer(1, 4))
+        story.append(
+            Paragraph(
+                "The ratio needs operating cash flow, which needs the changes in working capital between two "
+                "periods. No prior-period trial balance was provided.",
+                styles["DocumentRef"],
+            )
+        )
+        story.append(Spacer(1, 8))
+        return
+
     ocf_ni_ratio = operating_cf / statements.net_income
 
     # Interpretation

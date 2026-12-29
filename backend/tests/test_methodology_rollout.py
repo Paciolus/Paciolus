@@ -553,7 +553,7 @@ async def test_a_tax_years_own_figures_are_its_defaults():
 def test_the_version_follows_every_tax_years_figures(tool):
     spec = SPECS[tool]
     years = spec.pinned()
-    assert set(years) == {"2025", "2026"} and all(years.values())
+    assert set(years) == {"2025", "2026", "2027"} and all(years.values())
     for year in years:
         changed = {**years, year: "changed"}
         assert mr.methodology_version(dataclasses.replace(spec, pinned=lambda c=changed: c)) != mr.methodology_version(

@@ -33,6 +33,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+from shared.plurals import pick, singular
 from shared.testing_enums import SEVERITY_WEIGHTS, RiskTier, score_to_risk_tier
 
 # String-keyed severity weights for engines using string severities (Payroll)
@@ -130,7 +131,8 @@ def severity_floor(high_rows: int, total_entries: int, entity_label: str, score:
     return apply_score_floor(
         score,
         FLOOR_MODERATE,
-        f"Raised to Moderate: {high_rows} {entity_label} carry a HIGH-severity flag.",
+        f"Raised to Moderate: {high_rows} {pick(high_rows, singular(entity_label), entity_label)} "
+        f"{pick(high_rows, 'carries', 'carry')} a HIGH-severity flag.",
         basis,
     )
 
@@ -289,7 +291,10 @@ def calculate_composite_score(
     top_flags: list[dict] = []
     for tr in sorted(test_results, key=lambda t: t.flag_rate, reverse=True):
         if tr.entries_flagged > 0:
-            text = f"{tr.test_name}: {tr.entries_flagged} {entity_label} flagged ({tr.flag_rate:.1%})"
+            text = (
+                f"{tr.test_name}: {tr.entries_flagged} "
+                f"{pick(tr.entries_flagged, singular(entity_label), entity_label)} flagged ({tr.flag_rate:.1%})"
+            )
             top_findings.append(text)
             top_flags.append({"test_key": tr.test_key, "text": text})
 

@@ -45,6 +45,9 @@ UNLINKED = "default; no client or engagement was linked to this run"
 class ExportFramework:
     framework: ResolvedFramework
     disclosure: str  # e.g. "GASB — the client is a governmental entity"
+    # Sprint 1130: the cover's client and period when the request names none.
+    client_name: Optional[str] = None
+    period: Optional[str] = None
 
 
 def _enum_value(value: Any, default: str) -> str:
@@ -63,6 +66,7 @@ def resolve_export_framework(
     engagement and client route), never a silent fall-back to FASB.
     """
     client = None
+    period = None
     if engagement_id is not None:
         from engagement_manager import EngagementManager
 
@@ -72,6 +76,8 @@ def resolve_export_framework(
         if client_id is not None and client_id != engagement.client_id:
             raise HTTPException(status_code=422, detail="client_id does not match the engagement's client")
         client = engagement.client
+        if engagement.period_start and engagement.period_end:
+            period = " – ".join(f"{day:%b %d, %Y}" for day in (engagement.period_start, engagement.period_end))
     elif client_id is not None:
         from shared.client_access import get_accessible_client
 
@@ -89,7 +95,9 @@ def resolve_export_framework(
         client.jurisdiction_state,
     )
     reason = _REASONS.get(resolved.resolution_reason, "resolved from the client")
-    return ExportFramework(resolved.framework, f"{FRAMEWORK_LABELS[resolved.framework]} — {reason}")
+    return ExportFramework(
+        resolved.framework, f"{FRAMEWORK_LABELS[resolved.framework]} — {reason}", client_name=client.name, period=period
+    )
 
 
 _disclosure: ContextVar[Optional[str]] = ContextVar("export_framework_disclosure", default=None)

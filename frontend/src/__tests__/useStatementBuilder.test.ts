@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react'
-import { useStatementBuilder, UNCLOSED_EARNINGS_LABEL } from '@/components/financialStatements/useStatementBuilder'
+import { useStatementBuilder, NO_PRIOR_PERIOD_NOTE, UNCLOSED_EARNINGS_LABEL } from '@/components/financialStatements/useStatementBuilder'
 import type { LeadSheetGrouping, LeadSheetSummary, LeadSheetAccount } from '@/types/leadSheet'
 
 // ---------------------------------------------------------------------------
@@ -725,7 +725,7 @@ describe('useStatementBuilder', () => {
       const { result } = renderHook(() => useStatementBuilder(grouping))
 
       expect(result.current.cashFlow.notes).toContain(
-        'Prior period required for working capital changes'
+        NO_PRIOR_PERIOD_NOTE
       )
     })
 

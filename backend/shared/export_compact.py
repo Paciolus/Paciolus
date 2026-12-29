@@ -142,8 +142,9 @@ _JE_MEMO_DETAILS = (
 )
 _AP_MEMO_ENTRY = ("vendor_name", "invoice_number", "invoice_date", "payment_date", "amount", "check_number")
 _AP_MEMO_DETAILS = (
-    "payment_1_date",
-    "payment_2_date",
+    "duplicate_count",
+    "split_count",
+    "split_total",
     "days_early",
     "vendor_1_name",
     "vendor_1_amount",

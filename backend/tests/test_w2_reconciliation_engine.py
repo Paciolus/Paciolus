@@ -405,13 +405,13 @@ class TestSprint811StatutoryYearKeying:
         over-limit findings this tool produces are wrong in a direction the
         practitioner cannot see if they are computed from the wrong year.
         """
-        # Sprint 860 added 2026; 2027 has no table.
+        # Tabulated: 2025, 2026, 2027; 2028 has no table.
         with pytest.raises(StatutoryLimitsUnavailableError) as excinfo:
-            W2ReconciliationConfig(tax_year=2027, employees=[])
+            W2ReconciliationConfig(tax_year=2028, employees=[])
 
         message = str(excinfo.value)
-        assert "2027" in message
-        assert "2025, 2026" in message  # names what *is* available
+        assert "2028" in message
+        assert "2025, 2026, 2027" in message  # names what *is* available
         assert "statutory_limits" in message  # names the way forward
 
     def test_the_refusal_is_an_input_error_so_the_routes_return_400(self):
@@ -457,7 +457,7 @@ class TestSprint811StatutoryYearKeying:
         """
         with pytest.raises(StatutoryLimitsUnavailableError):
             W2ReconciliationConfig(
-                tax_year=2027,
+                tax_year=2028,
                 employees=[],
                 ss_wage_base=Decimal("190000"),
             )

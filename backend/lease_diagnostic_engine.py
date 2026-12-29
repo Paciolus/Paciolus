@@ -19,6 +19,8 @@ import math
 from dataclasses import dataclass, field
 from typing import Optional
 
+from shared.plurals import counted
+
 NEAR_ZERO = 1e-10
 
 # ═══════════════════════════════════════════════════════════════
@@ -393,16 +395,18 @@ def _build_narrative(
 
     parts = []
     if rou_count > 0:
-        parts.append(f"{rou_count} ROU asset account(s) with total balance ${total_rou:,.2f}")
+        parts.append(f"{counted(rou_count, 'ROU asset account')} with total balance ${total_rou:,.2f}")
     if liability_count > 0:
-        parts.append(f"{liability_count} lease liability account(s) with total balance ${total_liability:,.2f}")
+        parts.append(
+            f"{counted(liability_count, 'lease liability account')} with total balance ${total_liability:,.2f}"
+        )
     if expense_count > 0:
-        parts.append(f"{expense_count} lease expense/amortization account(s)")
+        parts.append(f"{counted(expense_count, 'lease expense/amortization account')}")
 
     summary = "Lease accounts identified: " + "; ".join(parts) + "."
 
     if issue_count > 0:
-        summary += f" {issue_count} diagnostic issue(s) flagged for review."
+        summary += f" {counted(issue_count, 'diagnostic issue')} flagged for review."
     else:
         summary += " No diagnostic issues flagged."
 

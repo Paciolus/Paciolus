@@ -9,7 +9,8 @@
  */
 
 import { useCallback, useMemo, useState } from 'react'
-import { PrimaryActionButton } from '@/components/shared'
+import { PrimaryActionButton, TaxYearSelect } from '@/components/shared'
+import { useRecentTaxYear } from '@/hooks/useTaxYear'
 import type {
   AdjustmentDirection,
   AdjustmentRequest,
@@ -46,7 +47,9 @@ function freshRow(): AdjRow {
 }
 
 export function BookToTaxForm({ onAnalyze, onExport, loading, standardAdjustments }: BookToTaxFormProps) {
-  const [taxYear, setTaxYear] = useState<string>(String(new Date().getUTCFullYear() - 1))
+  // The year labels the work: no built-in figure here depends on it.
+  const taxYears = useRecentTaxYear()
+  const { year } = taxYears
   const [bookIncome, setBookIncome] = useState('')
   const [totalAssets, setTotalAssets] = useState('')
   const [federalRate, setFederalRate] = useState('0.21')
@@ -82,8 +85,7 @@ export function BookToTaxForm({ onAnalyze, onExport, loading, standardAdjustment
   )
 
   const payload = useMemo<BookToTaxRequest | null>(() => {
-    const year = Number.parseInt(taxYear, 10)
-    if (!Number.isFinite(year) || year < 2000 || year > 2099) return null
+    if (year === null) return null
     if (!bookIncome.trim() || !totalAssets.trim() || !federalRate.trim()) return null
     const adjustments: AdjustmentRequest[] = rows
       .filter(r => r.label.trim() && r.amount.trim())
@@ -106,7 +108,7 @@ export function BookToTaxForm({ onAnalyze, onExport, loading, standardAdjustment
         beginning_dtl: beginningDtl.trim() || '0',
       },
     }
-  }, [taxYear, bookIncome, totalAssets, federalRate, stateRate, rows, beginningDta, beginningDtl])
+  }, [year, bookIncome, totalAssets, federalRate, stateRate, rows, beginningDta, beginningDtl])
 
   const canRun = payload !== null && !loading
 
@@ -120,7 +122,7 @@ export function BookToTaxForm({ onAnalyze, onExport, loading, standardAdjustment
       </p>
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-5">
-        <LabelledInput label="Tax year" value={taxYear} onChange={setTaxYear} disabled={loading} />
+        <TaxYearSelect state={taxYears} disabled={loading} layout="stacked" />
         <LabelledInput label="Book pretax income" value={bookIncome} onChange={setBookIncome} disabled={loading} placeholder="500000" />
         <LabelledInput label="Total assets" value={totalAssets} onChange={setTotalAssets} disabled={loading} placeholder="5000000" />
         <LabelledInput label="Federal rate" value={federalRate} onChange={setFederalRate} disabled={loading} placeholder="0.21" />

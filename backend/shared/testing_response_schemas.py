@@ -565,6 +565,9 @@ class MatchVarianceResponse(BaseModel):
     """Variance between matched documents."""
 
     field: str
+    vendor: Optional[str] = None
+    po_number: Optional[str] = None
+    invoice_number: Optional[str] = None
     po_value: Optional[float] = None
     invoice_value: Optional[float] = None
     receipt_value: Optional[float] = None
@@ -604,7 +607,7 @@ class ThreeWayMatchSummaryResponse(BaseModel):
     partial_match_rate: float
     total_po_amount: ExactMoney
     total_invoice_amount: ExactMoney
-    total_receipt_amount: ExactMoney
+    total_receipt_amount: Optional[ExactMoney] = None  # receipt files carry quantities, not amounts
     net_variance: ExactMoney
     material_variances_count: int
     risk_assessment: Literal["low", "medium", "high"]

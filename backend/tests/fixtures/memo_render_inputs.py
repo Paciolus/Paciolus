@@ -626,7 +626,7 @@ def gen_ap_testing() -> None:
                 "amount": 7100,
                 "check_number": "10234",
             },
-            "details": {"payment_1_date": "2025-03-15", "payment_2_date": "2025-03-22"},
+            "details": {"duplicate_count": 2},
         },
         {
             "entry": {
@@ -636,7 +636,7 @@ def gen_ap_testing() -> None:
                 "amount": 7100,
                 "check_number": "10291",
             },
-            "details": {"payment_1_date": "2025-03-15", "payment_2_date": "2025-03-22"},
+            "details": {"duplicate_count": 2},
         },
     ]
 
@@ -2405,7 +2405,7 @@ def gen_three_way_match() -> None:
             "date_window_days": 30,
             "enable_fuzzy_matching": True,
         },
-        "data_quality": {"overall_quality_score": 91.5},
+        "data_quality": {"overall_quality_score": 0.915},
         "column_detection": {
             "po": {"overall_confidence": 0.93},
             "invoice": {"overall_confidence": 0.90},

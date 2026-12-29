@@ -236,7 +236,7 @@ class TestCalculateCompositeScore:
             _make_test_result("Test A", Severity.HIGH, [1], total=10),
         ]
         result = calculate_composite_score(results, 10, entity_label="payments")
-        assert "payments flagged" in result.top_findings[0]
+        assert "1 payment flagged" in result.top_findings[0]
 
     def test_custom_row_accessor(self):
         """Custom row accessor for engines using different row identifiers."""

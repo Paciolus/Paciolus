@@ -32,6 +32,19 @@ describe('citations', () => {
     expect(notes[0]!.closest('li')).toHaveTextContent('ISA 240 (Revised, July 2025)')
   })
 
+  // Sprint 1131: ifac.org moved its PDFs to private storage, so every /system/files link answers 404.
+  it('links to no ifac.org file, and to the IAASB for every ISA it links', () => {
+    const urls = Object.keys(STANDARDS).flatMap(code => {
+      const citation = getCitation(code)
+      return [citation?.officialUrl, citation?.freeUrl].filter(Boolean).map(url => ({ code, url: url! }))
+    })
+    expect(urls.length).toBeGreaterThan(10)
+    expect(urls.filter(({ url }) => url.includes('ifac.org/system/files'))).toEqual([])
+    for (const code of ['ISA 315', 'ISA 500', 'ISA 501', 'ISA 505', 'ISA 520', 'ISA 530', 'ISA 540']) {
+      expect(getCitation(code)?.officialUrl).toMatch(/^https:\/\/www\.iaasb\.org\/publications\//)
+    }
+  })
+
   it('names the publisher without a link when there is none to give', () => {
     render(<CitationFooter standards={['Nigrini 2012']} />)
     const item = screen.getByText(/Applications for Forensic Accounting, Auditing/).closest('li')
