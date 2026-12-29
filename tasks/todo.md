@@ -349,6 +349,18 @@ pushes after reading the report. Branch: `prelaunch-queue`.
 - [ ] **30** · Unused code, removed in stages: `prompts/30-p28-unused-code-removed-in-stages.txt`. After 1–29
 - [ ] **31** · History out of the comments: `prompts/31-p30-history-out-of-the-comments.txt`. After 1–30
 
+### Sprint 1140: Homepage hero background video ("Window light")
+**Status:** COMPLETE (`999097b5`, branch `hero-window-video`; merge waits for the CEO). **Source:** CEO 2026-12-29 (take, palette and brand rules approved; brief: artifact `Tee8ZomuYBBXL22734rjw7`).
+**Agents:** none convened; the CEO chose the design from rendered takes. **Complexity Score:** 3/10.
+- [x] `HeroVideo` behind the home hero through a new `DotGridHero` `backdrop` prop; the other marketing pages keep the dot grid.
+- [x] Still in the server HTML; video added after page load, from 768px up, not for reduced motion or data saving; pause button (WCAG 2.2.2).
+- [x] Anchored to the top at 16:10 and wider than the page below 1300px, so the papers stay clear of the headline; phones have their own still.
+- [x] `/marketing/hero/*` cached for a year (versioned names); `mp4`/`webm` skip the CSP proxy; video files marked binary in git.
+- [x] Intro offer pill opaque on the home page (unreadable over the phone still's pages).
+- [x] Brand rules recorded in `oat-and-obsidian.md` ("Marketing Imagery") and CLAUDE.md.
+
+**Review:** Frontend jest 2,828 passed, production build clean, 86 page routes dynamic, docs guard tests 236 passed. Checked in Edge on the production build at nine widths from 320 to 2560: no sideways scroll, video plays from 768px, keyboard pause works, reduced motion gets the still. Lowest contrast under the letters over the loop: headline 4.7:1, lead 8.4:1, fine print 5.1:1. Video 0.56 MB (WebM) or 1.0 MB (MP4); phones load a 28 KB still. Not tested: Safari and Firefox.
+
 ### Sprint 961: Issues the guide review found (pre-existing; not in the guides PR)
 **Status:** IN PROGRESS — first item MERGED 2026-12-15 (`0d29903e`, #457); the rest done in **Sprint 977** (branch
 `sprint-977-guide-alignment`, CEO go-ahead 2026-12-17; wording awaits CEO approval before merge). **Agents:** Executor, Critic. **Priority:** P1 for the first item (a live failure), P3 for the rest.

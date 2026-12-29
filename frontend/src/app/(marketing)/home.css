@@ -10,7 +10,8 @@
 
 /* ---------- Hero ---------- */
 .ps-home-hero { text-align: center; padding-top: 88px; }
-.ps-home-pill { margin-bottom: 36px; }
+/* Opaque: on phones the offer sits on top of the background's pale pages. */
+.ps-home-pill, .ps-home-pill:hover { margin-bottom: 36px; background: #1b241e; }
 .ps-home-h1 { max-width: 1000px; margin: 0 auto; }
 .ps-home-lead { max-width: 700px; margin: 28px auto 0; }
 .ps-home-ctas { margin-top: 40px; }

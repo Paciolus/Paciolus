@@ -9,6 +9,7 @@ import {
   CtaBand,
   DotGridHero,
   FloatingCard,
+  HeroVideo,
   IntroOfferRibbon,
   PaperPage,
   ProductFrame,
@@ -57,7 +58,7 @@ const trackCta = (cta: string) => trackEvent('hero_cta_click', { cta })
 
 function Hero() {
   return (
-    <DotGridHero className="ps-home-hero" glow={{ width: 1100, height: 700, top: 460 }}>
+    <DotGridHero className="ps-home-hero" backdrop={<HeroVideo />}>
       <div className="ps-wrap">
         <IntroOfferRibbon className="ps-home-pill" />
         <h1 className="ps-display ps-grad-text font-serif ps-home-h1">Trial balance and ledger testing for audit teams.</h1>

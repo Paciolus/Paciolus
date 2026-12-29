@@ -136,6 +136,31 @@ Downstream design sprints (704 homepage rhythm, 705 specimen page,
 
 ---
 
+## Marketing Imagery (CEO 2026-12-29)
+
+Applies to photographic or rendered images on marketing pages only. Buttons, text,
+charts and the app keep the four core colors.
+
+- **Stage background:** marketing pages use `#161616` (`--ps-bg`), darker than obsidian-800.
+- **Emerald & Copper**, for imagery only. Emerald is a richer sage; copper sits midway between clay and oatmeal.
+
+| Name | Hex |
+|------|-----|
+| Night | `#0A2917` |
+| Emerald | `#14683B` |
+| Copper | `#CF6A30` |
+| Amber | `#E6A84C` |
+| Ivory | `#F1E6CF` |
+
+- **3D and depth of field** are allowed in brand imagery, never in product footage.
+- **One ambient background video**, in the homepage hero only (`HeroVideo`). It can be paused, stays out of the
+  text area, never delays content, and is a still on phones and for reduced motion or data saving.
+- **Made-up ledger figures** may appear as background texture. They must foot, and must never look like a
+  customer's data or a product result.
+- Clay keeps its meaning (flagged, expense, error). Imagery does not use it as decoration.
+
+---
+
 ## Application Rules
 
 1. **Never use raw hex values** — Always use Tailwind theme tokens
