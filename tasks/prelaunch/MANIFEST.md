@@ -56,7 +56,7 @@ To let a `you` row run in a batch once you've supplied what it needs, change its
 | 48 | 47 · Deletion job alarm without Sentry, one run per hour | prompts/48-p47-deletion-job-alarm-without-sentry.txt | batch | 47 | Owner approved 2026-12-28: free outside alarm (Sentry free plan has one cron monitor); stop interval jobs running once per worker | Operations | Sentry email 2026-12-28 |
 | 49 | 48 · Safe dependency updates | prompts/49-p48-safe-dependency-updates.txt | batch | 48 | Owner approved 2026-12-28: Dependabot #448, #450, #490, #491, #505, #506, #507 in one step | Dependencies | Dependabot |
 | 50 | 49 · ESLint 10 | prompts/50-p49-eslint-10.txt | batch | 49 | Owner approved 2026-12-28: major updates before launch; Dependabot #494 | Dependencies | Dependabot |
-| 51 | 50 · Stripe 17 | prompts/51-p50-stripe-17.txt | batch | 50 | Owner approved 2026-12-28: major updates before launch; Dependabot #496 | Dependencies | Dependabot |
+| 51 | 50 · Stripe 17 | prompts/51-p50-stripe-17.txt | batch | 49 | Owner approved 2026-12-28: major updates before launch; Dependabot #496 | Dependencies | Dependabot |
 | 52 | 51 · Python 3.15 | prompts/52-p51-python-3-15.txt | batch | 51 | Owner approved 2026-12-28: major updates before launch, only if every dependency supports 3.15; Dependabot #497 | Dependencies | Dependabot |
 | 28 | 26 · Monitoring and build safety | prompts/28-p26-monitoring-and-build-safety.txt | batch |  |  | Operations | DEP-03, DEP-12, DEP-13, ROT-37, ROT-69 |
 | 29 | 29 · Tests and guards that check what they claim | prompts/29-p29-tests-and-guards-that-check-what-they-claim.txt | batch |  |  | Clean-up | ROT-13, CHG-11, ROT-28, ROT-29, ROT-30, ROT-31, ROT-68 |
