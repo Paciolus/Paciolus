@@ -1,5 +1,5 @@
 """
-Stripe SDK contract tests — Sprint 786b (stripe 15 -> 16).
+Stripe SDK contract tests — Sprint 786b (stripe 15 -> 16), Sprint 1137 (16 -> 17).
 
 Every other billing test replaces the ``stripe`` module with a ``MagicMock``,
 so none of them can notice an SDK major changing a class name, the shape of a
@@ -15,7 +15,7 @@ What they pin down:
   ``.get(...)`` access pattern;
 - the basil-and-later Subscription shape (billing period on the items, not the
   subscription), which ``Subscription.retrieve`` returns under the pinned API;
-- the Checkout Session params accepted by ``2026-09-30.endive``.
+- the Checkout Session params accepted by ``2026-09-30.endive`` and later.
 """
 
 import hashlib
@@ -83,15 +83,18 @@ def _basil_subscription(**overrides) -> dict:
 
 
 class TestSdkPin:
-    def test_sdk_major_is_16(self):
-        assert stripe.VERSION.split(".")[0] == "16"
+    def test_sdk_major_is_17(self):
+        assert stripe.VERSION.split(".")[0] == "17"
 
-    def test_pinned_api_version_is_endive(self):
-        # The code never sets stripe.api_version, so every request carries the
-        # SDK's pinned version. A change here changes response shapes: re-run
-        # the Sprint 786b review (current_period_*, Checkout params) before
-        # updating this literal.
-        assert stripe.api_version == "2026-09-30.endive"
+    def test_code_pins_the_version_the_sdk_is_generated_from(self):
+        # A change here changes response shapes: read the Stripe API changelog
+        # between the two versions, as Sprints 786b and 1137 did, before
+        # updating STRIPE_API_VERSION.
+        from stripe._api_version import _ApiVersion
+
+        from billing.stripe_client import STRIPE_API_VERSION
+
+        assert STRIPE_API_VERSION == _ApiVersion.CURRENT
 
     def test_signature_error_reachable_where_route_catches_it(self):
         assert stripe.error.SignatureVerificationError is stripe.SignatureVerificationError
@@ -306,7 +309,7 @@ class TestSubscriptionShape:
 
 class TestCheckoutParams:
     def test_checkout_uses_allowed_payment_method_types(self):
-        """API 2026-09-30.endive 400s on `payment_method_types` for Checkout Sessions."""
+        """API 2026-09-30.endive and later 400s on `payment_method_types` for Checkout Sessions."""
         from billing.checkout import create_checkout_session
 
         fake = MagicMock()

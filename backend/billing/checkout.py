@@ -158,7 +158,7 @@ def open_checkout_session(
 
     session_params: dict = {
         "customer": customer_id,
-        # Sprint 786b: API 2026-09-30.endive (pinned by stripe 16) rejects
+        # Sprint 786b: API 2026-09-30.endive and later rejects
         # `payment_method_types` on Checkout Session create with a 400. The
         # replacement `allowed_payment_method_types` keeps the card-only intent
         # in code rather than handing it to the Dashboard's dynamic payment
