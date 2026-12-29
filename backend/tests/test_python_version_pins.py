@@ -47,3 +47,14 @@ def test_the_required_check_keeps_its_name_and_only_one_job_has_it():
     """Branch protection requires exactly this name; see the comment on the job in ci.yml."""
     text = "\n".join(p.read_text(encoding="utf-8") for p in _WORKFLOWS.glob("*.yml"))
     assert len(re.findall(r"^\s*name: Backend Tests \(Python 3\.12\)$", text, re.MULTILINE)) == 1
+
+
+def test_the_required_check_job_has_no_matrix():
+    """GitHub appends the matrix value to a job name that does not use it.
+
+    With a matrix the check reported as "Backend Tests (Python 3.12) (3.15)" and the
+    required check never arrived (PR #511).
+    """
+    text = (_WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
+    job = text.split("\n  backend-tests:\n", 1)[1].split("\n  backend-tests-postgres:", 1)[0]
+    assert "matrix" not in job

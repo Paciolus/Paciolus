@@ -135,12 +135,13 @@ jobs:
   # Renaming the job would leave that check missing and block every merge, so
   # the name is fixed text and no longer follows the version. To rename it,
   # change branch protection at the same time.
+  #
+  # No matrix: GitHub appends the matrix value to a name that does not use it,
+  # so the check would report as "Backend Tests (Python 3.12) (3.15)" and the
+  # required check would never arrive (PR #511).
   backend-tests:
     name: Backend Tests (Python 3.12)
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        python-version: ["3.15"]
     defaults:
       run:
         working-directory: backend
@@ -150,7 +151,7 @@ jobs:
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # pin: v7.1.0
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: "3.15"
           cache: pip
           cache-dependency-path: backend/requirements-dev.txt
 
@@ -168,7 +169,6 @@ jobs:
       # Printed for the floor-pinned set so a reviewer sees the moving parts in the log,
       # and uploaded in full as an artifact for later forensics.
       - name: Record resolved dependency versions
-        if: matrix.python-version == '3.15'
         run: |
           pip freeze > resolved-requirements.txt
           # Derive the floor-pinned set from requirements.txt rather than restating it.
@@ -181,7 +181,6 @@ jobs:
           echo "::endgroup::"
 
       - name: Upload resolved dependency versions
-        if: matrix.python-version == '3.15'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # pin: v7.0.2
         with:
           name: resolved-requirements-py315
