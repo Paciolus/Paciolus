@@ -71,7 +71,7 @@ xlrd==2.0.2
 # smuggling) and GHSA-v2qr-c7qm-5hwr (Windows path traversal). pip-audit was
 # still green on 0.0.34 when found: the feeds lagged the advisories.
 python-multipart==0.0.37
-python-dotenv==1.2.4
+python-dotenv==1.2.5
 
 # PDF Generation (Day 12)
 reportlab==5.2.0
