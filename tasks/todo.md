@@ -349,7 +349,7 @@ pushes after reading the report. Branch: `prelaunch-queue`.
 - [ ] **31** · History out of the comments: `prompts/31-p30-history-out-of-the-comments.txt`. After 1–30
 
 ### Sprint 1140: Homepage hero background video ("Window light")
-**Status:** COMPLETE (branch `hero-window-video`; merge waits for the CEO). **Source:** CEO 2026-12-29 (take, palette and brand rules approved; brief: artifact `Tee8ZomuYBBXL22734rjw7`).
+**Status:** COMPLETE (`999097b5`, branch `hero-window-video`; merge waits for the CEO). **Source:** CEO 2026-12-29 (take, palette and brand rules approved; brief: artifact `Tee8ZomuYBBXL22734rjw7`).
 **Agents:** none convened; the CEO chose the design from rendered takes. **Complexity Score:** 3/10.
 - [x] `HeroVideo` behind the home hero through a new `DotGridHero` `backdrop` prop; the other marketing pages keep the dot grid.
 - [x] Still in the server HTML; video added after page load, from 768px up, not for reduced motion or data saving; pause button (WCAG 2.2.2).
