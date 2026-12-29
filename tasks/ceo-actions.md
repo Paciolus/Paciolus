@@ -42,6 +42,10 @@ source of truth; everything below the line is older context. Item IDs (A1, CO-7 
 6c. [x] **Sign off the 2027 tax figures** (done 2026-12-28: you checked the figures; signed off in `ty2027.py`, both banners and the runbook) (pre-launch order 47): check the 21 figures in
       `tasks/prelaunch/reports/47-p46-tax-year-2027-and-tax-year-choice.md`, then tell a session "I sign off tax year 2027".
       Until then 2027 is listed but cannot be chosen. Not urgent: needed by November 2027.
+6d. [ ] **Deletion job alarm** (pre-launch order 48), after the deploy: open `https://api.paciolus.com/health/deletion-job`
+      (`waiting`, then `ok` within about an hour), and look for `uptime-check.yml@main` in the `paciolus-backup-trigger` logs.
+      Recommended, free: an UptimeRobot HTTP(s) monitor on that address. Steps in
+      `tasks/prelaunch/reports/48-p47-deletion-job-alarm-without-sentry.md`.
 - [x] **A2 — finish:** DMARC `rua=` done 2026-12-12. Gmail sends as `support@paciolus.com` through Resend SMTP (use it
       to answer customers: choose support@ in From). **Auto-reply: tried and switched off 2026-12-12.** A Gmail template
       reply came from `+canned.response@gmail.com` (your personal address) and went to ImprovMX's bounce address, not the

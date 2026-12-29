@@ -639,3 +639,7 @@
   written for: the 1099 instructions still say $2,000 while the 2027 threshold is $2,100. Rule: read an indexed figure only from a document
   issued for that year, and make a checker report it missing when that document is absent. Also: the test clock is pinned to 2026-12-15
   (`_tax_tables_in_grace`), when unsigned tax tables still ran, so a test of the sign-off refusal must move `tax_figures_status._today` itself.
+- **2026-12-28 (Sprints 1135–1136, pre-launch order 48):** a lock that is deleted when the run ends stops two runs at once, not two runs
+  an interval: the second worker fired 15 seconds later and took the free lock. Rule: a job that must run once per interval records its last
+  start in the database and checks it when taking the lock. Also: anything that reads per-process state ("when did this job last run")
+  goes wrong once another worker may do the work, so move the reader to the shared record in the same change.
