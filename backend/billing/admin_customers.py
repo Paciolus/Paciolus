@@ -457,6 +457,17 @@ def admin_extend_trial(
     return {"success": True, "message": f"Trial extended by {days} days", "audit_log_id": entry.id}
 
 
+# Every Paciolus price is in US dollars, so a customer's Stripe balance is too.
+CREDIT_CURRENCY = "usd"
+
+
+def _stripe_id(value: object) -> str | None:
+    """The id of a Stripe reference, whether Stripe sent the id or the expanded object."""
+    if isinstance(value, dict):
+        value = value.get("id")
+    return value if isinstance(value, str) else None
+
+
 def admin_issue_credit(
     db: Session,
     org_id: int,
@@ -465,11 +476,15 @@ def admin_issue_credit(
     admin_user_id: int,
     ip_address: str | None = None,
 ) -> dict:
-    """Issue a credit to a customer's Stripe balance.
+    """Add a credit to a customer's Stripe balance.
 
     Sprint 1001: a real Stripe operation or a failure. Raises
     ``PaymentProviderUnavailable`` when Stripe is not configured; a Stripe
     error propagates. The audit entry is written only after Stripe answers.
+
+    Sprint 1139: the credit is a balance transaction, so it adds to what the
+    balance already holds. Setting ``balance`` on the customer replaced it:
+    two $10 credits left $10, and a credit erased an amount the customer owed.
     """
     org = db.query(Organization).filter(Organization.id == org_id).first()
     owner = db.query(User).filter(User.id == (org.owner_user_id if org else org_id)).first()
@@ -486,15 +501,17 @@ def admin_issue_credit(
         raise ValueError("No Stripe customer found — cannot issue credit")
 
     stripe = get_stripe()
-    customer = to_plain_dict(
-        stripe.Customer.modify(
+    txn = to_plain_dict(
+        stripe.Customer.create_balance_transaction(
             sub.stripe_customer_id,
-            balance=-amount_cents,  # Negative = credit to customer
+            amount=-amount_cents,  # Negative = credit to customer
+            currency=CREDIT_CURRENCY,
+            description=reason,
         )
     )
-    if customer.get("id") != sub.stripe_customer_id:
+    if not txn.get("id") or _stripe_id(txn.get("customer")) != sub.stripe_customer_id:
         raise PaymentProviderRejected("Stripe did not confirm the customer balance change.")
-    balance_after = customer.get("balance")
+    balance_after = txn.get("ending_balance")
 
     entry = _create_audit_entry(
         db,
@@ -506,6 +523,7 @@ def admin_issue_credit(
             "amount_cents": amount_cents,
             "reason": reason,
             "stripe_customer_id": sub.stripe_customer_id,
+            "stripe_balance_transaction_id": txn["id"],
             "stripe_balance_after_cents": balance_after,
         },
         ip_address=ip_address,
@@ -537,6 +555,10 @@ def admin_issue_refund(
     ``PaymentProviderRejected`` when Stripe returns a failed or canceled
     refund; a Stripe error propagates. The audit entry is written only after
     Stripe confirms.
+
+    Sprint 1139: the payment must belong to this customer. Stripe refunds any
+    payment intent in the account, so a mistyped id would refund someone else
+    and the audit entry would name the wrong customer.
     """
     org = db.query(Organization).filter(Organization.id == org_id).first()
     owner = db.query(User).filter(User.id == (org.owner_user_id if org else org_id)).first()
@@ -548,7 +570,15 @@ def admin_issue_refund(
     if not is_stripe_enabled():
         raise PaymentProviderUnavailable("refund")
 
+    sub = db.query(Subscription).filter(Subscription.user_id == owner.id).first()
+    if not sub or not sub.stripe_customer_id:
+        raise ValueError("No Stripe customer found — cannot issue refund")
+
     stripe = get_stripe()
+    intent = to_plain_dict(stripe.PaymentIntent.retrieve(payment_intent_id))
+    if _stripe_id(intent.get("customer")) != sub.stripe_customer_id:
+        raise ValueError("That payment does not belong to this customer — no refund was issued")
+
     refund = to_plain_dict(
         stripe.Refund.create(
             payment_intent=payment_intent_id,
@@ -569,6 +599,7 @@ def admin_issue_refund(
         target_user_id=owner.id,
         details={
             "payment_intent_id": payment_intent_id,
+            "stripe_customer_id": sub.stripe_customer_id,
             "amount_cents": amount_cents,
             "reason": reason,
             "stripe_refund_id": refund_id,

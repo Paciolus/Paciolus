@@ -302,19 +302,37 @@ class TestRequestsAsRecorded:
             200,
             {"id": "re_wire", "object": "refund", "status": "succeeded", "amount": 2500, "currency": "usd"},
         )
-        wire.answers[("post", "/v1/customers/cus_wire")] = (
+        wire.answers[("get", "/v1/payment_intents/pi_wire")] = (
             200,
-            {"id": "cus_wire", "object": "customer", "balance": -1000},
+            {"id": "pi_wire", "object": "payment_intent", "customer": "cus_wire", "amount": 10000},
+        )
+        # Sprint 1139: a credit is a balance transaction, which adds to the balance.
+        wire.answers[("post", "/v1/customers/cus_wire/balance_transactions")] = (
+            200,
+            {
+                "id": "cbtxn_wire",
+                "object": "customer_balance_transaction",
+                "customer": "cus_wire",
+                "amount": -1000,
+                "currency": "usd",
+                "ending_balance": -1500,
+            },
         )
 
         assert admin_issue_refund(db_session, org.id, "pi_wire", 2500, "Duplicate", admin.id)["success"]
+        assert [r["method"] for r in wire.requests[-2:]] == ["get", "post"]
         assert wire.last == (
             "post",
             "/v1/refunds",
             {"payment_intent": "pi_wire", "amount": "2500", "reason": "requested_by_customer"},
         )
-        assert admin_issue_credit(db_session, org.id, 1000, "Goodwill", admin.id)["success"]
-        assert wire.last == ("post", "/v1/customers/cus_wire", {"balance": "-1000"})
+        result = admin_issue_credit(db_session, org.id, 1000, "Goodwill", admin.id)
+        assert result["success"] and "-1500" in result["message"]
+        assert wire.last == (
+            "post",
+            "/v1/customers/cus_wire/balance_transactions",
+            {"amount": "-1000", "currency": "usd", "description": "Goodwill"},
+        )
 
     def test_dunning_cancel_and_already_gone_subscription(self, wire, subscriber):
         """``resource_missing`` is read from the real error object, whose text changed in 17.2."""
