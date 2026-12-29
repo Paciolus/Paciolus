@@ -11,6 +11,9 @@ Architecture:
 - All cleanup functions are idempotent (DELETE WHERE ts < cutoff)
 - Each job creates its own SessionLocal() — not request-scoped
 - AUDIT-06 FIX 3: DB-backed execution lock prevents multi-worker duplication
+- Each job has one scheduler_locks row, kept between runs. It holds the lock, the
+  earliest time the next run may start (so each interval has one run across all
+  workers) and how the last run ended
 
 Telemetry:
 - Structured logging only (aggregate counts, durations) — Zero-Storage compliant
@@ -18,6 +21,8 @@ Telemetry:
 
 Watchdog:
 - Runs every 5 minutes, warns if any job is overdue by >2x its interval
+- It runs in this process, so it cannot report a dead scheduler. For the account
+  deletion job, GET /health/deletion-job answers that from the database
 """
 
 from __future__ import annotations
@@ -46,9 +51,10 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 _scheduler = None
-_last_run_times: dict[str, datetime] = {}
+_scheduler_started_at: datetime | None = None
 
-# Expected intervals for watchdog checks (job_name → timedelta)
+# Every interval job's interval (job_name → timedelta): the watchdog's overdue
+# check and the minimum gap between two runs both come from it.
 _EXPECTED_INTERVALS: dict[str, timedelta] = {
     "refresh_tokens": timedelta(minutes=CLEANUP_REFRESH_TOKEN_INTERVAL_MINUTES),
     "verification_tokens": timedelta(minutes=CLEANUP_VERIFICATION_TOKEN_INTERVAL_MINUTES),
@@ -58,7 +64,17 @@ _EXPECTED_INTERVALS: dict[str, timedelta] = {
     "expired_export_shares": timedelta(minutes=10),
     "reconcile_export_share_objects": timedelta(hours=1),
     "account_deletion": timedelta(hours=1),  # Sprint 1062
+    "reset_upload_quotas": timedelta(hours=1),
+    "team_activity_cleanup": timedelta(hours=24),
+    "expired_upload_dedup": timedelta(hours=1),
+    "dunning_grace_period": timedelta(hours=1),
 }
+
+# Every worker runs its own scheduler, so each interval has one trigger per
+# worker, seconds or minutes apart. A job may start again only once this share
+# of its interval has passed since its last start. Below 1 so that jitter and a
+# late start never make a worker skip its own next run.
+MIN_GAP_FRACTION = 0.8
 
 # Sprint 880 (DH-08): a dead share link's file must be gone within one hour of
 # the link stopping. A 10-minute pass leaves 50 minutes for failed deletes to be
@@ -72,6 +88,11 @@ EXPORT_SHARE_DELETE_DEADLINE = timedelta(hours=1)
 EXPORT_SHARE_PENDING_GRACE = timedelta(minutes=10)
 
 WATCHDOG_INTERVAL_MINUTES = 5
+
+
+def _min_gap(job_name: str) -> timedelta:
+    """The least time between two starts of a job, whichever workers run it."""
+    return _EXPECTED_INTERVALS.get(job_name, timedelta(0)) * MIN_GAP_FRACTION
 
 
 # ---------------------------------------------------------------------------
@@ -135,22 +156,43 @@ class CleanupTelemetry:
 # ---------------------------------------------------------------------------
 
 _WORKER_ID = f"worker-{os.getpid()}"
+LOCK_TTL_SECONDS = 600
+
+
+def _utc_now() -> datetime:
+    """Naive UTC, which is what the scheduler_locks columns hold."""
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 @contextmanager
-def with_scheduler_lock(job_name: str, db: Any, ttl_seconds: int = 600) -> Generator[bool, None, None]:
-    """Acquire a DB-backed lock for a scheduled job.
+def with_scheduler_lock(
+    job_name: str,
+    db: Any,
+    ttl_seconds: float = LOCK_TTL_SECONDS,
+    *,
+    min_gap: timedelta = timedelta(0),
+    reported_failure: Callable[[], bool] | None = None,
+) -> Generator[bool, None, None]:
+    """Acquire a DB-backed lock for a scheduled job, and record how the run ended.
 
     Uses INSERT ... ON CONFLICT to atomically acquire the lock.
     If the lock is held and not expired, skips execution.
-    On completion, deletes the lock row.
+
+    On completion the row stays, with ``expires_at`` moved to ``min_gap`` after
+    this run's start: until then a second worker's trigger for the same interval
+    is skipped. A run that dies never gets that far, so its lock expires after
+    ``ttl_seconds`` as before.
+
+    The outcome is ``error`` when the body raised or ``reported_failure`` (read
+    once the body has finished) returns true, else ``ok``.
 
     Yields True if lock was acquired, False if skipped.
     """
-    from sqlalchemy import text
+    from sqlalchemy import DateTime, bindparam, text, update
 
-    now = datetime.now(UTC)
-    expires_at = now + timedelta(seconds=ttl_seconds)
+    from scheduler_lock_model import SchedulerLock
+
+    started = _utc_now()
 
     # Attempt upsert: acquire lock if not held or expired
     # Works on both PostgreSQL (ON CONFLICT) and SQLite (ON CONFLICT)
@@ -160,31 +202,47 @@ def with_scheduler_lock(job_name: str, db: Any, ttl_seconds: int = 600) -> Gener
             "VALUES (:job_name, :locked_at, :locked_by, :expires_at) "
             "ON CONFLICT (job_name) DO UPDATE "
             "SET locked_at = :locked_at, locked_by = :locked_by, expires_at = :expires_at "
-            "WHERE scheduler_locks.expires_at < :now"
-        ),
+            "WHERE scheduler_locks.expires_at <= :locked_at"
+        ).bindparams(bindparam("locked_at", type_=DateTime), bindparam("expires_at", type_=DateTime)),
         {
             "job_name": job_name,
-            "locked_at": now,
+            "locked_at": started,
             "locked_by": _WORKER_ID,
-            "expires_at": expires_at,
-            "now": now,
+            "expires_at": started + timedelta(seconds=ttl_seconds),
         },
     )
     db.commit()
 
     if result.rowcount == 0:
-        # Lock is held by another worker and not expired — skip
+        # Another worker is running it, or already ran it this interval — skip
         logger.debug("Scheduler lock held for '%s', skipping", job_name)
         yield False
         return
 
+    succeeded = False
     try:
         yield True
+        succeeded = not (reported_failure is not None and reported_failure())
     finally:
-        # Release lock on completion
+        finished = _utc_now()
+        values: dict[str, Any] = {
+            "expires_at": started + min_gap,
+            "last_finished_at": finished,
+            "last_outcome": "ok" if succeeded else "error",
+        }
+        if succeeded:
+            values["last_ok_at"] = finished
+        # locked_at as well as locked_by: two containers can share a process ID,
+        # and a run that outlived its lock must not release the next holder's.
         db.execute(
-            text("DELETE FROM scheduler_locks WHERE job_name = :job_name AND locked_by = :locked_by"),
-            {"job_name": job_name, "locked_by": _WORKER_ID},
+            update(SchedulerLock)
+            .where(
+                SchedulerLock.job_name == job_name,
+                SchedulerLock.locked_by == _WORKER_ID,
+                SchedulerLock.locked_at == started,
+            )
+            .values(**values)
+            .execution_options(synchronize_session=False)
         )
         db.commit()
 
@@ -199,17 +257,21 @@ def _run_cleanup_job(
     cleanup_func: Callable[..., object],
     *,
     is_retention: bool = False,
+    reported_failure: Callable[[], bool] | None = None,
 ) -> None:
     """Execute a cleanup function with telemetry, DB-backed lock, and its own DB session.
 
     AUDIT-06 FIX 3: Acquires a DB lock before executing to prevent
-    multi-worker duplication under Gunicorn WEB_CONCURRENCY > 1.
+    multi-worker duplication under Gunicorn WEB_CONCURRENCY > 1. The lock also
+    enforces the job's minimum gap, so each interval has one run.
 
     Args:
         job_name: Human-readable name for logging.
         cleanup_func: Callable(db) -> int  OR  Callable(db) -> dict[str, int]
             (retention returns a dict of {table: count}).
         is_retention: If True, sum dict values for records_deleted.
+        reported_failure: Read after cleanup_func returns; true records the run
+            as an error although nothing was raised.
     """
     from database import SessionLocal
 
@@ -219,11 +281,16 @@ def _run_cleanup_job(
     error_msg: str | None = None
     caught_exc: BaseException | None = None
     db = SessionLocal()
+    min_gap = _min_gap(job_name)
+    # A crashed run's lock must be gone before the next interval's trigger.
+    ttl_seconds = min(LOCK_TTL_SECONDS, min_gap.total_seconds()) if min_gap else LOCK_TTL_SECONDS
 
     try:
-        with with_scheduler_lock(job_name, db) as acquired:
+        with with_scheduler_lock(
+            job_name, db, ttl_seconds, min_gap=min_gap, reported_failure=reported_failure
+        ) as acquired:
             if not acquired:
-                return  # Another worker holds the lock
+                return  # Another worker is running it, or already ran it this interval
 
             try:
                 result = cleanup_func(db)
@@ -233,10 +300,10 @@ def _run_cleanup_job(
                     records_processed = int(str(result))
             except Exception:
                 # Sprint 740: rollback BEFORE the with_scheduler_lock finally
-                # block executes its `DELETE FROM scheduler_locks`. If the
+                # block executes its `UPDATE scheduler_locks`. If the
                 # cleanup_func body left the session in an aborted-transaction
                 # state (Postgres SQLSTATE 25P02, in_failed_sql_transaction),
-                # the lock-release DELETE on that same session fails too — and
+                # the lock-release UPDATE on that same session fails too — and
                 # the 25P02 cascade propagates out, masking the original
                 # exception class in `caught_exc.orig` / `__cause__`.
                 #
@@ -278,7 +345,6 @@ def _run_cleanup_job(
         db.close()
 
     duration_ms = (time.perf_counter() - t0) * 1000
-    _last_run_times[job_name] = started_at
 
     error_type_fqn: str | None = None
     error_cause_fqn: str | None = None
@@ -945,7 +1011,10 @@ def _job_account_deletion() -> None:
     if ACCOUNT_DELETION_JOB_MODE == "off":
         return
 
+    failed = False
+
     def _purge(db: Any) -> int:
+        nonlocal failed
         started = time.monotonic()
         try:
             run = purge_terminated_accounts(db, mode=ACCOUNT_DELETION_JOB_MODE)
@@ -957,10 +1026,105 @@ def _job_account_deletion() -> None:
         except Exception:
             _account_deletion_checkin("error")
             raise
-        _account_deletion_checkin("error" if run.failed or run.overdue or unverified.failed else "ok")
+        failed = bool(run.failed or run.overdue or unverified.failed)
+        _account_deletion_checkin("error" if failed else "ok")
         return run.erased + unverified.erased
 
-    _run_cleanup_job("account_deletion", _purge)
+    _run_cleanup_job("account_deletion", _purge, reported_failure=lambda: failed)
+
+
+# ---------------------------------------------------------------------------
+# Outside alarm for the account deletion job
+# ---------------------------------------------------------------------------
+
+# How long the job may go without a successful run before it reads as stale.
+# Three hours: one missed hourly run does not alarm.
+ACCOUNT_DELETION_FRESH_WINDOW = timedelta(hours=3)
+
+
+@dataclass(frozen=True)
+class AccountDeletionHealth:
+    """Whether the deletion job is running. Freshness only: no counts, no account data."""
+
+    status: str  # off | waiting | ok | error | stale
+    mode: str
+    age_minutes: int | None  # since the last successful run; None when there is none
+
+
+def account_deletion_health(db: Any, *, now: datetime | None = None, mode: str | None = None) -> AccountDeletionHealth:
+    """Read the deletion job's state from its scheduler_locks row.
+
+    * ``off`` — the mode is off.
+    * ``error`` — the last run finished inside the window and ended in error.
+    * ``ok`` — a run succeeded inside the window (``dry_run`` included).
+    * ``waiting`` — no success yet, but the job was switched on inside the window.
+    * ``stale`` — none of these, a missing row included.
+    """
+    from scheduler_lock_model import SchedulerLock
+
+    if mode is None:
+        from config import ACCOUNT_DELETION_JOB_MODE
+
+        mode = ACCOUNT_DELETION_JOB_MODE
+    if mode == "off":
+        return AccountDeletionHealth(status="off", mode=mode, age_minutes=None)
+
+    now = _as_utc(now or datetime.now(UTC))
+
+    row = (
+        db.query(
+            SchedulerLock.last_finished_at,
+            SchedulerLock.last_outcome,
+            SchedulerLock.last_ok_at,
+            SchedulerLock.watched_since,
+        )
+        .filter(SchedulerLock.job_name == "account_deletion")
+        .first()
+    )
+    if row is None:
+        return AccountDeletionHealth(status="stale", mode=mode, age_minutes=None)
+
+    def _fresh(moment: datetime | None) -> bool:
+        return moment is not None and now - _as_utc(moment) <= ACCOUNT_DELETION_FRESH_WINDOW
+
+    age = max(int((now - _as_utc(row.last_ok_at)).total_seconds() // 60), 0) if row.last_ok_at else None
+    if row.last_outcome == "error" and _fresh(row.last_finished_at):
+        status = "error"
+    elif _fresh(row.last_ok_at):
+        status = "ok"
+    elif _fresh(row.watched_since):
+        status = "waiting"
+    else:
+        status = "stale"
+    return AccountDeletionHealth(status=status, mode=mode, age_minutes=age)
+
+
+def _watch_account_deletion(db: Any) -> None:
+    """Record at startup since when the job has been switched on.
+
+    The first run comes one interval after startup; without this mark a first
+    deploy, or a switch from ``off``, would read as stale until then. A restart
+    keeps the existing mark, so restarting never hides a job that stopped.
+    """
+    from sqlalchemy import DateTime, bindparam, text, update
+
+    from config import ACCOUNT_DELETION_JOB_MODE
+    from scheduler_lock_model import SchedulerLock
+
+    row = SchedulerLock.job_name == "account_deletion"
+    now = _utc_now()
+    if ACCOUNT_DELETION_JOB_MODE == "off":
+        db.execute(update(SchedulerLock).where(row).values(watched_since=None))
+    else:
+        db.execute(
+            text(
+                "INSERT INTO scheduler_locks (job_name, locked_at, locked_by, expires_at) "
+                "VALUES ('account_deletion', :now, :locked_by, :now) ON CONFLICT (job_name) DO NOTHING"
+            ).bindparams(bindparam("now", type_=DateTime)),
+            {"now": now, "locked_by": _WORKER_ID},
+        )
+        db.execute(update(SchedulerLock).where(row, SchedulerLock.watched_since.is_(None)).values(watched_since=now))
+    db.commit()
 
 
 def _job_team_activity_cleanup() -> None:
@@ -1053,8 +1217,7 @@ def _job_verify_database_tls() -> None:
     pooled = _is_pooled_hostname(DATABASE_URL)
     sslmode = _database_sslmode(DATABASE_URL)
 
-    db = SessionLocal()
-    try:
+    def _check(db: Any) -> None:
         if pooled:
             status = "pooler-skip" if sslmode in SECURE_SSL_MODES else "pooler-skip-UNENFORCED"
             secure = sslmode in SECURE_SSL_MODES
@@ -1092,6 +1255,17 @@ def _job_verify_database_tls() -> None:
                 "Daily DB TLS check: tls=INACTIVE — database connection is unencrypted. sig=%s",
                 signature,
             )
+
+    db = SessionLocal()
+    try:
+        with with_scheduler_lock("verify_database_tls", db, min_gap=_min_gap("verify_database_tls")) as acquired:
+            if not acquired:
+                return
+            try:
+                _check(db)
+            except Exception:
+                db.rollback()  # so the lock release runs on a clean session
+                raise
     except Exception:
         logger.warning("Daily DB TLS verification check failed", exc_info=True)
     finally:
@@ -1106,29 +1280,39 @@ def _job_verify_database_tls() -> None:
 def _watchdog() -> None:
     """Check if any cleanup job is overdue by more than 2x its expected interval.
 
+    Reads the last finish by any worker from the database: with one run per
+    interval, a worker may rarely or never run a given job itself. Time before
+    this scheduler started does not count, so a restart is not an overdue job.
+
     AUDIT-06 FIX 3: DB-locked to prevent multi-worker duplication.
     """
+    from config import ACCOUNT_DELETION_JOB_MODE
     from database import SessionLocal
+    from scheduler_lock_model import SchedulerLock
 
+    gap = timedelta(minutes=WATCHDOG_INTERVAL_MINUTES) * MIN_GAP_FRACTION
     db = SessionLocal()
     try:
-        with with_scheduler_lock("cleanup_watchdog", db, ttl_seconds=60) as acquired:
+        with with_scheduler_lock("cleanup_watchdog", db, ttl_seconds=60, min_gap=gap) as acquired:
             if not acquired:
                 return
 
             now = datetime.now(UTC)
+            finished = dict(db.query(SchedulerLock.job_name, SchedulerLock.last_finished_at).all())
             for job_name, expected_interval in _EXPECTED_INTERVALS.items():
-                last_run = _last_run_times.get(job_name)
+                if job_name == "account_deletion" and ACCOUNT_DELETION_JOB_MODE == "off":
+                    continue
+                last_run = finished.get(job_name)
                 if last_run is None:
                     # Job hasn't run yet — skip (startup grace period)
                     continue
-                overdue_threshold = expected_interval * 2
-                elapsed = now - last_run
-                if elapsed > overdue_threshold:
+                last_run = _as_utc(last_run)
+                since = max(last_run, _scheduler_started_at) if _scheduler_started_at else last_run
+                if now - since > expected_interval * 2:
                     logger.warning(
                         "Cleanup job '%s' is overdue: last ran %s ago (expected every %s)",
                         job_name,
-                        elapsed,
+                        now - last_run,
                         expected_interval,
                     )
     finally:
@@ -1146,7 +1330,7 @@ def init_scheduler() -> None:
     No-op if CLEANUP_SCHEDULER_ENABLED is False.
     Called from main.py lifespan after startup cleanup.
     """
-    global _scheduler
+    global _scheduler, _scheduler_started_at
 
     if not CLEANUP_SCHEDULER_ENABLED:
         logger.info("Cleanup scheduler disabled (CLEANUP_SCHEDULER_ENABLED=false)")
@@ -1257,6 +1441,18 @@ def init_scheduler() -> None:
         id="cleanup_watchdog",
     )
 
+    from database import SessionLocal
+
+    db = SessionLocal()
+    try:
+        _watch_account_deletion(db)
+    except Exception as exc:  # noqa: BLE001 — bookkeeping must not stop the jobs from being scheduled
+        db.rollback()
+        logger.warning("Could not record the account deletion job's start: %s", type(exc).__name__)
+    finally:
+        db.close()
+
+    _scheduler_started_at = datetime.now(UTC)
     _scheduler.start()
     logger.info(
         "Cleanup scheduler started: refresh=%dmin, verification=%dmin, "

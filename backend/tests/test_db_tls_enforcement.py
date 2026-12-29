@@ -326,6 +326,10 @@ class TestDailyTLSVerificationJob:
     # daily on production. Pooled hosts now follow the startup check's rule.
     _POOLED_URL = "postgresql://ep-cool-name-123456-pooler.us-east-1.aws.neon.tech/db?sslmode={mode}"
 
+    @staticmethod
+    def _pg_stat_ssl_reads(mock_db):
+        return sum("pg_stat_ssl" in str(call.args[0]) for call in mock_db.execute.call_args_list)
+
     def _run_daily(self, database_url, ssl_value=False):
         mock_db = MagicMock()
         mock_db.execute.return_value.fetchone.return_value = (ssl_value,)
@@ -347,7 +351,7 @@ class TestDailyTLSVerificationJob:
         with caplog.at_level(logging.INFO, logger="cleanup_scheduler"):
             mock_db, mock_log = self._run_daily(self._POOLED_URL.format(mode="require"))
 
-        mock_db.execute.assert_not_called()  # pg_stat_ssl describes the pooler's hop, not ours
+        assert self._pg_stat_ssl_reads(mock_db) == 0  # it describes the pooler's hop, not ours
         detail = mock_log.call_args[0][1]
         assert mock_log.call_args[0][0] == "db_tls_daily_check"
         assert "tls=pooler-skip," in detail
@@ -369,7 +373,7 @@ class TestDailyTLSVerificationJob:
         mock_db, mock_log = self._run_daily(
             "postgresql://ep-cool-name-123456.us-east-1.aws.neon.tech/db?sslmode=require", ssl_value=False
         )
-        mock_db.execute.assert_called_once()
+        assert self._pg_stat_ssl_reads(mock_db) == 1
         assert "tls=INACTIVE" in mock_log.call_args[0][1]
 
     def test_daily_check_skips_sqlite(self):

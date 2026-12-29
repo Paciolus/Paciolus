@@ -3,7 +3,7 @@ Tests for cleanup_scheduler.py — Sprint 307
 
 Covers:
 - CleanupTelemetry dataclass serialization
-- _run_cleanup_job exception safety, session close, last_run tracking
+- _run_cleanup_job exception safety, session close
 - Watchdog on-schedule / overdue / never-run behavior
 - Scheduler lifecycle (disabled, init+shutdown, double-shutdown)
 - Config defaults for all 5 scheduler env vars
@@ -63,8 +63,8 @@ class TestRunCleanupJob:
     """_run_cleanup_job wrapper behavior."""
 
     def test_successful_cleanup(self):
-        """Job wrapper invokes cleanup func and updates last_run."""
-        from cleanup_scheduler import _last_run_times, _run_cleanup_job
+        """Job wrapper invokes cleanup func."""
+        from cleanup_scheduler import _run_cleanup_job
 
         mock_func = MagicMock(return_value=3)
         mock_session = MagicMock()
@@ -74,7 +74,6 @@ class TestRunCleanupJob:
 
         mock_func.assert_called_once_with(mock_session)
         mock_session.close.assert_called_once()
-        assert "test_job" in _last_run_times
 
     def test_exception_safety(self, caplog):
         """Job wrapper catches exceptions and still closes session."""
@@ -241,7 +240,7 @@ class TestRunCleanupJob:
 
         # Both rollback and close must run, with rollback first.
         # Sprint 740: rollback is now called twice on the cleanup-failure path —
-        # once inside the with-block before the lock-release DELETE (Sprint 740,
+        # once inside the with-block before the lock-release UPDATE (Sprint 740,
         # to break the Postgres SQLSTATE 25P02 cascade), and once again in the
         # outer finally before close (Sprint 711, defensive cleanup hygiene).
         # The Sprint 711 invariant tested here is "ANY rollback must precede
@@ -275,12 +274,12 @@ class TestRunCleanupJob:
     def test_session_rollback_runs_before_lock_release_on_cleanup_failure(self, caplog):
         """Sprint 740: when ``cleanup_func`` raises, ``db.rollback()`` MUST run
         BEFORE ``with_scheduler_lock``'s finally block executes
-        ``DELETE FROM scheduler_locks``. This ordering pins the Sprint 740 fix.
+        ``UPDATE scheduler_locks``. This ordering pins the Sprint 740 fix.
 
         Pre-Sprint-740 behavior (the bug Sprint 732 step 2c surfaced):
         a ``cleanup_func`` body that left the session in an aborted-transaction
         state (Postgres SQLSTATE 25P02 — ``in_failed_sql_transaction``)
-        cascaded into the lock-release DELETE failing on the same aborted
+        cascaded into the lock-release UPDATE failing on the same aborted
         session. The resulting ``psycopg2.errors.InFailedSqlTransaction``
         propagated out as the visible exception, **masking the original
         cleanup_func exception class** in ``caught_exc.orig`` and
@@ -290,7 +289,7 @@ class TestRunCleanupJob:
         Sprint 740 fixes this by adding an inner try/except inside the
         with-block in ``_run_cleanup_job``: any cleanup_func exception
         triggers ``db.rollback()`` before the with_scheduler_lock finally
-        runs, so the lock-release DELETE executes on a clean session and
+        runs, so the lock-release UPDATE executes on a clean session and
         the original exception class surfaces in the log.
 
         This test mocks the session and asserts the call ordering. A
@@ -312,23 +311,23 @@ class TestRunCleanupJob:
 
         # Find the index of the FIRST rollback call — should be Sprint 740's
         # rollback inside the with-block (Sprint 711's outer-finally rollback
-        # also fires later, but the FIRST one must precede the DELETE).
+        # also fires later, but the FIRST one must precede the UPDATE).
         rollback_indices = [i for i, c in enumerate(mock_session.method_calls) if c[0] == "rollback"]
         assert rollback_indices, "Sprint 740: rollback must be called when cleanup_func raises"
         first_rollback_idx = rollback_indices[0]
 
-        # Find the index of the DELETE FROM scheduler_locks call (lock release
+        # Find the index of the UPDATE scheduler_locks call (lock release
         # in with_scheduler_lock's finally block).
-        delete_idx = None
+        release_idx = None
         for i, c in enumerate(mock_session.method_calls):
-            if c[0] == "execute" and c.args and "DELETE FROM scheduler_locks" in str(c.args[0]):
-                delete_idx = i
+            if c[0] == "execute" and c.args and "UPDATE scheduler_locks" in str(c.args[0]):
+                release_idx = i
                 break
-        assert delete_idx is not None, "lock-release DELETE must still execute even on cleanup failure"
+        assert release_idx is not None, "lock-release UPDATE must still execute even on cleanup failure"
 
-        assert first_rollback_idx < delete_idx, (
+        assert first_rollback_idx < release_idx, (
             f"Sprint 740 contract violation: rollback (idx={first_rollback_idx}) must run BEFORE "
-            f"the with_scheduler_lock finally's DELETE FROM scheduler_locks (idx={delete_idx}). "
+            f"the with_scheduler_lock finally's UPDATE scheduler_locks (idx={release_idx}). "
             "If this assertion fails, the Postgres SQLSTATE 25P02 cascade returns and the "
             "original cleanup exception class gets masked behind InFailedSqlTransaction."
         )
@@ -362,62 +361,46 @@ class TestRunCleanupJob:
 
 
 class TestWatchdog:
-    """Watchdog missed-run detection."""
+    """Watchdog missed-run detection. Last finishes come from the database."""
+
+    def _run(self, finished):
+        from cleanup_scheduler import _watchdog
+
+        db = MagicMock()
+        db.query.return_value.all.return_value = list(finished.items())
+        with (
+            patch("database.SessionLocal", return_value=db),
+            patch("cleanup_scheduler._scheduler_started_at", None),
+            patch("cleanup_scheduler.with_scheduler_lock") as mock_lock,
+        ):
+            mock_lock.return_value.__enter__ = lambda s: True
+            mock_lock.return_value.__exit__ = lambda s, *a: None
+            _watchdog()
 
     def test_on_schedule_no_warning(self, caplog):
         """Jobs that ran recently produce no warnings."""
-        from unittest.mock import patch
+        from cleanup_scheduler import _EXPECTED_INTERVALS
 
-        from cleanup_scheduler import _EXPECTED_INTERVALS, _last_run_times, _watchdog
-
-        now = datetime.now(UTC)
-        for job_name in _EXPECTED_INTERVALS:
-            _last_run_times[job_name] = now - timedelta(minutes=1)
-
-        with patch("cleanup_scheduler.with_scheduler_lock") as mock_lock:
-            mock_lock.return_value.__enter__ = lambda s: True
-            mock_lock.return_value.__exit__ = lambda s, *a: None
-            with caplog.at_level(logging.WARNING, logger="cleanup_scheduler"):
-                _watchdog()
+        recent = datetime.now(UTC) - timedelta(minutes=1)
+        with caplog.at_level(logging.WARNING, logger="cleanup_scheduler"):
+            self._run(dict.fromkeys(_EXPECTED_INTERVALS, recent))
 
         assert "overdue" not in caplog.text
 
     def test_overdue_warning(self, caplog):
         """Jobs that haven't run in >2x interval produce a warning."""
-        from unittest.mock import patch
-
-        from cleanup_scheduler import _last_run_times, _watchdog
-
-        # Set refresh_tokens as very old
-        _last_run_times["refresh_tokens"] = datetime.now(UTC) - timedelta(hours=3)
-        # Keep others recent
         now = datetime.now(UTC)
-        _last_run_times["verification_tokens"] = now
-        _last_run_times["tool_sessions"] = now
-        _last_run_times["retention_cleanup"] = now
-
-        with patch("cleanup_scheduler.with_scheduler_lock") as mock_lock:
-            mock_lock.return_value.__enter__ = lambda s: True
-            mock_lock.return_value.__exit__ = lambda s, *a: None
-            with caplog.at_level(logging.WARNING, logger="cleanup_scheduler"):
-                _watchdog()
+        with caplog.at_level(logging.WARNING, logger="cleanup_scheduler"):
+            self._run({"refresh_tokens": now - timedelta(hours=3), "verification_tokens": now})
 
         assert "refresh_tokens" in caplog.text
         assert "overdue" in caplog.text
+        assert "verification_tokens" not in caplog.text
 
     def test_never_run_skip(self, caplog):
-        """Jobs that have never run (no entry in _last_run_times) are skipped."""
-        from unittest.mock import patch
-
-        from cleanup_scheduler import _last_run_times, _watchdog
-
-        _last_run_times.clear()
-
-        with patch("cleanup_scheduler.with_scheduler_lock") as mock_lock:
-            mock_lock.return_value.__enter__ = lambda s: True
-            mock_lock.return_value.__exit__ = lambda s, *a: None
-            with caplog.at_level(logging.WARNING, logger="cleanup_scheduler"):
-                _watchdog()
+        """Jobs that have never finished a run are skipped."""
+        with caplog.at_level(logging.WARNING, logger="cleanup_scheduler"):
+            self._run({"refresh_tokens": None})
 
         assert "overdue" not in caplog.text
 
