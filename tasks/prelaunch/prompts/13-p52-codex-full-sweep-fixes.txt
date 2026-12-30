@@ -1,0 +1,52 @@
+TASK: Fix the four findings of Codex's full sweep audit (30 December 2026): a regression test that passes with no sign reversal, depreciation recalculation that rounds through binary floating point before the variance decision, checkout analytics that reads the first Stripe item, and a PDF balance side decided by float subtraction. Then review three monetary float candidates the sweep listed.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. Codex ran a read-only full sweep (docs/prompts/CODEX_FULL_SWEEP.md) of main at 0c0aeab4 on 30 December 2026: 0 critical, 0 high, 2 medium, 2 low. The full report is saved at reports/codex-full-sweep-2026-12-30.md; read it first. Before writing this prompt I opened each cited location on main ef92578c and the code matches each description, but treat every line number as a lead: order 30 ran just before this one and moved code (order 31 has not run yet).
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- For each item, confirm the problem with a failing test before changing anything. If the code doesn't match the description, say so and skip that item.
+- Make the smallest change that fixes the item. If you notice a related problem, list it at the end instead of fixing it.
+- Money stays in Decimal (the accounting-control policy gate and its tests apply). Round only where a monetary value is presented or stored, half-up as the repository already does.
+- If a change can alter a tool's results, follow the methodology record rules (scripts/methodology_version.py; tests/test_sprint1088_methodology_record.py) and record it as a logic change with a reason; if it cannot, record it as no logic change. Show me any memo passage, flag or amount that changes, old beside new.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md). One sprint for this order.
+
+ITEM F-001 (medium): the RPT-02 sign-change regression test can pass with zero reversals
+What was found: backend/tests/test_flag_regressions.py, test_rpt02_negative_balance_multi_period, asserts
+    "sign" in serialized or any(m.get("movement_type") == "sign_change" ...)
+The comparison output always contains a sign_change counter, even at zero (backend/multi_period_comparison.py), so the first condition is always true and the test checks nothing.
+Change: assert that account 4000 has exactly one movement of type sign_change and that the sign-change count is 1. Add a control in which revenue stays credit-side in both periods and assert zero sign changes. Confirm the new assertions fail if the classification is broken (for example by temporarily disabling it), then restore.
+
+ITEM F-002 (medium): depreciation recalculation loses precision before the variance decision
+What was found: backend/services/audit/fixed_asset_testing/analysis.py, the depreciation recalculation (FA-T11): elapsed years are days / 365.25 as float, and declining balance uses
+    e.cost * (1 - Decimal(str(float(1 - rate) ** t)))
+Converting back to Decimal cannot recover the digits. The estimate decides the closest convention, the tolerance test and the severity, so a variance near a boundary can fall on the wrong side.
+Change: keep elapsed years (both conventions) and the declining-balance power in Decimal with an explicit precision context (Decimal has no fractional power operator: use exp and ln on Decimal, or another exact method, and say which). Keep the candidates' variance and the convention choice in Decimal. Round nothing before the comparison.
+Tests: fractional years for straight-line, 150% and 200% declining balance; the salvage cap; variances immediately below, at and above the tolerance and the HIGH cutoff; the convention chosen when both conventions are close. Report whether any existing snapshot or result changed.
+
+ITEM F-003 (low): checkout analytics reads the first Stripe subscription item
+What was found: backend/billing/webhook_handler.py, after checkout: the analytics interval is
+    stripe_sub.get("items", {}).get("data", [{}])[0].get("plan", {}).get("interval", "")
+An explicit empty data list raises IndexError and interrupts event processing; a seat item listed first can give the wrong interval; a missing interval becomes monthly. backend/billing/subscription_manager.py already excludes seat prices when it picks the base plan.
+Change: take the interval from the same base-plan selection the subscription sync uses (share the helper rather than copying it). When no base item or no interval exists, don't invent monthly: record the event without an interval if the analytics schema allows it, otherwise skip only the analytics record and log it; the checkout itself must complete either way. Tell me which you did.
+Tests: reversed item order (seat first), an empty items list, seat-only items, a missing interval, and annual and monthly base plans.
+
+ITEM F-004 (low): the PDF can drop the Dr or Cr marker
+What was found: backend/pdf/sections/diagnostic.py, _balance_side, computes float(debit) - float(credit). Large near-equal values (1000000000000000.01 and 1000000000000000.00) are equal in binary, so the side is lost.
+Change: compare the operands as Decimal (parse strings and numbers exactly; treat missing as zero as today). Keep today's rule for unsigned amount-only rows.
+Tests: the pair above both ways round, equal balances, missing debit or credit, amount-only rows (positive, negative, zero), and string inputs.
+
+REVIEW, FIX ONLY IF MONEY IS AFFECTED
+The sweep's scan listed float use near monetary values. For each of these three, tell me whether a monetary comparison, total or presented amount goes through float. Where it does, keep it in Decimal with a test; where it is a ratio, score or statistic, leave it and say so:
+- monetary thresholds in backend/multi_period_comparison.py (around 125)
+- quartile subtraction in backend/population_profile_memo.py (around 57)
+- adjusted equity in backend/pdf/sections/ratios.py (around 101-124)
+List the other candidates from the report's precision inventory with one line each (money or not), without changing them.
+
+LEAVE ALONE
+- The regression-check rows the report marks STILL PRESENT or PARTIAL. Stable procedure wording per seed is documented behavior; the engagement dashboard is parked by decision 18.
+- Another session's pull request may still be open for the homepage hero video. Don't edit frontend/src/components/marketing/stage/, frontend/public/marketing/hero/, frontend/src/app/(marketing)/page.tsx or home.css, frontend/src/proxy.ts, the headers() block in frontend/next.config, or skills/theme-factory/themes/oat-and-obsidian.md.
+- Number your sprints from 1161 up: order 30 used Sprints 1150-1160. Order 31 has not run; it will number above yours.
+
+FINISH WITH
+A table: item, outcome (fixed, not reproduced, blocked), files changed, tests added, methodology record (logic change or not, versions), and every memo passage, flag or amount that changed. Then the three reviewed candidates and the one-line list, and anything that needs my decision.

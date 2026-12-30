@@ -22,7 +22,7 @@ To let a `you` row run in a batch once you've supplied what it needs, change its
 | 10 | 21 · Safeguards that say more than they do | prompts/10-p21-safeguards-that-say-more-than-they-do.txt | batch |  |  | Fixes | ROT-02, ROT-06, ROT-07, ROT-08, ROT-57 |
 | 11 | 22 · Admin billing actions | prompts/11-p22-admin-billing-actions.txt | batch |  |  | Fixes | ROT-10, ROT-11, ROT-26 |
 | 12 | 20 · Operations documents and environment examples | prompts/12-p20-operations-documents-and-environment-examples.txt | batch |  |  | Fixes | ROT-03, ROT-04, ROT-05, ROT-15, ROT-18, ROT-19, ROT-21, ROT-33, ROT-55, ROT-60, ROT-61 |
-| 13 | Security fixes |  | waiting |  | Not written yet: waits on Codex’s security report | Fixes | Codex Prompt 1 |
+| 13 | 52 · Codex full-sweep fixes | prompts/13-p52-codex-full-sweep-fixes.txt | batch |  |  | Fixes | Codex full sweep 2026-12-30: F-001 to F-004 |
 | 14 | 9 · Grouped evidence for pair tests | prompts/14-p09-grouped-evidence-for-pair-tests.txt | batch | 5, 6 | Decision 2 approved 2026-12-22 | Capacity | PERF A-01, B-03, B-04 |
 | 15 | 15 · Lossless matching indexes | prompts/15-p15-lossless-matching-indexes.txt | batch | 5 |  | Capacity | PERF A-05, A-06, B-06, B-07, B-14, B-15 |
 | 16 | 23 · Large responses built off the event loop | prompts/16-p23-large-responses-built-off-the-event-loop.txt | batch |  |  | Capacity | PERF B-01 |
