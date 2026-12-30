@@ -25,7 +25,6 @@ import math
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
-from difflib import SequenceMatcher
 from enum import Enum
 from typing import Any, Optional, TypeVar
 
@@ -1344,15 +1343,8 @@ def _compute_variances(
 # =============================================================================
 
 
-def _vendor_similarity(a: str, b: str) -> float:
-    """Compute vendor name similarity using SequenceMatcher."""
-    if not a or not b:
-        return 0.0
-    return SequenceMatcher(None, a.lower().strip(), b.lower().strip()).ratio()
-
-
 def _vendor_similarity_at_least(a: str, b: str, threshold: float) -> Optional[float]:
-    """``_vendor_similarity`` when it clears ``threshold``, else None (Sprint 815)."""
+    """SequenceMatcher ratio of two vendor names when it clears ``threshold``, else None (Sprint 815)."""
     if not a or not b:
         return 0.0 if threshold <= 0 else None
     return similarity_at_least(a.lower().strip(), b.lower().strip(), threshold)
