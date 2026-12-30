@@ -15,7 +15,7 @@ function savesData(): boolean {
 }
 
 /**
- * HeroVideo — Sprints 1140 and 1142. The home page's "Window light" background:
+ * HeroVideo. The home page's "Window light" background:
  * ledger pages on a green desk with window light moving across them. Decorative,
  * silent and looped; the figures on the pages are made up. Phones held upright
  * get their own framing.
@@ -26,34 +26,43 @@ function savesData(): boolean {
  * the still then stays, with no button, and each tap tries again.
  *
  * It starts by itself and runs past five seconds, so WCAG 2.2.2 requires the
- * pause button. Visitors who ask for less motion or less data keep the still.
+ * pause button. Visitors who ask for less motion get the still and a play button:
+ * nothing moves or downloads until they press it. Visitors who save data keep the still.
  *
  * The files are cached for a year (`next.config.js`): a new render needs a new
  * version number in the file names.
  */
 export function HeroVideo() {
-  const [src, setSrc] = useState<string | null>(null)
+  // Null until the page has loaded, and for visitors who save data.
+  const [view, setView] = useState<{ motion: boolean; phone: boolean } | null>(null)
+  const [requested, setRequested] = useState(false)
   const [started, setStarted] = useState(false)
   const [playing, setPlaying] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
   // The ref is for the event listeners; the state keeps the play button when turning the phone changes the video.
   const pausedByVisitor = useRef(false)
   const [held, setHeld] = useState(false)
+  const src = view && (view.motion || requested) ? (view.phone ? PHONE_VIDEO : WIDE_VIDEO) : null
 
   useEffect(() => {
     const motion = window.matchMedia(MOTION_QUERY)
     const phone = window.matchMedia(PHONE_QUERY)
-    const update = () => setSrc(motion.matches && !savesData() ? (phone.matches ? PHONE_VIDEO : WIDE_VIDEO) : null)
+    const update = () => setView(savesData() ? null : { motion: motion.matches, phone: phone.matches })
+    // Turning motion off stops a video the visitor started earlier.
+    const motionChanged = () => {
+      setRequested(false)
+      update()
+    }
     const start = () => {
       update()
-      motion.addEventListener('change', update)
+      motion.addEventListener('change', motionChanged)
       phone.addEventListener('change', update)
     }
     if (document.readyState === 'complete') start()
     else window.addEventListener('load', start, { once: true })
     return () => {
       window.removeEventListener('load', start)
-      motion.removeEventListener('change', update)
+      motion.removeEventListener('change', motionChanged)
       phone.removeEventListener('change', update)
     }
   }, [])
@@ -82,6 +91,12 @@ export function HeroVideo() {
   }, [src])
 
   const toggle = () => {
+    if (!src) {
+      pausedByVisitor.current = false
+      setHeld(false)
+      setRequested(true)
+      return
+    }
     const video = videoRef.current
     if (!video) return
     pausedByVisitor.current = playing
@@ -116,7 +131,7 @@ export function HeroVideo() {
           />
         )}
       </div>
-      {src && (started || held) && (
+      {view && (!view.motion || started || held) && (
         <button
           type="button"
           className="ps-hero-pause"
