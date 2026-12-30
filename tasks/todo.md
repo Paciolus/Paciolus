@@ -362,7 +362,7 @@ pushes after reading the report. Branch: `prelaunch-queue`.
 **Review:** Frontend jest 2,828 passed, production build clean, 86 page routes dynamic, docs guard tests 236 passed. Checked in Edge on the production build at nine widths from 320 to 2560: no sideways scroll, video plays from 768px, keyboard pause works, reduced motion gets the still. Lowest contrast under the letters over the loop: headline 4.7:1, lead 8.4:1, fine print 5.1:1. Video 0.56 MB (WebM) or 1.0 MB (MP4); phones load a 28 KB still. Not tested: Safari and Firefox.
 
 ### Sprint 1142: Homepage hero video plays on phones and recovers from a refused start
-**Status:** COMPLETE (branch `hero-video-autoplay`; merge waits for the CEO). **Source:** CEO 2026-12-29: the video did not run on their desktop or phone, and a play button showed with the phone held sideways.
+**Status:** COMPLETE (#516; CEO approved the merge 2026-12-29). **Source:** CEO 2026-12-29: the video did not run on their desktop or phone, and a play button showed with the phone held sideways.
 **Agents:** none convened (fix). **Complexity Score:** 2/10.
 - [x] Desktop cause: Windows "Animation effects" is off on the CEO's PC, so Chrome reports `prefers-reduced-motion: reduce` and the hero keeps the still, as built.
 - [x] Phones held upright now play their own framing (`window-light-v2-phone.mp4`, same scene).
