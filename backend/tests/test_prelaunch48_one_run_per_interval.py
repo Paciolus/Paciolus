@@ -198,14 +198,24 @@ class TestWatchdog:
         (message,) = self._overdue(caplog)
         assert "dunning_grace_period" in message
 
-    def test_downtime_before_this_start_and_a_job_switched_off_are_not_overdue(
+    def test_downtime_before_this_start_waits_for_the_first_run_and_a_job_switched_off_is_never_overdue(
         self, clock, db_session, caplog, monkeypatch
     ):
+        # Sprint 1143: downtime before this start used to be ignored for good,
+        # which hid daily jobs that daily deploys kept from ever running. Every
+        # job now first runs FIRST_RUN_DELAY after startup, so until its grace
+        # after that has passed nothing is overdue; after it, the stale job is.
         monkeypatch.setattr("config.ACCOUNT_DELETION_JOB_MODE", "off")
-        monkeypatch.setattr(cs, "_scheduler_started_at", datetime.now(UTC) - timedelta(hours=3))
         self._finished(db_session, JOB, timedelta(days=9))
         self._finished(db_session, "team_activity_cleanup", timedelta(days=9))
+        just_started = datetime.now(UTC) - cs.FIRST_RUN_DELAY
+        monkeypatch.setattr(cs, "_scheduler_started_at", just_started)
         assert self._overdue(caplog) == []
+        clock.at(600)  # past the watchdog's own minimum gap
+        monkeypatch.setattr(cs, "_scheduler_started_at", datetime.now(UTC) - timedelta(hours=3))
+        messages = self._overdue(caplog)
+        assert any("team_activity_cleanup" in m for m in messages)
+        assert not any(JOB in m for m in messages)
 
 
 class TestDeletionJobHealth:

@@ -655,3 +655,8 @@
   Cause: `strptime` keeps 5 compiled formats and empties its cache when it overflows; a loop over 22 formats rebuilt a pattern on almost
   every call (713,000 in one run). Rules: run the slow tests on the PR before merging a runtime upgrade (`gh workflow` dispatch or
   locally with `-m slow`); a loop trying many `strptime` formats goes through `shared.parsing_helpers.strptime_first`.
+- **2026-12-30 (Sprint 1143):** two daily jobs had never run on production, and nothing said so. Each interval job waited one whole
+  interval after startup, Render restarts the server on every deploy, and the watchdog skipped a job that had never finished a run and
+  forgave time before the latest start. One query of `scheduler_locks` showed it: a row for every hourly job, none for the daily ones.
+  Rules: a periodic job runs soon after startup and lets its persisted last run decide whether it is due; a monitor counts "never ran"
+  as a finding, not a grace period; check the evidence table, not the code, when asking whether a job runs.
