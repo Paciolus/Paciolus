@@ -63,3 +63,8 @@ DECISIONS ALREADY MADE
 
 FINISH WITH
 A table for each stage: items removed, items kept and why, tests moved, test counts before and after, lines removed. Then the answers under LIST, DON'T DELETE, other unused code you noticed, and anything that needs my decision.
+
+OWNER NOTE (2026-12-30)
+- Another session's pull request (#516, the homepage hero video) is open. Leave these alone, even where they hold an item listed above: frontend/src/components/marketing/stage/, frontend/public/marketing/hero/, frontend/src/app/(marketing)/page.tsx and home.css, frontend/src/proxy.ts, the headers() block in frontend/next.config, and skills/theme-factory/themes/oat-and-obsidian.md. List anything there you would have changed.
+- Sprints 1142 and 1143 are taken by open pull requests that main does not show yet. Number your sprints from 1150 up.
+- Order 13 (security fixes) has not run yet; the owner chose to run this order first.
