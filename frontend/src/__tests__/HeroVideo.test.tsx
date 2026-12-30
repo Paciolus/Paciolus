@@ -151,6 +151,36 @@ describe('HeroVideo', () => {
     expect(screen.getByRole('button', { name: 'Pause background video' })).toBeInTheDocument()
   })
 
+  it('stays paused when the phone is turned, and keeps the play button', async () => {
+    setup()
+    const { container } = render(<HeroVideo />)
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'Pause background video' }))
+    state.phone = true
+    act(() => listeners.forEach((l) => l()))
+    await settle()
+    expect(video(container)!.paused).toBe(true)
+    expect(video(container)).not.toHaveAttribute('autoplay')
+    fireEvent.click(screen.getByRole('button', { name: 'Play background video' }))
+    await settle()
+    expect(video(container)!.paused).toBe(false)
+  })
+
+  it('does not count an earlier start for a video added again', async () => {
+    setup()
+    const { container } = render(<HeroVideo />)
+    await settle()
+    state.motion = false
+    act(() => listeners.forEach((l) => l()))
+    refuse = true
+    state.motion = true
+    act(() => listeners.forEach((l) => l()))
+    await settle()
+    expect(video(container)).not.toBeNull()
+    expect(video(container)).not.toHaveAttribute('data-started')
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
   it('points at files that exist', () => {
     const urls = [false, true].flatMap((phone) => {
       setup({ phone })

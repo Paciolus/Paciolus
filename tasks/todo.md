@@ -369,7 +369,7 @@ pushes after reading the report. Branch: `prelaunch-queue`.
 - [x] A refused start (iPhone Low Power Mode) keeps the still with no button; each tap tries again. The video restarts when the visitor returns to the tab, unless they paused it.
 - [x] MP4 only (the WebM is removed), `muted` set as an attribute too, and the video is hidden until it plays.
 
-**Review:** Frontend jest 2,830 passed, production build clean. Edge at nine widths (320 to 1920) and WebKit at three: the video plays, no sideways scroll; turning the phone swaps the framing; a simulated refusal keeps the still and one tap starts it. Lowest contrast over the loop: headline 4.5:1, lead 8.9:1, fine print 5.8:1. Phone video 0.28 MB. Not tested: a real iPhone, Low Power Mode itself, Firefox. Open: whether to play despite reduced motion (recommended: no).
+**Review:** Frontend jest 2,830 passed, production build clean. Edge at nine widths (320 to 1920) and WebKit at three: the video plays, no sideways scroll; turning the phone swaps the framing; a simulated refusal keeps the still and one tap starts it. Lowest contrast over the loop: headline 4.5:1, lead 8.9:1, fine print 5.8:1. Phone video 0.28 MB. Not tested: a real iPhone, Low Power Mode itself, Firefox. CEO 2026-12-29: reduced motion keeps the still. Codex review fixed: a pause survives turning the phone; a video added again starts from scratch.
 
 ### Sprint 961: Issues the guide review found (pre-existing; not in the guides PR)
 **Status:** IN PROGRESS — first item MERGED 2026-12-15 (`0d29903e`, #457); the rest done in **Sprint 977** (branch

@@ -33,11 +33,12 @@ function savesData(): boolean {
  */
 export function HeroVideo() {
   const [src, setSrc] = useState<string | null>(null)
-  const [startedSrc, setStartedSrc] = useState<string | null>(null)
+  const [started, setStarted] = useState(false)
   const [playing, setPlaying] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
+  // The ref is for the event listeners; the state keeps the play button when turning the phone changes the video.
   const pausedByVisitor = useRef(false)
-  const started = src !== null && startedSrc === src
+  const [held, setHeld] = useState(false)
 
   useEffect(() => {
     const motion = window.matchMedia(MOTION_QUERY)
@@ -63,6 +64,7 @@ export function HeroVideo() {
     // React sets only the `muted` property; iOS also looks for the attribute.
     video.muted = true
     video.setAttribute('muted', '')
+    // No `autoPlay`: it would restart a video the visitor has paused.
     const tryToPlay = () => {
       if (video.paused && !pausedByVisitor.current && !document.hidden) void video.play()?.catch(() => undefined)
     }
@@ -74,6 +76,8 @@ export function HeroVideo() {
     return () => {
       events.forEach((e) => document.removeEventListener(e, tryToPlay))
       document.removeEventListener('visibilitychange', tryToPlay)
+      setStarted(false)
+      setPlaying(false)
     }
   }, [src])
 
@@ -81,6 +85,7 @@ export function HeroVideo() {
     const video = videoRef.current
     if (!video) return
     pausedByVisitor.current = playing
+    setHeld(playing)
     if (playing) video.pause()
     else void video.play()?.catch(() => undefined)
   }
@@ -97,7 +102,6 @@ export function HeroVideo() {
             key={src}
             ref={videoRef}
             src={src}
-            autoPlay
             muted
             loop
             playsInline
@@ -105,14 +109,14 @@ export function HeroVideo() {
             tabIndex={-1}
             data-started={started || undefined}
             onPlaying={() => {
-              setStartedSrc(src)
+              setStarted(true)
               setPlaying(true)
             }}
             onPause={() => setPlaying(false)}
           />
         )}
       </div>
-      {started && (
+      {src && (started || held) && (
         <button
           type="button"
           className="ps-hero-pause"
