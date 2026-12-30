@@ -409,6 +409,17 @@ pushes after reading the report. Branch: `prelaunch-queue`.
       `"status":"healthy"` (CEO: account); Sentry 5xx alert.
 - [ ] O-5 (CEO 2026-11-30: no paid Key Value): move impersonation revocations into Postgres — after the freeze.
 
+### Sprint 1141: Date parsing skips formats a value cannot match (slow test failed on `main` after Python 3.15) — COMPLETE
+After #511, "Backend Slow Tests" on `main` failed: the 100k-row journal entry run took 38.1 s on Python 3.15 (limit 30; 22 s
+locally on 3.12). `strptime` keeps 5 compiled formats, so the 22-format date loop and the 11-format time loop rebuilt a pattern on
+almost every call (713,000 in one run).
+- [x] `shared.parsing_helpers.strptime_first`: each number-only format's strptime pattern compiled once (the stdlib builder); a value
+      that cannot match it in full is skipped; formats with month names or AM/PM still go straight to strptime. `_parse_date_uncached`
+      and the JE `_extract_time_uncached` use it. Locally: 22 s → 8 s, strptime calls 713,000 → 190,000.
+- [x] `tests/test_sprint1141_strptime_prefilter.py`: same answer as the old loop for every format, both orders, padded, lower case,
+      unpadded and trailing-text values, and text no format parses. Methodology digests recorded as no logic change for the 11 tools
+      that read `parsing_helpers` (no version number moved).
+
 ### Sprint 947: stripe 16 → 17 before Stripe live (code done as Sprint 1137)
 - [x] stripe 16.0.1 → 17.2.0 and `stripe.api_version` pinned in code: Sprint 1137 (pre-launch order 51, 2026-12-28).
 - [ ] Test-mode checkout on the deployed code (CEO 2026-12-13 — moved ahead of Stripe live, replaces the 'after Stripe

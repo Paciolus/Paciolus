@@ -423,10 +423,55 @@ DEFAULT_DATE_FORMATS: tuple[str, ...] = (
 )
 
 
-def _parse_date_uncached(date_str: str, formats: Sequence[str] = DEFAULT_DATE_FORMATS) -> Optional[date]:
+# Directives whose text depends on the locale (month and day names, AM/PM, the
+# locale's own date and time forms). Formats with one go straight to strptime.
+_LOCALE_DIRECTIVES = re.compile(r"%[aAbBcpxX]")
+
+
+@functools.lru_cache(maxsize=None)
+def _strptime_pattern(fmt: str) -> "re.Pattern[str] | None":
+    """The regular expression ``datetime.strptime`` matches ``fmt`` against.
+
+    Sprint 1141: strptime keeps only a handful of compiled formats and empties
+    that cache when it overflows, so trying 22 formats in turn rebuilt a
+    pattern on almost every call (a 100k-row ledger: 713,000 rebuilds). This
+    compiles each format once with the same builder strptime uses. A string
+    that does not match is one strptime would refuse, so skipping it changes
+    no result. None (no pre-check) for locale-dependent formats, or if the
+    private builder is unavailable.
+    """
+    if _LOCALE_DIRECTIVES.search(fmt):
+        return None
+    try:
+        import _strptime
+
+        return _strptime.TimeRE().compile(fmt)  # type: ignore[no-any-return]
+    except Exception:  # noqa: BLE001 - a missing private builder only costs speed
+        return None
+
+
+def strptime_first(value: object, formats: Sequence[str]) -> Optional[datetime]:
+    """``datetime.strptime(value.strip(), fmt)`` for the first format that parses, else None.
+
+    The same answer as trying every format in order, without calling strptime
+    for formats the string cannot match (see :func:`_strptime_pattern`).
+    """
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
     for fmt in formats:
+        pattern = _strptime_pattern(fmt)
+        # strptime succeeds only when its match covers the whole string, so a
+        # string the pattern cannot match in full is one it would refuse.
+        if pattern is not None and pattern.fullmatch(text) is None:
+            continue
         try:
-            return datetime.strptime(date_str.strip(), fmt).date()
-        except (ValueError, AttributeError):
+            return datetime.strptime(text, fmt)
+        except ValueError:
             continue
     return None
+
+
+def _parse_date_uncached(date_str: str, formats: Sequence[str] = DEFAULT_DATE_FORMATS) -> Optional[date]:
+    parsed = strptime_first(date_str, formats)
+    return parsed.date() if parsed is not None else None

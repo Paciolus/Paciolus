@@ -650,3 +650,8 @@
   output: a fingerprint over every syntax-tree field (3.15 added `is_lazy`) and a snapshot holding the byte size of a compressed PDF
   (another zlib, another size). Rule: a digest or snapshot covers content we produce; check sizes against the body, and skip syntax-tree
   fields that hold their default. Also: a base-image bump must change the site-packages path with it (`tests/test_python_version_pins.py`).
+- **2026-12-29 (Sprint 1141, after #511):** the Python 3.15 change passed every PR check, then the slow tests on `main` failed: the
+  100k-row journal entry run took 38 s (limit 30). The slow tests run only after a merge, so an interpreter upgrade meets them last.
+  Cause: `strptime` keeps 5 compiled formats and empties its cache when it overflows; a loop over 22 formats rebuilt a pattern on almost
+  every call (713,000 in one run). Rules: run the slow tests on the PR before merging a runtime upgrade (`gh workflow` dispatch or
+  locally with `-m slow`); a loop trying many `strptime` formats goes through `shared.parsing_helpers.strptime_first`.
