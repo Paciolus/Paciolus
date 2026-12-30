@@ -38,9 +38,30 @@ def test_every_interval_job_first_runs_soon_after_startup(running_scheduler):
     jobs = {job.id: job for job in cs._scheduler.get_jobs()}
     interval_jobs = {job_id: job for job_id, job in jobs.items() if job_id != "cleanup_watchdog"}
     assert len(interval_jobs) == len(cs._EXPECTED_INTERVALS)
-    latest = running_scheduler + cs.FIRST_RUN_DELAY + timedelta(seconds=30)
+    latest = running_scheduler + cs.FIRST_RUN_DELAY + cs.FIRST_RUN_STAGGER * len(interval_jobs) + timedelta(seconds=30)
     for job_id, job in interval_jobs.items():
         assert job.next_run_time <= latest, job_id
+    first_runs = sorted(job.next_run_time for job in interval_jobs.values())
+    gaps = {later - earlier for earlier, later in zip(first_runs, first_runs[1:])}
+    assert gaps == {cs.FIRST_RUN_STAGGER}  # staggered, not all queued at one instant
+
+
+def test_a_job_that_starts_late_behind_the_others_still_runs(running_scheduler):
+    """Codex review on #517: one worker thread runs the jobs one after another,
+    and APScheduler 3 skips a run that starts over 1 s late unless the job's
+    misfire_grace_time is None. Run a job as the executor would, 10 min late."""
+    from apscheduler.events import EVENT_JOB_EXECUTED
+    from apscheduler.executors.base import run_job
+
+    ran = []
+    for job in cs._scheduler.get_jobs():
+        assert job.misfire_grace_time is None, job.id
+    job = cs._scheduler.get_job("team_activity_cleanup")
+    job.modify(func=lambda: ran.append(True))
+    late = datetime.now(UTC) - timedelta(minutes=10)
+    (event,) = run_job(job, "default", [late], "cleanup_scheduler")
+    assert event.code == EVENT_JOB_EXECUTED
+    assert ran == [True]
 
 
 @pytest.mark.parametrize("job_id", ["cleanup_retention", "team_activity_cleanup", "verify_database_tls"])

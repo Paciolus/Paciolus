@@ -28,6 +28,7 @@ Watchdog:
 
 from __future__ import annotations
 
+import itertools
 import logging
 import os
 import time
@@ -97,6 +98,7 @@ WATCHDOG_INTERVAL_MINUTES = 5
 # minimum gap still holds each job to one run per interval across restarts and
 # workers, so a restart soon after a run does not repeat it.
 FIRST_RUN_DELAY = timedelta(minutes=5)
+FIRST_RUN_STAGGER = timedelta(seconds=20)
 # A job that is due at its first run after startup and has not finished one this
 # long after that is overdue, whatever its interval.
 FIRST_RUN_GRACE = timedelta(minutes=30)
@@ -1375,18 +1377,23 @@ def init_scheduler() -> None:
 
     _scheduler = BackgroundScheduler(
         executors={"default": ThreadPoolExecutor(max_workers=1)},
-        job_defaults={"coalesce": True, "max_instances": 1},
+        # misfire_grace_time=None: a job queued behind others on the one worker
+        # thread runs however late it starts. APScheduler 3 otherwise skips a run
+        # that starts over 1 s late, which would push a daily job back a whole day.
+        job_defaults={"coalesce": True, "max_instances": 1, "misfire_grace_time": None},
     )
 
-    # Sprint 1143: first runs come FIRST_RUN_DELAY after startup (see the constant).
+    # Sprint 1143: first runs come FIRST_RUN_DELAY after startup (see the constant),
+    # FIRST_RUN_STAGGER apart so they do not all queue at once.
     first_run = datetime.now(UTC) + FIRST_RUN_DELAY
+    first_runs = (first_run + FIRST_RUN_STAGGER * i for i in itertools.count())
 
     _scheduler.add_job(
         _job_refresh_tokens,
         "interval",
         minutes=CLEANUP_REFRESH_TOKEN_INTERVAL_MINUTES,
         id="cleanup_refresh_tokens",
-        next_run_time=first_run,
+        next_run_time=next(first_runs),
         jitter=30,
     )
     _scheduler.add_job(
@@ -1394,7 +1401,7 @@ def init_scheduler() -> None:
         "interval",
         minutes=CLEANUP_VERIFICATION_TOKEN_INTERVAL_MINUTES,
         id="cleanup_verification_tokens",
-        next_run_time=first_run,
+        next_run_time=next(first_runs),
         jitter=30,
     )
     _scheduler.add_job(
@@ -1402,7 +1409,7 @@ def init_scheduler() -> None:
         "interval",
         minutes=CLEANUP_TOOL_SESSION_INTERVAL_MINUTES,
         id="cleanup_tool_sessions",
-        next_run_time=first_run,
+        next_run_time=next(first_runs),
         jitter=30,
     )
     _scheduler.add_job(
@@ -1410,7 +1417,7 @@ def init_scheduler() -> None:
         "interval",
         hours=CLEANUP_RETENTION_INTERVAL_HOURS,
         id="cleanup_retention",
-        next_run_time=first_run,
+        next_run_time=next(first_runs),
         jitter=60,
     )
     _scheduler.add_job(
@@ -1418,7 +1425,7 @@ def init_scheduler() -> None:
         "interval",
         hours=1,
         id="reset_upload_quotas",
-        next_run_time=first_run,
+        next_run_time=next(first_runs),
         jitter=30,
     )
     _scheduler.add_job(
@@ -1426,7 +1433,7 @@ def init_scheduler() -> None:
         "interval",
         minutes=EXPORT_SHARE_PURGE_INTERVAL_MINUTES,
         id="expired_export_shares",
-        next_run_time=first_run,
+        next_run_time=next(first_runs),
         jitter=30,
     )
     _scheduler.add_job(
@@ -1434,7 +1441,7 @@ def init_scheduler() -> None:
         "interval",
         hours=1,
         id="reconcile_export_share_objects",
-        next_run_time=first_run,
+        next_run_time=next(first_runs),
         jitter=60,
     )
     _scheduler.add_job(
@@ -1442,7 +1449,7 @@ def init_scheduler() -> None:
         "interval",
         hours=24,
         id="team_activity_cleanup",
-        next_run_time=first_run,
+        next_run_time=next(first_runs),
         jitter=120,
     )
     _scheduler.add_job(
@@ -1450,7 +1457,7 @@ def init_scheduler() -> None:
         "interval",
         hours=1,
         id="expired_upload_dedup",
-        next_run_time=first_run,
+        next_run_time=next(first_runs),
         jitter=30,
     )
     # Sprint 591: Dunning grace period expiration — runs hourly
@@ -1459,7 +1466,7 @@ def init_scheduler() -> None:
         "interval",
         hours=1,
         id="dunning_grace_period",
-        next_run_time=first_run,
+        next_run_time=next(first_runs),
         jitter=60,
     )
     # Sprint 1062: erase terminated accounts before day 30, and (Sprint 1077)
@@ -1470,7 +1477,7 @@ def init_scheduler() -> None:
         "interval",
         hours=1,
         id="account_deletion",
-        next_run_time=first_run,
+        next_run_time=next(first_runs),
         jitter=60,
     )
     # Daily DB TLS verification — continuous evidence for audit
@@ -1479,7 +1486,7 @@ def init_scheduler() -> None:
         "interval",
         hours=24,
         id="verify_database_tls",
-        next_run_time=first_run,
+        next_run_time=next(first_runs),
         jitter=120,
     )
 
