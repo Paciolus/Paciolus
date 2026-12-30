@@ -89,16 +89,25 @@ def _audit_count(db_session, action_type):
     return db_session.query(AdminAuditLog).filter(AdminAuditLog.action_type == action_type).count()
 
 
-def _fake_stripe(*, refund=None, refund_error=None, customer=None, customer_error=None):
+def _fake_stripe(
+    *,
+    refund=None,
+    refund_error=None,
+    customer=None,
+    customer_error=None,
+    intent_customer="cus_test_1001",
+):
+    """``customer`` is the balance transaction Stripe returns for a credit (Sprint 1139)."""
     fake = MagicMock(name="stripe")
+    fake.PaymentIntent.retrieve.return_value = {"id": "pi_test_1001", "customer": intent_customer}
     if refund_error is not None:
         fake.Refund.create.side_effect = refund_error
     else:
         fake.Refund.create.return_value = refund
     if customer_error is not None:
-        fake.Customer.modify.side_effect = customer_error
+        fake.Customer.create_balance_transaction.side_effect = customer_error
     else:
-        fake.Customer.modify.return_value = customer
+        fake.Customer.create_balance_transaction.return_value = customer
     return fake
 
 
@@ -192,6 +201,45 @@ class TestRefundNeedsTheProvider:
         details = json.loads(entry.details_json)
         assert details["stripe_refund_id"] == "re_test_1001"
         assert details["stripe_refund_status"] == "succeeded"
+        assert details["stripe_customer_id"] == "cus_test_1001"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("intent_customer", ["cus_someone_else", None, {"id": "cus_someone_else"}])
+    async def test_payment_of_another_customer_is_not_refunded(self, admin, customer, db_session, intent_customer):
+        """Sprint 1139: Stripe would refund any payment intent in the account."""
+        fake = _fake_stripe(
+            refund={"id": "re_test_1001", "status": "succeeded", "amount": 2500}, intent_customer=intent_customer
+        )
+        with (
+            patch("billing.stripe_client.is_stripe_enabled", return_value=True),
+            patch("billing.stripe_client.get_stripe", return_value=fake),
+        ):
+            async with _client() as client:
+                r = await client.post(
+                    f"/internal/admin/customers/{customer['org'].id}/refund", json=_refund_body(customer)
+                )
+        assert r.status_code == 404, r.text
+        assert "does not belong to this customer" in r.json()["detail"]
+        fake.PaymentIntent.retrieve.assert_called_once_with("pi_test_1001")
+        fake.Refund.create.assert_not_called()
+        assert _audit_count(db_session, AdminActionType.REFUND_ISSUED) == 0
+
+    @pytest.mark.asyncio
+    async def test_expanded_customer_on_the_payment_is_accepted(self, admin, customer, db_session):
+        fake = _fake_stripe(
+            refund={"id": "re_test_1001", "status": "succeeded", "amount": 2500},
+            intent_customer={"id": "cus_test_1001", "object": "customer"},
+        )
+        with (
+            patch("billing.stripe_client.is_stripe_enabled", return_value=True),
+            patch("billing.stripe_client.get_stripe", return_value=fake),
+        ):
+            async with _client() as client:
+                r = await client.post(
+                    f"/internal/admin/customers/{customer['org'].id}/refund", json=_refund_body(customer)
+                )
+        assert r.status_code == 200, r.text
+        fake.Refund.create.assert_called_once()
 
 
 # ---------------------------------------------------------------------------
@@ -215,6 +263,7 @@ class TestCreditNeedsTheProvider:
         assert r.status_code == 503, r.text
         assert "not configured" in r.json()["detail"]
         assert "No credit was issued" in r.json()["detail"]
+        fake.Customer.create_balance_transaction.assert_not_called()
         fake.Customer.modify.assert_not_called()
         assert _audit_count(db_session, AdminActionType.CREDIT_ISSUED) == 0
 
@@ -234,7 +283,9 @@ class TestCreditNeedsTheProvider:
 
     @pytest.mark.asyncio
     async def test_success_is_reported_after_stripe_confirms(self, admin, customer, db_session):
-        fake = _fake_stripe(customer={"id": "cus_test_1001", "balance": -1000})
+        fake = _fake_stripe(
+            customer={"id": "cbtxn_1001", "customer": "cus_test_1001", "amount": -1000, "ending_balance": -1500}
+        )
         with (
             patch("billing.stripe_client.is_stripe_enabled", return_value=True),
             patch("billing.stripe_client.get_stripe", return_value=fake),
@@ -246,12 +297,36 @@ class TestCreditNeedsTheProvider:
         assert r.status_code == 200, r.text
         data = r.json()
         assert data["success"] is True
-        fake.Customer.modify.assert_called_once()
+        assert "-1500" in data["message"]
+        # Sprint 1139: a balance transaction adds to the balance; setting it replaced it.
+        fake.Customer.create_balance_transaction.assert_called_once_with(
+            "cus_test_1001", amount=-1000, currency="usd", description="Goodwill"
+        )
+        fake.Customer.modify.assert_not_called()
         entry = db_session.get(AdminAuditLog, data["audit_log_id"])
         assert entry.action_type == AdminActionType.CREDIT_ISSUED
         details = json.loads(entry.details_json)
         assert details["stripe_customer_id"] == "cus_test_1001"
-        assert details["stripe_balance_after_cents"] == -1000
+        assert details["stripe_balance_transaction_id"] == "cbtxn_1001"
+        assert details["stripe_balance_after_cents"] == -1500
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "answer",
+        [{"customer": "cus_test_1001", "ending_balance": -1000}, {"id": "cbtxn_x", "customer": "cus_other"}],
+    )
+    async def test_unconfirmed_balance_transaction_is_a_failure(self, admin, customer, db_session, answer):
+        fake = _fake_stripe(customer=answer)
+        with (
+            patch("billing.stripe_client.is_stripe_enabled", return_value=True),
+            patch("billing.stripe_client.get_stripe", return_value=fake),
+        ):
+            async with _client() as client:
+                r = await client.post(
+                    f"/internal/admin/customers/{customer['org'].id}/credit", json=_credit_body(customer)
+                )
+        assert r.status_code == 502, r.text
+        assert _audit_count(db_session, AdminActionType.CREDIT_ISSUED) == 0
 
 
 class TestServiceRefusesWithoutProvider:

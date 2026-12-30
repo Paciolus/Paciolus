@@ -94,7 +94,7 @@ export const config = {
       // Run on all routes except Next.js static assets and image optimisation URLs.
       // Excluding these avoids unnecessary nonce generation for binary responses.
       source:
-        '/((?!_next/static|_next/image|favicon\\.ico|.*\\.(?:png|ico|svg|jpg|jpeg|gif|webp)$).*)',
+        '/((?!_next/static|_next/image|favicon\\.ico|.*\\.(?:png|ico|svg|jpg|jpeg|gif|webp|mp4|webm)$).*)',
       missing: [
         // Skip prefetch requests — they don't render pages.
         { type: 'header', key: 'next-router-prefetch' },
