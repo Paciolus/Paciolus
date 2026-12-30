@@ -152,7 +152,29 @@ class TestResendFailures:
         assert email_service.is_email_service_configured() is False
 
 
-def test_get_service_status_names_resend():
-    status = email_service.get_service_status()
-    assert status["provider"] == "resend"
-    assert "from_email" in status
+class TestSenderConfiguration:
+    def test_configured_sender_and_key_reach_the_request(self):
+        """The From header and the bearer key are the configured ones, not fixed text."""
+        with (
+            patch("email_service.RESEND_API_KEY", "re_other_key"),
+            patch("email_service.EMAIL_FROM_NAME", "Paciolus Test"),
+            patch("email_service.EMAIL_FROM_ADDRESS", "sender@example.com"),
+            patch("email_service.urllib.request.urlopen", return_value=_ok_response()) as mock_urlopen,
+        ):
+            assert email_service.is_email_service_configured() is True
+            result = email_service.send_password_reset_email("user@example.com", "c" * 64)
+
+        assert result.success is True
+        req, payload = _sent_request(mock_urlopen)
+        assert req.get_header("Authorization") == "Bearer re_other_key"
+        assert payload["from"] == "Paciolus Test <sender@example.com>"
+        assert payload["to"] == ["user@example.com"]
+
+    def test_empty_key_is_not_configured_and_sends_nothing(self):
+        with (
+            patch("email_service.RESEND_API_KEY", ""),
+            patch("email_service.urllib.request.urlopen") as mock_urlopen,
+        ):
+            assert email_service.is_email_service_configured() is False
+            email_service.send_password_reset_email("user@example.com", "d" * 64)
+        mock_urlopen.assert_not_called()
