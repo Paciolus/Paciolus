@@ -350,7 +350,7 @@ pushes after reading the report. Branch: `prelaunch-queue`.
 - [ ] **31** · History out of the comments: `prompts/31-p30-history-out-of-the-comments.txt`. After 1–30
 
 ### Sprint 1140: Homepage hero background video ("Window light")
-**Status:** COMPLETE (`999097b5`, branch `hero-window-video`; merge waits for the CEO). **Source:** CEO 2026-12-29 (take, palette and brand rules approved; brief: artifact `Tee8ZomuYBBXL22734rjw7`).
+**Status:** COMPLETE — MERGED + live 2026-12-29 (#514, `089fde3c`). **Source:** CEO 2026-12-29 (take, palette and brand rules approved; brief: artifact `Tee8ZomuYBBXL22734rjw7`).
 **Agents:** none convened; the CEO chose the design from rendered takes. **Complexity Score:** 3/10.
 - [x] `HeroVideo` behind the home hero through a new `DotGridHero` `backdrop` prop; the other marketing pages keep the dot grid.
 - [x] Still in the server HTML; video added after page load, from 768px up, not for reduced motion or data saving; pause button (WCAG 2.2.2).
@@ -360,6 +360,16 @@ pushes after reading the report. Branch: `prelaunch-queue`.
 - [x] Brand rules recorded in `oat-and-obsidian.md` ("Marketing Imagery") and CLAUDE.md.
 
 **Review:** Frontend jest 2,828 passed, production build clean, 86 page routes dynamic, docs guard tests 236 passed. Checked in Edge on the production build at nine widths from 320 to 2560: no sideways scroll, video plays from 768px, keyboard pause works, reduced motion gets the still. Lowest contrast under the letters over the loop: headline 4.7:1, lead 8.4:1, fine print 5.1:1. Video 0.56 MB (WebM) or 1.0 MB (MP4); phones load a 28 KB still. Not tested: Safari and Firefox.
+
+### Sprint 1142: Homepage hero video plays on phones and recovers from a refused start
+**Status:** COMPLETE (#516; CEO approved the merge 2026-12-29). **Source:** CEO 2026-12-29: the video did not run on their desktop or phone, and a play button showed with the phone held sideways.
+**Agents:** none convened (fix). **Complexity Score:** 2/10.
+- [x] Desktop cause: Windows "Animation effects" is off on the CEO's PC, so Chrome reports `prefers-reduced-motion: reduce` and the hero keeps the still, as built.
+- [x] Phones held upright now play their own framing (`window-light-v2-phone.mp4`, same scene).
+- [x] A refused start (iPhone Low Power Mode) keeps the still with no button; each tap tries again. The video restarts when the visitor returns to the tab, unless they paused it.
+- [x] MP4 only (the WebM is removed), `muted` set as an attribute too, and the video is hidden until it plays.
+
+**Review:** Frontend jest 2,830 passed, production build clean. Edge at nine widths (320 to 1920) and WebKit at three: the video plays, no sideways scroll; turning the phone swaps the framing; a simulated refusal keeps the still and one tap starts it. Lowest contrast over the loop: headline 4.5:1, lead 8.9:1, fine print 5.8:1. Phone video 0.28 MB. Not tested: a real iPhone, Low Power Mode itself, Firefox. CEO 2026-12-29: reduced motion keeps the still. Codex review fixed: a pause survives turning the phone; a video added again starts from scratch.
 
 ### Sprint 961: Issues the guide review found (pre-existing; not in the guides PR)
 **Status:** IN PROGRESS — first item MERGED 2026-12-15 (`0d29903e`, #457); the rest done in **Sprint 977** (branch

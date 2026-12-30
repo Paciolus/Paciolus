@@ -180,6 +180,9 @@
           mask-image: linear-gradient(180deg, #000 78%, transparent);
 }
 .ps-hero-video img, .ps-hero-video video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; }
+/* Hidden until it plays: a refused start would show the browser's own play mark. */
+.ps-hero-video video { opacity: 0; transition: opacity 0.6s; }
+.ps-hero-video video[data-started] { opacity: 1; }
 .ps-hero-pause {
   position: absolute; z-index: 6; right: 24px; top: min(calc(100svh - 140px), 50vw);
   display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
@@ -187,8 +190,12 @@
 }
 .ps-hero-pause:hover { background: var(--ps-raise); }
 @media (max-width: 767px) {
-  /* The phone still: pages across the top only, ending above the headline. */
+  /* The phone framing: pages across the top only, ending above the headline. */
   .ps-hero-video { top: min(0px, calc(125px - 47.4vw)); width: 100%; aspect-ratio: 1080 / 2338; }
+  /* A 28px mark in a 40px target, in the gap between the header and the offer pill. */
+  .ps-hero-pause { top: 0; right: 14px; width: 40px; height: 40px; background: radial-gradient(circle, rgba(22, 22, 22, 0.88) 14px, transparent 14.5px); box-shadow: none; }
+  .ps-hero-pause:hover { background: radial-gradient(circle, var(--ps-raise) 14px, transparent 14.5px); }
+  .ps-hero-pause svg { width: 11px; height: 11px; }
 }
 
 /* ---------- Product frames ---------- */
