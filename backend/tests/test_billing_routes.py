@@ -150,10 +150,10 @@ class TestCheckoutModule:
         parameter fails here — and these two sit on the money path, where a
         silently renamed keyword argument becomes a 500 on checkout.
         """
-        from billing.checkout import create_checkout_session, create_or_get_stripe_customer
+        from billing.checkout import create_or_get_stripe_customer, open_checkout_session
 
         assert_signature(
-            create_checkout_session,
+            open_checkout_session,
             [
                 "customer_id",
                 "plan_price_id",
@@ -165,6 +165,9 @@ class TestCheckoutModule:
                 "dpa_accepted_at",
                 "dpa_version",
                 "idempotency_key",
+                "checkout_attempt_id",
+                "expires_at",
+                "promo_code",
             ],
         )
         assert_signature(create_or_get_stripe_customer, ["user_id", "email", "stripe_customer_id"])
@@ -270,7 +273,7 @@ class TestCheckoutLineItems:
 
     def test_checkout_single_line_item_no_seats(self):
         """No additional seats → single line item (base plan qty=1)."""
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_session = MagicMock()
@@ -279,11 +282,11 @@ class TestCheckoutLineItems:
         mock_stripe.checkout.Session.create.return_value = mock_session
 
         with patch("billing.checkout.get_stripe", return_value=mock_stripe):
-            url = create_checkout_session(
+            url = open_checkout_session(
                 customer_id="cus_123",
                 plan_price_id="price_professional_mo",
                 user_id=1,
-            )
+            ).url
 
         call_kwargs = mock_stripe.checkout.Session.create.call_args[1]
         assert len(call_kwargs["line_items"]) == 1
@@ -292,7 +295,7 @@ class TestCheckoutLineItems:
 
     def test_checkout_dual_line_items_with_seats(self):
         """Additional seats → two line items (base plan + seat add-on)."""
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_session = MagicMock()
@@ -301,7 +304,7 @@ class TestCheckoutLineItems:
         mock_stripe.checkout.Session.create.return_value = mock_session
 
         with patch("billing.checkout.get_stripe", return_value=mock_stripe):
-            create_checkout_session(
+            open_checkout_session(
                 customer_id="cus_123",
                 plan_price_id="price_professional_mo",
                 user_id=1,
@@ -316,7 +319,7 @@ class TestCheckoutLineItems:
 
     def test_checkout_metadata_includes_additional_seats(self):
         """Subscription metadata must include paciolus_additional_seats."""
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_session = MagicMock()
@@ -325,7 +328,7 @@ class TestCheckoutLineItems:
         mock_stripe.checkout.Session.create.return_value = mock_session
 
         with patch("billing.checkout.get_stripe", return_value=mock_stripe):
-            create_checkout_session(
+            open_checkout_session(
                 customer_id="cus_123",
                 plan_price_id="price_professional_mo",
                 user_id=42,
@@ -340,7 +343,7 @@ class TestCheckoutLineItems:
 
     def test_checkout_no_seat_line_when_seat_price_none(self):
         """If seat_price_id is None, no seat line item even with additional_seats > 0."""
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_session = MagicMock()
@@ -349,7 +352,7 @@ class TestCheckoutLineItems:
         mock_stripe.checkout.Session.create.return_value = mock_session
 
         with patch("billing.checkout.get_stripe", return_value=mock_stripe):
-            create_checkout_session(
+            open_checkout_session(
                 customer_id="cus_123",
                 plan_price_id="price_solo_mo",
                 user_id=1,
@@ -362,7 +365,7 @@ class TestCheckoutLineItems:
 
     def test_checkout_coupon_applied(self):
         """Coupon should appear in discounts."""
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_session = MagicMock()
@@ -371,7 +374,7 @@ class TestCheckoutLineItems:
         mock_stripe.checkout.Session.create.return_value = mock_session
 
         with patch("billing.checkout.get_stripe", return_value=mock_stripe):
-            create_checkout_session(
+            open_checkout_session(
                 customer_id="cus_123",
                 plan_price_id="price_professional_mo",
                 user_id=1,
@@ -383,7 +386,7 @@ class TestCheckoutLineItems:
 
     def test_checkout_trial_period(self):
         """Trial days should appear in subscription_data."""
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_session = MagicMock()
@@ -392,7 +395,7 @@ class TestCheckoutLineItems:
         mock_stripe.checkout.Session.create.return_value = mock_session
 
         with patch("billing.checkout.get_stripe", return_value=mock_stripe):
-            create_checkout_session(
+            open_checkout_session(
                 customer_id="cus_123",
                 plan_price_id="price_professional_mo",
                 user_id=1,
@@ -707,14 +710,14 @@ class TestCheckoutRedirectIntegrity:
 
     def test_derived_urls_correct(self):
         """Stripe session uses FRONTEND_URL-derived success and cancel URLs."""
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = self._make_stripe_mock()
         with (
             patch("billing.checkout.get_stripe", return_value=mock_stripe),
             patch("config.FRONTEND_URL", self.FRONTEND),
         ):
-            create_checkout_session(
+            open_checkout_session(
                 customer_id="cus_123",
                 plan_price_id="price_solo_mo",
                 user_id=1,
@@ -805,7 +808,7 @@ class TestCheckoutRedirectIntegrity:
 
     def test_frontend_url_misconfigured_raises(self):
         """Empty FRONTEND_URL causes ValueError — fail-safe rather than silent misconfiguration."""
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = self._make_stripe_mock()
         with (
@@ -813,7 +816,7 @@ class TestCheckoutRedirectIntegrity:
             patch("config.FRONTEND_URL", ""),
         ):
             with pytest.raises(ValueError, match="FRONTEND_URL must be configured"):
-                create_checkout_session(
+                open_checkout_session(
                     customer_id="cus_123",
                     plan_price_id="price_solo_mo",
                     user_id=1,

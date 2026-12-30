@@ -75,7 +75,7 @@ class TestCheckoutFlows:
     @patch("billing.checkout.get_stripe")
     def test_solo_checkout_no_seats(self, mock_get_stripe):
         """Free→Solo: basic checkout, no seats, no trial (if not V2)."""
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_get_stripe.return_value = mock_stripe
@@ -84,11 +84,11 @@ class TestCheckoutFlows:
         mock_session.url = "https://checkout.stripe.com/solo"
         mock_stripe.checkout.Session.create.return_value = mock_session
 
-        url = create_checkout_session(
+        url = open_checkout_session(
             customer_id="cus_solo",
             plan_price_id="price_solo_monthly",
             user_id=1,
-        )
+        ).url
 
         assert url == "https://checkout.stripe.com/solo"
         call_kwargs = mock_stripe.checkout.Session.create.call_args[1]
@@ -98,7 +98,7 @@ class TestCheckoutFlows:
     @patch("billing.checkout.get_stripe")
     def test_professional_checkout_with_5_seats(self, mock_get_stripe):
         """Free→Professional(5 additional seats): base plan (qty=1) + seat add-on (qty=5)."""
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_get_stripe.return_value = mock_stripe
@@ -107,13 +107,13 @@ class TestCheckoutFlows:
         mock_session.url = "https://checkout.stripe.com/professional"
         mock_stripe.checkout.Session.create.return_value = mock_session
 
-        url = create_checkout_session(
+        url = open_checkout_session(
             customer_id="cus_professional",
             plan_price_id="price_professional_monthly",
             user_id=2,
             seat_price_id="price_professional_seat",
             additional_seats=5,
-        )
+        ).url
 
         assert url == "https://checkout.stripe.com/professional"
         call_kwargs = mock_stripe.checkout.Session.create.call_args[1]
@@ -125,7 +125,7 @@ class TestCheckoutFlows:
     @patch("billing.checkout.get_stripe")
     def test_checkout_with_trial_period(self, mock_get_stripe):
         """Checkout with 7-day trial period."""
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_get_stripe.return_value = mock_stripe
@@ -134,7 +134,7 @@ class TestCheckoutFlows:
         mock_session.url = "https://checkout.stripe.com/trial"
         mock_stripe.checkout.Session.create.return_value = mock_session
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_trial",
             plan_price_id="price_professional_monthly",
             user_id=3,
@@ -147,7 +147,7 @@ class TestCheckoutFlows:
     @patch("billing.checkout.get_stripe")
     def test_checkout_with_coupon(self, mock_get_stripe):
         """Checkout with promotional coupon."""
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_get_stripe.return_value = mock_stripe
@@ -156,7 +156,7 @@ class TestCheckoutFlows:
         mock_session.url = "https://checkout.stripe.com/coupon"
         mock_stripe.checkout.Session.create.return_value = mock_session
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_coupon",
             plan_price_id="price_professional_monthly",
             user_id=4,
@@ -169,7 +169,7 @@ class TestCheckoutFlows:
     @patch("billing.checkout.get_stripe")
     def test_checkout_with_trial_and_coupon_and_seats(self, mock_get_stripe):
         """Full V2 checkout: trial + coupon + seats (base plan + seat add-on)."""
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_get_stripe.return_value = mock_stripe
@@ -178,7 +178,7 @@ class TestCheckoutFlows:
         mock_session.url = "https://checkout.stripe.com/full"
         mock_stripe.checkout.Session.create.return_value = mock_session
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_full",
             plan_price_id="price_professional_annual",
             user_id=5,

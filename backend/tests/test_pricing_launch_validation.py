@@ -336,7 +336,7 @@ class TestCheckoutPathCorrectness:
 
     @patch("billing.checkout.get_stripe")
     def test_checkout_line_items_base_only(self, mock_get_stripe):
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_session = MagicMock()
@@ -344,7 +344,7 @@ class TestCheckoutPathCorrectness:
         mock_stripe.checkout.Session.create.return_value = mock_session
         mock_get_stripe.return_value = mock_stripe
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_1",
             plan_price_id="price_solo_mo",
             user_id=1,
@@ -358,7 +358,7 @@ class TestCheckoutPathCorrectness:
 
     @patch("billing.checkout.get_stripe")
     def test_checkout_line_items_base_plus_seats(self, mock_get_stripe):
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_session = MagicMock()
@@ -366,7 +366,7 @@ class TestCheckoutPathCorrectness:
         mock_stripe.checkout.Session.create.return_value = mock_session
         mock_get_stripe.return_value = mock_stripe
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_1",
             plan_price_id="price_professional_mo",
             user_id=1,
@@ -382,7 +382,7 @@ class TestCheckoutPathCorrectness:
 
     @patch("billing.checkout.get_stripe")
     def test_checkout_no_seat_line_when_seat_price_none(self, mock_get_stripe):
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_session = MagicMock()
@@ -390,7 +390,7 @@ class TestCheckoutPathCorrectness:
         mock_stripe.checkout.Session.create.return_value = mock_session
         mock_get_stripe.return_value = mock_stripe
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_1",
             plan_price_id="price_solo_mo",
             user_id=1,
@@ -406,7 +406,7 @@ class TestCheckoutPathCorrectness:
     @pytest.mark.parametrize("tier", ["solo", "professional", "enterprise"])
     @patch("billing.checkout.get_stripe")
     def test_trial_eligible_tiers_get_trial(self, mock_get_stripe, tier):
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_session = MagicMock()
@@ -414,7 +414,7 @@ class TestCheckoutPathCorrectness:
         mock_stripe.checkout.Session.create.return_value = mock_session
         mock_get_stripe.return_value = mock_stripe
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_1",
             plan_price_id=f"price_{tier}_mo",
             user_id=1,
@@ -428,7 +428,7 @@ class TestCheckoutPathCorrectness:
 
     @patch("billing.checkout.get_stripe")
     def test_trial_and_promo_simultaneous(self, mock_get_stripe):
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_session = MagicMock()
@@ -436,7 +436,7 @@ class TestCheckoutPathCorrectness:
         mock_stripe.checkout.Session.create.return_value = mock_session
         mock_get_stripe.return_value = mock_stripe
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_1",
             plan_price_id="price_professional_mo",
             user_id=1,
@@ -452,7 +452,7 @@ class TestCheckoutPathCorrectness:
 
     @patch("billing.checkout.get_stripe")
     def test_checkout_without_trial(self, mock_get_stripe):
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_session = MagicMock()
@@ -460,7 +460,7 @@ class TestCheckoutPathCorrectness:
         mock_stripe.checkout.Session.create.return_value = mock_session
         mock_get_stripe.return_value = mock_stripe
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_1",
             plan_price_id="price_solo_mo",
             user_id=1,
@@ -474,7 +474,7 @@ class TestCheckoutPathCorrectness:
 
     @patch("billing.checkout.get_stripe")
     def test_checkout_without_promo_no_discounts(self, mock_get_stripe):
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_session = MagicMock()
@@ -482,7 +482,7 @@ class TestCheckoutPathCorrectness:
         mock_stripe.checkout.Session.create.return_value = mock_session
         mock_get_stripe.return_value = mock_stripe
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_1",
             plan_price_id="price_solo_mo",
             user_id=1,
@@ -569,7 +569,7 @@ class TestCheckoutPathCorrectness:
 
     @patch("billing.checkout.get_stripe")
     def test_checkout_metadata_includes_user_and_seats(self, mock_get_stripe):
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_session = MagicMock()
@@ -577,7 +577,7 @@ class TestCheckoutPathCorrectness:
         mock_stripe.checkout.Session.create.return_value = mock_session
         mock_get_stripe.return_value = mock_stripe
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_1",
             plan_price_id="price_professional_mo",
             user_id=42,
@@ -1532,7 +1532,7 @@ class TestPromoApplicationPolicy:
 
     @patch("billing.checkout.get_stripe")
     def test_checkout_with_promo_has_exactly_1_coupon(self, mock_get_stripe):
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_session = MagicMock()
@@ -1540,7 +1540,7 @@ class TestPromoApplicationPolicy:
         mock_stripe.checkout.Session.create.return_value = mock_session
         mock_get_stripe.return_value = mock_stripe
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_1",
             plan_price_id="price_professional_mo",
             user_id=1,
@@ -1552,7 +1552,7 @@ class TestPromoApplicationPolicy:
 
     @patch("billing.checkout.get_stripe")
     def test_checkout_with_promo_and_trial(self, mock_get_stripe):
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_session = MagicMock()
@@ -1560,7 +1560,7 @@ class TestPromoApplicationPolicy:
         mock_stripe.checkout.Session.create.return_value = mock_session
         mock_get_stripe.return_value = mock_stripe
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_1",
             plan_price_id="price_professional_mo",
             user_id=1,
@@ -1574,7 +1574,7 @@ class TestPromoApplicationPolicy:
 
     @patch("billing.checkout.get_stripe")
     def test_checkout_without_promo_no_discounts(self, mock_get_stripe):
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_session = MagicMock()
@@ -1582,7 +1582,7 @@ class TestPromoApplicationPolicy:
         mock_stripe.checkout.Session.create.return_value = mock_session
         mock_get_stripe.return_value = mock_stripe
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_1",
             plan_price_id="price_solo_mo",
             user_id=1,
