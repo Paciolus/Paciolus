@@ -523,11 +523,11 @@ def test_allowance_nets_into_receivables_for_dso_and_the_current_ratio():
 
 
 def test_je_after_hours_reads_iso_z_and_12_hour_timestamps():
-    from services.audit.je_testing.analysis import _extract_hour
+    from services.audit.je_testing.analysis import _extract_time
 
-    assert _extract_hour("2025-06-02T23:15:00Z") == 23
-    assert _extract_hour("6/2/2025 11:15 PM") == 23
-    assert _extract_hour("2025-06-02 23:15:00.000") == 23
+    assert _extract_time("2025-06-02T23:15:00Z") == (23, 15, 0)
+    assert _extract_time("6/2/2025 11:15 PM") == (23, 15, 0)
+    assert _extract_time("2025-06-02 23:15:00.000") == (23, 15, 0)
 
 
 def test_reconciliation_summary_counts_split_matches():

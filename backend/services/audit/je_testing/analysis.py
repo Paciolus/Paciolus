@@ -1712,18 +1712,6 @@ SUSPICIOUS_KEYWORDS: list[tuple[str, float, bool]] = [
 ]
 
 
-def _extract_hour(date_str: Optional[str]) -> Optional[int]:
-    """Extract hour from a datetime string. Returns None if no time component."""
-    if not date_str:
-        return None
-    return memoized_parse("hour", date_str, _extract_hour_uncached)
-
-
-def _extract_hour_uncached(date_str: str) -> Optional[int]:
-    t = _extract_time(date_str)
-    return t[0] if t else None
-
-
 def _extract_time(date_str: Optional[str]) -> Optional[tuple[int, int, int]]:
     """(hour, minute, second) of a datetime string, or None if date-only."""
     if not date_str:
