@@ -20,13 +20,15 @@ Telemetry:
 - No financial data, PII, or account details in any log entry
 
 Watchdog:
-- Runs every 5 minutes, warns if any job is overdue by >2x its interval
+- Runs every 5 minutes, warns if any job is overdue by >2x its interval, or
+  has not finished its first run after startup within FIRST_RUN_GRACE of it
 - It runs in this process, so it cannot report a dead scheduler. For the account
   deletion job, GET /health/deletion-job answers that from the database
 """
 
 from __future__ import annotations
 
+import itertools
 import logging
 import os
 import time
@@ -88,6 +90,18 @@ EXPORT_SHARE_DELETE_DEADLINE = timedelta(hours=1)
 EXPORT_SHARE_PENDING_GRACE = timedelta(minutes=10)
 
 WATCHDOG_INTERVAL_MINUTES = 5
+
+# Sprint 1143: every interval job first runs this long after startup, then once
+# per interval. It used to wait one whole interval, and Render restarts the
+# server on every deploy: with a deploy most days, the daily jobs (team activity
+# purge, database TLS evidence, scheduled retention) never ran. The lock's
+# minimum gap still holds each job to one run per interval across restarts and
+# workers, so a restart soon after a run does not repeat it.
+FIRST_RUN_DELAY = timedelta(minutes=5)
+FIRST_RUN_STAGGER = timedelta(seconds=20)
+# A job that is due at its first run after startup and has not finished one this
+# long after that is overdue, whatever its interval.
+FIRST_RUN_GRACE = timedelta(minutes=30)
 
 
 def _min_gap(job_name: str) -> timedelta:
@@ -1102,7 +1116,7 @@ def account_deletion_health(db: Any, *, now: datetime | None = None, mode: str |
 def _watch_account_deletion(db: Any) -> None:
     """Record at startup since when the job has been switched on.
 
-    The first run comes one interval after startup; without this mark a first
+    The first run comes FIRST_RUN_DELAY after startup; without this mark a first
     deploy, or a switch from ``off``, would read as stale until then. A restart
     keeps the existing mark, so restarting never hides a job that stopped.
     """
@@ -1277,17 +1291,40 @@ def _job_verify_database_tls() -> None:
 # ---------------------------------------------------------------------------
 
 
+def _overdue_after(last_run: datetime | None, interval: timedelta, started_at: datetime | None) -> datetime | None:
+    """When a job with this last finish becomes overdue; None when it cannot be.
+
+    ``started_at`` is when this scheduler started, or None when it has not (the
+    old rule then applies, and a job that never ran is not judged).
+    """
+    if started_at is None:
+        return last_run + interval * 2 if last_run is not None else None
+    if last_run is not None and last_run >= started_at:
+        return last_run + interval * 2
+    first_run = started_at + FIRST_RUN_DELAY
+    if last_run is None or last_run + interval <= first_run:
+        return first_run + FIRST_RUN_GRACE
+    return last_run + interval * 2
+
+
 def _watchdog() -> None:
     """Check if any cleanup job is overdue by more than 2x its expected interval.
 
     Reads the last finish by any worker from the database: with one run per
-    interval, a worker may rarely or never run a given job itself. Time before
-    this scheduler started does not count, so a restart is not an overdue job.
+    interval, a worker may rarely or never run a given job itself.
+
+    Sprint 1143: a restart no longer resets the clock. A job that has not
+    finished a run since this scheduler started is due at its first run
+    (FIRST_RUN_DELAY after startup) or one interval after its last finish,
+    whichever is later. Due at the first run, it is overdue FIRST_RUN_GRACE
+    later; otherwise one more interval later. A job that has never finished a
+    run counts too: before, it was skipped, which hid the daily jobs that never
+    ran while daily deploys kept restarting the server.
 
     AUDIT-06 FIX 3: DB-locked to prevent multi-worker duplication.
     """
     from config import ACCOUNT_DELETION_JOB_MODE
-    from database import SessionLocal
+    from database import SessionLocal, engine
     from scheduler_lock_model import SchedulerLock
 
     gap = timedelta(minutes=WATCHDOG_INTERVAL_MINUTES) * MIN_GAP_FRACTION
@@ -1302,17 +1339,16 @@ def _watchdog() -> None:
             for job_name, expected_interval in _EXPECTED_INTERVALS.items():
                 if job_name == "account_deletion" and ACCOUNT_DELETION_JOB_MODE == "off":
                     continue
-                last_run = finished.get(job_name)
-                if last_run is None:
-                    # Job hasn't run yet — skip (startup grace period)
-                    continue
-                last_run = _as_utc(last_run)
-                since = max(last_run, _scheduler_started_at) if _scheduler_started_at else last_run
-                if now - since > expected_interval * 2:
+                if job_name == "verify_database_tls" and engine.dialect.name != "postgresql":
+                    continue  # The job checks only PostgreSQL and records no run elsewhere
+                raw = finished.get(job_name)
+                last_run = _as_utc(raw) if raw is not None else None
+                deadline = _overdue_after(last_run, expected_interval, _scheduler_started_at)
+                if deadline is not None and now > deadline:
                     logger.warning(
-                        "Cleanup job '%s' is overdue: last ran %s ago (expected every %s)",
+                        "Cleanup job '%s' is overdue: last ran %s (expected every %s)",
                         job_name,
-                        now - last_run,
+                        f"{now - last_run} ago" if last_run is not None else "never",
                         expected_interval,
                     )
     finally:
@@ -1341,14 +1377,23 @@ def init_scheduler() -> None:
 
     _scheduler = BackgroundScheduler(
         executors={"default": ThreadPoolExecutor(max_workers=1)},
-        job_defaults={"coalesce": True, "max_instances": 1},
+        # misfire_grace_time=None: a job queued behind others on the one worker
+        # thread runs however late it starts. APScheduler 3 otherwise skips a run
+        # that starts over 1 s late, which would push a daily job back a whole day.
+        job_defaults={"coalesce": True, "max_instances": 1, "misfire_grace_time": None},
     )
+
+    # Sprint 1143: first runs come FIRST_RUN_DELAY after startup (see the constant),
+    # FIRST_RUN_STAGGER apart so they do not all queue at once.
+    first_run = datetime.now(UTC) + FIRST_RUN_DELAY
+    first_runs = (first_run + FIRST_RUN_STAGGER * i for i in itertools.count())
 
     _scheduler.add_job(
         _job_refresh_tokens,
         "interval",
         minutes=CLEANUP_REFRESH_TOKEN_INTERVAL_MINUTES,
         id="cleanup_refresh_tokens",
+        next_run_time=next(first_runs),
         jitter=30,
     )
     _scheduler.add_job(
@@ -1356,6 +1401,7 @@ def init_scheduler() -> None:
         "interval",
         minutes=CLEANUP_VERIFICATION_TOKEN_INTERVAL_MINUTES,
         id="cleanup_verification_tokens",
+        next_run_time=next(first_runs),
         jitter=30,
     )
     _scheduler.add_job(
@@ -1363,6 +1409,7 @@ def init_scheduler() -> None:
         "interval",
         minutes=CLEANUP_TOOL_SESSION_INTERVAL_MINUTES,
         id="cleanup_tool_sessions",
+        next_run_time=next(first_runs),
         jitter=30,
     )
     _scheduler.add_job(
@@ -1370,6 +1417,7 @@ def init_scheduler() -> None:
         "interval",
         hours=CLEANUP_RETENTION_INTERVAL_HOURS,
         id="cleanup_retention",
+        next_run_time=next(first_runs),
         jitter=60,
     )
     _scheduler.add_job(
@@ -1377,6 +1425,7 @@ def init_scheduler() -> None:
         "interval",
         hours=1,
         id="reset_upload_quotas",
+        next_run_time=next(first_runs),
         jitter=30,
     )
     _scheduler.add_job(
@@ -1384,6 +1433,7 @@ def init_scheduler() -> None:
         "interval",
         minutes=EXPORT_SHARE_PURGE_INTERVAL_MINUTES,
         id="expired_export_shares",
+        next_run_time=next(first_runs),
         jitter=30,
     )
     _scheduler.add_job(
@@ -1391,6 +1441,7 @@ def init_scheduler() -> None:
         "interval",
         hours=1,
         id="reconcile_export_share_objects",
+        next_run_time=next(first_runs),
         jitter=60,
     )
     _scheduler.add_job(
@@ -1398,6 +1449,7 @@ def init_scheduler() -> None:
         "interval",
         hours=24,
         id="team_activity_cleanup",
+        next_run_time=next(first_runs),
         jitter=120,
     )
     _scheduler.add_job(
@@ -1405,6 +1457,7 @@ def init_scheduler() -> None:
         "interval",
         hours=1,
         id="expired_upload_dedup",
+        next_run_time=next(first_runs),
         jitter=30,
     )
     # Sprint 591: Dunning grace period expiration — runs hourly
@@ -1413,6 +1466,7 @@ def init_scheduler() -> None:
         "interval",
         hours=1,
         id="dunning_grace_period",
+        next_run_time=next(first_runs),
         jitter=60,
     )
     # Sprint 1062: erase terminated accounts before day 30, and (Sprint 1077)
@@ -1423,6 +1477,7 @@ def init_scheduler() -> None:
         "interval",
         hours=1,
         id="account_deletion",
+        next_run_time=next(first_runs),
         jitter=60,
     )
     # Daily DB TLS verification — continuous evidence for audit
@@ -1431,6 +1486,7 @@ def init_scheduler() -> None:
         "interval",
         hours=24,
         id="verify_database_tls",
+        next_run_time=next(first_runs),
         jitter=120,
     )
 

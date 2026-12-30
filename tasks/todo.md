@@ -350,7 +350,7 @@ pushes after reading the report. Branch: `prelaunch-queue`.
 - [ ] **31** · History out of the comments: `prompts/31-p30-history-out-of-the-comments.txt`. After 1–30
 
 ### Sprint 1140: Homepage hero background video ("Window light")
-**Status:** COMPLETE (`999097b5`, branch `hero-window-video`; merge waits for the CEO). **Source:** CEO 2026-12-29 (take, palette and brand rules approved; brief: artifact `Tee8ZomuYBBXL22734rjw7`).
+**Status:** COMPLETE — MERGED + live 2026-12-29 (#514, `089fde3c`). **Source:** CEO 2026-12-29 (take, palette and brand rules approved; brief: artifact `Tee8ZomuYBBXL22734rjw7`).
 **Agents:** none convened; the CEO chose the design from rendered takes. **Complexity Score:** 3/10.
 - [x] `HeroVideo` behind the home hero through a new `DotGridHero` `backdrop` prop; the other marketing pages keep the dot grid.
 - [x] Still in the server HTML; video added after page load, from 768px up, not for reduced motion or data saving; pause button (WCAG 2.2.2).
@@ -360,6 +360,16 @@ pushes after reading the report. Branch: `prelaunch-queue`.
 - [x] Brand rules recorded in `oat-and-obsidian.md` ("Marketing Imagery") and CLAUDE.md.
 
 **Review:** Frontend jest 2,828 passed, production build clean, 86 page routes dynamic, docs guard tests 236 passed. Checked in Edge on the production build at nine widths from 320 to 2560: no sideways scroll, video plays from 768px, keyboard pause works, reduced motion gets the still. Lowest contrast under the letters over the loop: headline 4.7:1, lead 8.4:1, fine print 5.1:1. Video 0.56 MB (WebM) or 1.0 MB (MP4); phones load a 28 KB still. Not tested: Safari and Firefox.
+
+### Sprint 1142: Homepage hero video plays on phones and recovers from a refused start
+**Status:** COMPLETE (#516; CEO approved the merge 2026-12-29). **Source:** CEO 2026-12-29: the video did not run on their desktop or phone, and a play button showed with the phone held sideways.
+**Agents:** none convened (fix). **Complexity Score:** 2/10.
+- [x] Desktop cause: Windows "Animation effects" is off on the CEO's PC, so Chrome reports `prefers-reduced-motion: reduce` and the hero keeps the still, as built.
+- [x] Phones held upright now play their own framing (`window-light-v2-phone.mp4`, same scene).
+- [x] A refused start (iPhone Low Power Mode) keeps the still with no button; each tap tries again. The video restarts when the visitor returns to the tab, unless they paused it.
+- [x] MP4 only (the WebM is removed), `muted` set as an attribute too, and the video is hidden until it plays.
+
+**Review:** Frontend jest 2,830 passed, production build clean. Edge at nine widths (320 to 1920) and WebKit at three: the video plays, no sideways scroll; turning the phone swaps the framing; a simulated refusal keeps the still and one tap starts it. Lowest contrast over the loop: headline 4.5:1, lead 8.9:1, fine print 5.8:1. Phone video 0.28 MB. Not tested: a real iPhone, Low Power Mode itself, Firefox. CEO 2026-12-29: reduced motion keeps the still. Codex review fixed: a pause survives turning the phone; a video added again starts from scratch.
 
 ### Sprint 961: Issues the guide review found (pre-existing; not in the guides PR)
 **Status:** IN PROGRESS — first item MERGED 2026-12-15 (`0d29903e`, #457); the rest done in **Sprint 977** (branch
@@ -432,6 +442,13 @@ Owner 2026-12-29 ("work on the fixes"): two items from the order 51 report, plus
 - [x] Refund: `admin_issue_refund` retrieves the payment intent first and refuses (404, no refund, no audit entry) when it is not this customer's; the audit entry records `stripe_customer_id`.
 - [x] `docs/runbooks/billing-launch.md` Step 4 lists all 11 `WEBHOOK_HANDLERS` events (it listed 6: no dispute events, so a disputed charge kept access); `tests/test_billing_runbook_webhook_events.py` fails if they disagree (fails on the old runbook).
 - [x] Tests: `test_sprint1001_admin_billing_actions.py` (another customer's payment, expanded customer, unconfirmed transaction, call arguments), `test_sprint1137_stripe_wire_contract.py` (real library: `GET /v1/payment_intents/pi`, `POST /v1/customers/cus/balance_transactions`).
+
+### Sprint 1143: Daily background jobs run although the server restarts on every deploy — COMPLETE
+Owner 2026-12-29 approved. Production `scheduler_locks` on 2026-12-30 held a row for every hourly job and none for the three daily ones: `team_activity_cleanup` (90-day purge) and `verify_database_tls` (signed TLS evidence) had never run, and scheduled retention ran only as the unlocked start-up pass in `main.py`. Each interval job first ran one interval after startup, and Render restarts the server on every deploy.
+- [x] `cleanup_scheduler.py`: every interval job first runs `FIRST_RUN_DELAY` (5 min) after startup, then once per interval. The lock's minimum gap (0.8 × interval, held in the database) still keeps each job to one run per interval across restarts and workers.
+- [x] Codex review on #517 (P1): the jobs share one worker thread, and APScheduler 3 skips a run that starts over 1 s late, so jobs queued behind a slow one would miss their first run. `misfire_grace_time=None` for every job (coalescing still merges piled-up runs into one) and first runs `FIRST_RUN_STAGGER` (20 s) apart; a test runs a job 10 min late through APScheduler's own `run_job`.
+- [x] Watchdog: a restart no longer resets the clock, and a job that never finished a run is judged too (it was skipped). A job with no run since startup is due at its first run or one interval after its last finish, whichever is later; due at the first run, it is overdue `FIRST_RUN_GRACE` (30 min) later. `verify_database_tls` is skipped off PostgreSQL (it records no run there).
+- [x] Tests: `test_sprint1143_first_run_after_startup.py` (first-run times of all 12 jobs, the 3 daily ones under 10 min, the overdue rule, watchdog warnings); `test_prelaunch48_one_run_per_interval.py` downtime test updated to the new rule (nothing overdue inside the first-run window, the stale daily job overdue after it, a switched-off job never).
 
 ### Sprint 949: Demo-video readiness — what the recording will show (PARKED — CEO 2026-12-14)
 **Status:** PARKED until the app is closer to launch-ready (the video waits; review document https://claude.ai/artifact/EY2DWggPxfTuTgQNHQ2WxZ). The four fixes below are worth doing for users anyway. **Priority:** P2 (blocks the demo video; the CEO reviews the plan first). **Agents:** Designer,

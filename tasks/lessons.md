@@ -664,3 +664,8 @@
 - **2026-12-30 (Sprint 1161, pre-launch order 13):** a regression test fed the comparison engine rows keyed `Account` / `Debit`; the engine
   reads `account` / `debit`, so every balance was zero and only a loose substring check kept the test green. Rule: assert the exact record
   and count the test is about, and break the code once to see the test fail.
+- **2026-12-30 (Sprint 1143):** two daily jobs had never run on production, and nothing said so. Each interval job waited one whole
+  interval after startup, Render restarts the server on every deploy, and the watchdog skipped a job that had never finished a run and
+  forgave time before the latest start. One query of `scheduler_locks` showed it: a row for every hourly job, none for the daily ones.
+  Rules: a periodic job runs soon after startup and lets its persisted last run decide whether it is due; a monitor counts "never ran"
+  as a finding, not a grace period; check the evidence table, not the code, when asking whether a job runs.
