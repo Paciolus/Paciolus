@@ -1,9 +1,10 @@
 /**
- * Sprints 1140 and 1142 — the home page's background video.
+ * The home page's background video.
  *
  * The still is always there; the video is added only after the page has loaded,
  * for visitors who have not asked for less motion or less data; it shows only
  * once it plays, and whenever it can move, it can be paused (WCAG 2.2.2).
+ * Visitors who ask for less motion can start it themselves.
  */
 import React from 'react'
 import { existsSync } from 'fs'
@@ -114,17 +115,41 @@ describe('HeroVideo', () => {
     expect(screen.getByRole('button', { name: 'Pause background video' })).toBeInTheDocument()
   })
 
-  it('shows only the still when the visitor asks for less motion', () => {
+  it('shows the still and a play button when the visitor asks for less motion, and starts only on that button', async () => {
     setup({ motion: false })
     const { container } = render(<HeroVideo />)
+    await settle()
     expect(video(container)).toBeNull()
-    expect(screen.queryByRole('button')).toBeNull()
+    fireEvent.click(document.body)
+    expect(video(container)).toBeNull()
+    expect(play).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Play background video' }))
+    await settle()
+    expect(video(container)).toHaveAttribute('data-started')
+    fireEvent.click(screen.getByRole('button', { name: 'Pause background video' }))
+    expect(video(container)!.paused).toBe(true)
+    fireEvent.click(document.body)
+    expect(video(container)!.paused).toBe(true)
+  })
+
+  it('keeps the play button when a requested start is refused', async () => {
+    setup({ motion: false, refused: true })
+    const { container } = render(<HeroVideo />)
+    fireEvent.click(screen.getByRole('button', { name: 'Play background video' }))
+    await settle()
+    expect(video(container)).not.toHaveAttribute('data-started')
+    refuse = false
+    fireEvent.click(screen.getByRole('button', { name: 'Play background video' }))
+    await settle()
+    expect(video(container)).toHaveAttribute('data-started')
   })
 
   it('shows only the still when the visitor saves data', () => {
     setup({ saveData: true })
     const { container } = render(<HeroVideo />)
     expect(video(container)).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
   it('removes the video when the preference changes while the page is open', () => {
@@ -134,6 +159,7 @@ describe('HeroVideo', () => {
     state.motion = false
     act(() => listeners.forEach((l) => l()))
     expect(video(container)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Play background video' })).toBeInTheDocument()
   })
 
   it('stays paused when the visitor pauses it, until they play it again', async () => {
