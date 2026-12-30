@@ -48,7 +48,7 @@ from bisect import bisect_left, bisect_right
 from calendar import monthrange
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from itertools import chain
 from typing import Any, Optional
@@ -69,7 +69,14 @@ from shared.flag_listing import (
 from shared.holiday_calendar import COMMONLY_WORKED_HOLIDAYS, get_holiday_dates, holiday_base_name  # noqa: E402
 from shared.methodology_record import MethodologyRecord, build_methodology_record
 from shared.monetary import decimals_to_floats, quantize_monetary
-from shared.parsing_helpers import memoized_parse, parse_date, safe_decimal, safe_str, with_parse_memo  # noqa: E402
+from shared.parsing_helpers import (  # noqa: E402
+    memoized_parse,
+    parse_date,
+    safe_decimal,
+    safe_str,
+    strptime_first,
+    with_parse_memo,
+)
 from shared.plurals import counted
 from shared.test_aggregator import FLOOR_ELEVATED, FLOOR_MODERATE, apply_score_floor
 from shared.test_aggregator import calculate_composite_score as _shared_calc_cs
@@ -1724,26 +1731,25 @@ def _extract_time(date_str: Optional[str]) -> Optional[tuple[int, int, int]]:
     return memoized_parse("time", date_str, _extract_time_uncached)
 
 
+_TIME_FORMATS = (
+    "%Y-%m-%d %H:%M:%S",
+    "%Y-%m-%d %H:%M:%S.%f",
+    "%Y-%m-%dT%H:%M:%S.%f",
+    "%Y-%m-%dT%H:%M:%SZ",
+    "%m/%d/%Y %I:%M %p",
+    "%m/%d/%Y %I:%M:%S %p",
+    "%m/%d/%Y %H:%M:%S",
+    "%Y-%m-%dT%H:%M:%S",
+    "%d/%m/%Y %H:%M:%S",
+    "%Y-%m-%d %H:%M",
+    "%m/%d/%Y %H:%M",
+)
+
+
 def _extract_time_uncached(date_str: str) -> Optional[tuple[int, int, int]]:
-    for fmt in (
-        "%Y-%m-%d %H:%M:%S",
-        "%Y-%m-%d %H:%M:%S.%f",
-        "%Y-%m-%dT%H:%M:%S.%f",
-        "%Y-%m-%dT%H:%M:%SZ",
-        "%m/%d/%Y %I:%M %p",
-        "%m/%d/%Y %I:%M:%S %p",
-        "%m/%d/%Y %H:%M:%S",
-        "%Y-%m-%dT%H:%M:%S",
-        "%d/%m/%Y %H:%M:%S",
-        "%Y-%m-%d %H:%M",
-        "%m/%d/%Y %H:%M",
-    ):
-        try:
-            dt = datetime.strptime(date_str.strip(), fmt)
-            return (dt.hour, dt.minute, dt.second)
-        except (ValueError, AttributeError):
-            continue
-    return None
+    # Sprint 1141: strptime_first skips formats the string cannot match.
+    dt = strptime_first(date_str, _TIME_FORMATS)
+    return (dt.hour, dt.minute, dt.second) if dt is not None else None
 
 
 def _extract_number(entry_id: Optional[str]) -> Optional[int]:
