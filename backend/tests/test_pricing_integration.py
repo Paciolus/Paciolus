@@ -2,7 +2,7 @@
 Pricing V2 integration tests — Phase LIX Sprint F.
 
 End-to-end flow tests with mocked Stripe:
-1. Feature flag gating (V2 enabled/disabled)
+1. Checkout request schema: promo code and seat count
 2. Full checkout flows: free→Solo, free→Team(5 seats)
 3. Trial→paid conversion via webhook simulation
 4. Seat management: add 3 seats, remove seats
@@ -23,44 +23,22 @@ from models import UserTier
 from subscription_model import BillingInterval, Subscription, SubscriptionStatus
 
 # ---------------------------------------------------------------------------
-# Feature flag gating
+# Checkout request schema
 # ---------------------------------------------------------------------------
 
 
-class TestFeatureFlagGating:
-    """V2 pricing endpoints are gated behind PRICING_V2_ENABLED."""
-
-    def test_pricing_always_enabled(self):
-        """Pricing V2 is permanently enabled (no feature flag gating)."""
+class TestCheckoutRequestSchema:
+    def test_checkout_request_accepts_promo_code(self):
         from routes.billing import CheckoutRequest
 
-        # Verify billing module is importable and CheckoutRequest schema works
-        req = CheckoutRequest(tier="solo", interval="monthly")
-        assert req.tier == "solo"
-
-    def test_checkout_ignores_promo_when_v2_disabled(self):
-        """When V2 is off, promo_code field is accepted but not processed."""
-        from routes.billing import CheckoutRequest
-
-        # Schema still accepts the field (no validation error)
-        req = CheckoutRequest(
-            tier="professional",
-            interval="monthly",
-            promo_code="MONTHLY20",
-            seat_count=5,
-        )
+        req = CheckoutRequest(tier="professional", interval="monthly", promo_code="MONTHLY20", seat_count=5)
         assert req.promo_code == "MONTHLY20"
         assert req.seat_count == 5
 
-    def test_checkout_ignores_seats_when_v2_disabled(self):
-        """When V2 is off, seat_count is accepted but checkout uses quantity=1."""
+    def test_checkout_request_accepts_seat_count(self):
         from routes.billing import CheckoutRequest
 
-        req = CheckoutRequest(
-            tier="professional",
-            interval="annual",
-            seat_count=10,
-        )
+        req = CheckoutRequest(tier="professional", interval="annual", seat_count=10)
         assert req.seat_count == 10
 
 

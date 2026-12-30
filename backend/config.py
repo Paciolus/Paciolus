@@ -628,11 +628,10 @@ if _stripe_format_violations:
 STRIPE_TERMS_CONSENT_REQUIRED = _load_optional("STRIPE_TERMS_CONSENT_REQUIRED", "false").lower() == "true"
 
 # Stripe Coupon IDs for promotional pricing (Phase LIX Sprint C)
-# Create these in Stripe Dashboard, then set the IDs here.
-# MONTHLY_20: 20% off first 3 months (duration=repeating, duration_in_months=3, percent_off=20)
-# ANNUAL_10: 10% off first annual invoice (duration=once, percent_off=10)
-STRIPE_COUPON_MONTHLY_20 = _load_optional("STRIPE_COUPON_MONTHLY_20", "")
-STRIPE_COUPON_ANNUAL_10 = _load_optional("STRIPE_COUPON_ANNUAL_10", "")
+# Create these in Stripe Dashboard, then set these environment variables;
+# billing/price_config.py reads them.
+# STRIPE_COUPON_MONTHLY_20: 20% off first 3 months (duration=repeating, duration_in_months=3, percent_off=20)
+# STRIPE_COUPON_ANNUAL_10: 10% off first annual invoice (duration=once, percent_off=10)
 
 # =============================================================================
 # ENTITLEMENT ENFORCEMENT (Sprint 363 — tier-based feature gating)
@@ -661,9 +660,6 @@ if ENV_MODE == "production" and SEAT_ENFORCEMENT_MODE == "soft":
         "Seat limits are logged but NOT enforced. "
         "Set SEAT_ENFORCEMENT_MODE=hard for production deployments."
     )
-
-# PRICING_V2_ENABLED retired (Phase LXIX) — all V2 features merged into main path.
-PRICING_V2_ENABLED = True  # Always enabled; retained for backward compat during transition
 
 # =============================================================================
 # ANALYTICS (Sprint 375 — billing telemetry)
