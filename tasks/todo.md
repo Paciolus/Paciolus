@@ -371,6 +371,14 @@ pushes after reading the report. Branch: `prelaunch-queue`.
 
 **Review:** Frontend jest 2,830 passed, production build clean. Edge at nine widths (320 to 1920) and WebKit at three: the video plays, no sideways scroll; turning the phone swaps the framing; a simulated refusal keeps the still and one tap starts it. Lowest contrast over the loop: headline 4.5:1, lead 8.9:1, fine print 5.8:1. Phone video 0.28 MB. Not tested: a real iPhone, Low Power Mode itself, Firefox. CEO 2026-12-29: reduced motion keeps the still. Codex review fixed: a pause survives turning the phone; a video added again starts from scratch.
 
+### Sprint 1144: Visitors with animations off can play the homepage hero video
+**Status:** COMPLETE (merge awaits green CI; the CEO approved the change 2026-12-30). **Source:** CEO 2026-12-30: the video did not play in Chrome or Edge. Windows "Animation effects" was off, and the page gave no sign that a video existed.
+**Agents:** none convened (small UI change). **Complexity Score:** 1/10.
+- [x] `HeroVideo`: with reduced motion the still now has a play button. Nothing moves or downloads until it is pressed; the button then pauses and plays as usual. Turning motion off stops a video started earlier.
+- [x] Data-saver visitors still get only the still. The theme file's marketing-imagery rule names the button.
+
+**Review:** Frontend jest 2,833 passed, production build clean. Edge with reduced motion at 1440, 1024, 390 and 320 px: no video request before the button is pressed, then it plays and pauses, no sideways scroll; without reduced motion it still starts by itself. Not repeated in Safari or on a real phone.
+
 ### Sprint 961: Issues the guide review found (pre-existing; not in the guides PR)
 **Status:** IN PROGRESS — first item MERGED 2026-12-15 (`0d29903e`, #457); the rest done in **Sprint 977** (branch
 `sprint-977-guide-alignment`, CEO go-ahead 2026-12-17; wording awaits CEO approval before merge). **Agents:** Executor, Critic. **Priority:** P1 for the first item (a live failure), P3 for the rest.
