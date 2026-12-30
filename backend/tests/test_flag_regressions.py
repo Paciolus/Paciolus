@@ -289,20 +289,6 @@ def _no_scientific_notation(obj: Any) -> bool:
     return not re.search(r"\d[eE][+-]?\d", serialized)
 
 
-# -- Balanced TB for various tests ------------------------------------------
-
-
-def _balanced_tb():
-    """Minimal balanced 4-account TB."""
-    return [
-        _tb("1000", "Cash", "Asset", debit=100000),
-        _tb("2000", "Accounts Payable", "Liability", credit=40000),
-        _tb("3000", "Retained Earnings", "Equity", credit=30000),
-        _tb("4000", "Revenue", "Revenue", credit=50000),
-        _tb("5000", "Operating Expenses", "Expense", debit=20000),
-    ]
-
-
 TRILLION = 1_000_000_000_001.23  # > $1T, with cents
 
 

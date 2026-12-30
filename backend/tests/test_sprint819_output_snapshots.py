@@ -679,10 +679,6 @@ def _currency_case() -> dict:
     return out
 
 
-def _renamed(rows: list[dict], names: dict[str, str]) -> list[dict]:
-    return [{names.get(k, k): v for k, v in r.items()} for r in rows]
-
-
 def _override_case() -> dict:
     """Manual column mappings (item 5): headers no detector recognises, mapped by hand."""
     from ap_testing_engine import run_ap_testing

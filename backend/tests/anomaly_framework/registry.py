@@ -248,21 +248,3 @@ CONFIG_TOOL_HARNESSES: dict[str, tuple] = {
     "book_to_tax": (BOOK_TO_TAX_HARNESS, BOOK_TO_TAX_REGISTRY),
     "cash_flow_projector": (CASH_FLOW_HARNESS, CASH_FLOW_REGISTRY),
 }
-
-
-def get_generator(name: str) -> object:
-    """Look up a generator by name.
-
-    Args:
-        name: The generator's name attribute.
-
-    Returns:
-        The matching AnomalyGenerator instance.
-
-    Raises:
-        KeyError: If no generator matches the name.
-    """
-    for g in ANOMALY_REGISTRY:
-        if g.name == name:
-            return g
-    raise KeyError(f"No generator named '{name}'")

@@ -80,14 +80,6 @@ BAD_TB = f"Account,Debit,Credit\nCash,{M_CELL},0\nRevenue,0,1000\n".encode()
 BAD_OFX = f"OFXHEADER:100\n\n<OFX><BANKMSGSRSV1><<{M_XML}</OFX>".encode()
 
 
-class _SentryCapture:
-    def __init__(self) -> None:
-        self.payloads: list[str] = []
-
-    def __call__(self, envelope_or_event) -> None:  # noqa: ANN001
-        self.payloads.append(repr(envelope_or_event))
-
-
 @pytest.fixture
 def captured_logs(monkeypatch, request):  # noqa: ANN001, ANN201
     """Real setup_logging() into a buffer + Loki capture + Sentry capture."""

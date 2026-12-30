@@ -62,15 +62,6 @@ def override_auth(mock_user, db_session):
     app.dependency_overrides.clear()
 
 
-@pytest.fixture
-def override_auth_unverified(db_session):
-    """Override auth but with an unverified user."""
-    app.dependency_overrides[get_db] = lambda: db_session
-    # Don't override require_verified_user — it should reject
-    yield
-    app.dependency_overrides.clear()
-
-
 def _make_activity_log(db_session, user, **overrides):
     """Helper to create an ActivityLog record with defaults."""
     defaults = {

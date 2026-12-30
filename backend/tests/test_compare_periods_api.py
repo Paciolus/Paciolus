@@ -28,7 +28,7 @@ import pytest
 
 sys.path.insert(0, "..")
 
-from auth import require_current_user, require_verified_user
+from auth import require_verified_user
 from main import app
 from models import UserTier
 
@@ -50,16 +50,6 @@ def mock_user():
     user.is_verified = True
     user.tier = UserTier.PROFESSIONAL
     return user
-
-
-@pytest.fixture
-def override_auth(mock_user):
-    """Override authentication for protected endpoints."""
-    app.dependency_overrides[require_verified_user] = lambda: mock_user
-    # Sprint 678: the multi_period tool-access gate calls require_current_user
-    app.dependency_overrides[require_current_user] = lambda: mock_user
-    yield
-    app.dependency_overrides.clear()
 
 
 def _make_account(name: str, debit: float = 0, credit: float = 0, acct_type: str = "asset") -> dict:

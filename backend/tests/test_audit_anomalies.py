@@ -663,17 +663,6 @@ Revenue,,169458.84
         return data.encode("utf-8")
 
     @pytest.fixture
-    def mixed_numbers_csv(self) -> bytes:
-        """Generate CSV with mix of round and normal numbers."""
-        data = """Account Name,Debit,Credit
-Accounts Receivable,100000,
-Inventory,51234.89,
-Equipment,50000,
-Revenue,,201234.89
-"""
-        return data.encode("utf-8")
-
-    @pytest.fixture
     def excluded_round_csv(self) -> bytes:
         """Generate CSV with round numbers on excluded account types.
 

@@ -23,7 +23,6 @@ from __future__ import annotations
 
 from io import BytesIO
 
-import pytest
 from pypdf import PdfReader
 
 from accrual_completeness_memo import generate_accrual_completeness_memo
@@ -638,10 +637,3 @@ def _assert_labels_present(
         f"Either the generator regressed, or the *_REQUIRED_SECTIONS constant "
         f"needs updating to match an intentional schema change."
     )
-
-
-@pytest.fixture
-def extract_pdf_text():
-    """Pytest fixture wrapper for `_extract_pdf_text` so memo contract
-    tests can request it via parameter injection if preferred."""
-    return _extract_pdf_text
