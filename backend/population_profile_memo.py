@@ -9,6 +9,7 @@ Sections: Header → Scope → Descriptive Statistics → Magnitude Distribution
           Suggested Procedures → Workpaper Sign-Off → Disclaimer
 """
 
+from decimal import Decimal
 from typing import Optional
 
 from reportlab.lib.units import inch
@@ -54,7 +55,7 @@ def _describe_distribution(profile: dict) -> str:
     median_val = float(profile.get("median_abs_balance") or 0)
     std_val = float(profile.get("std_dev_abs_balance") or 0)
     max_val = float(profile.get("max_abs_balance") or 0)
-    iqr = float(profile.get("p75") or 0) - float(profile.get("p25") or 0)
+    iqr = Decimal(str(profile.get("p75") or 0)) - Decimal(str(profile.get("p25") or 0))
     if n == 0:
         return "No account balances were analyzed."
     if max_val == 0:

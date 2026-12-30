@@ -931,18 +931,14 @@ def render_anomaly_details(story: list, styles: dict, audit_result: dict) -> Non
 
 def _balance_side(ab: dict) -> str:
     """' Dr' / ' Cr' for the account's net balance, '' when the row does not say."""
-    debit, credit = ab.get("debit"), ab.get("credit")
-    if debit is not None or credit is not None:
-        net = float(debit or 0) - float(credit or 0)
-    else:
-        net = float(ab.get("amount") or 0)
-        if net > 0:
-            return ""  # an unsigned figure: the side is unknown
-    if net > 0:
-        return " Dr"
-    if net < 0:
-        return " Cr"
-    return ""
+    if ab.get("debit") is None and ab.get("credit") is None:
+        # An amount above zero is an unsigned figure: the side is unknown.
+        return " Cr" if Decimal(str(ab.get("amount") or 0)) < 0 else ""
+    # Compared, not subtracted, as exact decimals: near-equal large amounts are equal as floats.
+    debit, credit = (Decimal(str(ab.get(side) or 0)) for side in ("debit", "credit"))
+    if debit == credit:
+        return ""
+    return " Dr" if debit > credit else " Cr"
 
 
 def _create_ledger_table(styles: dict, anomalies: list, is_material: bool, ref_prefix: str | None = None) -> list:

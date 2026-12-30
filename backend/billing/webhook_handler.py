@@ -15,7 +15,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from billing.subscription_manager import get_subscription, sync_subscription_from_stripe
+from billing.subscription_manager import base_plan_interval, get_subscription, sync_subscription_from_stripe
 from models import User, UserTier
 from subscription_model import PAID_ACCESS_STATUSES, BillingEventType, Subscription, SubscriptionStatus
 
@@ -323,8 +323,14 @@ def handle_checkout_completed(db: Session, event_data: dict) -> None:
     from billing.analytics import record_billing_event
 
     stripe_status = stripe_sub.get("status", "")
-    interval = stripe_sub.get("items", {}).get("data", [{}])[0].get("plan", {}).get("interval", "")
-    interval_mapped = "annual" if interval == "year" else "monthly"
+    interval = base_plan_interval(items)
+    interval_mapped = interval.value if interval else None
+    if interval is None:
+        logger.warning(
+            "checkout.session.completed: no billing interval on the base plan of subscription %s; "
+            "the analytics event is recorded without one",
+            subscription_id,
+        )
 
     if stripe_status == "trialing":
         record_billing_event(

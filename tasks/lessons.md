@@ -661,3 +661,6 @@
   nothing edits the tree while a suite runs.
 - **2026-12-30 (Sprint 1151, pre-launch order 30):** deleting code can fail a ratchet. The design-token lint fails when a file has fewer
   findings than its baseline. Rule: run `python scripts/lint_design_tokens.py` after deleting frontend code, before the full suite.
+- **2026-12-30 (Sprint 1161, pre-launch order 13):** a regression test fed the comparison engine rows keyed `Account` / `Debit`; the engine
+  reads `account` / `debit`, so every balance was zero and only a loose substring check kept the test green. Rule: assert the exact record
+  and count the test is about, and break the code once to see the test fail.
