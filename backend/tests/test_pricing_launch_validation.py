@@ -1411,14 +1411,13 @@ class TestEntitlementEnforcement:
         result = get_entitlements(UserTier.FREE)
         assert result == TIER_ENTITLEMENTS[UserTier.FREE]
 
-    # --- check_format_access returns callable ---
+    # --- enforce_format_access contract ---
 
-    def test_check_format_access_returns_a_usable_dependency(self):
-        """Sprint 810 (T-3): as above — the returned dependency's signature is the contract."""
-        from shared.entitlement_checks import check_format_access
+    def test_enforce_format_access_contract(self):
+        """Sprint 810 (T-3): signature, not presence. The upload routes pass the file's name and bytes."""
+        from shared.entitlement_checks import enforce_format_access
 
-        dep = check_format_access("ods")
-        assert_signature(dep, ["user", "db"], allow_extra=True)
+        assert_signature(enforce_format_access, ["user", "db", "filename", "file_bytes"])
 
     # --- check_workspace_access is callable ---
 

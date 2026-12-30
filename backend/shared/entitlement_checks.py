@@ -483,39 +483,14 @@ def check_client_limit(
     return user
 
 
-def check_format_access(format_name: str) -> object:
-    """Factory that returns a dependency checking format access for the given format."""
-
-    def _dependency(
-        user: Annotated[User, Depends(require_current_user)],
-        db: Session = Depends(get_db),
-    ) -> User:
-        entitlements = get_effective_entitlements(user, db)
-
-        # Empty set = all formats allowed
-        if not entitlements.formats_allowed:
-            return user
-
-        if format_name not in entitlements.formats_allowed:
-            _raise_or_log(
-                user,
-                "format_access",
-                f"File format '{format_name}' is not available on your current plan. Upgrade to access this format.",
-            )
-
-        return user
-
-    return _dependency
-
-
 def enforce_format_access(user: User, db: Session, filename: str | None, file_bytes: bytes | None = None) -> None:
     """Programmatic format-access check for upload routes.
 
     Sprint 678: format is determined from the uploaded file at request time,
-    so the dependency-factory form of ``check_format_access`` (which needs the
-    format name at route definition time) does not fit. This helper takes a
-    filename and extracts the extension without the leading dot, lower-cased,
-    matching ``TierEntitlements.formats_allowed``.
+    so a route dependency (which needs the format name at route definition
+    time) does not fit. This helper takes a filename and extracts the
+    extension without the leading dot, lower-cased, matching
+    ``TierEntitlements.formats_allowed``.
 
     Sprint 878 (review AZ-04): when the name carries no extension, the parser
     detects the format from the bytes (``shared.file_formats.detect_format``),
@@ -811,21 +786,3 @@ def check_seat_limit_for_org(db: Session, org_id: int, exclude_invite_id: int | 
                     "upgrade_url": "/pricing",
                 },
             )
-
-
-def check_seat_limit(
-    user: Annotated[User, Depends(require_current_user)],
-    db: Session = Depends(get_db),
-) -> User:
-    """Check that the user's organization hasn't exceeded its seat allocation.
-
-    Delegates to check_seat_limit_for_org using the user's org context,
-    ensuring enforcement runs against the org subscription regardless of
-    who the caller is.
-    """
-    if not user.organization_id:
-        return user
-
-    check_seat_limit_for_org(db, user.organization_id)
-
-    return user

@@ -534,8 +534,8 @@ class TestSeatEnforcementConfig:
 
         assert SEAT_ENFORCEMENT_MODE in ("soft", "hard")
 
-    def test_check_seat_limit_contract(self):
+    def test_check_seat_limit_for_org_contract(self):
         """Sprint 810 (T-3): was `assert callable`, which proved nothing the import did not."""
-        from shared.entitlement_checks import check_seat_limit
+        from shared.entitlement_checks import check_seat_limit_for_org
 
-        assert_signature(check_seat_limit, ["user", "db"])
+        assert_signature(check_seat_limit_for_org, ["db", "org_id", "exclude_invite_id"])

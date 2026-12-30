@@ -17,7 +17,7 @@ Sprint 677: Concentration % overflow + logo upload DB integrity
 
 Sprint 678: Tier entitlement enforcement wire-up
   * ``check_export_access`` rejects Free-tier users on every export endpoint.
-  * ``check_format_access`` rejects Free-tier users on premium file formats.
+  * ``enforce_format_access`` rejects Free-tier users on premium file formats.
   * ``check_upload_limit`` fires on every testing-tool route that previously
     bypassed it.
 """
@@ -298,10 +298,9 @@ class TestLogoUploadDBIntegrity:
 # Replaced with assertions that state the whole property.
 #
 # One thing the rewrite turned up: the format gate these tests named,
-# `check_format_access`, has **no production caller at all**. The real gate is
-# `enforce_format_access`, because the format is only known once the file
-# arrives — which `enforce_format_access`'s own docstring explains. Four test
-# files assert against the unused factory. See
+# `check_format_access`, had **no production caller at all** (Sprint 1154
+# deleted it). The real gate is `enforce_format_access`, because the format is
+# only known once the file arrives. See
 # `TestUploadFormatGateIsWiredNotMerelyImportable` below.
 # =============================================================================
 
@@ -500,13 +499,10 @@ class TestUploadFormatGateIsWiredNotMerelyImportable:
     ``callable(check_format_access("qbo"))`` — admitting in a comment that it
     was "minimal smoke".
 
-    It also named the wrong function. ``check_format_access`` is a dependency
-    factory that needs the format at route-definition time, which does not fit
-    an upload where the format is only known once the file arrives. Its own
-    sibling ``enforce_format_access`` says so in its docstring, and that is
-    what the routes actually call. ``check_format_access`` has **no production
-    caller**; it is retained for now because four test files reference it, and
-    removing it is a separate decision from fixing this test.
+    It also named the wrong function. ``check_format_access`` was a dependency
+    factory that needed the format at route-definition time, which does not fit
+    an upload where the format is only known once the file arrives. The routes
+    call ``enforce_format_access``. Sprint 1154 deleted the unused factory.
     """
 
     # The entry points that accept a user-supplied file and must therefore
