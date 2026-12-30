@@ -42,8 +42,3 @@ export const ICON_REGISTRY: Record<string, IconDefinition> = {
   ...LEGACY_PATHS,
   ...BESPOKE_ICONS,
 } as Record<string, IconDefinition>
-
-/** Check if an icon name exists in the registry */
-export function hasIcon(name: string): name is BrandIconName {
-  return name in ICON_REGISTRY
-}

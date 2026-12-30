@@ -54,11 +54,7 @@ class NumberFormatter:
         return f"${value:,.{decimals}f}"
 
     @staticmethod
-    def percentage(
-        value: Optional[float],
-        decimals: int = PRECISION_PERCENTAGE,
-        multiply: bool = True
-    ) -> str:
+    def percentage(value: Optional[float], decimals: int = PRECISION_PERCENTAGE, multiply: bool = True) -> str:
         """Format value as percentage.
 
         Args:
@@ -149,11 +145,7 @@ class NumberFormatter:
             return f"{sign}{abs_value:.0f}"
 
     @staticmethod
-    def display_value(
-        value: Optional[float],
-        format_type: str = "currency",
-        decimals: Optional[int] = None
-    ) -> str:
+    def display_value(value: Optional[float], format_type: str = "currency", decimals: Optional[int] = None) -> str:
         """Generic display value formatter with format type selection.
 
         Args:
@@ -194,13 +186,3 @@ def round_to(value: Optional[float], places: int = 2) -> Optional[float]:
 def format_currency(value: Optional[float], decimals: int = 2) -> str:
     """Convenience function for NumberFormatter.currency()."""
     return fmt.currency(value, decimals)
-
-
-def format_percentage(value: Optional[float], decimals: int = 1, multiply: bool = True) -> str:
-    """Convenience function for NumberFormatter.percentage()."""
-    return fmt.percentage(value, decimals, multiply)
-
-
-def format_ratio(value: Optional[float], decimals: int = 2) -> str:
-    """Convenience function for NumberFormatter.ratio()."""
-    return fmt.ratio(value, decimals)

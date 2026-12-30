@@ -42,8 +42,6 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
-import csv
-import io
 import re
 import sys
 from datetime import UTC, datetime
@@ -134,19 +132,6 @@ def invalidate_legacy_shares(db, *, apply: bool = False, verbose: bool = False) 
             )
 
     return summary
-
-
-def render_csv(summary: dict) -> str:
-    """Return a CSV (headers + one row per affected share) for CEO courtesy email."""
-    buf = io.StringIO()
-    writer = csv.writer(buf)
-    writer.writerow(["share_id", "owner_user_id"])
-    # We zip because summary has separate sorted lists; preserve pairing
-    # via a fresh fetch would be cleaner but we already logged the IDs.
-    # Reconstruct by re-querying in the caller if fidelity matters.
-    for share_id in summary["share_ids"]:
-        writer.writerow([share_id, ""])  # owner_user_id filled by caller with DB fetch
-    return buf.getvalue()
 
 
 def main() -> int:

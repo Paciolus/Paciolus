@@ -114,18 +114,6 @@ def validate_passcode_strength(passcode: str) -> None:
 
 
 # Hashing --------------------------------------------------------------------
-#
-# bcrypt cost 12 matches the main auth password hash (backend/auth.py
-# BCRYPT_ROUNDS=12) — chosen for ~250ms of CPU time on typical Render
-# Standard hardware, a reasonable per-request cost for a low-frequency
-# gated endpoint.
-_BCRYPT_ROUNDS = 12
-
-# bcrypt silently truncates passwords at 72 bytes.  The strength check
-# already caps at 128 chars (ASCII fits), and we reject anything longer
-# to avoid footguns for non-ASCII users whose UTF-8 encoding pushes them
-# over 72 bytes.
-_BCRYPT_MAX_BYTES = 72
 
 
 def hash_passcode(passcode: str) -> str:

@@ -111,35 +111,4 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 }
 
-/**
- * Feature-specific error boundary with custom messaging.
- * Use this for wrapping specific sections of the app.
- */
-export function FeatureErrorBoundary({
-  children,
-  featureName = 'This feature'
-}: {
-  children: ReactNode;
-  featureName?: string;
-}) {
-  return (
-    <ErrorBoundary
-      fallback={
-        <div className="p-6 bg-obsidian-700/50 rounded-xl border border-clay-500/20">
-          <div className="flex items-center gap-3 text-clay-400">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <span className="text-sm">
-              {featureName} encountered an error. Please refresh the page.
-            </span>
-          </div>
-        </div>
-      }
-    >
-      {children}
-    </ErrorBoundary>
-  );
-}
-
 export default ErrorBoundary;

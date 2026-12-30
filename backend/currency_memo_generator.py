@@ -52,24 +52,6 @@ SEVERITY_COLORS = {
     "low": ClassicalColors.SAGE,
 }
 
-# Non-monetary account keywords for IAS 21 / ASC 830-10 identification
-_NON_MONETARY_KEYWORDS = [
-    "inventory",
-    "pp&e",
-    "ppe",
-    "property",
-    "plant",
-    "equipment",
-    "intangible",
-    "goodwill",
-    "prepaid",
-    "fixed asset",
-    "right-of-use",
-    "rou",
-    "land",
-    "building",
-]
-
 
 def _format_currency_amount(amount: Any, currency: str = "USD") -> str:
     """Format a currency amount with appropriate symbol.

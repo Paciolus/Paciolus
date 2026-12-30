@@ -292,18 +292,3 @@ def is_excel_file(filename: str) -> bool:
     """Check if a filename indicates an Excel or ODS spreadsheet file."""
     lower = filename.lower()
     return lower.endswith(".xlsx") or lower.endswith(".xls") or lower.endswith(".ods")
-
-
-def is_multi_sheet_file(file_bytes: bytes, filename: str) -> bool:
-    """
-    Quick check if an Excel file has multiple sheets.
-    Returns False for non-Excel files.
-    """
-    if not is_excel_file(filename):
-        return False
-
-    try:
-        info = inspect_workbook(file_bytes, filename)
-        return info.is_multi_sheet
-    except (ValueError, OSError):
-        return False

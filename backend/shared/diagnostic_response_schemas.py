@@ -760,13 +760,6 @@ class RiskSummaryAnomalyTypesResponse(BaseModel):
     balance_sheet_imbalance: int = 0
 
 
-class RiskFactorResponse(BaseModel):
-    """Individual risk factor contributing to the diagnostic score."""
-
-    name: str
-    points: float
-
-
 class RiskSummaryResponse(BaseModel):
     """Aggregated risk metrics for trial balance."""
 

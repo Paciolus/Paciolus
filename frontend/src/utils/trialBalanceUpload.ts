@@ -14,7 +14,6 @@
  */
 import type { ColumnDetectionInfo, ColumnMapping } from '@/components/mapping'
 import type {
-  AuditResult,
   AuditResultResponse,
   AuditRunResponse,
 } from '@/types/diagnostic'
@@ -180,17 +179,4 @@ export async function uploadTrialBalance(
   }
 
   return { kind: 'success', result: data }
-}
-
-/**
- * Convenience: collapse a TrialBalanceUploadOutcome into the
- * `(AuditResult | null, string | null)` pair used by legacy call sites.
- */
-export function outcomeToLegacyPair(
-  outcome: TrialBalanceUploadOutcome,
-): { result: AuditResult | null; error: string | null } {
-  if (outcome.kind === 'success') {
-    return { result: outcome.result as AuditResult, error: null }
-  }
-  return { result: null, error: outcome.message }
 }

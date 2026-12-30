@@ -32,8 +32,6 @@ logger = logging.getLogger(__name__)
 # Statuses that count as "active" for MRR purposes
 _ACTIVE_STATUSES = (SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING)
 
-# Statuses that indicate involuntary churn risk
-_PAST_DUE_STATUSES = (SubscriptionStatus.PAST_DUE,)
 
 # Bound on IN (...) lists when batching per-user look-ups (Sprint 881, ST-16).
 _IN_CLAUSE_CHUNK = 500
