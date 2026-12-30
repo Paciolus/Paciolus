@@ -32,7 +32,7 @@ def test_every_marketed_tool_is_on_the_dashboard_with_a_page():
     for t in TOOLS:
         if not t.is_marketing_audit_tool:
             continue
-        assert t.dashboard_description and t.dashboard_icon, t.slug
+        assert t.dashboard_description, t.slug
         assert t.href and t.short_label, t.slug
 
 
@@ -41,13 +41,6 @@ def test_every_href_is_a_real_page():
         if t.href:
             page = REPO / "frontend" / "src" / "app" / Path(*t.href.strip("/").split("/")) / "page.tsx"
             assert page.exists(), (t.slug, t.href)
-
-
-def test_dashboard_icons_exist():
-    icons_ts = (REPO / "frontend" / "src" / "components" / "dashboard" / "ToolIcon.tsx").read_text(encoding="utf-8")
-    for t in TOOLS:
-        if t.dashboard_icon:
-            assert re.search(rf"\b{t.dashboard_icon}\s*:", icons_ts), (t.slug, t.dashboard_icon)
 
 
 def test_command_palette_links_match_the_catalog():

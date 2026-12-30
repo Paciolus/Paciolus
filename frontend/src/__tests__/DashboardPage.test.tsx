@@ -11,7 +11,8 @@
  * decomposed surfaces have stable hook boundaries to test against.
  */
 import DashboardPage from '@/app/dashboard/page'
-import { render, screen, waitFor } from '@/test-utils'
+import { MARKETING_AUDIT_TOOL_COUNT, TOOL_CATALOG } from '@/content/tool-catalog.generated'
+import { render, screen, waitFor, within } from '@/test-utils'
 
 const mockPush = jest.fn()
 jest.mock('next/navigation', () => ({
@@ -111,6 +112,49 @@ describe('DashboardPage', () => {
     })
     // Welcome header references the user's name
     expect(screen.getByText(/Test User/i)).toBeInTheDocument()
+  })
+
+  describe('Quick Launch follows the tool registry', () => {
+    /** The registry's dashboard tools, read from the generated catalog rather than from the page's own list. */
+    const registryTools = TOOL_CATALOG.filter(t => t.dashboard && t.href)
+
+    const quickLaunch = () =>
+      within(screen.getByRole('heading', { name: 'Quick Launch' }).closest('section') as HTMLElement)
+        .getAllByRole('link')
+        .map(link => ({ href: link.getAttribute('href'), text: link.textContent ?? '' }))
+        .filter(link => link.href?.startsWith('/tools/'))
+
+    const withFavorites = (favorites: string[]) => {
+      const answerAll = mockApiGet.getMockImplementation() as (endpoint: string) => Promise<unknown>
+      mockApiGet.mockImplementation((endpoint: string) =>
+        endpoint === '/settings/preferences'
+          ? Promise.resolve({ ok: true, status: 200, data: { favorite_tools: favorites } })
+          : answerAll(endpoint),
+      )
+    }
+
+    it('lists every registry tool with its label, description and page', async () => {
+      withFavorites(registryTools.map(t => t.slug))
+      render(<DashboardPage />)
+
+      await waitFor(() => expect(quickLaunch()).toHaveLength(registryTools.length))
+      const links = quickLaunch()
+      expect(links.map(l => l.href)).toEqual(registryTools.map(t => t.href))
+      registryTools.forEach((tool, i) => {
+        expect(links[i]!.text).toContain(tool.shortLabel)
+        expect(links[i]!.text).toContain(tool.dashboard!.description)
+      })
+      expect(registryTools.filter(t => t.isMarketingAuditTool)).toHaveLength(MARKETING_AUDIT_TOOL_COUNT)
+    })
+
+    it('shows only the favorited tools when there are any', async () => {
+      withFavorites(['trial_balance', 'journal_entry_testing'])
+      render(<DashboardPage />)
+
+      await waitFor(() => expect(quickLaunch()).toHaveLength(2))
+      const expected = registryTools.filter(t => ['trial_balance', 'journal_entry_testing'].includes(t.slug))
+      expect(quickLaunch().map(l => l.href)).toEqual(expected.map(t => t.href))
+    })
   })
 
   it('redirects unauthenticated users to /login', async () => {

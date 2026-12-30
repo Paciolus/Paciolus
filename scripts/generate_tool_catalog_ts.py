@@ -48,7 +48,7 @@ def render() -> str:
                     for b in t.battery
                 ],
                 "dashboard": (
-                    {"description": t.dashboard_description, "icon": t.dashboard_icon}
+                    {"description": t.dashboard_description}
                     if t.dashboard_description
                     else None
                 ),
@@ -84,7 +84,7 @@ def render() -> str:
         "  standards: readonly string[]\n"
         "  /** The battery as the engine returns it (tools_registry.BatteryTest). */\n"
         "  battery: readonly BatteryTest[]\n"
-        "  dashboard: { description: string; icon: string } | null\n"
+        "  dashboard: { description: string } | null\n"
         "}\n\n"
         f"export const TOOL_CATALOG: readonly CatalogTool[] = {body}\n\n"
         f"export const MARKETING_AUDIT_TOOL_COUNT = {MARKETING_AUDIT_TOOL_COUNT}\n\n"
