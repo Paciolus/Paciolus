@@ -12,24 +12,24 @@
     "revision": 1
   },
   "book_to_tax": {
-    "logic_digest": "43e0dd0e5242dafb",
-    "revision": 1
+    "logic_digest": "05208ff06d71b39a",
+    "revision": 2
   },
   "cash_flow_projector": {
-    "logic_digest": "32d38bf1ba376832",
-    "revision": 1
+    "logic_digest": "864e49e6bb6dbf96",
+    "revision": 2
   },
   "fixed_asset_testing": {
     "logic_digest": "9936718ea1276870",
     "revision": 2
   },
   "form_1099": {
-    "logic_digest": "718f61db1618fb1f",
-    "revision": 1
+    "logic_digest": "343b6ceafa6a8f21",
+    "revision": 2
   },
   "intercompany_elimination": {
-    "logic_digest": "84f50a329943167b",
-    "revision": 1
+    "logic_digest": "3e0b57f277cb6d8c",
+    "revision": 2
   },
   "inventory_testing": {
     "logic_digest": "c3e2a9e4c152953c",
@@ -40,8 +40,8 @@
     "revision": 1
   },
   "multi_period": {
-    "logic_digest": "10a1552203a4ade3",
-    "revision": 2
+    "logic_digest": "f6d85aa966046736",
+    "revision": 3
   },
   "payroll_testing": {
     "logic_digest": "9aad4c1bd61b7439",
@@ -64,11 +64,11 @@
     "revision": 1
   },
   "trial_balance": {
-    "logic_digest": "12918d3a7a8b471d",
-    "revision": 4
+    "logic_digest": "4911357bd76ee05f",
+    "revision": 5
   },
   "w2_reconciliation": {
-    "logic_digest": "86e0b33ea19ee1f8",
-    "revision": 1
+    "logic_digest": "d57a8196dcc2f7d4",
+    "revision": 2
   }
 }
