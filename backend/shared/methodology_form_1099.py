@@ -24,12 +24,27 @@ PAYEES = "Payees"
 def _year_defaults(applied: f1099.Form1099Settings) -> f1099.Form1099Settings:
     if applied.tax_year is None:
         return f1099.Form1099Settings()
-    return replace(f1099.applied_settings(f1099.thresholds_for_year(applied.tax_year)), tax_year=None)
+    # The figures a payer's choice selects are the defaults for that choice, so only the choice is a change.
+    payer = next(
+        (p for p, label in f1099.INTEREST_PAYER_LABELS.items() if label == applied.interest_payer),
+        f1099.InterestPayer.TRADE_OR_BUSINESS,
+    )
+    figures = f1099.applied_settings(f1099.thresholds_for_year(applied.tax_year, payer))
+    default_payer = f1099.INTEREST_PAYER_LABELS[f1099.InterestPayer.TRADE_OR_BUSINESS]
+    return replace(figures, tax_year=None, interest_payer=default_payer)
 
 
 def _every_year() -> dict[str, Any]:
     return {
-        str(year): [[item.form_type.value, item.box, str(item.amount)] for item in items]
+        str(year): [
+            [
+                item.form_type.value,
+                item.box,
+                str(item.amount),
+                *([item.interest_payer.value] if item.interest_payer else []),
+            ]
+            for item in items
+        ]
         for year, items in sorted(f1099.THRESHOLDS_BY_TABLE_YEAR.items())
     }
 
@@ -70,6 +85,7 @@ FORM_1099_METHODOLOGY = MethodologySpec(
         setting("misc_3", THRESHOLDS, "1099-MISC box 3, other income: from", AMOUNT),
         setting("misc_6", THRESHOLDS, "1099-MISC box 6, medical and health care: from", AMOUNT),
         setting("misc_10", THRESHOLDS, "1099-MISC box 10, attorney gross proceeds: from", AMOUNT),
+        setting("interest_payer", THRESHOLDS, "Interest is paid by"),
         setting("int_1", THRESHOLDS, "1099-INT box 1, interest: from", AMOUNT),
     ),
     fixed_rules=(

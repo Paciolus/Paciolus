@@ -48,7 +48,10 @@ MEC = (
     "box 2). At least $2,000 in: Rents ( box 1 ); Prizes and awards ( box 3 ); Other income payments ( box 3 ); "
     "Medical and health care payments ( box 6 ). At least $600 in gross proceeds paid to an attorney ( box 10 )."
 )
-INT = "To whom you paid amounts reportable in boxes 1, 3, or 8 of at least $10."
+INT = (
+    "To whom you paid amounts reportable in boxes 1, 3, or 8 of at least $10 (or at least $2,000 of interest paid "
+    "in the course of your trade or business)."
+)
 
 TEXTS = {"tt751": TT751, "notice": NOTICE, "hsa": HSA, "i1099mec": MEC, "i1099int": INT}
 SOURCES = {doc: f"https://example.test/{doc}" for doc in TEXTS}
@@ -154,7 +157,7 @@ def test_check_reads_each_figure_from_the_url_its_table_cites():
     result = fetch.check_table(2026, _texts_by_cited_url())
     assert result["missing"] == []
     assert result["differs"] == []
-    assert len(result["figures"]) == 21
+    assert len(result["figures"]) == 22
 
 
 def test_check_reports_a_cited_source_that_now_says_something_else():
@@ -168,7 +171,7 @@ def test_check_reports_a_cited_source_that_now_says_something_else():
 def test_check_reports_an_unreadable_source_rather_than_skipping_it():
     texts = {url: "" for url in _texts_by_cited_url()}
     result = fetch.check_table(2026, texts)
-    assert len(result["missing"]) == 21
+    assert len(result["missing"]) == 22
     assert fetch.exit_code([result]) == 1
 
 

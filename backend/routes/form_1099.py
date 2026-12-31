@@ -22,6 +22,7 @@ from form_1099_engine import (
     EntityType,
     Form1099Config,
     Form1099InputError,
+    InterestPayer,
     PaymentCategory,
     PaymentMethod,
     VendorPayment,
@@ -93,6 +94,14 @@ class Form1099Request(BaseModel):
     tax_year: int = Field(..., ge=2000, le=2099)
     vendors: list[VendorRequest] = Field(default_factory=list, max_length=5000)
     payments: list[PaymentRequest] = Field(default_factory=list, max_length=50000)
+    interest_payer: Literal["trade_or_business", "bank_or_similar"] = Field(
+        "trade_or_business",
+        description=(
+            "Who pays any interest in the payments: a business in the course of its trade (the year's general "
+            "threshold), or a bank, broker, insurer or similar payer or issuer of publicly offered or registered "
+            "debt ($10)."
+        ),
+    )
     # Optional engagement link so a run lands in the workpaper trail.
     engagement_id: Optional[int] = Field(None, description="Optional engagement to link this run to")
 
@@ -130,6 +139,7 @@ def _build_config(payload: Form1099Request) -> Form1099Config:
         tax_year=payload.tax_year,
         vendors=vendors,
         payments=payments,
+        interest_payer=InterestPayer(payload.interest_payer),
     )
 
 
