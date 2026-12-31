@@ -11,10 +11,12 @@ Data Flow:
 
 Cash Flow (Indirect Method):
     Requires current + prior lead sheet groupings to compute working capital changes.
-    - Operating: Net Income + Depreciation add-back + Working Capital changes
+    - Operating: Net Income + Depreciation add-back + changes in working capital, deferred taxes and
+      other long-term operating liabilities (ASC 230-10-45-28)
     - Investing: Change in gross PPE (E) + Other Non-Current Assets (F), at cost —
-      accumulated depreciation/amortization excluded
-    - Financing: Change in Debt (I, J) + change in total equity less net income
+      accumulated depreciation/amortization excluded — + short-term investments
+    - Financing: Change in borrowings, short-term and long-term (ASC 230-10-45-14, 45-15), and in
+      dividends payable + change in total equity less net income
 
 Sign Conventions:
     Lead sheet net_balance = total_debit - total_credit
@@ -40,18 +42,6 @@ from shared.parsing_helpers import safe_decimal
 # touches a monetary value, so e.g. 90071992547409.93 survives unchanged.
 ZERO = Decimal("0")
 
-# Interest expense keywords for automatic detection from account descriptions
-INTEREST_EXPENSE_KEYWORDS: list[tuple[str, bool]] = [
-    ("interest expense", True),
-    ("interest paid", True),
-    ("interest on debt", True),
-    ("interest on loan", True),
-    ("interest on note", True),
-    ("loan interest", True),
-    ("mortgage interest", True),
-    ("interest cost", True),
-]
-
 # Depreciation keywords for automatic detection from account descriptions
 DEPRECIATION_KEYWORDS: list[tuple[str, bool]] = [
     ("depreciation", False),
@@ -64,6 +54,34 @@ DEPRECIATION_KEYWORDS: list[tuple[str, bool]] = [
     ("depreciation expense", True),
     ("amortization expense", True),
 ]
+
+
+# Liabilities that are borrowings, whatever lead sheet they are on: their changes are financing. Interest owed
+# and operating leases are not.
+_BORROWING_NAME = re.compile(
+    r"\bloans?\b|\bnotes? payable|\blines? of credit|\bcredit (?:line|facility)|\bdebts?\b|\bmortgages?\b|\bbonds?\b|"
+    r"\bborrowings?\b|\boverdraft|\brevolver|\bdebentures?\b|\bfinance lease|\bcapital lease"
+)
+_DIVIDENDS_PAYABLE_NAME = re.compile(r"\b(?:dividends?|distributions?) payable")
+_SHORT_TERM_INVESTMENT_NAME = re.compile(
+    r"\binvestments?\b|\bsecurities\b|\bcertificates? of deposit|\btreasury bill|\bcommercial paper"
+)
+
+
+def _is_borrowing(name: str) -> bool:
+    return _BORROWING_NAME.search(name) is not None and "interest" not in name
+
+
+def _is_dividend_payable(name: str) -> bool:
+    return _DIVIDENDS_PAYABLE_NAME.search(name) is not None
+
+
+def _is_short_term_investment(name: str) -> bool:
+    return _SHORT_TERM_INVESTMENT_NAME.search(name) is not None
+
+
+def _is_deferred_tax(name: str) -> bool:
+    return "deferred" in name and "tax" in name
 
 
 # Without a prior period only net income and the non-cash items are known, so no
@@ -647,7 +665,11 @@ class FinancialStatementBuilder:
         )
         lines.append(
             StatementLineItem(
-                "Prepaid Expenses", prepaid, indent_level=1, lead_sheet_ref="D", prior_amount=self._prior_display("D")
+                "Prepaid Expenses & Other Current Assets",
+                prepaid,
+                indent_level=1,
+                lead_sheet_ref="D",
+                prior_amount=self._prior_display("D"),
             )
         )
 
@@ -915,7 +937,7 @@ class FinancialStatementBuilder:
         ("Balance Sheet", "Cash and Cash Equivalents", "A"),
         ("Balance Sheet", "Receivables", "B"),
         ("Balance Sheet", "Inventory", "C"),
-        ("Balance Sheet", "Prepaid Expenses", "D"),
+        ("Balance Sheet", "Prepaid Expenses & Other Current Assets", "D"),
         ("Balance Sheet", "Property, Plant & Equipment", "E"),
         ("Balance Sheet", "Other Assets & Intangibles", "F"),
         ("Balance Sheet", "AP & Accrued Liabilities", "G"),
@@ -1025,14 +1047,14 @@ class FinancialStatementBuilder:
     # ─── Cash Flow Statement ─────────────────────────────
 
     # Lead sheets scanned for the depreciation add-back, in precedence order.
-    # Expense sheets first. A period expense is what the ASC 230 add-back
-    # wants; E/F are scanned only as a fallback for charts that park an amortization
+    # Expense sheets first, cost of sales included: a factory's depreciation is a non-cash expense too. A
+    # period expense is what the ASC 230 add-back wants; E/F are scanned only as a fallback for charts that park an amortization
     # line on an asset sheet.
-    DEPRECIATION_SCAN_ORDER: tuple[tuple[str, ...], ...] = (("N", "O"), ("E", "F"))
+    DEPRECIATION_SCAN_ORDER: tuple[tuple[str, ...], ...] = (("M", "N", "O"), ("E", "F"))
 
     def _extract_depreciation(self) -> Decimal:
         """
-        Detect depreciation/amortization from account names in OpEx (N), Other (O),
+        Detect depreciation/amortization from account names in Cost of Sales (M), OpEx (N), Other (O),
         and — only if neither carries one — Non-Current Assets (E, F).
 
         Returns the period depreciation and amortization expense as a positive number,
@@ -1076,28 +1098,42 @@ class FinancialStatementBuilder:
 
     def _extract_interest_expense(self) -> Decimal:
         """
-        Detect interest expense from account descriptions in Other Income/Expense (O)
-        and Operating Expenses (N).
+        Interest expense: the sum of every interest account on the expense sheets (N, O).
 
-        Returns the estimated interest expense as a positive number.
-        If not separately identifiable, returns 0.
+        Which names are interest is the ratios' rule (``ratio_engine.expense_section``). Interest income is
+        not netted against it. Returns 0 when none is separately identifiable.
         """
+        from ratio_engine import expense_section
+
+        total = ZERO
         for summary in self.grouping.get("summaries", []):
-            letter = summary.get("lead_sheet", "")
-            if letter not in ("N", "O"):
+            if summary.get("lead_sheet", "") not in ("N", "O"):
                 continue
-            accounts = summary.get("accounts", [])
-            for acct in accounts:
-                if not isinstance(acct, dict):
+            for acct in summary.get("accounts", []):
+                if not isinstance(acct, dict) or acct.get("type") == "revenue":
                     continue
-                name = (acct.get("name", "") or acct.get("account", "")).lower()
-                for keyword, is_phrase in INTEREST_EXPENSE_KEYWORDS:
-                    if is_phrase and keyword in name:
-                        balance = safe_decimal(acct.get("net_balance"))
-                        if balance == ZERO:
-                            balance = safe_decimal(acct.get("debit")) - safe_decimal(acct.get("credit"))
-                        return quantize_monetary(abs(balance))
-        return ZERO
+                name = str(acct.get("name") or acct.get("account") or "").lower()
+                if expense_section(name) != "interest" or any(w in name for w in ("income", "revenue", "earned")):
+                    continue
+                total += self._account_net(acct)
+        return quantize_monetary(max(total, ZERO))
+
+    def _split_change(self, letter: str, matches: "Callable[[str], bool]") -> tuple[Decimal, Decimal]:
+        """A lead sheet's change (current less prior, debit-positive): (accounts that match, all others).
+
+        Without per-account detail nothing can be told apart and the whole change is in the second part.
+        """
+        if not self.prior_grouping:
+            return ZERO, ZERO
+        matched = ZERO
+        for grouping, sign in ((self.grouping, 1), (self.prior_grouping, -1)):
+            for summary in grouping.get("summaries", []):
+                if summary.get("lead_sheet") != letter:
+                    continue
+                for acct in summary.get("accounts", []) or []:
+                    if isinstance(acct, dict) and matches(str(acct.get("account") or acct.get("name") or "").lower()):
+                        matched += sign * self._account_net(acct)
+        return matched, self._compute_balance_change(letter) - matched
 
     def _compute_balance_change(self, letter: str) -> Decimal:
         """
@@ -1115,7 +1151,10 @@ class FinancialStatementBuilder:
         """Build operating activity line items (indirect method).
 
         Starts with net income, adds back non-cash items (depreciation),
-        then adjusts for working capital changes (B, C, D, G, H).
+        then adjusts for changes in working capital (B, C, D, G, H), deferred
+        tax assets (F) and long-term operating liabilities (J). Borrowings,
+        dividends payable and short-term investments on those sheets are left to
+        the financing and investing sections.
         Mutates notes list with depreciation/prior-period warnings.
         """
         items: list[CashFlowLineItem] = []
@@ -1171,11 +1210,11 @@ class FinancialStatementBuilder:
                 )
 
             # Change in Prepaid Expenses (D): increase = cash outflow
-            delta_d = self._compute_balance_change("D")
+            _, delta_d = self._split_change("D", _is_short_term_investment)
             if abs(delta_d) > MONETARY_NEAR_ZERO:
                 items.append(
                     CashFlowLineItem(
-                        "Change in Prepaid Expenses",
+                        "Change in Prepaid Expenses & Other Current Assets",
                         -delta_d,
                         source="D",
                         indent_level=1,
@@ -1185,7 +1224,7 @@ class FinancialStatementBuilder:
             # Change in Accounts Payable (G): liability increase = cash inflow
             # G has negative net_balance (credit), so change is also negative
             # When liability increases: more negative → delta is negative → flip = positive inflow
-            delta_g = self._compute_balance_change("G")
+            _, delta_g = self._split_change("G", self._is_financing_liability)
             if abs(delta_g) > MONETARY_NEAR_ZERO:
                 items.append(
                     CashFlowLineItem(
@@ -1197,7 +1236,7 @@ class FinancialStatementBuilder:
                 )
 
             # Change in Accrued Liabilities (H): same as AP
-            delta_h = self._compute_balance_change("H")
+            _, delta_h = self._split_change("H", self._is_financing_liability)
             if abs(delta_h) > MONETARY_NEAR_ZERO:
                 items.append(
                     CashFlowLineItem(
@@ -1207,10 +1246,25 @@ class FinancialStatementBuilder:
                         indent_level=1,
                     )
                 )
+
+            # Deferred taxes and other long-term operating liabilities (pension, warranty, retirement
+            # obligations) reconcile net income to operating cash; they are not borrowings.
+            deferred_tax_asset, _ = self._split_change("F", _is_deferred_tax)
+            _, delta_j = self._split_change("J", _is_borrowing)
+            for label, delta, source in (
+                ("Change in Deferred Tax Assets", deferred_tax_asset, "F"),
+                ("Change in Other Long-Term Liabilities", delta_j, "J"),
+            ):
+                if abs(delta) > MONETARY_NEAR_ZERO:
+                    items.append(CashFlowLineItem(label, -delta, source=source, indent_level=1))
         else:
             notes.append(NO_PRIOR_PERIOD_NOTE)
 
         return items
+
+    @staticmethod
+    def _is_financing_liability(name: str) -> bool:
+        return _is_borrowing(name) or _is_dividend_payable(name)
 
     # Accumulated depreciation / amortization accounts sit on
     # the asset lead sheets (E: "accumulated depreciation"; F: "amortization").
@@ -1316,7 +1370,8 @@ class FinancialStatementBuilder:
 
         # Change in Other Non-Current Assets (F), at cost — accumulated
         # amortization is excluded for the same reason as above.
-        delta_f = gross_f - prior_gross_f
+        # Deferred tax assets are an operating item.
+        delta_f = gross_f - prior_gross_f - self._split_change("F", _is_deferred_tax)[0]
         if abs(delta_f) > 0.005:
             items.append(
                 CashFlowLineItem(
@@ -1327,6 +1382,14 @@ class FinancialStatementBuilder:
                 )
             )
 
+        short_term_investments, _ = self._split_change("D", _is_short_term_investment)
+        if abs(short_term_investments) > MONETARY_NEAR_ZERO:
+            items.append(
+                CashFlowLineItem(
+                    "Change in Short-Term Investments", -short_term_investments, source="D", indent_level=1
+                )
+            )
+
         return items
 
     def _build_financing_items(
@@ -1334,7 +1397,8 @@ class FinancialStatementBuilder:
     ) -> list[CashFlowLineItem]:
         """Build financing activity line items.
 
-        Changes in long-term debt (I, J) and equity excluding retained earnings (K).
+        Changes in borrowings (I, and the notes, credit lines and current portions of debt on G, H and J),
+        dividends payable, and equity excluding retained earnings (K).
         ``equity_change`` is current less prior total equity as the balance
         sheets present it, i.e. each including its own unclosed earnings.
         """
@@ -1354,17 +1418,17 @@ class FinancialStatementBuilder:
                     )
                 )
 
-            # Change in Short-Term Debt / Other LT Liabilities (J)
-            delta_j = self._compute_balance_change("J")
-            if abs(delta_j) > MONETARY_NEAR_ZERO:
-                items.append(
-                    CashFlowLineItem(
-                        "Change in Other Long-Term Liabilities",
-                        -delta_j,
-                        source="J",
-                        indent_level=1,
-                    )
-                )
+            short_term_debt = self._split_change("G", _is_borrowing)[0] + self._split_change("H", _is_borrowing)[0]
+            dividends_payable = (
+                self._split_change("G", _is_dividend_payable)[0] + self._split_change("H", _is_dividend_payable)[0]
+            )
+            for label, delta, source in (
+                ("Change in Short-Term Debt", short_term_debt, "G/H"),
+                ("Change in Other Long-Term Debt", self._split_change("J", _is_borrowing)[0], "J"),
+                ("Change in Dividends Payable", dividends_payable, "G/H"),
+            ):
+                if abs(delta) > MONETARY_NEAR_ZERO:
+                    items.append(CashFlowLineItem(label, -delta, source=source, indent_level=1))
 
             # Change in equity excluding the period's result: owner contributions less
             # distributions/dividends. On a pre-closing TB the period's earnings are still on L-O, not K, so
@@ -1497,7 +1561,8 @@ class FinancialStatementBuilder:
         prior_by_name: dict[str, Decimal] = {}
         for acct in prior_accounts:
             prior_name, prior_net = self._account_name_and_net(acct)
-            prior_by_name[prior_name.lower()] = prior_net
+            key = prior_name.lower()
+            prior_by_name[key] = prior_by_name.get(key, ZERO) + prior_net
 
         # Equity accounts are credit-normal — flip sign so positive values
         # display as equity.
@@ -1509,7 +1574,16 @@ class FinancialStatementBuilder:
         for act in self.equity_activity:
             activity_by_name[(act.account or "").strip().lower()] = act
 
-        for acct in current_accounts:
+        # An equity account that is only on the prior trial balance (closed out, or renamed) still has a
+        # beginning balance; it ends the period at zero.
+        current_names = {self._account_name_and_net(acct)[0].lower() for acct in current_accounts}
+        ended = [
+            {"account": self._account_name_and_net(acct)[0], "net_balance": ZERO}
+            for acct in prior_accounts
+            if self._account_name_and_net(acct)[0].lower() not in current_names
+        ]
+
+        for acct in [*current_accounts, *ended]:
             name, account_net = self._account_name_and_net(acct)
             if not name:
                 continue
@@ -1517,7 +1591,7 @@ class FinancialStatementBuilder:
             if not is_explicit:
                 unmapped.append(name)
             ending = -account_net  # flip sign
-            beginning = -prior_by_name.get(name.lower(), ZERO)
+            beginning = -prior_by_name.pop(name.lower(), ZERO)
             act = activity_by_name.get(name.lower())
             # Callers may still hand in float activity amounts; read them exactly.
             contributions = quantize_monetary(act.contributions) if act else ZERO
@@ -1627,8 +1701,9 @@ class FinancialStatementBuilder:
 
         Operating: Start with net income, add back non-cash items, adjust
         for working capital changes.
-        Investing: Changes in non-current assets (E, F).
-        Financing: Changes in debt (I, J) and equity (K excl. retained earnings).
+        Investing: Changes in non-current assets (E, F) and short-term investments; deferred tax assets are operating.
+        Financing: Changes in debt on any sheet (H, I, J), dividends payable and equity (K excl. retained
+        earnings). Other long-term liabilities (deferred tax, pensions) are operating.
         """
         has_prior = bool(self.prior_grouping)
         notes: list[str] = []

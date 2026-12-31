@@ -369,3 +369,107 @@ class TestDepreciationIsNotInvestingCash:
         for current in (DEPRECIATION_ONLY, DEPRECIATION_AND_PURCHASE):
             cf = _cash_flow(current, FIXED_ASSET_OPENING).cash_flow_statement
             assert not any("Capital Expenditures" in i.label for i in cf.investing.items)
+
+
+# =============================================================================
+# Each change is in the section ASC 230 puts it in, whatever lead sheet it is on
+# =============================================================================
+
+# Net income 200 - 40 - 20 - 90 = 50. Non-cash depreciation 40 (in cost of sales) + 20 = 60. Accounts
+# payable +3, deferred tax asset -3 and deferred tax liability +6 are operating: 50 + 60 + 3 + 3 + 6 = 122.
+# Short-term investments bought for 25. Credit line +20, current portion of debt +3, long-term debt -10;
+# dividends of 12 declared, of which 2 more is still owed: 20 + 3 - 10 - 12 + 2 = 3. Cash 100 + 122 - 25 + 3 = 200.
+SECTIONS_OPENING = [
+    ("A", "Cash", 100.0, 0.0),
+    ("D", "Prepaid Insurance", 5.0, 0.0),
+    ("E", "Equipment", 300.0, 0.0),
+    ("E", "Accumulated Depreciation", 0.0, 60.0),
+    ("F", "Deferred Tax Asset", 8.0, 0.0),
+    ("G", "Accounts Payable", 0.0, 9.0),
+    ("H", "Line of Credit", 0.0, 10.0),
+    ("H", "Dividends Payable", 0.0, 4.0),
+    ("H", "Current Portion of Long-Term Debt", 0.0, 5.0),
+    ("I", "Long-Term Debt", 0.0, 50.0),
+    ("J", "Deferred Tax Liability", 0.0, 10.0),
+    ("K", "Common Stock", 0.0, 265.0),
+]
+SECTIONS_CLOSING = [
+    ("A", "Cash", 200.0, 0.0),
+    ("D", "Prepaid Insurance", 5.0, 0.0),
+    ("D", "Short-term Investments", 25.0, 0.0),
+    ("E", "Equipment", 300.0, 0.0),
+    ("E", "Accumulated Depreciation", 0.0, 120.0),
+    ("F", "Deferred Tax Asset", 5.0, 0.0),
+    ("G", "Accounts Payable", 0.0, 12.0),
+    ("H", "Line of Credit", 0.0, 30.0),
+    ("H", "Dividends Payable", 0.0, 6.0),
+    ("H", "Current Portion of Long-Term Debt", 0.0, 8.0),
+    ("I", "Long-Term Debt", 0.0, 40.0),
+    ("J", "Deferred Tax Liability", 0.0, 16.0),
+    ("K", "Common Stock", 0.0, 265.0),
+    ("K", "Dividends Declared", 12.0, 0.0),
+    ("L", "Sales", 0.0, 200.0),
+    ("M", "Depreciation - Factory", 40.0, 0.0),
+    ("N", "Depreciation - Office", 20.0, 0.0),
+    ("N", "Salaries", 90.0, 0.0),
+]
+
+
+def test_borrowings_taxes_and_investments_are_in_their_own_cash_flow_sections():
+    statements = _cash_flow(SECTIONS_CLOSING, SECTIONS_OPENING)
+    cf = statements.cash_flow_statement
+
+    assert statements.is_balanced
+    assert [(i.label, i.amount) for i in cf.operating.items] == [
+        ("Net Income", 50),
+        ("Depreciation & Amortization", 60),
+        ("Change in Accounts Payable", 3),
+        ("Change in Deferred Tax Assets", 3),
+        ("Change in Other Long-Term Liabilities", 6),
+    ]
+    assert [(i.label, i.amount) for i in cf.investing.items] == [("Change in Short-Term Investments", -25)]
+    assert [(i.label, i.amount) for i in cf.financing.items] == [
+        ("Change in Long-Term Debt", -10),
+        ("Change in Short-Term Debt", 23),
+        ("Change in Dividends Payable", 2),
+        ("Equity Changes (excl. Retained Earnings)", -12),
+    ]
+    assert (cf.operating.subtotal, cf.investing.subtotal, cf.financing.subtotal) == (122, -25, 3)
+    assert cf.net_change == 100
+    assert cf.is_reconciled is True
+
+
+def test_every_interest_account_is_in_interest_expense():
+    """Two loans: 10,000 + 5,000 = 15,000. Interest income is not netted, and interest payable is not expense."""
+    rows = [
+        ("A", "Cash", 90000.0, 0.0),
+        ("G", "Interest Payable", 0.0, 1000.0),
+        ("K", "Common Stock", 0.0, 27000.0),
+        ("L", "Sales", 0.0, 100000.0),
+        ("N", "Salaries", 25000.0, 0.0),
+        ("O", "Interest Expense - Term Loan", 10000.0, 0.0),
+        ("O", "Mortgage Interest", 5000.0, 0.0),
+        ("O", "Interest Income", 0.0, 2000.0),
+    ]
+    assert FinancialStatementBuilder(make_grouping(rows)).build().interest_expense == 15000
+
+
+def test_an_equity_account_only_on_the_prior_trial_balance_keeps_its_beginning_balance():
+    """Prior equity: capital 100 + retained earnings 250 - dividends 20 = 330. The dividends account was closed
+    into retained earnings (250 - 20 = 230) and is not on the current trial balance."""
+    prior = [
+        ("A", "Cash", 330.0, 0.0),
+        ("K", "Common Stock", 0.0, 100.0),
+        ("K", "Retained Earnings", 0.0, 250.0),
+        ("K", "Dividends", 20.0, 0.0),
+    ]
+    current = [
+        ("A", "Cash", 390.0, 0.0),
+        ("K", "Common Stock", 0.0, 100.0),
+        ("K", "Retained Earnings", 0.0, 230.0),
+        ("L", "Sales", 0.0, 60.0),
+    ]
+    soce = _cash_flow(current, prior).statement_of_changes_in_equity
+    assert sum(c.beginning_balance for c in soce.components) == soce.beginning_total_equity == 330
+    assert sum(c.ending_balance for c in soce.components) == soce.ending_total_equity == 390
+    assert soce.total_other_movement == 0
