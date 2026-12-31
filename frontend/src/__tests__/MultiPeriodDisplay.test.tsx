@@ -8,6 +8,7 @@
  */
 import { AccountMovementTable } from '@/components/multiPeriod/AccountMovementTable'
 import { BudgetSummaryCards } from '@/components/multiPeriod/BudgetSummaryCards'
+import { CombinedAccountsNotice } from '@/components/multiPeriod/CombinedAccountsNotice'
 import { PeriodBalanceBanner } from '@/components/multiPeriod/PeriodBalanceBanner'
 import type { AccountMovement, MovementSummaryResponse } from '@/hooks'
 import { render, screen } from '@/test-utils'
@@ -115,5 +116,30 @@ describe('PeriodBalanceBanner (MP-8)', () => {
       />,
     )
     expect(container).toBeEmptyDOMElement()
+  })
+})
+
+describe('CombinedAccountsNotice', () => {
+  const labels = { prior_label: 'FY1', current_label: 'FY2', budget_label: 'Plan' }
+
+  it('names the lines that were added together, with their file', () => {
+    render(
+      <CombinedAccountsNotice
+        comparison={{
+          ...labels,
+          duplicate_account_warnings: [
+            { period: 'current', original_accounts: ['RENT EXPENSE', 'Rent Expense'], line_count: 2 },
+            { period: 'budget', original_accounts: ['Postage'], line_count: 3 },
+          ],
+        }}
+      />,
+    )
+    expect(screen.getByText('FY2: RENT EXPENSE, Rent Expense (2 lines)')).toBeInTheDocument()
+    expect(screen.getByText('Plan: Postage (3 lines)')).toBeInTheDocument()
+  })
+
+  it('shows nothing when no lines were added together', () => {
+    render(<CombinedAccountsNotice comparison={{ ...labels, duplicate_account_warnings: [] }} />)
+    expect(screen.queryByRole('region', { name: 'Combined accounts' })).not.toBeInTheDocument()
   })
 })

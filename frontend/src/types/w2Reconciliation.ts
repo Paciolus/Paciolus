@@ -110,6 +110,7 @@ export interface W2CheckNotRun {
     | 'limit_not_supplied'
     | 'age_not_supplied'
     | 'form_941_quarters_incomplete'
+    | 'hsa_coverage_not_supplied'
     | 'form_941_field_not_supplied'
   employee_ids: string[]
   message: string

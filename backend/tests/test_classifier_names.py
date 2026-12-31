@@ -36,6 +36,9 @@ WRONG_TYPE = [
     ("Equipment Depreciation", X),
     ("Loan to Shareholder", A),
     ("Loans to Officers", A),
+    ("Employee Loans", A),
+    ("Allowance for Loan Losses", A),
+    ("Provision for Loan Losses", X),
     ("Costs and Estimated Earnings in Excess of Billings", A),
     ("Billings in Excess of Costs and Estimated Earnings", L),
     ("Equipment Loan", L),
@@ -281,3 +284,51 @@ class TestValidatorContraPatterns:
 def test_accumulated_contra_phrases_outrank_expense_words(name):
     # "amortization" (0.70) + "software" (0.70) outweighed "accumulated amortization" (0.90) on the first draft.
     assert CLASSIFIER.classify(name, -1000.0).category == AccountCategory.ASSET
+
+
+# The word for the charge ("cost of", "amortization", "impairment", "write-down", "interest") outranks the noun after
+# it, and a balance that carries one of those words stays a balance.
+CHARGES_AND_BALANCES = [
+    ("Cost of Revenue", X),
+    ("Costs of Revenue", X),
+    ("Cost of Service Revenue", X),
+    ("Amortization of Intangibles", X),
+    ("Goodwill Impairment", X),
+    ("Inventory Write-down", X),
+    ("Amortization of Right-of-Use Asset", X),
+    ("Mortgage Interest", X),
+    ("Interest on Loan", X),
+    ("Interest on Bonds Payable", X),
+    ("Loan Fees", X),
+    ("401(k) Match", X),
+    ("Bonuses", X),
+    ("Stock-Based Compensation", X),
+    ("Equity-Based Compensation", X),
+    ("Provision for Credit Losses", X),
+    ("Officer Compensation", X),
+    ("Guaranteed Payments to Partners", X),
+    ("Foreign Exchange Loss", X),
+    ("Penalties and Fines", X),
+    ("Customer Relationships", A),
+    ("Customer Lists", A),
+    ("Accrued Revenue", A),
+    ("Unbilled Revenue", A),
+    ("Accrued Income", A),
+    ("Capitalized Software", A),
+    ("Advances to Suppliers", A),
+    ("Accumulated Amortization", A),
+    ("Interest Receivable", A),
+    ("Interest Payable", L),
+    ("Accrued Interest", L),
+    ("Interest Income", R),
+    ("Consulting Fees Earned", R),
+    ("Accrued Income Taxes", L),
+    ("Share Premium", E),
+    ("Contributions", U),
+    ("Donations", U),
+]
+
+
+@pytest.mark.parametrize(("name", "expected"), CHARGES_AND_BALANCES)
+def test_the_charge_outranks_the_noun_that_follows(name, expected):
+    assert CLASSIFIER.classify(name, 0).category.value == expected

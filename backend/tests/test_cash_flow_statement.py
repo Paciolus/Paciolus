@@ -449,7 +449,7 @@ class TestCashFlowWithPriorPeriod:
         labels = [i.label for i in cf.operating.items]
         assert "Change in Accounts Receivable" in labels
         assert "Change in Inventory" in labels
-        assert "Change in Prepaid Expenses" in labels
+        assert "Change in Prepaid Expenses & Other Current Assets" in labels
         assert "Change in Accounts Payable" in labels
         assert "Change in Accrued Liabilities" in labels
 

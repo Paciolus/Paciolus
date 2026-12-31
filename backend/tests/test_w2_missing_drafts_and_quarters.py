@@ -198,3 +198,34 @@ class TestW9QuarterCoverage:
         assert result.summary["form_941_quarters_duplicated"] == []
         assert result.form_941_mismatches == []
         assert result.checks_not_run == []
+
+
+class TestSocialSecurityWageBase:
+    """Form 941 and box 3 stop at the wage base for each employee ($176,100 for 2025); payroll wages do not."""
+
+    def _two_employees(self):
+        # 250,000 is capped at 176,100; 100,000 is below the base. 176,100 + 100,000 = 276,100.
+        high = _employee("A1", ss_wages=D("250000"), ss_tax_withheld=D("10918.20"))
+        return [high, _employee("A2")]
+
+    def test_capped_941s_agree_with_payroll_above_the_base(self):
+        quarters = _quarters(
+            total_federal_wages=D("50000"),
+            total_federal_withholding=D("7500"),
+            total_ss_wages=D("69025"),  # 276,100 / 4
+            total_medicare_wages=D("50000"),
+        )
+        assert _run(self._two_employees(), [], quarters).form_941_mismatches == []
+
+    def test_941s_that_are_not_capped_are_a_mismatch(self):
+        quarters = _quarters(
+            total_federal_wages=D("50000"),
+            total_federal_withholding=D("7500"),
+            total_ss_wages=D("87500"),  # 350,000 / 4
+            total_medicare_wages=D("50000"),
+        )
+        (mismatch,) = _run(self._two_employees(), [], quarters).form_941_mismatches
+        assert mismatch.kind == DiscrepancyKind.SS_WAGES
+        assert mismatch.expected == D("276100.00")
+        assert mismatch.difference == D("73900.00")
+        assert "$176,100.00 wage base" in mismatch.message

@@ -1,6 +1,7 @@
 export { MovementBadge } from './MovementBadge'
 export { MovementSummaryCards } from './MovementSummaryCards'
 export { BudgetSummaryCards } from './BudgetSummaryCards'
+export { CombinedAccountsNotice } from './CombinedAccountsNotice'
 export { PeriodBalanceBanner } from './PeriodBalanceBanner'
 export { AccountMovementTable } from './AccountMovementTable'
 export { CategoryMovementSection } from './CategoryMovementSection'

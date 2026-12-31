@@ -489,6 +489,14 @@ class MultiPeriodPeriodBalanceInput(BaseModel):
     balanced: bool
 
 
+class MultiPeriodCombinedAccountInput(BaseModel):
+    """Lines of one file that the comparison added together under one name."""
+
+    period: str = Field(max_length=16)
+    original_accounts: list[str] = Field(default_factory=list, max_length=500)
+    line_count: int = Field(default=0, ge=0)
+
+
 class MultiPeriodRatioInputsInput(BaseModel):
     """One period's ratio inputs, as the comparison reports them."""
 
@@ -531,6 +539,9 @@ class MultiPeriodMemoInput(MethodologyCarrier, WorkpaperMetadata):
     # MP-8 each period's balance check (a line in the scope).
     ratio_trends: Optional[MultiPeriodRatioTrendsInput] = None
     period_balances: list[MultiPeriodPeriodBalanceInput] = Field(default_factory=list, max_length=3)
+    # Lines added together under one name; the memo names the first of them and states how many there are.
+    duplicate_account_warnings: list[MultiPeriodCombinedAccountInput] = Field(default_factory=list, max_length=500)
+    combined_account_count: int = Field(default=0, ge=0)
     filename: str = "multi_period_comparison"
 
 

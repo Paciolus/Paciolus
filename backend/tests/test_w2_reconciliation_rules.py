@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from w2_reconciliation_engine import (
     EmployeePayroll,
     EmployeeW2Draft,
+    HsaCoverage,
     W2ReconciliationConfig,
     reconcile_w2,
 )
@@ -124,3 +125,20 @@ def test_negative_tolerance_is_rejected():
         reconcile_w2(
             W2ReconciliationConfig(tax_year=2025, employees=[employee], w2_drafts=[_draft(employee)], tolerance=D("-1"))
         )
+
+
+def test_hsa_contributions_without_a_coverage_tier_are_reported_as_not_checked():
+    """There is no limit to compare them with, so a clean list must not imply that 20,000 was within one."""
+    employees = [_employee("A1", hsa_contributions=D("20000")), _employee("A2")]
+    result = reconcile_w2(W2ReconciliationConfig(tax_year=2025, employees=employees))
+
+    (notice,) = [n for n in result.checks_not_run if n["check"] == "hsa_contribution_limit"]
+    assert notice["reason"] == "hsa_coverage_not_supplied"
+    assert notice["employee_ids"] == ["A1"]
+    assert "$20,000.00" in notice["message"]
+
+
+def test_no_hsa_notice_when_coverage_is_given_or_there_are_no_contributions():
+    employees = [_employee("A1", hsa_contributions=D("4000"), hsa_coverage=HsaCoverage.SELF_ONLY), _employee("A2")]
+    result = reconcile_w2(W2ReconciliationConfig(tax_year=2025, employees=employees))
+    assert not [n for n in result.checks_not_run if n["check"] == "hsa_contribution_limit"]

@@ -15,13 +15,17 @@ judgment.
 Reporting thresholds are keyed by tax year; see
 ``THRESHOLDS_BY_TABLE_YEAR`` and ``thresholds_for_year()``:
   * Tax years through 2025: 1099-NEC $600; 1099-MISC boxes 1/3/6/10 $600,
-    box 2 (royalties) $10; 1099-INT $10.
+    box 2 (royalties) $10.
   * Tax year 2026: 1099-NEC and 1099-MISC boxes 1/3/6 $2,000 (One Big
     Beautiful Bill Act, 2025, for payments made after December 31, 2025);
-    royalties and 1099-INT stay $10; box 10 attorney gross proceeds stays
+    royalties stay $10; box 10 attorney gross proceeds stays
     $600 (IRS Instructions for Forms 1099-MISC and 1099-NEC).
   * Tax year 2027: the same boxes at $2,100, the first inflation adjustment
     (Rev. Proc. 2026-35); the others are unchanged.
+  * 1099-INT: interest a business pays in the course of its trade follows the
+    general threshold ($600, $2,000, $2,100). Interest paid by a bank, broker,
+    insurer or similar payer, or on publicly offered or registered debt, is
+    reportable from $10. The run states which payer it is (``InterestPayer``).
   * Later years: the inflation-indexed figure is not tabulated; the latest
     figures are applied with a notice (an indexed threshold can only be equal
     or higher, so applying them cannot miss a required filing).
@@ -35,7 +39,7 @@ Reporting thresholds are keyed by tax year; see
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import ROUND_HALF_UP, Decimal
 from enum import Enum
 from typing import Any
@@ -45,6 +49,7 @@ from shared.parsing_helpers import parse_date
 from shared.plurals import counted, pick
 from tax_tables import TABLES as TAX_TABLES
 from tax_tables import ThresholdFigure
+from tax_tables._schema import TRADE_OR_BUSINESS
 
 CENT = Decimal("0.01")
 ZERO = Decimal("0")
@@ -68,6 +73,21 @@ class PaymentCategory(str, Enum):
     ATTORNEY_FEES = "attorney_fees"  # → 1099-NEC box 1
     INTEREST = "interest"  # → 1099-INT box 1
     OTHER = "other"
+
+
+class InterestPayer(str, Enum):
+    """Who pays the interest: it decides the 1099-INT threshold."""
+
+    TRADE_OR_BUSINESS = "trade_or_business"  # IRC §6041: the general threshold of the year
+    BANK_OR_SIMILAR = "bank_or_similar"  # IRC §6049: $10
+
+
+INTEREST_PAYER_LABELS: dict[InterestPayer, str] = {
+    InterestPayer.TRADE_OR_BUSINESS: "a business paying interest in the course of its trade",
+    InterestPayer.BANK_OR_SIMILAR: (
+        "a bank, broker, insurer or similar payer, or an issuer of publicly offered or registered debt"
+    ),
+}
 
 
 class EntityType(str, Enum):
@@ -120,7 +140,7 @@ CATEGORY_TO_FORM_BOX: dict[PaymentCategory, tuple[FormType, int]] = {
 FORM_THRESHOLDS: dict[FormType, Decimal] = {
     FormType.NEC: Decimal("600"),
     FormType.MISC: Decimal("600"),
-    FormType.INT: Decimal("10"),
+    FormType.INT: Decimal("600"),
 }
 
 # 1099-MISC thresholds apply per box, not to the form's
@@ -146,8 +166,8 @@ LEGACY_GENERAL_THRESHOLD = Decimal("600")
 #
 # For payments made after December 31, 2025 the One Big Beautiful Bill Act (2025) sets the 1099-NEC and
 # 1099-MISC reporting threshold at $2,000 (it was $600), indexed for inflation from 2027; the IRS
-# instructions confirm the figure. Royalties ($10, IRC §6050N) and interest ($10, IRC §6049) are not
-# affected. Attorney gross proceeds (1099-MISC box 10, IRC §6045(f)) stay at $600: the IRS Instructions for
+# instructions confirm the figure. Interest a business pays in the course of its trade follows it (IRC
+# §6041(a)). Royalties ($10, IRC §6050N) and interest under IRC §6049 ($10) are not affected. Attorney gross proceeds (1099-MISC box 10, IRC §6045(f)) stay at $600: the IRS Instructions for
 # Forms 1099-MISC and 1099-NEC list them under "At least $600".
 #
 # The thresholds, with their citations, source URLs and the sentences they were read from, live in one file
@@ -168,6 +188,8 @@ class ThresholdItem:
     amount: Decimal
     basis: str
     needs_confirmation: bool = False
+    # The one kind of payer the threshold holds for; None when it holds for every payer.
+    interest_payer: InterestPayer | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -180,6 +202,12 @@ class ThresholdItem:
         }
 
 
+def _interest_payer(figure: ThresholdFigure) -> InterestPayer | None:
+    if figure.form != FormType.INT.value:
+        return None
+    return InterestPayer.TRADE_OR_BUSINESS if figure.payer == TRADE_OR_BUSINESS else InterestPayer.BANK_OR_SIMILAR
+
+
 def _items_from_table(figures: tuple[ThresholdFigure, ...]) -> tuple[ThresholdItem, ...]:
     """Build one year's thresholds from its table (``backend/tax_tables``)."""
     return tuple(
@@ -190,6 +218,7 @@ def _items_from_table(figures: tuple[ThresholdFigure, ...]) -> tuple[ThresholdIt
             f.amount.value,
             f.amount.citation,
             needs_confirmation=f.needs_confirmation,
+            interest_payer=_interest_payer(f),
         )
         for f in figures
     )
@@ -211,6 +240,7 @@ class ThresholdSchedule:
     table_year: int
     items: tuple[ThresholdItem, ...]
     notices: tuple[str, ...]
+    interest_payer: InterestPayer = InterestPayer.TRADE_OR_BUSINESS
 
     def box_threshold(self, form_type: FormType, box: int) -> Decimal:
         for item in self.items:
@@ -239,8 +269,10 @@ class ThresholdSchedule:
         }
 
 
-def thresholds_for_year(tax_year: int) -> ThresholdSchedule:
-    """Resolve the reporting thresholds for ``tax_year``.
+def thresholds_for_year(
+    tax_year: int, interest_payer: InterestPayer = InterestPayer.TRADE_OR_BUSINESS
+) -> ThresholdSchedule:
+    """Resolve the reporting thresholds for ``tax_year`` and the kind of payer of any interest.
 
     Years up to 2025 use the 2025 table (the $600 rules applied for decades).
     Years after the latest table use the latest table with a notice: an
@@ -254,7 +286,7 @@ def thresholds_for_year(tax_year: int) -> ThresholdSchedule:
         notices.append(
             "For payments made after December 31, 2025, the 1099-NEC and 1099-MISC (rents, other income, "
             "medical) reporting threshold is $2,000 under the One Big Beautiful Bill Act (2025), per the IRS "
-            "Instructions for Forms 1099-MISC and 1099-NEC. Royalties and 1099-INT remain $10, and attorney "
+            "Instructions for Forms 1099-MISC and 1099-NEC. Royalties remain $10, and attorney "
             "gross proceeds (1099-MISC box 10) remain $600."
         )
     if table_year >= 2027 and tax_year == table_year:
@@ -262,7 +294,7 @@ def thresholds_for_year(tax_year: int) -> ThresholdSchedule:
         notices.append(
             f"For payments made in {tax_year}, the 1099-NEC and 1099-MISC (rents, other income, medical) reporting "
             f"threshold is ${general:,.0f}: the $2,000 set by the One Big Beautiful Bill Act (2025), adjusted for "
-            "inflation. Royalties and 1099-INT remain $10, and attorney gross proceeds (1099-MISC box 10) remain $600."
+            "inflation. Royalties remain $10, and attorney gross proceeds (1099-MISC box 10) remain $600."
         )
     if tax_year > LATEST_TABULATED_YEAR:
         notices.append(
@@ -276,8 +308,21 @@ def thresholds_for_year(tax_year: int) -> ThresholdSchedule:
     return ThresholdSchedule(
         tax_year=tax_year,
         table_year=table_year,
-        items=THRESHOLDS_BY_TABLE_YEAR[table_year],
+        items=tuple(
+            item for item in THRESHOLDS_BY_TABLE_YEAR[table_year] if item.interest_payer in (None, interest_payer)
+        ),
         notices=tuple(notices),
+        interest_payer=interest_payer,
+    )
+
+
+def _interest_notice(schedule: ThresholdSchedule) -> str:
+    other = next(p for p in InterestPayer if p != schedule.interest_payer)
+    other_amount = thresholds_for_year(schedule.tax_year, other).form_threshold(FormType.INT)
+    return (
+        f"Interest is measured against ${schedule.form_threshold(FormType.INT):,.0f}, the 1099-INT threshold for "
+        f"{INTEREST_PAYER_LABELS[schedule.interest_payer]}. For {INTEREST_PAYER_LABELS[other]}, it is "
+        f"${other_amount:,.0f}."
     )
 
 
@@ -294,6 +339,7 @@ class Form1099Settings:
     misc_6: Decimal | None = None
     misc_10: Decimal | None = None
     int_1: Decimal | None = None
+    interest_payer: str | None = None
 
 
 THRESHOLD_FIELDS: dict[str, tuple[FormType, int]] = {
@@ -312,7 +358,12 @@ NEC_STEP, MISC_STEP, INT_STEP, DATA_QUALITY_STEP = "form_1099_nec", "form_1099_m
 
 def applied_settings(schedule: ThresholdSchedule) -> Form1099Settings:
     amounts = {name: schedule.box_threshold(form, box) for name, (form, box) in THRESHOLD_FIELDS.items()}
-    return Form1099Settings(tax_year=schedule.tax_year, table_year=schedule.table_year, **amounts)
+    return Form1099Settings(
+        tax_year=schedule.tax_year,
+        table_year=schedule.table_year,
+        interest_payer=INTEREST_PAYER_LABELS[schedule.interest_payer],
+        **amounts,
+    )
 
 
 def _methodology(schedule: ThresholdSchedule) -> MethodologyRecord:
@@ -362,6 +413,7 @@ class Form1099Config:
     tax_year: int
     vendors: list[VendorRecord]
     payments: list[VendorPayment]
+    interest_payer: InterestPayer = InterestPayer.TRADE_OR_BUSINESS
 
 
 # =============================================================================
@@ -600,7 +652,9 @@ def prepare_1099s(config: Form1099Config) -> Form1099Result:
     if config.tax_year < 2000 or config.tax_year > 2099:
         raise Form1099InputError(f"Tax year must be a reasonable 4-digit year (got {config.tax_year})")
 
-    schedule = thresholds_for_year(config.tax_year)
+    schedule = thresholds_for_year(config.tax_year, config.interest_payer)
+    if any(p.payment_category == PaymentCategory.INTEREST for p in config.payments):
+        schedule = replace(schedule, notices=(*schedule.notices, _interest_notice(schedule)))
     vendors_by_id: dict[str, VendorRecord] = {v.vendor_id: v for v in config.vendors}
 
     # The filing threshold applies per payee, and a payee is

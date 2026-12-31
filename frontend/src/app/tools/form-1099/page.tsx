@@ -81,9 +81,9 @@ export default function Form1099Page() {
                 <div className="ledger-panel p-6">
                   <h3 className="font-serif text-content-primary text-sm mb-2">Thresholds by Tax Year</h3>
                   <p className="font-sans text-content-tertiary text-xs">
-                    Applies the thresholds for the tax year you choose: $600 for 1099-NEC and most 1099-MISC
-                    boxes through 2025, $2,000 for 2026 (One Big Beautiful Bill Act, 2025) and that amount
-                    adjusted for inflation from 2027, and $10 for royalties and 1099-INT. Each run lists the figures applied and their basis; payees between
+                    Applies the thresholds for the tax year you choose: $600 for 1099-NEC, most 1099-MISC
+                    boxes and interest a business pays in its trade through 2025, $2,000 for 2026 (One Big Beautiful Bill Act, 2025) and that amount
+                    adjusted for inflation from 2027, and $10 for royalties and for interest paid by a bank or similar payer. Each run lists the figures applied and their basis; payees between
                     $600 and the year&apos;s threshold are shown separately for review. Medical and legal
                     payments stay reportable for corporate vendors (see the IRS 1099 instructions).
                   </p>

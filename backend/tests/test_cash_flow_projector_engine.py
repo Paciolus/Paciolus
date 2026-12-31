@@ -49,6 +49,24 @@ class TestProjectionShape:
             assert len(scenario.daily) == FORECAST_DAYS
             assert set(scenario.horizon.keys()) == set(HORIZON_BUCKETS)
 
+    def test_a_receipt_and_a_payment_on_one_day_are_both_counted(self):
+        # +30,000 and -10,000 on the same day: inflow 30,000 and outflow 10,000, not a net 20,000 inflow.
+        day = date(2026, 1, 10)
+        cfg = _basic_config(
+            ar_aging=AgingBuckets(),
+            ap_aging=AgingBuckets(),
+            recurring_flows=[
+                RecurringFlow("Retainer", Decimal("30000"), "quarterly", day),
+                RecurringFlow("Payroll", Decimal("-10000"), "quarterly", day),
+            ],
+        )
+        for scenario in project_cash_flow(cfg).scenarios.values():
+            d30 = scenario.horizon[30]
+            assert d30.cumulative_inflow == Decimal("30000.00")
+            assert d30.cumulative_outflow == Decimal("10000.00")
+            assert d30.ending_balance == Decimal("120000.00")  # 100,000 + 30,000 - 10,000
+            assert scenario.daily[9].recurring_net == Decimal("20000.00")
+
     def test_horizon_buckets_reflect_cumulative_values(self):
         forecast = project_cash_flow(_basic_config())
         base = forecast.scenarios["base"]

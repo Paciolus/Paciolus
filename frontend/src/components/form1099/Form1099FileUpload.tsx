@@ -15,6 +15,7 @@ import { FileDropZone, PrimaryActionButton, TaxYearSelect, TemplateDownloadLink 
 import type { TaxYearState } from '@/hooks/useTaxYear'
 import type {
   Form1099Request,
+  InterestPayer1099,
   PaymentRequest,
   VendorRequest,
 } from '@/types/form1099'
@@ -37,6 +38,7 @@ export function Form1099FileUpload({ onAnalyze, onExport, loading, taxYears }: F
   const [paymentsFile, setPaymentsFile] = useState<File | null>(null)
   const { year } = taxYears
   const [parsed, setParsed] = useState<ParsedState>({ vendors: [], payments: [] })
+  const [interestPayer, setInterestPayer] = useState<InterestPayer1099>('trade_or_business')
   const [parseError, setParseError] = useState('')
 
   const handleVendors = useCallback(async (f: File) => {
@@ -69,8 +71,9 @@ export function Form1099FileUpload({ onAnalyze, onExport, loading, taxYears }: F
       tax_year: year,
       vendors: parsed.vendors,
       payments: parsed.payments,
+      interest_payer: interestPayer,
     }
-  }, [parsed, year])
+  }, [parsed, year, interestPayer])
 
   const canRun = payload !== null && !loading
 
@@ -128,6 +131,24 @@ export function Form1099FileUpload({ onAnalyze, onExport, loading, taxYears }: F
           {parseError}
         </div>
       )}
+
+      <label className="flex flex-col gap-1 mb-4 text-xs font-sans text-content-secondary">
+        <span>Interest in the payments is paid by</span>
+        <select
+          value={interestPayer}
+          onChange={e => setInterestPayer(e.target.value as InterestPayer1099)}
+          disabled={loading}
+          className="max-w-xl px-2 py-1.5 rounded border border-theme bg-surface-card font-sans text-sm text-content-primary focus:outline-hidden focus:ring-2 focus:ring-sage-500"
+        >
+          <option value="trade_or_business">A business, in the course of its trade</option>
+          <option value="bank_or_similar">
+            A bank, broker, insurer or similar payer, or an issuer of publicly offered or registered debt
+          </option>
+        </select>
+        <span className="text-content-tertiary">
+          For a business, the year&apos;s general threshold applies. For the other payers, it is $10.
+        </span>
+      </label>
 
       {taxYears.note && <p className="mb-3 text-xs font-sans text-content-tertiary">{taxYears.note}</p>}
       <div className="flex flex-wrap items-start gap-3">

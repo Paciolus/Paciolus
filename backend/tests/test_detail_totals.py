@@ -125,7 +125,7 @@ def test_current_assets_subtotal_is_the_sum_of_the_lines_shown(case):
     balances, _rows, _total = CASES[case]
     fs = _fs(dict(zip("ABCD", balances)))
     bs = {li.label: li for li in fs.balance_sheet}
-    lines = ["Cash and Cash Equivalents", "Receivables", "Inventory", "Prepaid Expenses"]
+    lines = ["Cash and Cash Equivalents", "Receivables", "Inventory", "Prepaid Expenses & Other Current Assets"]
     detail = sum((_shown(bs[label].amount) for label in lines), Decimal("0"))
     assert _shown(bs["Total Current Assets"].amount) == detail
     assert _shown(fs.total_assets) == detail

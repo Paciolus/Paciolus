@@ -880,7 +880,7 @@ A PDF memo for this tool is not yet available.
 | Vendors (max 5,000) | Vendor ID, Vendor Name, TIN (EIN or SSN, formatted or not), Entity Type, Address, City, State, Postal Code |
 | Payments (max 50,000) | Vendor ID, Amount, Payment Category, Payment Method |
 
-Plus the tax year, chosen from a list that starts on last calendar year. Years before 2025 use the 2025
+Plus who pays any interest (a business in its trade, or a bank or similar payer), and the tax year, chosen from a list that starts on last calendar year. Years before 2025 use the 2025
 thresholds; a year awaiting sign-off is shown but cannot be chosen. Entity type drives the corporate safe harbour, and payment method drives the processor exemption, so both affect whether a vendor becomes a candidate.
 
 ### 18.2 Thresholds
@@ -894,7 +894,8 @@ tested box by box):
 | 1099-MISC box 1 rents, box 3 other income, box 6 medical | $600 | $2,000 | $2,100 |
 | 1099-MISC box 2 royalties | $10 | $10 | $10 |
 | 1099-MISC box 10 gross proceeds to an attorney | $600 | $600 | $600 |
-| 1099-INT — interest | $10 | $10 | $10 |
+| 1099-INT — interest a business pays in the course of its trade (the default) | $600 | $2,000 | $2,100 |
+| 1099-INT — interest paid by a bank, broker, insurer or similar payer, or on publicly offered or registered debt | $10 | $10 | $10 |
 
 > **Where the figures come from.** The One Big Beautiful Bill Act (2025) raised the 1099-NEC and
 > 1099-MISC threshold to $2,000 for payments made after December 31, 2025, adjusted for inflation from
@@ -963,7 +964,7 @@ Both layouts are computed and returned; the `entity_size` field tells you which 
 
 - **Schedule M-1 / M-3** — the reconciliation from book income to taxable income, adjustments classified permanent or temporary.
 - **Deferred tax rollforward** — beginning balances, the movement from this year's temporary differences, and ending deferred tax asset / liability.
-- **Tax provision** — current and deferred components at the supplied rates.
+- **Tax provision** — current and deferred components at the supplied rates. State tax is deducted before federal tax is computed.
 
 **The engine is a calculator, not a tax opinion.** Whether a given adjustment is permanent or temporary for the entity's facts is the practitioner's determination, and the classification you supply is the classification it uses.
 

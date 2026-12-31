@@ -297,3 +297,74 @@ def test_financial_statements_pdf_debt_to_equity_and_disclosure():
     text = " ".join(getattr(f, "text", "") for f in story)
     assert "0.75x" in text  # 300k / (500k − 100k)
     assert "Equity includes -$100,000.00 of unclosed current-period earnings" in text
+
+
+def _ratio_text(**figures):
+    from types import SimpleNamespace
+
+    from pdf.sections.ratios import render_quality_of_earnings, render_ratios
+    from pdf.styles import create_classical_styles
+
+    values = dict(
+        balance_sheet=[],
+        total_assets=0.0,
+        total_liabilities=0.0,
+        total_equity=0.0,
+        total_revenue=400_000.0,
+        gross_profit=None,
+        operating_income=None,
+        net_income=0.0,
+        depreciation_amount=0.0,
+        interest_expense=0.0,
+        has_prior_period=False,
+        cash_flow_statement=None,
+    )
+    values.update(figures)
+    statements = SimpleNamespace(**values)
+    story: list = []
+    render_ratios(story, create_classical_styles(), statements)
+    render_quality_of_earnings(story, create_classical_styles(), statements, True)
+    return " ".join(getattr(f, "text", "") for f in story)
+
+
+def test_the_pdf_quick_ratio_is_current_assets_less_inventory():
+    """(500,000 - 200,000) / 150,000 = 2.00. Cash and receivables alone (240,000) would give 1.60."""
+    from financial_statement_builder import StatementLineItem as Line
+
+    text = _ratio_text(
+        balance_sheet=[
+            Line("Cash and Cash Equivalents", 100_000.0, indent_level=1, lead_sheet_ref="A"),
+            Line("Receivables", 140_000.0, indent_level=1, lead_sheet_ref="B"),
+            Line("Inventory", 200_000.0, indent_level=1, lead_sheet_ref="C"),
+            Line("Prepaid Expenses & Other Current Assets", 60_000.0, indent_level=1, lead_sheet_ref="D"),
+            Line("Total Current Assets", 500_000.0, is_subtotal=True),
+            Line("Total Current Liabilities", 150_000.0, is_subtotal=True),
+        ],
+    )
+    assert "2.00x" in text
+    assert "1.60x" not in text
+
+
+def test_the_pdf_states_negative_equity_instead_of_a_negative_ratio():
+    """Assets 300,000 less liabilities 500,000 = equity -200,000; 500,000 / -200,000 = -2.50 is not low leverage."""
+    text = _ratio_text(total_assets=300_000.0, total_liabilities=500_000.0, total_equity=-200_000.0)
+    assert "n/m (negative equity)" in text
+    assert "-2.50x" not in text
+
+
+@pytest.mark.parametrize(
+    ("operating_cash_flow", "net_income", "expected"),
+    [
+        (-200_000.0, -100_000.0, "Not meaningful"),
+        (50_000.0, -100_000.0, "Not meaningful"),
+        (150_000.0, 100_000.0, "1.50x"),
+    ],
+)
+def test_the_pdf_cash_conversion_ratio_is_not_meaningful_in_a_loss_year(operating_cash_flow, net_income, expected):
+    """-200,000 / -100,000 = 2.00 would call a cash drain strong earnings quality."""
+    from types import SimpleNamespace
+
+    cash_flow = SimpleNamespace(operating=SimpleNamespace(subtotal=operating_cash_flow), has_prior_period=True)
+    text = _ratio_text(net_income=net_income, cash_flow_statement=cash_flow)
+    assert expected in text
+    assert ("strong earnings quality" in text) == (net_income > 0)

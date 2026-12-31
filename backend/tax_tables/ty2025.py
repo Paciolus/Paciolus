@@ -28,7 +28,7 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from tax_tables._schema import Figure, SignOff, TaxYearTable, ThresholdFigure, W2Figures
+from tax_tables._schema import TRADE_OR_BUSINESS, Figure, SignOff, TaxYearTable, ThresholdFigure, W2Figures
 
 TAX_YEAR = 2025
 
@@ -205,13 +205,28 @@ FORM_1099: tuple[ThresholdFigure, ...] = (
     ThresholdFigure(
         "1099-INT",
         1,
-        "Interest income",
+        "Interest paid by a bank, broker, insurer or similar payer, or on publicly offered or registered debt",
         Figure(
             Decimal("10"),
             f"IRC §6049; {_INT}",
             _I1099INT,
             "To whom you paid amounts reportable in boxes 1, 3, or 8 of at least $10",
         ),
+    ),
+    # Not covered by the recorded sign-off, so each run marks it as a figure to confirm.
+    ThresholdFigure(
+        "1099-INT",
+        1,
+        "Other interest paid in the course of a trade or business",
+        Figure(
+            Decimal("600"),
+            f"IRC §6041(a); {_INT}",
+            _I1099INT,
+            "(or at least $600 of interest paid in the course of your trade or business described in the instructions "
+            "for Box 1. Interest Income, later)",
+        ),
+        needs_confirmation=True,
+        payer=TRADE_OR_BUSINESS,
     ),
 )
 

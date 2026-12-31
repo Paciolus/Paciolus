@@ -119,7 +119,8 @@ def list_standard_adjustments(
                 "code": s.code,
                 "description": s.description,
                 "difference_type": s.difference_type.value,
-                "typical_direction": s.typical_direction.value,
+                "typical_direction": s.typical_direction.value if s.typical_direction else None,
+                "direction_note": s.direction_note,
             }
             for s in STANDARD_ADJUSTMENTS
         ]
@@ -218,8 +219,9 @@ def export_book_to_tax_csv(
     writer.writerow(["Tax Provision"])
     p = result.tax_provision
     writer.writerow(["", "Taxable Income", number_cell(p.taxable_income)])
-    writer.writerow(["", "Current Federal Tax", number_cell(p.current_federal_tax)])
     writer.writerow(["", "Current State Tax", number_cell(p.current_state_tax)])
+    writer.writerow(["", "Taxable Income Less State Tax (federal base)", number_cell(p.federal_taxable_income)])
+    writer.writerow(["", "Current Federal Tax", number_cell(p.current_federal_tax)])
     writer.writerow(["", "Deferred Tax Expense", number_cell(p.deferred_tax_expense)])
     writer.writerow(["", "Total Tax Expense", number_cell(p.total_tax_expense)])
     writer.writerow(["", "Effective Rate", number_cell(p.effective_rate)])

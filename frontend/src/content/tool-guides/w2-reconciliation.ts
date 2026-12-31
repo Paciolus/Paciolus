@@ -46,8 +46,8 @@ export const W2_RECONCILIATION_GUIDE: ToolGuide = {
     'Difference tolerance and severity': 'Differences within your tolerance ($1.00 by default) are ignored; larger ones are medium, and those over 100 times the tolerance are high.',
     '401(k) elective deferral limit': '401(k) deferrals above the year\'s statutory limit, plus any age-based catch-up the employee qualifies for, are flagged.',
     'SIMPLE IRA deferral limit': 'SIMPLE IRA deferrals above the year\'s statutory limit are flagged; the catch-up part is reported as not run when its figure or the employee\'s age is missing.',
-    'HSA contribution limit': 'HSA contributions above the year\'s statutory limit for the employee\'s coverage tier are flagged; the age-55 catch-up is reported as not run when it cannot be applied.',
-    'Form 941 quarters versus payroll and the W-3': 'The four quarterly 941s are added up and compared with payroll and the W-3; this runs only with exactly one 941 for each quarter.',
+    'HSA contribution limit': 'HSA contributions above the year\'s statutory limit for the employee\'s coverage tier are flagged; the age-55 catch-up is reported as not run when it cannot be applied, and the whole check when contributions have no coverage tier.',
+    'Form 941 quarters versus payroll and the W-3': 'The four quarterly 941s are added up and compared with payroll and the W-3; this runs only with exactly one 941 for each quarter. Payroll Social Security wages are capped at the wage base for each employee first, as the 941 is.',
   },
   reading: {
     quick: [

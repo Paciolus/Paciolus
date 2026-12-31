@@ -186,6 +186,12 @@ SPECS: tuple[Spec, ...] = (
         for box in (1, 3, 6)
     ),
     Spec(
+        "1099-INT box 1, trade or business",
+        "threshold",
+        r"For payments made in calendar year {year}, the reporting threshold for payments described in "
+        r"\W{0,3}\s*6041\(a\) is " + _AMOUNT,
+    ),
+    Spec(
         "1099-NEC box 1",
         "p15_nec",
         r"Form 1099 ?-NEC, Nonemployee Compensation, to report payments of \$[\d,]+ or more made in \d{4} \("
@@ -194,6 +200,11 @@ SPECS: tuple[Spec, ...] = (
     ),
     # Instructions for Forms 1099-INT and 1099-OID.
     Spec("1099-INT box 1", "i1099int", r"reportable in boxes 1, 3, or 8 of at least " + _AMOUNT),
+    Spec(
+        "1099-INT box 1, trade or business",
+        "i1099int",
+        r"at least " + _AMOUNT + r" of interest paid in the course of your trade or business",
+    ),
 )
 
 KEYS: tuple[str, ...] = tuple(dict.fromkeys(spec.key for spec in SPECS))
@@ -218,6 +229,7 @@ INDEXED_FROM: dict[str, int] = {
     "1099-MISC box 1": FIRST_INDEXED_1099_YEAR,
     "1099-MISC box 3": FIRST_INDEXED_1099_YEAR,
     "1099-MISC box 6": FIRST_INDEXED_1099_YEAR,
+    "1099-INT box 1, trade or business": FIRST_INDEXED_1099_YEAR,
 }
 
 # A numbered IRS notice or revenue procedure (irs-drop/n-25-67.pdf) never changes.
@@ -250,7 +262,7 @@ def specs_for(key: str, year: int) -> list[Spec]:
     specs = [s for s in SPECS if s.key == key]
     if INDEXED_FROM.get(key) == FIRST_INDEXED_1099_YEAR:
         indexed = year >= FIRST_INDEXED_1099_YEAR
-        specs = [s for s in specs if (s.document != "i1099mec") == indexed]
+        specs = [s for s in specs if (s.document not in ("i1099mec", "i1099int")) == indexed]
     return specs
 
 

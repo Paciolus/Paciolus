@@ -14,6 +14,7 @@ from form_1099_engine import (
     Form1099Config,
     Form1099InputError,
     FormType,
+    InterestPayer,
     PaymentCategory,
     PaymentMethod,
     VendorPayment,
@@ -79,11 +80,12 @@ class TestThresholds:
         result = prepare_1099s(cfg)
         assert result.candidates == []
 
-    def test_int_threshold_ten_dollars(self):
+    def test_int_threshold_ten_dollars_for_a_bank_or_similar_payer(self):
         cfg = Form1099Config(
             tax_year=2025,
             vendors=[_vendor()],
             payments=[_payment(amount="10", category=PaymentCategory.INTEREST)],
+            interest_payer=InterestPayer.BANK_OR_SIMILAR,
         )
         result = prepare_1099s(cfg)
         assert len(result.candidates) == 1
@@ -276,7 +278,7 @@ class TestThresholdConstants:
         """FORM_THRESHOLDS holds the figures for tax years through 2025."""
         assert FORM_THRESHOLDS[FormType.NEC] == Decimal("600")
         assert FORM_THRESHOLDS[FormType.MISC] == Decimal("600")
-        assert FORM_THRESHOLDS[FormType.INT] == Decimal("10")
+        assert FORM_THRESHOLDS[FormType.INT] == Decimal("600")
 
 
 class TestReportingRules:
@@ -435,15 +437,47 @@ class TestThresholdsByYear:
         (candidate,) = result.candidates
         assert (candidate.form_type, candidate.box_amounts[0].box) == ("1099-MISC", 2)
 
-    def test_2026_interest_stays_at_ten_dollars(self):
-        result = prepare_1099s(
+    def _interest(self, year, amount, **config):
+        return prepare_1099s(
             Form1099Config(
-                tax_year=2026,
+                tax_year=year,
                 vendors=[_vendor()],
-                payments=[_payment(amount="10", category=PaymentCategory.INTEREST)],
+                payments=[_payment(amount=amount, category=PaymentCategory.INTEREST)],
+                **config,
             )
         )
-        assert [c.form_type for c in result.candidates] == ["1099-INT"]
+
+    @pytest.mark.parametrize("year", [2025, 2026, 2027])
+    def test_interest_stays_at_ten_dollars_for_a_bank_or_similar_payer(self, year):
+        payer = InterestPayer.BANK_OR_SIMILAR
+        assert [c.form_type for c in self._interest(year, "10", interest_payer=payer).candidates] == ["1099-INT"]
+        assert self._interest(year, "9.99", interest_payer=payer).candidates == []
+
+    @pytest.mark.parametrize(
+        ("year", "below", "at"), [(2025, "599.99", "600"), (2026, "1999.99", "2000"), (2027, "2099.99", "2100")]
+    )
+    def test_interest_a_business_pays_in_its_trade_follows_the_general_threshold(self, year, below, at):
+        assert self._interest(year, below).candidates == []
+        assert [c.form_type for c in self._interest(year, at).candidates] == ["1099-INT"]
+
+    def test_interest_of_a_business_below_the_threshold_is_listed_from_600(self):
+        assert self._interest(2026, "50").below_threshold_payees == []
+        (payee,) = self._interest(2026, "1500").below_threshold_payees
+        assert payee.form_type == "1099-INT"
+        assert "$2,000.00" in payee.reason
+
+    def test_a_run_with_interest_says_which_payer_and_threshold_it_used(self):
+        business = self._interest(2026, "50")
+        assert any("against $2,000" in n and "bank" in n and "it is $10." in n for n in business.notices)
+        bank = self._interest(2026, "50", interest_payer=InterestPayer.BANK_OR_SIMILAR)
+        assert any("against $10," in n and "it is $2,000." in n for n in bank.notices)
+        for result, amount in ((business, "2000.00"), (bank, "10.00")):
+            rows = [i for i in result.to_dict()["thresholds"]["items"] if i["form_type"] == "1099-INT"]
+            assert [r["amount"] for r in rows] == [amount]
+
+    def test_a_run_without_interest_has_no_interest_notice(self):
+        result = prepare_1099s(Form1099Config(tax_year=2026, vendors=[_vendor()], payments=[_payment(amount="50")]))
+        assert not any("1099-INT" in n for n in result.notices)
 
     def test_2026_rents_at_1500_are_listed_below_threshold(self):
         result = prepare_1099s(
@@ -491,5 +525,7 @@ class TestThresholdsByYear:
         schedule = thresholds_for_year(year)
         assert schedule.table_year == table_year
         assert schedule.form_threshold(FormType.NEC) == Decimal(nec)
-        assert schedule.form_threshold(FormType.INT) == Decimal("10")
+        assert schedule.form_threshold(FormType.INT) == Decimal(nec)
+        bank = thresholds_for_year(year, InterestPayer.BANK_OR_SIMILAR)
+        assert bank.form_threshold(FormType.INT) == Decimal("10")
         assert schedule.box_threshold(FormType.MISC, 2) == Decimal("10")

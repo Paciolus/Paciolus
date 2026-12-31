@@ -204,6 +204,7 @@ class BookToTaxProvisionResponse(_Strict):
     """``TaxProvision.to_dict`` (with ``is_complete`` + ``limitations``)."""
 
     taxable_income: str
+    federal_taxable_income: str
     current_federal_tax: str
     current_state_tax: str
     deferred_tax_expense: str
@@ -488,6 +489,7 @@ class W2CheckNotRunResponse(_Strict):
         "limit_not_supplied",
         "age_not_supplied",
         "form_941_quarters_incomplete",
+        "hsa_coverage_not_supplied",
         "form_941_field_not_supplied",
     ]
     employee_ids: list[str]

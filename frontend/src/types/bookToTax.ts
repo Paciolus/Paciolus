@@ -79,6 +79,8 @@ export interface DeferredTaxRollforward {
 
 export interface TaxProvision {
   taxable_income: string
+  /** Taxable income less current state tax: the base of the federal tax. */
+  federal_taxable_income: string
   current_federal_tax: string
   current_state_tax: string
   deferred_tax_expense: string
@@ -105,7 +107,9 @@ export interface StandardAdjustment {
   code: string
   description: string
   difference_type: DifferenceType
-  typical_direction: AdjustmentDirection
+  /** Null when neither direction is usual: the user chooses, helped by `direction_note`. */
+  typical_direction: AdjustmentDirection | null
+  direction_note?: string
 }
 
 export interface StandardAdjustmentsResponse {

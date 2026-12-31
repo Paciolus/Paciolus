@@ -476,7 +476,10 @@ def _test_revenue_decline(
         )
     else:
         severity = "low"
-        direction = "increased" if change_pct > NEAR_ZERO else "remained stable"
+        if round(change_pct * 100, 1) == 0:
+            direction = "remained stable"
+        else:
+            direction = "increased" if change_pct > 0 else "decreased"
         description = (
             f"Revenue {direction} ({change_pct * 100:+.1f}%) from {_usd(prior_revenue)} to {_usd(total_revenue)}."
         )

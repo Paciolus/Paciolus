@@ -215,7 +215,6 @@ LEAD_SHEET_RULES: list[LeadSheetRule] = [
     LeadSheetRule("savings", LeadSheet.A, 0.95),
     LeadSheetRule("money market", LeadSheet.A, 0.95, is_phrase=True),
     LeadSheetRule("cash equivalent", LeadSheet.A, 1.0, is_phrase=True),
-    LeadSheetRule("short-term investment", LeadSheet.A, 0.95, is_phrase=True),  # Current asset, not F
     LeadSheetRule("treasury bill", LeadSheet.A, 0.85, is_phrase=True),
     # -------------------------------------------------------------------------
     # B: Receivables
@@ -250,6 +249,8 @@ LEAD_SHEET_RULES: list[LeadSheetRule] = [
     LeadSheetRule("deposit", LeadSheet.D, 0.75),
     LeadSheetRule("security deposit", LeadSheet.D, 0.85, is_phrase=True),
     LeadSheetRule("advance", LeadSheet.D, 0.70),
+    # Current, but not cash unless the maturity is three months or less when bought, which a name does not say.
+    LeadSheetRule("short-term investment", LeadSheet.D, 0.95, is_phrase=True),
     LeadSheetRule("other current asset", LeadSheet.D, 0.90, is_phrase=True),
     # -------------------------------------------------------------------------
     # E: Property, Plant & Equipment
@@ -859,6 +860,25 @@ def _place_on_side(
     )
 
 
+def _place_expense(assignment: LeadSheetAssignment, account_name: str, subtype: str) -> LeadSheetAssignment:
+    """Put an expense on the sheet of its section (``ratio_engine.expense_section``), the one the ratios use:
+    cost of sales on M, operating expenses on N, interest, income tax and non-operating items on O."""
+    from ratio_engine import expense_section
+
+    section = expense_section(account_name, subtype)
+    sheet = {"cost_of_sales": LeadSheet.M, "operating": LeadSheet.N}.get(section, LeadSheet.O)
+    if assignment.lead_sheet is sheet:
+        return assignment
+    return LeadSheetAssignment(
+        account_name=assignment.account_name,
+        lead_sheet=sheet,
+        lead_sheet_name=LEAD_SHEET_NAMES[sheet],
+        confidence=0.7,
+        matched_keywords=[],
+        is_override=False,
+    )
+
+
 def assign_lead_sheet_following_classifier(
     account_name: str,
     account_category: Optional[AccountCategory],
@@ -888,6 +908,8 @@ def assign_lead_sheet_following_classifier(
             matched_keywords=[],
             is_override=False,
         )
+    if category == AccountCategory.EXPENSE:
+        return _place_expense(assignment, account_name, subtype or "")
     if category in _CURRENT_SHEETS:
         from ratio_engine import is_current
 

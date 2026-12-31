@@ -20,7 +20,7 @@ _BS_LEGEND_MAP = {
     "A": ("Cash and Cash Equivalents", "Bank Reconciliation Memo"),
     "B": ("Receivables", "AR Aging Analysis Memo"),
     "C": ("Inventory", "Inventory Register Analysis Memo"),
-    "D": ("Prepaid Expenses", "Trial Balance Diagnostic"),
+    "D": ("Prepaid Expenses & Other Current Assets", "Trial Balance Diagnostic"),
     "E": ("Property, Plant & Equipment", "Fixed Asset Testing Memo"),
     "F": ("Other Assets & Intangibles", "Trial Balance Diagnostic"),
     "G": ("AP & Accrued Liabilities", "AP Payment Testing Memo"),

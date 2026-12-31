@@ -5455,6 +5455,7 @@
             "additionalProperties": {
               "type": "number"
             },
+            "description": "Ratio name to value, in the benchmarks' units: a 40% gross margin is 0.40.",
             "title": "Ratios",
             "type": "object"
           }
@@ -5490,6 +5491,14 @@
           "industry": {
             "title": "Industry",
             "type": "string"
+          },
+          "not_compared": {
+            "description": "Ratios with a benchmark whose value is not meaningful to compare.",
+            "items": {
+              "$ref": "#/components/schemas/BenchmarkRatioNotCompared"
+            },
+            "title": "Not Compared",
+            "type": "array"
           },
           "overall_health": {
             "title": "Overall Health",
@@ -5658,6 +5667,24 @@
           "source"
         ],
         "title": "BenchmarkDataResponse",
+        "type": "object"
+      },
+      "BenchmarkRatioNotCompared": {
+        "properties": {
+          "ratio_name": {
+            "title": "Ratio Name",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ratio_name",
+          "reason"
+        ],
+        "title": "BenchmarkRatioNotCompared",
         "type": "object"
       },
       "BenchmarkSetResponse": {
@@ -7445,6 +7472,10 @@
             "title": "Effective Rate",
             "type": "string"
           },
+          "federal_taxable_income": {
+            "title": "Federal Taxable Income",
+            "type": "string"
+          },
           "is_complete": {
             "title": "Is Complete",
             "type": "boolean"
@@ -7467,6 +7498,7 @@
         },
         "required": [
           "taxable_income",
+          "federal_taxable_income",
           "current_federal_tax",
           "current_state_tax",
           "deferred_tax_expense",
@@ -15648,6 +15680,16 @@
             "description": "Optional engagement to link this run to",
             "title": "Engagement Id"
           },
+          "interest_payer": {
+            "default": "trade_or_business",
+            "description": "Who pays any interest in the payments: a business in the course of its trade (the year's general threshold), or a bank, broker, insurer or similar payer or issuer of publicly offered or registered debt ($10).",
+            "enum": [
+              "trade_or_business",
+              "bank_or_similar"
+            ],
+            "title": "Interest Payer",
+            "type": "string"
+          },
           "methodology": {
             "anyOf": [
               {
@@ -15700,6 +15742,16 @@
             ],
             "description": "Optional engagement to link this run to",
             "title": "Engagement Id"
+          },
+          "interest_payer": {
+            "default": "trade_or_business",
+            "description": "Who pays any interest in the payments: a business in the course of its trade (the year's general threshold), or a bank, broker, insurer or similar payer or issuer of publicly offered or registered debt ($10).",
+            "enum": [
+              "trade_or_business",
+              "bank_or_similar"
+            ],
+            "title": "Interest Payer",
+            "type": "string"
           },
           "payments": {
             "items": {
@@ -20618,6 +20670,35 @@
         "title": "MultiCurrencyWarningResponse",
         "type": "object"
       },
+      "MultiPeriodCombinedAccountInput": {
+        "description": "Lines of one file that the comparison added together under one name.",
+        "properties": {
+          "line_count": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Line Count",
+            "type": "integer"
+          },
+          "original_accounts": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Original Accounts",
+            "type": "array"
+          },
+          "period": {
+            "maxLength": 16,
+            "title": "Period",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period"
+        ],
+        "title": "MultiPeriodCombinedAccountInput",
+        "type": "object"
+      },
       "MultiPeriodMemoInput": {
         "description": "Input model for multi-period comparison memo export (MovementSummaryResponse shape).",
         "properties": {
@@ -20665,6 +20746,12 @@
             ],
             "title": "Client Name"
           },
+          "combined_account_count": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Combined Account Count",
+            "type": "integer"
+          },
           "current_label": {
             "default": "Current",
             "title": "Current Label",
@@ -20681,6 +20768,14 @@
               "type": "string"
             },
             "title": "Dormant Accounts",
+            "type": "array"
+          },
+          "duplicate_account_warnings": {
+            "items": {
+              "$ref": "#/components/schemas/MultiPeriodCombinedAccountInput"
+            },
+            "maxItems": 500,
+            "title": "Duplicate Account Warnings",
             "type": "array"
           },
           "engagement_id": {
@@ -33906,6 +34001,7 @@
               "limit_not_supplied",
               "age_not_supplied",
               "form_941_quarters_incomplete",
+              "hsa_coverage_not_supplied",
               "form_941_field_not_supplied"
             ],
             "title": "Reason",

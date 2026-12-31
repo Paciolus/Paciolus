@@ -78,6 +78,10 @@ class W2Figures:
         return {f.name: getattr(self, f.name) for f in fields(self) if isinstance(getattr(self, f.name), Figure)}
 
 
+# The payer whose interest is reportable under IRC §6041 rather than §6049.
+TRADE_OR_BUSINESS = "trade or business"
+
+
 @dataclass(frozen=True)
 class ThresholdFigure:
     """One information-return reporting threshold."""
@@ -87,10 +91,13 @@ class ThresholdFigure:
     description: str
     amount: Figure
     needs_confirmation: bool = False
+    # Set when the threshold holds for one kind of payer only ("trade or business"); empty for the box's
+    # other figure, and for a box that has one figure.
+    payer: str = ""
 
     @property
     def key(self) -> str:
-        return f"{self.form} box {self.box}"
+        return f"{self.form} box {self.box}" + (f", {self.payer}" if self.payer else "")
 
 
 @dataclass(frozen=True)

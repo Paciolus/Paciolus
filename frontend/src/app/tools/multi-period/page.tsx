@@ -10,6 +10,7 @@ import {
   AccountMovementTable,
   BudgetSummaryCards,
   CategoryMovementSection,
+  CombinedAccountsNotice,
   fadeIn,
   MOVEMENT_TYPE_LABELS,
   MovementSummaryCards,
@@ -347,6 +348,7 @@ export default function MultiPeriodPage() {
 
                   {/* An out-of-balance period is never compared silently */}
                   <PeriodBalanceBanner periods={comparison.period_balances} />
+                  <CombinedAccountsNotice comparison={comparison} />
 
                   <MovementSummaryCards comparison={comparison} />
 

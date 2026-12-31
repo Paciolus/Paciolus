@@ -96,7 +96,7 @@ Run it locally any time (needs `pypdf`): `python scripts/fetch_tax_tables.py --c
 | ~November | IRS retirement-limits notice (e.g. Notice 2025-67) and news release | 401(k) deferral and catch-ups; SIMPLE deferral and catch-ups |
 | ~May (prior year) | HSA revenue procedure (e.g. Rev. Proc. 2025-19) | HSA self-only and family |
 | fixed | IRC §223(b)(3)(B); §3101; §3102(f) | HSA age-55 catch-up $1,000; SS 6.2%; Medicare 1.45%; Additional Medicare 0.9% over $200,000 |
-| ~October | Inflation revenue procedure (e.g. Rev. Proc. 2026-35, "Payment Reporting Threshold"); Publication 15 restates it | 1099-NEC box 1 and 1099-MISC boxes 1, 3 and 6 (indexed from 2027) |
+| ~October | Inflation revenue procedure (e.g. Rev. Proc. 2026-35, "Payment Reporting Threshold"); Publication 15 restates it | 1099-NEC box 1, 1099-MISC boxes 1, 3 and 6, and 1099-INT box 1 for a trade or business (indexed from 2027) |
 | Oct–Jan | IRS Instructions for Forms 1099-MISC and 1099-NEC; 1099-INT (continuous-use) | the thresholds that are not indexed ($10, $600) |
 | **Nov 1** | — | yearly sign-off day, shared with the credentials rotation (`backup-restore.md` §6) |
 
@@ -121,6 +121,10 @@ Run it locally any time (needs `pypdf`): `python scripts/fetch_tax_tables.py --c
 | 2026 | Collin McGee, 2026-12-05 (both tools) | 2026-11-24 (1099-INT instructions re-read 2026-12-05: Rev. December 2026, same $10; wage base re-cited 2026-12-16 to Publication 15 (2026), same $184,500, CEO-approved) |
 | 2027 | Collin McGee, 2026-12-28 (both tools; checked against the sources) | 2026-12-28 (Notice 2026-66, Rev. Procs. 2026-24 and 2026-35, Publication 15 (2027), 1099 instructions Rev. December 2026) |
 
+The 1099-INT figure for interest paid in the course of a trade or business ($600 for 2025, $2,000 for 2026, $2,100
+for 2027) is not covered by these sign-offs. Its rows carry `needs_confirmation=True`, so every run marks the figure
+to confirm. Once the practitioner has checked it, remove that flag in each year's file.
+
 ## Signing off
 
 The practitioner checks each figure against its source (the URL and quoted sentence are in the file),
@@ -144,7 +148,4 @@ off: update `tax-figures.ts` in the same commit.
 - The higher SIMPLE limits for employers with 25 or fewer employees, or that elect them
   (IRC §408(p)(2)(E)(i)): 2025 $17,600 deferral; 2026 $18,100 deferral, $3,850 age-50 catch-up;
   2027 $19,100 deferral, $3,850 age-50 catch-up. Such a plan is checked against the standard figures.
-- 1099-INT interest a business (not a bank) pays in its trade or business: reportable from $600
-  (2025) / $2,000 (2026) / $2,100 (2027) under IRC §6041, per the 1099-INT instructions. The tool applies the $10
-  figure to all interest, so the threshold never hides such a payee; it may list one below $2,000.
 - The indexed 1099 threshold for 2028 and later: added as a new table when the IRS publishes it.

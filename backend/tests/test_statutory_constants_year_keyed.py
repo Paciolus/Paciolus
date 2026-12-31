@@ -56,8 +56,7 @@ NOT_STATUTORY: dict[tuple[str, str, str], str] = {
 KNOWN_FLAT_STATUTORY: dict[tuple[str, str, str], str] = {
     # The labelled pre-2026 figures. The engine resolves the run's thresholds through
     # `thresholds_for_year()`, not these.
-    ("form_1099_engine.py", "FORM_THRESHOLDS", "600"): "pre-2026 NEC/MISC; read by tests only",
-    ("form_1099_engine.py", "FORM_THRESHOLDS", "10"): "pre-2026 INT; read by tests only",
+    ("form_1099_engine.py", "FORM_THRESHOLDS", "600"): "pre-2026 NEC/MISC/INT; read by tests only",
     ("form_1099_engine.py", "MISC_BOX_THRESHOLDS", "600"): "pre-2026 per-box MISC; unreferenced",
     ("form_1099_engine.py", "MISC_BOX_THRESHOLDS", "10"): "pre-2026 royalties; unreferenced",
     # The $600 floor of the "below the run year's threshold, listed for review" band — named as the pre-2026

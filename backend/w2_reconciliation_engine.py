@@ -897,6 +897,9 @@ def _checks_not_run(
 
     ``age_not_supplied`` — an amount over the base limit could not be resolved
     because the employee has no age.
+
+    ``hsa_coverage_not_supplied`` — the employee has HSA contributions and no
+    coverage tier, so there is no limit to compare them with.
     """
     missing: dict[str, tuple[_CatchUpTier, set[str]]] = {}
     for employee in employees:
@@ -912,6 +915,21 @@ def _checks_not_run(
                     missing.setdefault(tier.check, (tier, set()))[1].add(employee.employee_id)
 
     notices: list[dict[str, Any]] = []
+    no_coverage = [e for e in employees if e.hsa_contributions > ZERO and e.hsa_coverage == HsaCoverage.NONE]
+    if no_coverage:
+        total = sum((e.hsa_contributions for e in no_coverage), ZERO)
+        notices.append(
+            {
+                "check": "hsa_contribution_limit",
+                "reason": "hsa_coverage_not_supplied",
+                "employee_ids": sorted(e.employee_id for e in no_coverage),
+                "message": (
+                    f"HSA contribution limit not checked for {counted(len(no_coverage), 'employee')} with "
+                    f"${total:,.2f} of contributions: the payroll file gives no HSA coverage for them. Enter "
+                    f"self_only or family in the hsa_coverage column to run this check."
+                ),
+            }
+        )
     for check in sorted(missing):
         tier, ids = missing[check]
         notices.append(
@@ -1253,6 +1271,7 @@ def _check_form_941(
     w3: W3Totals | None,
     quarters: list[Form941Quarter],
     tolerance: Decimal,
+    ss_wage_base: Decimal,
 ) -> tuple[list[Form941Mismatch], list[dict[str, Any]]]:
     """
     Compare the four-quarter 941 sum with payroll YTD and, when there is a W-3, with the W-3. Returns the
@@ -1296,7 +1315,13 @@ def _check_form_941(
             continue
         actual = sum(values, ZERO)
 
-        comparisons = [("payroll_ytd", sum((getattr(e, payroll_field) for e in employees), ZERO), "payroll YTD")]
+        payroll = [getattr(e, payroll_field) for e in employees]
+        description = "payroll YTD"
+        if kind == DiscrepancyKind.SS_WAGES:
+            # A 941 (line 5a) and box 3 stop at the wage base for each employee; payroll wages do not.
+            payroll = [min(wages, ss_wage_base) for wages in payroll]
+            description = f"payroll YTD, each employee capped at the ${ss_wage_base:,.2f} wage base"
+        comparisons = [("payroll_ytd", sum(payroll, ZERO), description)]
         if w3 is not None:
             comparisons.append(("w3", getattr(w3, field_name), "the W-3 total of the draft W-2s"))
 
@@ -1422,7 +1447,7 @@ def reconcile_w2(config: W2ReconciliationConfig) -> W2ReconciliationResult:
 
     # --- Form 941 check ---
     form_941_mismatches, form_941_notices = _check_form_941(
-        config.employees, w3, config.form_941_quarters, config.tolerance
+        config.employees, w3, config.form_941_quarters, config.tolerance, config.ss_wage_base
     )
     quarters_missing, quarters_duplicated = _form_941_quarter_coverage(config.form_941_quarters)
 
