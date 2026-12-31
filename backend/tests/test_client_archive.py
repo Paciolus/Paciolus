@@ -11,13 +11,13 @@ from datetime import date
 
 import httpx
 import pytest
-from fastapi import APIRouter
 
 from config import CORS_ORIGINS
 from engagement_model import Engagement
 from main import app
 from models import Client, DiagnosticSummary
 from services.account_erasure import erase_account
+from tests.helpers.route_inventory import all_routes
 from tests.test_firm_owned_records import _auth, api  # noqa: F401 — `api` is a fixture
 
 pytestmark = pytest.mark.usefixtures("bypass_csrf")
@@ -104,15 +104,16 @@ class TestServerErrorCarriesCors:
 
     @pytest.fixture
     def boom_route(self):
-        router = APIRouter()
+        path = "/__test__/boom-cors"
 
-        @router.get("/__s920_boom")
-        def boom() -> None:
+        async def boom() -> None:
             raise RuntimeError("boom")
 
-        app.include_router(router)
-        yield "/__s920_boom"
-        app.router.routes[:] = [r for r in app.router.routes if getattr(r, "path", None) != "/__s920_boom"]
+        # Added directly: an included router is one entry without a path, which the cleanup would miss.
+        app.add_api_route(path, boom, methods=["GET"])
+        yield path
+        app.router.routes[:] = [r for r in app.router.routes if getattr(r, "path", None) != path]
+        assert path not in {r.path for r in all_routes(app)}
 
     async def _get(self, path: str, origin: str | None) -> httpx.Response:
         transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
