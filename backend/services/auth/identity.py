@@ -42,11 +42,11 @@ from security_middleware import (
     check_ip_blocked,
     check_lockout_status,
     claim_login_attempt,
+    forgive_ip_failures,
     generate_csrf_token,
     record_failed_login,
     record_ip_failure,
     reset_failed_attempts,
-    reset_ip_failures,
 )
 from security_utils import log_secure_operation
 from services.auth.security_responses import raise_invalid_credentials
@@ -91,7 +91,8 @@ def authenticate_login(
       3. Authenticate via `authenticate_user`.
       4. On any failure: record per-IP + per-user failure counters; raise
          the enumeration-safe 401 (`raise_invalid_credentials`).
-      5. On success: reset failure counters, mint access + refresh tokens,
+      5. On success: reset the account's failure counter, clear its failures
+         (only its own) from the per-IP count, mint access + refresh tokens,
          generate CSRF.
 
     Cookies are NOT written here — the caller does that with the returned
@@ -114,18 +115,20 @@ def authenticate_login(
             _burn_password_check(password)
             if not is_locked:
                 record_failed_login(db, existing_user.id, claimed=True)  # applies the lock at the limit
-            record_ip_failure(client_ip)
+                # Retries on an account that is already locked are not counted against the address: no
+                # password is checked, and one person retrying would block everyone who shares it.
+                record_ip_failure(client_ip, existing_user.id)
             raise_invalid_credentials()
 
     user = authenticate_user(db, email, password)
     if user is None:
         if existing_user is not None:
             record_failed_login(db, existing_user.id, claimed=True)
-        record_ip_failure(client_ip)
+        record_ip_failure(client_ip, existing_user.id if existing_user is not None else None)
         raise_invalid_credentials()
 
     reset_failed_attempts(db, user.id)
-    reset_ip_failures(client_ip)
+    forgive_ip_failures(client_ip, user.id)
 
     access_token, expires = create_access_token(user.id, user.email, user.password_changed_at, tier=user.tier.value)
     expires_in = int((expires - datetime.now(UTC)).total_seconds())

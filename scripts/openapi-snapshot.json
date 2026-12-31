@@ -25601,16 +25601,11 @@
           "timestamp": {
             "title": "Timestamp",
             "type": "string"
-          },
-          "version": {
-            "title": "Version",
-            "type": "string"
           }
         },
         "required": [
           "status",
           "timestamp",
-          "version",
           "dependencies"
         ],
         "title": "ReadinessResponse",
@@ -33001,6 +32996,10 @@
             "title": "Formats",
             "type": "array"
           },
+          "max_export_request_bytes": {
+            "title": "Max Export Request Bytes",
+            "type": "integer"
+          },
           "max_file_size_bytes": {
             "title": "Max File Size Bytes",
             "type": "integer"
@@ -33033,6 +33032,7 @@
           "row_limits",
           "bulk_max_files",
           "max_request_body_bytes",
+          "max_export_request_bytes",
           "formats"
         ],
         "title": "UploadCapabilitiesResponse",

@@ -68,7 +68,7 @@ from services.auth.sessions import (
     revoke_session_by_id,
 )
 from shared.background_email import safe_background_email
-from shared.rate_limits import RATE_LIMIT_AUTH, limiter
+from shared.rate_limits import RATE_LIMIT_AUTH, RATE_LIMIT_SIGN_IN, get_ip_rate_limit_key, limiter
 from shared.response_schemas import SuccessResponse
 
 router = APIRouter(tags=["auth"])
@@ -195,7 +195,7 @@ class VerificationStatusResponse(BaseModel):
 
 
 @router.post("/auth/register", response_model=AuthResponse, status_code=201)
-@limiter.limit(RATE_LIMIT_AUTH)
+@limiter.limit(RATE_LIMIT_SIGN_IN, key_func=get_ip_rate_limit_key)
 def register(
     request: Request,
     user_data: UserCreate,
@@ -242,7 +242,7 @@ def register(
 
 
 @router.post("/auth/login", response_model=AuthResponse)
-@limiter.limit(RATE_LIMIT_AUTH)
+@limiter.limit(RATE_LIMIT_SIGN_IN, key_func=get_ip_rate_limit_key)
 def login(request: Request, credentials: UserLogin, response: Response, db: Session = Depends(get_db)) -> AuthResponse:
     """Authenticate user and return JWT token."""
     log_secure_operation("auth_login_attempt", f"Login attempt: {mask_email(credentials.email)}")
@@ -285,7 +285,7 @@ def get_csrf_token(current_user: User = Depends(require_current_user)) -> dict[s
 
 
 @router.post("/auth/verify-email", response_model=EmailVerifyResponse)
-@limiter.limit(RATE_LIMIT_AUTH)
+@limiter.limit(RATE_LIMIT_SIGN_IN, key_func=get_ip_rate_limit_key)
 def verify_email(
     request: Request, request_data: VerifyEmailRequest, db: Session = Depends(get_db)
 ) -> dict[str, object]:
@@ -334,7 +334,7 @@ class ResetPasswordResponse(BaseModel):
 
 
 @router.post("/auth/forgot-password", response_model=ForgotPasswordResponse)
-@limiter.limit(RATE_LIMIT_AUTH)
+@limiter.limit(RATE_LIMIT_SIGN_IN, key_func=get_ip_rate_limit_key)
 def forgot_password(
     request: Request,
     body: ForgotPasswordRequest,
@@ -363,7 +363,7 @@ def forgot_password(
 
 
 @router.post("/auth/reset-password", response_model=ResetPasswordResponse)
-@limiter.limit(RATE_LIMIT_AUTH)
+@limiter.limit(RATE_LIMIT_SIGN_IN, key_func=get_ip_rate_limit_key)
 def reset_password(
     request: Request,
     body: ResetPasswordRequest,

@@ -6,6 +6,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Each entry speci
 
 ---
 
+## [2026-12-31] Session and sign-in data named
+
+**Type:** Minor — data already kept is now listed.
+
+- **Data Handling Architecture** 3.6: the IP address and browser string stored with each session, and how long
+  they are kept; failed sign-ins are counted by IP address and user ID.
+- **Subprocessor List** 2.4: the same two facts for Neon and Render Key Value.
+
+---
+
 ## [2026-12-24] Wording approved by the owner (pre-launch order 42)
 
 **Type:** Major — deletion and retention wording corrected to what the code does.
