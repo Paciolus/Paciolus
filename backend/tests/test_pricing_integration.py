@@ -2,7 +2,7 @@
 Pricing V2 integration tests — Phase LIX Sprint F.
 
 End-to-end flow tests with mocked Stripe:
-1. Feature flag gating (V2 enabled/disabled)
+1. Checkout request schema: promo code and seat count
 2. Full checkout flows: free→Solo, free→Team(5 seats)
 3. Trial→paid conversion via webhook simulation
 4. Seat management: add 3 seats, remove seats
@@ -23,44 +23,22 @@ from models import UserTier
 from subscription_model import BillingInterval, Subscription, SubscriptionStatus
 
 # ---------------------------------------------------------------------------
-# Feature flag gating
+# Checkout request schema
 # ---------------------------------------------------------------------------
 
 
-class TestFeatureFlagGating:
-    """V2 pricing endpoints are gated behind PRICING_V2_ENABLED."""
-
-    def test_pricing_always_enabled(self):
-        """Pricing V2 is permanently enabled (no feature flag gating)."""
+class TestCheckoutRequestSchema:
+    def test_checkout_request_accepts_promo_code(self):
         from routes.billing import CheckoutRequest
 
-        # Verify billing module is importable and CheckoutRequest schema works
-        req = CheckoutRequest(tier="solo", interval="monthly")
-        assert req.tier == "solo"
-
-    def test_checkout_ignores_promo_when_v2_disabled(self):
-        """When V2 is off, promo_code field is accepted but not processed."""
-        from routes.billing import CheckoutRequest
-
-        # Schema still accepts the field (no validation error)
-        req = CheckoutRequest(
-            tier="professional",
-            interval="monthly",
-            promo_code="MONTHLY20",
-            seat_count=5,
-        )
+        req = CheckoutRequest(tier="professional", interval="monthly", promo_code="MONTHLY20", seat_count=5)
         assert req.promo_code == "MONTHLY20"
         assert req.seat_count == 5
 
-    def test_checkout_ignores_seats_when_v2_disabled(self):
-        """When V2 is off, seat_count is accepted but checkout uses quantity=1."""
+    def test_checkout_request_accepts_seat_count(self):
         from routes.billing import CheckoutRequest
 
-        req = CheckoutRequest(
-            tier="professional",
-            interval="annual",
-            seat_count=10,
-        )
+        req = CheckoutRequest(tier="professional", interval="annual", seat_count=10)
         assert req.seat_count == 10
 
 
@@ -75,7 +53,7 @@ class TestCheckoutFlows:
     @patch("billing.checkout.get_stripe")
     def test_solo_checkout_no_seats(self, mock_get_stripe):
         """Free→Solo: basic checkout, no seats, no trial (if not V2)."""
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_get_stripe.return_value = mock_stripe
@@ -84,11 +62,11 @@ class TestCheckoutFlows:
         mock_session.url = "https://checkout.stripe.com/solo"
         mock_stripe.checkout.Session.create.return_value = mock_session
 
-        url = create_checkout_session(
+        url = open_checkout_session(
             customer_id="cus_solo",
             plan_price_id="price_solo_monthly",
             user_id=1,
-        )
+        ).url
 
         assert url == "https://checkout.stripe.com/solo"
         call_kwargs = mock_stripe.checkout.Session.create.call_args[1]
@@ -98,7 +76,7 @@ class TestCheckoutFlows:
     @patch("billing.checkout.get_stripe")
     def test_professional_checkout_with_5_seats(self, mock_get_stripe):
         """Free→Professional(5 additional seats): base plan (qty=1) + seat add-on (qty=5)."""
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_get_stripe.return_value = mock_stripe
@@ -107,13 +85,13 @@ class TestCheckoutFlows:
         mock_session.url = "https://checkout.stripe.com/professional"
         mock_stripe.checkout.Session.create.return_value = mock_session
 
-        url = create_checkout_session(
+        url = open_checkout_session(
             customer_id="cus_professional",
             plan_price_id="price_professional_monthly",
             user_id=2,
             seat_price_id="price_professional_seat",
             additional_seats=5,
-        )
+        ).url
 
         assert url == "https://checkout.stripe.com/professional"
         call_kwargs = mock_stripe.checkout.Session.create.call_args[1]
@@ -125,7 +103,7 @@ class TestCheckoutFlows:
     @patch("billing.checkout.get_stripe")
     def test_checkout_with_trial_period(self, mock_get_stripe):
         """Checkout with 7-day trial period."""
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_get_stripe.return_value = mock_stripe
@@ -134,7 +112,7 @@ class TestCheckoutFlows:
         mock_session.url = "https://checkout.stripe.com/trial"
         mock_stripe.checkout.Session.create.return_value = mock_session
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_trial",
             plan_price_id="price_professional_monthly",
             user_id=3,
@@ -147,7 +125,7 @@ class TestCheckoutFlows:
     @patch("billing.checkout.get_stripe")
     def test_checkout_with_coupon(self, mock_get_stripe):
         """Checkout with promotional coupon."""
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_get_stripe.return_value = mock_stripe
@@ -156,7 +134,7 @@ class TestCheckoutFlows:
         mock_session.url = "https://checkout.stripe.com/coupon"
         mock_stripe.checkout.Session.create.return_value = mock_session
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_coupon",
             plan_price_id="price_professional_monthly",
             user_id=4,
@@ -169,7 +147,7 @@ class TestCheckoutFlows:
     @patch("billing.checkout.get_stripe")
     def test_checkout_with_trial_and_coupon_and_seats(self, mock_get_stripe):
         """Full V2 checkout: trial + coupon + seats (base plan + seat add-on)."""
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_get_stripe.return_value = mock_stripe
@@ -178,7 +156,7 @@ class TestCheckoutFlows:
         mock_session.url = "https://checkout.stripe.com/full"
         mock_stripe.checkout.Session.create.return_value = mock_session
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_full",
             plan_price_id="price_professional_annual",
             user_id=5,
@@ -534,8 +512,8 @@ class TestSeatEnforcementConfig:
 
         assert SEAT_ENFORCEMENT_MODE in ("soft", "hard")
 
-    def test_check_seat_limit_contract(self):
+    def test_check_seat_limit_for_org_contract(self):
         """Sprint 810 (T-3): was `assert callable`, which proved nothing the import did not."""
-        from shared.entitlement_checks import check_seat_limit
+        from shared.entitlement_checks import check_seat_limit_for_org
 
-        assert_signature(check_seat_limit, ["user", "db"])
+        assert_signature(check_seat_limit_for_org, ["db", "org_id", "exclude_invite_id"])

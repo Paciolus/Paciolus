@@ -48,33 +48,6 @@ def create_or_get_stripe_customer(user_id: int, email: str, stripe_customer_id: 
     return str(customer.id)
 
 
-def create_checkout_session(
-    customer_id: str,
-    plan_price_id: str,
-    user_id: int,
-    trial_period_days: int = 0,
-    stripe_coupon_id: str | None = None,
-    seat_price_id: str | None = None,
-    additional_seats: int = 0,
-    dpa_accepted_at: str | None = None,
-    dpa_version: str | None = None,
-    idempotency_key: str | None = None,
-) -> str:
-    """Create a Stripe Checkout Session and return its URL (see ``open_checkout_session``)."""
-    return open_checkout_session(
-        customer_id=customer_id,
-        plan_price_id=plan_price_id,
-        user_id=user_id,
-        trial_period_days=trial_period_days,
-        stripe_coupon_id=stripe_coupon_id,
-        seat_price_id=seat_price_id,
-        additional_seats=additional_seats,
-        dpa_accepted_at=dpa_accepted_at,
-        dpa_version=dpa_version,
-        idempotency_key=idempotency_key,
-    ).url
-
-
 def open_checkout_session(
     customer_id: str,
     plan_price_id: str,

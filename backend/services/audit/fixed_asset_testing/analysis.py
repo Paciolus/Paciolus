@@ -23,7 +23,7 @@ import re
 import statistics
 from dataclasses import dataclass, field
 from datetime import date, timedelta
-from decimal import Decimal
+from decimal import Decimal, localcontext
 from typing import Any, Optional
 
 from engine_framework import AuditEngineBase
@@ -107,6 +107,8 @@ RECALC_STRAIGHT_LINE_TOLERANCE = Decimal("0.05")
 RECALC_DECLINING_BALANCE_TOLERANCE = Decimal("0.15")  # wider: switch-to-SL timing varies
 RECALC_MAX_LIFE_MULTIPLE = 1.5
 RECALC_HIGH_VARIANCE = Decimal("0.25")
+_DAYS_PER_YEAR = Decimal("365.25")
+_RECALC_PRECISION = 50  # significant digits carried through the recalculation
 
 
 # =============================================================================
@@ -1527,6 +1529,33 @@ def _recalculable(e: FixedAssetEntry) -> bool:
     )
 
 
+def _expected_accumulated(
+    cost: Decimal, base: Decimal, life: Decimal, factor: Optional[Decimal], days: int
+) -> tuple[Decimal, Decimal]:
+    """Expected accumulated depreciation after ``days``, as (amount, divisor).
+
+    ``factor`` is the declining-balance multiple; None is straight-line. The divisor is left
+    undivided so a yearly charge that does not terminate (2,000 over 6 years) still compares
+    exactly with a cut-off. Call it inside a context of ``_RECALC_PRECISION`` digits.
+    """
+    if factor is None:
+        amount, divisor = base * days, life * _DAYS_PER_YEAR
+    elif factor >= life:
+        # The whole base goes in year one (life <= 2y for DDB, <= 1.5y
+        # for 150% DB); the cap brings it to cost - salvage. It was
+        # skipped, hiding under-depreciation (PR #206 review).
+        amount, divisor = cost, Decimal(1)
+    else:
+        # cost x (1 - (1 - factor / life)^t). Decimal's own power takes a fractional exponent
+        # and, unlike exp(t x ln), is exact for whole years.
+        t = days / _DAYS_PER_YEAR
+        divisor = life**t
+        amount = cost * (divisor - (life - factor) ** t)
+    if amount > base * divisor:
+        return base, Decimal(1)
+    return amount, divisor
+
+
 def test_depreciation_recalculation(
     entries: list[FixedAssetEntry],
     config: FixedAssetTestingConfig,
@@ -1607,8 +1636,10 @@ def test_depreciation_recalculation(
         if acq_date is None:
             continue
 
-        years_elapsed = (as_of - acq_date).days / 365.25
-        if years_elapsed <= 0 or years_elapsed > e.useful_life * RECALC_MAX_LIFE_MULTIPLE:
+        days_elapsed = (as_of - acq_date).days
+        life = Decimal(str(e.useful_life))
+        max_days = life * Decimal(str(RECALC_MAX_LIFE_MULTIPLE)) * _DAYS_PER_YEAR
+        if not life.is_finite() or days_elapsed <= 0 or days_elapsed > max_days:
             # Asset is either future-dated or already beyond 1.5× life;
             # FA-T01 (fully-depreciated) and FA-T03 (over-depreciation)
             # cover those cases — skip to avoid double-flagging.
@@ -1621,11 +1652,11 @@ def test_depreciation_recalculation(
         depreciable_base = e.cost - e.residual_value
         if depreciable_base <= 0:
             continue
-        life = Decimal(str(e.useful_life))
+        factor: Optional[Decimal]
         if "straight" in method or method in ("sl", "s/l", "s-l"):
             method_used = "Straight-Line"
             tolerance = SL_TOLERANCE
-            rate = Decimal("0")
+            factor = None
         elif "declining" in method or "ddb" in method or "double" in method:
             # Sprint 827 (A1): compound declining balance. The previous form took
             # rate x the *current* NBV x years elapsed, which is not DDB at all —
@@ -1633,7 +1664,6 @@ def test_depreciation_recalculation(
             # Accumulated after t years at rate r is cost x (1 - (1 - r)^t),
             # floored at salvage. "150" in the method selects 150% DB.
             factor = Decimal("1.5") if "150" in method else Decimal("2")
-            rate = factor / life
             method_used = "150% Declining Balance" if factor == Decimal("1.5") else "Double-Declining Balance"
             tolerance = DDB_TOLERANCE
         else:
@@ -1643,31 +1673,24 @@ def test_depreciation_recalculation(
         # Sprint 827 (A6): registers that carry accumulated depreciation as a
         # contra (negative) balance are comparing magnitudes, not signs.
         reported_accum = abs(e.accumulated_depreciation)
-        half_year_t = (as_of - _half_year_midpoint(acq_date, as_of)).days / 365.25
-        candidates: list[tuple[Decimal, Decimal, str, float]] = []
-        for convention, t in (("actual days", years_elapsed), ("half-year", half_year_t)):
-            if t <= 0:
-                continue
-            if rate == 0:
-                expected = depreciable_base / life * Decimal(str(t))
-            elif rate >= 1:
-                # The whole base goes in year one (life <= 2y for DDB, <= 1.5y
-                # for 150% DB); the cap brings it to cost - salvage. It was
-                # skipped, hiding under-depreciation (PR #206 review).
-                expected = e.cost
-            else:
-                expected = e.cost * (1 - Decimal(str(float(1 - rate) ** t)))
-            expected = min(expected, depreciable_base)
-            if expected <= 0:
-                continue
-            candidates.append((abs(reported_accum - expected) / expected, expected, convention, t))
+        half_year_days = (as_of - _half_year_midpoint(acq_date, as_of)).days
+        candidates: list[tuple[Decimal, Decimal, str, int]] = []
+        with localcontext(prec=_RECALC_PRECISION):
+            for convention, days in (("actual days", days_elapsed), ("half-year", half_year_days)):
+                if days <= 0:
+                    continue
+                amount, divisor = _expected_accumulated(e.cost, depreciable_base, life, factor, days)
+                if amount <= 0:
+                    continue
+                candidates.append((abs(reported_accum * divisor - amount) / amount, amount / divisor, convention, days))
         if not candidates:
             continue
-        variance, expected_accum, convention, convention_years = min(candidates, key=lambda c: c[0])
+        variance, expected_accum, convention, convention_days = min(candidates, key=lambda c: c[0])
         if variance <= tolerance:
             continue
 
         severity = Severity.HIGH if variance > RECALC_HIGH_VARIANCE else Severity.MEDIUM
+        convention_years = float(convention_days / _DAYS_PER_YEAR)  # shown only
         flagged.append(
             FlaggedFixedAsset(
                 entry=e,
@@ -1676,7 +1699,7 @@ def test_depreciation_recalculation(
                 test_tier=TestTier.STATISTICAL,
                 severity=severity,
                 issue=(
-                    f"{method_used}: expected ~${expected_accum:,.2f} accumulated "
+                    f"{method_used}: expected ~${quantize_monetary(expected_accum):,.2f} accumulated "
                     f"after {convention_years:.1f}y ({convention} convention, the closer of "
                     f"actual days and half-year), but reported "
                     f"${reported_accum:,.2f} (variance {variance:.1%}). "
@@ -1688,7 +1711,7 @@ def test_depreciation_recalculation(
                     "convention": convention,
                     "expected_accum": float(expected_accum),
                     "reported_accum": float(reported_accum),
-                    "years_elapsed": round(years_elapsed, 2),
+                    "years_elapsed": round(float(days_elapsed / _DAYS_PER_YEAR), 2),
                     "convention_years": round(convention_years, 2),
                     "variance_pct": round(float(variance), 4),
                     "tolerance": float(tolerance),

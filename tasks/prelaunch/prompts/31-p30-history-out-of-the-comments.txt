@@ -58,3 +58,9 @@ List the test files named after a sprint or a date, for example test_sprint_829_
 
 FINISH WITH
 A table for each batch: files changed, comment lines removed, comment lines rewritten, the proof result. Then the comments you left because you couldn't tell, the report-only list, and anything that needs my decision.
+
+OWNER NOTE (2026-12-30, updated after the first run)
+- Tests that need particular wording in comments are known (first run's report of 2026-12-30, tables A and B, in this prompt's report file). Keep that wording and carry on, with one exception: change "// Export sharing (Sprint 1038)" in frontend/src/utils/transport.ts to "// Export sharing", and make the same change to the string in backend/tests/test_sprint1038_share_create_flow.py, line 124. That test file is a named exception to the proof.
+- Docstrings that appear in the API description may be reworded. Regenerate scripts/openapi-snapshot.json with its own script in the same commit.
+- Order 13 is done and the homepage hero pull requests are merged. The earlier "leave alone" list no longer applies.
+- Number your sprints from 1170 up.

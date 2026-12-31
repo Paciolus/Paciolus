@@ -25,20 +25,6 @@ from audit_engine import (
 # =============================================================================
 
 
-@pytest.fixture
-def small_balanced_csv() -> bytes:
-    """Generate a small balanced CSV (10 rows)."""
-    data = """Account Name,Debit,Credit
-Cash,10000,
-Accounts Receivable,5000,
-Inventory,3000,
-Revenue,,15000
-Accounts Payable,,2000
-Retained Earnings,,1000
-"""
-    return data.encode("utf-8")
-
-
 # =============================================================================
 # Balance Sheet Validator Tests (Sprint 43)
 # =============================================================================

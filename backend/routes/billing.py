@@ -5,7 +5,6 @@ Stripe checkout, subscription management, billing portal, and webhook handler.
 All checkout/management endpoints require authentication.
 Webhook endpoint uses Stripe signature verification (no auth, CSRF-exempt).
 Sprint E adds: seat management endpoints (add-seats, remove-seats), seat_count in checkout.
-Sprint F adds: PRICING_V2_ENABLED feature flag gating seat/promo endpoints.
 Self-Serve Checkout: Base Plan + Seat Add-On dual line items, seat validation.
 """
 

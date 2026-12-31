@@ -16,6 +16,10 @@ Test IDs:
   TestHelpers: 5 tests (safe_float, safe_str, parse_date)
 """
 
+from difflib import SequenceMatcher
+
+import pytest
+
 from shared.parsing_helpers import parse_date as _parse_date
 from shared.parsing_helpers import safe_float as _safe_float
 from shared.parsing_helpers import safe_str as _safe_str
@@ -44,7 +48,7 @@ from three_way_match_engine import (
     UnmatchedDocument,
     _compute_variances,
     # Helpers
-    _vendor_similarity,
+    _vendor_similarity_at_least,
     assess_three_way_data_quality,
     detect_invoice_columns,
     # Column detection
@@ -105,13 +109,43 @@ class TestHelpers:
         assert _parse_date("") is None
         assert _parse_date("not-a-date") is None
 
-    def test_vendor_similarity_exact(self):
-        assert _vendor_similarity("Acme Corp", "Acme Corp") == 1.0
-        assert _vendor_similarity("Acme Corp", "acme corp") == 1.0
+    @pytest.mark.parametrize("threshold", [0.0, 0.85, 1.0])
+    def test_vendor_similarity_exact_and_case_insensitive(self, threshold):
+        assert _vendor_similarity_at_least("Acme Corp", "Acme Corp", threshold) == 1.0
+        assert _vendor_similarity_at_least("Acme Corp", " acme corp ", threshold) == 1.0
 
-    def test_vendor_similarity_empty(self):
-        assert _vendor_similarity("", "Acme") == 0.0
-        assert _vendor_similarity("Acme", "") == 0.0
+    @pytest.mark.parametrize(("a", "b"), [("", "Acme"), ("Acme", ""), ("", "")])
+    def test_vendor_similarity_empty_name(self, a, b):
+        """A blank vendor scores 0.0, which only a zero threshold accepts."""
+        assert _vendor_similarity_at_least(a, b, 0.0) == 0.0
+        assert _vendor_similarity_at_least(a, b, 0.01) is None
+
+    def test_vendor_similarity_around_the_threshold(self):
+        a, b = "Acme Corporation", "Acme Corp"
+        score = SequenceMatcher(None, a.lower(), b.lower()).ratio()  # independent reference
+        assert 0 < score < 1
+        assert _vendor_similarity_at_least(a, b, score - 1e-9) == score  # just above the threshold
+        assert _vendor_similarity_at_least(a, b, score) == score  # exactly at it
+        assert _vendor_similarity_at_least(a, b, score + 1e-9) is None  # just below it
+
+    def test_matching_selects_the_vendor_that_clears_the_threshold(self):
+        """Two invoices alike but for the vendor: the similar name is matched, the other is left over."""
+        po = PurchaseOrder(
+            vendor="Acme Corporation", total_amount=1000.0, quantity=1, order_date="2025-01-10", row_number=1
+        )
+        other = Invoice(
+            vendor="Zenith Supplies", total_amount=1000.0, quantity=1, invoice_date="2025-01-10", row_number=1
+        )
+        similar = Invoice(vendor="ACME Corp", total_amount=1000.0, quantity=1, invoice_date="2025-01-10", row_number=2)
+        score = SequenceMatcher(None, "acme corporation", "acme corp").ratio()
+
+        def matched(threshold: float) -> list[int]:
+            config = ThreeWayMatchConfig(fuzzy_vendor_threshold=threshold)
+            result = run_three_way_match([po], [other, similar], [], config)
+            return [m.invoice.row_number for m in result.full_matches + result.partial_matches if m.invoice]
+
+        assert matched(score) == [2]
+        assert matched(score + 1e-9) == []
 
 
 # =============================================================================

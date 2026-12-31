@@ -26,7 +26,7 @@ export interface CatalogTool {
   standards: readonly string[]
   /** The battery as the engine returns it (tools_registry.BatteryTest). */
   battery: readonly BatteryTest[]
-  dashboard: { description: string; icon: string } | null
+  dashboard: { description: string } | null
 }
 
 export const TOOL_CATALOG: readonly CatalogTool[] = [
@@ -48,8 +48,7 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     ],
     "battery": [],
     "dashboard": {
-      "description": "Ratio analysis, anomaly detection, lead sheets",
-      "icon": "chart"
+      "description": "Ratio analysis, anomaly detection, lead sheets"
     }
   },
   {
@@ -66,8 +65,7 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     ],
     "battery": [],
     "dashboard": {
-      "description": "Trend analysis across reporting periods",
-      "icon": "clock"
+      "description": "Trend analysis across reporting periods"
     }
   },
   {
@@ -83,8 +81,7 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     ],
     "battery": [],
     "dashboard": {
-      "description": "Bank-to-book reconciliation testing",
-      "icon": "banknotes"
+      "description": "Bank-to-book reconciliation testing"
     }
   },
   {
@@ -101,8 +98,7 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     ],
     "battery": [],
     "dashboard": {
-      "description": "PO, receipt, and invoice matching",
-      "icon": "receipt"
+      "description": "PO, receipt, and invoice matching"
     }
   },
   {
@@ -254,8 +250,7 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
       }
     ],
     "dashboard": {
-      "description": "19-test battery incl. Benford and fraud-risk indicators",
-      "icon": "shield"
+      "description": "19-test battery incl. Benford and fraud-risk indicators"
     }
   },
   {
@@ -373,8 +368,7 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
       }
     ],
     "dashboard": {
-      "description": "Duplicate payments, vendor anomalies",
-      "icon": "calculator"
+      "description": "Duplicate payments, vendor anomalies"
     }
   },
   {
@@ -522,8 +516,7 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
       }
     ],
     "dashboard": {
-      "description": "ASC 606 / IFRS 15 contract analysis",
-      "icon": "banknotes"
+      "description": "ASC 606 / IFRS 15 contract analysis"
     }
   },
   {
@@ -629,8 +622,7 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
       }
     ],
     "dashboard": {
-      "description": "Receivables aging and collectibility",
-      "icon": "clock"
+      "description": "Receivables aging and collectibility"
     }
   },
   {
@@ -742,8 +734,7 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
       }
     ],
     "dashboard": {
-      "description": "Ghost-employee indicators, rate anomalies",
-      "icon": "calculator"
+      "description": "Ghost-employee indicators, rate anomalies"
     }
   },
   {
@@ -843,8 +834,7 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
       }
     ],
     "dashboard": {
-      "description": "Depreciation, disposals, lease flags",
-      "icon": "building"
+      "description": "Depreciation, disposals, lease flags"
     }
   },
   {
@@ -935,8 +925,7 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
       }
     ],
     "dashboard": {
-      "description": "Valuation, obsolescence, cutoff",
-      "icon": "box"
+      "description": "Valuation, obsolescence, cutoff"
     }
   },
   {
@@ -955,8 +944,7 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     ],
     "battery": [],
     "dashboard": {
-      "description": "ISA 530 sample design and evaluation",
-      "icon": "percentage"
+      "description": "ISA 530 sample design and evaluation"
     }
   },
   {
@@ -973,8 +961,7 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     ],
     "battery": [],
     "dashboard": {
-      "description": "Conflicting roles and access combinations",
-      "icon": "shield"
+      "description": "Conflicting roles and access combinations"
     }
   },
   {
@@ -992,8 +979,7 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     ],
     "battery": [],
     "dashboard": {
-      "description": "Elimination entries and mismatches",
-      "icon": "building"
+      "description": "Elimination entries and mismatches"
     }
   },
   {
@@ -1012,8 +998,7 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     ],
     "battery": [],
     "dashboard": {
-      "description": "W-2, W-3 and Form 941 reconciliation",
-      "icon": "receipt"
+      "description": "W-2, W-3 and Form 941 reconciliation"
     }
   },
   {
@@ -1030,8 +1015,7 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     ],
     "battery": [],
     "dashboard": {
-      "description": "Vendor payments against 1099 thresholds",
-      "icon": "receipt"
+      "description": "Vendor payments against 1099 thresholds"
     }
   },
   {
@@ -1049,8 +1033,7 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     ],
     "battery": [],
     "dashboard": {
-      "description": "Schedule M-1 / M-3 and tax provision draft",
-      "icon": "calculator"
+      "description": "Schedule M-1 / M-3 and tax provision draft"
     }
   },
   {
@@ -1067,8 +1050,7 @@ export const TOOL_CATALOG: readonly CatalogTool[] = [
     ],
     "battery": [],
     "dashboard": {
-      "description": "90-day cash position across scenarios",
-      "icon": "banknotes"
+      "description": "90-day cash position across scenarios"
     }
   },
   {

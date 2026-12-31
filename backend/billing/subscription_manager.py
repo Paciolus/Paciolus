@@ -80,27 +80,19 @@ def _extract_additional_seats(stripe_subscription: dict) -> int:
     return 0
 
 
+def _item_interval(item: dict | None) -> BillingInterval | None:
+    """The billing interval Stripe states on one item, or None."""
+    return _INTERVAL_MAP.get(((item or {}).get("plan") or {}).get("interval") or "")
+
+
+def base_plan_interval(items: list[dict]) -> BillingInterval | None:
+    """The base plan item's interval; None when there is no base plan item or it states none."""
+    return _item_interval(_base_plan_item(items))
+
+
 def _extract_billing_interval(items: list[dict]) -> BillingInterval:
-    """Extract billing interval from the base plan line item.
-
-    Identifies the base plan item (non-seat-add-on) and reads its interval.
-    Uses the same seat-price-ID exclusion logic as _extract_additional_seats
-    for consistency. Falls back to MONTHLY if no items are present.
-    """
-    from billing.price_config import get_all_seat_price_ids
-
-    seat_ids = get_all_seat_price_ids()
-    # Find the base plan item (not a seat add-on)
-    for item in items:
-        price_id = item.get("price", {}).get("id", "")
-        if price_id not in seat_ids:
-            stripe_interval = item.get("plan", {}).get("interval", "month")
-            return _INTERVAL_MAP.get(stripe_interval, BillingInterval.MONTHLY)
-    # Fallback for single-item subscriptions (backward compat)
-    if items:
-        stripe_interval = items[0].get("plan", {}).get("interval", "month")
-        return _INTERVAL_MAP.get(stripe_interval, BillingInterval.MONTHLY)
-    return BillingInterval.MONTHLY
+    """The interval to store: the base plan item's (else the first item's), MONTHLY if none is stated."""
+    return _item_interval(_find_base_item(items)) or BillingInterval.MONTHLY
 
 
 def _extract_period_bounds(stripe_subscription: dict, items: list[dict]) -> tuple[datetime | None, datetime | None]:
@@ -131,15 +123,20 @@ def _extract_period_bounds(stripe_subscription: dict, items: list[dict]) -> tupl
     return _ts(start), _ts(end)
 
 
-def _find_base_item(items: list[dict]) -> dict | None:
-    """Return the base plan item (first non-seat-add-on), else the first item."""
+def _base_plan_item(items: list[dict]) -> dict | None:
+    """Return the base plan item (first non-seat-add-on), or None."""
     from billing.price_config import get_all_seat_price_ids
 
     seat_ids = get_all_seat_price_ids()
     for item in items:
         if item.get("price", {}).get("id", "") not in seat_ids:
             return item
-    return items[0] if items else None
+    return None
+
+
+def _find_base_item(items: list[dict]) -> dict | None:
+    """Return the base plan item (first non-seat-add-on), else the first item."""
+    return _base_plan_item(items) or (items[0] if items else None)
 
 
 def _period_advanced(old_start: datetime | None, new_start: datetime | None) -> bool:

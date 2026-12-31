@@ -502,7 +502,7 @@ class TestCheckoutSeatQuantity:
 
     @patch("billing.checkout.get_stripe")
     def test_checkout_with_additional_seats(self, mock_get_stripe):
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_get_stripe.return_value = mock_stripe
@@ -511,13 +511,13 @@ class TestCheckoutSeatQuantity:
         mock_session.url = "https://checkout.stripe.com/test"
         mock_stripe.checkout.Session.create.return_value = mock_session
 
-        url = create_checkout_session(
+        url = open_checkout_session(
             customer_id="cus_test",
             plan_price_id="price_test",
             user_id=1,
             seat_price_id="price_seat",
             additional_seats=5,
-        )
+        ).url
 
         assert url == "https://checkout.stripe.com/test"
         call_kwargs = mock_stripe.checkout.Session.create.call_args[1]
@@ -528,7 +528,7 @@ class TestCheckoutSeatQuantity:
 
     @patch("billing.checkout.get_stripe")
     def test_checkout_default_is_base_plan_only(self, mock_get_stripe):
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_get_stripe.return_value = mock_stripe
@@ -537,7 +537,7 @@ class TestCheckoutSeatQuantity:
         mock_session.url = "https://checkout.stripe.com/test"
         mock_stripe.checkout.Session.create.return_value = mock_session
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_test",
             plan_price_id="price_test",
             user_id=1,
@@ -548,7 +548,7 @@ class TestCheckoutSeatQuantity:
 
     @patch("billing.checkout.get_stripe")
     def test_checkout_zero_additional_seats_omits_addon(self, mock_get_stripe):
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_get_stripe.return_value = mock_stripe
@@ -557,7 +557,7 @@ class TestCheckoutSeatQuantity:
         mock_session.url = "https://checkout.stripe.com/test"
         mock_stripe.checkout.Session.create.return_value = mock_session
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_test",
             plan_price_id="price_test",
             user_id=1,

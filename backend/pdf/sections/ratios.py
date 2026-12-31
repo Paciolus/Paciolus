@@ -6,6 +6,7 @@ income statement, plus the OCF/NI cash-conversion quality indicator when
 cash-flow data is present.
 """
 
+from decimal import Decimal
 from typing import Any, Optional
 
 from reportlab.lib.units import inch
@@ -98,30 +99,27 @@ def render_ratios(story: list, styles: dict, statements: Any) -> bool:
     # the ratio engine's own rule, so this PDF and the diagnostic ratios agree.
     # Closing entries move net income into retained earnings; a balance sheet
     # presents equity including the period's result (ASC 505 / IAS 1).
-    _unclosed = float(
-        unclosed_earnings_adjustment(
-            statements.total_assets or 0.0,
-            statements.total_liabilities or 0.0,
-            statements.total_equity or 0.0,
-            statements.net_income or 0.0,
-        )
+    # The adjusted equity is an amount (the note below prints the adjustment), so it stays
+    # Decimal; only the ratio is a float.
+    _unclosed = unclosed_earnings_adjustment(
+        statements.total_assets or 0,
+        statements.total_liabilities or 0,
+        statements.total_equity or 0,
+        statements.net_income or 0,
     )
-    # A ratio is not an amount: compute it in float from the (Decimal) totals.
-    _equity = float(statements.total_equity or 0.0) + _unclosed
+    _equity = Decimal(str(statements.total_equity or 0)) + _unclosed
     if _equity != 0:
-        de_ratio = float(statements.total_liabilities or 0.0) / _equity
+        de_ratio = float(statements.total_liabilities or 0) / float(_equity)
         prior_de_str = None
         if _has_prior:
-            _prior_equity = float(statements.prior_total_equity or 0.0) + float(
-                unclosed_earnings_adjustment(
-                    statements.prior_total_assets or 0.0,
-                    statements.prior_total_liabilities or 0.0,
-                    statements.prior_total_equity or 0.0,
-                    statements.prior_net_income or 0.0,
-                )
+            _prior_equity = Decimal(str(statements.prior_total_equity or 0)) + unclosed_earnings_adjustment(
+                statements.prior_total_assets or 0,
+                statements.prior_total_liabilities or 0,
+                statements.prior_total_equity or 0,
+                statements.prior_net_income or 0,
             )
             if _prior_equity != 0:
-                prior_de_str = f"{float(statements.prior_total_liabilities or 0.0) / _prior_equity:.2f}x"
+                prior_de_str = f"{float(statements.prior_total_liabilities or 0) / float(_prior_equity):.2f}x"
         ratio_lines.append(("Debt-to-Equity Ratio", f"{de_ratio:.2f}x", prior_de_str))
 
     # 7. Interest Coverage

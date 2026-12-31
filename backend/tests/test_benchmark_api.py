@@ -36,14 +36,6 @@ def mock_user():
     return user
 
 
-@pytest.fixture
-def override_auth(mock_user):
-    """Override authentication for protected endpoints."""
-    app.dependency_overrides[require_verified_user] = lambda: mock_user
-    yield
-    app.dependency_overrides.clear()
-
-
 # =============================================================================
 # TEST: GET /benchmarks/industries
 # =============================================================================

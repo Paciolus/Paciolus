@@ -852,15 +852,3 @@ def send_subscription_confirmation_email(
         _dunning_html("Subscription Confirmed", body, billing_url, "Manage Subscription"),
         plain,
     )
-
-
-def get_service_status() -> dict:
-    """Get email service configuration status (for admin/debug)."""
-    return {
-        "configured": is_email_service_configured(),
-        "provider": "resend",
-        "from_email": EMAIL_FROM_ADDRESS,
-        "from_name": EMAIL_FROM_NAME,
-        "token_expiry_hours": VERIFICATION_TOKEN_EXPIRY_HOURS,
-        "resend_cooldown_minutes": RESEND_COOLDOWN_MINUTES,
-    }

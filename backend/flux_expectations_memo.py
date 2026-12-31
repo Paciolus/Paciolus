@@ -62,7 +62,6 @@ def _change(item: dict) -> str:
 
 
 # Badge colors
-_AMBER = HexColor("#B8860B")
 _AMBER_BG = HexColor("#FFF8DC")
 
 

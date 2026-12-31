@@ -655,6 +655,15 @@
   Cause: `strptime` keeps 5 compiled formats and empties its cache when it overflows; a loop over 22 formats rebuilt a pattern on almost
   every call (713,000 in one run). Rules: run the slow tests on the PR before merging a runtime upgrade (`gh workflow` dispatch or
   locally with `-m slow`); a loop trying many `strptime` formats goes through `shared.parsing_helpers.strptime_first`.
+- **2026-12-30 (Sprint 1150, pre-launch order 30):** a rehearsal meant for a copy of the repository ran in the real one. `git clone` failed,
+  the `cd` after it failed too, and the script went on in the old folder and made four commits there while a test suite was running. Rules:
+  a script that changes folder starts with `set -e` or `cd DIR || exit 1`, and checks `git rev-parse --show-toplevel` before it commits;
+  nothing edits the tree while a suite runs.
+- **2026-12-30 (Sprint 1151, pre-launch order 30):** deleting code can fail a ratchet. The design-token lint fails when a file has fewer
+  findings than its baseline. Rule: run `python scripts/lint_design_tokens.py` after deleting frontend code, before the full suite.
+- **2026-12-30 (Sprint 1161, pre-launch order 13):** a regression test fed the comparison engine rows keyed `Account` / `Debit`; the engine
+  reads `account` / `debit`, so every balance was zero and only a loose substring check kept the test green. Rule: assert the exact record
+  and count the test is about, and break the code once to see the test fail.
 - **2026-12-30 (Sprint 1143):** two daily jobs had never run on production, and nothing said so. Each interval job waited one whole
   interval after startup, Render restarts the server on every deploy, and the watchdog skipped a job that had never finished a run and
   forgave time before the latest start. One query of `scheduler_locks` showed it: a row for every hourly job, none for the daily ones.

@@ -2,13 +2,15 @@
 Tests for Journal Entry Testing Engine — Tier 2 Tests (T9-T13)
 
 Covers:
-- Helper functions: _extract_hour, _extract_number (Sprint 68)
+- Helper functions: _extract_time, _extract_number (Sprint 68)
 - T9: Single-User High Volume (Sprint 68)
 - T10: After-Hours Postings (Sprint 68)
 - T11: Sequential Numbering Gaps (Sprint 68)
 - T12: Backdated Entries (Sprint 68)
 - T13: Suspicious Keywords (Sprint 68)
 """
+
+import pytest
 
 from je_testing_engine import (
     SUSPICIOUS_KEYWORDS,
@@ -17,8 +19,8 @@ from je_testing_engine import (
     # Enums & types
     Severity,
     TestTier,
-    _extract_hour,
     _extract_number,
+    _extract_time,
 )
 from je_testing_engine import (
     test_after_hours_postings as run_after_hours_test,
@@ -38,38 +40,29 @@ from je_testing_engine import (
 )
 
 # =============================================================================
-# TIER 2 HELPERS: _extract_hour and _extract_number (Sprint 68)
+# TIER 2 HELPERS: _extract_time and _extract_number (Sprint 68)
 # =============================================================================
 
-class TestExtractHour:
-    """Tests for _extract_hour() helper."""
 
-    def test_iso_datetime(self):
-        assert _extract_hour("2025-01-15 14:30:00") == 14
+class TestExtractTime:
+    """Tests for _extract_time(), which the after-hours test reads."""
 
-    def test_midnight(self):
-        assert _extract_hour("2025-01-15 00:00:00") == 0
-
-    def test_late_night(self):
-        assert _extract_hour("2025-01-15 23:59:00") == 23
-
-    def test_date_only_returns_none(self):
-        assert _extract_hour("2025-01-15") is None
-
-    def test_none_returns_none(self):
-        assert _extract_hour(None) is None
-
-    def test_empty_string_returns_none(self):
-        assert _extract_hour("") is None
-
-    def test_us_datetime_format(self):
-        assert _extract_hour("01/15/2025 09:30:00") == 9
-
-    def test_iso_t_separator(self):
-        assert _extract_hour("2025-01-15T18:00:00") == 18
-
-    def test_no_seconds(self):
-        assert _extract_hour("2025-01-15 14:30") == 14
+    @pytest.mark.parametrize(
+        ("value", "expected"),
+        [
+            ("2025-01-15 14:30:00", (14, 30, 0)),
+            ("2025-01-15 00:00:00", (0, 0, 0)),
+            ("2025-01-15 23:59:00", (23, 59, 0)),
+            ("01/15/2025 09:30:00", (9, 30, 0)),
+            ("2025-01-15T18:00:00", (18, 0, 0)),
+            ("2025-01-15 14:30", (14, 30, 0)),
+            ("2025-01-15", None),
+            (None, None),
+            ("", None),
+        ],
+    )
+    def test_time_of_day(self, value, expected):
+        assert _extract_time(value) == expected
 
 
 class TestExtractNumber:
@@ -104,6 +97,7 @@ class TestExtractNumber:
 # T9: SINGLE-USER HIGH VOLUME (Sprint 68)
 # =============================================================================
 
+
 class TestSingleUserHighVolume:
     """Tests for test_single_user_high_volume()."""
 
@@ -121,10 +115,14 @@ class TestSingleUserHighVolume:
         users = ["alice", "bob", "carol", "dave"]
         for i, user in enumerate(users):
             for j in range(10):
-                entries.append(JournalEntry(
-                    account="Cash", debit=100, posted_by=user,
-                    row_number=i * 10 + j + 1,
-                ))
+                entries.append(
+                    JournalEntry(
+                        account="Cash",
+                        debit=100,
+                        posted_by=user,
+                        row_number=i * 10 + j + 1,
+                    )
+                )
         result = run_single_user_test(entries, JETestingConfig())
         assert result.entries_flagged == 0
 
@@ -132,13 +130,23 @@ class TestSingleUserHighVolume:
         entries = []
         # alice posts 30 out of 40 entries = 75%
         for i in range(30):
-            entries.append(JournalEntry(
-                account="Cash", debit=100, posted_by="alice", row_number=i + 1,
-            ))
+            entries.append(
+                JournalEntry(
+                    account="Cash",
+                    debit=100,
+                    posted_by="alice",
+                    row_number=i + 1,
+                )
+            )
         for i in range(10):
-            entries.append(JournalEntry(
-                account="Revenue", credit=100, posted_by="bob", row_number=31 + i,
-            ))
+            entries.append(
+                JournalEntry(
+                    account="Revenue",
+                    credit=100,
+                    posted_by="bob",
+                    row_number=31 + i,
+                )
+            )
         result = run_single_user_test(entries, JETestingConfig())
         assert result.entries_flagged > 0
         assert result.flagged_entries[0].details["user"] == "alice"
@@ -147,13 +155,23 @@ class TestSingleUserHighVolume:
         entries = []
         # alice = 60%, bob = 40%
         for i in range(60):
-            entries.append(JournalEntry(
-                account="Cash", debit=100, posted_by="alice", row_number=i + 1,
-            ))
+            entries.append(
+                JournalEntry(
+                    account="Cash",
+                    debit=100,
+                    posted_by="alice",
+                    row_number=i + 1,
+                )
+            )
         for i in range(40):
-            entries.append(JournalEntry(
-                account="Revenue", credit=100, posted_by="bob", row_number=61 + i,
-            ))
+            entries.append(
+                JournalEntry(
+                    account="Revenue",
+                    credit=100,
+                    posted_by="bob",
+                    row_number=61 + i,
+                )
+            )
         result = run_single_user_test(entries, JETestingConfig())
         assert result.entries_flagged > 0
         assert result.flagged_entries[0].severity == Severity.HIGH
@@ -162,17 +180,32 @@ class TestSingleUserHighVolume:
         entries = []
         # alice = 30%, bob = 35%, carol = 35%
         for i in range(30):
-            entries.append(JournalEntry(
-                account="Cash", debit=100, posted_by="alice", row_number=i + 1,
-            ))
+            entries.append(
+                JournalEntry(
+                    account="Cash",
+                    debit=100,
+                    posted_by="alice",
+                    row_number=i + 1,
+                )
+            )
         for i in range(35):
-            entries.append(JournalEntry(
-                account="Cash", debit=100, posted_by="bob", row_number=31 + i,
-            ))
+            entries.append(
+                JournalEntry(
+                    account="Cash",
+                    debit=100,
+                    posted_by="bob",
+                    row_number=31 + i,
+                )
+            )
         for i in range(35):
-            entries.append(JournalEntry(
-                account="Cash", debit=100, posted_by="carol", row_number=66 + i,
-            ))
+            entries.append(
+                JournalEntry(
+                    account="Cash",
+                    debit=100,
+                    posted_by="carol",
+                    row_number=66 + i,
+                )
+            )
         result = run_single_user_test(entries, JETestingConfig())
         assert result.entries_flagged > 0
         for f in result.flagged_entries:
@@ -182,13 +215,23 @@ class TestSingleUserHighVolume:
         entries = []
         # alice posts 50 entries out of 60 (83%)
         for i in range(50):
-            entries.append(JournalEntry(
-                account="Cash", debit=100 + i, posted_by="alice", row_number=i + 1,
-            ))
+            entries.append(
+                JournalEntry(
+                    account="Cash",
+                    debit=100 + i,
+                    posted_by="alice",
+                    row_number=i + 1,
+                )
+            )
         for i in range(10):
-            entries.append(JournalEntry(
-                account="Revenue", credit=100, posted_by="bob", row_number=51 + i,
-            ))
+            entries.append(
+                JournalEntry(
+                    account="Revenue",
+                    credit=100,
+                    posted_by="bob",
+                    row_number=51 + i,
+                )
+            )
         config = JETestingConfig(single_user_max_flags=5)
         result = run_single_user_test(entries, config)
         assert result.entries_flagged <= 5
@@ -197,13 +240,23 @@ class TestSingleUserHighVolume:
         entries = []
         # alice = 15%, bob = 85%: with threshold at 10%, alice gets flagged too
         for i in range(15):
-            entries.append(JournalEntry(
-                account="Cash", debit=100, posted_by="alice", row_number=i + 1,
-            ))
+            entries.append(
+                JournalEntry(
+                    account="Cash",
+                    debit=100,
+                    posted_by="alice",
+                    row_number=i + 1,
+                )
+            )
         for i in range(85):
-            entries.append(JournalEntry(
-                account="Revenue", credit=100, posted_by="bob", row_number=16 + i,
-            ))
+            entries.append(
+                JournalEntry(
+                    account="Revenue",
+                    credit=100,
+                    posted_by="bob",
+                    row_number=16 + i,
+                )
+            )
         config = JETestingConfig(single_user_volume_pct=0.10)
         result = run_single_user_test(entries, config)
         # Both alice (15%) and bob (85%) exceed 10%
@@ -221,6 +274,7 @@ class TestSingleUserHighVolume:
 # =============================================================================
 # T10: AFTER-HOURS POSTINGS (Sprint 68)
 # =============================================================================
+
 
 class TestAfterHoursPostings:
     """Tests for test_after_hours_postings()."""
@@ -256,6 +310,35 @@ class TestAfterHoursPostings:
         result = run_after_hours_test(entries, JETestingConfig())
         assert result.entries_flagged == 0
         assert "timestamp" in result.description.lower()
+
+    def test_midnight_everywhere_means_no_time_data(self):
+        """An Excel date cell reads back as midnight; a file of those has no times to test."""
+        entries = [
+            JournalEntry(posting_date="2025-01-15 00:00:00", debit=100, row_number=1),
+            JournalEntry(posting_date="2025-01-16 00:00:00", debit=200, row_number=2),
+        ]
+        result = run_after_hours_test(entries, JETestingConfig())
+        assert result.skipped is True
+        assert result.entries_flagged == 0
+
+    def test_midnight_among_real_times_is_flagged(self):
+        entries = [
+            JournalEntry(posting_date="2025-01-15 00:00:00", debit=100, row_number=1),
+            JournalEntry(posting_date="2025-01-15 10:30:00", debit=200, row_number=2),
+        ]
+        result = run_after_hours_test(entries, JETestingConfig())
+        assert [f.entry.row_number for f in result.flagged_entries] == [1]
+        assert result.flagged_entries[0].details["hour"] == 0
+
+    def test_mixed_columns_use_the_one_that_has_times(self):
+        """A date-only posting_date does not hide real times in entry_date."""
+        entries = [
+            JournalEntry(posting_date="2025-01-15", entry_date="2025-01-15 23:15:00", debit=100, row_number=1),
+            JournalEntry(posting_date="2025-01-15", entry_date="2025-01-15 11:00:00", debit=200, row_number=2),
+        ]
+        result = run_after_hours_test(entries, JETestingConfig())
+        assert [f.entry.row_number for f in result.flagged_entries] == [1]
+        assert result.flagged_entries[0].details["hour"] == 23
 
     def test_disabled_returns_test_disabled(self):
         entries = [
@@ -318,6 +401,7 @@ class TestAfterHoursPostings:
 # =============================================================================
 # T11: SEQUENTIAL NUMBERING GAPS (Sprint 68)
 # =============================================================================
+
 
 class TestNumberingGaps:
     """Tests for test_numbering_gaps()."""
@@ -421,6 +505,7 @@ class TestNumberingGaps:
 # T12: BACKDATED ENTRIES (Sprint 68)
 # =============================================================================
 
+
 class TestBackdatedEntries:
     """Tests for test_backdated_entries()."""
 
@@ -435,8 +520,10 @@ class TestBackdatedEntries:
     def test_close_dates_no_flags(self):
         entries = [
             JournalEntry(
-                posting_date="2025-01-15", entry_date="2025-01-14",
-                debit=100, row_number=1,
+                posting_date="2025-01-15",
+                entry_date="2025-01-14",
+                debit=100,
+                row_number=1,
             ),
         ]
         result = run_backdated_test(entries, JETestingConfig())
@@ -445,8 +532,10 @@ class TestBackdatedEntries:
     def test_backdated_beyond_threshold_flagged(self):
         entries = [
             JournalEntry(
-                posting_date="2025-01-01", entry_date="2025-03-15",
-                debit=100, row_number=1,
+                posting_date="2025-01-01",
+                entry_date="2025-03-15",
+                debit=100,
+                row_number=1,
             ),
         ]
         result = run_backdated_test(entries, JETestingConfig())
@@ -455,8 +544,10 @@ class TestBackdatedEntries:
     def test_disabled_returns_test_disabled(self):
         entries = [
             JournalEntry(
-                posting_date="2025-01-01", entry_date="2025-06-01",
-                debit=100, row_number=1,
+                posting_date="2025-01-01",
+                entry_date="2025-06-01",
+                debit=100,
+                row_number=1,
             ),
         ]
         config = JETestingConfig(backdate_enabled=False)
@@ -467,8 +558,10 @@ class TestBackdatedEntries:
     def test_severity_high_above_90_days(self):
         entries = [
             JournalEntry(
-                posting_date="2025-01-01", entry_date="2025-06-01",
-                debit=100, row_number=1,
+                posting_date="2025-01-01",
+                entry_date="2025-06-01",
+                debit=100,
+                row_number=1,
             ),
         ]
         result = run_backdated_test(entries, JETestingConfig())
@@ -478,8 +571,10 @@ class TestBackdatedEntries:
     def test_severity_medium_31_to_90_days(self):
         entries = [
             JournalEntry(
-                posting_date="2025-01-01", entry_date="2025-02-15",
-                debit=100, row_number=1,
+                posting_date="2025-01-01",
+                entry_date="2025-02-15",
+                debit=100,
+                row_number=1,
             ),
         ]
         result = run_backdated_test(entries, JETestingConfig())
@@ -490,8 +585,10 @@ class TestBackdatedEntries:
         # Exactly 30 days with default threshold of 30
         entries = [
             JournalEntry(
-                posting_date="2025-01-01", entry_date="2025-01-31",
-                debit=100, row_number=1,
+                posting_date="2025-01-01",
+                entry_date="2025-01-31",
+                debit=100,
+                row_number=1,
             ),
         ]
         result = run_backdated_test(entries, JETestingConfig())
@@ -501,8 +598,10 @@ class TestBackdatedEntries:
     def test_custom_days_threshold(self):
         entries = [
             JournalEntry(
-                posting_date="2025-01-01", entry_date="2025-01-20",
-                debit=100, row_number=1,
+                posting_date="2025-01-01",
+                entry_date="2025-01-20",
+                debit=100,
+                row_number=1,
             ),
         ]
         # Default 30 days threshold won't flag 19 day diff
@@ -516,8 +615,10 @@ class TestBackdatedEntries:
     def test_details_include_dates_and_diff(self):
         entries = [
             JournalEntry(
-                posting_date="2025-01-01", entry_date="2025-04-01",
-                debit=100, row_number=1,
+                posting_date="2025-01-01",
+                entry_date="2025-04-01",
+                debit=100,
+                row_number=1,
             ),
         ]
         result = run_backdated_test(entries, JETestingConfig())
@@ -538,6 +639,7 @@ class TestBackdatedEntries:
 # =============================================================================
 # T13: SUSPICIOUS KEYWORDS (Sprint 68)
 # =============================================================================
+
 
 class TestSuspiciousKeywords:
     """Tests for test_suspicious_keywords()."""

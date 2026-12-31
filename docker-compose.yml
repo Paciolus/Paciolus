@@ -50,54 +50,6 @@ services:
       - paciolus-network
 
   # ---------------------------------------------------------------------------
-  # Redis (Optional — shared rate-limit storage across workers)
-  # ---------------------------------------------------------------------------
-  # Uncomment to enable persistent, cross-worker rate limiting.
-  # Set backend env: REDIS_URL=redis://redis:6379/0
-  #
-  # redis:
-  #   image: redis:7-alpine
-  #   container_name: paciolus-redis
-  #   ports:
-  #     - "127.0.0.1:6379:6379"
-  #   volumes:
-  #     - paciolus-redis:/data
-  #   healthcheck:
-  #     test: ["CMD", "redis-cli", "ping"]
-  #     interval: 10s
-  #     timeout: 5s
-  #     retries: 5
-  #   restart: unless-stopped
-  #   networks:
-  #     - paciolus-network
-
-  # ---------------------------------------------------------------------------
-  # PostgreSQL Database (Optional — for local PostgreSQL development)
-  # ---------------------------------------------------------------------------
-  # Uncomment to use PostgreSQL instead of SQLite.
-  # Update backend DATABASE_URL: postgresql://paciolus:password@db:5432/paciolus_db
-  #
-  # db:
-  #   image: postgres:15-alpine
-  #   container_name: paciolus-db
-  #   environment:
-  #     - POSTGRES_USER=paciolus
-  #     - POSTGRES_PASSWORD=password
-  #     - POSTGRES_DB=paciolus_db
-  #   ports:
-  #     - "5432:5432"
-  #   volumes:
-  #     - paciolus-pgdata:/var/lib/postgresql/data
-  #   healthcheck:
-  #     test: ["CMD-SHELL", "pg_isready -U paciolus"]
-  #     interval: 10s
-  #     timeout: 5s
-  #     retries: 5
-  #   restart: unless-stopped
-  #   networks:
-  #     - paciolus-network
-
-  # ---------------------------------------------------------------------------
   # Frontend Web Service
   # ---------------------------------------------------------------------------
   frontend:
@@ -126,12 +78,6 @@ volumes:
     driver: local
     # This volume contains the application database. Treat it as confidential.
     # What the database stores: docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md
-  # paciolus-redis:
-  #   driver: local
-  #   # Uncomment when using the optional Redis service above.
-  # paciolus-pgdata:
-  #   driver: local
-  #   # Uncomment when using the optional PostgreSQL db service above.
 
 # =============================================================================
 # Networks

@@ -198,7 +198,6 @@ STALE_RATE_DAYS = 90
 
 # Decimal precision for internal calculations
 INTERNAL_PRECISION = Decimal("0.0001")
-DISPLAY_PRECISION = Decimal("0.01")
 
 # Severity thresholds (percentage of category total)
 SEVERITY_HIGH_THRESHOLD = Decimal("0.05")  # > 5%

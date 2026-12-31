@@ -36,11 +36,6 @@ export function loadUploadCapabilities(): Promise<void> {
   return inFlight
 }
 
-/** Test hook: forget the cached request. */
-export function resetUploadCapabilitiesForTests(): void {
-  inFlight = null
-}
-
 export interface UseUploadCapabilitiesReturn {
   capabilities: UploadCapabilities
   /** `<input accept>` value */

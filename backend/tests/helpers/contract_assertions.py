@@ -61,18 +61,3 @@ def assert_signature(
         )
     else:
         assert actual == params, f"{name} signature changed: expected {params}, got {actual}"
-
-
-def assert_returns_dict_with(fn: Callable[..., Any], *keys: str, **kwargs: Any) -> dict[str, Any]:
-    """
-    Call `fn(**kwargs)` and assert the result is a dict carrying `keys`.
-
-    For the registry and factory cases where invoking is cheap and proves
-    something: a function that raises, or returns None, fails here and would
-    have passed a `callable` check.
-    """
-    result = fn(**kwargs)
-    assert isinstance(result, dict), f"{getattr(fn, '__name__', fn)} returned {type(result).__name__}, not a dict"
-    for key in keys:
-        assert key in result, f"{getattr(fn, '__name__', fn)} result is missing {key!r}"
-    return result

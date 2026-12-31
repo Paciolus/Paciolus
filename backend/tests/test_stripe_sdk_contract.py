@@ -310,7 +310,7 @@ class TestSubscriptionShape:
 class TestCheckoutParams:
     def test_checkout_uses_allowed_payment_method_types(self):
         """API 2026-09-30.endive and later 400s on `payment_method_types` for Checkout Sessions."""
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         fake = MagicMock()
         fake.checkout.Session.create.return_value = MagicMock(id="cs_x", url="https://checkout.example/x")
@@ -318,7 +318,7 @@ class TestCheckoutParams:
             patch("billing.checkout.get_stripe", return_value=fake),
             patch("config.FRONTEND_URL", "https://app.example"),
         ):
-            create_checkout_session(customer_id="cus_x", plan_price_id="price_x", user_id=1)
+            open_checkout_session(customer_id="cus_x", plan_price_id="price_x", user_id=1)
 
         params = fake.checkout.Session.create.call_args.kwargs
         assert "payment_method_types" not in params
@@ -329,7 +329,7 @@ class TestCheckoutTermsConsent:
     """Sprint 903 (CO-3): Terms, renewal and refund text on Stripe's page; consent recorded when enabled."""
 
     def _create(self, consent: bool) -> dict:
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         fake = MagicMock()
         fake.checkout.Session.create.return_value = MagicMock(id="cs_x", url="https://checkout.example/x")
@@ -338,7 +338,7 @@ class TestCheckoutTermsConsent:
             patch("config.FRONTEND_URL", "https://app.example"),
             patch("config.STRIPE_TERMS_CONSENT_REQUIRED", consent),
         ):
-            create_checkout_session(customer_id="cus_x", plan_price_id="price_x", user_id=1)
+            open_checkout_session(customer_id="cus_x", plan_price_id="price_x", user_id=1)
         return fake.checkout.Session.create.call_args.kwargs
 
     def test_submit_text_states_terms_renewal_and_refund(self):

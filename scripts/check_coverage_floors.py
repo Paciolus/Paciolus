@@ -31,7 +31,6 @@ import json
 import sys
 import tomllib
 from pathlib import Path
-from typing import Any
 
 EXIT_OK = 0
 EXIT_FLOOR_BREACH = 1
@@ -213,8 +212,3 @@ if __name__ == "__main__":
 # ---------------------------------------------------------------------------
 
 __all__ = ["load_floors", "load_coverage", "check", "main", "_normalize"]
-
-
-# Type-stub silencer for ``check`` since pytest discovery and type checkers
-# both look at the public surface.
-_AnyDict = dict[str, Any]

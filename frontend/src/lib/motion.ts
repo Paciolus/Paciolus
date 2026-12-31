@@ -83,7 +83,7 @@ export const fadeUp: Variants = {
 // Sprint 820: the marketing pages kept five local `fadeUp` copies with a
 // larger lift and a plain 0.5s easeOut. They live here now, values unchanged.
 // Plain objects (no function variants), so server components can pass them
-// to `components/ui/motionClient` elements.
+// to client motion components.
 
 /** Marketing entrance — 24px lift, 0.5s easeOut (trust, about, approach). */
 // Sprint 864 (reports/website-review-2026-11-14.md G-06): marketing motion must not delay

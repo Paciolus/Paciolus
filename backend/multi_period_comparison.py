@@ -57,6 +57,11 @@ def _money(value: float | Decimal | None) -> Optional[float]:
     return float(quantize_monetary(value))
 
 
+def _exact(value: float | Decimal) -> Decimal:
+    """An amount or cut-off as the decimal it is written as, not its binary neighbour."""
+    return value if isinstance(value, Decimal) else Decimal(str(value))
+
+
 # =============================================================================
 # CONSTANTS
 # =============================================================================
@@ -122,7 +127,8 @@ def resolve_de_minimis(
     if de_minimis is not None and de_minimis > 0:
         return float(de_minimis), de_minimis_basis or DE_MINIMIS_BASIS_ENGAGEMENT
     if materiality_threshold > 0:
-        return float(materiality_threshold) * DE_MINIMIS_FRACTION_OF_MATERIALITY, DE_MINIMIS_BASIS_MATERIALITY
+        floor = _exact(materiality_threshold) * _exact(DE_MINIMIS_FRACTION_OF_MATERIALITY)
+        return float(floor), DE_MINIMIS_BASIS_MATERIALITY
     return 0.0, DE_MINIMIS_BASIS_NONE
 
 
@@ -696,8 +702,8 @@ def _get_net_balance(account: dict) -> Decimal:
 
 
 def calculate_movement(
-    prior_balance: float,
-    current_balance: float,
+    prior_balance: float | Decimal,
+    current_balance: float | Decimal,
     is_new: bool = False,
     is_closed: bool = False,
 ) -> tuple[MovementType, float, Optional[float]]:
@@ -707,9 +713,10 @@ def calculate_movement(
     Returns:
         (movement_type, change_amount, change_percent)
     """
-    current_balance = float(safe_decimal(current_balance))
-    prior_balance = float(safe_decimal(prior_balance))
-    change_amount = current_balance - prior_balance
+    # The change is taken between the exact amounts, then handed on as the float nearest to it.
+    current, prior = safe_decimal(current_balance), safe_decimal(prior_balance)
+    change_amount = float(current - prior)
+    current_balance, prior_balance = float(current), float(prior)
 
     # Calculate percent change
     if abs(prior_balance) > NEAR_ZERO:
@@ -757,31 +764,32 @@ def classify_significance(
         under the de minimis floor — whatever its percentage or movement type.
     """
     t = thresholds or SignificanceThresholds()
-    abs_change = abs(change_amount)
+    abs_change = abs(_exact(change_amount))
+    materiality, variance_amount = _exact(materiality_threshold), _exact(t.variance_amount)
 
-    if de_minimis > 0 and abs_change < de_minimis:
+    if de_minimis > 0 and abs_change < _exact(de_minimis):
         return SignificanceTier.MINOR
 
     # New and closed accounts are always at least significant
     if movement_type in (MovementType.NEW_ACCOUNT, MovementType.CLOSED_ACCOUNT):
-        if materiality_threshold > 0 and abs_change >= materiality_threshold:
+        if materiality > 0 and abs_change >= materiality:
             return SignificanceTier.MATERIAL
-        if abs_change >= t.variance_amount:
+        if abs_change >= variance_amount:
             return SignificanceTier.SIGNIFICANT
         return SignificanceTier.SIGNIFICANT  # Always significant regardless of amount
 
     # Sign changes are always at least significant
     if movement_type == MovementType.SIGN_CHANGE:
-        if materiality_threshold > 0 and abs_change >= materiality_threshold:
+        if materiality > 0 and abs_change >= materiality:
             return SignificanceTier.MATERIAL
         return SignificanceTier.SIGNIFICANT
 
     # Material threshold check
-    if materiality_threshold > 0 and abs_change >= materiality_threshold:
+    if materiality > 0 and abs_change >= materiality:
         return SignificanceTier.MATERIAL
 
     # Standard significance thresholds
-    if abs_change >= t.variance_amount:
+    if abs_change >= variance_amount:
         return SignificanceTier.SIGNIFICANT
     if change_percent is not None and abs(change_percent) >= t.variance_percent:
         return SignificanceTier.SIGNIFICANT
@@ -922,8 +930,9 @@ def compare_trial_balances(
         # from the current period file, not if its parsed balance is zero.
         is_closed = current_acct is None
 
-        prior_balance = float(_get_net_balance(prior_acct)) if prior_acct else 0.0
-        current_balance = float(_get_net_balance(current_acct)) if current_acct else 0.0
+        prior_exact = _get_net_balance(prior_acct) if prior_acct else Decimal("0")
+        current_exact = _get_net_balance(current_acct) if current_acct else Decimal("0")
+        prior_balance, current_balance = float(prior_exact), float(current_exact)
 
         # Sprint 945: each period's own type. The account is placed by the current
         # period's type (the prior period's when it is closed) and flagged when the
@@ -936,9 +945,7 @@ def compare_trial_balances(
         classification_changed = prior_type is not None and current_type is not None and prior_type != current_type
 
         # Classify movement
-        movement_type, change_amount, change_percent = calculate_movement(
-            prior_balance, current_balance, is_new, is_closed
-        )
+        movement_type, change_amount, change_percent = calculate_movement(prior_exact, current_exact, is_new, is_closed)
 
         # Classify significance
         significance = classify_significance(
@@ -1326,7 +1333,7 @@ def _budget_variance(
     de_minimis: float,
 ) -> BudgetVariance:
     """One account's variance against budget (Sprint 640 direction + commentary prompt)."""
-    variance_amount = current_balance - budget_balance
+    variance_amount = float(_exact(current_balance) - _exact(budget_balance))
     variance_percent = (variance_amount / abs(budget_balance)) * 100 if budget_balance != 0 else None
     variance_sig = classify_significance(
         variance_amount,

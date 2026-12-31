@@ -6,7 +6,7 @@
  * Sprint 579: Redesigned from TB-centric launcher to tool-agnostic mission control.
  * Sprint 751: Decomposed per ADR-017 — composition root over useDashboardStats +
  * useActivityFeed + useUserPreferences. Tool catalog moved to
- * `content/dashboard-tools.ts`; SVG paths moved to `components/dashboard/ToolIcon.tsx`.
+ * `content/dashboard-tools.ts`.
  * Sprint 963 (E2 "Annual Report" look): masthead, the counts as serif headline
  * figures between a 4px rule and a 1px rule, Quick Launch as a ruled list and
  * Recent Activity as a ledger table. Labels, links and aria names unchanged.

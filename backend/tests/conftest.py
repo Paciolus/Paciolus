@@ -177,12 +177,6 @@ def db_engine():
     engine.dispose()
 
 
-@pytest.fixture(scope="session")
-def test_dialect(db_engine):
-    """Return the dialect name of the test database ('sqlite' or 'postgresql')."""
-    return db_engine.dialect.name
-
-
 @pytest.fixture()
 def db_session(db_engine):
     """

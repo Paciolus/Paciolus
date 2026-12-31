@@ -399,14 +399,6 @@ class TestRevocation:
 # ---------------------------------------------------------------------------
 
 
-def _patch_bucket(monkeypatch: pytest.MonkeyPatch, fake: _FakeR2) -> None:
-    monkeypatch.setattr(export_share_storage, "is_configured", lambda: True)
-    monkeypatch.setattr(export_share_storage, "upload", fake.upload)
-    monkeypatch.setattr(export_share_storage, "download", fake.download)
-    monkeypatch.setattr(export_share_storage, "delete", fake.delete)
-    monkeypatch.setattr(export_share_storage, "list_objects", fake.list_objects, raising=False)
-
-
 def _fail_next_commit(db: Session) -> None:
     """Make the session's next commit raise once (as a dropped DB connection would)."""
     real_commit = db.commit
