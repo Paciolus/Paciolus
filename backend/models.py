@@ -10,6 +10,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
 from shared.soft_delete import SoftDeleteMixin
+from shared.utc_time import utc_iso
 
 if TYPE_CHECKING:
     from engagement_model import Engagement
@@ -232,7 +233,7 @@ class ActivityLog(SoftDeleteMixin, Base):
             "user_id": self.user_id,
             "filename_hash": self.filename_hash,
             "filename_display": self.filename_display,
-            "timestamp": self.timestamp.isoformat() if self.timestamp else None,
+            "timestamp": utc_iso(self.timestamp),
             "record_count": self.record_count,
             "total_debits": str(self.total_debits or 0),
             "total_credits": str(self.total_credits or 0),
@@ -244,7 +245,7 @@ class ActivityLog(SoftDeleteMixin, Base):
             "is_consolidated": self.is_consolidated,
             "sheet_count": self.sheet_count,
             "chain_hash": self.chain_hash,
-            "archived_at": self.archived_at.isoformat() if self.archived_at else None,
+            "archived_at": utc_iso(self.archived_at),
             "archived_by": self.archived_by,
             "archive_reason": self.archive_reason,
         }
@@ -360,8 +361,8 @@ class Client(Base):
             "entity_type": self.entity_type.value if self.entity_type else "other",
             "jurisdiction_country": self.jurisdiction_country or "US",
             "jurisdiction_state": self.jurisdiction_state,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+            "created_at": utc_iso(self.created_at),
+            "updated_at": utc_iso(self.updated_at),
             "settings": self.settings,
         }
 
@@ -445,7 +446,7 @@ class DiagnosticSummary(SoftDeleteMixin, Base):
             "id": self.id,
             "client_id": self.client_id,
             "user_id": self.user_id,
-            "timestamp": self.timestamp.isoformat() if self.timestamp else None,
+            "timestamp": utc_iso(self.timestamp),
             # Period identification
             "period_date": self.period_date.isoformat() if self.period_date else None,
             "period_type": self.period_type.value if self.period_type else None,
@@ -486,7 +487,7 @@ class DiagnosticSummary(SoftDeleteMixin, Base):
             "anomaly_count": self.anomaly_count,
             "materiality_threshold": str(self.materiality_threshold or 0),
             "row_count": self.row_count,
-            "archived_at": self.archived_at.isoformat() if self.archived_at else None,
+            "archived_at": utc_iso(self.archived_at),
             "archived_by": self.archived_by,
             "archive_reason": self.archive_reason,
         }

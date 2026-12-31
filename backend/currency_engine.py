@@ -22,6 +22,7 @@ import pandas as pd
 from shared.column_detector import ColumnFieldConfig, ColumnPattern, detect_columns
 from shared.monetary import quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal
+from shared.utc_time import utc_iso
 
 # ISO 4217 currency codes (common subset for validation). Withdrawn codes
 # (ANG, ZWL, HRK, BGN) stay so historical rates still validate.
@@ -375,7 +376,7 @@ class CurrencyRateTable:
     def to_dict(self) -> dict:
         return {
             "rate_count": len(self.rates),
-            "uploaded_at": self.uploaded_at.isoformat() if self.uploaded_at else None,
+            "uploaded_at": utc_iso(self.uploaded_at),
             "presentation_currency": self.presentation_currency,
             "currency_pairs": list({f"{r.from_currency}/{r.to_currency}" for r in self.rates}),
             "staleness_threshold_days": self.staleness_threshold_days,
@@ -385,7 +386,7 @@ class CurrencyRateTable:
         """Full serialization for DB session storage (includes all rates)."""
         return {
             "rates": [r.to_dict() for r in self.rates],
-            "uploaded_at": self.uploaded_at.isoformat() if self.uploaded_at else None,
+            "uploaded_at": utc_iso(self.uploaded_at),
             "presentation_currency": self.presentation_currency,
             "staleness_threshold_days": self.staleness_threshold_days,
         }

@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from auth import _revoke_all_user_tokens
 from models import RefreshToken, User
 from security_utils import log_secure_operation
+from shared.utc_time import utc_iso
 
 
 class SessionNotFoundError(LookupError):
@@ -58,10 +59,10 @@ def list_user_sessions(db: Session, user: User) -> list[SessionEntry]:
     return [
         SessionEntry(
             session_id=t.id,
-            last_used_at=t.last_used_at.isoformat() if t.last_used_at else None,
+            last_used_at=utc_iso(t.last_used_at),
             user_agent=t.user_agent,
             ip_address=t.ip_address,
-            created_at=t.created_at.isoformat() if t.created_at else None,
+            created_at=utc_iso(t.created_at),
         )
         for t in tokens
     ]

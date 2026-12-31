@@ -19,6 +19,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
 from shared.soft_delete import SoftDeleteMixin
+from shared.utc_time import utc_iso
 
 if TYPE_CHECKING:
     from analytical_expectations_model import AnalyticalExpectation
@@ -208,7 +209,7 @@ class Engagement(Base):
             "materiality_amount": str(self.materiality_amount) if self.materiality_amount is not None else None,
             "performance_materiality_factor": self.performance_materiality_factor,
             "trivial_threshold_factor": self.trivial_threshold_factor,
-            "completed_at": self.completed_at.isoformat() if self.completed_at else None,
+            "completed_at": utc_iso(self.completed_at),
             "completed_by": self.completed_by,
             # Surface counterparty mapping (JSON-decoded) so
             # callers can pre-fill the form when planning the next run.
@@ -216,8 +217,8 @@ class Engagement(Base):
                 json.loads(self.intercompany_counterparties) if self.intercompany_counterparties else None
             ),
             "created_by": self.created_by,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+            "created_at": utc_iso(self.created_at),
+            "updated_at": utc_iso(self.updated_at),
         }
 
 
@@ -291,8 +292,8 @@ class ToolRun(SoftDeleteMixin, Base):
             "status": self.status.value if self.status else None,
             "composite_score": self.composite_score,
             "flagged_accounts": json.loads(self.flagged_accounts) if self.flagged_accounts else [],
-            "run_at": self.run_at.isoformat() if self.run_at else None,
-            "archived_at": self.archived_at.isoformat() if self.archived_at else None,
+            "run_at": utc_iso(self.run_at),
+            "archived_at": utc_iso(self.archived_at),
             "archived_by": self.archived_by,
             "archive_reason": self.archive_reason,
         }

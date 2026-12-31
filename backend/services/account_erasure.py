@@ -64,6 +64,7 @@ from sqlalchemy.orm import Session
 
 from database import Base
 from model_registry import import_all_models
+from shared.utc_time import utc_iso
 
 logger = logging.getLogger(__name__)
 
@@ -515,7 +516,13 @@ _SECRET_COLUMNS = frozenset(
 )
 
 
-def _jsonable(value: Any) -> Any:
+# DateTime columns that hold a calendar date, not an instant.
+_CALENDAR_DATE_COLUMNS = frozenset({"period_start", "period_end", "period_date"})
+
+
+def _jsonable(value: Any, column: str = "") -> Any:
+    if isinstance(value, datetime) and column not in _CALENDAR_DATE_COLUMNS:
+        return utc_iso(value)
     if isinstance(value, (datetime, date)):
         return value.isoformat()
     if isinstance(value, Decimal):
@@ -531,7 +538,7 @@ def _rows(db: Session, table: str, where: Any) -> list[dict[str, Any]]:
     t = _t(table)
     out = []
     for row in db.execute(select(t).where(where)).mappings():
-        out.append({k: _jsonable(v) for k, v in row.items() if k not in _SECRET_COLUMNS})
+        out.append({k: _jsonable(v, k) for k, v in row.items() if k not in _SECRET_COLUMNS})
     return out
 
 

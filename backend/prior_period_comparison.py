@@ -19,6 +19,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Optional
 
+from shared.utc_time import utc_iso
+
 # =============================================================================
 # CONSTANTS
 # =============================================================================
@@ -176,7 +178,7 @@ class PeriodComparison:
             "current_period_label": self.current_period_label,
             "prior_period_label": self.prior_period_label,
             "prior_period_id": self.prior_period_id,
-            "comparison_timestamp": self.comparison_timestamp.isoformat(),
+            "comparison_timestamp": utc_iso(self.comparison_timestamp),
             "balance_sheet_variances": [v.to_dict() for v in self.balance_sheet_variances],
             "income_statement_variances": [v.to_dict() for v in self.income_statement_variances],
             "ratio_variances": [v.to_dict() for v in self.ratio_variances],

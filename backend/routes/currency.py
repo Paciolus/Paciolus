@@ -39,6 +39,7 @@ from shared.upload_pipeline import (
     memory_cleanup,
     validate_file_size,
 )
+from shared.utc_time import utc_iso
 
 logger = logging.getLogger(__name__)
 
@@ -209,7 +210,7 @@ async def upload_rate_table(
                 rate_count=table_dict["rate_count"],
                 presentation_currency=pres_curr,
                 currency_pairs=table_dict["currency_pairs"],
-                uploaded_at=table.uploaded_at.isoformat() if table.uploaded_at else "",
+                uploaded_at=utc_iso(table.uploaded_at) or "",
             )
 
         except RateValidationError as e:

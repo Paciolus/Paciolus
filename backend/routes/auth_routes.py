@@ -76,6 +76,8 @@ router = APIRouter(tags=["auth"])
 
 from typing import Optional
 
+from shared.utc_time import utc_iso
+
 # Opt-in header for non-browser API clients to receive the access token in
 # the JSON body. Browser clients omit this header and rely solely on the
 # HttpOnly paciolus_access cookie. Default OFF — bodies omit access_token
@@ -421,7 +423,7 @@ def get_verification_status(current_user: User = Depends(require_current_user)) 
     return {
         "is_verified": current_user.is_verified,
         "email": current_user.email,
-        "verified_at": current_user.email_verified_at.isoformat() if current_user.email_verified_at else None,
+        "verified_at": utc_iso(current_user.email_verified_at),
         "can_resend": can_resend,
         "resend_cooldown_seconds": seconds_remaining if not can_resend else 0,
         "email_service_configured": is_email_service_configured(),

@@ -36,6 +36,7 @@ from shared.organization_schemas import (
     UsageByMemberResponse,
 )
 from shared.rate_limits import RATE_LIMIT_DEFAULT, RATE_LIMIT_EXPORT, limiter
+from shared.utc_time import utc_iso
 from team_activity_model import TeamActivityLog
 
 logger = logging.getLogger(__name__)
@@ -238,8 +239,7 @@ def get_usage_by_member(
                 "user_name": users[uid].name or users[uid].email if uid in users else "Unknown",
                 "analyses_run": sum(count for count, _, _ in tools),
                 "top_tool": TOOL_LABELS.get(top_tool, top_tool) if top_tool else None,
-                # The column holds naive UTC; say so, or a browser reads it as local time.
-                "last_active": max(latest for _, latest, _ in tools).replace(tzinfo=UTC) if tools else None,
+                "last_active": max(latest for _, latest, _ in tools) if tools else None,
             }
         )
     return sorted(usage, key=lambda row: (-row["analyses_run"], row["user_name"].casefold()))
@@ -286,7 +286,7 @@ def _team_activity_csv(db: Session, org: Organization, days: int) -> Response:
         u = users.get(act.user_id)
         writer.writerow(
             [
-                act.created_at.isoformat() if act.created_at else "",
+                utc_iso(act.created_at) or "",
                 sanitize_csv_value(u.name or u.email if u else "Unknown"),
                 sanitize_csv_value(act.action_type.value if act.action_type else ""),
                 sanitize_csv_value(act.tool_name or ""),

@@ -20,6 +20,7 @@ from ratio_engine import (
 )
 from security_utils import log_secure_operation
 from shared.client_access import require_client_owner
+from shared.utc_time import utc_iso
 
 router = APIRouter(tags=["trends"])
 
@@ -246,7 +247,7 @@ def get_client_industry_ratios(
         "industry_display": industry_result["industry"],
         "industry_type": industry_result["industry_type"],
         "ratios": industry_result["ratios"],
-        "summary_date": latest_summary.timestamp.isoformat() if latest_summary.timestamp else None,
+        "summary_date": utc_iso(latest_summary.timestamp),
         "available_industries": get_available_industries(),
         "proposed_actuals": proposed_actuals,
     }

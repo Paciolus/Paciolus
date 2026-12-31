@@ -16,6 +16,7 @@ from database import get_db
 from domain_config.tool_taxonomy import CONVERGENCE_EXCLUDED, CONVERGENCE_TOOLS
 from engagement_manager import EngagementManager
 from models import User
+from shared.utc_time import utc_iso
 from workpaper_index_generator import WorkpaperIndexGenerator
 
 router = APIRouter(tags=["engagements"])
@@ -151,7 +152,7 @@ def get_tool_runs(
             run_number=r.run_number,
             status=r.status.value if r.status else "",
             composite_score=r.composite_score,
-            run_at=r.run_at.isoformat() if r.run_at else "",
+            run_at=utc_iso(r.run_at) or "",
         )
         for r in runs
     ]

@@ -19,6 +19,7 @@ from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Integer, String, Tex
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
+from shared.utc_time import utc_iso
 
 if TYPE_CHECKING:
     from models import User
@@ -186,17 +187,17 @@ class Subscription(Base):
             "status": self.status.value if self.status else None,
             "billing_interval": self.billing_interval.value if self.billing_interval else None,
             "stripe_customer_id": self.stripe_customer_id,
-            "current_period_start": self.current_period_start.isoformat() if self.current_period_start else None,
-            "current_period_end": self.current_period_end.isoformat() if self.current_period_end else None,
+            "current_period_start": utc_iso(self.current_period_start),
+            "current_period_end": utc_iso(self.current_period_end),
             "cancel_at_period_end": self.cancel_at_period_end,
             "seat_count": self.seat_count or 1,
             "additional_seats": self.additional_seats or 0,
             "total_seats": self.total_seats,
-            "dpa_accepted_at": self.dpa_accepted_at.isoformat() if self.dpa_accepted_at else None,
+            "dpa_accepted_at": utc_iso(self.dpa_accepted_at),
             "dpa_version": self.dpa_version,
             "uploads_used_current_period": self.uploads_used_current_period or 0,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+            "created_at": utc_iso(self.created_at),
+            "updated_at": utc_iso(self.updated_at),
         }
 
 

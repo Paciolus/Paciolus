@@ -51,7 +51,10 @@ export function useDashboardStats(
     if (!token) return
     setError(false)
     setLoading(true)
-    apiGet<DashboardStats>('/dashboard/stats', token)
+    // "Today" is the reader's own day, which the server cannot know.
+    const dayStart = new Date()
+    dayStart.setHours(0, 0, 0, 0)
+    apiGet<DashboardStats>(`/dashboard/stats?day_start=${encodeURIComponent(dayStart.toISOString())}`, token)
       .then(res => {
         if (res.data) setStats(res.data)
       })

@@ -45,6 +45,7 @@ from schemas.admin_customer_schemas import (
 )
 from security_middleware import get_client_ip
 from shared.rate_limits import RATE_LIMIT_DEFAULT, RATE_LIMIT_WRITE, limiter
+from shared.utc_time import utc_iso
 
 logger = logging.getLogger(__name__)
 
@@ -409,14 +410,14 @@ def impersonate_customer(
         AdminActionType.IMPERSONATION_START,
         target_org_id=org.id if org else None,
         target_user_id=target_user.id,
-        details={"expires_at": expires.isoformat()},
+        details={"expires_at": utc_iso(expires)},
         ip_address=get_client_ip(request),
     )
     db.commit()
 
     return {
         "access_token": token,
-        "expires_at": expires.isoformat(),
+        "expires_at": utc_iso(expires),
         "target_user_id": target_user.id,
         "target_email": target_user.email,
         "is_impersonation": True,

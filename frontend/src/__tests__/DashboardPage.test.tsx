@@ -73,7 +73,7 @@ describe('DashboardPage', () => {
     jest.clearAllMocks()
     // Default: all three GETs succeed.
     mockApiGet.mockImplementation((endpoint: string) => {
-      if (endpoint === '/dashboard/stats') {
+      if (endpoint.startsWith('/dashboard/stats')) {
         return Promise.resolve({ ok: true, status: 200, data: sampleStats })
       }
       if (endpoint.startsWith('/activity/tool-feed')) {
@@ -91,7 +91,7 @@ describe('DashboardPage', () => {
     render(<DashboardPage />)
 
     await waitFor(() => {
-      expect(mockApiGet).toHaveBeenCalledWith('/dashboard/stats', 'test-token')
+      expect(mockApiGet).toHaveBeenCalledWith(expect.stringMatching(/^\/dashboard\/stats\?day_start=/), 'test-token')
     })
     expect(mockApiGet).toHaveBeenCalledWith(
       expect.stringMatching(/^\/activity\/tool-feed/),
@@ -172,7 +172,7 @@ describe('DashboardPage', () => {
 
   it('surfaces a toast and stays on page when stats endpoint fails', async () => {
     mockApiGet.mockImplementation((endpoint: string) => {
-      if (endpoint === '/dashboard/stats') {
+      if (endpoint.startsWith('/dashboard/stats')) {
         return Promise.reject(new Error('500'))
       }
       if (endpoint.startsWith('/activity/tool-feed')) {
@@ -208,7 +208,7 @@ describe('DashboardPage', () => {
 
   it('still links a stat box whose count is 0', async () => {
     mockApiGet.mockImplementation((endpoint: string) => {
-      if (endpoint === '/dashboard/stats') {
+      if (endpoint.startsWith('/dashboard/stats')) {
         return Promise.resolve({
           ok: true,
           status: 200,

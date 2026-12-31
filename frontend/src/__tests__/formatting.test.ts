@@ -128,6 +128,15 @@ describe('formatTime', () => {
 })
 
 describe('formatDateTime', () => {
+  // The suite runs in US Eastern (jest.config.js).
+  it('shows an instant with an offset in local time: 01:08 UTC on 1 January is 8:08 PM on 31 December', () => {
+    expect(formatDateTime('2027-01-01T01:08:00+00:00')).toBe('Dec 31, 2026 at 8:08 PM')
+  })
+
+  it('keeps the calendar day of a period date, which carries no offset', () => {
+    expect(formatDate('2026-12-31T00:00:00')).toBe('Dec 31, 2026')
+  })
+
   it('combines date and time with "at"', () => {
     const result = formatDateTime('2026-02-04T15:45:00Z')
     expect(result).toContain('at')
