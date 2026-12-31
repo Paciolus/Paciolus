@@ -149,6 +149,29 @@ class TestUnitsOfProduction:
         assert result.book_schedule[1].depreciation == Decimal("3000.00")
         assert result.book_schedule[-1].ending_book_value == Decimal("0.00")
 
+    @pytest.mark.parametrize(
+        ("units", "charges", "book_value"),
+        [
+            # 1 a unit; 20,000 of 100,000 units used, so 80,000 of cost is still on the books.
+            (["10000", "10000"], ["10000.00", "10000.00"], "80000.00"),
+            # Usage past the productive life is capped: 100,000 - 60,000 = 40,000 in year 2.
+            (["60000", "50000"], ["60000.00", "40000.00"], "0.00"),
+        ],
+    )
+    def test_each_year_is_charged_for_its_own_units(self, units, charges, book_value):
+        config = AssetConfig(
+            asset_name="Press",
+            cost=Decimal("100000"),
+            salvage_value=Decimal("0"),
+            useful_life_years=10,
+            book_method=BookMethod.UNITS_OF_PRODUCTION,
+            units_total=Decimal("100000"),
+            units_per_year=[Decimal(u) for u in units],
+        )
+        result = generate_depreciation_schedule(config)
+        assert [e.depreciation for e in result.book_schedule] == [Decimal(c) for c in charges]
+        assert result.book_schedule[-1].ending_book_value == Decimal(book_value)
+
 
 # =============================================================================
 # MACRS GDS Half-Year (200% DB)
