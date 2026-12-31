@@ -669,3 +669,6 @@
   forgave time before the latest start. One query of `scheduler_locks` showed it: a row for every hourly job, none for the daily ones.
   Rules: a periodic job runs soon after startup and lets its persisted last run decide whether it is due; a monitor counts "never ran"
   as a finding, not a grace period; check the evidence table, not the code, when asking whether a job runs.
+- **2026-12-31 (Sprint 1179, pre-launch order 31):** rewrapping a comment broke a test: `test_ci_gate_manifest.py` reads the header of
+  `ci.yml`, and a line holding only the word "coverage" became a job name. Rule: a comment that a test reads is data; after touching one,
+  run the tests that read that file (`grep -l` its name in `backend/tests`) before the full suite.
