@@ -15,6 +15,7 @@ from security_utils import log_secure_operation
 from services.audit.flux_service import run_flux_analysis
 from shared.account_extractors import extract_flux_accounts
 from shared.diagnostic_response_schemas import FluxAnalysisResponse
+from shared.engagement_lock import require_linkable_engagement
 from shared.entitlement_checks import check_upload_limit, enforce_format_access
 from shared.error_messages import sanitize_error
 from shared.expectation_evaluation import (
@@ -36,7 +37,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["audit"])
 
 
-@router.post("/audit/flux", response_model=FluxAnalysisResponse)
+@router.post("/audit/flux", response_model=FluxAnalysisResponse, dependencies=[Depends(require_linkable_engagement)])
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def flux_analysis(
     request: Request,

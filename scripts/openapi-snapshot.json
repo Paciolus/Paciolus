@@ -41456,6 +41456,54 @@
         ]
       }
     },
+    "/engagements/{engagement_id}/reopen": {
+      "post": {
+        "description": "Reopen a completed engagement. Recorded in the activity trail.",
+        "operationId": "reopen_engagement_engagements__engagement_id__reopen_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "engagement_id",
+            "required": true,
+            "schema": {
+              "title": "Engagement Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Reopen Engagement",
+        "tags": [
+          "engagements"
+        ]
+      }
+    },
     "/engagements/{engagement_id}/sum-schedule": {
       "get": {
         "description": "SUM aggregation: subtotals + aggregate + materiality bucket.",

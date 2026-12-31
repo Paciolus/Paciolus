@@ -19,6 +19,7 @@ from follow_up_items_model import (
 from models import Client, User
 from security_utils import log_secure_operation
 from shared.client_access import RecordNotFound, client_scope
+from shared.engagement_lock import ensure_engagement_open
 from shared.soft_delete import soft_delete, soft_delete_bulk
 
 
@@ -76,6 +77,7 @@ class FollowUpItemsManager:
         engagement = self._verify_engagement_access(user_id, engagement_id)
         if not engagement:
             raise RecordNotFound("Engagement not found or access denied")
+        ensure_engagement_open(engagement)
 
         if not description or not description.strip():
             raise ValueError("Description is required")
@@ -148,7 +150,7 @@ class FollowUpItemsManager:
             query = query.filter(FollowUpItem.tool_source == tool_source)
 
         total = query.count()
-        items = query.order_by(FollowUpItem.created_at.desc()).offset(offset).limit(limit).all()
+        items = query.order_by(FollowUpItem.created_at.desc(), FollowUpItem.id.desc()).offset(offset).limit(limit).all()
         return items, total
 
     def update_item(
@@ -167,6 +169,7 @@ class FollowUpItemsManager:
         item = self._verify_item_access(user_id, item_id)
         if not item:
             return None
+        ensure_engagement_open(item.engagement)
 
         if disposition is not None:
             item.disposition = disposition
@@ -218,6 +221,7 @@ class FollowUpItemsManager:
         item = self._verify_item_access(user_id, item_id)
         if not item:
             return False
+        ensure_engagement_open(item.engagement)
 
         # Archive child comments first
         soft_delete_bulk(
@@ -357,6 +361,7 @@ class FollowUpItemsManager:
 
         Guardrail 2: descriptions are NARRATIVE ONLY.
         """
+        ensure_engagement_open(self.db.query(Engagement).filter(Engagement.id == engagement_id).one())
         created_items = []
 
         for finding in findings:
@@ -423,6 +428,7 @@ class FollowUpItemsManager:
         item = self._verify_item_access(user_id, item_id)
         if not item:
             raise RecordNotFound("Follow-up item not found or access denied")
+        ensure_engagement_open(item.engagement)
 
         if not comment_text or not comment_text.strip():
             raise ValueError("Comment text is required")
@@ -488,6 +494,7 @@ class FollowUpItemsManager:
         comment = self._verify_comment_access(user_id, comment_id)
         if not comment:
             return None
+        ensure_engagement_open(comment.follow_up_item.engagement)
 
         if comment.user_id != user_id:
             raise ValueError("Only the comment author can edit this comment")
@@ -513,6 +520,7 @@ class FollowUpItemsManager:
         comment = self._verify_comment_access(user_id, comment_id)
         if not comment:
             return False
+        ensure_engagement_open(comment.follow_up_item.engagement)
 
         if comment.user_id != user_id:
             raise ValueError("Only the comment author can delete this comment")

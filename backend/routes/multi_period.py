@@ -31,6 +31,7 @@ from shared.diagnostic_response_schemas import (
     MovementSummaryResponse,
     ThreeWayMovementSummaryResponse,
 )
+from shared.engagement_lock import ensure_run_can_link
 from shared.entitlement_checks import check_export_access
 from shared.error_messages import sanitize_error
 from shared.expectation_evaluation import (
@@ -180,6 +181,7 @@ def compare_period_trial_balances(
     """Compare two trial balance datasets at the account level."""
     # Multi-period is a paid tool — gate Free tier
     enforce_tool_access(current_user, "multi_period", db)
+    ensure_run_can_link(db, current_user.id, payload.engagement_id)
     log_secure_operation(
         "compare_period_trial_balances",
         f"User {current_user.id} comparing {len(payload.prior_accounts)} vs {len(payload.current_accounts)} accounts",
@@ -237,6 +239,7 @@ def compare_three_way_trial_balances(
 ) -> dict[str, object]:
     """Compare three trial balance datasets: Prior vs Current vs Budget/Forecast."""
     enforce_tool_access(current_user, "multi_period", db)
+    ensure_run_can_link(db, current_user.id, payload.engagement_id)
     log_secure_operation(
         "compare_three_way_trial_balances",
         f"User {current_user.id} three-way: {len(payload.prior_accounts)} vs "

@@ -273,6 +273,28 @@ def update_engagement(
         )
 
 
+@router.post(
+    "/engagements/{engagement_id}/reopen",
+    response_model=EngagementResponse,
+    dependencies=[Depends(check_workspace_access)],
+)
+@limiter.limit(RATE_LIMIT_WRITE)
+def reopen_engagement(
+    request: Request,
+    engagement_id: int,
+    current_user: User = Depends(require_current_user),
+    db: Session = Depends(get_db),
+) -> EngagementResponse:
+    """Reopen a completed engagement. Recorded in the activity trail."""
+    try:
+        engagement = EngagementManager(db).reopen_engagement(current_user.id, engagement_id)
+    except InvalidEngagementTransitionError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    if not engagement:
+        raise HTTPException(status_code=404, detail="Engagement not found")
+    return _engagement_to_response(engagement)
+
+
 @router.delete("/engagements/{engagement_id}", status_code=204, dependencies=[Depends(check_workspace_access)])
 @limiter.limit(RATE_LIMIT_WRITE)
 def archive_engagement(

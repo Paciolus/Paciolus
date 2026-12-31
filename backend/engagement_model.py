@@ -36,7 +36,8 @@ class EngagementStatus(str, PyEnum):
     ARCHIVED = "archived"
 
 
-# Valid forward transitions — archived is terminal
+# Valid forward transitions — archived is terminal. Reopening a completed engagement is an
+# action of its own (EngagementManager.reopen_engagement), not a status an update can set.
 VALID_ENGAGEMENT_TRANSITIONS: dict[EngagementStatus, set[EngagementStatus]] = {
     EngagementStatus.ACTIVE: {EngagementStatus.COMPLETED, EngagementStatus.ARCHIVED},
     EngagementStatus.COMPLETED: {EngagementStatus.ARCHIVED},

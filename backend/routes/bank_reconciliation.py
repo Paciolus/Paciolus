@@ -30,6 +30,7 @@ from bank_reconciliation import (
 from database import SessionScope, get_session_scope
 from models import User
 from security_utils import log_secure_operation
+from shared.engagement_lock import require_linkable_engagement
 from shared.entitlement_checks import check_export_access
 from shared.error_messages import sanitize_error
 from shared.export_compact import CompactExportInput
@@ -52,7 +53,9 @@ from shared.upload_pipeline import (
 router = APIRouter(tags=["bank_reconciliation"])
 
 
-@router.post("/audit/bank-reconciliation", response_model=BankRecResponse)
+@router.post(
+    "/audit/bank-reconciliation", response_model=BankRecResponse, dependencies=[Depends(require_linkable_engagement)]
+)
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def audit_bank_reconciliation(
     request: Request,

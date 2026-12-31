@@ -74,6 +74,8 @@ All CRUD routes use `require_current_user`. The export route uses `require_verif
 
 The gate co-exists with the prior follow-up-item disposition gate: both must be satisfied to complete.
 
+A completed engagement is read-only: expectations cannot be added, changed or archived until it is reopened. See `backend/shared/engagement_lock.py`.
+
 ---
 
 ## Memo / workpaper

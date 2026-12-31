@@ -27,7 +27,7 @@ import pytest
 from sqlalchemy.orm import Session
 
 from analytical_expectations_model import AnalyticalExpectation
-from engagement_model import Engagement
+from engagement_model import Engagement, EngagementStatus
 from follow_up_items_model import FollowUpItem, FollowUpItemComment
 from models import User, UserTier
 from subscription_model import Subscription, SubscriptionStatus
@@ -143,6 +143,7 @@ WRITES: dict[str, Write] = {
         f"/engagements/{r.engagement_id}", json={"materiality_amount": 5000.0}, headers=h
     ),
     "archive_engagement": lambda api, r, h: api.delete(f"/engagements/{r.engagement_id}", headers=h),
+    "reopen_engagement": lambda api, r, h: api.post(f"/engagements/{r.engagement_id}/reopen", headers=h),
     "create_follow_up_item": lambda api, r, h: api.post(
         f"/engagements/{r.engagement_id}/follow-up-items",
         json={"description": "Another", "tool_source": "trial_balance"},
@@ -199,6 +200,13 @@ def _capture_token(r: _Records, h: dict[str, str]) -> str:
     )
 
 
+def _prepare(db: Session, r: _Records, op: str) -> None:
+    """Only a completed engagement can be reopened."""
+    if op == "reopen_engagement":
+        db.get(Engagement, r.engagement_id).status = EngagementStatus.COMPLETED
+        db.commit()
+
+
 def _snapshot(db: Session, r: _Records) -> tuple:
     """Everything a write could change, so a refused write is shown to change nothing."""
     db.expire_all()
@@ -232,6 +240,7 @@ def _snapshot(db: Session, r: _Records) -> tuple:
 @pytest.mark.parametrize("op", sorted(WRITES))
 async def test_workspace_write_needs_a_live_paid_plan(world_factory, api, db_session, state, op):  # noqa: ANN001
     w = await world_factory(state)
+    _prepare(db_session, w.mine, op)
     before = _snapshot(db_session, w.mine)
     r = await WRITES[op](api, w.mine, w.hdr)
     if state == "solo":
@@ -249,6 +258,7 @@ async def test_workspace_write_needs_a_live_paid_plan(world_factory, api, db_ses
 @pytest.mark.parametrize("op", sorted(WRITES))
 async def test_another_firms_records_stay_out_of_reach(world_factory, api, db_session, state, op):  # noqa: ANN001
     w = await world_factory(state)
+    _prepare(db_session, w.theirs, op)
     before = _snapshot(db_session, w.theirs)
     r = await WRITES[op](api, w.theirs, w.hdr)
     # Solo is refused by the firm check (404); Free/lapsed by the plan gate (403).

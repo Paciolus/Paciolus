@@ -87,6 +87,16 @@ class TestTrialBalanceDedupKey:
         assert rerun.status_code == 200, rerun.text
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("overrides", ['{"Rent Expense": ', '["asset"]', '{"Rent Expense": 1}'])
+    async def test_unreadable_account_type_changes_are_refused_not_ignored(self, overrides):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            refused = await _post(client, account_type_overrides=overrides)
+            assert refused.status_code == 400, refused.text
+            assert "account_type_overrides" in refused.json()["message"]
+            # The refused request does not count as a submission of the corrected one.
+            assert (await _post(client, account_type_overrides='{"Rent Expense": "liability"}')).status_code == 200
+
+    @pytest.mark.asyncio
     async def test_force_resubmit_runs_an_identical_request(self):
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
             assert (await _post(client)).status_code == 200

@@ -11,6 +11,7 @@ from auth import require_verified_user
 from database import SessionScope, get_session_scope
 from models import User
 from shared.account_extractors import extract_ap_accounts
+from shared.engagement_lock import require_linkable_engagement
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.saved_testing_config import AP_SPEC, load_saved_testing_config
 from shared.testing_response_schemas import APTestingResponse
@@ -19,7 +20,9 @@ from shared.testing_route import run_single_file_testing
 router = APIRouter(tags=["ap_testing"])
 
 
-@router.post("/audit/ap-payments", response_model=APTestingResponse)
+@router.post(
+    "/audit/ap-payments", response_model=APTestingResponse, dependencies=[Depends(require_linkable_engagement)]
+)
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def audit_ap_payments(
     request: Request,

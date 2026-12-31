@@ -28,7 +28,9 @@ from shared.activity_summary import (
     validate_activity_summary,
 )
 from shared.audit_chain import compute_chain_hash, previous_chain_hash, verify_audit_chain
+from shared.client_access import client_scope
 from shared.db_unit_of_work import db_transaction
+from shared.engagement_lock import ENGAGEMENT_EVENT_LABELS
 from shared.filenames import (
     get_filename_display,
     hash_filename,
@@ -334,6 +336,10 @@ def _today_start(day_start: Optional[datetime]) -> datetime:
     return now.replace(hour=0, minute=0, second=0, microsecond=0)
 
 
+# Engagement events share the activity table with tool runs and are not counted as runs.
+_IS_TOOL_RUN = ToolActivity.tool_name.notin_(ENGAGEMENT_EVENT_LABELS)
+
+
 @router.get("/dashboard/stats", response_model=DashboardStatsResponse)
 def get_dashboard_stats(
     day_start: Optional[datetime] = Query(
@@ -377,7 +383,7 @@ def get_dashboard_stats(
             func.sum(case((ToolActivity.timestamp >= today_start, 1), else_=0)).label("tool_runs_today"),
             func.count(func.distinct(ToolActivity.tool_name)).label("tools_used"),
         )
-        .filter(ToolActivity.user_id == current_user.id)
+        .filter(ToolActivity.user_id == current_user.id, _IS_TOOL_RUN)
         .first()
     )
 
@@ -429,6 +435,23 @@ TOOL_LABEL_OVERRIDES: dict[str, str] = {"flux_analysis": "Flux Analysis"}
 TOOL_LABELS: dict[str, str] = {t.slug: t.short_label or t.display_name for t in TOOLS} | TOOL_LABEL_OVERRIDES
 
 
+def _event_client_names(db: Session, user_id: int, activities: list[ToolActivity]) -> dict[int, str]:
+    """Client name per engagement event, for clients the user can still reach."""
+    from engagement_model import Engagement
+
+    ids = [a.id for a in activities if a.tool_name in ENGAGEMENT_EVENT_LABELS]
+    if not ids:
+        return {}
+    rows = (
+        db.query(ToolActivity.id, Client.name)
+        .join(Engagement, ToolActivity.engagement_id == Engagement.id)
+        .join(Client, Engagement.client_id == Client.id)
+        .filter(ToolActivity.id.in_(ids), client_scope(db, user_id))
+        .all()
+    )
+    return {activity_id: name for activity_id, name in rows}
+
+
 @router.get("/activity/tool-feed", response_model=list[ToolActivityResponse])
 def get_tool_activity_feed(
     limit: int = Query(default=10, ge=1, le=50),
@@ -444,6 +467,8 @@ def get_tool_activity_feed(
         .all()
     )
 
+    clients = _event_client_names(db, current_user.id, activities)
+
     result = []
     for a in activities:
         # A stored summary that fails the schema is not shown.
@@ -453,8 +478,11 @@ def get_tool_activity_feed(
             ToolActivityResponse(
                 id=a.id,
                 tool_name=a.tool_name,
-                tool_label=TOOL_LABELS.get(a.tool_name, a.tool_name),
-                filename=a.filename_display,
+                tool_label=ENGAGEMENT_EVENT_LABELS.get(a.tool_name) or TOOL_LABELS.get(a.tool_name, a.tool_name),
+                # An engagement event has no file; it is titled with its client.
+                filename=clients.get(a.id, "Engagement")
+                if a.tool_name in ENGAGEMENT_EVENT_LABELS
+                else a.filename_display,
                 record_count=a.record_count,
                 summary=summary,
                 created_at=utc_iso(a.timestamp),

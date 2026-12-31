@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from engagement_model import (
     Engagement,
     EngagementStatus,
+    InvalidEngagementTransitionError,
     MaterialityBasis,
     ToolName,
     ToolRun,
@@ -25,9 +26,10 @@ from engagement_model import (
     validate_engagement_transition,
 )
 from follow_up_items_model import FollowUpDisposition, FollowUpItem
-from models import Client
+from models import Client, ToolActivity
 from security_utils import log_secure_operation
 from shared.client_access import RecordNotFound, client_scope, require_destructive_role_for_engagement
+from shared.engagement_lock import ENGAGEMENT_COMPLETED, ENGAGEMENT_REOPENED, ensure_engagement_open
 from shared.monetary import quantize_monetary
 from shared.parsing_helpers import safe_decimal
 
@@ -210,7 +212,9 @@ class EngagementManager:
 
         total = query.count()
 
-        engagements = query.order_by(Engagement.updated_at.desc()).offset(offset).limit(limit).all()
+        engagements = (
+            query.order_by(Engagement.updated_at.desc(), Engagement.id.desc()).offset(offset).limit(limit).all()
+        )
 
         return engagements, total
 
@@ -227,10 +231,26 @@ class EngagementManager:
         performance_materiality_factor: Optional[float] = None,
         trivial_threshold_factor: Optional[float] = None,
     ) -> Optional[Engagement]:
-        """Update engagement fields. Returns None if not found."""
+        """Update engagement fields. Returns None if not found.
+
+        A completed or archived engagement accepts only a status change on its own
+        (completed to archived); see ``shared.engagement_lock``.
+        """
         engagement = self._get_engagement_with_ownership(user_id, engagement_id)
         if not engagement:
             return None
+
+        details = (
+            period_start,
+            period_end,
+            materiality_basis,
+            materiality_percentage,
+            materiality_amount,
+            performance_materiality_factor,
+            trivial_threshold_factor,
+        )
+        if status is None or any(value is not None for value in details):
+            ensure_engagement_open(engagement)
 
         # Archiving is destructive whichever route asks for it (DELETE, or a
         # PUT with status=archived): owner or admin only on a firm client.
@@ -311,6 +331,7 @@ class EngagementManager:
 
                 engagement.completed_at = datetime.now(UTC)
                 engagement.completed_by = user_id
+                self._record_event(user_id, engagement_id, ENGAGEMENT_COMPLETED)
 
             engagement.status = status
 
@@ -348,6 +369,34 @@ class EngagementManager:
     def complete_engagement(self, user_id: int, engagement_id: int) -> Optional[Engagement]:
         """Mark engagement as completed. Enforces completion gate."""
         return self.update_engagement(user_id, engagement_id, status=EngagementStatus.COMPLETED)
+
+    def reopen_engagement(self, user_id: int, engagement_id: int) -> Optional[Engagement]:
+        """Make a completed engagement active again. Returns None if not found.
+
+        Its own action, not a status a PUT can set, so it is always asked for by name and recorded in the
+        activity trail in the same commit. ``completed_at`` and ``completed_by`` keep the last completion;
+        completing again passes the gate again and replaces them.
+        """
+        engagement = self._get_engagement_with_ownership(user_id, engagement_id)
+        if not engagement:
+            return None
+        if engagement.status != EngagementStatus.COMPLETED:
+            raise InvalidEngagementTransitionError(
+                f"Only a completed engagement can be reopened; this one is {engagement.status.value}"
+            )
+
+        engagement.status = EngagementStatus.ACTIVE
+        engagement.updated_at = datetime.now(UTC)
+        self._record_event(user_id, engagement_id, ENGAGEMENT_REOPENED)
+        self.db.commit()
+        self.db.refresh(engagement)
+
+        log_secure_operation("engagement_reopened", f"Engagement {engagement_id} reopened by user {user_id}")
+        return engagement
+
+    def _record_event(self, user_id: int, engagement_id: int, event: str) -> None:
+        """Add an engagement event to the activity trail; the caller commits it with the change itself."""
+        self.db.add(ToolActivity(user_id=user_id, tool_name=event, engagement_id=engagement_id))
 
     def archive_engagement(self, user_id: int, engagement_id: int) -> Optional[Engagement]:
         """Soft-delete: set status to ARCHIVED."""
@@ -552,13 +601,13 @@ class EngagementManager:
         if cached is not None:
             return list(cached)
 
-        # Get all active completed runs with flagged_accounts for this engagement
+        # Every active completed run. A run that flagged nothing counts too: it replaces the
+        # tool's earlier runs, so their accounts are no longer listed.
         runs = (
             self.db.query(ToolRun)
             .filter(
                 ToolRun.engagement_id == engagement_id,
                 ToolRun.status == ToolRunStatus.COMPLETED,
-                ToolRun.flagged_accounts.isnot(None),
                 ToolRun.archived_at.is_(None),
             )
             .order_by(ToolRun.run_at.desc(), ToolRun.run_number.desc())

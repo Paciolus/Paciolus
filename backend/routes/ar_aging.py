@@ -20,6 +20,7 @@ from database import SessionScope, get_session_scope
 from models import User
 from security_utils import log_secure_operation
 from shared.account_extractors import extract_ar_aging_accounts
+from shared.engagement_lock import require_linkable_engagement
 from shared.error_messages import sanitize_error
 from shared.helpers import parse_json_mapping
 from shared.metered_delivery import record_run_on_delivery
@@ -35,7 +36,7 @@ from shared.upload_pipeline import (
 router = APIRouter(tags=["ar_aging"])
 
 
-@router.post("/audit/ar-aging", response_model=ARAgingResponse)
+@router.post("/audit/ar-aging", response_model=ARAgingResponse, dependencies=[Depends(require_linkable_engagement)])
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def audit_ar_aging(
     request: Request,

@@ -19,6 +19,7 @@ from shared.diagnostic_response_schemas import (
     PopulationProfileResponse,
     PreFlightReportResponse,
 )
+from shared.engagement_lock import require_linkable_engagement
 from shared.materiality_resolver import resolve_materiality
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.row_limits import TRIAL_BALANCE
@@ -29,7 +30,9 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["audit"])
 
 
-@router.post("/audit/preflight", response_model=PreFlightReportResponse)
+@router.post(
+    "/audit/preflight", response_model=PreFlightReportResponse, dependencies=[Depends(require_linkable_engagement)]
+)
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def preflight_check(
     request: Request,
@@ -69,7 +72,11 @@ async def preflight_check(
     )
 
 
-@router.post("/audit/population-profile", response_model=PopulationProfileResponse)
+@router.post(
+    "/audit/population-profile",
+    response_model=PopulationProfileResponse,
+    dependencies=[Depends(require_linkable_engagement)],
+)
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def population_profile_check(
     request: Request,
@@ -106,7 +113,11 @@ async def population_profile_check(
 # --- Expense Category Analytical Procedures ---
 
 
-@router.post("/audit/expense-category-analytics", response_model=ExpenseCategoryReportResponse)
+@router.post(
+    "/audit/expense-category-analytics",
+    response_model=ExpenseCategoryReportResponse,
+    dependencies=[Depends(require_linkable_engagement)],
+)
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def expense_category_analytics(
     request: Request,
@@ -161,7 +172,11 @@ async def expense_category_analytics(
 # --- Accrual Completeness Estimator ---
 
 
-@router.post("/audit/accrual-completeness", response_model=AccrualCompletenessReportResponse)
+@router.post(
+    "/audit/accrual-completeness",
+    response_model=AccrualCompletenessReportResponse,
+    dependencies=[Depends(require_linkable_engagement)],
+)
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def accrual_completeness_check(
     request: Request,

@@ -23,6 +23,7 @@ from database import get_db
 from models import ToolActivity, User
 from organization_model import Organization, OrganizationMember
 from routes.activity import TOOL_LABELS
+from shared.engagement_lock import ENGAGEMENT_EVENT_LABELS
 from shared.entitlement_checks import (
     check_admin_dashboard_access,
     get_effective_entitlements,
@@ -217,6 +218,7 @@ def get_usage_by_member(
         .filter(
             ToolActivity.user_id.in_(member_ids),
             ToolActivity.timestamp >= upload_window_start_for(db, org.owner_user_id),
+            ToolActivity.tool_name.notin_(ENGAGEMENT_EVENT_LABELS),
         )
         .group_by(ToolActivity.user_id, ToolActivity.tool_name)
         .all()

@@ -17,6 +17,7 @@ from auth import require_verified_user
 from database import SessionScope, get_session_scope
 from models import User
 from sampling_engine import InsufficientPopulationResult, SamplingConfig, design_sample, evaluate_sample
+from shared.engagement_lock import require_linkable_engagement
 from shared.error_messages import sanitize_error
 from shared.helpers import parse_json_mapping
 from shared.metered_delivery import record_run_on_delivery
@@ -210,7 +211,9 @@ def _require_finite(**values: Optional[float]) -> None:
         raise HTTPException(status_code=422, detail=f"Must be a finite number: {', '.join(sorted(bad))}")
 
 
-@router.post("/audit/sampling/design", response_model=SamplingDesignResponse)
+@router.post(
+    "/audit/sampling/design", response_model=SamplingDesignResponse, dependencies=[Depends(require_linkable_engagement)]
+)
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def sampling_design(
     request: Request,
@@ -306,7 +309,11 @@ async def sampling_design(
         )
 
 
-@router.post("/audit/sampling/evaluate", response_model=SamplingEvaluationResponse)
+@router.post(
+    "/audit/sampling/evaluate",
+    response_model=SamplingEvaluationResponse,
+    dependencies=[Depends(require_linkable_engagement)],
+)
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def sampling_evaluate(
     request: Request,
