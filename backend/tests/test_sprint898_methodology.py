@@ -1,10 +1,10 @@
-"""Sprint 898 (council 2026-11-25, Accounting Expert): methodology defects in CPA-facing output.
+"""Methodology rules in CPA-facing output.
 
-A-F7: the 97% Poisson row was not from the AICPA guide and understated the upper
-error limit. It is now computed exactly; the same computation must reproduce the
-guide's published rows, or the 3% row cannot be trusted either.
+The 97% Poisson row is not in the AICPA guide, so it is computed exactly; the same
+computation must reproduce the guide's published rows, or the 3% row cannot be
+trusted either.
 
-A-F2: the debt-to-equity covenant test could not flag negative equity.
+The debt-to-equity covenant test flags negative equity.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ def test_the_computation_reproduces_the_guides_published_rows(risk):
 def test_the_3_percent_row_is_the_exact_computation_and_says_so():
     row = POISSON_RELIABILITY_FACTORS[0.03]
     assert row.values == tuple(_upper_limit(k, 0.03) for k in range(len(row.values)))
-    assert row.values[3] == 8.51  # the old row said 8.39 — understated
+    assert row.values[3] == 8.51  # 8.39 would be understated
     assert "Computed (not from the AICPA guide)" in row.source
 
 
@@ -69,7 +69,7 @@ def test_ordinary_leverage_still_compared_with_the_ceiling():
 
 
 # ---------------------------------------------------------------------------
-# A-F1: MUS credit balances are disclosed, not silently skipped
+# MUS credit balances are disclosed, not silently skipped
 # ---------------------------------------------------------------------------
 
 
@@ -119,7 +119,7 @@ def test_memo_discloses_the_excluded_credits():
 
 
 def test_the_memo_export_input_keeps_the_disclosure_fields():
-    """PR #339 review: the export schema dropped undeclared fields before the generator saw them."""
+    """The export schema must declare the fields, or they are dropped before the generator sees them."""
     from routes.sampling import _run_design
     from shared.export_schemas import SamplingDesignMemoInput
 

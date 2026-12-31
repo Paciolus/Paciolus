@@ -1,10 +1,8 @@
-"""Sprint 1037 (pre-launch order 35, 35B): PR-T10 lists each shared bank account once.
+"""PR-T10 lists each shared bank account once.
 
-PR-T10 used to put the whole sorted employee-name list (``shared_employees``) on every
-flag of a shared bank account, so the response grew with rows times employees per
-account (order 17: 423 MB at 100,000 rows). The test result now lists each shared
-account once in ``shared_account_groups`` (order 14's grouped-evidence format), and each
-bank-account flag carries ``account_group`` and ``employee_count`` instead of the list.
+The test result lists each shared account once in ``shared_account_groups``, and each bank-account flag
+carries ``account_group`` and ``employee_count`` instead of the employee names. With the whole sorted name
+list on every flag, the response would grow with rows times employees per account.
 
 These tests hold:
 
@@ -51,7 +49,7 @@ _FLAG_KEYS = {"match_type", "account_masked", "account_group", "employee_count"}
 
 
 def to_old_format(result: dict[str, Any]) -> dict[str, Any]:
-    """A PR-T10 result dict in the format before Sprint 1037, checking the new format on the way.
+    """A PR-T10 result dict with the names on every flag, checking the grouped format on the way.
 
     Each bank-account flag gets back ``shared_employees`` (its group's names) in the old key
     order, and ``shared_account_groups`` is removed. Every group must be well formed, numbered
@@ -401,5 +399,5 @@ async def test_response_grows_with_rows_not_employees_per_account():
         assert t10["entries_flagged"] == n
         assert t10["shared_account_groups"][0]["employee_count"] == n // 2
         sizes[n] = len(response.content)
-    # Before Sprint 1037 this was 32 MB → 129 MB (four times); the names are now listed once.
+    # The names are listed once, so the response must not grow with rows times employees.
     assert 1.8 < sizes[4000] / sizes[2000] < 2.2, sizes

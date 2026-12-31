@@ -1,4 +1,4 @@
-"""Sprint 887 / 12H (review OUT-29): every signature block is off by default; no invented dates.
+"""Every signature block is off by default; no invented dates.
 
 The flux expectations memo printed its sign-off table even with
 ``include_signoff=False``; the analytical-expectations and SUM-schedule

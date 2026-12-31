@@ -1,6 +1,5 @@
 """
-Sprint 998 (pre-launch prompt 7, item 7A): a test that did not run is not
-counted as run and clear.
+A test that did not run is not counted as run and clear.
 
 T18 Unusual Account Combinations needs 300 distinct journal IDs. Below that it
 returned "not run" with no ``skipped`` field, so the memo's proof summary,
@@ -116,8 +115,7 @@ class TestEngine:
         assert _run(MIN_IDS)["composite_score"]["tests_run"] == _run(MIN_IDS - 1)["composite_score"]["tests_run"] + 1
 
     def test_score_leaves_out_the_skipped_test(self):
-        """Sprint 1032 (owner decision 2026-12-23): a skipped test is out of the
-        score's denominator too, not only out of ``tests_run``."""
+        """A skipped test is out of the score's denominator too, not only out of ``tests_run``."""
         from services.audit.je_testing.analysis import JETestingEngine
         from services.audit.je_testing.analysis import calculate_composite_score as je_score
 
@@ -127,7 +125,7 @@ class TestEngine:
         ran_only = je_score([tr for tr in result.test_results if not tr.skipped], n)
         assert result.composite_score.score == ran_only.score
         as_before = je_score([_Unflagged(tr) for tr in result.test_results], n)
-        assert as_before.tests_run == len(result.test_results)  # the old count
+        assert as_before.tests_run == len(result.test_results)  # a count that includes skipped tests
         assert result.composite_score.tests_run < len(result.test_results)
 
     def test_disabled_test_is_skipped(self):
@@ -138,7 +136,7 @@ class TestEngine:
 
 
 class _Unflagged:
-    """A result as it was before Sprint 998: no ``skipped`` attribute."""
+    """A result with no ``skipped`` attribute."""
 
     def __init__(self, tr):
         self._tr = tr
@@ -281,9 +279,8 @@ class TestOtherBatteries:
 
 
 class TestRevenueScoreLeavesOutSkippedTests:
-    """Sprint 1032: revenue's composite used to leave out only the contract
-    tests skipped for missing contract columns (an internal marker kept that
-    set after Sprint 998). It now leaves out every test that did not run."""
+    """Revenue's composite leaves out every test that did not run, not only the contract tests skipped for
+    missing contract columns."""
 
     def test_every_skipped_revenue_test_is_out_of_the_score(self):
         from services.audit.revenue_testing.analysis import TestTier

@@ -1,4 +1,4 @@
-"""Sprint 880: shared-link retention, cleanup and file provenance.
+"""Shared-link retention, cleanup and file provenance.
 
 5A (DH-08) — a link stops working at expiry and its stored file is gone within
 one hour after that: the purge runs every 10 minutes, opening an expired link

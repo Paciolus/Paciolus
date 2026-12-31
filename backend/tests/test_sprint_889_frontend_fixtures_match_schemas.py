@@ -1,4 +1,4 @@
-"""Sprint 889 (CEO brief 14D, review TQ-09): frontend fixtures are responses the backend could send.
+"""Frontend fixtures are responses the backend could send.
 
 The JE page test mocked ``composite_score`` and ``data_quality`` as empty objects, which
 ``JETestingResponse`` rejects. The success-case fixture the page test now renders is validated

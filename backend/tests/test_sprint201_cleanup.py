@@ -1,5 +1,5 @@
 """
-Tests for Sprint 201: Cleanup & Explicit Configuration.
+Tests for token cleanup and explicit configuration.
 
 Covers:
 - Explicit bcrypt rounds (bcrypt__rounds=12)
@@ -20,7 +20,7 @@ from models import RefreshToken
 
 
 class TestBcryptRounds:
-    """Tests for explicit bcrypt rounds configuration (raw bcrypt, Sprint 279)."""
+    """Tests for explicit bcrypt rounds configuration (raw bcrypt)."""
 
     def test_bcrypt_rounds_constant_is_12(self):
         """BCRYPT_ROUNDS constant is explicitly set to 12."""
@@ -119,7 +119,7 @@ class TestCleanupExpiredRefreshTokens:
     """Tests for cleanup_expired_refresh_tokens."""
 
     def test_keeps_revoked_tokens_until_they_expire(self, db_session, make_user):
-        """Sprint 847 (M3): a revoked, unexpired token survives cleanup so reuse detection still works."""
+        """A revoked, unexpired token survives cleanup so reuse detection still works."""
         from auth import cleanup_expired_refresh_tokens, create_refresh_token, revoke_refresh_token
 
         user = make_user(email="cleanup_revoked@example.com")
@@ -150,7 +150,7 @@ class TestCleanupExpiredRefreshTokens:
         assert cleanup_expired_refresh_tokens(db_session) == 1
 
     def test_reuse_detected_after_cleanup_runs(self, db_session, make_user):
-        """Sprint 847 (M3): rotate, run cleanup, replay the old token -> the whole family is revoked."""
+        """Rotate, run cleanup, replay the old token -> the whole family is revoked."""
         from fastapi import HTTPException
 
         from auth import cleanup_expired_refresh_tokens, create_refresh_token, rotate_refresh_token

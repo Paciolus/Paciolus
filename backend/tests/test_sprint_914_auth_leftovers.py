@@ -1,18 +1,15 @@
-"""Sprint 914: the three Low findings left over from the Sprint 875 auth review.
+"""Authentication attempt limits and session chains.
 
 1. Re-entering the current password (email change, password change, account
-   delete) had no attempt limit: a stolen session could guess the password at
-   the route rate limit for as long as it lived. The re-auth check now takes a
-   slot from the same per-account counter as sign-in, so five wrong guesses
-   lock the account for 15 minutes everywhere.
-2. Revoking an impersonation token in production when Redis could not record
-   it fell back to the worker's private memory and answered "revoked": every
-   other worker kept accepting the token. The stop endpoint now answers 503.
-3. A refresh-token chain could be rotated forever (each rotation granted a new
-   7 days), and the refresh route always re-issued a session cookie, so
-   "Remember me" ended at the first rotation. A chain now carries its start
-   time and the remember-me choice; it ends 30 days after sign-in with
-   "Remember me", 7 days without.
+   delete) takes a slot from the same per-account counter as sign-in, so five
+   wrong guesses lock the account for 15 minutes everywhere. Without it a
+   stolen session could guess the password for as long as it lived.
+2. Revoking an impersonation token in production when Redis cannot record it
+   answers 503. Falling back to the worker's private memory would say
+   "revoked" while every other worker kept accepting the token.
+3. A refresh-token chain carries its start time and the remember-me choice; it
+   ends 30 days after sign-in with "Remember me", 7 days without. Otherwise
+   each rotation would grant a new 7 days and the chain would never end.
 """
 
 from __future__ import annotations

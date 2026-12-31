@@ -1,5 +1,5 @@
 """
-Sprint 753: pin the `recon_engine` backward-compat shim.
+Pin the `recon_engine` import shim.
 
 Per ADR-018, the implementation moved to `services.audit.flux.recon`.
 The legacy `recon_engine` module re-exports the public API. This test

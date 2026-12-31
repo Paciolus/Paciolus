@@ -1,4 +1,4 @@
-"""Pre-launch order 46: the defects the public samples showed, read from the memo the product prints.
+"""The public samples are read from the memo the product prints.
 
 Each sample is built through the product's own routes (``generate_sample_reports``), so a figure the
 page leaves out, a field an export model drops and a sentence a memo writes are all in reach.

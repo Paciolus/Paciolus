@@ -1,4 +1,4 @@
-"""Sprint 700: tests for the legacy SHA-256 passcode cleanup.
+"""Tests for the SHA-256 passcode cleanup.
 
 Pins the format-detection invariants and the revoke-or-leave contract:
   * 64-char hex passcode_hash → revoked
@@ -215,7 +215,7 @@ class TestRetentionCleanupIntegration:
 
 class TestScriptEntrypoint:
     def test_script_module_contract(self):
-        """Sprint 810 (T-3): signatures, not `callable`."""
+        """Signatures, not `callable`."""
         import scripts.invalidate_legacy_passcode_shares as mod
 
         assert_signature(mod.find_legacy_shares, ["db"], allow_extra=True)

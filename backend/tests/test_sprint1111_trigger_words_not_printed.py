@@ -1,6 +1,6 @@
-"""Sprint 1111 (pre-launch order 43): trigger words are not printed as examples of a list.
+"""Trigger words are not printed as examples of a list.
 
-Owner 2026-12-27. Public pages withhold examples from the four lists that flag possible concealment
+Public pages withhold examples from the four lists that flag possible concealment
 (journal entry keywords, AP keywords, suspense and related-party words); lists that only sort or
 classify keep theirs. Memos are shared with the party that was tested, so their descriptions and
 procedures withhold every list the methodology record withholds.

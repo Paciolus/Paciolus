@@ -1,5 +1,5 @@
 """
-Sprint 728a — AnalyticalExpectation model schema, defaults, soft-delete, to_dict.
+AnalyticalExpectation model schema, defaults, soft-delete, to_dict.
 
 Mirrors the shape of test_follow_up_items.py::TestFollowUpItemSchema.
 """

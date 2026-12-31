@@ -1,5 +1,5 @@
 """
-Sprint 729a — SUM schedule memo PDF generation tests.
+SUM schedule memo PDF generation tests.
 """
 
 import sys

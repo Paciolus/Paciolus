@@ -1,4 +1,4 @@
-"""Tests for Sprint 530: Contra accounts, detection fixes, and ratio improvements.
+"""Tests for contra accounts, detection rules, and ratios.
 
 Covers:
 - Fix 1: Contra account recognition (is_contra_account + abnormal balance inversion)
@@ -218,7 +218,7 @@ class TestContraRoundingExclusion:
         assert len(rounding) == 0
 
     def test_allowance_round_minor(self):
-        """Sprint 536+: contra-asset round balances emit a minor observation (not suppressed)."""
+        """Contra-asset round balances emit a minor observation (not suppressed)."""
         auditor = self._make_auditor(
             {"Allowance for Doubtful Accounts": {"debit": 0.0, "credit": 100000.0}},
             {"Allowance for Doubtful Accounts": "Asset"},
@@ -266,7 +266,7 @@ class TestRelatedPartyKeywordTightening:
         assert "related party" in findings[0]["matched_keywords"]
 
     def test_bare_officer_keyword_removed(self):
-        """The word 'officer' alone should no longer be a related party keyword."""
+        """The word 'officer' alone is not a related party keyword."""
         kw_terms = [kw for kw, _w, _p in RELATED_PARTY_KEYWORDS]
         assert "officer" not in kw_terms
         assert "director" not in kw_terms
@@ -488,7 +488,7 @@ class TestLeadSheetCredits:
     """Test that the post-processor passes raw debit/credit to lead sheet grouping."""
 
     def test_credit_balance_preserved(self):
-        # Sprint 890 (15D): grouping happens once, in the engine, over every account.
+        # Grouping happens once, in the engine, over every account.
         from lead_sheet_mapping import group_by_lead_sheet, lead_sheet_grouping_to_dict
 
         def apply_lead_sheet_grouping(result, _threshold):
@@ -671,12 +671,10 @@ class TestSuspenseKeywordCleanup:
         assert "general" not in kw_terms
 
     def test_unidentified_re_added_sprint_670(self):
-        """Sprint 670 Issue 10: 'unidentified' was deliberately re-added.
+        """'unidentified' is a suspense term on purpose.
 
-        The Sprint 530 cleanup removed 'unidentified' as a vague term, but
-        the CEO remediation brief v6 (Issue 10) explicitly requires
-        detection of '????-UNIDENTIFIED' style accounts. Re-added at high
-        confidence (0.95) — the word is unambiguously a placeholder.
+        '????-UNIDENTIFIED' style accounts must be detected, at high confidence (0.95) — the word is
+        unambiguously a placeholder.
         """
         kw_terms = [kw for kw, _w, _p in SUSPENSE_KEYWORDS]
         assert "unidentified" in kw_terms

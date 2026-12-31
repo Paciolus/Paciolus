@@ -1,8 +1,8 @@
-"""Tests for the 2026-04-20 refactor pass.
+"""Tests for the shared-module split.
 
 Covers the behaviour-preserving extractions:
 
-* ``shared.helpers`` continues to re-export every symbol it used to expose.
+* ``shared.helpers`` holds only its native helpers.
 * ``shared.organization_policy.apply_org_subscription_to_user`` backfills
   ``org.subscription_id`` via the owner's personal subscription and copies
   the tier to the joining user.
@@ -61,15 +61,13 @@ def _make_sub(db, user: User, tier: str = "professional") -> Subscription:
 
 
 # ---------------------------------------------------------------------------
-# Decomposition outcome — symbols live at their owning module
-# (Sprint 2026-04-20 split + Sprint 724 shim removal)
+# Symbols live at their owning module
 # ---------------------------------------------------------------------------
 
 
 class TestHelpersReExports:
-    """Every previously-public symbol resolves at its owning module post-Sprint-724.
-    ``shared.helpers`` retains only the small native helpers, asserted in
-    ``test_json_form_and_client_access_symbols``."""
+    """Every public symbol resolves at its owning module. ``shared.helpers`` holds only the small native
+    helpers, asserted in ``test_json_form_and_client_access_symbols``."""
 
     def test_upload_pipeline_symbols(self) -> None:
         from shared.upload_pipeline import (
@@ -86,17 +84,15 @@ class TestHelpersReExports:
         )
 
         assert MAX_FILE_SIZE_MB == 100
-        # Pre-launch order 20: row limits are per tool, in shared/row_limits.py.
+        # Row limits are per tool, in shared/row_limits.py.
         import shared.upload_pipeline as up
 
         assert not hasattr(up, "MAX_ROW_COUNT") and not hasattr(up, "TB_MAX_ROW_COUNT")
         # Memory cleanup is an @contextmanager — confirm it yields without error.
         with memory_cleanup():
             pass
-        # Sprint 810 (T-3): was a `callable` loop over four symbols, which the
-        # imports above had already proved. These four are the upload pipeline —
-        # every tool's entry point — so a renamed parameter here breaks all of
-        # them, and `callable` would not have noticed.
+        # These four are the upload pipeline — every tool's entry point — so a renamed parameter here breaks
+        # all of them. A `callable` check would not notice.
         assert_signature(validate_file_size, ["file"])
         assert_signature(parse_uploaded_file, ["file_bytes", "filename", "max_rows", "tool"])
         assert_signature(
@@ -131,7 +127,7 @@ class TestHelpersReExports:
             maybe_record_tool_run,
         )
 
-        # Sprint 810 (T-3): signatures, not presence.
+        # Signatures, not presence.
         assert_signature(safe_background_email, ["send_func", "label", "kwargs"])
         assert_signature(
             maybe_record_tool_run,
@@ -146,8 +142,8 @@ class TestHelpersReExports:
                 "filename",
                 "record_count",
                 "summary",
-                "consumes_upload",  # Sprint 790, keyword-only
-                "flag_count",  # Sprint 887, keyword-only (OUT-20)
+                "consumes_upload",  # keyword-only
+                "flag_count",  # keyword-only
             ],
         )
         assert_signature(
@@ -156,14 +152,13 @@ class TestHelpersReExports:
         )
 
     def test_json_form_and_client_access_symbols(self) -> None:
-        # Native helpers stay in shared.helpers.
-        # Sprint 754: client-access helpers relocated to shared.client_access.
-        # All callers (5 routes + this test) migrated; no shim on shared.helpers.
+        # Native helpers stay in shared.helpers. Client-access helpers live in shared.client_access; there
+        # is no shim on shared.helpers.
         from shared.client_access import (
             get_accessible_client,
             is_authorized_for_client,
             require_client,
-            require_client_owner,  # Sprint 735
+            require_client_owner,
         )
         from shared.helpers import (
             parse_json_list,
@@ -173,15 +168,12 @@ class TestHelpersReExports:
         )
 
         assert parse_json_list("[1,2,3]", "nums") == [1, 2, 3]
-        # Sprint 883: not supplied is None; malformed input is now a 400
-        # (test_json_form_parsing.py).
+        # Not supplied is None; malformed input is a 400 (test_json_form_parsing.py).
         assert parse_json_list(None, "nums") is None
         assert parse_json_mapping('{"a":"b"}', "m") == {"a": "b"}
         assert parse_json_mapping(None, "m") is None
-        # Sprint 810 (T-3): was a `callable` loop over six symbols. These are the
-        # client-access guards — the functions that decide whether a user may
-        # read another user's client — so their parameter contract is exactly
-        # what must not drift silently.
+        # These are the client-access guards — the functions that decide whether a user may read another
+        # user's client — so their parameter contract is exactly what must not drift silently.
         assert_signature(is_authorized_for_client, ["user", "client", "db"])
         assert_signature(get_accessible_client, ["user", "client_id", "db"])
         assert_signature(require_client, ["client_id", "current_user", "db"])

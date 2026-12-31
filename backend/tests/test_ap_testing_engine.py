@@ -1,5 +1,5 @@
 """
-AP Testing Engine Tests — Sprint 491 (Council Remediation)
+AP Testing Engine Tests
 
 Stub tests verifying core public API contract for run_ap_testing().
 Exercises: instantiation with valid/empty data, result structure,
@@ -46,9 +46,8 @@ class TestAPTestingPipeline:
         rows, columns = _make_ap_rows()
         result = run_ap_testing(rows, columns)
         assert isinstance(result.test_results, list)
-        # Sprint 682: AP-T14 Invoice Without PO added. 14 total slots; the
-        # new test emits a skipped result when no PO column is detected
-        # so the count is stable across PO/non-PO fixtures.
+        # 14 total slots, AP-T14 Invoice Without PO included; it emits a skipped result when no PO column is
+        # detected so the count is stable across PO/non-PO fixtures.
         assert len(result.test_results) == 14  # AP-T1 through AP-T14
         for tr in result.test_results:
             assert isinstance(tr, APTestResult)
@@ -59,8 +58,8 @@ class TestAPTestingPipeline:
         cs = result.composite_score
         assert 0 <= cs.score <= 100
         assert isinstance(cs.risk_tier, RiskTier)
-        assert len(result.test_results) == 14  # Sprint 682: AP-T14 added
-        assert cs.tests_run == sum(1 for t in result.test_results if not t.skipped)  # Sprint 998: only tests that ran
+        assert len(result.test_results) == 14  # includes AP-T14
+        assert cs.tests_run == sum(1 for t in result.test_results if not t.skipped)  # Only tests that ran
         assert cs.total_entries > 0
         assert isinstance(cs.flags_by_severity, dict)
 
@@ -84,12 +83,12 @@ class TestAPTestingPipeline:
 
 
 # ---------------------------------------------------------------------------
-# Sprint 643: Duplicate Payment Recovery Summary
+# Duplicate Payment Recovery Summary
 # ---------------------------------------------------------------------------
 
 
 class TestDuplicatePaymentSummary:
-    """Sprint 643: recovery value, vendor-level duplicate rate, monthly trend."""
+    """Recovery value, vendor-level duplicate rate, monthly trend."""
 
     def _rows_with_fuzzy_and_exact(self) -> tuple[list[dict], list[str]]:
         columns = ["Vendor Name", "Amount", "Payment Date", "Invoice Number"]

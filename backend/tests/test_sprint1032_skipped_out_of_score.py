@@ -1,13 +1,8 @@
 """
-Sprint 1032 (pre-launch order 33, prompt 32): tests that did not run are left
-out of the composite score for every testing tool, as AR Aging already did.
+Tests that did not run are left out of the composite score for every testing tool.
 
-Sprint 998 marked every not-run path ``skipped`` and took those tests out of
-``tests_run``, but the score still divided by every listed test's weight: a
-test that never ran diluted the score exactly as a clear test does, which
-lowers the score in the thin files where skips happen. The owner decided on
-2026-12-23 that a test that did not run is not evidence of "no exceptions"
-and stays out of the denominator.
+A test that did not run is not evidence of "no exceptions". Counting its weight in the denominator would
+dilute the score exactly as a clear test does, which lowers the score in the thin files where skips happen.
 
 Each thin-file case below builds a file in which some tests skip, and checks:
 
@@ -246,7 +241,7 @@ class TestSharedRule:
         result = shared_score(ran + skipped, 100, severity_floors=False)
         assert result.score == pytest.approx(7.5)
         assert result.tests_run == 2
-        # Old rule: (0.30) / (3 + 1 + 3 + 2) x 100 = 3.333...
+        # With skipped tests in the denominator: (0.30) / (3 + 1 + 3 + 2) x 100 = 3.333...
         old = shared_score([_NoSkipFlag(r) for r in ran + skipped], 100, severity_floors=False)
         assert old.score == pytest.approx(100 * 0.30 / 9)
 
@@ -287,9 +282,8 @@ def test_thin_file_score_leaves_out_tests_that_did_not_run(case, label, must_ski
     expected = score_fn(_ran(res), n)
     old = _old(score_fn, res, n)
     if label == "Revenue":
-        # Revenue's old rule already left out the four contract tests skipped for
-        # missing contract columns (built with total_entries=0); every other
-        # not-run revenue test stayed in.
+        # Revenue has two kinds of not-run test: the four contract tests skipped for missing contract
+        # columns (built with total_entries=0), and every other skipped test. Both stay out.
         contract_column_skip = lambda r: r.skipped and r.test_tier == TestTier.CONTRACT and r.total_entries == 0  # noqa: E731
         old = _old(score_fn, [r for r in res if not contract_column_skip(r)], n)
     _report(label, old, new, res)

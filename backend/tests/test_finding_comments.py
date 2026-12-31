@@ -1,5 +1,5 @@
 """
-Tests for Sprint 112: Finding Comments — Model, Manager, Routes, Export, Zero-Storage.
+Tests for Finding Comments — Model, Manager, Routes, Export, Zero-Storage.
 
 ~55 tests covering:
 - Comment model schema and to_dict

@@ -1,11 +1,11 @@
 """
-Sprint 292: Revenue Concentration Sub-typing + Language Fixes (L1, L3, L4)
+Revenue Concentration Sub-typing + Language Fixes
 
 Tests:
-- F3: Concentration anomaly_type is now category-specific (e.g., "revenue_concentration")
-- F3: risk_summary includes both aggregate and sub-type counts
-- L1: Accrual narrative uses pure numeric language (no "appears")
-- L4: All memo generators have explicit ISA citation in disclaimer
+- Concentration anomaly_type is category-specific (e.g., "revenue_concentration")
+- risk_summary includes both aggregate and sub-type counts
+- Accrual narrative uses pure numeric language (no "appears")
+- All memo generators have explicit ISA citation in disclaimer
 """
 
 import io
@@ -16,8 +16,9 @@ import pytest
 from accrual_completeness_engine import compute_accrual_completeness
 
 # ═══════════════════════════════════════════════════════════════
-# F3: Concentration Sub-typing Tests
+# Concentration Sub-typing Tests
 # ═══════════════════════════════════════════════════════════════
+
 
 class TestConcentrationSubTyping:
     """Verify concentration anomaly_type uses category-specific labels."""
@@ -131,8 +132,9 @@ Revenue,,100000
 
 
 # ═══════════════════════════════════════════════════════════════
-# L1: Accrual Narrative Language Guardrail Tests
+# Accrual Narrative Language Guardrail Tests
 # ═══════════════════════════════════════════════════════════════
+
 
 class TestAccrualNarrativeLanguage:
     """Verify accrual narrative uses only factual numeric language."""
@@ -142,7 +144,8 @@ class TestAccrualNarrativeLanguage:
         balances = {"Accrued Expenses": {"debit": 0.0, "credit": 1000.0}}
         classified = {"Accrued Expenses": "liability"}
         result = compute_accrual_completeness(
-            balances, classified,
+            balances,
+            classified,
             prior_operating_expenses=120000.0,
             threshold_pct=50.0,
         )
@@ -153,7 +156,8 @@ class TestAccrualNarrativeLanguage:
         balances = {"Accrued Wages": {"debit": 0.0, "credit": 1000.0}}
         classified = {"Accrued Wages": "liability"}
         result = compute_accrual_completeness(
-            balances, classified,
+            balances,
+            classified,
             prior_operating_expenses=120000.0,  # run-rate = $10,000/mo
             threshold_pct=50.0,
         )
@@ -168,7 +172,8 @@ class TestAccrualNarrativeLanguage:
         balances = {"Accrued Wages": {"debit": 0.0, "credit": 8000.0}}
         classified = {"Accrued Wages": "liability"}
         result = compute_accrual_completeness(
-            balances, classified,
+            balances,
+            classified,
             prior_operating_expenses=120000.0,  # run-rate = $10,000/mo
             threshold_pct=50.0,
         )
@@ -182,7 +187,8 @@ class TestAccrualNarrativeLanguage:
         balances = {"Accrued Expenses": {"debit": 0.0, "credit": 500.0}}
         classified = {"Accrued Expenses": "liability"}
         result = compute_accrual_completeness(
-            balances, classified,
+            balances,
+            classified,
             prior_operating_expenses=120000.0,
             threshold_pct=50.0,
         )
@@ -190,8 +196,9 @@ class TestAccrualNarrativeLanguage:
 
 
 # ═══════════════════════════════════════════════════════════════
-# L4: ISA Citation Disclaimer Tests
+# ISA Citation Disclaimer Tests
 # ═══════════════════════════════════════════════════════════════
+
 
 class TestISACitationDisclaimers:
     """Verify all memo generators have explicit ISA citations in disclaimers."""
@@ -199,18 +206,21 @@ class TestISACitationDisclaimers:
     def test_ap_memo_has_isa_reference(self):
         """AP testing memo config should have explicit ISA reference."""
         from ap_testing_memo_generator import _AP_CONFIG
+
         assert _AP_CONFIG.isa_reference != "applicable professional standards"
         assert "ISA" in _AP_CONFIG.isa_reference
 
     def test_je_memo_has_isa_reference(self):
         """JE testing memo config should have explicit ISA reference."""
         from je_testing_memo_generator import _JE_CONFIG
+
         assert _JE_CONFIG.isa_reference != "applicable professional standards"
         assert "ISA" in _JE_CONFIG.isa_reference or "PCAOB" in _JE_CONFIG.isa_reference
 
     def test_payroll_memo_has_isa_reference(self):
         """Payroll testing memo config should have explicit ISA reference."""
         from payroll_testing_memo_generator import _PAYROLL_CONFIG
+
         assert _PAYROLL_CONFIG.isa_reference != "applicable professional standards"
         assert "ISA" in _PAYROLL_CONFIG.isa_reference
 

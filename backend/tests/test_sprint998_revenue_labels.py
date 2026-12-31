@@ -1,6 +1,5 @@
 """
-Sprint 998 (pre-launch prompt 7, item 7B): revenue memo headings describe the
-period and grouping the analysis used.
+Revenue memo headings describe the period and grouping the analysis used.
 
 RT-02 tests the last 7 days before the applied period end (the configured
 one, or the month-end of the last entry), but the memo heading said "December

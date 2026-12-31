@@ -1,5 +1,5 @@
 """
-Test Suite: Loki Handler — Sprint 716.
+Test Suite: Loki Handler.
 
 Covers payload construction, HTTP push, failure handling, queue backpressure,
 and thread lifecycle for the in-process Loki HTTPS push handler.

@@ -1,15 +1,14 @@
-"""Sprint 1020 (pre-launch order 21, item 10F): other figures built from a capped
-list or presented as complete.
+"""Other figures built from a capped list or presented as complete.
 
 - Detail-table truncation notes count the test's HIGH entries (JE/AP drill-down,
   revenue and payroll builders) and say "See CSV export for complete listing"
   only when the CSV holds every flag; fixed assets says how many it shows.
-- The three-way match memo no longer points at a CSV variance list that does not
+- The three-way match memo does not point at a CSV variance list that does not
   exist.
 - The preparer analyses say their figure is of the flags listed when a list was
   cut at its cap.
 - The inventory memo states the severity counts instead of describing them.
-- AP's duplicate-rate and monthly tables no longer print "Showing 20 of N
+- AP's duplicate-rate and monthly tables do not print "Showing 20 of N
   flagged entries" under a handful of vendor or month rows.
 """
 

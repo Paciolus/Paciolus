@@ -1,29 +1,22 @@
 """
-Post-audit remediation regression suite — 2026-04-20.
+Three-way match tolerances and risk-level normalisation.
 
 Covers:
-  * RPT-11 confirmed defects:
-      - price-variance denominator guard no longer conflates
+  * Three-way match:
+      - the price-variance denominator guard does not conflate
         ``price_variance_threshold`` with a near-zero monetary base.
-      - match-rate denominator includes the receipts population.
-      - three-way match route accepts validated config overrides.
-  * RPT-02 confirmed defect:
-      - significance thresholds are configurable via caller/API and emitted
-        in the response for audit traceability.
-  * DASH-01 confirmed defect:
-      - engagement dashboard normalises ``medium`` (3-tier producer) to
-        ``moderate`` (4-tier canonical).
-  * RPT-02 signed variance basis — SUSPICION VALIDATION.
-      - Characterization tests confirm abs(prior_balance) denominator is the
-        INTENTIONAL platform policy (pairs with credit-normal sign-flipping
-        at display).  Suspicion REJECTED; tests lock in the behaviour.
-  * RPT-07 non-deterministic aging reference date — SUSPICION CONFIRMED.
-      - Engine no longer silently falls back to ``date.today()``; route
-        rejects sub-ledger uploads lacking ``as_of_date``.
-  * Cross-report float precision — characterization tests.
-      - Pin current float-boundary rounding behaviour for a handful of
-        high-risk computational paths so future refactors can't drift
-        silently.
+      - the match-rate denominator includes the receipts population.
+      - the route accepts validated config overrides.
+  * Significance thresholds are configurable via caller/API and emitted in the
+    response for audit traceability.
+  * The engagement dashboard normalises ``medium`` (3-tier producer) to
+    ``moderate`` (4-tier canonical).
+  * Signed variance basis: the abs(prior_balance) denominator is the INTENTIONAL
+    platform policy (pairs with credit-normal sign-flipping at display).
+  * Aging reference date: the engine never falls back to ``date.today()``; the
+    route rejects sub-ledger uploads lacking ``as_of_date``.
+  * Cross-report float precision: float-boundary rounding for a handful of
+    high-risk computational paths, so refactors can't drift silently.
 """
 
 from __future__ import annotations
@@ -33,7 +26,7 @@ from decimal import Decimal
 import pytest
 
 # -----------------------------------------------------------------------------
-# RPT-11: Three-way match engine — price variance denominator guard
+# Three-way match engine — price variance denominator guard
 # -----------------------------------------------------------------------------
 from three_way_match_engine import (
     MONETARY_EPSILON,
@@ -57,8 +50,7 @@ class TestRPT11PriceVarianceDenominator:
         assert MONETARY_EPSILON > Decimal("0")
 
     def test_low_unit_price_no_longer_100pct_variance(self):
-        """Regression: PO unit price $0.03 vs. invoice $0.031 used to be
-        flagged at 100% variance because 0.03 < 0.05 threshold."""
+        """PO unit price $0.03 vs. invoice $0.031 must not be flagged at 100% variance."""
         po = PurchaseOrder(unit_price=Decimal("0.03"))
         inv = Invoice(unit_price=Decimal("0.031"))
         config = ThreeWayMatchConfig(price_variance_threshold=0.05)
@@ -106,7 +98,7 @@ class TestRPT11PriceVarianceDenominator:
 
 
 # -----------------------------------------------------------------------------
-# RPT-11: Three-way match engine — match-rate denominator aggregation
+# Three-way match engine — match-rate denominator aggregation
 # -----------------------------------------------------------------------------
 
 
@@ -160,7 +152,7 @@ class TestRPT11MatchRateDenominator:
 
 
 # -----------------------------------------------------------------------------
-# RPT-11: Three-way match route — validated config overrides
+# Three-way match route — validated config overrides
 # -----------------------------------------------------------------------------
 
 from fastapi import HTTPException  # noqa: E402
@@ -239,7 +231,7 @@ class TestRPT11RouteConfigOverrides:
 
 
 # -----------------------------------------------------------------------------
-# RPT-02: Configurable significance thresholds
+# Configurable significance thresholds
 # -----------------------------------------------------------------------------
 
 from multi_period_comparison import (  # noqa: E402
@@ -292,9 +284,9 @@ class TestRPT02ConfigurableThresholds:
         assert at == {
             "significant_variance_percent": 2.0,
             "significant_variance_amount": 500.0,
-            # Sprint 887 (OUT-07): the materiality threshold applied is disclosed too.
+            # The materiality threshold applied is disclosed too.
             "materiality_threshold": 0.0,
-            # Sprint 917 (MP-15): and the de minimis floor (none without materiality).
+            # And the de minimis floor (none without materiality).
             "de_minimis_amount": 0.0,
             "de_minimis_basis": "none",
         }
@@ -343,11 +335,10 @@ class TestDASH01TierNormalization:
         assert normalize_risk_tier("minimal") == "low"
 
     def test_dashboard_priority_action_for_medium_three_way_match(self):
-        """A three-way match report emitting 'medium' previously vanished
-        from the priority action list — now surfaces via normalisation."""
-        # Construct a report in the legacy shape three-way-match uses —
-        # ``summary.risk_assessment = 'medium'`` — to exercise the
-        # _extract_report_summary fallback path.
+        """A three-way match report emitting 'medium' must surface in the priority action list, via
+        normalisation."""
+        # Construct a report in the shape three-way-match uses — ``summary.risk_assessment = 'medium'`` — to
+        # exercise the _extract_report_summary fallback path.
         reports = [
             {
                 "report_type": "three_way_match",
@@ -455,12 +446,12 @@ class TestRPT07DeterministicAging:
         assert days == 90
 
     def test_missing_as_of_date_returns_none(self):
-        """RPT-07 CONFIRMED: engine no longer silently uses date.today().
+        """The engine never silently uses date.today().
 
-        Callers that supply no reference date now receive None (aging
-        undefined), preventing the pre-remediation behaviour of
-        overstating aging by whatever wall-clock gap exists between
-        upload date and the intended as-of date.
+        Callers that supply no reference date receive None (aging
+        undefined). Using today's date would overstate aging by whatever
+        wall-clock gap exists between upload date and the intended
+        as-of date.
         """
         result = _compute_aging_days("2025-01-01", None)
         assert result is None, (
@@ -483,10 +474,9 @@ class TestRPT07DeterministicAging:
 # Cross-report float precision — characterization tests
 # -----------------------------------------------------------------------------
 #
-# These tests characterise the CURRENT float/Decimal boundary behaviour.
-# They do NOT attempt to drive Decimal precision end-to-end (that would be
-# a separate multi-sprint refactor) — they just pin today's behaviour so
-# future refactors cannot silently drift.
+# These tests characterise the float/Decimal boundary behaviour. They do NOT
+# drive Decimal precision end-to-end — they pin the behaviour so future
+# refactors cannot silently drift.
 
 
 class TestCrossReportPrecisionBoundaries:

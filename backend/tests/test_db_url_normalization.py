@@ -1,10 +1,8 @@
-"""Sprint 786b — PostgreSQL driver pinning for SQLAlchemy 2.1.
+"""PostgreSQL driver pinning for SQLAlchemy 2.1.
 
-SQLAlchemy 2.1 resolves a driverless ``postgresql://`` URL to psycopg (v3),
-which Paciolus does not install. Production's ``DATABASE_URL`` is driverless,
-so without ``db_url.normalize_database_url`` the upgrade would break the
-production database connection while every SQLite test stayed green — which
-is exactly how Dependabot PR #265 failed.
+SQLAlchemy 2.1 resolves a driverless ``postgresql://`` URL to psycopg (v3), which Paciolus does not install.
+Production's ``DATABASE_URL`` is driverless, so without ``db_url.normalize_database_url`` the production
+database connection would break while every SQLite test stayed green.
 
 These tests need no live database: ``create_engine`` resolves the dialect and
 imports the DBAPI module eagerly but connects lazily.

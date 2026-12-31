@@ -1,4 +1,4 @@
-"""Sprint 891 (CEO brief 16B, review ST-06): plan facts have one source, shared/plans.json.
+"""Plan facts have one source, shared/plans.json.
 
 The first step moved every price, seat rate, seat ceiling, limit and feature gate into the plan
 file without changing a value. ``fixtures/plan_values_before_sprint_891.json`` was dumped from the

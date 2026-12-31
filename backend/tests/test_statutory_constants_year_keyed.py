@@ -1,11 +1,10 @@
 """
-Sprint 793b item 6 — a guard for the class: no tax module may hold a bare
+A guard for the class: no tax module may hold a bare
 statutory constant without a year key.
 
-Sprint 793 was one bug in two engines: a flat block of statutory figures
-(SS wage base, HSA/401(k) limits, 1099 thresholds) applied to every
-``tax_year`` from 2000 to 2099. Sprints 811 and 837 replaced both blocks with
-year-keyed tables. This test stops the shape coming back.
+One flat block of statutory figures (SS wage base, HSA/401(k) limits, 1099 thresholds) must never be applied
+to every ``tax_year`` from 2000 to 2099. The figures are in year-keyed tables; this test stops the flat
+shape coming back.
 
 **The rule.** In every backend module that handles a ``tax_year`` (engines and
 routes, discovered rather than listed), every ``Decimal("<number>")`` literal
@@ -19,9 +18,7 @@ Module-level bare ``int``/``float`` constants are held to the same rule, so the
 table cannot be dodged by writing ``176100`` instead of ``Decimal("176100")``.
 
 The allow-list is exact — module, enclosing name and literal value — and
-stale entries fail, so it can only shrink silently, never grow. It changes no
-figure: the statutory values themselves still await practitioner confirmation
-(Sprint 781 / 793b), and are deliberately not touched here.
+stale entries fail, so it can only shrink silently, never grow. It checks no figure's value.
 """
 
 from __future__ import annotations
@@ -31,7 +28,7 @@ from decimal import Decimal
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parent.parent
-# Sprint 860: ``tax_tables/`` holds one module per tax year — the module *is* the
+# ``tax_tables/`` holds one module per tax year — the module *is* the
 # year key (``ty2026.py`` → 2026), checked by
 # ``test_each_tax_table_module_is_keyed_by_its_year`` below.
 _EXCLUDED_DIRS = {"tests", "venv", ".venv", "migrations", "alembic", "__pycache__", "scripts", "tax_tables"}
@@ -57,14 +54,14 @@ NOT_STATUTORY: dict[tuple[str, str, str], str] = {
 }
 
 KNOWN_FLAT_STATUTORY: dict[tuple[str, str, str], str] = {
-    # Sprint 837 kept these as the labelled pre-2026 figures. The engine resolves
-    # the run's thresholds through `thresholds_for_year()`, not these.
+    # The labelled pre-2026 figures. The engine resolves the run's thresholds through
+    # `thresholds_for_year()`, not these.
     ("form_1099_engine.py", "FORM_THRESHOLDS", "600"): "pre-2026 NEC/MISC; read by tests only",
     ("form_1099_engine.py", "FORM_THRESHOLDS", "10"): "pre-2026 INT; read by tests only",
     ("form_1099_engine.py", "MISC_BOX_THRESHOLDS", "600"): "pre-2026 per-box MISC; unreferenced",
     ("form_1099_engine.py", "MISC_BOX_THRESHOLDS", "10"): "pre-2026 royalties; unreferenced",
-    # The $600 floor of the "below the run year's threshold, listed for review"
-    # band — named as the legacy figure on purpose (Sprint 837).
+    # The $600 floor of the "below the run year's threshold, listed for review" band — named as the pre-2026
+    # figure on purpose.
     ("form_1099_engine.py", "LEGACY_GENERAL_THRESHOLD", "600"): "review band floor, pre-2026 by name",
     # Schedule M-3 applies at $10M total assets (Form 1120 instructions); the
     # figure has not changed since M-3 was introduced, but it is not year-keyed.
@@ -204,7 +201,7 @@ def test_tax_modules_are_discovered():
 
 
 def test_both_statutory_engines_select_figures_through_a_year_keyed_table():
-    """Sprint 860: the engines build their tables from ``tax_tables.TABLES``,
+    """The engines build their tables from ``tax_tables.TABLES``,
     a dict literal keyed by tax year."""
     registry = (BACKEND / "tax_tables" / "__init__.py").read_text(encoding="utf-8")
     assert "TABLES" in bare_statutory_literals(registry)[1]

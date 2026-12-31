@@ -1,13 +1,12 @@
-"""Sprint 881 — one trial per account, each promo code once per account (AZ-16).
+"""One trial per account, each promo code once per account.
 
 ``orchestrate_checkout`` granted ``TRIAL_PERIOD_DAYS`` whenever the account had no
 subscription or a cancelled one, so cancelling and buying again restarted the trial.
 Promo validation checked only the code and the billing interval, never earlier use.
 
-Trial use (``users.trial_used_at``) and promo redemptions (``promo_redemptions``) are
-now stored independently of the subscription's current status and checked before a
-Checkout Session is created. Both are recorded when Stripe confirms the subscription
-(sync from the webhook), not when checkout opens (CEO 2026-11-18): an abandoned
+Trial use (``users.trial_used_at``) and promo redemptions (``promo_redemptions``) are stored independently
+of the subscription's current status and checked before a Checkout Session is created. Both are recorded
+when Stripe confirms the subscription (sync from the webhook), not when checkout opens: an abandoned
 checkout uses neither.
 """
 
@@ -98,7 +97,7 @@ class TestOneTrialPerAccount:
 
     @pytest.mark.asyncio
     async def test_status_says_no_trial_after_trial_then_cancel(self, db_session, make_user, fake_stripe):
-        """Sprint 997 (6A): the screen asks the server, and the server agrees with checkout."""
+        """The screen asks the server, and the server agrees with checkout."""
         import httpx
 
         from auth import require_current_user

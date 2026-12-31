@@ -1,6 +1,6 @@
 """
-Tests for Workpaper Index Generator — Sprint 100
-Phase X: Engagement Layer
+Tests for Workpaper Index Generator
+Engagement Layer
 
 Covers:
 - TestWorkpaperIndexGenerator: document register, follow-up summary, sign-off, access control
@@ -240,7 +240,7 @@ class TestWorkpaperIndexFollowUpSummary:
 
 
 class TestWorkpaperClientOwnershipGuard:
-    """Sprint 616: Verify client ownership check in workpaper generator."""
+    """Verify client ownership check in workpaper generator."""
 
     def test_foreign_client_raises_error(self, db_session, make_user, make_client, make_engagement):
         """Engagement pointing at foreign-user client raises ValueError."""

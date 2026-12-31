@@ -15,10 +15,9 @@ import pytest
 
 
 def _assert_counts_are_rows(label, result_dict):
-    """Sprint 816: every test result — not only the one a generator targets —
-    must count flagged *rows*. JE reciprocal entries counted flags, so a row
-    matched to three partners counted three times: 6 entries reported 18
-    flagged, a 300% flag rate in the customer's memo."""
+    """Every test result — not only the one a generator targets — must count flagged *rows*. Counting flags,
+    a JE row matched to three partners would count three times: 6 entries would report 18 flagged, a 300%
+    flag rate in the customer's memo."""
     for tr in result_dict.get("test_results", []):
         total = tr.get("total_entries")
         if total is None:
@@ -99,9 +98,7 @@ from revenue_testing_engine import run_revenue_testing
 from tests.anomaly_framework.fixtures.base_revenue_entries import BaseRevenueEntryFactory
 from tests.anomaly_framework.generators.revenue_generators import REVENUE_REGISTRY_SMALL
 
-# Sprint 701: revenue_contra_anomaly xfail closed — generator now injects
-# $60K of contras (vs. $6K before) so the engine's 15% threshold actually
-# fires. No remaining xfails in this module.
+# The generator injects $60K of contras so the engine's 15% threshold fires.
 
 
 @pytest.mark.parametrize("generator", REVENUE_REGISTRY_SMALL, ids=lambda g: g.name)
@@ -118,10 +115,8 @@ from payroll_testing_engine import run_payroll_testing
 from tests.anomaly_framework.fixtures.base_payroll_register import BasePayrollRegisterFactory
 from tests.anomaly_framework.generators.payroll_generators import PAYROLL_REGISTRY_SMALL
 
-# Sprint 701: duplicate_names xfail closed — new engine test PR-T12
-# (Duplicate Employee Names / ghost-employee scheme) now catches what the
-# generator injects. The old PR-T2 target was "Missing Critical Fields"
-# which did not test name duplication.
+# The target is PR-T12 (Duplicate Employee Names / ghost-employee scheme). PR-T2 is "Missing Critical
+# Fields", which does not test name duplication.
 
 
 @pytest.mark.parametrize("generator", PAYROLL_REGISTRY_SMALL, ids=lambda g: g.name)
@@ -160,9 +155,8 @@ from ar_aging_engine import run_ar_aging
 from tests.anomaly_framework.fixtures.base_ar_aging import BaseARAgingFactory
 from tests.anomaly_framework.generators.ar_generators import AR_REGISTRY_SMALL
 
-# Sprint 702: ar_sign_anomalies xfail closed — generator retargeted to the
-# new engine test ar_sl_negative_invoice (AR-01b). AR-01 (TB-level sign) and
-# AR-01b (SL-level negative invoice) are now distinct tests.
+# The target is ar_sl_negative_invoice. AR-01 (TB-level sign) and AR-01b (SL-level negative invoice) are
+# distinct tests.
 
 
 @pytest.mark.parametrize("generator", AR_REGISTRY_SMALL, ids=lambda g: g.name)
@@ -203,8 +197,7 @@ from fixed_asset_testing_engine import run_fixed_asset_testing
 from tests.anomaly_framework.fixtures.base_fixed_assets import BaseFixedAssetFactory
 from tests.anomaly_framework.generators.fa_generators import FA_REGISTRY_SMALL
 
-# Sprint 702: fa_duplicate_assets xfail closed — generator now produces
-# (cost, description, acquisition_date)-identical row with distinct asset_id,
+# The generator produces a (cost, description, acquisition_date)-identical row with distinct asset_id,
 # matching the engine's dedup key.
 
 
@@ -222,7 +215,7 @@ from inventory_testing_engine import run_inventory_testing
 from tests.anomaly_framework.fixtures.base_inventory import BaseInventoryFactory
 from tests.anomaly_framework.generators.inv_generators import INV_REGISTRY_SMALL
 
-# Sprint 702: both INV xfails closed.
+# Both INV xfails closed.
 # * inv_missing_fields — generator now blanks Item ID AND Description (engine's
 #   strict identifier definition).
 # * inv_duplicate_items — generator keeps (description, unit_cost) identical
@@ -352,7 +345,7 @@ from multi_period_comparison import compare_trial_balances
 from tests.anomaly_framework.fixtures.base_multi_period import BaseMultiPeriodFactory
 from tests.anomaly_framework.generators.multi_period_generators import MULTI_PERIOD_REGISTRY
 
-# Sprint 889 (CEO brief 14B, review TQ-06): each case names the account and the result.
+# Each case names the account and the result.
 # Values are worked from the base fixture by hand:
 #   new_account     6700: prior 0, current 18,395.50, classed new
 #   closed_account  1300: prior 41,350.00, current 0, classed closed
@@ -462,7 +455,7 @@ class TestMultiPeriodHandWorkedCases:
         new = _movement(r, "6700")
         assert (new["movement_type"], new["prior_balance"], new["current_balance"]) == ("new_account", 0.0, 18395.50)
 
-    # Sprint 889 found this failing (labelled on the debit-positive net); fixed in Sprint 893.
+    # A credit-normal account's label must not follow the debit-positive net.
     def test_revenue_that_falls_is_labelled_a_decrease(self):
         prior = [{"account": "Consulting Revenue", "type": "Revenue", "debit": 0, "credit": 100}]
         current = [{"account": "Consulting Revenue", "type": "Revenue", "debit": 0, "credit": 40}]
@@ -527,7 +520,7 @@ def _selected(result) -> dict[str, list[float]]:
 
 @pytest.mark.parametrize("generator", SAMPLING_REGISTRY, ids=lambda g: g.name)
 def test_sampling_anomaly_detected(generator):
-    """Sprint 889 (14B): each injected item is selected, or left out, for a stated reason.
+    """Each injected item is selected, or left out, for a stated reason.
 
     MUS selects any item larger than the interval with certainty and can never select an item
     with no dollars (a zero) or a negative one.
@@ -586,7 +579,7 @@ from tests.anomaly_framework.generators.currency_generators import CURRENCY_REGI
 def _build_rate_table(rate_rows: list[dict]) -> tuple[CurrencyRateTable, list[dict]]:
     """Convert raw rate dicts into a CurrencyRateTable for the engine.
 
-    Sprint 699: ExchangeRate now validates at construction (zero/negative
+    ExchangeRate validates at construction (zero/negative
     rates, empty currency codes, identical from/to → all raise ValueError).
     To let the anomaly-injection tests drive the engine without short-
     circuiting at the fixture layer, we skip rows that fail validation and
@@ -617,9 +610,7 @@ def _build_rate_table(rate_rows: list[dict]) -> tuple[CurrencyRateTable, list[di
 def test_currency_anomaly_detected(generator):
     """Verify Multi-Currency anomaly is detected via CurrencyRateTable.
 
-    Sprint 699: previously 3 of these tests were xfailed ("engine does not
-    validate rate quality"). Now detection can happen at either of two
-    boundaries:
+    Detection can happen at either of two boundaries:
       * Construction-time rejection (ExchangeRate.__post_init__) —
         zero/negative rates never enter the table.
       * Use-time flagging (convert_trial_balance) — stale rates produce
@@ -641,7 +632,7 @@ def test_currency_anomaly_detected(generator):
         target_key = record.expected_field
         unconverted = result_dict.get("unconverted_items", [])
         unconverted_count = result_dict.get("unconverted_count", 0)
-        # Sprint 699: detection succeeds if EITHER construction rejected
+        # Detection succeeds if EITHER construction rejected
         # the malformed rate OR the engine flagged it at use time.
         detected = unconverted_count > 0 or len(unconverted) > 0 or len(rejected_at_construction) > 0
         assert detected, (
@@ -653,7 +644,7 @@ def test_currency_anomaly_detected(generator):
 
 # =============================================================================
 # 13–18. Config-shaped tools — SoD, intercompany, W-2/W-3, Form 1099,
-# book-to-tax, cash flow projector (Sprint 823 item 3)
+# book-to-tax, cash flow projector
 # =============================================================================
 
 from tests.anomaly_framework.registry import CONFIG_TOOL_HARNESSES

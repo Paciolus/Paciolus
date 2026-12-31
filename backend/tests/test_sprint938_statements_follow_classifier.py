@@ -1,13 +1,8 @@
-"""Sprint 938: the financial statements follow the TB analysis's classification (evaluation P2-9).
+"""The financial statements follow the TB analysis's classification (evaluation P2-9).
 
-``reports/tb-evaluation-2026-12-11.md`` P2-9: the diagnostic screen / PDF and the financial
-statements disagreed on the same TB — two classifiers (``lead_sheet_mapping`` keywords vs the
-analysis). On the evaluator's QuickBooks file (c03) the statements put Credit Card and Payroll
-Liabilities under long-term liabilities and an unlabeled Loan Payable under current; on the
-construction file (c12) total assets were $585,000 against $655,000 and Billings in Excess was
-long-term. CEO decision 2026-12-11 (this sprint): the statements follow the analysis — its account
-type, and its current / non-current rule (``ratio_engine.is_current``); keywords pick the line.
-The two files below are the evaluator's synthetic test inputs.
+The statements follow the analysis — its account type, and its current / non-current rule
+(``ratio_engine.is_current``); keywords pick the line. Two classifiers would let the diagnostic screen / PDF
+and the financial statements disagree on the same TB. The two files below are synthetic test inputs.
 """
 
 from __future__ import annotations
@@ -127,7 +122,7 @@ class TestQuickBooksFile:
         assert _sheet_of(api, name) in ("G", "H")
 
     def test_an_unlabeled_loan_is_long_term_debt(self, api):
-        assert _sheet_of(api, "Loan Payable") == "I"  # CEO 2026-12-11: non-current, disclosed
+        assert _sheet_of(api, "Loan Payable") == "I"  # non-current, disclosed
 
     def test_owners_investment_is_equity(self, api):
         assert _sheet_of(api, "Owner's Investment") == "K"  # was "Other Assets"
@@ -151,10 +146,8 @@ class TestUnclassified:
         api = _api(self._CSV)
         assert _sheet_of(api, "Zorbex") == "Z"
 
-    # Pre-launch order 29 (29B): one explicitly unclassified account and nothing else that
-    # could move the balance. Without it the same TB balances (the control below), so the
-    # imbalance asserted here can only come from that account. The old test skipped when
-    # the statement balanced, which an unrelated offsetting error could also cause.
+    # One explicitly unclassified account and nothing else that could move the balance. Without it the same
+    # TB balances (the control below), so the imbalance asserted here can only come from that account.
     _ONE_UNCLASSIFIED = b"Account Name,Debit,Credit\nCash,30000,\nZorbex Holding,1000,\nCommon Stock,,31000\n"
     _CONTROL = b"Account Name,Debit,Credit\nCash,30000,\nCommon Stock,,30000\n"
 
@@ -220,7 +213,7 @@ class TestIsCurrent:
 
 
 def test_multi_sheet_statements_keep_a_supplied_subtype():
-    """Codex #430: a Loan Payable typed "Current Liability" stays current in the statements."""
+    """A Loan Payable typed "Current Liability" stays current in the statements."""
     import io
 
     import pandas as pd

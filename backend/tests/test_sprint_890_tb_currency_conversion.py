@@ -1,10 +1,10 @@
-"""Sprint 890 (CEO brief 15D, review ST-11): the trial balance's automatic currency conversion runs.
+"""The trial balance's automatic currency conversion runs.
 
 The conversion step began ``if "accounts" not in result: return``, but the pipeline emits
 ``all_accounts`` and never ``accounts``, and the response model had no ``currency_conversion``
 field — so it never ran. Renaming the key was not enough: ``all_accounts`` carried no currency.
 
-CEO decision 2026-11-20: one closing rate for every account (the latest rate in the user's table
+One closing rate for every account (the latest rate in the user's table
 for each currency), labelled a convenience conversion — not translation under ASC 830 or IAS 21 —
 with the rate, its date and its source beside every converted figure.
 

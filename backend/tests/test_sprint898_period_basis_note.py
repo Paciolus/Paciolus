@@ -1,4 +1,4 @@
-"""Sprint 898 / A-F5 (CEO 2026-11-30): ratios that need a 12-month period say so.
+"""Ratios that need a 12-month period say so.
 
 A trial balance is not always 12 months. DSO/DPO/DIO multiply by 365 and
 ROA/ROE/turnovers set a period-to-date flow against a balance, so a 6-month TB

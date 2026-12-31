@@ -1,6 +1,5 @@
 """
-Sprint 826 — W-2 reconciliation findings W3, W4 and W5 from the Sprint 823
-discovery (reports/sprint-823-discovery-2026-10-23.md).
+W-2 reconciliation input handling and limits.
 """
 
 from __future__ import annotations
@@ -65,27 +64,27 @@ def test_clean_employee_has_no_discrepancies():
 
 
 def test_box_4_is_compared_with_what_payroll_actually_withheld():
-    """W3: payroll withheld $15,500 while box 4 said $6,200 — nothing was flagged."""
+    """Payroll withheld $15,500 while box 4 says $6,200: a discrepancy."""
     employee = _employee(ss_tax_withheld=D("15500"))
     assert "ss_tax_withheld_vs_payroll" in _kinds([employee], [_draft(employee)])
 
 
 def test_box_12_codes_are_compared_with_payroll():
-    """W3: draft code D $1,000 against payroll $10,000 raised nothing."""
+    """Draft code D $1,000 against payroll $10,000 is a discrepancy."""
     employee = _employee(retirement_401k=D("10000"), retirement_plan_type="401k")
     kinds = _kinds([employee], [_draft(employee, box_12_code_d_401k=D("1000"))])
     assert "box_12_vs_payroll" in kinds
 
 
 def test_deferral_over_the_limit_is_flagged_without_a_plan_type():
-    """W5: $30,000 of 401(k) deferrals at age 40 with no plan type raised nothing."""
+    """$30,000 of 401(k) deferrals at age 40 is over the limit even with no plan type."""
     employee = _employee(retirement_401k=D("30000"))
     assert "retirement_over_limit" in _kinds([employee], [_draft(employee)])
 
 
 def test_duplicate_orphan_and_padded_ids_are_reported():
-    """W4: the duplicate replaced the first draft, the orphan was summed silently,
-    and "B1 " failed to match B1."""
+    """A duplicate does not replace the first draft, an orphan is not summed
+    silently, and "B1 " matches B1."""
     a1, b1 = _employee("A1"), _employee("B1")
     drafts = [_draft(a1), _draft(a1), _draft(b1, employee_id="B1 "), _draft(_employee("ZZ"))]
     summary = reconcile_w2(W2ReconciliationConfig(tax_year=2025, employees=[a1, b1], w2_drafts=drafts)).summary
@@ -95,7 +94,7 @@ def test_duplicate_orphan_and_padded_ids_are_reported():
 
 
 def test_additional_medicare_notice_is_not_counted_as_a_discrepancy():
-    """W7: a clean high earner reported one "discrepancy" — the informational notice."""
+    """A clean high earner has no discrepancy, only the informational notice."""
     employee = _employee(
         federal_wages=D("250000"),
         ss_wages=D("250000"),
@@ -115,7 +114,7 @@ def test_additional_medicare_notice_is_not_counted_as_a_discrepancy():
 
 
 def test_negative_tolerance_is_rejected():
-    """W10: tolerance -1 flagged every line HIGH with a zero difference."""
+    """A tolerance of -1 would flag every line HIGH with a zero difference."""
     import pytest
 
     from w2_reconciliation_engine import W2ReconciliationInputError

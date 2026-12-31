@@ -1,6 +1,6 @@
 """
-Tests for Statistical Sampling Engine — Sprint 268
-Phase XXXVI: Tool 12
+Tests for Statistical Sampling Engine
+Tool 12
 
 Covers:
 - MUS sample size calculation
@@ -73,11 +73,9 @@ class TestConfidenceFactors:
 
     def test_untabulated_level_is_refused_not_snapped(self):
         """
-        Sprint 805 (finding A-1). This used to snap to the nearest tabulated
-        level, which is how a 97% or 99% engagement came to be planned and
-        evaluated on 95% figures — the published 99% rank-1 increment is 2.03
-        against 95%'s 1.75. Substituting the nearest table misstates the upper
-        error limit, so the engine now refuses.
+        A 97% or 99% engagement must not be planned and evaluated on 95% figures — the published 99% rank-1
+        increment is 2.03 against 95%'s 1.75. Substituting the nearest table misstates the upper error
+        limit, so the engine refuses an untabulated level.
         """
         with pytest.raises(ValueError, match="No published reliability-factor series"):
             get_confidence_factor(0.93)
@@ -176,14 +174,13 @@ class TestMUSSampleSize:
 
 
 # ═══════════════════════════════════════════════════════════════
-# Sprint 684: AICPA Table A-1 expansion factors
+# AICPA Table A-1 expansion factors
 # ═══════════════════════════════════════════════════════════════
 
 
 class TestSprint805ExpansionFactor:
     """
-    Sprint 805 (finding A-2) replaced Sprint 684's two-dimensional expansion
-    factor table.
+    The expansion factor is not a two-dimensional table.
 
     The published AICPA expansion factor depends on the **risk of incorrect
     acceptance alone** — 1.9 / 1.6 / 1.5 / 1.4 / 1.3 / 1.25 / 1.2 / 1.15 / 1.0
@@ -191,11 +188,9 @@ class TestSprint805ExpansionFactor:
 
         n = BV x RF / (TM - EM x EF)
 
-    Sprint 684 had tabulated it by `(confidence_level, expected/tolerable)`,
-    rising to 3.00, and multiplied it into the reliability factor. Sample sizes
-    ran up to 1.40x the size the standard requires. Conservative, so no audit
-    conclusion was endangered — but the client paid for up to 40% more items
-    than the method calls for, under a citation that does not support the figure.
+    A table by `(confidence_level, expected/tolerable)`, multiplied into the reliability factor, would
+    produce sample sizes above what the standard requires: conservative, but under a citation that does not
+    support the figure.
 
     The tests this class replaces asserted the two-dimensional values, so they
     are not adjusted: they were pinning the defect.
@@ -212,8 +207,8 @@ class TestSprint805ExpansionFactor:
 
     def test_expansion_factor_does_not_vary_with_expected_over_tolerable(self):
         """
-        The defect, asserted directly: the expected/tolerable ratio is not an
-        input to the published table. The signature no longer accepts it.
+        The expected/tolerable ratio is not an input to the published table, so
+        the signature does not accept it.
         """
         import inspect
 
@@ -247,8 +242,7 @@ class TestSprint805ExpansionFactor:
 
     def test_the_expansion_factor_scales_expected_misstatement_not_the_reliability_factor(self):
         """
-        Structural. The interval must be `(TM - EM x EF) / RF`. Under Sprint
-        684's placement it was `(TM - EM) / (RF x EF)`, which is a different
+        Structural. The interval must be `(TM - EM x EF) / RF`. `(TM - EM) / (RF x EF)` is a different
         number for every non-zero expected misstatement.
         """
         _size, interval, cf = calculate_mus_sample_size(
@@ -258,7 +252,7 @@ class TestSprint805ExpansionFactor:
             population_value=10_000_000,
         )
         assert interval == pytest.approx((500_000 - 100_000 * 1.6) / 3.0)
-        # And emphatically not the Sprint 684 placement.
+        # And emphatically not the other placement.
         assert interval != pytest.approx((500_000 - 100_000) / (3.0 * 1.6))
         assert cf == 3.0
 
@@ -273,12 +267,12 @@ class TestSprint805ExpansionFactor:
 
 
 # ═══════════════════════════════════════════════════════════════
-# Sprint 684: Negative-balance MUS rejection
+# Negative-balance MUS rejection
 # ═══════════════════════════════════════════════════════════════
 
 
 class TestSprint684NegativeBalanceRejection:
-    """Sprint 684: MUS excludes negative-balance items (AICPA §5.06).
+    """MUS excludes negative-balance items (AICPA §5.06).
 
     Returns a third tuple element with the excluded items so the memo
     can disclose the stratification decision to the auditor.
@@ -311,7 +305,7 @@ class TestMUSSelection:
         items = _make_items([1000] * 100)  # 100 items, $1000 each = $100K
         interval = 10_000  # Should select ~10 items
         selected, start, _neg = select_mus_sample(items, interval, random_start=5000)
-        # Sprint 889 (14E): item k covers dollars (1,000(k-1), 1,000k]; points 5,000, 15,000, ...
+        # Item k covers dollars (1,000(k-1), 1,000k]; points 5,000, 15,000, ...
         # 95,000 fall in rows 5, 15, ..., 95 (the test accepted any 8-12 items).
         assert [s.item.row_index for s in selected] == list(range(5, 100, 10))
         assert [s.interval_position for s in selected] == [5000.0 + 10_000 * k for k in range(10)]
@@ -324,7 +318,7 @@ class TestMUSSelection:
         ids1 = [s.item.row_index for s in sel1]
         ids2 = [s.item.row_index for s in sel2]
         assert ids1 == ids2
-        # Sprint 889 (14E): and the selection itself, worked by hand. Items are taken largest
+        # And the selection itself, worked by hand. Items are taken largest
         # first: 2,500 (row 5) holds points 500 and 2,500; 2,000 (row 4) reaches 4,500 and holds
         # 4,500; 1,500 (row 3) reaches 6,000, short of 6,500; 1,000 (row 2) reaches 7,000 and holds
         # 6,500; 500 (row 1) reaches 7,500, short of 8,500.
@@ -478,7 +472,7 @@ class TestStringerBound:
             SampleError(
                 row_index=1,
                 item_id="1",
-                recorded_amount=5_000,  # below the interval: a sampled item (Sprint 824)
+                recorded_amount=5_000,  # below the interval: a sampled item
                 audited_amount=2_500,
                 misstatement=2_500,
                 tainting=0.5,
@@ -495,9 +489,8 @@ class TestStringerBound:
         assert result.errors_found == 1
         # Projected = 0.5 * 10000 = 5000
         assert result.projected_misstatement == pytest.approx(5_000, abs=0.005)
-        # Sprint 805 (A-1): the rank-1 increment is the first difference of the
-        # published 95% Poisson series, 4.75 - 3.00 = 1.75 — not the 1.58 that
-        # was tabulated here, which is the *90%* rank-1 increment.
+        # The rank-1 increment is the first difference of the
+        # published 95% Poisson series, 4.75 - 3.00 = 1.75 — not 1.58, which is the *90%* rank-1 increment.
         # Incremental = 0.5 * 10000 * (1.75 - 1.0) = 3750
         assert result.incremental_allowance == pytest.approx(3_750, abs=0.005)
         # UEL = 30000 + 5000 + 3750 = 38750
@@ -802,12 +795,12 @@ class TestEvaluateSample:
 
 
 class TestSprint824Evaluation:
-    """Sprint 823 discovery findings S1, S2, S4, S5, S7, S8."""
+    """Input handling, sample value and exclusions."""
 
     def test_top_stratum_error_counts_its_actual_misstatement(self):
-        """S1: a $250,000 item at a $70,000 interval is examined, not sampled.
+        """A $250,000 item at a $70,000 interval is examined, not sampled.
         Its $50,000 error is added as-is — projecting it as tainting x interval
-        ($14,000 + allowance) reported $234,500 "pass" against $250,000 TM."""
+        ($14,000 + allowance) would report $234,500 "pass" against $250,000 TM."""
         errors = [SampleError(1, "BIG", 250_000, 200_000, 50_000, 0.2)]
         result = evaluate_mus_sample_stringer(
             errors=errors,
@@ -825,7 +818,7 @@ class TestSprint824Evaluation:
         assert result.taintings_ranked == []
 
     def test_mus_echoes_the_expected_misstatement_it_was_given(self):
-        """S8: the MUS result always reported expected_misstatement 0.0."""
+        """The MUS result reports the expected_misstatement it was given, not 0.0."""
         result = evaluate_mus_sample_stringer(
             errors=[],
             sampling_interval=70_000,
@@ -866,16 +859,14 @@ class TestSprint824Evaluation:
 
     @pytest.mark.parametrize("method", ["mus", "random"])
     def test_a_sample_with_nothing_assessable_is_refused_not_passed(self, method):
-        """PR #205 review: with every audited amount unreadable, both methods
+        """With every audited amount unreadable, both methods
         evaluated an empty sample and concluded "pass"."""
         with pytest.raises(ValueError, match="No sample item could be evaluated"):
             self._evaluate("item_id,recorded_amount,audited_amount\nA,50000,see note\n", method=method)
 
 
 class TestSprint825Methodology:
-    """Sprint 825 — CEO methodology decision on findings S3 and S6
-    (reports/sprint-823-discovery-2026-10-23.md): the tool must never report
-    more assurance than the data supports."""
+    """The tool must never report more assurance than the data supports."""
 
     @staticmethod
     def _csv(rows: list[tuple]) -> bytes:
@@ -888,7 +879,7 @@ class TestSprint825Methodology:
         config = SamplingConfig(method="random", confidence_level=0.95, tolerable_misstatement=tm)
         return evaluate_sample(self._csv(rows), "s.csv", config, population_value, sample_size)
 
-    # ── S3: zero-error samples ──────────────────────────────────
+    # ── Zero-error samples ──────────────────────────────────
 
     def test_s3_small_clean_random_sample_fails(self):
         """S3. Population $1,000,000, TM $50,000, 95% (zero-error confidence
@@ -897,8 +888,7 @@ class TestSprint825Methodology:
         Basic precision = population x CF / n = 1,000,000 x 3.00 / 20 = $150,000.
         UEL = $150,000 > TM $50,000 -> fail.
 
-        Before Sprint 825: precision = projected x CF / sqrt(n) = 0 x ... = $0,
-        so the result was UEL $0, "pass"."""
+        Precision as projected x CF / sqrt(n) alone would be $0, so the result would be UEL $0, "pass"."""
         result = self._random([(1_000, 1_000)] * 20, sample_size=20)
         assert result.errors_found == 0
         assert result.basic_precision == pytest.approx(150_000)
@@ -941,7 +931,7 @@ class TestSprint825Methodology:
         assert result.upper_error_limit == pytest.approx(30_000)
         assert result.understatement_upper_error_limit == pytest.approx(30_000)
 
-    # ── S6: understatements ─────────────────────────────────────
+    # ── Understatements ─────────────────────────────────────
 
     def test_s6_random_understatement_is_not_netted_against_overstatement(self):
         """S6. 10 items, $100,000 sample value, population $1,000,000, 95%.
@@ -953,8 +943,7 @@ class TestSprint825Methodology:
           allowance = 10,000 x 3.00 / sqrt(10)         =   $9,486.83
           UEL       = 300,000 + 10,000 + 9,486.83      = $319,486.83  > TM $315,000 -> fail
 
-        Before Sprint 825 the ratio used abs(1,000 - 1,000) = 0: projected $0,
-        UEL $0, "pass"."""
+        Netting the two (abs(1,000 - 1,000) = 0) would give projected $0, UEL $0, "pass"."""
         rows = [(10_000, 9_000), (10_000, 11_000)] + [(10_000, 10_000)] * 8
         result = self._random(rows, sample_size=10, tm=315_000)
         assert result.total_misstatement == pytest.approx(0)
@@ -974,8 +963,7 @@ class TestSprint825Methodology:
                              + allowance 2.0 x 10,000 x (1.75 - 1) (15,000) = $65,000 -> fail.
         Overstatement UEL  = BP 30,000 (no overstatements).
 
-        Before Sprint 825 the item was scored as a 100% *overstatement*:
-        30,000 + 10,000 + 7,500 = $47,500, "pass"."""
+        Scored as a 100% *overstatement* the item would give 30,000 + 10,000 + 7,500 = $47,500, "pass"."""
         rows = [(1_000, 3_000)] + [(500, 500)] * 19
         config = SamplingConfig(method="mus", confidence_level=0.95, tolerable_misstatement=50_000)
         result = evaluate_sample(self._csv(rows), "s.csv", config, 600_000, 20, sampling_interval=10_000)
@@ -988,9 +976,8 @@ class TestSprint825Methodology:
         assert "understatement upper limit exceeds" in result.conclusion_detail
 
     def test_s6_mus_directions_are_ranked_and_bounded_separately(self):
-        """One 50% overstatement and one 50% understatement at a $10,000
-        interval: each side is 30,000 + 5,000 + 3,750 = $38,750. Before Sprint
-        825 both entered one ranking: 30,000 + 10,000 + 3,750 + 2,750 = $46,500."""
+        """One 50% overstatement and one 50% understatement at a $10,000 interval: each side is 30,000 +
+        5,000 + 3,750 = $38,750. In one ranking they would give 30,000 + 10,000 + 3,750 + 2,750 = $46,500."""
         errors = [
             SampleError(1, "O", 5_000, 2_500, 2_500, 0.5),
             SampleError(2, "U", 5_000, 7_500, -2_500, 0.5),
@@ -1027,14 +1014,14 @@ class TestSprint825Methodology:
         rows = [(10_000, 9_000), (10_000, 11_000)] + [(10_000, 10_000)] * 8
         payload = _run_evaluation(self._csv(rows), "s.csv", "random", 0.95, 315_000, 0, 1_000_000, 10, None, None)
         resp = SamplingEvaluationResponse(**payload)
-        assert float(resp.upper_error_limit) == pytest.approx(319_486.83, abs=0.01)  # Sprint 894: exact Decimal
+        assert float(resp.upper_error_limit) == pytest.approx(319_486.83, abs=0.01)  # Exact Decimal
         assert float(resp.understatement_upper_error_limit) == pytest.approx(319_486.83, abs=0.01)
         assert resp.understatement_errors_found == 1
         assert resp.conclusion == "fail"
 
 
 # ═══════════════════════════════════════════════════════════════
-# Sprint 995: monetary outputs round half-up at the boundary
+# Monetary outputs round half-up at the boundary
 # ═══════════════════════════════════════════════════════════════
 
 

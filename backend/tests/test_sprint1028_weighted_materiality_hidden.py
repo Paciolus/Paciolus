@@ -1,6 +1,5 @@
 """
-Sprint 1028: the practice settings page no longer edits or sends weighted
-materiality (no analysis applies it yet; owner decision 2026-12-23).
+The practice settings page does not edit or send weighted materiality, because no analysis applies it.
 
 The page's save body now leaves the key out. The route updates the stored
 value only when the key is present, so a saved non-default configuration

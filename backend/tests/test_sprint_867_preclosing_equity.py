@@ -1,10 +1,8 @@
-"""Sprint 867: a balanced, pre-closing trial balance must produce a balanced balance sheet.
+"""A balanced, pre-closing trial balance must produce a balanced balance sheet.
 
-Reproduced on production 2026-11-15: a balanced TB (debits = credits) showed
-"OUT OF BALANCE by -$4,699.50", which was exactly the period's net loss. The
-revenue and expense accounts had not been closed to retained earnings, so the
-equity accounts excluded the period's result. A balance sheet presents equity
-including it; the statement now does so as its own line.
+A balanced TB (debits = credits) whose revenue and expense accounts are not yet closed to retained earnings
+must not show "OUT OF BALANCE" by the period's net result. A balance sheet presents equity including that
+result; the statement does so as its own line.
 """
 
 import io
@@ -121,9 +119,9 @@ def _retained_earnings(soce):
 
 
 def test_soce_ending_equity_equals_the_balance_sheet_without_a_plug():
-    # Review finding: retained earnings got the NI allocation but its ending
-    # balance excluded it, so other_movement plugged -NI and SOCE ending equity
-    # disagreed with the balance sheet by NI.
+    # Retained earnings gets the NI allocation, so its ending balance must include
+    # it. Otherwise other_movement would plug -NI and SOCE ending equity would
+    # disagree with the balance sheet by NI.
     result = FinancialStatementBuilder(PRE_CLOSING_PROFIT).build()
     soce = result.statement_of_changes_in_equity
     assert soce is not None

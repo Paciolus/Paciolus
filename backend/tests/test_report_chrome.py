@@ -1,5 +1,5 @@
 """
-Sprint 2: Tests for Shared Report Chrome (Cover Page + Page Footer).
+Tests for Shared Report Chrome (Cover Page + Page Footer).
 
 Validates:
 - ReportMetadata construction and frozen immutability

@@ -1,5 +1,5 @@
 """
-GitHub Actions pin hygiene — Sprint 786c.
+GitHub Actions pin hygiene.
 
 Two properties of `.github/workflows/*.yml`, both of which rested entirely on
 discipline until now:
@@ -10,13 +10,8 @@ discipline until now:
    its `GITHUB_TOKEN`. This is the single highest-leverage supply-chain control
    in the repo and nothing was checking it.
 
-2. **Every pin carries a `# pin: vX.Y.Z` comment.** A bare SHA is unreadable —
-   you cannot tell a six-month-old pin from a current one without an API call,
-   which is precisely why these went stale. Four Dependabot PRs for them sat
-   until their own targets went stale too (closed as superseded in Sprint 785),
-   and when Sprint 786c finally resolved them, every one of the six was behind:
-   `checkout` v6.0.2, `setup-node` v6.3.0, `setup-python` v6.2.0,
-   `github-script` v8.0.0, `upload-artifact` v7.0.0, `download-artifact` v8.0.1.
+2. **Every pin carries a `# pin: vX.Y.Z` comment.** A bare SHA is unreadable — you cannot tell a
+   six-month-old pin from a current one without an API call, which is how pins go stale.
 
 These tests deliberately do **not** check that the pins are *current* — that
 needs a network call and would make CI fail for reasons outside the commit.
@@ -36,12 +31,9 @@ WORKFLOWS_DIR = Path(__file__).resolve().parents[2] / ".github" / "workflows"
 # path (`./.github/actions/...`), and a reusable workflow. Only the first is in
 # scope here.
 #
-# The `(?:-\s+)?` is load-bearing (PR #188 review). The first draft was
-# `^\s*uses:` and YAML list items are written `- uses: actions/checkout@...`,
-# so it matched only the 15 entries where a `- name:` came first and skipped
-# **49 of the 64** references in these workflows — every `setup-node` and
-# `download-artifact` use, and 25 of 27 `checkout` uses. All five tests were
-# green while covering 23% of the file.
+# The `(?:-\s+)?` is load-bearing. YAML list items are written `- uses: actions/checkout@...`, so
+# `^\s*uses:` would match only the entries where a `- name:` comes first and skip most of the references in
+# these workflows.
 _USES = re.compile(r"^\s*(?:-\s+)?uses:\s*(?P<ref>\S+)(?P<rest>.*)$")
 _SHA40 = re.compile(r"^[0-9a-f]{40}$")
 _PIN_COMMENT = re.compile(r"#\s*pin:\s*v?\d+\.\d+\.\d+", re.IGNORECASE)
@@ -75,10 +67,8 @@ def test_workflow_directory_is_where_we_think_it_is():
 def test_the_parser_sees_every_uses_line_in_every_workflow():
     """The guard against this guard silently shrinking.
 
-    PR #188 review: the first `_USES` pattern required `uses:` after only
-    whitespace, so it skipped every YAML list item (`- uses: ...`) — 49 of 64
-    references. The four checks below all passed while inspecting 23% of the
-    file, and the regression proof happened to pick a line inside that 23%.
+    Without the list-item form (`- uses: ...`) the four checks below would all pass while inspecting a
+    fraction of the file.
 
     A parser-based scan can narrow without any test noticing, because the cases
     it stops seeing stop being asserted. So count the `uses:` lines the naive

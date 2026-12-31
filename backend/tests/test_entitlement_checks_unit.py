@@ -1,9 +1,9 @@
 """
-Phase LXII: Unit tests for shared/entitlement_checks.py.
+Unit tests for shared/entitlement_checks.py.
 
 Tests all entitlement dependency functions:
 - _raise_or_log           — soft vs hard enforcement mode
-- check_upload_limit      — monthly usage-ledger count (Sprint 878) + subscription path
+- check_upload_limit      — monthly usage-ledger count + subscription path
 - check_client_limit      — DB-backed active Client count
 - enforce_tool_access     — tier-based tool access gate (shared.testing_route)
 - enforce_format_access   — tier-based format access gate, from the uploaded file's name
@@ -42,9 +42,8 @@ from models import UserTier
 def _make_activity_log(user_id, db_session, timestamp=None):
     """Consume one unit of a Free/lapsed user's allowance.
 
-    Sprint 878: the meter is the server-side ledger ``upload_usage_events``, not
-    ActivityLog (which the browser writes and "Clear history" archives). The
-    helper keeps its name so the tests below read as before.
+    The meter is the server-side ledger ``upload_usage_events``, not
+    ActivityLog (which the browser writes and "Clear history" archives).
     """
     from upload_usage_model import UploadUsageEvent
 
@@ -91,14 +90,14 @@ class TestCheckDiagnosticLimit:
         return user
 
     def test_professional_499_used_is_allowed(self, make_user, db_session):
-        """Sprint 888 (13D): Professional's limit is 500; the 500th upload is still allowed."""
+        """Professional's limit is 500; the 500th upload is still allowed."""
         from shared.entitlement_checks import check_diagnostic_limit
 
         user = self._professional_subscriber(make_user, db_session, 499, "pro_499@example.com")
         assert check_diagnostic_limit(user=user, db=db_session) is user
 
     def test_professional_500_used_is_refused_with_403(self, make_user, db_session):
-        """Sprint 888 (13D): at 500 used, Professional is refused."""
+        """At 500 used, Professional is refused."""
         from shared.entitlement_checks import check_diagnostic_limit
 
         user = self._professional_subscriber(make_user, db_session, 500, "pro_500@example.com")
@@ -274,8 +273,7 @@ class TestCheckClientLimit:
 
 
 # ---------------------------------------------------------------------------
-# enforce_tool_access (Sprint 817: the one tool-access implementation; the
-# unused check_tool_access dependency factory that duplicated it was removed)
+# enforce_tool_access: the one tool-access implementation
 # ---------------------------------------------------------------------------
 
 
@@ -518,7 +516,7 @@ class TestCheckUploadLimitSubscriptionPath:
 
         assert exc_info.value.status_code == 403
         assert exc_info.value.detail["resource"] == "uploads"
-        # Sprint 903 (A8): Solo has no self-serve upgrade — say when it resets, not "upgrade".
+        # Solo has no self-serve upgrade — say when it resets, not "upgrade".
         message = exc_info.value.detail["message"]
         assert "Upgrade" not in message
         assert "resets on" in message and "sales@paciolus.com" in message
@@ -563,7 +561,7 @@ class TestIncrementUploadCount:
         assert sub.uploads_used_current_period == 6
 
     def test_without_subscription_writes_one_ledger_row(self, make_user, db_session):
-        """No subscription: one row in the usage ledger (Sprint 878; was a no-op metered from ActivityLog)."""
+        """No subscription: one row in the usage ledger."""
         from shared.entitlement_checks import increment_upload_count
         from upload_usage_model import UploadUsageEvent
 
@@ -1305,7 +1303,7 @@ class TestCheckSeatLimitForOrg:
             check_seat_limit_for_org(db_session, org.id)
 
     # ------------------------------------------------------------------
-    # Sprint 691: invite-lifecycle edge cases
+    # Invite-lifecycle edge cases
     # ------------------------------------------------------------------
 
     def _build_pro_org_at_cap(self, make_user, db_session, email_prefix: str, total_seats: int = 3):
@@ -1349,7 +1347,7 @@ class TestCheckSeatLimitForOrg:
         return org, datetime.now(UTC), timedelta
 
     def test_stale_pending_invite_not_counted(self, make_user, db_session):
-        """Sprint 691: PENDING invites past their expires_at no longer consume a seat."""
+        """PENDING invites past their expires_at do not consume a seat."""
         from organization_model import InviteStatus, OrganizationInvite, OrgRole
         from shared.entitlement_checks import check_seat_limit_for_org
 
@@ -1373,7 +1371,7 @@ class TestCheckSeatLimitForOrg:
             check_seat_limit_for_org(db_session, org.id)
 
     def test_fresh_pending_invite_still_counted(self, make_user, db_session):
-        """Sprint 691 regression guard: PENDING invites still in their expiry window DO count."""
+        """PENDING invites still in their expiry window DO count."""
         from organization_model import InviteStatus, OrganizationInvite, OrgRole
         from shared.entitlement_checks import check_seat_limit_for_org
 
@@ -1505,8 +1503,7 @@ class TestCheckSeatLimitForOrg:
 def _current_window() -> dict:
     """Subscription kwargs placing a seeded counter in the current monthly window.
 
-    Sprint 790 (PR #227 review): a count is only read while
-    ``uploads_window_start`` is the current window; a NULL window reads as 0.
+    A count is only read while ``uploads_window_start`` is the current window; a NULL window reads as 0.
     """
     from datetime import UTC, datetime, timedelta
 
@@ -1519,7 +1516,7 @@ def _current_window() -> dict:
 
 
 class TestUploadWindowReset:
-    """Sprint 903 (A8): the reset date stated on the Solo upload-cap message."""
+    """The reset date stated on the Solo upload-cap message."""
 
     def test_free_user_resets_on_first_of_next_month(self, make_user, db_session):
         from shared.entitlement_checks import upload_window_reset

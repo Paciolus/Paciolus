@@ -1,5 +1,5 @@
 """
-Tests for Internal Metrics API — Sprint 589: Founder Ops dashboard.
+Tests for Internal Metrics API — Founder Ops dashboard.
 
 Tests cover:
 - Revenue metrics: MRR/ARR calculation, by-plan breakdown, 30-day movements
@@ -162,7 +162,7 @@ def free_user(db_session):
 
 @pytest.fixture
 def superadmin_user(db_session):
-    """Platform superadmin — the only role allowed to read internal metrics (Sprint 840)."""
+    """Platform superadmin — the only role allowed to read internal metrics."""
     user = User(
         email="metrics_superadmin@example.com",
         name="Superadmin",
@@ -295,7 +295,7 @@ class TestAuthorization:
 
     @pytest.mark.asyncio
     async def test_org_owner_denied(self, real_auth, owner_user):
-        """Sprint 840 (S1): an org owner is a customer, not the founder."""
+        """An org owner is a customer, not the founder."""
         statuses = await self._statuses(real_auth(owner_user))
         assert set(statuses.values()) == {403}, statuses
 
@@ -306,7 +306,7 @@ class TestAuthorization:
 
     @pytest.mark.asyncio
     async def test_paying_solo_user_denied(self, real_auth, solo_owner):
-        """Sprint 840 (S1): a $100 Solo subscriber read company-wide MRR/ARR/churn."""
+        """A $100 Solo subscriber read company-wide MRR/ARR/churn."""
         statuses = await self._statuses(real_auth(solo_owner))
         assert set(statuses.values()) == {403}, statuses
 
@@ -963,7 +963,7 @@ class TestRevenueHistoryEndpoint:
 
 
 class TestRevenueHistoryPreloaded:
-    """Sprint 821: history is computed from one preload, not queries per point."""
+    """History is computed from one preload, not queries per point."""
 
     def _scenario(self, db_session):
         users = []

@@ -1,11 +1,10 @@
-"""Sprint 832 — equity-based ratios use equity including unclosed current-period earnings.
+"""Equity-based ratios use equity including unclosed current-period earnings.
 
-CEO-approved methodology change. Closing entries transfer net income to
+Closing entries transfer net income to
 retained earnings; on a trial balance that has not been closed, the period's
 profit or loss still sits in revenue and expense accounts, so the equity
-accounts alone exclude it. Before this sprint debt-to-equity, return on equity,
-the equity ratio and the DuPont equity multiplier all used the equity accounts
-alone (discovery TB: D/E 0.56 vs a true 0.48, ROE 16.5% vs 14.1%).
+accounts alone exclude it. Using them alone would misstate debt-to-equity,
+return on equity, the equity ratio and the DuPont equity multiplier.
 
 Fixture shapes (one balanced TB each, liabilities 300k, equity accounts 500k):
 - profitable unclosed: revenue 600k, expenses 500k (+100k) -> assets 900k
@@ -68,21 +67,21 @@ def _closed() -> CategoryTotals:
 
 class TestProfitableUnclosedTB:
     def test_debt_to_equity_includes_current_earnings(self):
-        # Old: 300k / 500k = 0.60. New: 300k / (500k + 100k) = 0.50.
+        # 300k / (500k + 100k) = 0.50 (0.60 on the equity accounts alone).
         assert RatioEngine(_profitable_unclosed()).calculate_debt_to_equity().value == pytest.approx(0.50)
 
     def test_return_on_equity_includes_current_earnings(self):
-        # Old: 100k / 500k = 20.0%. New: 100k / 600k = 16.7%.
+        # 100k / 600k = 16.7% (20.0% on the equity accounts alone).
         assert RatioEngine(_profitable_unclosed()).calculate_return_on_equity().value == pytest.approx(16.7)
 
     def test_equity_ratio_includes_current_earnings(self):
-        # Old: 500k / 900k = 0.56. New: 600k / 900k = 0.67.
+        # 600k / 900k = 0.67 (0.56 on the equity accounts alone).
         assert RatioEngine(_profitable_unclosed()).calculate_equity_ratio().value == pytest.approx(0.67)
 
     def test_dupont_equity_multiplier_includes_current_earnings(self):
         dupont = RatioEngine(_profitable_unclosed()).calculate_dupont()
         assert dupont is not None
-        # Old: 900k / 500k = 1.8. New: 900k / 600k = 1.5.
+        # 900k / 600k = 1.5 (1.8 on the equity accounts alone).
         assert float(dupont.equity_multiplier) == pytest.approx(1.5)
         # Decomposition still reconciles to ROE on the same (ending, effective) basis.
         assert dupont.verification_matches is True
@@ -115,11 +114,11 @@ class TestLossMakingUnclosedTB:
         assert value > old_value
 
     def test_return_on_equity_uses_reduced_equity(self):
-        # Old: −100k / 500k = −20.0%. New: −100k / 400k = −25.0%.
+        # −100k / 400k = −25.0% (−20.0% on the equity accounts alone).
         assert RatioEngine(_loss_unclosed()).calculate_return_on_equity().value == pytest.approx(-25.0)
 
     def test_equity_ratio_goes_down(self):
-        # Old: 500k / 700k = 0.71. New: 400k / 700k = 0.57.
+        # 400k / 700k = 0.57 (0.71 on the equity accounts alone).
         assert RatioEngine(_loss_unclosed()).calculate_equity_ratio().value == pytest.approx(0.57)
 
     def test_disclosure_is_negative(self):
@@ -296,5 +295,5 @@ def test_financial_statements_pdf_debt_to_equity_and_disclosure():
     story: list = []
     assert render_ratios(story, create_classical_styles(), statements) is True
     text = " ".join(getattr(f, "text", "") for f in story)
-    assert "0.75x" in text  # 300k / (500k − 100k); the old value was 0.60x
+    assert "0.75x" in text  # 300k / (500k − 100k)
     assert "Equity includes -$100,000.00 of unclosed current-period earnings" in text

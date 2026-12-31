@@ -1,11 +1,9 @@
-"""Sprint 1017 (pre-launch order 21, item 10C, decision 6; review CHG-32): the revenue
-memo's "High-Risk Entries (HIGH severity)" amount sums entries by their own severity.
+"""The revenue memo's "High-Risk Entries (HIGH severity)" amount sums entries by their own severity.
 
-It used to sum every entry of the tests whose *test* severity was HIGH (their
-MEDIUM and LOW entries included) and never the HIGH entries of MEDIUM or LOW
-tests. The engine now computes ``high_severity_amount``: every entry whose own
-severity is HIGH, across every test, each source row once, aggregate findings
-left out, and HIGH round amounts beyond the list cap included.
+The engine computes ``high_severity_amount``: every entry whose own severity is HIGH, across every test,
+each source row once, aggregate findings left out, and HIGH round amounts beyond the list cap included. The
+severity of the *test* does not matter: its MEDIUM and LOW entries stay out, and HIGH entries of MEDIUM or
+LOW tests count.
 """
 
 from __future__ import annotations

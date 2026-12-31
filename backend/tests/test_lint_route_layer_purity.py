@@ -1,4 +1,4 @@
-"""Sprint 756 — route layer purity lint script tests.
+"""Route layer purity lint script tests.
 
 Covers the engine-module + orchestration-symbol heuristics, the CLI flow, and
 a smoke-check that the lint actually runs against the repo without errors.

@@ -1,4 +1,4 @@
-"""Sprint 780 — tests for the Stripe price-parity preflight.
+"""Tests for the Stripe price-parity preflight.
 
 The preflight is the gate that stops a silent mispricing reaching a customer, so it
 needs to be trustworthy itself. Every test here drives a fake `stripe` module: no
@@ -141,8 +141,8 @@ def _matching_prices() -> dict[str, dict[str, Any]]:
 
 
 def test_expectations_cover_all_ten_price_objects():
-    """Six base plans plus four seat add-ons. Mapping only the base table would
-    silently skip the seat prices, which is the exact gap Sprint 780 was filed over."""
+    """Six base plans plus four seat add-ons. Mapping only the base table would silently skip the seat
+    prices."""
     expectations = preflight.build_expectations()
     assert len(expectations) == 10
     env_vars = {e.env_var for e in expectations}
@@ -248,9 +248,8 @@ def test_wrong_interval_is_caught():
 def test_quarterly_interval_count_is_caught():
     """interval="month" with interval_count=3 bills quarterly.
 
-    PR #179 review: the cadence check validated the unit and ignored the multiplier, so a
-    quarterly price charging the monthly amount passed — the same defect the interval check
-    was added to prevent.
+    The cadence check validates the unit and the multiplier; by unit alone a quarterly price charging the
+    monthly amount would pass.
     """
     prices = _matching_prices()
     prices["price_stripe_price_solo_monthly"] = _price(10000, interval="month", interval_count=3)
@@ -345,7 +344,7 @@ def test_matching_coupons_pass():
 
 def test_fractional_coupon_percent_is_not_truncated():
     """percent_off is a float in Stripe. int() made 20.5 compare equal to 20, passing while
-    checkout granted a larger discount than advertised (PR #179 review)."""
+    checkout granted a larger discount than advertised."""
     coupons = _good_coupons()
     coupons["cpn_m"] = _coupon(20.5, "repeating", 3)
     code, report = preflight.run(

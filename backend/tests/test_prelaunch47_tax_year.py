@@ -1,4 +1,4 @@
-"""Pre-launch order 47: the 2027 figures, awaiting sign-off, and the tax year a run applies.
+"""The 2027 figures, awaiting sign-off, and the tax year a run applies.
 
 The table: each 2027 figure is the one its source states, and nobody has signed
 it off, so no route runs 2027. The page: the options it reads name the years a

@@ -1,4 +1,4 @@
-"""Sprint 879c (review DH-05): an activity summary holds approved aggregates only.
+"""An activity summary holds approved aggregates only.
 
 ``POST /activity/tool-log`` took ``summary`` as a free 2,000-character query
 string and stored it verbatim; ``shared.tool_run_recorder`` serialised any

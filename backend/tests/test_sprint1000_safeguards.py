@@ -1,14 +1,10 @@
-"""Sprint 1000 (pre-launch prompt 21): safeguards the code actually provides.
+"""Safeguards the code actually provides.
 
-21A  RETENTION_DAYS is validated when configuration loads. Zero or a negative
-     value used to put every eligible record past the cutoff and archive it
-     (the example file said zero disabled cleanup). Now config refuses to start.
-21B  Every customer report export requires a verified email, as
-     ACCESS_CONTROL_POLICY.md says. The convergence CSV export accepted an
-     unverified account; a route walk now fails if a new export omits the
-     verified-user dependency.
-21C  The no-op ``enforce_zero_storage`` decorator and ``ZeroStorageViolation``
-     are gone.
+21A  RETENTION_DAYS is validated when configuration loads. Zero or a negative value would put every eligible
+     record past the cutoff and archive it, so config refuses to start. 21B  Every customer report export
+     requires a verified email, as ACCESS_CONTROL_POLICY.md says; a route walk fails if a new export omits
+     the verified-user dependency. 21C  There is no no-op ``enforce_zero_storage`` decorator or
+     ``ZeroStorageViolation``.
 
 Config is evaluated at import time and the secrets manager caches env reads,
 so the startup checks run ``import config`` in a subprocess.
@@ -170,11 +166,10 @@ class TestConvergenceExportRequiresVerifiedEmail:
 class TestAccountExportOpenToUnverified:
     @pytest.mark.asyncio
     async def test_unverified_account_can_download_its_own_data(self, api, db_session, make_user):
-        """Owner decision, 2026-12-23 (pre-launch order 34, 34B): GET /auth/account/export
-        deliberately depends on require_current_user, not require_verified_user.
-        Data-subject access (GDPR Art. 15/20) must work for an account that never
-        verified its email. If this test fails because the route now refuses an
-        unverified account, the dependency was tightened against that decision."""
+        """GET /auth/account/export deliberately depends on require_current_user, not require_verified_user.
+        Data-subject access (GDPR Art. 15/20) must work for an account that never verified its email. If
+        this test fails because the route now refuses an unverified account, the dependency was tightened
+        against that rule."""
         user = make_user(email="unverified-export-1034@example.com", is_verified=False)
         other = make_user(email="bystander-export-1034@example.com", is_verified=True)
         db_session.add_all(

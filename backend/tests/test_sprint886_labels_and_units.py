@@ -1,4 +1,4 @@
-"""Sprint 886 / 11I (review comparison table): labels say what each figure counts.
+"""Labels say what each figure counts.
 
 * The trial balance PDF called ``high_severity`` "Above Materiality" and
   ``low_severity`` "Below Materiality" and left out ``medium_severity``. These
@@ -6,7 +6,7 @@
 * Testing tools: ``total_flagged`` counts distinct rows, while the CSV has one
   row per flag and the severity counts count flags. Each figure names its unit.
 * The composite score is printed with one decimal everywhere, the tier label
-  included (CEO, 2026-11-19).
+  included.
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ class TestTrialBalanceSeverity:
         screen["risk_summary"].update(high_severity=3, medium_severity=2, low_severity=1)
         text = _pdf_text((await _post("/export/pdf", json=screen)).content)
 
-        # Sprint 927: the score table only — the next section's "Items Above Materiality"
+        # The score table only — the next section's "Items Above Materiality"
         # heading is a different, correct label.
         assert "Above Materiality" not in text.split("Items Flagged", 1)[1].split("Exception Details", 1)[0][:200]
         assert re.search(r"High Severity\s+Medium Severity\s+Low Severity", text)

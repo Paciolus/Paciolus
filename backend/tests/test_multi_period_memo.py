@@ -1,5 +1,5 @@
 """
-Tests for Multi-Period Comparison Memo Generator (Sprint 128 / Sprint 505)
+Tests for Multi-Period Comparison Memo Generator
 
 Tests:
 - PDF generation and validation
@@ -9,14 +9,14 @@ Tests:
 - Guardrail compliance (terminology, ISA references)
 - Export route registration
 - Pydantic input model validation
-- Results Summary with risk score (BUG-02)
-- Diagnostic scoring function (BUG-02)
-- Sign Change Detail rendering (BUG-03)
-- Dormant Account Detail rendering (BUG-04)
-- Ratio Trends expanded (IMP-01)
-- Suggested Procedures (IMP-02)
-- New/Closed Account Detail (IMP-05)
-- Lead sheet % Change column (IMP-04)
+- Results Summary with risk score
+- Diagnostic scoring function
+- Sign Change Detail rendering
+- Dormant Account Detail rendering
+- Ratio Trends expanded
+- Suggested Procedures
+- New/Closed Account Detail
+- Lead sheet % Change column
 """
 
 import inspect
@@ -110,7 +110,7 @@ def _make_comparison_result(
 
 
 def _make_enriched_result() -> dict:
-    """Build a fully enriched comparison result with all Sprint 505 fields."""
+    """Build a fully enriched comparison result."""
     all_movements = [
         {
             "account_name": "Revenue — Consulting Services",
@@ -415,7 +415,7 @@ class TestMultiPeriodMemoGeneration:
         assert isinstance(pdf, bytes)
 
     def test_enriched_result_generates(self):
-        """Full enriched result with all Sprint 505 fields generates successfully."""
+        """A fully enriched result generates successfully."""
         result = _make_enriched_result()
         pdf = generate_multi_period_memo(result, client_name="Meridian Capital Group")
         assert isinstance(pdf, bytes)
@@ -423,7 +423,7 @@ class TestMultiPeriodMemoGeneration:
 
 
 # =============================================================================
-# DIAGNOSTIC SCORING TESTS (BUG-02)
+# DIAGNOSTIC SCORING TESTS
 # =============================================================================
 
 
@@ -499,11 +499,7 @@ _THRESHOLDS = {"significant_variance_percent": 10.0, "significant_variance_amoun
 
 
 class TestResultsSummaryText:
-    """Sprint 887 (OUT-07): every tier states facts and hands over; none states a conclusion.
-
-    Replaces the BUG-002 tier-conclusion tests, which required the Low text to say
-    "No additional substantive procedures" and the High text to name misstatement risk.
-    """
+    """Every tier states facts and hands over; none states a conclusion."""
 
     @pytest.mark.parametrize("tier", ["low", "moderate", "elevated", "high"])
     def test_no_tier_comments_on_further_procedures(self, tier):
@@ -513,7 +509,7 @@ class TestResultsSummaryText:
         assert "the auditor evaluates these results." in text
 
     def test_score_and_tier_included(self):
-        """BUG-002 kept: the summary carries the numeric score."""
+        """The summary carries the numeric score."""
         text = _build_results_summary_text("moderate", 20.0, _COUNTS, _THRESHOLDS)
         assert "20.0 of 100" in text and "MODERATE" in text
 
@@ -523,7 +519,7 @@ class TestResultsSummaryText:
 
 
 # =============================================================================
-# RESULTS SUMMARY TESTS (BUG-02)
+# RESULTS SUMMARY TESTS
 # =============================================================================
 
 
@@ -565,12 +561,12 @@ class TestResultsSummary:
 
 
 # =============================================================================
-# RATIO TRENDS TESTS (BUG-01 / IMP-01)
+# RATIO TRENDS TESTS
 # =============================================================================
 
 
 class TestRatioTrends:
-    """Sprint 917 (MP-1): ratio trends come from the engine's ``ratio_trends`` (every account).
+    """Ratio trends come from the engine's ``ratio_trends`` (every account).
 
     The keyword tests that lived here asserted the old name-matching logic (abs balances
     of significant movements, "sales" counted as revenue); that logic is gone.
@@ -630,7 +626,7 @@ class TestRatioTrends:
 
 
 # =============================================================================
-# SIGN CHANGE DETAIL TESTS (BUG-03)
+# SIGN CHANGE DETAIL TESTS
 # =============================================================================
 
 
@@ -660,7 +656,7 @@ class TestSignChangeDetail:
 
 
 # =============================================================================
-# DORMANT ACCOUNT DETAIL TESTS (BUG-04)
+# DORMANT ACCOUNT DETAIL TESTS
 # =============================================================================
 
 
@@ -704,7 +700,7 @@ class TestDormantAccountDetail:
 
 
 # =============================================================================
-# NEW/CLOSED ACCOUNT DETAIL TESTS (IMP-05)
+# NEW/CLOSED ACCOUNT DETAIL TESTS
 # =============================================================================
 
 
@@ -744,7 +740,7 @@ class TestNewClosedAccountDetail:
 
 
 # =============================================================================
-# SUGGESTED PROCEDURES TESTS (IMP-02)
+# SUGGESTED PROCEDURES TESTS
 # =============================================================================
 
 
@@ -784,7 +780,7 @@ class TestSuggestedProcedures:
 
 
 # =============================================================================
-# LEAD SHEET SUMMARY TESTS (IMP-04)
+# LEAD SHEET SUMMARY TESTS
 # =============================================================================
 
 
@@ -869,7 +865,7 @@ class TestMultiPeriodMemoGuardrails:
     def test_isa_references_present(self):
         source = inspect.getsource(generate_multi_period_memo)
         assert "ISA 520" in source
-        # Sprint 1099: the code comes from the standards registry.
+        # The code comes from the standards registry.
         assert "standard_label('AS 2305')" in source
         assert standard_label("AS 2305") == "PCAOB AS 2305"
 

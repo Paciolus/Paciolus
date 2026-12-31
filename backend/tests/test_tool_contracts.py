@@ -1,4 +1,4 @@
-"""Tool-result Protocol conformance tests (Sprint 754b).
+"""Tool-result Protocol conformance tests.
 
 Asserts that the existing tool-result dataclasses satisfy the Protocols
 in `services.audit.contracts`. These tests are pure compile-time +

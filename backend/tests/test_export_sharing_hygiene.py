@@ -1,10 +1,8 @@
-"""Sprint 852 (security review L7, L8): export-share hygiene.
+"""Export-share hygiene.
 
-- L7: a passcode mismatch logs a hashed client IP, never the raw one.
-- L8: CSV share bytes were client-supplied, so they were re-written through the
-  server's formula escaping. Sprint 880 (OUT-03) replaced that: only files the
-  server generated (and so already escaped by SafeCsvWriter) can be shared, so a
-  client-made CSV is refused outright.
+- A passcode mismatch logs a hashed client IP, never the raw one.
+- Only files the server generated (and so already escaped by SafeCsvWriter) can be shared; a client-made CSV
+  is refused outright.
 """
 
 import base64

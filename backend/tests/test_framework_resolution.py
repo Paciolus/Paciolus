@@ -1,5 +1,5 @@
 """
-Tests for Framework Resolution Engine — Sprint 1
+Tests for Framework Resolution Engine
 
 Full branch coverage of resolve_reporting_framework():
 - Explicit FASB/GASB overrides

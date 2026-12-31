@@ -1,15 +1,13 @@
-"""Sprint 884 / 9B (review TQ-12, OUT-19): amounts stay exact from engine to export.
+"""Amounts stay exact from engine to export.
 
 Monetary values were turned into floats before output (lead sheets, the
 financial statement builder, the payroll / fixed-asset / inventory /
 three-way-match serializers, the loan workbook), so 90,071,992,547,409.93 came
 back as ...409.94 and 9,007,199,254,740,993.01 reached Excel as ...994.0.
 
-Decided (CEO, 2026-11-18): the largest supported amount is
-999,999,999,999,999.99 — above it, a clear error. The API sends amounts as
-JSON numbers carrying their exact digits. Excel holds 15 significant digits:
-where a value has more, the workbook keeps the number, writes an exact text
-copy beside it, and says the number is approximate.
+The largest supported amount is 999,999,999,999,999.99 — above it, a clear error. The API sends amounts as
+JSON numbers carrying their exact digits. Excel holds 15 significant digits: where a value has more, the
+workbook keeps the number, writes an exact text copy beside it, and says the number is approximate.
 """
 
 from __future__ import annotations
@@ -317,7 +315,7 @@ class TestToolSerializers:
         assert model.model_fields[field].annotation is not float, f"{model_path} is still a float"
 
 
-# ───────────── Sprint 894 C: the remaining amount fields in response schemas ─────────────
+# ───────────── The remaining amount fields in response schemas ─────────────
 
 _SPRINT_894_AMOUNT_FIELDS = {
     "shared.diagnostic_response_schemas": {
@@ -378,7 +376,7 @@ def _sprint_894_fields():
 
 
 class TestSprint894AmountFields:
-    """Amount fields still declared ``float`` after Sprint 884 now carry exact digits."""
+    """Amount fields carry exact digits, never ``float``."""
 
     @pytest.mark.parametrize(("model", "field"), list(_sprint_894_fields()))
     def test_amount_field_is_exact(self, model, field):

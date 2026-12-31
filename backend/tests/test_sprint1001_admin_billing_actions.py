@@ -1,4 +1,4 @@
-"""Sprint 1001 (pre-launch prompt 22): admin billing actions report what they did.
+"""Admin billing actions report what they did.
 
 22A Refunds and credits are real Stripe operations or they fail. With Stripe
     not configured the action is refused (503); a provider error is a failure
@@ -97,7 +97,7 @@ def _fake_stripe(
     customer_error=None,
     intent_customer="cus_test_1001",
 ):
-    """``customer`` is the balance transaction Stripe returns for a credit (Sprint 1139)."""
+    """``customer`` is the balance transaction Stripe returns for a credit."""
     fake = MagicMock(name="stripe")
     fake.PaymentIntent.retrieve.return_value = {"id": "pi_test_1001", "customer": intent_customer}
     if refund_error is not None:
@@ -206,7 +206,7 @@ class TestRefundNeedsTheProvider:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("intent_customer", ["cus_someone_else", None, {"id": "cus_someone_else"}])
     async def test_payment_of_another_customer_is_not_refunded(self, admin, customer, db_session, intent_customer):
-        """Sprint 1139: Stripe would refund any payment intent in the account."""
+        """Stripe would refund any payment intent in the account."""
         fake = _fake_stripe(
             refund={"id": "re_test_1001", "status": "succeeded", "amount": 2500}, intent_customer=intent_customer
         )
@@ -298,7 +298,7 @@ class TestCreditNeedsTheProvider:
         data = r.json()
         assert data["success"] is True
         assert "-1500" in data["message"]
-        # Sprint 1139: a balance transaction adds to the balance; setting it replaced it.
+        # A balance transaction adds to the balance; setting the balance would replace it.
         fake.Customer.create_balance_transaction.assert_called_once_with(
             "cus_test_1001", amount=-1000, currency="usd", description="Goodwill"
         )

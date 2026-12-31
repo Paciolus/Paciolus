@@ -1,4 +1,4 @@
-"""Sprint 879d (review DH-07): a previewed file is gone within 10 minutes.
+"""A previewed file is gone within 10 minutes.
 
 ``PreflightCache`` evicted expired entries only inside ``put()``; ``get()`` and
 ``take()`` expired just the token they read. An abandoned preview in an idle

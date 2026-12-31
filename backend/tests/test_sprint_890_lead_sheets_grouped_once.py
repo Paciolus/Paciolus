@@ -1,4 +1,4 @@
-"""Sprint 890 (CEO brief 15D, review ST-11): lead sheets are grouped in one place.
+"""Lead sheets are grouped in one place.
 
 The single-sheet engine grouped lead sheets, then the route's post-processor
 (``shared/tb_post_processor.apply_lead_sheet_grouping``) grouped them again; the multi-sheet engine

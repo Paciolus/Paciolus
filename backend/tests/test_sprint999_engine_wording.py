@@ -1,24 +1,19 @@
-"""Sprint 999 (pre-launch prompt 8, review CHG-35 / CHG-37 / CHG-08): published
-descriptions say what the engines do at their boundaries. The engines don't change.
+"""Published descriptions say what the engines do at their boundaries.
 
-8A  Round amounts. The engines skip only amounts *below* the minimum
-    (``if amt < config.round_amount_threshold: continue``), so the minimum itself
-    is in scope; the settings said "Only flag amounts above this". The list keeps
-    the most severe first and the largest within each severity
-    (``keep_most_severe``); the methodology said "the 50 largest".
+Round amounts: the engines skip only amounts *below* the minimum
+(``if amt < config.round_amount_threshold: continue``), so the minimum itself is in
+scope. The list keeps the most severe first and the largest within each severity
+(``keep_most_severe``).
 
-8B  Risk-tier bands. ``score_to_risk_tier`` uses upper bounds (<= 10, <= 25,
-    <= 50). The legend said "0-10 | 11-25 | 26-50 | 51-100", and scores print to
-    one decimal, so 10.5, 25.5 and 50.5 were in no published band. The bands
-    are now defined once (``RISK_TIER_BANDS``) and the lookup, the memo legend,
-    the methodology text and the guides all read that definition.
+Risk-tier bands: ``score_to_risk_tier`` uses upper bounds (<= 10, <= 25, <= 50), and
+scores print to one decimal, so bands such as "0-10 | 11-25" would leave 10.5 in no
+published band. The bands are defined once (``RISK_TIER_BANDS``) and the lookup, the
+memo legend, the methodology text and the guides all read that definition.
 
-8C  Bank transfer pairs. Each side must be at or above $10,000 and the two
-    amounts agree within $1.00. The memo and follow-up said "pairs above
-    $10,000", so a $10,000.00 pair was flagged while the memo said it was out
-    of scope. The threshold, the inclusive comparison and the tolerance are in
-    the bank configuration and the applied-thresholds object, and the memo, the
-    follow-up and the CSV read them from the run.
+Bank transfer pairs: each side must be at or above $10,000 and the two amounts agree
+within $1.00. The threshold, the inclusive comparison and the tolerance are in the
+bank configuration and the applied-thresholds object, and the memo, the follow-up and
+the CSV read them from the run.
 """
 
 from __future__ import annotations
@@ -335,7 +330,7 @@ class TestInterbankFollowUp:
             if any("{" in v for v in variants)
         ]
         assert with_braces == [
-            ("fixed_asset_testing", "residual_value_anomalies"),  # Sprint 1113
+            ("fixed_asset_testing", "residual_value_anomalies"),
             ("bank_reconciliation", "interbank_transfers"),
         ]
 

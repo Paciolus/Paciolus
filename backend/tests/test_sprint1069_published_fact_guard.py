@@ -1,4 +1,4 @@
-"""Sprint 1069 (pre-launch order 26, 16E): published retention, lockout and Free-plan numbers.
+"""Published retention, lockout and Free-plan numbers.
 
 ``guards/doc_consistency_guard._check_published_facts`` compares each published number
 with the constant it comes from, read from its source file:
@@ -11,9 +11,8 @@ with the constant it comes from, read from its source file:
 - backups ("30 daily and 3 monthly") ↔ scripts/pg_backup.py and the workflow defaults
 - the lockout ("5 failed attempts … 15 minutes") ↔ security_middleware's defaults
 - the Free plan ("10 uploads", "3 clients") ↔ plans.json
-- deletion after termination and of an unverified account (30 days each) ↔ cleanup_scheduler
-  (pre-launch order 42; the "within 90 days" backup figure is in
-  ``test_sprint1087_approved_legal_figures.py``)
+- deletion after termination and of an unverified account (30 days each) ↔ cleanup_scheduler (the "within 90
+  days" backup figure is in ``test_sprint1087_approved_legal_figures.py``)
 
 These tests run the check on the repository (it must pass), then on copies of the real
 files with a wrong number planted, a fact removed, or a source changed (it must fail).

@@ -1,13 +1,13 @@
-"""Sprint 987: no index duplicates another index on the same table.
+"""No index duplicates another index on the same table.
 
 Three layers:
 
 * the models: no single-column index on a primary-key column, and no
   non-unique single-column index whose column leads a composite index or
   unique constraint on the same table (either one is pure write cost);
-* the chain against the models: a SQLite database built by ``alembic upgrade
-  head`` holds exactly the indexes ``create_all()`` builds (the Sprint 737/797
-  parity tests compare tables, columns and foreign keys, not indexes);
+* the chain against the models: a SQLite database built by ``alembic upgrade head`` holds exactly the
+  indexes ``create_all()`` builds (the model parity tests compare tables, columns and foreign keys, not
+  indexes);
 * revision ``b987c4d2e1f0`` itself (drops 38, adds the 2 ``archived_at``
   indexes the models always declared and the chain never built): up, down and
   up again, on SQLite always and

@@ -1,4 +1,4 @@
-"""Sprint 1087 (pre-launch order 42, 42E): figures in the approved legal wording.
+"""Figures in the approved legal wording.
 
 ``test_sprint1069_published_fact_guard.py`` compares the 365-day, 30-day, 2-hour / 30-minute
 and 30 daily / 3 monthly figures with their constants. This file covers what has no constant

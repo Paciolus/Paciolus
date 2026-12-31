@@ -1,4 +1,4 @@
-"""Sprint 887 / 12B (review OUT-08): the accrual memo says above or below the threshold, and where it came from.
+"""The accrual memo says above or below the threshold, and where it came from.
 
 The memo said a ratio at or above the 50% default "meets the ... minimum
 threshold, indicating accrual balances are within a reasonable range relative

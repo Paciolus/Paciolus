@@ -1,12 +1,10 @@
-"""Sprint 878 (review AZ-06): JE sampling is part of the journal-entry tool.
+"""JE sampling is part of the journal-entry tool.
 
-``POST /audit/journal-entries/sample`` and ``/sample/preview`` depended only on
-``require_verified_user``. The main JE endpoint is gated with
-``tool_name="journal_entry_testing"`` and meters the upload allowance; the
-sampling routes did neither, so a Free account could run them and a paid
-account at its cap could keep sampling.
+``POST /audit/journal-entries/sample`` and ``/sample/preview`` are gated like the
+main JE endpoint (``tool_name="journal_entry_testing"``). Otherwise a Free account
+could run them and a paid account at its cap could keep sampling.
 
-Decision (CEO): a sampling preview uses no upload; a sampling run does.
+A sampling preview uses no upload; a sampling run does.
 Both routes enforce the tool gate. The run is checked against the allowance
 and consumes one unit when it succeeds.
 """

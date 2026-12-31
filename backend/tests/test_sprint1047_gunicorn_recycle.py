@@ -1,10 +1,9 @@
-"""Sprint 1047 (pre-launch order 39, item 39D): a worker recycle waits for in-flight work.
+"""A worker recycle waits for in-flight work.
 
-Order 19 (item 6.6): uvicorn's stock Gunicorn worker stopped its heartbeat while a recycled worker
-waited for its in-flight request, so the arbiter killed it ``--timeout`` seconds later and the
-request was lost. Health checks count toward ``--max-requests``, so at 1,000 they alone recycled
-workers every few hours. Reproduced with ``scripts/loadtest/run_loadtest.py recycle`` (results in
-the order 39 report).
+uvicorn's stock Gunicorn worker stops its heartbeat while a recycled worker waits for its in-flight
+request, so the arbiter kills it ``--timeout`` seconds later and the request is lost. Health checks
+count toward ``--max-requests``, so a low limit recycles workers on health checks alone. Reproduce
+with ``scripts/loadtest/run_loadtest.py recycle``.
 
 - the image's Gunicorn values (``backend/Dockerfile``) and the documented defaults agree;
 - the shutdown keeps sending the heartbeat while in-flight work finishes, and cancels it after

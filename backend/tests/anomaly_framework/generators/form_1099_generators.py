@@ -1,4 +1,4 @@
-"""Form 1099 preparation generators (Sprint 823 item 3) — 5 generators.
+"""Form 1099 preparation generators — 5 generators.
 
 Baseline year 2025 (``FORM_1099_TAX_YEAR``). Thresholds are read from the
 engine's table for that year, not typed here.
@@ -81,7 +81,7 @@ class Form1099ProcessorPaymentGenerator(ConfigGenerator):
 
 
 class Form1099RoyaltyBelowGeneralThresholdGenerator(ConfigGenerator):
-    """F1/F6 (Sprint 826): a royalty below the general threshold is still due.
+    """F1/F6: a royalty below the general threshold is still due.
 
     Royalties report at the box-2 figure ($10), not the NEC/MISC general one,
     so a payment between the two must produce a 1099-MISC.
@@ -106,7 +106,7 @@ class Form1099RoyaltyBelowGeneralThresholdGenerator(ConfigGenerator):
 
 
 class Form1099AttorneyFeesToCorporationGenerator(ConfigGenerator):
-    """F4 (Sprint 826): legal fees are reportable even to a corporate law firm."""
+    """Legal fees are reportable even to a corporate law firm."""
 
     name = "f1099_attorney_fees_corporation"
     target = "candidates[1099-NEC, corporation]"

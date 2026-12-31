@@ -1,5 +1,5 @@
 """
-Tests for Audit History Immutability — Phase XLVI, Sprint 349.
+Tests for Audit History Immutability.
 
 Validates:
 1. ORM deletion guard blocks db.delete() on protected models
@@ -52,11 +52,7 @@ def _make_activity_log(db_session, user, *, timestamp=None):
     db_session.add(log)
     db_session.flush()
     if timestamp is not None:
-        db_session.execute(
-            ActivityLog.__table__.update()
-            .where(ActivityLog.id == log.id)
-            .values(timestamp=timestamp)
-        )
+        db_session.execute(ActivityLog.__table__.update().where(ActivityLog.id == log.id).values(timestamp=timestamp))
         db_session.flush()
         db_session.expire(log)
     return log
@@ -72,9 +68,7 @@ def _make_diagnostic_summary(db_session, user, client, *, timestamp=None):
     db_session.flush()
     if timestamp is not None:
         db_session.execute(
-            DiagnosticSummary.__table__.update()
-            .where(DiagnosticSummary.id == ds.id)
-            .values(timestamp=timestamp)
+            DiagnosticSummary.__table__.update().where(DiagnosticSummary.id == ds.id).values(timestamp=timestamp)
         )
         db_session.flush()
         db_session.expire(ds)
@@ -276,10 +270,14 @@ class TestSoftDeleteBehavior:
         )
         assert count == 2
 
-        active = db_session.query(ActivityLog).filter(
-            ActivityLog.user_id == user.id,
-            ActivityLog.archived_at.is_(None),
-        ).count()
+        active = (
+            db_session.query(ActivityLog)
+            .filter(
+                ActivityLog.user_id == user.id,
+                ActivityLog.archived_at.is_(None),
+            )
+            .count()
+        )
         assert active == 0
 
     def test_retention_archives_old_activity_logs(self, db_session, make_user):
@@ -329,10 +327,14 @@ class TestReadPathExclusion:
         log = _make_activity_log(db_session, user)
         soft_delete(db_session, log, user.id, "test")
 
-        active = db_session.query(ActivityLog).filter(
-            ActivityLog.user_id == user.id,
-            ActivityLog.archived_at.is_(None),
-        ).count()
+        active = (
+            db_session.query(ActivityLog)
+            .filter(
+                ActivityLog.user_id == user.id,
+                ActivityLog.archived_at.is_(None),
+            )
+            .count()
+        )
         assert active == 0
 
     def test_archived_diagnostic_excluded_from_history(self, db_session, make_user, make_client):
@@ -341,10 +343,14 @@ class TestReadPathExclusion:
         ds = _make_diagnostic_summary(db_session, user, client)
         soft_delete(db_session, ds, user.id, "test")
 
-        active = db_session.query(DiagnosticSummary).filter(
-            DiagnosticSummary.user_id == user.id,
-            DiagnosticSummary.archived_at.is_(None),
-        ).count()
+        active = (
+            db_session.query(DiagnosticSummary)
+            .filter(
+                DiagnosticSummary.user_id == user.id,
+                DiagnosticSummary.archived_at.is_(None),
+            )
+            .count()
+        )
         assert active == 0
 
     def test_archived_follow_up_item_excluded_from_list(
@@ -364,9 +370,7 @@ class TestReadPathExclusion:
         items, total = manager.get_items(user.id, engagement.id)
         assert total == 0
 
-    def test_archived_tool_run_excluded_from_engagement(
-        self, db_session, make_engagement, make_tool_run
-    ):
+    def test_archived_tool_run_excluded_from_engagement(self, db_session, make_engagement, make_tool_run):
         from engagement_manager import EngagementManager
 
         engagement = make_engagement()
@@ -428,10 +432,14 @@ class TestImmutabilityProof:
         assert total == 2
 
         # Active-only query: 0 active
-        active = db_session.query(ActivityLog).filter(
-            ActivityLog.user_id == user.id,
-            ActivityLog.archived_at.is_(None),
-        ).count()
+        active = (
+            db_session.query(ActivityLog)
+            .filter(
+                ActivityLog.user_id == user.id,
+                ActivityLog.archived_at.is_(None),
+            )
+            .count()
+        )
         assert active == 0
 
     def test_row_count_never_decreases(self, db_session, make_user, make_client):
@@ -471,6 +479,7 @@ class TestImmutabilityProof:
         archived_at = log.archived_at
         if archived_at.tzinfo is None:
             from datetime import timezone
+
             archived_at = archived_at.replace(tzinfo=timezone.utc)
 
         assert before <= archived_at <= after
@@ -523,6 +532,7 @@ class TestRetentionSoftDelete:
         _make_diagnostic_summary(db_session, user, client, timestamp=old_ts)
 
         from retention_cleanup import run_retention_cleanup
+
         first = run_retention_cleanup(db_session)
         assert sum(first.values()) == 2
 

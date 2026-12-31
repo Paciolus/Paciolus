@@ -1,4 +1,4 @@
-"""Sprint 890 (CEO brief 15C): the frontend's required-response-keys file matches the OpenAPI snapshot."""
+"""The frontend's required-response-keys file matches the OpenAPI snapshot."""
 
 import subprocess
 import sys

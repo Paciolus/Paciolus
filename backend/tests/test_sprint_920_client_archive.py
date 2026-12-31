@@ -1,10 +1,8 @@
-"""Sprint 920: "Delete client" archives; a 500 carries CORS headers.
+""" "Delete client" archives; a 500 carries CORS headers.
 
-Found on production 2026-12-07: deleting a client that had a workspace crashed
-with an IntegrityError (SQLAlchemy nulled ``engagements.client_id``, NOT NULL,
-RESTRICT) and the 500 reached Safari without CORS headers, shown as "Load
-failed". Deleting now archives the client; it and everything under it drop out
-of reach, the rows stay, and account erasure still removes them.
+Deleting a client archives it: it and everything under it drop out of reach, the rows stay, and account
+erasure still removes them. A physical delete of a client with a workspace would raise an IntegrityError
+(``engagements.client_id`` is NOT NULL, RESTRICT).
 """
 
 from __future__ import annotations
@@ -76,7 +74,7 @@ class TestDeleteClientArchives:
 
         stats = (await api.get("/dashboard/stats", headers=hdr)).json()
         assert stats["total_clients"] == 1
-        assert stats["active_workspaces"] == 0  # PR #407 review: the archived client's workspace is not counted
+        assert stats["active_workspaces"] == 0  # The archived client's workspace is not counted
 
         # A new workspace cannot be opened under the archived client.
         r = await api.post(

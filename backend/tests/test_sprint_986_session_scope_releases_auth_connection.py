@@ -1,11 +1,11 @@
-"""Sprint 986 (Codex review on #482): a worker session never waits on the request's auth connection.
+"""A worker session never waits on the request's auth connection.
 
 The auth dependencies query the user through the request's ``get_db`` session, which keeps its
-pool connection until the request ends. A route that then opens a ``session_scope`` session held
-two connections at once, so under load every request could hold one and wait for a second: a pool
-deadlock. ``get_session_scope`` now closes the request session before each unit opens its own.
+pool connection until the request ends. A route that then opens a ``session_scope`` session would
+hold two connections at once, so under load every request could hold one and wait for a second: a
+pool deadlock. ``get_session_scope`` closes the request session before each unit opens its own.
 
-Proved with a pool of one connection and no overflow: on the old code the worker session times out.
+Proved with a pool of one connection and no overflow, where holding both would time out.
 """
 
 import pytest

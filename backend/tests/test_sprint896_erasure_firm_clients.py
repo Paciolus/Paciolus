@@ -1,8 +1,8 @@
-"""Sprint 896 (council 2026-11-25, C-01/C-02/C-03): account erasure and firm-owned clients.
+"""Account erasure and firm-owned clients.
 
-Sprint 853 made a firm client the firm's, whoever created it. Erasure still
-scoped by ``clients.user_id``, so a plain member deleting their account deleted
-firm clients they had created, with the firm's engagements under them.
+A firm client belongs to the firm, whoever created it. Erasure scoped by ``clients.user_id`` alone would let
+a plain member deleting their account delete firm clients they had created, with the firm's engagements
+under them.
 """
 
 from __future__ import annotations
@@ -79,7 +79,7 @@ def test_member_with_own_engagement_on_a_firm_client_is_refused_not_wiped(
 
 
 def test_sole_owner_erasure_removes_clients_a_removed_member_created(db_session, firm, make_client):
-    """C-02: the firm's RESTRICT key used to fail the owner's erasure after Stripe was cancelled."""
+    """The firm's RESTRICT key must not fail the owner's erasure after Stripe is cancelled."""
     left_behind = make_client(user=firm["member"], name="Left Behind")
     left_behind.organization_id = firm["org"].id
     db_session.query(OrganizationMember).filter(OrganizationMember.user_id == firm["member"].id).delete()
@@ -140,7 +140,7 @@ def test_every_user_foreign_key_is_handled_by_erasure():
 
 
 def test_export_still_includes_the_members_work_on_firm_clients(db_session, firm, make_client, make_engagement):
-    """PR #338 review: erasure keeps firm clients, but the member's data download must still include their work."""
+    """Erasure keeps firm clients, but the member's data download must still include their work."""
     from services.account_erasure import export_account
 
     firm_client = make_client(user=firm["member"], name="Firm Client")

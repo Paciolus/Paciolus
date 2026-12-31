@@ -1,4 +1,4 @@
-"""Tests for lease_accounting_engine (Sprint 629)."""
+"""Tests for lease_accounting_engine."""
 
 from __future__ import annotations
 
@@ -113,10 +113,8 @@ class TestClassification:
 
 class TestInitialMeasurement:
     def test_initial_liability_equals_pv_of_payments(self):
-        # 12 monthly payments of $1,000 at 6%, payments in advance.
-        # Sprint 889 (14E), worked by hand with exact decimals:
-        # PV = 1000 + 1000 * (1 - 1.005^-11) / 0.005 = 1,000 + 10,677.03 = 11,677.03
-        # (the earlier comment said ~11,716.55, which is wrong; the test accepted 11,600-12,000).
+        # 12 monthly payments of $1,000 at 6%, payments in advance. Worked by hand with exact decimals: PV =
+        # 1000 + 1000 * (1 - 1.005^-11) / 0.005 = 1,000 + 10,677.03 = 11,677.03.
         config = LeaseConfig(
             lease_name="Test",
             payment_amount=Decimal("1000"),
@@ -128,7 +126,7 @@ class TestInitialMeasurement:
         assert result.initial_lease_liability == Decimal("11677.03")
 
     def test_two_annual_payments_in_arrears(self):
-        # Sprint 889 (14E): 100 / 1.10 + 100 / 1.21 = 90.909... + 82.644... = 173.55
+        # 100 / 1.10 + 100 / 1.21 = 90.909... + 82.644... = 173.55
         config = LeaseConfig(
             lease_name="Arrears",
             payment_amount=Decimal("100"),

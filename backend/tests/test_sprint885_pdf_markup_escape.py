@@ -1,4 +1,4 @@
-"""Sprint 885 / 10D (review OUT-24): uploaded or user text cannot restyle a PDF.
+"""Uploaded or user text cannot restyle a PDF.
 
 ``safe_paragraph.Paragraph`` keeps a small formatting vocabulary (``<b>``,
 ``<i>``, ``<font size/color>``) so templates can use it — but it was applied

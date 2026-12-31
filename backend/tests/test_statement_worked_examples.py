@@ -1,7 +1,6 @@
 """
-Worked examples for the financial statement builder (Sprint 867).
+Worked examples for the financial statement builder.
 
-Review findings TQ-01, TQ-02 and TQ-03 (read-only review at ``ef5e567``).
 Every expected figure here is fixed by hand from the example's own
 bookkeeping, never computed from the builder's output. The frontend suite
 ``frontend/src/__tests__/statementWorkedExamples.test.ts`` runs the same

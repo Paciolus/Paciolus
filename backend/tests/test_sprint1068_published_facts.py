@@ -1,11 +1,11 @@
-"""Sprint 1068 (pre-launch order 26, 16C): other published facts the code contradicted.
+"""Other published facts the code contradicted.
 
 - Seats: there is no "Manage Seats" control. Settings > Billing shows a firm plan's
   seats with "Contact us to add seats" (add-seats is refused for the sales-only tiers,
   routes/billing.py add_seats_endpoint) and "Remove Seat"; members are invited from
   Settings > Team.
 - History: the history page reads GET /activity/history from the account; nothing is
-  kept in the browser, so the footer no longer says it is.
+  kept in the browser, so the footer must not say it is.
 """
 
 from pathlib import Path

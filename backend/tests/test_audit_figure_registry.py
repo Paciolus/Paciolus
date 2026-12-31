@@ -1,5 +1,5 @@
 """
-Sprint 805 — findings A-1, A-2 and A-9: the figures registry.
+The figures registry.
 
 A-9's thesis is that published figures living as bare literals next to a prose
 citation are indistinguishable from verified ones, and that both read as cited.
@@ -8,8 +8,7 @@ arithmetically determined by another series is *derived* rather than typed in.
 
 These tests enforce both. The Stringer increments are the first differences of
 the Poisson reliability factors, so they are pinned back to the series they come
-from — which is the check that would have caught finding A-1 the day the table
-was written.
+from.
 """
 
 import math
@@ -96,9 +95,8 @@ class TestReliabilityFactorSeries:
 
 class TestStringerIncrementsAreDerived:
     """
-    The A-9 check: the increments cannot disagree with the series, because they
-    are computed from it. Finding A-1 existed because they had been typed in
-    separately and matched neither published series.
+    The increments cannot disagree with the series, because they are computed from it. Typed in separately
+    they could match neither published series.
     """
 
     @pytest.mark.parametrize("confidence_level", [0.80, 0.85, 0.90, 0.95, 0.97, 0.99])
@@ -112,9 +110,7 @@ class TestStringerIncrementsAreDerived:
 
     def test_the_published_95_percent_increments(self):
         """
-        Restated independently by the 2026-10-22 review. The shipped table held
-        1.58 / 1.30 / 1.15 / 1.06 / 1.00 / 0.95 / 0.92 — neither this series nor
-        the 90% one.
+        Restated independently of the shipped table.
         """
         assert [round(x, 2) for x in stringer_increments(0.95)[:7]] == [
             1.75,
@@ -190,7 +186,7 @@ class TestStringerBoundIdentity:
                 item_id=str(i),
                 # Below the interval, so these are sampled items. An item at or
                 # above it is examined with certainty and carries no Stringer
-                # projection or allowance (Sprint 824).
+                # projection or allowance.
                 recorded_amount=interval / 2,
                 audited_amount=0.0,
                 misstatement=interval / 2,
@@ -273,7 +269,7 @@ class TestMeasuredUpperErrorLimits:
 
 
 class TestExpansionFactor:
-    """A-2: one-dimensional, in risk of incorrect acceptance."""
+    """One-dimensional, in risk of incorrect acceptance."""
 
     def test_published_values(self):
         assert expansion_factor(0.99) == pytest.approx(1.9)

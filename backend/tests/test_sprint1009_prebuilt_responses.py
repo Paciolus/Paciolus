@@ -1,4 +1,4 @@
-"""Sprint 1009 (review PERF B-01): large analysis responses are built in the worker thread.
+"""Large analysis responses are built in the worker thread.
 
 The shared testing route (AP, payroll, JE, revenue, fixed assets, inventory), three-way match
 and bank reconciliation validate and encode their response in the worker thread
@@ -551,7 +551,7 @@ async def test_endpoint_bytes_match_the_old_path(path, module, files, data, monk
 
     from shared import methodology_record
 
-    # The methodology record carries the run time; the two runs may straddle a second (Sprint 1088).
+    # The methodology record carries the run time; the two runs may straddle a second.
     monkeypatch.setattr(methodology_record, "datetime", Mock(now=lambda _tz: datetime(2026, 6, 30, tzinfo=UTC)))
 
     target = importlib.import_module(module)

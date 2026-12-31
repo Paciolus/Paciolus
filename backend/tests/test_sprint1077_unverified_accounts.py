@@ -1,4 +1,4 @@
-"""Sprint 1077 (pre-launch order 41B): accounts that never verify their email.
+"""Accounts that never verify their email.
 
 Only the tokens expired; the account itself stayed for good. The account
 deletion job now reminds an account still unverified 23 days after sign-up,
@@ -134,7 +134,7 @@ class TestReminder:
         assert "will be deleted in 1 day " in outbox[0]["subject"]
 
     def test_goes_to_the_address_being_verified(self, db_session, signed_up, outbox):
-        """The token verifies ``pending_email``, so it may only be sent there (Sprint 203)."""
+        """The token verifies ``pending_email``, so it may only be sent there."""
         user = signed_up(23)
         user.pending_email = "corrected_1077@example.com"
         db_session.commit()

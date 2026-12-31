@@ -1,8 +1,7 @@
-"""Sprint 1161: monetary decisions and presented amounts that went through binary floating point.
+"""Monetary decisions and presented amounts must not go through binary floating point.
 
-Depreciation recalculation (F-002), checkout analytics (F-003), the PDF's Dr / Cr marker (F-004) and
-the monetary float use reviewed with them, from Codex's full sweep of 2026-12-30. Every asset here is
-measured to an explicit reference date, so nothing ages.
+Depreciation recalculation, checkout analytics, the PDF's Dr / Cr marker and other monetary float use. Every
+asset here is measured to an explicit reference date, so nothing ages.
 """
 
 from __future__ import annotations
@@ -31,7 +30,7 @@ from subscription_model import BillingEvent, BillingInterval, Subscription
 
 CENT = Decimal("0.01")
 
-# ───────────────────────── F-002: depreciation recalculation ─────────────────────────
+# ───────────────────────── Depreciation recalculation ─────────────────────────
 
 AS_OF = date(2025, 12, 31)
 FOUR_YEARS = 1461  # exactly 4 x 365.25 days: acquired 31 December, so the half-year convention is further off
@@ -130,7 +129,7 @@ def test_the_closer_convention_is_chosen_when_both_are_close():
     assert (above.details["convention"], above.details["expected_accum"]) == ("half-year", 65720.0)
 
 
-# ───────────────────────── F-003: checkout analytics ─────────────────────────
+# ───────────────────────── Checkout analytics ─────────────────────────
 
 SEAT = {"price": {"id": "price_seat"}, "plan": {"interval": "month"}, "quantity": 3}
 
@@ -198,7 +197,7 @@ def test_the_analytics_interval_never_defaults_and_the_sync_keeps_its_default():
         assert _extract_billing_interval([{**SEAT, "plan": {"interval": "year"}}]) == BillingInterval.ANNUAL
 
 
-# ───────────────────────── F-004: the PDF's Dr / Cr marker ─────────────────────────
+# ───────────────────────── The PDF's Dr / Cr marker ─────────────────────────
 
 BIG, BIGGER = "1000000000000000.00", "1000000000000000.01"
 

@@ -1,4 +1,4 @@
-"""Sprint 872 (AZ-10): CSRF on /auth/refresh and /auth/logout is bound to the
+"""CSRF on /auth/refresh and /auth/logout is bound to the
 owner of the refresh cookie.
 
 Before: with no bearer token and no access cookie, the CSRF middleware had no

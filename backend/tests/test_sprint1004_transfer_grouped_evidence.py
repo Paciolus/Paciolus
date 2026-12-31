@@ -1,5 +1,5 @@
-"""Sprint 1004 (pre-launch prompt 9, item 9B): bank rec same-day transfer pairs
-report each flagged transaction once, with its partners through a pair group.
+"""Bank rec same-day transfer pairs report each flagged transaction once, with its partners through a pair
+group.
 
 The brute-force enumeration below is independent of the engine: it compares
 every debit with every credit of the run (both sources) and keeps the pairs on

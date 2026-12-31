@@ -1,5 +1,5 @@
 """
-Sprint 5: Heading Readability & Typographic Consistency Tests.
+Heading Readability & Typographic Consistency Tests.
 
 Validates:
 - No letter-spaced all-caps headings remain (e.g., "E X E C U T I V E  S U M M A R Y")

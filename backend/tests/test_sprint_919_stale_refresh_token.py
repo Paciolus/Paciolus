@@ -1,8 +1,7 @@
-"""Sprint 919: a stale refresh token is not a stolen one.
+"""A stale refresh token is not a stolen one.
 
-Found on production 2026-12-07 (A1 iPhone check): a password reset on the
-phone revoked every token (correct). A laptop then presented its old cookie;
-reuse detection treated it as theft and revoked the phone's new session too.
+A password reset on one device revokes every token. Another device then presenting its old cookie is not
+theft: reuse detection must not revoke the first device's new session too.
 
 Only a token that was *rotated* (``replaced_by_hash`` set) and is presented
 again signals theft. A token ended by sign-out, a password reset or "sign out

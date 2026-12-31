@@ -1,10 +1,9 @@
-"""The multi-period endpoints validate every account entry (pre-launch order 25, 27B).
+"""The multi-period endpoints validate every account entry.
 
-The two-way, three-way and CSV request models declared their account lists as ``list[dict]``,
-so ``AccountEntry`` never ran. They now take ``list[AccountEntry]``. Owner decision 2026-12-24
-(option A): debit and credit are signed, as the trial-balance tool produces them (a negative
-cell or a parenthesised amount), and an empty account name is accepted, as the comparison
-engine accepts it; non-finite, non-numeric, null, missing and malformed values are refused.
+The two-way, three-way and CSV request models take ``list[AccountEntry]``; as ``list[dict]`` the validation
+would never run. Debit and credit are signed, as the trial-balance tool produces them (a negative cell or a
+parenthesised amount), and an empty account name is accepted, as the comparison engine accepts it;
+non-finite, non-numeric, null, missing and malformed values are refused.
 """
 
 from __future__ import annotations
@@ -46,8 +45,8 @@ async def _post(endpoint: str, body: dict) -> httpx.Response:
     return await _post_raw(endpoint, json.dumps(body))
 
 
-# Bodies the current frontend sends (``useMultiPeriodComparison.extractAccounts``), captured
-# from real trial balances through POST /audit/trial-balance on 2026-12-23.
+# Bodies the frontend sends (``useMultiPeriodComparison.extractAccounts``), captured from real trial
+# balances through POST /audit/trial-balance.
 FRONTEND_BODIES = {
     "plain_with_subtypes": [
         {"account": "Cash", "debit": 1000.0, "credit": 0, "type": "asset", "subtype": "Asset"},

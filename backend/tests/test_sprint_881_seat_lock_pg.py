@@ -1,4 +1,4 @@
-"""Sprint 881 (TQ-11) — the seat lock is tested as behaviour, on PostgreSQL.
+"""The seat lock is tested as behaviour, on PostgreSQL.
 
 ``test_organization_routes.TestBug04`` sends its "concurrent" invites one after the
 other and asserts only ``200 in statuses``; ``test_sprint_821_concurrency_guards``
@@ -13,8 +13,7 @@ and both insert. With the lock the second waits for the first to commit and then
 counts its invitation. Expected: exactly one 200, one 403, one pending invitation.
 
 Checked by hand: with ``services.organization_workflows._lock_org_for_seat_check`` patched to a
-no-op this test fails (two 200s, two pending invitations) — see Sprint 881 in
-tasks/todo.md.
+no-op this test fails (two 200s, two pending invitations).
 
 SQLite has no row locks, so this module is skipped there; CI's
 ``backend-tests-postgres`` job runs it.
@@ -87,7 +86,7 @@ def two_seat_firm(db_engine):
 async def test_two_simultaneous_invites_for_the_last_seat(two_seat_firm):
     import asyncio
 
-    import services.organization_workflows as org_routes  # Sprint 892 moved the workflow here
+    import services.organization_workflows as org_routes  # the module that holds the workflow
     from auth import require_current_user
     from database import get_db
     from main import app

@@ -1,4 +1,4 @@
-"""Sprint 1061 (pre-launch order 37B): a superadmin can record a termination.
+"""A superadmin can record a termination.
 
 Terminations ("the customer asks to close the account" by email, or "we
 terminate under Terms §12.2") had no tool but the immediate erase. Three
@@ -162,7 +162,7 @@ class TestRefusedOnDayZero:
 
     @pytest.mark.asyncio
     async def test_a_firm_owners_termination_never_cascades_to_members(self, db_session, admin, customer, make_user):
-        """Owner decision 2026-12-24 (Sprint 1078): members are separate customers.
+        """Members are separate customers.
 
         The owner is refused while the firm has another member and the member is left
         alone; once the member is removed, only the owner is terminated.

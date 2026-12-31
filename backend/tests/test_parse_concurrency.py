@@ -1,4 +1,4 @@
-"""Sprint 897 (O-2): concurrent upload parses are bounded per process."""
+"""Concurrent upload parses are bounded per process."""
 
 from __future__ import annotations
 
@@ -116,7 +116,7 @@ def test_concurrency_env_parsing(monkeypatch, raw, expected):
     assert pc._read_int("UPLOAD_PARSE_CONCURRENCY", pc.DEFAULT_PARSE_CONCURRENCY) == expected
 
 
-# --- Sprint 978: memory goes back to the OS when the last slot frees ---------
+# --- Memory goes back to the OS when the last slot frees ---------
 
 
 def test_memory_released_once_when_last_slot_frees(monkeypatch):

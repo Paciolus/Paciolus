@@ -1,4 +1,4 @@
-"""Sprint 881 — included seats come from the plan (AZ-07).
+"""Included seats come from the plan.
 
 Checkout sends the base plan with ``quantity: 1`` and sync stored that 1 as the plan's
 included seats, so a Professional firm synced as 1 seat instead of 7 and an Enterprise firm

@@ -1,4 +1,4 @@
-"""Sprint 633 — Cash Flow Projector engine tests."""
+"""Cash Flow Projector engine tests."""
 
 from datetime import date
 from decimal import Decimal
@@ -117,9 +117,8 @@ class TestMinSafeCashBreach:
 
 
 class TestInputValidation:
-    # Sprint 855 (C6): this test asserted that an overdrawn opening balance was
-    # refused. It is now projected (test_sprint_855_cash_flow.py); the input
-    # refusal that remains is a negative aging bucket (C5).
+    # An overdrawn opening balance is projected (test_sprint_855_cash_flow.py); the input that is refused is
+    # a negative aging bucket.
     def test_negative_aging_bucket_rejected(self):
         try:
             project_cash_flow(_basic_config(ar_aging=AgingBuckets(days_31_60=Decimal("-1"))))

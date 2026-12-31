@@ -1,5 +1,5 @@
 """
-Tests for AUDIT-02 FIX 2: Session Inventory & Revocation Endpoints
+Tests for Session Inventory & Revocation Endpoints
 
 Tests cover:
 - GET /auth/sessions — returns active sessions, does not leak token hashes

@@ -1,4 +1,4 @@
-"""Pre-launch order 48: the outside alarm for the account deletion job.
+"""The outside alarm for the account deletion job.
 
 ``GET /health/deletion-job`` reads the job's last-run record from the database,
 and the uptime check fails when it says the job has stopped or is failing.

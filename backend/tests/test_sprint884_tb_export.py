@@ -1,4 +1,4 @@
-"""Sprint 884 / 9D (review OUT-04): the "Trial Balance" export is the trial balance.
+"""The "Trial Balance" export is the trial balance.
 
 The CSV and the workbook's TB tab listed only flagged accounts (the workbook
 once per flag) above the full ledger's debit and credit totals — one flagged

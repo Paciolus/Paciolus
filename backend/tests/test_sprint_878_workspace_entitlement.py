@@ -1,11 +1,8 @@
-"""Sprint 878 (review AZ-02, ST-04): the engagement workspace is a paid feature.
+"""The engagement workspace is a paid feature.
 
-``check_workspace_access`` denied Free, but no route called it: every
-workspace route depended only on ``require_current_user``, so a Free account
-could create and run an engagement.
-
-Decisions (CEO): the workspace is Solo and above. An account that drops to
-Free keeps read access to its existing engagements and workpapers but cannot
+The workspace is Solo and above, and every workspace write route must enforce
+it: ``require_current_user`` alone would let a Free account create and run an
+engagement. An account that drops to Free keeps read access to its existing engagements and workpapers but cannot
 create or change them. Ownership checks are unchanged.
 
 Every workspace write runs here, through the real routes with real access
@@ -176,7 +173,7 @@ WRITES: dict[str, Write] = {
         f"/uncorrected-misstatements/{r.misstatement_id}", json={"cpa_notes": "changed"}, headers=h
     ),
     "archive_misstatement": lambda api, r, h: api.delete(f"/uncorrected-misstatements/{r.misstatement_id}", headers=h),
-    # Sprint 879b: saving a run's proposed actual into the expectation.
+    # Saving a run's proposed actual into the expectation.
     "capture_actuals": lambda api, r, h: api.post(
         f"/engagements/{r.engagement_id}/analytical-expectations/capture-actuals",
         json={"capture_tokens": [_capture_token(r, h)]},

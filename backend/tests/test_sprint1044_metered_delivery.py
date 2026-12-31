@@ -1,4 +1,4 @@
-"""Sprint 1044 (pre-launch order 39, item 39A): a failed or cancelled analysis uses no upload.
+"""A failed or cancelled analysis uses no upload.
 
 The 2 GB load test (order 19, item 6.5) found that a cancelled request, a worker killed after the
 engine finished, and an error while building the response all advanced the upload counter,

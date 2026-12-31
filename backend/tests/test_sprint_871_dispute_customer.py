@@ -1,4 +1,4 @@
-"""Sprint 871 (#273): Stripe dispute webhooks must find the customer.
+"""Stripe dispute webhooks must find the customer.
 
 Stripe's Dispute object carries no ``customer`` and a webhook delivers
 ``charge`` as a ``ch_...`` string. The handlers read ``customer`` and only

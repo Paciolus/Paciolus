@@ -1,6 +1,6 @@
 """
 Test Suite: Email Verification System
-Sprint 57: Verified-Account-Only Model
+Verified-Account-Only Model
 
 Tests for:
 - Disposable email blocking
@@ -170,11 +170,9 @@ class TestResendCooldown:
 
     def test_handles_naive_datetime_from_db(self):
         """
-        Sprint 711 Bug 1 regression: Postgres `DateTime` columns hydrate as
-        naive datetimes; comparing them against datetime.now(UTC) raised
-        TypeError("can't compare offset-naive and offset-aware datetimes")
-        and fired 365 Sentry events on /auth/verification-status before the
-        fix. Verify naive input is normalized and produces correct output.
+        Postgres `DateTime` columns can hydrate as naive datetimes, and comparing them against
+        datetime.now(UTC) raises TypeError("can't compare offset-naive and offset-aware datetimes"). Naive
+        input must be normalized and produce correct output.
         """
         # Simulate a naive datetime as it would come back from Postgres on
         # a column declared without `timezone=True`.
@@ -188,8 +186,7 @@ class TestResendCooldown:
         assert remaining <= RESEND_COOLDOWN_MINUTES * 60
 
     def test_handles_naive_datetime_past_cooldown(self):
-        """Sprint 711 Bug 1 regression: naive input past cooldown should also
-        normalize cleanly and report can_resend=True."""
+        """Naive input past cooldown should also normalize cleanly and report can_resend=True."""
         naive_old = (datetime.now(UTC) - timedelta(minutes=RESEND_COOLDOWN_MINUTES + 1)).replace(tzinfo=None)
         assert naive_old.tzinfo is None
 
@@ -306,7 +303,7 @@ class TestEmailService:
         # Should contain user greeting
         assert "Test User" in html
 
-        # Sprint 841: the footer says what is true of uploads, not "never stored"
+        # The footer says what is true of uploads, not "never stored"
         assert "not kept after analysis" in html
         assert "never stored" not in html
 
@@ -330,7 +327,7 @@ class TestEmailService:
 
 
 # =============================================================================
-# EMAIL CHANGE NOTIFICATION LOG REDACTION (Sprint 1.2)
+# EMAIL CHANGE NOTIFICATION LOG REDACTION
 # =============================================================================
 
 

@@ -1,4 +1,4 @@
-"""Sprint 886 / 11G (review OUT-16): documents say where the materiality figure came from.
+"""Documents say where the materiality figure came from.
 
 The trial balance page starts at the $500 software default, may take a saved
 practice setting or the engagement's performance materiality, or the user types

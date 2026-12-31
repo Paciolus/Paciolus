@@ -1,4 +1,4 @@
-"""Sprint 886 / 11F (review OUT-15): the AR memo's column confidence means what the screen's does.
+"""The AR memo's column confidence means what the screen's does.
 
 The shared Proof Summary read ``result["column_detection"]``; AR carries
 ``tb_column_detection`` and ``sl_column_detection`` instead, so every AR memo

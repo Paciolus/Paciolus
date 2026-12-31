@@ -1,12 +1,9 @@
 """
-Segregation of Duties route tier-gate tests — Sprint 789.
+Segregation of Duties route tier-gate tests.
 
-The engine has its own exhaustive tests in `test_sod_engine.py`; this file
-covers the route-layer gating, which was wrong until Sprint 789.
+The engine has its own exhaustive tests in `test_sod_engine.py`; this file covers the route-layer gating.
 
-`routes/sod.py` carried a bespoke ``require_enterprise_tier`` dependency — the
-only hardcoded tier comparison in any route module — that returned 403 to Solo
-and Professional. Meanwhile:
+Every paid tier gets the tool, because each of these says so:
 
 * `shared/entitlements.py` grants every paid tier `_ALL_TOOLS` (empty = all),
 * `tools_registry.py` marks `sod_checker` `is_marketing_audit_tool=True`,
@@ -15,9 +12,9 @@ and Professional. Meanwhile:
   diagnostic tools",
 * and `UpgradeModal` repeats the claim at the point of purchase.
 
-So two paying tiers were sold a tool the API refused to run. These tests pin the
-corrected boundary — paid/Free, the same boundary every other paid tool has —
-in the route layer where the old gate lived.
+A stricter gate in the route would sell two paying tiers a tool the API refuses
+to run. These tests pin the boundary — paid/Free, the same boundary every other
+paid tool has — in the route layer.
 """
 
 import sys
@@ -77,8 +74,8 @@ class TestSodTierGate:
                 response = await client.post("/audit/sod/analyze", json=_valid_payload())
             assert response.status_code == 403
             detail = response.json()["detail"]
-            # The standard entitlement shape, not the old bespoke
-            # {"error": "tier_locked", "feature": "sod_checker"} payload.
+            # The standard entitlement shape, not a bespoke {"error": "tier_locked", "feature":
+            # "sod_checker"} payload.
             assert detail["code"] == "TIER_LIMIT_EXCEEDED"
             assert detail["resource"] == "tool_access"
         finally:
@@ -99,11 +96,10 @@ class TestSodTierGate:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("tier", [UserTier.SOLO, UserTier.PROFESSIONAL, UserTier.ENTERPRISE])
     async def test_every_paid_tier_passes_analyze(self, db_session, tier):
-        """The Sprint 789 regression test.
+        """Every paid tier can run the tool.
 
-        Solo and Professional are the two that used to 403 despite being sold
-        the tool. Enterprise is included so a future change cannot narrow the
-        gate back to one tier and still pass.
+        Solo and Professional are sold the tool, so they must not get a 403. Enterprise is included so a
+        future change cannot narrow the gate back to one tier and still pass.
         """
         user = _make_user(db_session, f"paid_sod_{tier.value}@example.com", tier)
         _override(user, db_session)
@@ -144,10 +140,8 @@ class TestSodTierGate:
                 response = await client.get("/audit/sod/rules")
             assert response.status_code == 200
             rules = response.json()["rules"]
-            # Pinned exactly, not as >=. The page copy claimed "Twelve
-            # standards-backed SoD rules" against a library of 11 until
-            # Sprint 789; a >= assertion would not have caught that and did
-            # not, for the ~6 months the claim was live.
+            # Pinned exactly, not as >=, because the page copy states the number of rules; a >= assertion
+            # would not catch a wrong count.
             assert len(rules) == 11
             assert {r["code"] for r in rules} == {
                 "AP-01",
@@ -167,7 +161,7 @@ class TestSodTierGate:
 
 
 class TestNoHardcodedTierComparisonsInRoutes:
-    """Sprint 789 guard.
+    """The page copy and the rule library agree.
 
     The defect was not that SoD was Enterprise-only — it was that one route
     decided tier access for itself instead of asking `enforce_tool_access`,

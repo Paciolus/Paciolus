@@ -1,6 +1,6 @@
 """
-Sprint 264: Verify server_default=func.now() on timestamp columns.
-Sprint 302: Skip SQLite-specific CURRENT_TIMESTAMP tests when running on PostgreSQL.
+Verify server_default=func.now() on timestamp columns.
+Skip SQLite-specific CURRENT_TIMESTAMP tests when running on PostgreSQL.
 
 Tests:
 1. Each model gets a non-NULL timestamp from the DB when Python-side default is bypassed.

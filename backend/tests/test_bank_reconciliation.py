@@ -1,5 +1,5 @@
 """
-Tests for Bank Reconciliation Engine — Sprint 77
+Tests for Bank Reconciliation Engine
 
 Covers: date parsing, safe float, column detection, transaction parsing,
 exact matching, summary calculation, CSV export, main entry, API route.

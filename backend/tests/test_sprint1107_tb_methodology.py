@@ -1,4 +1,4 @@
-"""Sprint 1107 (pre-launch order 22): the trial balance record in every output built from the analysis."""
+"""The trial balance record in every output built from the analysis."""
 
 from __future__ import annotations
 

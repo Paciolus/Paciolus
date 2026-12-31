@@ -1,12 +1,12 @@
 """
-Tests for Audit API Endpoints — Sprint 244 / Sprint LXIII-1
+Tests for Audit API Endpoints
 
 Tests cover:
 - POST /audit/trial-balance — file upload with valid CSV
 - POST /audit/trial-balance — empty file
 - POST /audit/flux — flux analysis
 - 401 on missing auth
-- Diagnostic monthly limit enforcement (Sprint LXIII-1)
+- Diagnostic monthly limit enforcement
 """
 
 import io
@@ -166,14 +166,14 @@ Revenue,,10000
 
 
 # =============================================================================
-# Diagnostic monthly limit enforcement (Sprint LXIII-1)
+# Diagnostic monthly limit enforcement
 # =============================================================================
 
 
 def _make_activity_log(user_id, db_session):
     """Consume one unit of the user's allowance in the current month.
 
-    Sprint 878: Free usage is counted on the server-side ledger
+    Free usage is counted on the server-side ledger
     ``upload_usage_events``, not ActivityLog. (For a paid user with no
     subscription row, as here, the ledger is the meter too.)
     """
@@ -187,7 +187,7 @@ def _make_activity_log(user_id, db_session):
 
 @pytest.mark.usefixtures("bypass_csrf")
 class TestDiagnosticLimitEnforcement:
-    """Tests for monthly diagnostic limit on POST /audit/trial-balance (Sprint LXIII-1)."""
+    """Tests for monthly diagnostic limit on POST /audit/trial-balance."""
 
     def _setup_user_with_logs(self, db_session, tier, email, log_count):
         """Create a verified user of the given tier with log_count uploads used this month."""

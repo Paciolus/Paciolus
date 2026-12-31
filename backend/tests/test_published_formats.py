@@ -1,4 +1,4 @@
-"""Council 2026-11-25 L-1: the formats the website names are the formats the upload accepts.
+"""The formats the website names are the formats the upload accepts.
 
 The homepage and About page listed ODS, which is off by default (``FORMAT_ODS_ENABLED``),
 and did not name Word, which is on. Format lists on marketing pages are now checked against

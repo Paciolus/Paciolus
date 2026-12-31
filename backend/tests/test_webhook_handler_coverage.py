@@ -1,9 +1,7 @@
-"""Sprint 780 — tests for the five untested webhook handlers and four untested helpers.
+"""Tests for the five untested webhook handlers and four untested helpers.
 
-`billing/webhook_handler.py` was the least-covered critical path in the codebase at
-59.9% with 174 uncovered statements — and it is the one that moves money. The
-webhook-coverage sprint had been deferred in Sprint 676 and again in the 2026-04-20
-refactor pass. These tests target the blocks that had no coverage at all:
+`billing/webhook_handler.py` is the module that moves money. These tests target the blocks no other test
+covers:
 
 - `handle_subscription_created` — subscriptions created outside Checkout (API, dashboard)
 - `handle_invoice_payment_succeeded` — restoring access from PAST_DUE / INCOMPLETE / UNPAID
@@ -163,8 +161,7 @@ class TestInvoicePaymentSucceeded:
         #   SQLite:     no type constraint, the insert succeeds and SQLAlchemy's Enum
         #               raises LookupError on READ-BACK during result processing.
         #
-        # The first draft asserted only the SQLite shape and the PostgreSQL 15 matrix
-        # caught it — the same dialect-visibility trap Sprint 741a is about.
+        # Asserts both dialects' shapes: SQLite and PostgreSQL store the value differently.
         with pytest.raises((LookupError, StatementError), match="platinum"):
             db_session.flush()
             db_session.expire_all()
@@ -182,7 +179,7 @@ class TestInvoicePaymentSucceeded:
 # ---------------------------------------------------------------------------
 # handle_dispute_created — suspend on dispute
 # ---------------------------------------------------------------------------
-# Sprint 871 (#273): Stripe's Dispute has no `customer`, and webhooks deliver
+# Stripe's Dispute has no `customer`, and webhooks deliver
 # `charge` as a "ch_..." string. These fixtures use that shape; the handler
 # looks the charge up through the SDK, faked here with real stripe.Charge objects.
 
@@ -247,8 +244,7 @@ class TestDisputeCreated:
         assert sub.status == SubscriptionStatus.PAUSED
 
     def test_dispute_without_charge_or_payment_intent_is_ignored(self, db_session):
-        # Sprint 871: a "ch_..." string is no longer "unresolvable" — it is the
-        # shape every real webhook has, and is now looked up via Charge.retrieve.
+        # A "ch_..." string is the shape every real webhook has, and is looked up via Charge.retrieve.
         handle_dispute_created(db_session, {"id": "dp_4"})
 
     def test_no_subscription_for_customer_is_ignored(self, db_session):

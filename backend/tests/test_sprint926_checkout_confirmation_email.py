@@ -1,4 +1,4 @@
-"""Sprint 926 (launch review QP-9): the post-checkout confirmation email.
+"""The post-checkout confirmation email.
 
 After ``checkout.session.completed`` the buyer gets one email with the plan, price, trial end and
 first charge date (or the next charge), renewal, how to cancel and the 30-day money-back
@@ -186,7 +186,7 @@ class TestOneEmailPerSubscription:
         assert (kwargs["price"], kwargs["interval_word"]) == ("$1,000.00", "year")
 
     def test_an_evening_checkout_names_the_date_the_buyer_saw(self, db_session, make_user, stripe_env):
-        """Sandbox 2026-12-08 20:17 ET: Stripe Checkout said the trial ends December 15; the trial end
+        """Bought 2026-12-08 20:17 ET: Stripe Checkout said the trial ends December 15; the trial end
         is 01:17 UTC on December 16. The email must not name the later (UTC) date."""
         user = make_user(email="qp9_evening@example.com")
         sub = _subscription("sub_926_j")
@@ -252,7 +252,7 @@ class TestWording:
     def test_paid_email_with_promo(self):
         _s, _h, plain = self._render(trial_end=None, renewal_date="January 9, 2027", discounted=True)
         assert "First charge: $100.00 less your promo discount, at checkout" in plain
-        # Codex #416: the promo can still apply at the next charge; never state the list price as fact.
+        # The promo can still apply at the next charge; never state the list price as fact.
         assert "Next charge: $100.00 less your promo discount while it applies, on January 9, 2027" in plain
         assert "Cancel before" not in plain
 

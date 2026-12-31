@@ -128,7 +128,7 @@ def test_inventory_battery_and_lcm_without_selling_price():
     results = run_inv_test_battery([])
     assert _shape(results) == _declared("inventory_testing")
     lcm = next(r for r in results if r.test_key == "lcm_nrv_indicator")
-    # Sprint 1032: the result carries the flag; the description no longer says "Test skipped".
+    # The result carries the flag; the description does not say "Test skipped".
     assert lcm.skipped is True
     assert lcm.description.startswith("No Selling Price / NRV column detected")
 

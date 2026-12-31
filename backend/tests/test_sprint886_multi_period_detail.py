@@ -1,4 +1,4 @@
-"""Sprint 886 / 11I (review comparison table): the multi-period memo shows what the screen shows, or says what it omits.
+"""The multi-period memo shows what the screen shows, or says what it omits.
 
 The page sent the dormant-account count but not the names, and stripped the
 account detail from each lead sheet. Now the names are sent and printed (a

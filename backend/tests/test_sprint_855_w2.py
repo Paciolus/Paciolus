@@ -1,7 +1,5 @@
 """
-Sprint 855 — W-2 reconciliation findings W4 (W-3 vs the 941s), W8 (a W-3 with
-no drafts) and W9 (duplicate or missing 941 quarters) from the Sprint 823
-discovery (reports/sprint-823-discovery-2026-10-23.md).
+W-3 vs the 941s, a W-3 with no drafts, and duplicate or missing 941 quarters.
 """
 
 from __future__ import annotations
@@ -74,9 +72,8 @@ def _run(employees, drafts, quarters):
 
 class TestW4W3AgainstThe941s:
     def test_w3_that_disagrees_with_941s_is_flagged_even_when_payroll_agrees(self):
-        # Payroll and the 941s agree at $100,000; the draft W-2 (and so the W-3)
-        # says $90,000. The 941 comparison used to look only at payroll, so the
-        # filing pair that the SSA/IRS actually matches went unchecked.
+        # Payroll and the 941s agree at $100,000; the draft W-2 (and so the W-3) says $90,000. Comparing the
+        # 941s only with payroll would leave the filing pair that the SSA/IRS actually matches unchecked.
         emp = _employee()
         result = _run([emp], [_draft(emp, box_1_federal_wages=D("90000"))], _quarters())
 
@@ -121,8 +118,8 @@ class TestW4W3AgainstThe941s:
         assert {m.compared_with for m in result.form_941_mismatches} == {"payroll_ytd"}
 
     def test_a_941_field_not_supplied_is_not_compared_and_is_disclosed(self):
-        # A 941 CSV with no Medicare column used to send "0" for every quarter
-        # and produce a HIGH Medicare-wages mismatch against payroll.
+        # A 941 CSV with no Medicare column must not read as "0" for every quarter, which would produce a
+        # HIGH Medicare-wages mismatch against payroll.
         emp = _employee()
         result = _run([emp], [_draft(emp)], _quarters(total_medicare_wages=None))
 
@@ -148,8 +145,8 @@ class TestW4W3AgainstThe941s:
 
 class TestW8NoDraftsNoW3:
     def test_no_drafts_yields_no_w3_totals(self):
-        # With no drafts the W-3 was reported as six zero totals and an employee
-        # count of 0 — indistinguishable from a real, empty W-3.
+        # Six zero totals and an employee count of 0 would be
+        # indistinguishable from a real, empty W-3.
         result = _run([_employee()], [], [])
         assert result.w3_totals is None
         out = result.to_dict()

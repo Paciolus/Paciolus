@@ -1,9 +1,7 @@
-"""Sprint 881 — an inactive subscription leaves the firm one seat (AZ-08).
+"""An inactive subscription leaves the firm one seat.
 
-The seat check used ``sub.total_seats`` whatever the subscription's status, so a cancelled
-or past-due firm kept its paid allocation. CEO decision 2026-11-16: an inactive
-subscription leaves the Free allowance of 1 seat. Existing members are not removed, but no
-invitation can be sent or accepted.
+An inactive subscription leaves the Free allowance of 1 seat, not the paid allocation in
+``sub.total_seats``. Existing members are not removed, but no invitation can be sent or accepted.
 """
 
 import pytest
@@ -25,7 +23,7 @@ from tests.test_sprint_881_seats import (
 
 
 class TestInactiveSubscriptionSeats:
-    # QP-1 (2026-12-01): past_due keeps the paid allocation while Stripe retries.
+    # past_due keeps the paid allocation while Stripe retries.
     @pytest.mark.parametrize("stripe_status", ["canceled", "unpaid", "incomplete_expired", "paused"])
     def test_owner_only_firm_cannot_reserve_a_seat(self, db_session, make_user, stripe_status):
         from shared.entitlement_checks import check_seat_limit_for_org

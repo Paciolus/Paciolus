@@ -1,4 +1,4 @@
-"""Sprint 855 — cash flow projector loose ends from the Sprint 823 register (C2, C3, C5, C6)."""
+"""Cash flow projector: deferred payables, opening balances and buckets."""
 
 from datetime import date, timedelta
 from decimal import Decimal
@@ -22,8 +22,8 @@ def _sum(values) -> Decimal:
 
 
 def test_ap_left_unpaid_in_a_scenario_is_deferred_not_dropped():
-    """C2: base pays 80% of over-90 AP on schedule. The other 20% used to vanish,
-    so the projection paid $8,000 of a $10,000 bill and ended $2,000 rich."""
+    """Base pays 80% of over-90 AP on schedule. The other 20% must still be paid; dropped, the projection
+    would pay $8,000 of a $10,000 bill and end $2,000 rich."""
     config = CashFlowConfig(
         opening_balance=Decimal("50000"),
         start_date=START,
@@ -48,8 +48,8 @@ def test_ap_left_unpaid_in_a_scenario_is_deferred_not_dropped():
 
 
 def test_displayed_rows_foot_to_the_cent():
-    """C3: each field was rounded on its own, so components did not add to the
-    net change and the net change did not roll the balance forward."""
+    """Rounding each field on its own would leave components that do not add to
+    the net change and a net change that does not roll the balance forward."""
     config = CashFlowConfig(
         opening_balance=Decimal("1000.005"),
         start_date=START,
@@ -82,15 +82,15 @@ def test_displayed_rows_foot_to_the_cent():
 
 @pytest.mark.parametrize("side", ["ar_aging", "ap_aging"])
 def test_negative_aging_bucket_is_refused(side):
-    """C5: a negative bucket was netted into ar_total/ap_total but skipped by the
-    projection, so the stated total and the projected cash disagreed."""
+    """A negative bucket would be netted into ar_total/ap_total but skipped by the
+    projection, so the stated total and the projected cash would disagree."""
     kwargs = {side: AgingBuckets(current=Decimal("5000"), days_1_30=Decimal("-500"))}
     with pytest.raises(CashFlowInputError, match="cannot be negative"):
         project_cash_flow(CashFlowConfig(opening_balance=Decimal("1000"), start_date=START, **kwargs))
 
 
 def test_overdrawn_opening_balance_is_projected():
-    """C6: an overdrawn account is exactly when a cash forecast matters."""
+    """An overdrawn account is exactly when a cash forecast matters."""
     config = CashFlowConfig(
         opening_balance=Decimal("-5000"),
         start_date=START,
@@ -105,7 +105,7 @@ def test_overdrawn_opening_balance_is_projected():
 
 
 def test_overdraft_covered_on_day_zero_is_still_reported():
-    """C6 (PR #254 review): opening -100 with a +200 receipt on the start date
+    """Opening -100 with a +200 receipt on the start date
     closes day 0 positive. The account was overdrawn anyway, and the warning
     must say so rather than report that cash never went negative."""
     config = CashFlowConfig(

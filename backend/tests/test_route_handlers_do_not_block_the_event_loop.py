@@ -1,5 +1,5 @@
 """
-Sprint 821 — no route handler is ``async def`` without awaiting anything.
+No route handler is ``async def`` without awaiting anything.
 
 FastAPI runs ``def`` handlers in a threadpool and ``async def`` handlers on the
 event loop. An ``async def`` that never awaits but makes synchronous database

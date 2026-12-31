@@ -69,7 +69,7 @@ def test_round_number_detection_across_scales(amount_scale):
     assert result.get("row_count", 0) > 0
 
 
-# --- New property tests for remaining generators ---
+# --- Property tests for the remaining generators ---
 
 
 @given(seed=_SEEDS)

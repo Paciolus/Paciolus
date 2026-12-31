@@ -1,4 +1,4 @@
-"""Sprint 893 (with Sprint 879 DH-07's cache): an unused preview is released after its TTL without waiting for another preview."""
+"""An unused preview is released after its TTL without waiting for another preview."""
 
 import sys
 import time

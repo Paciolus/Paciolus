@@ -1,10 +1,8 @@
-"""Sprint 969 (council 2026-12-15, G-05): the account data export respects firm membership.
+"""The account data export respects firm membership.
 
-A removed firm member kept ``clients.user_id`` on firm clients they had
-created (Sprint 853), and the export dumped every engagement, misstatement,
-follow-up and tool run under those clients, colleagues' later work included.
-Now a whole client tree is exported only while the member can still reach the
-client; otherwise only what the member authored.
+A removed firm member keeps ``clients.user_id`` on firm clients they created. A whole client tree is
+exported only while the member can still reach the client; otherwise only what the member authored, never
+colleagues' later work.
 """
 
 from __future__ import annotations

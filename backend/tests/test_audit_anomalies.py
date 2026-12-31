@@ -20,12 +20,12 @@ from audit_engine import (
 )
 
 # =============================================================================
-# Multi-Sheet Column Detection Tests (Sprint 25)
+# Multi-Sheet Column Detection Tests
 # =============================================================================
 
 
 class TestMultiSheetColumnDetection:
-    """Test per-sheet column detection for multi-sheet audits (Sprint 25 fix)."""
+    """Test per-sheet column detection for multi-sheet audits."""
 
     @pytest.fixture
     def multi_sheet_xlsx_same_columns(self):
@@ -154,12 +154,12 @@ class TestMultiSheetColumnDetection:
 
 
 # =============================================================================
-# Suspense Account Detection Tests (Sprint 41)
+# Suspense Account Detection Tests
 # =============================================================================
 
 
 class TestSuspenseAccountDetection:
-    """Test suspense account detection feature (Sprint 41 - Phase III)."""
+    """Test suspense account detection feature."""
 
     @pytest.fixture
     def suspense_accounts_csv(self) -> bytes:
@@ -369,7 +369,7 @@ Revenue,,10000
         assert risk_summary["anomaly_types"]["suspense_account"] > 0
 
     def test_risk_summary_medium_severity_included(self, suspense_accounts_csv):
-        """Verify risk_summary includes medium_severity count (Sprint 41)."""
+        """Verify risk_summary includes medium_severity count."""
         result = audit_trial_balance_streaming(
             file_bytes=suspense_accounts_csv,
             filename="test.csv",
@@ -448,12 +448,12 @@ Asset,10000,
 
 
 # =============================================================================
-# Concentration Risk Detection Tests (Sprint 42)
+# Concentration Risk Detection Tests
 # =============================================================================
 
 
 class TestConcentrationRiskDetection:
-    """Test concentration risk detection feature (Sprint 42 - Phase III)."""
+    """Test concentration risk detection feature."""
 
     @pytest.fixture
     def high_concentration_csv(self) -> bytes:
@@ -579,11 +579,9 @@ Sales Revenue,,400
     def test_concentration_includes_recommendation(self, high_concentration_csv):
         """Verify concentration risks include a coverage-oriented recommendation.
 
-        Sprint 668 Issue 1: recommendation text was rewritten to frame
-        concentration as materiality coverage (not an anomaly). The
-        recommendation must still be present and non-empty, and must
-        carry the new coverage framing so the report renderer can group
-        it into the Materiality Coverage Analysis section.
+        The recommendation frames concentration as materiality coverage (not an anomaly). It must be present
+        and non-empty, and must carry the coverage framing so the report renderer can group it into the
+        Materiality Coverage Analysis section.
         """
         auditor = StreamingAuditor(materiality_threshold=0)
         df = pd.read_csv(io.BytesIO(high_concentration_csv))
@@ -594,7 +592,7 @@ Sales Revenue,,400
         for entry in concentration:
             assert "recommendation" in entry
             rec = entry["recommendation"].lower()
-            # Sprint 668: explicit coverage framing instead of "review for…"
+            # Explicit coverage framing, not "review for…"
             assert "coverage" in rec or "concentration" in rec
             assert entry.get("coverage_analysis") is True
 
@@ -632,12 +630,12 @@ Sales Revenue,,400
 
 
 # =============================================================================
-# Rounding Anomaly Detection Tests (Sprint 42)
+# Rounding Anomaly Detection Tests
 # =============================================================================
 
 
 class TestRoundingAnomalyDetection:
-    """Test rounding anomaly detection feature (Sprint 42 - Phase III)."""
+    """Test rounding anomaly detection feature."""
 
     @pytest.fixture
     def round_numbers_csv(self) -> bytes:
@@ -666,9 +664,8 @@ Revenue,,169458.84
     def excluded_round_csv(self) -> bytes:
         """Generate CSV with round numbers on excluded account types.
 
-        Sprint 526 Fix 3: Equipment is now Tier 1 (suppressed) alongside
-        loans and capital accounts.  Use Miscellaneous Expense (Tier 3)
-        as the account that should still be flagged.
+        Equipment is Tier 1 (suppressed) alongside loans and capital accounts. Use Miscellaneous Expense
+        (Tier 3) as the account that should be flagged.
         """
         data = """Account Name,Debit,Credit
 Cash,50000,
@@ -734,9 +731,8 @@ Revenue,,6000
     def test_excludes_loan_and_capital_accounts(self, excluded_round_csv):
         """Verify loan, mortgage, stock, and fixed asset accounts are excluded.
 
-        Sprint 526 Fix 3: Equipment is now Tier 1 (suppressed) alongside
-        loans and capital accounts.  Miscellaneous Expense (Tier 3) should
-        still be flagged.
+        Equipment is Tier 1 (suppressed) alongside loans and capital accounts. Miscellaneous Expense (Tier
+        3) should be flagged.
         """
         auditor = StreamingAuditor(materiality_threshold=0)
         df = pd.read_csv(io.BytesIO(excluded_round_csv))
@@ -788,8 +784,7 @@ Revenue,,6000
 
         for entry in rounding:
             assert "recommendation" in entry
-            # Sprint 536: Tier-appropriate recommendation text uses
-            # "inspect"/"confirm" (Material) or "verify" (Minor)
+            # Tier-appropriate recommendation text uses "inspect"/"confirm" (Material) or "verify" (Minor)
             rec_lower = entry["recommendation"].lower()
             assert "inspect" in rec_lower or "verify" in rec_lower or "confirm" in rec_lower
 

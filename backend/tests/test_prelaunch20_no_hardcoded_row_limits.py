@@ -1,4 +1,4 @@
-"""No customer-facing source states a row limit of its own (pre-launch order 20, 13D).
+"""No customer-facing source states a row limit of its own.
 
 Row limits live in ``backend/shared/row_limits.py`` and reach customers through
 ``GET /upload/capabilities`` (the frontend's defaults file is that response). This check
@@ -102,7 +102,7 @@ def test_no_customer_facing_source_hard_codes_a_row_limit():
 
 
 def test_the_policy_documents_state_the_limits_in_force():
-    """The two policy passages allowed above follow ``shared/row_limits.py`` (pre-launch order 42)."""
+    """The two policy passages allowed above follow ``shared/row_limits.py``."""
     from shared.row_limits import TRIAL_BALANCE, UPLOAD_TOOLS, max_rows_for
 
     ledger = [max_rows_for(tool) for tool in UPLOAD_TOOLS if tool != TRIAL_BALANCE]

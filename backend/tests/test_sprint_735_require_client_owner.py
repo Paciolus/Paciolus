@@ -1,13 +1,10 @@
-"""Sprint 735: ``require_client_owner`` direct-only authorization contract.
+"""``require_client_owner`` direct-only authorization contract.
 
-Sprint 735 introduced ``require_client_owner`` alongside the existing
-``require_client``. The two helpers must have *different* authorization
-scope: ``require_client`` grants org-scoped access, ``require_client_owner``
-grants direct-ownership only.
+``require_client`` and ``require_client_owner`` must have *different* authorization scope:
+``require_client`` grants org-scoped access, ``require_client_owner`` grants direct-ownership only.
 
 This test pins both contracts so a future "let's just merge them" cleanup
-attempt fails loudly. Path B in Sprint 735 was the conscious decision to
-keep diagnostic / trends / prior-period routes direct-only — merging the
+attempt fails loudly. Diagnostic / trends / prior-period routes are direct-only on purpose — merging the
 helpers later would silently broaden authorization on those routes.
 """
 
@@ -40,7 +37,7 @@ def _make_org(db, owner, name: str = "Sprint 735 Org"):
 
 
 def _make_client(db, owner, name: str = "Sprint 735 Client"):
-    # Sprint 853: a client belongs to the firm its creator was in when it was made.
+    # A client belongs to the firm its creator was in when it was made.
     client = Client(name=name, user_id=owner.id, organization_id=owner.organization_id)
     db.add(client)
     db.flush()
@@ -48,7 +45,7 @@ def _make_client(db, owner, name: str = "Sprint 735 Client"):
 
 
 class TestRequireClientOwnerDirectOnly:
-    """Sprint 735's new helper must NOT grant org-scoped access — that's
+    """``require_client_owner`` must NOT grant org-scoped access — that's
     what ``require_client`` is for. This is the one assertion that prevents
     a future regression where the two helpers get accidentally unified."""
 
@@ -75,7 +72,7 @@ class TestRequireClientOwnerDirectOnly:
         assert "Client not found" in str(exc_info.value.detail)
 
     def test_org_teammate_also_raises_404(self, db_session, make_user):
-        """**The key Sprint 735 contract:** an active org-member of the
+        """**The key contract:** an active org-member of the
         client's owner does NOT get access via ``require_client_owner``,
         even though they would via ``require_client``. This pins the
         direct-only semantics so merging the helpers later requires
@@ -110,9 +107,8 @@ class TestRequireClientOrgScoped:
     lose org-teammate functionality."""
 
     def test_org_teammate_gets_client_via_require_client(self, db_session, make_user):
-        """Active org-member of the client's owner gets the client back
-        via ``require_client``. This is the behavior that Sprint 735's
-        ``require_client_owner`` deliberately does NOT inherit."""
+        """Active org-member of the client's owner gets the client back via ``require_client``. This is the
+        behavior that ``require_client_owner`` deliberately does NOT inherit."""
         owner = make_user(email="owner_req_client@example.com")
         org = _make_org(db_session, owner)
         teammate = make_user(email="teammate_req_client@example.com")

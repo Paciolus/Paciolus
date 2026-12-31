@@ -1,4 +1,4 @@
-"""Sprint 1113 (pre-launch order 44, 44C): memo text names the settings the run used, as its record does."""
+"""Memo text names the settings the run used, as its record does."""
 
 from __future__ import annotations
 

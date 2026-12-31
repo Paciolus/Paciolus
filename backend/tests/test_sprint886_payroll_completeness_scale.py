@@ -1,4 +1,4 @@
-"""Sprint 886 / 11E (review OUT-14): payroll completeness is on the 0–100 scale.
+"""Payroll completeness is on the 0–100 scale.
 
 ``assess_payroll_data_quality`` returned ``completeness_score / 100`` (0–1)
 while every other tool, the shared quality badge, the proof extractor and the

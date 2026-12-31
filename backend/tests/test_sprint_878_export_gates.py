@@ -1,4 +1,4 @@
-"""Sprint 878 (review AZ-03): every download needs the export gate.
+"""Every download needs the export gate.
 
 The CSV exports of the account risk heatmap, depreciation, lease accounting
 and bank reconciliation depended only on ``require_verified_user`` and never
@@ -77,7 +77,7 @@ async def test_lapsed_solo_is_refused(api, make_user, db_session, name):  # noqa
 
     path, body, generator = EXPORTS[name]
     user = make_user(email=f"lapsed-{name}@example.com", tier=UserTier.SOLO)
-    # QP-1: PAST_DUE keeps paid access during retries; UNPAID is lapsed.
+    # PAST_DUE keeps paid access during retries; UNPAID is lapsed.
     _subscribe(db_session, user, tier="solo").status = SubscriptionStatus.UNPAID
     db_session.flush()
     with patch(generator, side_effect=AssertionError(f"{generator} ran for a lapsed user")) as gen:

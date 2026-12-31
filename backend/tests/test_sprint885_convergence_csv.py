@@ -1,4 +1,4 @@
-"""Sprint 885 / 10A (review OUT-01): the convergence CSV is written by the safe CSV writer.
+"""The convergence CSV is written by the safe CSV writer.
 
 The route built each line by string concatenation, so an uploaded account name
 containing a comma split into extra cells — one of them a live formula — and a

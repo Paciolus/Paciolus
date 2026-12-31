@@ -1,5 +1,5 @@
 """
-Sprint 843 merge gate (2026-10-28 plan): no memo may speak as an auditor.
+No memo may speak as an auditor.
 
 Generalises ``test_multi_period_memo.py::TestMultiPeriodMemoGuardrails`` to
 every memo generator. A memo reports flag density and test results; the
@@ -46,9 +46,8 @@ BANNED: list[tuple[str, str]] = [
     (r"\b(?:clean|unqualified) opinion\b", "opinion language"),
     (r"(?-i:\b(?:PASS|FAIL)(?:ED)?\b)", "a verdict (M2: sampling uses UEL vs TM)"),
     (r"\bis an? (?:pass|fail)\b", "a verdict (M2: sampling uses UEL vs TM)"),
-    # Sprint 865 (CEO rule 2026-11-14: a claim we cannot prove is removed). Every
-    # memo ended with a "Zero-Storage Architecture ... no client financial data is
-    # retained" paragraph that the website had already retired as false.
+    # A claim we cannot prove is not made: no memo ends with a "Zero-Storage Architecture ... no client
+    # financial data is retained" paragraph.
     (r"zero[- ]storage", "retired claim: summaries, engagement entries and backups are kept"),
     (r"not persisted to any storage", "retired claim: see content/storage-statement.ts"),
     (r"\bnever stored\b", "retired claim: see content/storage-statement.ts"),
@@ -56,27 +55,26 @@ BANNED: list[tuple[str, str]] = [
     (r"diagnostic intelligence", "generic-AI wording (reports/website-review-2026-11-14.md G-10)"),
     (r"\btests clear\b", "a 'clean' verdict; say 'no exceptions flagged'"),
     (r"\bfindings?\b", "results are flags for review, not findings"),
-    # Sprint 887 (OUT-30): result words the product does not use. A test with nothing
+    # Result words the product does not use. A test with nothing
     # flagged is "no exceptions flagged" — never clean, passed or verified.
     (r"\bclean\b", "a verdict; say 'no exceptions flagged'"),
     (r"\b(?:not )?passed\b", "a verdict; say what was or was not met"),
     (r"\bverified\b", "a verdict; say what was compared"),
-    # Sprint 893: whether anything needs investigating is the auditor's call.
+    # Whether anything needs investigating is the auditor's call.
     (r"\bno items requiring (?:further )?investigation\b", "a conclusion; say 'no exceptions flagged'"),
     ("®", "the registered-trademark sign asserts a registration we have not confirmed"),
-    # Sprint 869: JE testing counts GL lines, not journal entries; a 204-entry,
-    # 408-line file printed "Total Journal Entries Tested 408".
+    # JE testing counts GL lines, not journal entries; a 204-entry file has 408 lines.
     (r"total journal entries tested", "the JE count is GL lines (Sprint 869)"),
-    # Integration 2026-11-24: memo_base wrote "An {unit}" for every unit — "An payment".
+    # The article agrees with the unit: "A payment", never "An payment".
     (r"\ban (?:payment|GL line|item counted)\b", "article must match the unit ('A payment')"),
-    # Sprint 898 (A-F6): the tool cannot attest that a procedure complied with a standard.
+    # The tool cannot attest that a procedure complied with a standard.
     (r"in accordance with (?:ISA|PCAOB|AS \d|AU-C)", "say 'designed with reference to'; compliance is the auditor's"),
-    # Sprint 898 (A-F3): ISA 530's requirements end at paragraph 15; tolerable misstatement
-    # is defined in ISA 530, not ISA 320.11; unverified application-material numbers are dropped.
+    # ISA 530's requirements end at paragraph 15; tolerable misstatement is defined in ISA 530, not ISA
+    # 320.11; unverified application-material numbers are not cited.
     (r"\bISA 530\.(?:1[6-9]|[2-9]\d)\b", "ISA 530 has no such requirement paragraph"),
     (r"\bISA 320\.11\b", "tolerable misstatement is defined in ISA 530, not ISA 320.11"),
     (r"\bISA 530\.A4\b", "unverified application-material paragraph"),
-    # Sprint 904 (A4): whether more work is needed is the auditor's call, and a
+    # Whether more work is needed is the auditor's call, and a
     # first-digit test cannot show that amounts were not fabricated.
     (r"\bno further procedures\b", "a conclusion about the audit plan; the auditor decides"),
     (r"\bnon-fabrication\b", "an assurance claim a Benford test cannot support"),
@@ -85,8 +83,8 @@ _BANNED_RE = [(re.compile(p, re.IGNORECASE), p, why) for p, why in BANNED]
 
 # A "Conclusion" heading: a rendered line that is only that word.
 _CONCLUSION_HEADING = re.compile(r"^\s*conclusions?\s*:?\s*$", re.IGNORECASE | re.MULTILINE)
-# The flux memo's "Conclusion:" is a fill-in field for the auditor's own written
-# conclusion (Sprint 843 kept it deliberately), not a heading over memo text.
+# The flux memo's "Conclusion:" is a fill-in field for the auditor's own written conclusion, not a heading
+# over memo text.
 CONCLUSION_FIELD_ALLOWED = {"flux_expectations"}
 
 
@@ -156,7 +154,7 @@ def test_rendered_memo_has_no_conclusion_heading(key, text):
 def _memo_modules() -> list[Path]:
     modules = sorted(p for p in BACKEND.glob("*memo*.py"))
     modules += [BACKEND / "shared" / "memo_base.py", BACKEND / "shared" / "memo_template.py"]
-    # Sprint 887 (OUT-30): label mappings and generated prefixes that reach documents.
+    # Label mappings and generated prefixes that reach documents.
     modules += [
         BACKEND / "shared" / "follow_up_procedures.py",
         BACKEND / "shared" / "tb_diagnostic_constants.py",
@@ -180,7 +178,7 @@ def _string_literals(path: Path) -> list[tuple[int, str]]:
         if isinstance(node, ast.Constant)
         and isinstance(node.value, str)
         and id(node) not in docstrings
-        # Sprint 865: a bare identifier ("findings", "top_findings") is a data
+        # A bare identifier ("findings", "top_findings") is a data
         # key, never rendered text.
         and not re.fullmatch(r"[a-z_]+", node.value)
     ]
@@ -207,7 +205,7 @@ _COMMANDS = re.compile(
 
 
 def test_suggested_procedures_are_suggestions():
-    """Sprint 887 (OUT-30): every suggestion opens "The auditor may consider" and gives no command."""
+    """Every suggestion opens "The auditor may consider" and gives no command."""
     from shared.follow_up_procedures import PROCEDURES
 
     bad = []
@@ -220,7 +218,7 @@ def test_suggested_procedures_are_suggestions():
     assert not bad, "\n".join(bad)
 
 
-# Sprint 893: the engines' own procedures follow the same rule. A text may open
+# The engines' own procedures follow the same rule. A text may open
 # with a plain statement of fact ("The trial balance does not balance.") before
 # the suggestion; it may not instruct the auditor.
 _ENGINE_COMMANDS = re.compile(
@@ -291,7 +289,7 @@ def _engine_procedure_texts() -> list[tuple[str, str]]:
 
 
 def test_engine_procedures_are_suggestions():
-    """Sprint 893: the TB diagnostic, accrual and population procedures suggest; they do not instruct."""
+    """The TB diagnostic, accrual and population procedures suggest; they do not instruct."""
     texts = _engine_procedure_texts()
     assert len(texts) >= 50, len(texts)
     bad = []
@@ -327,7 +325,7 @@ def test_banned_list_catches_known_bad_wording():
 
 
 # ---------------------------------------------------------------------------
-# Sprint 904 (A4): the Benford pass note is a factual indicator line
+# The Benford pass note is a factual indicator line
 # ---------------------------------------------------------------------------
 
 

@@ -1,4 +1,4 @@
-"""Sprint 1040 (pre-launch order 36C): revoke a share link by its ID.
+"""Revoke a share link by its ID.
 
 The token-based ``DELETE /export-sharing/{token}`` needed the raw share token,
 which the server stores only as a SHA-256 and the list (rightly) never returns,
@@ -9,7 +9,7 @@ file and, only once the delete is confirmed, the row (``_retire_share``). If the
 delete fails the revoked row stays for the purge. Another user's ID, a missing
 ID and an already-purged share all answer 404.
 
-Real Bearer auth throughout; R2 is the dict-backed fake from Sprint 880.
+Real Bearer auth throughout; R2 is a dict-backed fake.
 """
 
 from __future__ import annotations

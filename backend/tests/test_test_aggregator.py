@@ -1,5 +1,5 @@
 """
-Tests for shared/test_aggregator.py — Sprint 152
+Tests for shared/test_aggregator.py
 
 Tests the parameterized composite score calculation shared across
 all testing engines (except Three-Way Match).
@@ -36,7 +36,7 @@ class MockFlaggedEntry:
 @dataclass
 class MockTestResult:
     test_name: str = "Test"
-    # Sprint 887 (OUT-17): every engine result carries its identifier; top_flags read it.
+    # Every engine result carries its identifier; top_flags read it.
     test_key: str = "test"
     flag_rate: float = 0.0
     entries_flagged: int = 0
@@ -329,7 +329,7 @@ class TestCalculateCompositeScore:
 
 
 # =============================================================================
-# SPRINT 831 — SEVERITY FLOORS
+# SEVERITY FLOORS
 # =============================================================================
 
 
@@ -341,7 +341,7 @@ class TestSeverityFloors:
     """
 
     def test_one_high_row_in_a_large_population_is_moderate(self):
-        # 1 HIGH row in 10,000: base score ~0.01, which used to read LOW.
+        # 1 HIGH row in 10,000: base score ~0.01, which must not read LOW.
         results = [_make_test_result("Unbalanced", Severity.HIGH, [1], total=10_000)]
         result = calculate_composite_score(results, 10_000)
         assert result.score == FLOOR_MODERATE
@@ -355,7 +355,7 @@ class TestSeverityFloors:
         assert result.risk_tier == RiskTier.ELEVATED
 
     def test_482_high_rows_rate_high(self):
-        # The Sprint 829 case: 482 HIGH flags in a 5,000-entry GL rated LOW.
+        # 482 HIGH flags in a 5,000-entry GL must not rate LOW.
         results = [_make_test_result("Round", Severity.HIGH, list(range(482)), total=5_000)]
         base = calculate_composite_score(results, 5_000, severity_floors=False)
         result = calculate_composite_score(results, 5_000)

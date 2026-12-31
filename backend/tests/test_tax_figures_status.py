@@ -1,14 +1,13 @@
 """
-Sprint 856 → 860: the tax-figures banner, and the per-year sign-off gate.
+The tax-figures banner, and the per-year sign-off gate.
 
 1. Each banner says what the tax tables hold and which years are signed off.
 2. The frontend copy (``frontend/src/content/tax-figures.ts``) matches the
    backend text verbatim, so the page and the export say the same thing.
 3. Each covered tool's CSV export carries its banner as the first line (pinned
    in ``test_w2_reconciliation_routes.py`` / ``test_form_1099_routes.py``).
-4. The gate: an unsigned table runs through ``UNSIGNED_GRACE_UNTIL`` (the
-   council's 2026-12-15 date) and is refused after it; Form 1099 refuses a year
-   after its latest table.
+4. The gate: an unsigned table runs through ``UNSIGNED_GRACE_UNTIL`` and is refused after it; Form 1099
+   refuses a year after its latest table.
 
 The season check (warn from Nov 1, fail from Jan 1) is in
 ``test_sprint860_tax_tables.py``.
@@ -106,7 +105,7 @@ def test_frontend_banner_matches_backend(name, backend_text):
 
 @pytest.mark.parametrize("code", ["TAX_YEAR_NOT_SIGNED_OFF", "TAX_YEAR_NOT_AVAILABLE"])
 def test_frontend_maps_the_gate_codes(code):
-    """#308 Codex finding: a coded refusal fell through to "Something went wrong"."""
+    """A coded refusal must not fall through to "Something went wrong"."""
     assert re.search(rf"^\s*{code}:", FRONTEND_TRANSPORT.read_text(encoding="utf-8"), re.MULTILINE)
 
 

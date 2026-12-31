@@ -1,5 +1,5 @@
 """
-Sprint 8: Structural Snapshot Tests.
+Structural Snapshot Tests.
 
 Text-based structural verification for key report sections.
 Uses ReportLab story inspection (flowable types, Paragraph text,
@@ -253,7 +253,7 @@ class TestDisclaimerSection:
         build_disclaimer(story, styles, "journal_entry_testing", "ISA 240", sources_tool=None)
         paragraphs = [f for f in story if isinstance(f, Paragraph)]
         combined_text = " ".join(p.text for p in paragraphs).lower()
-        # Sprint 843: the standard memo footer ("It is not audit evidence ...").
+        # The standard memo footer ("It is not audit evidence ...").
         assert "it is not audit evidence" in combined_text, (
             "Disclaimer must carry the non-attestation language of the standard memo footer"
         )
@@ -276,7 +276,7 @@ class TestDisclaimerSection:
 
 
 class TestProofSummaryStructure:
-    """Verify proof summary section shape (Sprint 392)."""
+    """Verify proof summary section shape."""
 
     def test_proof_summary_with_data(self, styles, doc_width):
         story = []

@@ -1,10 +1,9 @@
-"""Sprint 875: concurrent wrong passwords cannot exceed the lockout limit.
+"""Concurrent wrong passwords cannot exceed the lockout limit.
 
-The login pipeline used to read the lockout state, run bcrypt (~250 ms) and only
-then add one to the failure counter in Python. N concurrent guesses all passed
-the check before any was counted, and lost increments to each other, so an
-attacker got hundreds of guesses per 15-minute lockout instead of five. The
-attempt is now claimed atomically in the database before bcrypt runs.
+The attempt is claimed atomically in the database before bcrypt runs. If the login pipeline read the lockout
+state, ran bcrypt (~250 ms) and only then added one to the counter in Python, N concurrent guesses would all
+pass the check before any was counted and lose increments to each other, giving an attacker hundreds of
+guesses per 15-minute lockout instead of five.
 """
 
 import pytest
@@ -89,7 +88,7 @@ def test_reset_after_lock_restores_claims(db_session, user):
 
 
 # ---------------------------------------------------------------------------
-# Independent review of PR #328: real concurrency, lock expiry, unknown emails
+# Real concurrency, lock expiry, unknown emails
 # ---------------------------------------------------------------------------
 
 

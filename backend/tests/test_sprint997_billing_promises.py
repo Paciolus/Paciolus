@@ -1,4 +1,4 @@
-"""Sprint 997 (pre-launch prompt 6, review CHG-01/02/03): billing statements that match the code.
+"""Billing statements match the code.
 
 6A  GET /billing/subscription returns the server's own ``trial_eligible`` and ``trial_days``
     (one trial per account, ``users.trial_used_at``), so the checkout and upgrade copy stop

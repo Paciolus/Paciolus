@@ -2,12 +2,12 @@
 Tests for Journal Entry Testing Engine — Tier 2 Tests (T9-T13)
 
 Covers:
-- Helper functions: _extract_time, _extract_number (Sprint 68)
-- T9: Single-User High Volume (Sprint 68)
-- T10: After-Hours Postings (Sprint 68)
-- T11: Sequential Numbering Gaps (Sprint 68)
-- T12: Backdated Entries (Sprint 68)
-- T13: Suspicious Keywords (Sprint 68)
+- Helper functions: _extract_time, _extract_number
+- T9: Single-User High Volume
+- T10: After-Hours Postings
+- T11: Sequential Numbering Gaps
+- T12: Backdated Entries
+- T13: Suspicious Keywords
 """
 
 import pytest
@@ -40,7 +40,7 @@ from je_testing_engine import (
 )
 
 # =============================================================================
-# TIER 2 HELPERS: _extract_time and _extract_number (Sprint 68)
+# TIER 2 HELPERS: _extract_time and _extract_number
 # =============================================================================
 
 
@@ -94,7 +94,7 @@ class TestExtractNumber:
 
 
 # =============================================================================
-# T9: SINGLE-USER HIGH VOLUME (Sprint 68)
+# T9: SINGLE-USER HIGH VOLUME
 # =============================================================================
 
 
@@ -272,7 +272,7 @@ class TestSingleUserHighVolume:
 
 
 # =============================================================================
-# T10: AFTER-HOURS POSTINGS (Sprint 68)
+# T10: AFTER-HOURS POSTINGS
 # =============================================================================
 
 
@@ -399,7 +399,7 @@ class TestAfterHoursPostings:
 
 
 # =============================================================================
-# T11: SEQUENTIAL NUMBERING GAPS (Sprint 68)
+# T11: SEQUENTIAL NUMBERING GAPS
 # =============================================================================
 
 
@@ -502,7 +502,7 @@ class TestNumberingGaps:
 
 
 # =============================================================================
-# T12: BACKDATED ENTRIES (Sprint 68)
+# T12: BACKDATED ENTRIES
 # =============================================================================
 
 
@@ -637,7 +637,7 @@ class TestBackdatedEntries:
 
 
 # =============================================================================
-# T13: SUSPICIOUS KEYWORDS (Sprint 68)
+# T13: SUSPICIOUS KEYWORDS
 # =============================================================================
 
 

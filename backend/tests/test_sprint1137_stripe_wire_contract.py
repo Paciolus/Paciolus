@@ -1,11 +1,10 @@
-"""What billing sends to Stripe, and what it reads back, through the real SDK (Sprint 1137).
+"""What billing sends to Stripe, and what it reads back, through the real SDK.
 
-Pre-launch order 51 moved stripe-python 16.0.1 to 17.2.0. The other billing tests replace the
-``stripe`` module, so they cannot see an SDK change what goes over the wire. These run the real
-billing functions through the real SDK with only its HTTP client replaced, and compare each
-request (method, path, form fields, idempotency key) with the one recorded on 16.0.1. The
-expected values were recorded on 16.0.1 and must not be edited to suit a newer SDK without a
-review: they are amounts, quantities, proration and cancellation.
+The other billing tests replace the ``stripe`` module, so they cannot see an SDK change what goes over the
+wire. These run the real billing functions through the real SDK with only its HTTP client replaced, and
+compare each request (method, path, form fields, idempotency key) with a recorded one. The expected values
+were recorded on stripe-python 16.0.1 and must not be edited to suit a newer SDK without a review: they are
+amounts, quantities, proration and cancellation.
 
 No request leaves the process and no real key is used.
 """
@@ -306,7 +305,7 @@ class TestRequestsAsRecorded:
             200,
             {"id": "pi_wire", "object": "payment_intent", "customer": "cus_wire", "amount": 10000},
         )
-        # Sprint 1139: a credit is a balance transaction, which adds to the balance.
+        # A credit is a balance transaction, which adds to the balance.
         wire.answers[("post", "/v1/customers/cus_wire/balance_transactions")] = (
             200,
             {

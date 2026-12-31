@@ -1,8 +1,7 @@
-"""Sprint 931: going concern indicators are withheld when unclassified balances exceed materiality.
+"""Going concern indicators are withheld when unclassified balances exceed materiality.
 
-Found 2026-12-11 by the overnight evaluation (``reports/tb-evaluation-2026-12-11.md``, P1-1): accounts the classifier
-leaves "unknown" are outside every category total. On a balanced nonprofit TB with a $40,000 surplus, six unclassified
-accounts made the going-concern section state "Net loss of $180,000" and "Total equity is negative" as fact.
+Accounts the classifier leaves "unknown" are outside every category total, so the going-concern section must not state
+a net loss or negative equity as fact while such accounts are material.
 
 An unknown account could sit on any side, so no indicator is safe from it. Above materiality the profile is not
 evaluated and says why; at or below materiality it is evaluated with a note naming what the totals leave out.
@@ -66,7 +65,7 @@ class TestEngine:
         assert report.unclassified_note in report.narrative
 
     def test_every_account_unclassified_is_not_evaluated(self):
-        # Codex #422: all totals zero must not read as "no indicators".
+        # All totals zero must not read as "no indicators".
         report = compute_going_concern_profile(
             total_assets=0,
             total_liabilities=0,

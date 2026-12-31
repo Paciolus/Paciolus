@@ -1,11 +1,10 @@
 """
-Sprint 816 — elapsed-time tests measure to period end, not to the processing date.
+Elapsed-time tests measure to period end, not to the processing date.
 
-FA-T11 (depreciation recalculation) divided accumulated depreciation — stated
-as of period end — by years elapsed to *today*. A register depreciated exactly
-on schedule to 2025-12-31 and tested ten months later had 6 of 6 assets
-flagged. IN-06 (slow-moving) had the same dependency. Every date here is fixed
-or relative to a fixed reference, so nothing depends on the wall clock.
+FA-T11 (depreciation recalculation) measures accumulated depreciation to the period end, not to *today*;
+otherwise a register depreciated exactly on schedule would be flagged when tested months later. IN-06
+(slow-moving) has the same dependency. Every date here is fixed or relative to a fixed reference, so nothing
+depends on the wall clock.
 """
 
 from __future__ import annotations

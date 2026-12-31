@@ -1,5 +1,5 @@
 """
-Sprint 860: the annual tax tables do their own arithmetic.
+The annual tax tables do their own arithmetic.
 
 A reviewer skims each year's table; these tests check what can be checked
 without a person: every figure cites a source, a fetched figure quotes the
@@ -79,7 +79,7 @@ def test_a_signed_off_year_names_who_and_when(year):
 
 @pytest.mark.parametrize("year", YEARS)
 def test_every_figure_quotes_the_sentence_that_states_it(year):
-    """Every year, 2025 included (re-read from its 2025 sources on 2026-12-05)."""
+    """Every year, 2025 included."""
     for name, figure in _all_figures(year).items():
         assert figure.excerpt.strip(), f"{year} {name}: no excerpt"
         assert _as_written(figure.value) in figure.excerpt, (

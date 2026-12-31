@@ -1,5 +1,5 @@
 """
-Sprint 860 (CEO decision 2026-12-05): users can see where each statutory figure came from.
+Users can see where each statutory figure came from.
 
 * ``GET /audit/w2-reconciliation/sources`` and ``GET /audit/form-1099/sources``
   return, for a tax year, each figure's label, value, citation, IRS document URL
@@ -191,7 +191,7 @@ def _rows(text: str) -> list[list[str]]:
 
 def _sources_block(rows: list[list[str]]) -> list[list[str]]:
     start = rows.index([tfs.SOURCES_SECTION_TITLE])
-    end = rows.index(["METHODOLOGY"])  # Sprint 1103: the methodology record follows
+    end = rows.index(["METHODOLOGY"])  # The methodology record follows
     return rows[start + 1 : end - 1]
 
 

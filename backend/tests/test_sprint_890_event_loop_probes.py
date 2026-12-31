@@ -1,4 +1,4 @@
-"""Sprint 890 (CEO brief 15E, review ST-03): blocking work runs off the event loop.
+"""Blocking work runs off the event loop.
 
 One probe per step: a blocking dependency is held open while ``GET /health/live`` must complete.
 See ``tests/helpers/event_loop_probe.py``.

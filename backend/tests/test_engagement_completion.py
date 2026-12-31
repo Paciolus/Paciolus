@@ -1,5 +1,5 @@
 """
-Tests for Sprint 359: Engagement Completion Gate.
+Tests for the Engagement Completion Gate.
 
 Covers:
 - EngagementStatus.COMPLETED value
@@ -89,8 +89,10 @@ class TestCompletionGate:
         client = make_client(user=user)
         mgr = EngagementManager(db_session)
         eng = mgr.create_engagement(
-            user.id, client.id,
-            datetime(2025, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC),
+            user.id,
+            client.id,
+            datetime(2025, 1, 1, tzinfo=UTC),
+            datetime(2025, 12, 31, tzinfo=UTC),
         )
         result = mgr.complete_engagement(user.id, eng.id)
         assert result.status == EngagementStatus.COMPLETED
@@ -101,8 +103,10 @@ class TestCompletionGate:
         client = make_client(user=user)
         mgr = EngagementManager(db_session)
         eng = mgr.create_engagement(
-            user.id, client.id,
-            datetime(2025, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC),
+            user.id,
+            client.id,
+            datetime(2025, 1, 1, tzinfo=UTC),
+            datetime(2025, 12, 31, tzinfo=UTC),
         )
 
         # Add reviewed follow-up items
@@ -125,8 +129,10 @@ class TestCompletionGate:
         client = make_client(user=user)
         mgr = EngagementManager(db_session)
         eng = mgr.create_engagement(
-            user.id, client.id,
-            datetime(2025, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC),
+            user.id,
+            client.id,
+            datetime(2025, 1, 1, tzinfo=UTC),
+            datetime(2025, 12, 31, tzinfo=UTC),
         )
 
         # Add unresolved follow-up item
@@ -152,17 +158,21 @@ class TestCompletionGate:
         client = make_client(user=user)
         mgr = EngagementManager(db_session)
         eng = mgr.create_engagement(
-            user.id, client.id,
-            datetime(2025, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC),
+            user.id,
+            client.id,
+            datetime(2025, 1, 1, tzinfo=UTC),
+            datetime(2025, 12, 31, tzinfo=UTC),
         )
 
         for _ in range(3):
-            db_session.add(FollowUpItem(
-                engagement_id=eng.id,
-                description="Unresolved",
-                tool_source="revenue_testing",
-                disposition=FollowUpDisposition.NOT_REVIEWED,
-            ))
+            db_session.add(
+                FollowUpItem(
+                    engagement_id=eng.id,
+                    description="Unresolved",
+                    tool_source="revenue_testing",
+                    disposition=FollowUpDisposition.NOT_REVIEWED,
+                )
+            )
         db_session.flush()
 
         with pytest.raises(ValueError, match="3 follow-up item"):
@@ -174,8 +184,10 @@ class TestCompletionGate:
         client = make_client(user=user)
         mgr = EngagementManager(db_session)
         eng = mgr.create_engagement(
-            user.id, client.id,
-            datetime(2025, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC),
+            user.id,
+            client.id,
+            datetime(2025, 1, 1, tzinfo=UTC),
+            datetime(2025, 12, 31, tzinfo=UTC),
         )
 
         # Add an archived NOT_REVIEWED item — should not block
@@ -200,23 +212,37 @@ class TestCompletionGate:
         client = make_client(user=user)
         mgr = EngagementManager(db_session)
         eng = mgr.create_engagement(
-            user.id, client.id,
-            datetime(2025, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC),
+            user.id,
+            client.id,
+            datetime(2025, 1, 1, tzinfo=UTC),
+            datetime(2025, 12, 31, tzinfo=UTC),
         )
 
         # 2 reviewed, 1 not
-        db_session.add(FollowUpItem(
-            engagement_id=eng.id, description="Reviewed 1", tool_source="tb",
-            disposition=FollowUpDisposition.INVESTIGATED_NO_ISSUE,
-        ))
-        db_session.add(FollowUpItem(
-            engagement_id=eng.id, description="Reviewed 2", tool_source="tb",
-            disposition=FollowUpDisposition.IMMATERIAL,
-        ))
-        db_session.add(FollowUpItem(
-            engagement_id=eng.id, description="Not reviewed", tool_source="tb",
-            disposition=FollowUpDisposition.NOT_REVIEWED,
-        ))
+        db_session.add(
+            FollowUpItem(
+                engagement_id=eng.id,
+                description="Reviewed 1",
+                tool_source="tb",
+                disposition=FollowUpDisposition.INVESTIGATED_NO_ISSUE,
+            )
+        )
+        db_session.add(
+            FollowUpItem(
+                engagement_id=eng.id,
+                description="Reviewed 2",
+                tool_source="tb",
+                disposition=FollowUpDisposition.IMMATERIAL,
+            )
+        )
+        db_session.add(
+            FollowUpItem(
+                engagement_id=eng.id,
+                description="Not reviewed",
+                tool_source="tb",
+                disposition=FollowUpDisposition.NOT_REVIEWED,
+            )
+        )
         db_session.flush()
 
         with pytest.raises(ValueError, match="1 follow-up item"):
@@ -236,8 +262,10 @@ class TestCompletionMetadata:
         client = make_client(user=user)
         mgr = EngagementManager(db_session)
         eng = mgr.create_engagement(
-            user.id, client.id,
-            datetime(2025, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC),
+            user.id,
+            client.id,
+            datetime(2025, 1, 1, tzinfo=UTC),
+            datetime(2025, 12, 31, tzinfo=UTC),
         )
         before = datetime.now(UTC)
         result = mgr.complete_engagement(user.id, eng.id)
@@ -251,8 +279,10 @@ class TestCompletionMetadata:
         client = make_client(user=user)
         mgr = EngagementManager(db_session)
         eng = mgr.create_engagement(
-            user.id, client.id,
-            datetime(2025, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC),
+            user.id,
+            client.id,
+            datetime(2025, 1, 1, tzinfo=UTC),
+            datetime(2025, 12, 31, tzinfo=UTC),
         )
         result = mgr.complete_engagement(user.id, eng.id)
         assert result.completed_by == user.id
@@ -262,8 +292,10 @@ class TestCompletionMetadata:
         client = make_client(user=user)
         mgr = EngagementManager(db_session)
         eng = mgr.create_engagement(
-            user.id, client.id,
-            datetime(2025, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC),
+            user.id,
+            client.id,
+            datetime(2025, 1, 1, tzinfo=UTC),
+            datetime(2025, 12, 31, tzinfo=UTC),
         )
 
         # Before completion
@@ -297,8 +329,10 @@ class TestArchiveFromCompleted:
         client = make_client(user=user)
         mgr = EngagementManager(db_session)
         eng = mgr.create_engagement(
-            user.id, client.id,
-            datetime(2025, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC),
+            user.id,
+            client.id,
+            datetime(2025, 1, 1, tzinfo=UTC),
+            datetime(2025, 12, 31, tzinfo=UTC),
         )
         mgr.complete_engagement(user.id, eng.id)
         archived = mgr.archive_engagement(user.id, eng.id)
@@ -309,8 +343,10 @@ class TestArchiveFromCompleted:
         client = make_client(user=user)
         mgr = EngagementManager(db_session)
         eng = mgr.create_engagement(
-            user.id, client.id,
-            datetime(2025, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC),
+            user.id,
+            client.id,
+            datetime(2025, 1, 1, tzinfo=UTC),
+            datetime(2025, 12, 31, tzinfo=UTC),
         )
         archived = mgr.archive_engagement(user.id, eng.id)
         assert archived.status == EngagementStatus.ARCHIVED
@@ -320,8 +356,10 @@ class TestArchiveFromCompleted:
         client = make_client(user=user)
         mgr = EngagementManager(db_session)
         eng = mgr.create_engagement(
-            user.id, client.id,
-            datetime(2025, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC),
+            user.id,
+            client.id,
+            datetime(2025, 1, 1, tzinfo=UTC),
+            datetime(2025, 12, 31, tzinfo=UTC),
         )
         mgr.archive_engagement(user.id, eng.id)
         with pytest.raises(InvalidEngagementTransitionError, match="terminal"):
@@ -333,8 +371,10 @@ class TestArchiveFromCompleted:
         client = make_client(user=user)
         mgr = EngagementManager(db_session)
         eng = mgr.create_engagement(
-            user.id, client.id,
-            datetime(2025, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC),
+            user.id,
+            client.id,
+            datetime(2025, 1, 1, tzinfo=UTC),
+            datetime(2025, 12, 31, tzinfo=UTC),
         )
         mgr.complete_engagement(user.id, eng.id)
         db_session.refresh(eng)
@@ -361,9 +401,15 @@ class TestStatusEnumCompatibility:
         mgr = EngagementManager(db_session)
 
         # Create 3 engagements in different states
-        e1 = mgr.create_engagement(user.id, client.id, datetime(2025, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC))
-        e2 = mgr.create_engagement(user.id, client.id, datetime(2024, 1, 1, tzinfo=UTC), datetime(2024, 12, 31, tzinfo=UTC))
-        e3 = mgr.create_engagement(user.id, client.id, datetime(2023, 1, 1, tzinfo=UTC), datetime(2023, 12, 31, tzinfo=UTC))
+        e1 = mgr.create_engagement(
+            user.id, client.id, datetime(2025, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC)
+        )
+        e2 = mgr.create_engagement(
+            user.id, client.id, datetime(2024, 1, 1, tzinfo=UTC), datetime(2024, 12, 31, tzinfo=UTC)
+        )
+        e3 = mgr.create_engagement(
+            user.id, client.id, datetime(2023, 1, 1, tzinfo=UTC), datetime(2023, 12, 31, tzinfo=UTC)
+        )
 
         mgr.complete_engagement(user.id, e2.id)
         mgr.archive_engagement(user.id, e3.id)

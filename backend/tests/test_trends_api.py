@@ -1,5 +1,5 @@
 """
-Tests for Trends API Endpoints — Sprint 243
+Tests for Trends API Endpoints
 
 Tests cover:
 - GET /clients/{id}/trends — trend analysis

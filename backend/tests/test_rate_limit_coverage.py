@@ -20,7 +20,7 @@ ROUTES_DIR = os.path.join(os.path.dirname(__file__), "..", "routes")
 MUTATING_METHODS = {"post", "put", "patch", "delete"}
 
 
-# AUDIT-07: Stripe webhook now rate-limited (10/min). No remaining exemptions.
+# No exemptions: the Stripe webhook is rate-limited too (10/min).
 RATE_LIMIT_EXEMPT: set[tuple[str, str, str]] = set()
 
 

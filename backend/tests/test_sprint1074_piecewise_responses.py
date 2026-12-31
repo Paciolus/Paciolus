@@ -1,4 +1,4 @@
-"""Sprint 1074 (pre-launch order 40A): a large response is validated and encoded in pieces.
+"""A large response is validated and encoded in pieces.
 
 ``prebuilt_json_response`` validated a whole result with one Pydantic call and wrote it with
 another, each holding the GIL for over a second on a 100,000-row analysis; with two of those at
@@ -108,8 +108,8 @@ async def _small_twm_result() -> dict[str, Any]:
 async def test_two_large_responses_at_once_leave_the_loop_running():
     """The loop's longest stall while two 90,000-match results are built is under a second.
 
-    Before Sprint 1074 each build made one ``validate_python`` call and one ``dump_json`` call over
-    the whole result, and each held the GIL throughout.
+    One ``validate_python`` call and one ``dump_json`` call over the whole result would each hold the GIL
+    throughout, so the build runs in pieces.
     """
     base = await _small_twm_result()
     content = {**base, "full_matches": [_match(i) for i in range(90_000)]}  # read-only: both builds share it
@@ -237,7 +237,7 @@ def _pieces(model: Any, content: Any) -> list[bytes]:
 
 
 def _cases() -> list[Any]:
-    """Every tool route that builds its response here, with its Sprint 1009, 1010 and 1045 fixtures."""
+    """Every tool route that builds its response here, with fixtures from the other response tests."""
     from tests.test_sprint1009_prebuilt_responses import _ENDPOINTS
     from tests.test_sprint1010_compact_exports import _bank_dense, _je_dense
     from tests.test_sprint1045_tb_prebuilt_response import _tb_file

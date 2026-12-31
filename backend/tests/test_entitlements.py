@@ -1,8 +1,7 @@
 """
 Tests for Tier Entitlements Configuration.
 
-Sprint 363 — Phase L, updated Phase LIX Sprint A.
-Updated Pricing v3: 4-tier system (Free/Solo/Professional/Enterprise).
+The 4-tier system (Free/Solo/Professional/Enterprise).
 
 Covers:
 1. Entitlement config completeness (all tiers defined)
@@ -10,7 +9,7 @@ Covers:
 3. Tool gating (free/solo restricted, professional/enterprise have all)
 4. Feature flags (workspace, export, priority_support)
 5. get_entitlements fallback behavior
-6. seats_included field (Phase LIX)
+6. seats_included field
 7. Format gating (free restricted, solo+ has all)
 """
 
@@ -177,7 +176,7 @@ class TestFeatureFlags:
 
 
 class TestSeatsIncluded:
-    """seats_included field — Phase LIX."""
+    """seats_included field."""
 
     def test_free_one_seat(self):
         assert get_entitlements(UserTier.FREE).seats_included == 1

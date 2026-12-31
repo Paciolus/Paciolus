@@ -1,6 +1,5 @@
-"""Sprint 1007 (pre-launch order 15, item 15C): the bank rec split pass reads
-its candidate pool from an index and searches combinations with lossless
-pruning, and returns exactly what the old pass returned.
+"""The bank rec split pass reads its candidate pool from an index and searches combinations with lossless
+pruning, and returns exactly what the reference pass returns.
 
 ``tests/reference_impls/bank_matching_before_order15.py`` holds the old
 ``match_transactions``, ``_split_match_pass`` and ``_find_split_subset``
@@ -144,7 +143,7 @@ def _random_candidates(rng: random.Random, n: int, sign: int, digits: int) -> li
     for k in range(n):
         if digits == 2:
             amount = Decimal(rng.randint(1, 20000)) / 100
-        else:  # many digits: sums no longer exact at 28 digits, so the exhaustive loop runs
+        else:  # many digits: sums are not exact at 28 digits, so the exhaustive loop runs
             amount = Decimal(rng.randint(1, 10**digits)) / Decimal(10 ** (digits - 3))
         out.append((k, LedgerTransaction(amount=amount * sign, row_number=k + 2)))
     if rng.random() < 0.1 and out:

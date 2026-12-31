@@ -1,9 +1,8 @@
-"""Sprint 1080 (pre-launch order 38, 38C): what the Team Dashboard's figures count.
+"""What the Team Dashboard's figures count.
 
-Owner decision 2026-12-24. The overview shows the firm's metered uploads in the current allowance
-period, the number the plan allowance is enforced on. The member table counts ToolActivity rows in
-the same window. Both used to count ActivityLog rows: trial balance diagnostics only, logged by the
-browser, this calendar month, including rows the member had cleared.
+The overview shows the firm's metered uploads in the current allowance period, the number the plan allowance
+is enforced on. The member table counts ToolActivity rows in the same window. ActivityLog is not the source:
+it holds trial balance diagnostics only, logged by the browser, and a member can clear it.
 """
 
 from __future__ import annotations
@@ -188,7 +187,7 @@ async def test_a_tie_goes_to_the_tool_used_last(api, db_session, firm):
 
 
 # ---------------------------------------------------------------------------
-# Sprint 1081 (38D): one row per member, most runs first
+# One row per member, most runs first
 # ---------------------------------------------------------------------------
 
 

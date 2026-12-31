@@ -1,4 +1,4 @@
-"""Sprint 891 (CEO brief 16C, review ST-17): entry documents name the real commands and counts."""
+"""Entry documents name the real commands and counts."""
 
 import json
 import re

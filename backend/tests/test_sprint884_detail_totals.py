@@ -1,10 +1,8 @@
-"""Sprint 884 / 9C (review OUT-05): a total equals the detail printed above it.
+"""A total equals the detail printed above it.
 
-The accrual completeness engine rounded each account balance and, separately,
-the unrounded total: two balances of 0.014 printed as 0.01 each over a total of
-0.03. Rule (CEO, 2026-11-18): half-up to cents, and a total shown beneath
-detail is computed from the detail as displayed. The same check covers the
-expense-category table and the financial statements.
+Half-up to cents, and a total shown beneath detail is computed from the detail as displayed: two balances of
+0.014 print as 0.01 each over a total of 0.02, not 0.03. The same check covers the expense-category table
+and the financial statements.
 """
 
 from __future__ import annotations

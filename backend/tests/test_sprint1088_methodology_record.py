@@ -1,4 +1,4 @@
-"""Sprint 1088 (pre-launch order 22, CHG-19): the methodology record of journal entry testing.
+"""The methodology record of journal entry testing.
 
 The engine builds one immutable record per run from the config and constants its tests read; the
 API returns it and the memo and the CSV print that record, never today's defaults.
@@ -94,7 +94,7 @@ def test_an_excluded_field_is_read_by_no_test():
 
 
 def test_the_named_cut_offs_kept_their_values():
-    """They were literals in the tests until Sprint 1088; naming them changed no value."""
+    """The cut-offs the tests use are named, so the record and the test read the same value."""
     p = _params(_record())
     expected = {
         "unbalanced_high": 1000,
@@ -271,7 +271,7 @@ def test_version_changes_with_a_fixed_rule_the_battery_and_the_revision(monkeypa
 
 
 def test_the_keyword_list_is_summarised_everywhere_but_still_drives_the_version(monkeypatch):
-    """Owner 2026-12-26: the workpaper must not tell a tested party which words to avoid."""
+    """The workpaper must not tell a tested party which words to avoid."""
     record = _record()
     shown = _params(record)["keywords"]
     assert shown["value"] == shown["default"]

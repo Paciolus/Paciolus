@@ -1,5 +1,5 @@
 """
-Tests for Sprint 202: Verification Token Cleanup Job.
+Tests for the Verification Token Cleanup Job.
 
 Covers cleanup_expired_verification_tokens() which deletes
 used or expired EmailVerificationToken rows on startup.

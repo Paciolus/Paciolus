@@ -1,4 +1,4 @@
-"""Sprint 909: Neon point-in-time restore drill (``scripts/neon_pitr_drill.py``).
+"""Neon point-in-time restore drill (``scripts/neon_pitr_drill.py``).
 
 In-memory fakes for R2 and the Neon API — no network, no database. Pins: the
 restore point is the chosen backup's snapshot time, the branch is always

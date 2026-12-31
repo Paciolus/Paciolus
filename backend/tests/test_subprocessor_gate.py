@@ -1,28 +1,19 @@
 """
-Sprint 807 (finding C-1) — every third party the product talks to must be listed.
+Every third party the product talks to must be listed.
 
-`docs/04-compliance/SUBPROCESSOR_LIST.md` carried five entries: Render, Vercel,
-Stripe, Sentry, SendGrid (Resend since Sprint 915). Two were missing:
+`docs/04-compliance/SUBPROCESSOR_LIST.md` must name every processor. Two kinds are easy to miss:
 
-- **Cloudflare (R2).** `shared/export_share_storage.py` has written export-share
-  **file bytes** to the `paciolus-exports` bucket since Sprint 611 (2026-04-23),
-  keyed `shares/<share_token_hash>`. That is customer financial export content —
-  the most sensitive payload the product handles. Cloudflare appeared in the
-  BCP/DR document only as a DNS provider and a hypothetical CDN fallback, never
-  as a processor.
-- **Google LLC.** `globals.css` loaded three font families from
-  `fonts.googleapis.com`, so every visitor's IP address and User-Agent went to
-  Google on every page load.
+- **Object storage.** `shared/export_share_storage.py` writes export-share **file bytes** to the
+  `paciolus-exports` bucket at Cloudflare, keyed `shares/<share_token_hash>`. That is customer
+  financial export content — the most sensitive payload the product handles.
+- **Third-party assets.** A font loaded from `fonts.googleapis.com` sends every visitor's IP
+  address and User-Agent to Google on every page load.
 
 `DATA_PROCESSING_ADDENDUM.md:208` commits in writing to *"Maintain an up-to-date
 list of subprocessors"*. For a product positioned on Zero-Storage privacy, an
 unlisted processor holding export bytes is the finding most likely to surface in
-a customer security review or a DPA negotiation.
-
-It went unnoticed for six months because nothing was checking. That is the same
-shape as D-4 (a route list that stopped matching) and T-3 (a pattern that came
-back after being fixed once), both in the same review — so the deliverable is the
-gate, and these are its tests.
+a customer security review or a DPA negotiation. These tests cover the gate that
+checks the list.
 """
 
 from __future__ import annotations
@@ -61,7 +52,7 @@ class TestSubprocessorListParsing:
     def test_the_active_subprocessors_are_read(self):
         listed = gate._listed_providers()
 
-        # The five that were always there (Resend replaced SendGrid, Sprint 915).
+        # The long-standing five.
         assert {"Render", "Vercel", "Stripe", "Sentry", "Resend"} <= listed
         assert "SendGrid" not in listed
 
@@ -77,15 +68,14 @@ class TestSubprocessorListParsing:
         """
         listed = gate._listed_providers()
 
-        # Sprint 862: GitHub *is* a processor now — GitHub Actions runs the daily
-        # database backup and the restore tests — so it moved into the Active
-        # table. Infrastructure that touches no customer data stays out.
+        # GitHub *is* a processor — GitHub Actions runs the daily database backup and the restore tests — so
+        # it is in the Active table. Infrastructure that touches no customer data stays out.
         assert "Dependabot" not in listed
         assert "Cloudflare DNS" not in listed
         assert "Prometheus" not in listed
 
     def test_github_is_listed_because_actions_processes_backups(self):
-        """Sprint 862: a workflow reads a customer-data secret, so GitHub must be listed."""
+        """A workflow reads a customer-data secret, so GitHub must be listed."""
         assert gate._workflows_with_customer_data(), "expected the backup workflows to be detected"
         assert "GitHub" in gate._listed_providers()
 
@@ -112,7 +102,7 @@ class TestCspHostExtraction:
 
     def test_no_component_link_tag_fetches_a_third_party_origin(self):
         """
-        The check that the first pass of Sprint 807 needed and did not have.
+        Every external host is accounted for.
 
         That pass removed the `@import` from `globals.css` and both hosts from
         the CSP, and declared C-2 resolved. The compiled bundle still contained
@@ -128,7 +118,7 @@ class TestCspHostExtraction:
 
         A gate that reads `globals.css` and the CSP and calls that "every
         external host" is a scan whose scope excludes the thing it was written
-        for — the defect the PR #185 review found.
+        for.
         """
         assert gate._component_link_hosts() == {}
 
@@ -203,10 +193,8 @@ class TestStorageBucketCoverage:
 
 class TestTheGateCanActuallyFail:
     """
-    Guards the gate itself. A check that passes because it found nothing is the
-    failure mode this review kept finding — see the PR #185 defect recorded in
-    the PR #185 review, where a scan's own filename filter excluded the module it was
-    written for.
+    Guards the gate itself: a check can pass because it found nothing, for example when a scan's own
+    filename filter excludes the module it was written for.
     """
 
     def test_an_unmapped_host_has_no_provider(self):

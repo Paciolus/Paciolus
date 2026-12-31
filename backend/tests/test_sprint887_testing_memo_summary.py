@@ -1,4 +1,4 @@
-"""Sprint 887 / 12C (review OUT-13): a testing memo's summary agrees with what the tests flagged.
+"""A testing memo's summary agrees with what the tests flagged.
 
 The seven testing memos chose their summary from the risk tier alone, and each
 Low text said "No anomalies exceeding the configured thresholds were detected"
@@ -51,7 +51,7 @@ def _generators():
     from revenue_testing_memo_generator import generate_revenue_testing_memo
 
     return {
-        "je": (generate_je_testing_memo, "GL lines"),  # Sprint 869: JE counts GL lines
+        "je": (generate_je_testing_memo, "GL lines"),  # JE counts GL lines
         "ap": (generate_ap_testing_memo, "payments"),
         "payroll": (generate_payroll_testing_memo, "entries"),
         "revenue": (generate_revenue_testing_memo, "entries"),

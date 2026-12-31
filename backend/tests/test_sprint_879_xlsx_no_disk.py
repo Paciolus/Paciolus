@@ -1,4 +1,4 @@
-"""Sprint 879e (review DH-06): XLSX exports write nothing to disk.
+"""XLSX exports write nothing to disk.
 
 openpyxl 3.1.5 writes each worksheet's XML through
 ``NamedTemporaryFile(prefix='openpyxl.', delete=False)`` before zipping it,

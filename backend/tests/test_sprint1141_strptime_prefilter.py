@@ -1,4 +1,4 @@
-"""Sprint 1141: date parsing skips formats a string cannot match, with the same answers.
+"""Date parsing skips formats a string cannot match, with the same answers.
 
 strptime keeps only a few compiled formats and empties that cache when it
 overflows, so trying 22 formats in turn rebuilt a pattern on almost every call.

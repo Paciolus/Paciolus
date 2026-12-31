@@ -1,4 +1,4 @@
-"""Sprint 1046 (pre-launch order 39, item 39C): a large response is encoded once.
+"""A large response is encoded once.
 
 ``prebuilt_json_response`` wrote the body with Pydantic's ``dump_json``, and if the body contained
 ``<digit>e-`` or ``0.0000`` anywhere it threw the body away and encoded it again the old way
@@ -31,7 +31,7 @@ from shared.json_response_builder import encode_json_content, prebuilt_json_resp
 
 
 def _old_fallback(model: Any, content: Any) -> bytes:
-    """What the fallback path (and FastAPI before Sprint 1009) wrote."""
+    """What the fallback path writes."""
     adapter = TypeAdapter(model)
     value = adapter.validate_python(content, from_attributes=True)
     return restore_exact_numbers(encode_json_content(adapter.dump_python(value, mode="json", by_alias=True)))

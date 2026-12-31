@@ -1,13 +1,12 @@
 """
-Sprint 839 — API inputs the app never sent now have a path from the app.
+Every API input has a path from the app.
 
 * Bank reconciliation: per-run materiality / performance materiality are
   validated with a clear message, and the result says per threshold whether
   the run supplied it or the default applied.
-* Three-Way Match: values supplied for one run are disclosed as such
-  (``settings_run_overrides``) in the result and the memo; the three manual
-  column mappings, previously parsed and then ignored, are applied to column
-  detection, and anything malformed is refused rather than dropped.
+* Three-Way Match: values supplied for one run are disclosed as such (``settings_run_overrides``) in the
+  result and the memo; the three manual column mappings are applied to column detection, and anything
+  malformed is refused rather than dropped.
 * W-2: a read-only endpoint lists the tax years the web form can run.
 """
 

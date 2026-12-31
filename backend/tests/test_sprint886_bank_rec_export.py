@@ -1,4 +1,4 @@
-"""Sprint 886 / 11B + 11G (review OUT-10, OUT-16): the bank reconciliation memo and CSV
+"""The bank reconciliation memo and CSV
 carry the tests, score, aging and thresholds of the run.
 
 The page sent only the summary, the column detections and the split-search
@@ -117,7 +117,7 @@ class TestMemoAndCsvMatchTheRun:
 
         for test in screen["rec_tests"]:
             assert re.search(rf"{re.escape(test['test_name'])}\s+{test['flagged_count']}\b", text), test["test_name"]
-        # One count per test, as on screen: 5 tests, not the 8 the score used to claim.
+        # One count per test, as on screen: the 5 tests that ran.
         assert re.search(rf"Tests Executed\s+{len(screen['rec_tests'])}\b", text)
 
         for aging in screen["outstanding_aging"]:

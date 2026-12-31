@@ -1,12 +1,11 @@
-"""Sprint 886 / 11C (review OUT-11): three-way match shows the engine's own classification.
+"""Three-way match shows the engine's own classification.
 
 The memo read ``composite.get("score", 0)``, but the three-way match engine emits
 no composite score and the export model declares none (``compute_twm_diagnostic_score``
 had no caller). So every memo printed "(0/100)" and "Composite Diagnostic Score:
 0.0/100", and renamed the engine's MEDIUM to MODERATE and HIGH to ELEVATED.
 
-Decided (CEO, 2026-11-19): no score; the engine's Low / Medium / High
-classification and wording on screen, PDF and CSV.
+No score; the engine's Low / Medium / High classification and wording on screen, PDF and CSV.
 """
 
 from __future__ import annotations

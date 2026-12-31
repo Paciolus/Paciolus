@@ -1,5 +1,5 @@
 """
-Tests for shared/data_quality.py — Sprint 152
+Tests for shared/data_quality.py
 
 Tests the config-driven data quality assessment shared across
 JE, AP, Revenue, FA, Inventory, and Payroll engines.

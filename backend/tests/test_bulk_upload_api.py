@@ -24,7 +24,7 @@ from database import get_db
 from main import app
 from models import User, UserTier
 
-# Sprint 812: exercise these routes with the rate limiter ON (see conftest.limiter_enabled).
+# Exercise these routes with the rate limiter ON (see conftest.limiter_enabled).
 pytestmark = pytest.mark.usefixtures("limiter_enabled")
 
 # =============================================================================
@@ -143,7 +143,7 @@ class TestBulkUpload:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("override", ["override_solo", "override_enterprise"])
     async def test_bulk_upload_refuses_processing_with_501_for_any_verified_user(self, request, override):
-        """Sprint 888: bulk upload runs no analysis, so it answers 501 and stores no job, on every plan."""
+        """Bulk upload runs no analysis, so it answers 501 and stores no job, on every plan."""
         request.getfixturevalue(override)
         from shared import bulk_job_store
 

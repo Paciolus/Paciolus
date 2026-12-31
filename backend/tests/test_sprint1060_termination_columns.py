@@ -1,4 +1,4 @@
-"""Sprint 1060 (pre-launch order 37A): the account records when it was terminated.
+"""The account records when it was terminated.
 
 Terms §12.3 promises that a terminated account's stored data is deleted within
 30 days. A job cannot count 30 days from a moment nobody stored: ``users`` had

@@ -1,8 +1,7 @@
-"""Sprint 720 — AST guardrail: no module-global mutable state in routes/.
+"""AST guardrail: no module-global mutable state in routes/.
 
-Pre-Sprint-720 ``routes/bulk_upload.py`` carried job state in a module-
-level ``_bulk_jobs: OrderedDict[str, dict]``. Per-worker, per-process,
-lost on deploy. The 2026-04-24 Guardian audit (#1.4) flagged it.
+Job state in a module-level dict (``_bulk_jobs: OrderedDict[str, dict]``) is per-worker, per-process, and
+lost on deploy.
 
 This test scans every file under ``backend/routes/`` for any new such
 pattern so the bug class can't silently come back. Same pattern as

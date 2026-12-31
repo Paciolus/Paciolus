@@ -1,7 +1,7 @@
 """
 Tests for Benchmark API Endpoints.
 
-Sprint 45: Benchmark Comparison Engine
+Benchmark Comparison Engine
 
 Tests cover:
 - GET /benchmarks/industries - List available industries

@@ -1,14 +1,11 @@
 """
-Sprint 814 — malformed numeric input is a 400, never a 500.
+Malformed numeric input is a 400, never a 500.
 
-1. ``parse_uploaded_file`` crashed with ``OverflowError`` when an identifier
-   column (check number, GL account, account number) held ``Infinity`` or
-   ``1e999999``: it ran ``int(float(x))`` to strip a trailing ``.0``. Found by
-   injecting 13 garbage numerics into every cell of the AP, JE, Payroll,
-   Revenue, Fixed Asset and Inventory fixtures — 5 of the 6 tools 500'd.
-2. ``run_single_file_testing`` (the six single-file testing tools) never
-   received Sprint 713's ``ArithmeticError`` handling, so anything in that
-   family escaped as a 500 and was logged at ERROR.
+1. ``parse_uploaded_file`` accepts an identifier column (check number, GL
+   account, account number) holding ``Infinity`` or ``1e999999``. Stripping a
+   trailing ``.0`` with ``int(float(x))`` would raise ``OverflowError``.
+2. ``run_single_file_testing`` (the six single-file testing tools) handles ``ArithmeticError``, so nothing
+   in that family escapes as a 500 logged at ERROR.
 3. Both sampling handlers likewise let ``ArithmeticError`` through. Not
    reproduced from real input (the sampling engine parses through
    ``safe_decimal``) — the handler is defence in depth, pinned here so it
@@ -117,10 +114,9 @@ async def test_sampling_maps_arithmetic_error_to_422(override_auth_verified, pat
 
 
 def test_no_tool_run_is_recorded_in_a_background_task():
-    """Starlette sends the response body before it awaits background tasks,
-    so the client's immediate ``refreshToolRuns()`` raced the insert and could
-    cache a run list without the new row (PR #183 fixed six routes; Sprint 814
-    the remaining eleven call sites). Record synchronously, always."""
+    """Starlette sends the response body before it awaits background tasks, so the client's immediate
+    ``refreshToolRuns()`` would race the insert and could cache a run list without the new row. Record
+    synchronously, always."""
     import ast
 
     backend = Path(__file__).parent.parent
@@ -157,7 +153,7 @@ def test_no_tool_run_is_recorded_in_a_background_task():
     ],
 )
 async def test_sampling_rejects_non_finite_form_values(override_auth_verified, path, form):
-    """Sprint 824: these were accepted, and most then 500'd serialising nan/inf."""
+    """Accepted, most of these would 500 serialising nan/inf."""
     import httpx
 
     from main import app
@@ -217,10 +213,9 @@ def test_both_sampling_routes_have_float_form_fields_to_guard():
 async def test_every_float_form_field_on_both_sampling_routes_rejects_non_finite(
     override_auth_verified, path, field_name, bad
 ):
-    """Sprint 814 (filed observation, fixed in Sprint 824): the four cases above
-    pin the fields the review happened to try. This sweeps every float form
-    field on both routes, derived from the handler signatures, so a field added
-    later — or dropped from ``_require_finite`` — cannot accept nan/inf."""
+    """The cases above pin chosen fields. This sweeps every float form field on both routes, derived from
+    the handler signatures, so a field added later — or dropped from ``_require_finite`` — cannot accept
+    nan/inf."""
     import httpx
 
     from main import app
@@ -235,7 +230,7 @@ async def test_every_float_form_field_on_both_sampling_routes_rejects_non_finite
 
 
 def _scope_of(db):
-    """Sprint 890 (15E): the helpers take a session factory, not a session."""
+    """The helpers take a session factory, not a session."""
     from contextlib import contextmanager
 
     @contextmanager

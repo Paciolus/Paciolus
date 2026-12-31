@@ -1,10 +1,10 @@
-"""Sprint 1036 (pre-launch order 35, 35A): a credit memo in the AR sub-ledger no longer fails the analysis.
+"""A credit memo in the AR sub-ledger does not fail the analysis.
 
-AR-01b (``ar_sl_negative_invoice``) passed the raw ``ARSubledgerEntry`` as its flag's
-entry. That row serialises without ``entry_source`` and names its date ``invoice_date``,
-so ``AREntryResponse`` refused the whole response and ``POST /audit/ar-aging`` answered
-500 for any sub-ledger holding one negative invoice (an ordinary credit memo). The flag
-now carries the same entry shape as every other sub-ledger flag (``_sl_to_entry``).
+The AR-01b (``ar_sl_negative_invoice``) flag carries the same entry shape as every other
+sub-ledger flag (``_sl_to_entry``). A raw ``ARSubledgerEntry`` serialises without
+``entry_source`` and names its date ``invoice_date``, so ``AREntryResponse`` would refuse the
+whole response and ``POST /audit/ar-aging`` would answer 500 for any sub-ledger holding one
+negative invoice (an ordinary credit memo).
 
 These tests hold:
 

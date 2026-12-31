@@ -1,5 +1,5 @@
 """
-Sprint 783: every persisted model that holds money or account identifiers must be
+Every persisted model that holds money or account identifiers must be
 disclosed in the Zero-Storage compliance document.
 
 WHY THIS EXISTS
@@ -157,7 +157,7 @@ class TestZeroStorageDisclosure:
         )
 
     def test_the_sprint_783_tables_are_disclosed(self):
-        """Regression pin for every table this sprint had to add to §2.2."""
+        """These tables stay listed in §2.2."""
         documented = _documented_tables()
         for table in (
             "uncorrected_misstatements",
@@ -176,10 +176,9 @@ class TestZeroStorageDisclosure:
     def test_flagged_accounts_disclosure_is_honest(self):
         """`tool_runs.flagged_accounts` stores account NAMES, not a count.
 
-        The §2.1 example originally read "3 flagged accounts", which reads as a
-        tally. It is a JSON list of account-name strings extracted from uploaded
-        tool output, so the row must not imply otherwise — this was the specific
-        claim that made the rewritten §1.1 definition false on first attempt.
+        It is a JSON list of account-name strings extracted from uploaded tool
+        output, so the §2.1 row must not read as a tally ("3 flagged accounts");
+        that would make the §1.1 definition false.
         """
         text = ZERO_STORAGE_DOC.read_text(encoding="utf-8")
         row = re.search(r"^\|\s*\*\*Tool Run Records\*\*\s*\|(.+)$", text, re.MULTILINE)

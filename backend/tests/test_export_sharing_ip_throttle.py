@@ -1,9 +1,7 @@
-"""Sprint 698: per-IP passcode-failure throttle for export-share download.
+"""Per-IP passcode-failure throttle for export-share download.
 
-Sprint 696 added per-token passcode lockout (same share + many failures
-from one attacker → lockout). Sprint 698 layers per-IP tracking so an
-attacker cycling through MANY share tokens from one IP is bounded
-before the brute-force accumulates enough signal across tokens.
+Per-token passcode lockout stops many failures on one share. Per-IP tracking bounds an attacker cycling
+through MANY share tokens from one IP before the brute-force accumulates enough signal across tokens.
 
 Tests here exercise the interaction directly by calling
 ``_verify_passcode_or_raise`` — the HTTP layer is covered by the
@@ -22,9 +20,8 @@ from fastapi import HTTPException
 def _reset_ip_tracker():
     """Each test starts with a clean IP-failure tracker state.
 
-    Sprint 718: storage moved to ``shared/ip_failure_tracker.py``. In tests
-    (no REDIS_URL) the underlying ``_memory_store`` dict still functions as
-    the store; ``reset_all_for_admin_unlock()`` clears it.
+    Storage is ``shared/ip_failure_tracker.py``. In tests (no REDIS_URL) the underlying ``_memory_store``
+    dict is the store; ``reset_all_for_admin_unlock()`` clears it.
     """
     from shared import ip_failure_tracker
 
@@ -97,7 +94,7 @@ class TestPerIpThrottle:
         assert len(ip_failure_tracker._memory_store["198.51.100.7"]) == 1
 
     def test_blocked_ip_429_even_with_correct_passcode(self, db_session):
-        """Sprint 698 key invariant: once the IP crosses the threshold,
+        """Key invariant: once the IP crosses the threshold,
         even a correct passcode gets 429 — prevents an attacker from
         probing to see which passcode works after they've hit the wall."""
         import time

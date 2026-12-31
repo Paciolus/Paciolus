@@ -1,11 +1,8 @@
-"""Sprint 887 / 12F (review OUT-21): the engagement indicator is points, every band is reachable.
+"""The engagement indicator is points, every band is reachable.
 
-The anomaly summary computed ``high*3 + medium*2 + low`` plus a coverage
-penalty — an unbounded count — and printed it as "{tier} ({score}/100)" under
-"Engagement Risk Indicator", with a High tier no input could reach. Decided
-(CEO, 2026-11-20): it is "Follow-Up Item Points", printed as points with no
-/100; bands "Under 8 points", "8–14 points", "15 points or more", by points
-alone; no risk or testing-tier words; weights and band edges printed.
+"Follow-Up Item Points" is an unbounded count, printed as points with no /100; bands "Under 8 points", "8–14
+points", "15 points or more", by points alone; no risk or testing-tier words; weights and band edges
+printed.
 """
 
 from __future__ import annotations
@@ -32,8 +29,8 @@ TIER_WORDS = ("LOW", "MODERATE", "ELEVATED", "HIGH RISK", "/100", "Risk Indicato
         (0, 4, 0, 0, 8, "8–14 points"),  # edge: 8
         (4, 1, 0, 0, 14, "8–14 points"),  # edge: 14
         (5, 0, 0, 0, 15, "15 points or more"),  # edge: 15
-        (1, 0, 0, 0, 3, "Under 8 points"),  # one high item no longer forces a band
-        (3, 0, 0, 0, 9, "8–14 points"),  # three high items no longer force the top band
+        (1, 0, 0, 0, 3, "Under 8 points"),  # one high item does not force a band
+        (3, 0, 0, 0, 9, "8–14 points"),  # three high items do not force the top band
         (400, 250, 900, 18, 2627, "15 points or more"),  # a large count
     ],
 )

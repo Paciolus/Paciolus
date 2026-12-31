@@ -1,15 +1,11 @@
-"""Sprint 724 — re-export shim guardrail.
+"""Re-export shim guardrail.
 
-After Sprint 724 removed the back-compat re-export block from
-``backend/shared/helpers.py``, the module owns only a small set of native
-helpers. This test prevents the shim from accidentally returning: it scans
-every backend file for ``from shared.helpers import X`` and fails CI if X is
-not in the explicit native-symbol allowlist.
+``backend/shared/helpers.py`` owns only a small set of native helpers and re-exports nothing. This test
+scans every backend file for ``from shared.helpers import X`` and fails CI if X is not in the explicit
+native-symbol allowlist.
 
-Without this gate, a future PR could "fix" an import error by re-adding
-``from shared.upload_pipeline import memory_cleanup as memory_cleanup`` to
-``shared/helpers.py``, silently restoring the shim and re-introducing the
-62-call-site forking pattern that motivated Sprint 724.
+Without this gate, a future PR could "fix" an import error by adding ``from shared.upload_pipeline import
+memory_cleanup as memory_cleanup`` to ``shared/helpers.py``, silently creating a re-export shim.
 """
 
 from __future__ import annotations
@@ -26,9 +22,9 @@ BACKEND_ROOT = REPO_ROOT / "backend"
 sys.path.insert(0, str(BACKEND_ROOT))
 
 
-# These are the symbols Sprint 724 deliberately keeps in shared.helpers. Any
-# name imported from shared.helpers that is NOT in this set means either:
-#   (a) someone re-introduced the shim (the bad case Sprint 724 banned), or
+# The symbols that belong in shared.helpers. Any name imported from shared.helpers that is NOT in this set
+# means either:
+#   (a) someone introduced a re-export shim (the bad case), or
 #   (b) someone added a new native helper without updating this allowlist
 #       (acceptable; bump the allowlist with the addition).
 ALLOWED_HELPER_NAMES: frozenset[str] = frozenset(
@@ -37,9 +33,8 @@ ALLOWED_HELPER_NAMES: frozenset[str] = frozenset(
         "try_parse_risk_band",
         "parse_json_list",
         "parse_json_mapping",
-        # Sprint 754: client-access helpers (is_authorized_for_client,
-        # get_accessible_client, require_client, require_client_owner)
-        # moved to `shared.client_access`. All 6 callers migrated.
+        # Client-access helpers (is_authorized_for_client, get_accessible_client, require_client,
+        # require_client_owner) live in `shared.client_access`.
     }
 )
 
@@ -80,7 +75,7 @@ def _imports_from_helpers(source: str) -> list[str]:
 
 
 class TestNoHelpersReexports:
-    """The Sprint 724 guardrail."""
+    """The guardrail."""
 
     def test_no_disallowed_imports(self):
         violations: list[tuple[Path, str]] = []

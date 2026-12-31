@@ -1,4 +1,4 @@
-"""Sprint 881 (AZ-09) — two concurrent first purchases cannot both complete. PostgreSQL only.
+"""Two concurrent first purchases cannot both complete. PostgreSQL only.
 
 Two checkouts for one new account run at the same time, each in its own committed
 session, against a fake Stripe whose ``Customer.create`` and ``Session.create`` each take
@@ -9,8 +9,7 @@ created, exactly one can be paid.
 
 Without the row lock both requests see an empty account, both open a session, and
 both sessions can be paid — this test then fails (checked by hand with
-``billing.purchase_admission.lock_purchaser`` patched to a no-op; see Sprint 881 in
-tasks/todo.md).
+``billing.purchase_admission.lock_purchaser`` patched to a no-op).
 
 SQLite has no row locks, so this module is skipped there; CI's
 ``backend-tests-postgres`` job runs it.

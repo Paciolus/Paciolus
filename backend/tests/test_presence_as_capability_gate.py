@@ -1,5 +1,5 @@
 """
-Sprint 810 (finding T-3) — the gate that stops presence-as-capability returning.
+The gate that stops presence-as-capability returning.
 
 The DEC review's F-005 corrected four test classes whose only assertion was
 ``assert callable(some_function)``. Four months later the full-spectrum review
@@ -117,7 +117,7 @@ def _is_exempt(filename: str, text: str) -> bool:
 
 
 def test_no_undocumented_presence_as_capability_assertions():
-    """The gate. 27 of these existed before Sprint 810."""
+    """The gate."""
     offenders = [
         f"{filename}:{lineno}  {text}"
         for filename, lineno, text in _find_assertions()
@@ -132,8 +132,7 @@ def test_every_exemption_still_corresponds_to_a_real_assertion():
     """
     The other direction, and the one that matters more over time: an exemption
     whose assertion has been deleted or rewritten is dead permission sitting in
-    the allowlist, waiting to excuse something it was never argued for. This is
-    the failure mode of every stale list this review found.
+    the allowlist, waiting to excuse something it was never argued for.
     """
     present = {(filename, text) for filename, _lineno, text in _find_assertions()}
     stale: list[str] = []
@@ -160,8 +159,7 @@ def test_every_exemption_carries_a_reason():
 def test_the_scan_finds_something(tmp_path: Path):
     """
     Guards the gate itself. A regex that silently matches nothing would make
-    every assertion above pass vacuously — which is how a gate stops gating,
-    and the exact shape of the defect the PR #185 review found.
+    every assertion above pass vacuously.
     """
     assert _find_assertions(), "the scan found no `assert callable` at all — check the regex"
 

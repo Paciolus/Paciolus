@@ -1,16 +1,15 @@
-"""Sprint 935: TB anomaly rules — the 2026-12-11 evaluation's P2 findings on the exception list.
+"""TB anomaly rules on the exception list.
 
-``reports/tb-evaluation-2026-12-11.md``:
-- P2-5  a round amount below materiality was "medium", above it "low" (smaller rated higher).
-- P2-6  Dividends / Distributions (debit-balance equity) flagged "should be Credit", high, +8 each.
-- P2-7  "Allowance for Obsolete Inventory" reported as a suspense account; QuickBooks's own holding
-        accounts ("Ask My Accountant", "Uncategorized Income/Expense") were not.
-- P2-8  concentration shares of an absolute-balance sum ("34.9% of total assets" beside $148,000).
-- P2-10 "Loan from Officer", "Loans from Directors", "Note Payable - Owner" not related party;
-        "Management Fee Income - Affiliate" described as an intercompany payable.
-- P2-14 a material credit-balance asset scored twice (named +8 and an unnamed +3).
-- CV-4  every 100-step in an ordinary chart was a "gap" (found by the session).
-- P3    a round thousand in a cutoff-sensitive account rated "high".
+- A round amount above materiality never rates lower than one below it.
+- Dividends / Distributions (debit-balance equity) are not flagged "should be Credit".
+- "Allowance for Obsolete Inventory" is not a suspense account; QuickBooks's own holding accounts
+  ("Ask My Accountant", "Uncategorized Income/Expense") are.
+- A concentration share uses the same total the report prints, not an absolute-balance sum.
+- "Loan from Officer", "Loans from Directors" and "Note Payable - Owner" are related party;
+  "Management Fee Income - Affiliate" is not described as an intercompany payable.
+- A material credit-balance asset scores once.
+- An ordinary step of 100 in a chart of accounts is not a "gap".
+- A round thousand in a cutoff-sensitive account does not rate "high".
 """
 
 from __future__ import annotations

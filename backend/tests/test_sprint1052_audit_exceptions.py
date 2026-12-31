@@ -1,10 +1,8 @@
-"""Sprint 1052 (pre-launch order 28, item 26D): dependency-audit exceptions are complete and not expired.
+"""Dependency-audit exceptions are complete and not expired.
 
-dependency-compliance.yml ignored CVE-2026-3219 (pip, GHSA-58qw-9mgm-455v) with a review date of
-2026-05-22. pip 26.1 fixed it; the exception stayed seven months past its date because nothing checked.
-The exception is gone, the audit environment upgrades to a patched pip, and
-``scripts/check_audit_exceptions.py`` fails on any ``--ignore-vuln`` without an advisory identifier,
-a reason, an owner or an unexpired review date. Fixture dates are relative to today.
+``scripts/check_audit_exceptions.py`` fails on any ``--ignore-vuln`` without an advisory identifier, a
+reason, an owner or an unexpired review date; otherwise an exception can outlive its fix unnoticed. The
+audit environment upgrades to a patched pip. Fixture dates are relative to today.
 """
 
 from __future__ import annotations

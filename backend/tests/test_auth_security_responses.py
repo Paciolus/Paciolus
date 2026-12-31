@@ -1,7 +1,7 @@
 """
-Tests for services.auth.security_responses (Sprint 747).
+Tests for services.auth.security_responses.
 
-Pins the AUDIT-07 F4 enumeration-safety contract: the same 401 body /
+Pins the enumeration-safety contract: the same 401 body /
 headers must come back regardless of why the credential check failed.
 """
 
@@ -28,7 +28,7 @@ def test_includes_www_authenticate_header() -> None:
 
 
 def test_repeated_calls_return_identical_response_shape() -> None:
-    """Stability: AUDIT-07 F4 requires the body to never reveal which
+    """Stability: the body must never reveal which
     branch of the login pipeline failed (wrong-password vs unknown-email
     vs locked vs IP-blocked). The helper enforces that by being the only
     way to produce the response."""

@@ -1,9 +1,9 @@
-"""Sprint 929: a blank Account Name (or Type / Currency / Subtype) cell no longer crashes the TB analysis.
+"""A blank Account Name (or Type / Currency / Subtype) cell does not crash the TB analysis.
 
-Found 2026-12-11 by the overnight product evaluation: with an Account Number + Account Name file, a row whose name
-cell is empty — or a trailing empty row, which Excel exports often carry — raised AttributeError ('float' object has
-no attribute 'lower'). Under pandas 3 ``astype(str)`` keeps a missing cell as NaN, and the route only catches
-ValueError / KeyError / TypeError, so the user got a 500.
+With an Account Number + Account Name file, a row whose name cell is empty — or a trailing empty row, which Excel
+exports often carry — must not raise AttributeError ('float' object has no attribute 'lower'). Under pandas 3
+``astype(str)`` keeps a missing cell as NaN, and the route only catches ValueError / KeyError / TypeError, so the
+user would get a 500.
 """
 
 from __future__ import annotations

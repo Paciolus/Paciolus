@@ -1,13 +1,10 @@
 """
-Sprint 916 — an "Account Number" column is the account key, not dropped.
+An "Account Number" column is the account key, not dropped.
 
-Found by the Sprint 823 multi-period discovery pass (MP-2, 2026-12-05): with
-the commonest export header pair, ``Account Number`` + ``Account Name``, the
-detector gave the account (key) slot to "Account Name" (weight 1.0) and left
-the number column unused. Two different accounts sharing a name — an asset
-``1450 Deposits`` and a liability ``2450 Deposits`` — were summed into one
-"Deposits" row before any tool saw them, with no warning. The shared TB
-detector feeds every trial-balance tool.
+With the commonest export header pair, ``Account Number`` + ``Account Name``, the number is the key. If the
+detector gave the key slot to "Account Name", two different accounts sharing a name — an asset ``1450
+Deposits`` and a liability ``2450 Deposits`` — would be summed into one "Deposits" row before any tool saw
+them, with no warning. The shared TB detector feeds every trial-balance tool.
 """
 
 from __future__ import annotations
@@ -104,11 +101,9 @@ def _flags(result: dict) -> dict[str, set[str]]:
 
 
 def test_name_rules_give_the_same_answer_with_or_without_a_code_column():
-    """The FX-prefix, symbolic-name and intercompany checks read the account's own
-    name, so keying on the number (Sprint 916) changes no finding. Before the
-    fix, "1099 — EUR-AR …" lost its FX flag, "1599 — ????-UNIDENTIFIED" its
-    symbolic flag, and the two affiliate balances (which offset) were each
-    reported as unmatched intercompany."""
+    """The FX-prefix, symbolic-name and intercompany checks read the account's own name, so keying on the
+    number changes no finding: "1099 — EUR-AR …" keeps its FX flag, "1599 — ????-UNIDENTIFIED" its symbolic
+    flag, and the two affiliate balances (which offset) are not reported as unmatched intercompany."""
     code_keyed = audit_trial_balance_streaming(
         _tb("Account Number,Account Name,Debit,Credit", _NAME_RULE_ROWS), "coded.csv"
     )
@@ -119,10 +114,9 @@ def test_name_rules_give_the_same_answer_with_or_without_a_code_column():
     assert name_keyed["column_detection"]["account_column"] == "Account Name"
 
     coded, named = _flags(code_keyed), _flags(name_keyed)
-    # Sprint 928 (CEO decision 2026-12-11): a name with no classifying signal takes
-    # its number's range, so "1599 — ????-UNIDENTIFIED" is an asset with a credit
-    # balance (a natural-balance flag) where the bare name stays unclassified. The
-    # name rule this test guards — the symbolic/suspense flag — must hold either way.
+    # A name with no classifying signal takes its number's range, so "1599 — ????-UNIDENTIFIED" is an asset
+    # with a credit balance (a natural-balance flag) where the bare name stays unclassified. The name rule
+    # this test guards — the symbolic/suspense flag — must hold either way.
     for flags in (coded, named):
         assert flags.pop("????-UNIDENTIFIED", set()) & {"suspense_account", "is_suspense_account"}
     assert coded == named
@@ -131,7 +125,7 @@ def test_name_rules_give_the_same_answer_with_or_without_a_code_column():
 
 
 # ─────────────────────────────────────────────────────────────────────
-# Codex P1 on PR #392: consumers that read only ``account_column``
+# Consumers that read only ``account_column``
 # ─────────────────────────────────────────────────────────────────────
 # The standalone expense-category, accrual-completeness, population-profile and
 # preflight tools (and the TB path's name-keyword engines) keyed and classified

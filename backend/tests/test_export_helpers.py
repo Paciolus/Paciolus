@@ -1,10 +1,9 @@
 """
-Sprint 96.5: Tests for shared export helper functions.
+Tests for shared export helper functions.
 Validates the download-response builders produce correct headers and content.
 
-Sprint 819 item 7: ``attachment_response`` is the one place every
-file-download endpoint builds its response; the body is sent as a single chunk
-(the PDF builder no longer streams 8 KB chunks).
+``attachment_response`` is the one place every
+file-download endpoint builds its response; the body is sent as a single chunk.
 """
 
 import asyncio

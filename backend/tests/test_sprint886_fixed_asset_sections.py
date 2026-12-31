@@ -1,4 +1,4 @@
-"""Sprint 886 / 11I (review comparison table): the fixed-asset memo prints only what the engine computes.
+"""The fixed-asset memo prints only what the engine computes.
 
 The roll-forward, depreciation-rate and category-composition sections read
 top-level fields the fixed-asset engine never emits (register totals,

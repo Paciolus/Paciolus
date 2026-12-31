@@ -1,10 +1,8 @@
-"""Sprint 877: a revoked impersonation token must not come back to life when Redis misbehaves.
+"""A revoked impersonation token must not come back to life when Redis misbehaves.
 
-Each worker probed Redis once; a failed first probe pinned it to a private
-in-memory store for life, so a revocation posted to another worker was never
-seen. A failing EXISTS also fell back to that empty memory and answered "not
-revoked". Where revocation is meant to be shared (production + REDIS_URL), an
-unconfirmable check now means revoked, and the probe is retried.
+A worker's private in-memory store cannot see a revocation posted to another
+worker. Where revocation is meant to be shared (production + REDIS_URL), an
+unconfirmable check means revoked, and a failed Redis probe is retried.
 """
 
 from unittest.mock import MagicMock, patch

@@ -1,4 +1,4 @@
-"""Sprint 881 — checkout can no longer create a second subscription (AZ-09).
+"""Checkout cannot create a second subscription.
 
 ``orchestrate_checkout`` loaded the user's subscription only to reuse the customer and
 decide the trial, then opened another ``mode: subscription`` session. An active
@@ -9,7 +9,7 @@ Now:
 * a new-subscription checkout is refused (409) while a non-terminal subscription
   exists locally or in Stripe;
 * plan and interval changes update the existing Stripe subscription
-  (``POST /billing/change-plan``, effective now, prorated — CEO 2026-11-18);
+  (``POST /billing/change-plan``, effective at once, prorated);
 * purchase admission is serialized on the user row and every checkout has a durable
   ``checkout_attempts`` row; opening a new checkout expires any earlier session still
   payable, so at most one can complete;

@@ -1,4 +1,4 @@
-"""Sprint 888 (CEO brief 13B): plan facts in the published copy match the code.
+"""Plan facts in the published copy match the code.
 
 - One successful analysis run is one upload, whatever the number of files
   (``shared.entitlement_checks.uploads_used_this_period``).
@@ -21,8 +21,8 @@ USER_GUIDE = (REPO / "docs" / "07-user-facing" / "USER_GUIDE.md").read_text(enco
 
 
 def _faq(question: str) -> str:
-    # Pre-launch order 20: an answer may be a template literal (the limits answer is written from
-    # the upload capabilities) with a comment line before it.
+    # An answer may be a template literal (the limits answer is written from the upload capabilities) with a
+    # comment line before it.
     m = re.search(
         re.escape(question) + r"',\s*(?://[^\n]*\n\s*)*answer:\s*(?:'((?:[^'\\]|\\.)*)'|`((?:[^`\\]|\\.)*)`)",
         PRICING_TS,
@@ -104,8 +104,7 @@ def test_user_guide_states_share_lifetimes_per_plan():
     assert (pro, ent) == (24, 48)
     assert "up to 48 hours" not in USER_GUIDE
     assert f"after {pro} hours on Professional or {ent} hours on Enterprise" in USER_GUIDE
-    # Pre-launch order 26 (16B): the purge that deletes a dead link's file runs every
-    # EXPORT_SHARE_PURGE_INTERVAL_MINUTES (it said "an hourly cleanup").
+    # The purge that deletes a dead link's file runs every EXPORT_SHARE_PURGE_INTERVAL_MINUTES.
     from cleanup_scheduler import EXPORT_SHARE_PURGE_INTERVAL_MINUTES
 
     assert "hourly cleanup" not in USER_GUIDE

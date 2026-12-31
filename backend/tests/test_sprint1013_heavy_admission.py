@@ -1,4 +1,4 @@
-"""Sprint 1013 (pre-launch order 18): one heavy request per worker, held through the response.
+"""One heavy request per worker, held through the response.
 
 The admission slot is taken before the multipart body is read and released after the response
 is sent. A second heavy request on the same worker is refused at once with 503 + Retry-After,

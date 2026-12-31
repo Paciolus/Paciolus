@@ -1,4 +1,4 @@
-"""Sprint 1112 (pre-launch order 44, 44B): an out-of-balance combined sheet counts like a single sheet."""
+"""An out-of-balance combined sheet counts like a single sheet."""
 
 from __future__ import annotations
 

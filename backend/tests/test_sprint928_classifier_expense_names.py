@@ -1,12 +1,12 @@
-"""Sprint 928: common expense names, and the number range never overriding the name.
+"""Common expense names, and the number range never overriding the name.
 
-CEO decisions 2026-12-11 (the CEO is the accountant):
+The rules:
 1. These common names are expenses — "I can't think of any reasons they would be anything besides expenses."
 2. An account-number range must never override the account name; when they disagree the user is told, because the
    account may be misused or mislabelled. The range may still classify a name that gives no signal.
 
-Found on production: "6200 Utilities" was unknown, so a balanced pre-closing TB failed the balance-sheet check by
-exactly its $4,100 balance.
+An expense left unknown (such as "6200 Utilities") makes a balanced pre-closing TB fail the balance-sheet check by
+exactly its balance.
 """
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ EXPENSES = [
     "Sales Commissions",
 ]
 
-# Forms of the same words that belong elsewhere — the new rules must not take them.
+# Forms of the same words that belong elsewhere — the expense rules must not take them.
 NOT_EXPENSES = [
     ("Accrued Utilities", "liability"),
     ("Prepaid Insurance", "asset"),
@@ -74,7 +74,7 @@ NOT_EXPENSES = [
     ("Bank Loan", "liability"),
     ("Bank Overdraft", "liability"),
     ("Cash in Bank", "asset"),
-    # Codex #419: compound expense phrases must not outweigh a balance-sheet qualifier.
+    # Compound expense phrases must not outweigh a balance-sheet qualifier.
     ("2100 Office Supplies Payable", "liability"),
     ("1300 Prepaid Office Supplies", "asset"),
     ("Accrued Repairs and Maintenance", "liability"),
@@ -164,7 +164,7 @@ class TestNumberNameMismatchCheck:
 
 
 def test_the_check_file_now_passes_the_balance_sheet_check():
-    """The production case: 19 accounts, balanced, pre-closing; "6200 Utilities" was unknown."""
+    """19 accounts, balanced, pre-closing, with an expense named "6200 Utilities"."""
     rows = [
         ("1000", "Cash - Operating", "48250", ""),
         ("1100", "Accounts Receivable", "31600", ""),

@@ -1,4 +1,4 @@
-"""Sprint 1049 (pre-launch order 39, item 39F): a local image build leaves local-only files out.
+"""A local image build leaves local-only files out.
 
 Order 19 (item 14): a local ``docker build backend/`` copied the developer's git-ignored ``venv/``
 into the image, because ``backend/.dockerignore`` did not exclude it. The host builds from git,

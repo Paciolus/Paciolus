@@ -1,9 +1,8 @@
 """
-Sprint 821 — check-then-act sequences that the blocked event loop used to
-serialise within a worker (PR #217 review).
+Check-then-act sequences that must hold when requests run concurrently in the thread pool.
 
-Once the handlers left the event loop, two requests in one worker could
-interleave exactly as two requests in two workers always could. These tests
+Handlers run in the thread pool, so two requests in one worker can interleave
+exactly as two requests in two workers can. These tests
 drive the interleaving deterministically with two separate sessions on a
 file-backed SQLite database — the shape of two production requests.
 """
@@ -101,7 +100,7 @@ def test_both_seat_consuming_handlers_lock_before_counting(handler):
     import ast
     import inspect
 
-    import services.organization_workflows as org_routes  # Sprint 892 (17B): the workflows moved
+    import services.organization_workflows as org_routes  # The workflows are here
 
     tree = ast.parse(inspect.getsource(org_routes))
     fn = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == handler)

@@ -1,4 +1,4 @@
-"""Sprint 885 / 10B (review OUT-02): every Excel cell goes through one typed writer.
+"""Every Excel cell goes through one typed writer.
 
 The workpaper wrote ``workpaper_date`` — an unrestricted string — straight into
 a cell, so "=1+1" was saved as a live formula; the lead-sheet notes and risk

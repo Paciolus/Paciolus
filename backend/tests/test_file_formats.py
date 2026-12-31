@@ -77,11 +77,11 @@ class TestFormatProfile:
             profile.label = "Modified"
 
     def test_ods_is_parse_supported(self):
-        """ODS should have parse_supported=True (Sprint 432)."""
+        """ODS should have parse_supported=True."""
         assert FORMAT_PROFILES[FileFormat.ODS].parse_supported is True
 
     def test_pdf_is_parse_supported(self):
-        """PDF should have parse_supported=True (Sprint 427)."""
+        """PDF should have parse_supported=True."""
         assert FORMAT_PROFILES[FileFormat.PDF].parse_supported is True
 
 
@@ -307,7 +307,7 @@ class TestHelpers:
 
 
 # =============================================================================
-# TSV / TXT Profile Assertions (Sprint 422)
+# TSV / TXT Profile Assertions
 # =============================================================================
 
 
@@ -346,7 +346,7 @@ class TestTsvTxtProfiles:
 
 
 # =============================================================================
-# QBO / OFX Profile Assertions (Sprint 423)
+# QBO / OFX Profile Assertions
 # =============================================================================
 
 
@@ -413,7 +413,7 @@ class TestQboOfxProfiles:
 
 
 # =============================================================================
-# IIF Profile Assertions (Sprint 426)
+# IIF Profile Assertions
 # =============================================================================
 
 

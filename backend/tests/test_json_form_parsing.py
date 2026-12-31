@@ -1,4 +1,4 @@
-"""Sprint 883 (review ST-09): a mapping of the wrong JSON shape is a 400, not a 500.
+"""A mapping of the wrong JSON shape is a 400, not a 500.
 
 ``parse_json_mapping`` ran ``json.loads`` and then ``mapping.keys()``, catching
 only ``JSONDecodeError``: valid JSON of the wrong shape (``[]``, ``null``,

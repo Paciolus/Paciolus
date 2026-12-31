@@ -1,11 +1,9 @@
-"""Sprint 870 part B (#274): one client behind Cloudflare and Render shares one bucket.
+"""One client behind Cloudflare and Render shares one bucket.
 
-Production returned zero 429s from 2026-10-01 to 2026-11-25. The part-A probe
-showed why: every request arrives from one of Render's rotating internal
-proxies (``10.x``), ``TRUSTED_PROXY_IPS`` was empty, so the anonymous key was
-the proxy — a 75-request burst from one client was spread over about seven
-buckets. The second ``X-Forwarded-For`` hop was a Cloudflare edge (all nine
-logged hashes matched Cloudflare's published ranges).
+In production every request arrives from one of Render's rotating internal proxies (``10.x``). With
+``TRUSTED_PROXY_IPS`` empty the anonymous key would be the proxy, and a burst from one client would be
+spread over several buckets, so no 429 is ever returned. The second ``X-Forwarded-For`` hop is a Cloudflare
+edge.
 
 The fix is the production value documented in ``docs/ops/ENVIRONMENT_VARIABLES.md``:
 Render's internal range plus Cloudflare's. After it was set, the same burst
@@ -26,9 +24,8 @@ from shared import rate_limits
 DOC = Path(__file__).resolve().parents[2] / "docs" / "ops" / "ENVIRONMENT_VARIABLES.md"
 CLIENT = "8.8.4.4"
 
-# Observed on production 2026-11-25 (peer, Cloudflare edge): addresses from the
-# same networks as the logged ones (peers are Render internal; the edges are in
-# 162.158.0.0/15, 108.162.192.0/18 and 172.64.0.0/13).
+# The shape of a production request (peer, Cloudflare edge): peers are Render internal; the edges are in
+# 162.158.0.0/15, 108.162.192.0/18 and 172.64.0.0/13.
 HOPS = [
     ("10.29.199.206", "108.162.200.10"),
     ("10.25.65.174", "162.158.10.20"),

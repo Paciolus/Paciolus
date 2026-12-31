@@ -1,13 +1,11 @@
-"""Sprint 936: ratios on wrong-signed balances, data completeness, gross margin with no cost of sales,
+"""Ratios on wrong-signed balances, data completeness, gross margin with no cost of sales,
 and the debt basis in the going-concern working-capital indicator.
 
-``reports/tb-evaluation-2026-12-11.md``:
-- P2-4  credit Cash / AR, debit AP, credit COGS gave "DSO -6 days - Excellent collection efficiency",
-        "DPO 943 days", "CCC -11,595 days", "gross margin 101.3%", "quick ratio -0.17", all calculable.
-- P2-11 "Data Completeness 100%" beside "Unrecognized Account Types 4".
-- P3    "100.0% - Strong gross margin" when no cost of sales was recognised.
-- Sprint 933 follow-up: the working-capital indicator did not say loans without a term in the name
-        are counted non-current.
+- Credit Cash / AR, debit AP and credit COGS are not calculable. A figure from them would mislead:
+  "DSO -6 days - Excellent collection efficiency", "gross margin 101.3%", "quick ratio -0.17".
+- Data completeness is not 100% beside unrecognized account types.
+- No "Strong gross margin" when no cost of sales was recognised.
+- The working-capital indicator says loans without a term in the name are counted non-current.
 """
 
 from __future__ import annotations

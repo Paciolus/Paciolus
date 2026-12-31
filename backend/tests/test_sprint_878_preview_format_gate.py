@@ -1,4 +1,4 @@
-"""Sprint 878 (review AZ-04): a preview token must not carry a PDF past the Free format limit.
+"""A preview token must not carry a PDF past the Free format limit.
 
 ``POST /audit/preview-pdf`` cached the uploaded PDF with no format check.
 ``POST /audit/trial-balance`` then checked ``enforce_format_access`` against

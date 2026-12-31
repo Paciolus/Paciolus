@@ -1,10 +1,9 @@
-"""Sprint 930: current-asset / current-liability buckets and the multi-sheet AR / AP totals.
+"""Current-asset / current-liability buckets and the multi-sheet AR / AP totals.
 
-Found by the 2026-12-11 overnight evaluation (reports/tb-evaluation-2026-12-11.md, P1-3 and P1-4):
-- QuickBooks-style cash accounts ("Checking", "Savings", "Undeposited Funds") were left out of current assets — the
-  current ratio read 1.05 where 1.95 was right; a credit card balance was non-current; bonds payable were current.
-- A multi-sheet workbook consolidated every total except accounts receivable and accounts payable, so DSO and DPO
-  said "no receivables" while AR was $38,000.50.
+- QuickBooks-style cash accounts ("Checking", "Savings", "Undeposited Funds") are current assets, a credit card
+  balance is current, and bonds payable are non-current. The current ratio depends on all three.
+- A multi-sheet workbook consolidates every total, accounts receivable and accounts payable included. Without
+  them DSO and DPO would say "no receivables" on a workbook that has them.
 """
 
 from __future__ import annotations

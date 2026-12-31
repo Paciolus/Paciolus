@@ -1,5 +1,5 @@
 """Synthetic files with a chosen number of round amounts, one per testing tool
-that caps its round-amount list (pre-launch order 21, items 10A-10C).
+that caps its round-amount list.
 
 Every other row is a non-round amount below the round-amount minimum, so it
 can never be a round flag.

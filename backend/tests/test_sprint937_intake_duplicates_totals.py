@@ -1,11 +1,10 @@
-"""Sprint 937: TB intake — duplicate account numbers and labelled totals rows.
+"""TB intake: duplicate account numbers and labelled totals rows.
 
-``reports/tb-evaluation-2026-12-11.md``:
-- P2-12 three accounts numbered 1000 (Cash - Operating 30,000, Petty Cash Fund 20,000, Rent Expense
-        12,000) became one "1000 Rent Expense" expense of 62,000; total assets fell to 98,000 and the
-        PDF said "Duplicate Account Codes Not checked".
-- P2-13 a "Total Debits/Credits" row was read as an account: debits and credits $684,000 on a
-        $342,000 TB, still "BALANCED", coverage halved.
+- Accounts that share a number stay separate accounts and are reported as duplicates. Merging
+  Cash - Operating, Petty Cash Fund and Rent Expense, all numbered 1000, would turn assets into
+  an expense.
+- A "Total Debits/Credits" row is not read as an account. Reading it would double debits and
+  credits while the TB still says "BALANCED".
 """
 
 from __future__ import annotations
@@ -132,7 +131,7 @@ class TestTotalsLabels:
 
 class TestGeneratedKeysNeverCollide:
     def test_a_source_code_that_looks_like_a_generated_key_stays_separate(self):
-        # Codex #429: "1000 (2)" in the file must not absorb the second name under 1000.
+        # "1000 (2)" in the file must not absorb the second name under 1000.
         csv = (
             "Account Number,Account Name,Debit,Credit\n1000,Cash,10000,\n1000,Accounts Receivable,20000,\n"
             "1000 (2),Rent Expense,3000,\n3000,Common Stock,,33000\n"

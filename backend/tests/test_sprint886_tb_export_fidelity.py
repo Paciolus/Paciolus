@@ -1,4 +1,4 @@
-"""Sprint 886 / 11A (review OUT-09): the trial balance export shows what the screen showed.
+"""The trial balance export shows what the screen showed.
 
 ``AuditResultInput`` declared no ``going_concern``, ``analytics`` or
 ``materiality_source``, and Pydantic dropped them. The PDF then read the missing
@@ -169,7 +169,7 @@ class TestNotSuppliedIsNotNone:
     async def test_materiality_source_not_supplied_says_not_available(self, engagement):
         screen = await _analyse(engagement.id)
         screen.pop("materiality_source")
-        screen.pop("materiality_basis")  # Sprint 886 / 11G: the structured basis
+        screen.pop("materiality_basis")  # The structured basis
 
         text = _pdf_text((await _post("/export/pdf", json=screen)).content)
         assert "Performance materiality — Engagement" not in text

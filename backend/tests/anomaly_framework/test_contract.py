@@ -1,10 +1,9 @@
-"""Sprint 700: unit tests for the generator ↔ engine contract layer.
+"""Unit tests for the generator ↔ engine contract layer.
 
 These tests exercise ``check_contract`` in isolation. The full
 cross-registry meta-test lives in ``tests/anomaly_framework/
 test_contract_compliance.py`` and walks every annotated generator/engine
-pair; that file stays in report-only mode during Sprints B–D and flips
-to fail-mode in Sprint E.
+pair.
 """
 
 from __future__ import annotations
@@ -151,8 +150,7 @@ class TestCheckContractViolationCases:
             assert check_contract(contract, evidence, f"gen_{scope}") == []
 
     def test_multiple_violations_returned_in_one_call(self):
-        """Sprint 700 invariant: surface all gaps in one pass so fixers
-        can address them together instead of fix-one-see-next."""
+        """Surface all gaps in one pass so fixers can address them together instead of fix-one-see-next."""
         contract = EngineInputContract(
             tool="revenue",
             required_columns=frozenset(),

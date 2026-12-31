@@ -1,5 +1,5 @@
 """
-Sprint 819 — every file download is sent with Cache-Control: no-store.
+Every file download is sent with Cache-Control: no-store.
 
 A downloaded export is client financial data; only the export-share download
 set no-store, so the other ~20 export endpoints left caching to the browser.

@@ -3,13 +3,11 @@
 `docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md` tells customers that
 ``tool_runs.flagged_accounts`` carries "the account *names* a tool flagged —
 identifiers only, never their balances". That is a promise in a document
-shown to customers and prospective auditors, and until Sprint 801 nothing
-enforced it.
+shown to customers and prospective auditors; these tests enforce it.
 
-Measured at the time: all seven extractors in ``shared/account_extractors.py``
-copy an account-name field (``account`` / ``gl_account`` / ``account_name``)
-and nothing else, so the invariant held. Seven correct extractors and an
-eighth one sprint away is not a control — it is luck with good odds.
+The extractors in ``shared/account_extractors.py`` copy an account-name field
+(``account`` / ``gl_account`` / ``account_name``) and nothing else. A new
+extractor could break that without any other test noticing.
 
 Two things are checked:
 

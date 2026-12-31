@@ -1,5 +1,5 @@
 """
-Sprint 392: Tests for Proof Summary Section in PDF Memos.
+Tests for Proof Summary Section in PDF Memos.
 
 Validates:
 - build_proof_summary_section() generates table flowables
@@ -134,7 +134,7 @@ class TestBuildProofSummarySection:
         assert table is not None
         # Table data is stored in _cellvalues
         data = table._cellvalues
-        # Row with "Tests With No Exceptions Flagged" should have "1" (Sprint 865: never "clear")
+        # Row with "Tests With No Exceptions Flagged" should have "1" (never "clear")
         clear_row = [row for row in data if row[0] == "Tests With No Exceptions Flagged"]
         assert len(clear_row) == 1
         assert clear_row[0][1] == "1"
@@ -145,7 +145,7 @@ class TestBuildProofSummarySection:
         result = _make_result()
         del result["column_detection"]
         build_proof_summary_section(story, styles, 468.0, result)
-        # Sprint 886 (OUT-15): not supplied prints "Not available", never 0%.
+        # Not supplied prints "Not available", never 0%.
         from reportlab.platypus import Table as RLTable
 
         table = [item for item in story if isinstance(item, RLTable)][0]
@@ -163,7 +163,7 @@ class TestBuildProofSummarySection:
 
         table = [item for item in story if isinstance(item, RLTable)][0]
         comp_row = [row for row in table._cellvalues if row[0] == "Data Completeness"]
-        assert comp_row[0][1] == "Not available"  # Sprint 886 (OUT-14): never 0%
+        assert comp_row[0][1] == "Not available"  # Never 0%
 
     def test_empty_test_results_counts_via_composite(self):
         story = []

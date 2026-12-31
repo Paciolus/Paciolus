@@ -1,4 +1,4 @@
-"""Sprint 890 (CEO brief 15B, review ST-05): one source for upload limits and enabled formats.
+"""One source for upload limits and enabled formats.
 
 ``GET /upload/capabilities`` serves what the upload pipeline enforces; the frontend derives its
 pickers, client-side checks, labels and too-large message from it. Its defaults file is the
@@ -30,7 +30,7 @@ def test_limits_are_the_ones_the_pipeline_enforces():
     caps = upload_capabilities()
     assert caps.max_file_size_bytes == MAX_FILE_SIZE_BYTES == 100 * 1024 * 1024
     assert caps.max_file_size_mb == 100
-    # Pre-launch order 20: per-tool row limits; the trial balance's is a distinct field.
+    # Per-tool row limits; the trial balance's is a distinct field.
     assert caps.default_max_rows == DEFAULT_MAX_ROWS
     assert caps.trial_balance_max_rows == max_rows_for(TRIAL_BALANCE)
     assert [r.tool for r in caps.row_limits] == list(UPLOAD_TOOLS)

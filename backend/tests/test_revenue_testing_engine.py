@@ -1,5 +1,5 @@
 """
-Revenue Testing Engine Tests — Sprint 491 (Council Remediation)
+Revenue Testing Engine Tests
 
 Stub tests verifying core public API contract for run_revenue_testing().
 Exercises: pipeline with valid/empty data, result structure,

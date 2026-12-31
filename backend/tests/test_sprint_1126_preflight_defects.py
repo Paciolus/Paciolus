@@ -1,4 +1,4 @@
-"""Pre-launch order 46: the pre-flight defects the public samples showed (items 1 and 12)."""
+"""The pre-flight on the public samples."""
 
 from __future__ import annotations
 

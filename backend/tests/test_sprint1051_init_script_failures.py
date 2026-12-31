@@ -1,4 +1,4 @@
-"""Sprint 1051 (pre-launch order 28, item 26C): scripts/init.sh stops on a failed install and checks versions.
+"""scripts/init.sh stops on a failed install and checks versions.
 
 The script ran ``set -e`` without ``pipefail`` and piped each install into ``tail -1``, so a failed
 ``pip install`` passed as tail's success and the script printed "Backend dependencies installed".

@@ -1,4 +1,4 @@
-"""Sprint 969 (A-01): the bank-rec memo's ending-balance bridge.
+"""The bank-rec memo's ending-balance bridge.
 
 A hand-worked example, checkable on paper. The engine's sign convention is the
 same on both sides: receipts positive, payments negative.
@@ -18,9 +18,8 @@ same on both sides: receipts positive, payments negative.
       GL 10,040.00 -> adjusted book 10,050.00 -> reconciles
       GL 10,000.00 -> adjusted book 10,010.00 -> residual 40.00
 
-The method the memo used before Sprint 969 (bank - |bank-only| + |ledger-only|,
-book side unadjusted) gives 10,000 - 40 + 2,350 = 12,310.00 against 10,040.00
-and calls a reconciled account "do not reconcile".
+The method bank - |bank-only| + |ledger-only|, book side unadjusted, gives 10,000 - 40 + 2,350 = 12,310.00
+against 10,040.00 and would call a reconciled account "do not reconcile".
 """
 
 from decimal import Decimal
@@ -99,7 +98,7 @@ class TestBridgeArithmetic:
         """Guard the reason for the fix: the unsigned aggregates cannot bridge."""
         s = _engine_summary()
         old_adjusted_bank = 10_000.00 - s["bank_only_amount"] + s["ledger_only_amount"]
-        assert old_adjusted_bank == 12_310.00  # != 10,040.00: the old memo said "do not reconcile"
+        assert old_adjusted_bank == 12_310.00  # != 10,040.00: that method would say "do not reconcile"
 
     def test_explicit_signed_totals_without_matches(self):
         summary = {

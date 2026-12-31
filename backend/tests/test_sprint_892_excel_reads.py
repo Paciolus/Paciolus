@@ -1,4 +1,4 @@
-"""Sprint 892 (CEO brief 17A, review ST-15): Excel files are opened once; behaviour unchanged.
+"""Excel files are opened once; behaviour unchanged.
 
 The XLSX pre-parse row check opened the workbook a second time just to read its recorded
 dimensions. It now runs on the parser's own open, with the same log event and the same message.
@@ -29,7 +29,7 @@ def test_sized_workbook_over_the_limit_is_refused_before_parsing_with_the_same_m
         parse_uploaded_file_by_format(_sized_workbook(30), "tb.xlsx", max_rows=10)
     assert exc.value.status_code == 400
     assert exc.value.detail == (
-        # Pre-launch order 20: the one row-limit message, whichever check refuses the file.
+        # The one row-limit message, whichever check refuses the file.
         "The file has more than 10 rows, the maximum. Please reduce the file size or split into smaller files."
     )
 

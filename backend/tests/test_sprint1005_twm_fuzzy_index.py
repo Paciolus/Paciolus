@@ -1,5 +1,4 @@
-"""Sprint 1005 (pre-launch order 15, item 15A): the three-way match fuzzy
-fallback is indexed and returns exactly what the full scan returned.
+"""The three-way match fuzzy fallback is indexed and returns exactly what the full scan returned.
 
 ``tests/reference_impls/three_way_fuzzy_before_order15.py`` holds the old fuzzy
 phase verbatim. Every test here runs it and the engine on the same input and
@@ -121,7 +120,7 @@ def random_config(rng: random.Random) -> ThreeWayMatchConfig:
 
 
 def serialized(result) -> str:
-    # Sprint 1097: the reference builds no methodology record (and a record states its run time).
+    # The reference builds no methodology record (and a record states its run time).
     return json.dumps({k: v for k, v in result.to_dict().items() if k != "methodology"}, default=str)
 
 
@@ -132,7 +131,7 @@ def assert_same_as_reference(pos, invs, recs, config=None) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Engine against the verbatim old fuzzy phase
+# Engine against the reference fuzzy phase
 # ---------------------------------------------------------------------------
 
 

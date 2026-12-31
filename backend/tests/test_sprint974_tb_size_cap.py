@@ -1,9 +1,7 @@
-"""Sprint 974 — trial balance size cap and classification memo.
+"""Trial balance size cap and classification memo.
 
-O-2 (2026-12-16): a 240k-row TB took ~9 minutes and ~2 GB per process. The
-classifier was asked about each account ~8 times per run (80% of the time); it
-now memoises. A TB past its row limit (shared/row_limits.py, pre-launch order 20) is refused
-during ingestion.
+The classifier is asked about each account several times per run, so it memoises. A TB past its row limit
+(shared/row_limits.py) is refused during ingestion.
 """
 
 from __future__ import annotations
@@ -83,7 +81,7 @@ class TestClassifierMemo:
 
 class TestTrialBalanceRowCap:
     def test_the_limit_is_the_approved_one(self):
-        # Pre-launch order 20: 50,000 rows across the selected sheets (owner, 2026-12-24).
+        # 50,000 rows across the selected sheets.
         assert rl.max_rows_for(rl.TRIAL_BALANCE) == 50_000
 
     def test_at_the_cap_passes(self):

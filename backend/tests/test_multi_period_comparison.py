@@ -1,5 +1,5 @@
 """
-Tests for Sprint 61 Multi-Period Trial Balance Comparison.
+Tests for Multi-Period Trial Balance Comparison.
 
 Tests cover:
 - Account name normalization

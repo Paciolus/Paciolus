@@ -37,6 +37,7 @@ from je_testing_engine import (
 # T1: UNBALANCED ENTRIES
 # =============================================================================
 
+
 class TestUnbalancedEntries:
     """Tests for test_unbalanced_entries()."""
 
@@ -103,6 +104,7 @@ class TestUnbalancedEntries:
 # T2: MISSING FIELDS
 # =============================================================================
 
+
 class TestMissingFields:
     """Tests for test_missing_fields()."""
 
@@ -160,6 +162,7 @@ class TestMissingFields:
 # T3: DUPLICATE ENTRIES
 # =============================================================================
 
+
 class TestDuplicateEntries:
     """Tests for test_duplicate_entries()."""
 
@@ -209,6 +212,7 @@ class TestDuplicateEntries:
 # =============================================================================
 # T4: ROUND DOLLAR AMOUNTS
 # =============================================================================
+
 
 class TestRoundAmounts:
     """Tests for test_round_amounts()."""
@@ -265,7 +269,7 @@ class TestRoundAmounts:
         entries = [JournalEntry(debit=100000, row_number=i) for i in range(1, 100)]
         config = JETestingConfig(round_amount_max_flags=5)
         result = run_round_amounts_test(entries, config)
-        # Sprint 829: the cap bounds what is listed, not what is counted.
+        # The cap bounds what is listed, not what is counted.
         assert len(result.flagged_entries) == 5
         assert result.entries_flagged == 99
 
@@ -291,23 +295,18 @@ class TestRoundAmounts:
 # T5: UNUSUAL AMOUNTS
 # =============================================================================
 
+
 class TestUnusualAmounts:
     """Tests for test_unusual_amounts()."""
 
     def test_normal_amounts_no_flags(self):
-        entries = [
-            JournalEntry(account="Cash", debit=100, row_number=i)
-            for i in range(1, 11)
-        ]
+        entries = [JournalEntry(account="Cash", debit=100, row_number=i) for i in range(1, 11)]
         result = run_unusual_amounts_test(entries, JETestingConfig())
         assert result.entries_flagged == 0
 
     def test_outlier_flagged(self):
         # 29 normal entries + 1 huge outlier (need enough entries so stdev stays small)
-        entries = [
-            JournalEntry(account="Cash", debit=100, row_number=i)
-            for i in range(1, 30)
-        ]
+        entries = [JournalEntry(account="Cash", debit=100, row_number=i) for i in range(1, 30)]
         entries.append(JournalEntry(account="Cash", debit=100000, row_number=30))
         result = run_unusual_amounts_test(entries, JETestingConfig())
         assert result.entries_flagged == 1
@@ -324,10 +323,7 @@ class TestUnusualAmounts:
         assert result.entries_flagged == 0
 
     def test_custom_stddev_threshold(self):
-        entries = [
-            JournalEntry(account="Cash", debit=100, row_number=i)
-            for i in range(1, 10)
-        ]
+        entries = [JournalEntry(account="Cash", debit=100, row_number=i) for i in range(1, 10)]
         entries.append(JournalEntry(account="Cash", debit=500, row_number=10))
         # With strict threshold (1 stddev), should flag more
         config = JETestingConfig(unusual_amount_stddev=1.0, unusual_amount_min_entries=3)
@@ -336,35 +332,23 @@ class TestUnusualAmounts:
 
     def test_per_account_grouping(self):
         # Two accounts, outlier in one — use 25 normal Cash + 1 outlier
-        entries = [
-            JournalEntry(account="Cash", debit=100, row_number=i)
-            for i in range(1, 26)
-        ]
+        entries = [JournalEntry(account="Cash", debit=100, row_number=i) for i in range(1, 26)]
         entries.append(JournalEntry(account="Cash", debit=100000, row_number=26))
-        entries.extend([
-            JournalEntry(account="Revenue", debit=50000, row_number=i)
-            for i in range(27, 34)
-        ])
+        entries.extend([JournalEntry(account="Revenue", debit=50000, row_number=i) for i in range(27, 34)])
         result = run_unusual_amounts_test(entries, JETestingConfig())
         # Only Cash outlier should be flagged (Revenue amounts are consistent)
         flagged_accounts = {f.entry.account for f in result.flagged_entries}
         assert "Cash" in flagged_accounts
 
     def test_z_score_in_details(self):
-        entries = [
-            JournalEntry(account="Cash", debit=100, row_number=i)
-            for i in range(1, 30)
-        ]
+        entries = [JournalEntry(account="Cash", debit=100, row_number=i) for i in range(1, 30)]
         entries.append(JournalEntry(account="Cash", debit=100000, row_number=30))
         result = run_unusual_amounts_test(entries, JETestingConfig())
         assert result.entries_flagged > 0
         assert "z_score" in result.flagged_entries[0].details
 
     def test_zero_amounts_excluded(self):
-        entries = [
-            JournalEntry(account="Cash", debit=0, credit=0, row_number=i)
-            for i in range(1, 10)
-        ]
+        entries = [JournalEntry(account="Cash", debit=0, credit=0, row_number=i) for i in range(1, 10)]
         entries.append(JournalEntry(account="Cash", debit=100, row_number=10))
         result = run_unusual_amounts_test(entries, JETestingConfig())
         # Only 1 non-zero entry, below min_entries threshold

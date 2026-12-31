@@ -1,4 +1,4 @@
-"""Sprint 844: self-service account deletion and data export.
+"""Self-service account deletion and data export.
 
 The Privacy Policy promised deletion "immediate and irreversible" and it did
 not exist. These tests build an account with data in every table the user
@@ -128,7 +128,7 @@ class TestErase:
 
 class TestStripeLinkage:
     def test_live_subscription_with_stripe_disabled_deletes_nothing(self, db_session, populated, monkeypatch):
-        """PR #236 review: Stripe unconfigured is not a cancellation."""
+        """Stripe unconfigured is not a cancellation."""
         from subscription_model import BillingInterval, Subscription, SubscriptionStatus
 
         user_id = populated["user"].id
@@ -189,7 +189,7 @@ class TestRefusals:
 
 
 class TestLogoObjects:
-    """Sprint 893: erasure removes the firm logo object from S3, not only the row."""
+    """Erasure removes the firm logo object from S3, not only the row."""
 
     def _org_with_logo(self, db_session, make_user, email):
         from firm_branding_model import FirmBranding
@@ -239,7 +239,7 @@ class TestExport:
         assert "tool_sessions" in data
 
     def test_export_includes_billing_security_and_firm_records(self, db_session, populated, make_user):
-        """Council 2026-11-25 L-2: the Privacy Policy calls the export everything we hold."""
+        """The Privacy Policy calls the export everything we hold."""
         from firm_branding_model import FirmBranding
         from organization_model import InviteStatus, Organization, OrganizationInvite, OrganizationMember, OrgRole
 
@@ -330,7 +330,7 @@ class TestRoutes:
 
     @pytest.mark.asyncio
     async def test_refusal_carries_a_code_the_ui_can_explain(self, db_session, populated):
-        """PR #254 review: the transport shows no raw backend text, so a refusal
+        """The transport shows no raw backend text, so a refusal
         must carry a stable code for the UI to map to an explanation."""
         populated["user"].is_superadmin = True
         db_session.commit()
@@ -380,7 +380,7 @@ class TestRoutes:
 
 
 class TestPartialProviderCleanup:
-    """PR #237 review: R2 deletions cannot be rolled back."""
+    """R2 deletions cannot be rolled back."""
 
     def _shares(self, db_session, user, n):
         from datetime import UTC, datetime, timedelta

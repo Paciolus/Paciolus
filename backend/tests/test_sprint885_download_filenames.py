@@ -1,4 +1,4 @@
-"""Sprint 885 / 10E (review OUT-28): non-English file names download correctly.
+"""Non-English file names download correctly.
 
 ``safe_download_filename`` keeps non-ASCII letters and the name went straight
 into ``Content-Disposition``. HTTP headers are Latin-1, so a name derived
@@ -108,7 +108,7 @@ def share_client(db_session, make_user):
     app.dependency_overrides[require_verified_user] = lambda: user
     app.dependency_overrides[get_db] = lambda: db_session
     client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
-    client.share_user = user  # Sprint 880 (OUT-03): a share needs the server's signature for this user
+    client.share_user = user  # A share needs the server's signature for this user
     yield client
     app.dependency_overrides.clear()
 

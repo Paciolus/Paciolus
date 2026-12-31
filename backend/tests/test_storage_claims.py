@@ -1,10 +1,9 @@
-"""Sprint 841: the retired "never stored" absolutes stay retired.
+"""The retired "never stored" absolutes stay retired.
 
-CEO decision 2026-10-24 (claims review, Option B): Paciolus does not promise
-"Zero-Storage". Uploaded files are processed in memory and not kept; the
-database does keep accounts, client lists, analysis summaries (totals, ratios,
-flagged account names) and engagement content, and R2 holds shared reports for
-up to 48 hours. Copy that says otherwise is a false statement to customers.
+Paciolus does not promise "Zero-Storage". Uploaded files are processed in memory and not kept; the database
+does keep accounts, client lists, analysis summaries (totals, ratios, flagged account names) and engagement
+content, and R2 holds shared reports for up to 48 hours. Copy that says otherwise is a false statement to
+customers.
 
 This scans every customer-facing surface — the website and app, email
 templates, the published compliance documents (the repository is public) and
@@ -26,7 +25,7 @@ SCANNED_PREFIXES = (
     "backend/templates/",
     "docs/04-compliance/",
     "docs/07-user-facing/",
-    "README.md",  # Sprint 888: the repository's front page is public
+    "README.md",  # The repository's front page is public
 )
 # Dated, superseded versions kept for the record; each is labelled as such.
 EXCLUDED_PREFIXES = ("docs/04-compliance/archive/",)
@@ -55,7 +54,7 @@ RETIRED_PHRASES = (
     "immediately destroyed",
     "nothing was persisted",
     "no data is stored",
-    # Sprint 888 (CEO brief 13C, approved data statement): also retired.
+    # The approved data statement: also retired.
     "nothing retained",
     "nothing is retained",
     "don't store client data",
@@ -101,10 +100,8 @@ def test_no_retired_storage_absolutes():
     )
 
 
-# "Zero-Storage" as a product claim is retired on the surfaces customers read.
-# The compliance documents are rewritten in Sprint 845 and still use the name
-# (Sprint 862 renamed that document DATA_HANDLING_ARCHITECTURE.md), so they are not in
-# scope here; code comments are not customer-facing and are skipped.
+# "Zero-Storage" as a product claim is retired on the surfaces customers read. The compliance documents have
+# their own checks, so they are not in scope here; code comments are not customer-facing and are skipped.
 _TERM = re.compile(r"zero[- ]storage", re.IGNORECASE)
 _TERM_PREFIXES = (
     "frontend/src/app/",
@@ -130,7 +127,7 @@ def test_zero_storage_is_not_used_as_a_customer_facing_claim():
 
 
 def test_public_api_descriptions_do_not_claim_zero_storage():
-    """Sprint 888: route docstrings become the published OpenAPI descriptions."""
+    """Route docstrings become the published OpenAPI descriptions."""
     snapshot = (REPO / "scripts" / "openapi-snapshot.json").read_text(encoding="utf-8")
     assert not _TERM.search(snapshot), "'Zero-Storage' in an OpenAPI description (scripts/openapi-snapshot.json)"
     assert not _PATTERN.search(snapshot), _PATTERN.search(snapshot).group(0)

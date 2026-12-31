@@ -1,10 +1,8 @@
-"""Sprint 887 / 12A (review OUT-07): the multi-period memo states results, not audit conclusions.
+"""The multi-period memo states results, not audit conclusions.
 
-A Low score printed "Account balances are consistent with prior period
-expectations. No additional substantive procedures are indicated." even when
-movements were flagged; the other tiers recommended procedures. The summary now
-states the score and tier, the movement counts and the thresholds applied, and
-hands over to the auditor. It says nothing about whether more work is needed.
+The summary states the score and tier, the movement counts and the thresholds
+applied, and hands over to the auditor. It says nothing about whether more work is
+needed: a Low score can still have flagged movements.
 """
 
 from __future__ import annotations

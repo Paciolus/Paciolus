@@ -1,4 +1,4 @@
-"""Sprint 610: LIKE wildcard escape tests.
+"""LIKE wildcard escape tests.
 
 Asserts:
   1. The helper escapes %, _, and backslash for literal matching.
@@ -89,8 +89,8 @@ class TestClientSearchLikeEscape:
         mgr = ClientManager(db_session)
         results = mgr.search_clients(user.id, "_")
         names = {c.name for c in results}
-        # Only the row with a literal underscore matches; `_` no longer
-        # wildcards to "any single character".
+        # Only the row with a literal underscore matches; `_` does not
+        # wildcard to "any single character".
         assert names == {"Client_Alpha"}
 
     def test_normal_search_still_works(self, db_session, user):

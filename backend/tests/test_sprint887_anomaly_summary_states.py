@@ -1,16 +1,12 @@
-"""Sprint 887 / 12E (review OUT-20): the anomaly summary reports each tool's real state.
+"""The anomaly summary reports each tool's real state.
 
-A tool counted as "clean" when it had any run (failed runs included) and no
-follow-up item, and the page printed "No anomalies identified. Population
-passed all configured test thresholds." under "Tools with Clean Results". A
-flagged run whose items were never captured looked clean. Now each catalog tool
-is described from its latest successful run and that run's recorded flag count:
+A run with no follow-up item is not evidence of a clean result: the run may have
+failed, or its flagged items may not have been captured. Each catalog tool is
+described from its latest successful run and that run's recorded flag count:
 failed, not evaluated, results unavailable, no exceptions flagged, or n items
 flagged — with the captured follow-up items counted separately.
 
-Section III printed "Assessments Completed: 0" with blank fields even when
-dispositions were saved. By default it is now a blank worksheet for the firm to
-complete; ``fill_from_saved`` fills it from the dispositions and notes saved in
+By default Section III is a blank worksheet for the firm to complete; ``fill_from_saved`` fills it from the dispositions and notes saved in
 Paciolus, each with the date it was recorded.
 """
 

@@ -1,14 +1,13 @@
-"""Sprint 934: TB diagnostic PDF — what the 2026-12-11 evaluation found on the page.
+"""The TB diagnostic PDF says what the analysis says.
 
-``reports/tb-evaluation-2026-12-11.md``:
-- P2-1  the Going Concern bullets printed raw markup (``<b>Net Liability Position</b><br/>...``),
-        and the metric line had no "$" ("Net Liability Position: -109,000.00").
-- P2-2  "Population Composition" was in the contents but never rendered (the export model keeps
-        the category totals under ``analytics`` only).
-- P2-3  the exception tables said amounts were signed; they are unsigned. The side is now marked.
-- P2-15 a failed analysis exported a PDF of defaults ("OUT OF BALANCE - Variance of $0.00",
-        "LOW (0.0/100)"); the exports now refuse it.
-- P3    "$-155,000.00"; "Rows Analyzed 19" beside "Rows Accepted 18"; headings at a page foot.
+- The Going Concern bullets print no raw markup, and the metric line carries its "$".
+- "Population Composition" is rendered when it is in the contents (the export model keeps the
+  category totals under ``analytics`` only).
+- The exception tables mark the side of an amount, because the amounts themselves are unsigned.
+- A failed analysis is refused by the exports. Exporting it would print defaults
+  ("OUT OF BALANCE - Variance of $0.00", "LOW (0.0/100)").
+- Negative amounts are formatted "-$155,000.00", the row counts agree with each other, and no
+  heading is left at a page foot.
 
 Each PDF test runs the real round trip: pipeline -> response model -> JSON -> export model -> PDF.
 """

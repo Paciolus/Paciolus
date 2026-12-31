@@ -1,4 +1,4 @@
-"""Sprint 1062 (pre-launch order 37C): terminated accounts are erased on schedule.
+"""Terminated accounts are erased on schedule.
 
 Terms §12.3 promises a terminated account's stored data is deleted within 30
 days, and nothing deleted it. ``cleanup_scheduler.purge_terminated_accounts``

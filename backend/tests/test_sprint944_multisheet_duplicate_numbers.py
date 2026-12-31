@@ -1,8 +1,7 @@
-"""Sprint 944: multi-sheet files report duplicate account numbers (Sprint 937 follow-up).
+"""Multi-sheet files report duplicate account numbers.
 
-Sprint 937 (evaluation P2-12) analyses one account number used for different names as separate
-accounts ("1000 (2)") and reports it in ``data_quality`` — for single-sheet files only. A
-multi-sheet audit consolidates its sheets on the account key, so:
+One account number used for different names is analysed as separate accounts ("1000 (2)") and reported in
+``data_quality``. A multi-sheet audit consolidates its sheets on the account key, so:
 
 - one number with one name on several sheets is the same account, aggregated — not reported;
 - one number with different names, on one sheet or across sheets, is reported with the sheets
@@ -236,7 +235,7 @@ async def test_through_the_multi_sheet_route(override_auth_verified):
 
 class TestLargeDuplicateGroupStillExports:
     def test_pdf_caps_names_and_sheets(self):
-        """Codex #437: 40 names under one number across 16 sheets once overflowed the intake cell."""
+        """40 names under one number across 16 sheets once overflowed the intake cell."""
         first = "Account name number 00 " + "x" * 80
         sheets = {
             f"Entity {s:02d}": [_HEADER]

@@ -1,10 +1,9 @@
-"""Sprint 1045 (pre-launch order 39, item 39B): the trial-balance response is built in the worker thread.
+"""The trial-balance response is built in the worker thread.
 
-Order 19 (item 6.3) found ``POST /audit/trial-balance`` returned its dict to FastAPI, which validated
-and encoded it on the event loop (``serialize_response`` -> ``DecimalJSONResponse.render``). A TB
-worker answered nothing, health probes included, for the whole encode of a 12-50 MB response.
-Sprint 1009 had moved the other large analyses to ``prebuilt_json_response`` in the worker thread;
-the TB route now does the same.
+``POST /audit/trial-balance`` builds its response with ``prebuilt_json_response`` in the worker thread.
+Returned as a dict, FastAPI would validate and encode it on the event loop (``serialize_response`` ->
+``DecimalJSONResponse.render``), and the worker would answer nothing, health probes included, for the whole
+encode of a 12-50 MB response.
 
 - The bytes are those of the old path (the route handing its dict to FastAPI), on the standard
   fixtures and a 25,000-row file, gzip and identity, status and headers included.
@@ -174,10 +173,10 @@ async def test_building_a_large_tb_response_leaves_the_loop_free():
     machine and its load. On a desktop at 25,000 rows: about 0.14 s, against 0.64 s on the old path.
     Both are measured in this test, under the same load, and compared.
 
-    The bar is 75% of the old path. Under load the ratio rises, because the one long call holds
+    The bar is 75% of building on the loop. Under load the ratio rises, because the one long call holds
     the GIL however busy the machine is: an idle desktop measured about 22%, the same desktop during
     the full suite about 50% (0.57 s against 1.13 s), and GitHub's two-core runners 52-54%
-    (0.66 s against 1.22 s, 0.70 s against 1.35 s, PR #508), and once 88% (1.23 s against 1.39 s),
+    (0.66 s against 1.22 s, 0.70 s against 1.35 s), and once 88% (1.23 s against 1.39 s),
     so CI skips it (see the marker). A return to building on the loop
     measures near 100%, so 75% still catches it. That the loop keeps answering during the build is
     proved directly by the probe test below.
@@ -195,7 +194,7 @@ async def test_building_a_large_tb_response_leaves_the_loop_free():
 @pytest.mark.asyncio
 @pytest.mark.usefixtures("bypass_csrf", "override_auth_verified")
 async def test_a_probe_is_answered_while_the_tb_response_is_built():
-    """The Sprint 1009 probe: the build is held in the worker thread while /health/live answers."""
+    """The probe: the build is held in the worker thread while /health/live answers."""
     from tests.helpers.event_loop_probe import run_probe
     from tests.test_sprint1009_prebuilt_responses import _HoldingRestore
 

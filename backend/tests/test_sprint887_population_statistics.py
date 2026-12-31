@@ -1,4 +1,4 @@
-"""Sprint 887 / 12G (review OUT-22): the population memo states skew and outliers only from a statistic.
+"""The population memo states skew and outliers only from a statistic.
 
 The memo always called the maximum balance "a significant outlier at {max/mean}x
 the mean", divided by zero when every balance was zero, and called equal mean

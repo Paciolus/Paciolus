@@ -1,11 +1,8 @@
-"""Sprint 842: the numbers in pricing and marketing copy come from the code.
+"""The numbers in pricing and marketing copy come from the code.
 
-The claims review found copy that had drifted from what the product does:
-"no credit card required" (checkout collects one), "140+ automated tests"
-(the registry sums to 97), a 50 MB file limit (it is 100 MB), "$80/$70 per
-seat, 8-22" (it is $65 up to 20 / $45 up to 100), Professional "unlimited
-uploads" (it is 500), "next business day" / "8 hr" / "custom SLA" support
-promises nobody staffs. These tests tie each figure to its source.
+Copy drifts from what the product does: the card requirement, the automated test
+count, the file size limit, seat prices and ranges, upload limits, and support
+response times. These tests tie each figure to its source.
 """
 
 import re
@@ -38,7 +35,7 @@ def test_trial_length_matches_backend():
 
 
 def test_self_serve_team_tier_flag_matches_backend():
-    """Sprint 858: the pricing page's "Contact us" switch mirrors the checkout gate."""
+    """The pricing page's "Contact us" switch mirrors the checkout gate."""
     match = re.search(r"export const SELF_SERVE_TEAM_TIERS_ENABLED = (true|false)", PRICING_TS)
     assert match, "SELF_SERVE_TEAM_TIERS_ENABLED not found"
     assert (match.group(1) == "true") is SELF_SERVE_TEAM_TIERS_ENABLED
@@ -53,7 +50,7 @@ def test_ledger_test_counts_match_the_registry():
 
 def test_marketing_test_count_is_derived_not_typed():
     for rel in (
-        # Sprint 951: the home page's ledger-testing card shows the total too.
+        # The home page's ledger-testing card shows the total too.
         "frontend/src/app/(marketing)/page.tsx",
         "frontend/src/components/marketing/stage/ProofBand.tsx",
     ):
@@ -63,10 +60,9 @@ def test_marketing_test_count_is_derived_not_typed():
 
 
 def test_monthly_upload_limits_are_derived_from_the_plan_file():
-    """Sprint 891 (16B): the row reads the plan file both sides load, so it cannot drift.
+    """The row reads the plan file both sides load, so it cannot drift.
 
-    (Before, this test parsed the literal numbers; frontend/src/__tests__/Sprint891PlanFile.test.ts
-    now pins the values the page shows.)
+    (frontend/src/__tests__/Sprint891PlanFile.test.ts pins the values the page shows.)
     """
     row = re.search(r"feature: 'Monthly uploads',(.*?)\}", PRICING_TS).group(1)
     for tier in ("free", "solo", "professional", "enterprise"):
@@ -82,8 +78,8 @@ def test_seat_configs_are_derived_from_the_plan_file():
 
 
 def test_file_limits_in_copy_match_the_upload_pipeline():
-    # Pre-launch order 20: the pricing FAQ is written from the upload capabilities
-    # (uploadLimitsSummary); the user guide carries the same sentence between markers.
+    # The pricing FAQ is written from the upload capabilities (uploadLimitsSummary); the user guide carries
+    # the same sentence between markers.
     assert "uploadLimitsSummary(DEFAULT_UPLOAD_CAPABILITIES)" in PRICING_TS
     block = re.search(r"<!-- row-limits:start -->(.*?)<!-- row-limits:end -->", USER_GUIDE)
     assert block, "the user guide's row-limits block is missing"
@@ -131,7 +127,7 @@ def _guide_section(heading: str) -> str:
     return USER_GUIDE[start : end if end > 0 else None]
 
 
-# Pre-launch order 26 (16A, decision 8): the app offers cancellation (Solo stays on to
+# The app offers cancellation (Solo stays on to
 # the end of the paid period, then Free) and no scheduled downgrade; the one plan change
 # the backend makes (/billing/change-plan) is immediate and prorated, and nothing calls it.
 RETIRED_PLAN_CHANGE_CLAIMS = (
@@ -163,9 +159,9 @@ def test_settings_billing_card_offers_no_downgrade():
 
 
 def test_standard_setter_count_matches_the_registry():
-    """The proof band shows the number of standard-setters cited (Sprint 843; Sprint 950).
+    """The proof band shows the number of standard-setters cited.
 
-    Sprint 950: the count is derived on the frontend — `STANDARD_SETTERS` in
+    The count is derived on the frontend — `STANDARD_SETTERS` in
     `content/authorities.ts` collects the authorities flagged `standardSetter`,
     and the proof band shows `STANDARD_SETTERS.length`. This ties that set to
     the bodies in the standards registry.
@@ -192,7 +188,7 @@ def test_standard_setter_count_matches_the_registry():
 
 
 def test_user_guide_history_passage_names_both_ways_to_delete():
-    """Pre-launch order 26 (16B): no app control clears history (DELETE /activity/clear
+    """No app control clears history (DELETE /activity/clear
     has no caller), and self-service deletion exists at Settings > Profile > Your Data."""
     assert "Clear All Activity History" not in USER_GUIDE
     passage = USER_GUIDE[USER_GUIDE.index("**Keeping and deleting history:**") :]

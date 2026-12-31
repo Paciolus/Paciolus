@@ -1,11 +1,8 @@
 """
-Sprint 810 (finding T-4) — the nightly brief must say which tree it tested.
+The nightly brief must say which tree it tested.
 
-`reports/nightly/2026-10-22.md` published **RED** with 14 failures across
-`test_npm_audit_gate.py` and `test_pip_audit_gate.py`. Re-run on the tree later
-the same day: **60 passed, 0 failed**. The suite runs at 02:00 and the fixes
-landed during the day. The DEC report records the identical artifact for the
-prior day — two consecutive briefs whose headline verdict was wrong by clock.
+The nightly brief records the commit it ran on. A suite that runs overnight can report failures that were
+fixed during the day, so without the commit its headline verdict can be wrong by clock.
 
 The danger is not the wrong number. It is that a RED which is routinely a timing
 artifact trains its reader to discount RED, which is how a real one gets missed.
@@ -102,7 +99,7 @@ class TestSupersessionNotice:
 
     def test_a_superseded_notice_explains_why_this_matters(self, probe):
         """
-        The reason belongs in the artifact, not only in the sprint notes. A
+        The reason belongs in the artifact, not only in the project notes. A
         reader who has learned to discount RED needs to see why this brief might
         be one of those.
         """

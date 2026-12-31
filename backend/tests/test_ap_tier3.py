@@ -1,5 +1,5 @@
 """
-Tests for AP Testing Engine — Tier 3 Advanced Tests + Scoring Calibration + API (Sprint 74)
+Tests for AP Testing Engine — Tier 3 Advanced Tests + Scoring Calibration + API
 
 Covers: T11 Vendor Name Variations, T12 Just-Below-Threshold,
 T13 Suspicious Descriptions, scoring calibration across
@@ -31,7 +31,7 @@ from tests.helpers.ap_fixtures import make_payments, sample_ap_columns, sample_a
 from tests.helpers.route_inventory import all_routes
 
 # =============================================================================
-# TIER 3 TESTS — Sprint 74
+# TIER 3 TESTS
 # =============================================================================
 
 
@@ -280,7 +280,7 @@ class TestSuspiciousDescriptions:
 
 
 # =============================================================================
-# SCORING CALIBRATION + API — Sprint 74
+# SCORING CALIBRATION + API
 # =============================================================================
 
 
@@ -398,10 +398,10 @@ class TestAPScoringCalibration:
         assert clean_result.composite_score.score <= moderate_result.composite_score.score
 
     def test_fourteen_tests_always_run(self):
-        # Sprint 682: AP test count grew 13 -> 14 (AP-T14 Invoice Without PO).
+        # AP test count grew 13 -> 14 (AP-T14 Invoice Without PO).
         result = run_ap_testing(sample_ap_rows(), sample_ap_columns())
         assert len(result.test_results) == 14
-        # Sprint 998: tests_run counts the tests that ran; the sample has no
+        # tests_run counts the tests that ran; the sample has no
         # PO column, so AP-T14 is listed as not run.
         assert result.composite_score.tests_run == sum(1 for t in result.test_results if not t.skipped) == 13
 

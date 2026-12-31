@@ -1,8 +1,7 @@
-"""Sprint 860: the tax-table fetcher reads figures with their sentences, never guesses.
+"""The tax-table fetcher reads figures with their sentences, never guesses.
 
 Offline: the documents are short passages in the wording the 2026 sources use
-(checked live against the IRS pages on 2026-11-24, when every 2026 figure read
-matched ``tax_tables/ty2026.py``).
+(checked live against the IRS pages on 2026-11-24).
 """
 
 from __future__ import annotations
@@ -119,7 +118,7 @@ def test_report_lists_figures_with_prior_year():
     assert "| `ss_wage_base` | 184500 | 176100 |" in markdown
 
 
-# --- 2026-12-05: the weekly check covers every built-in year --------------------
+# --- The weekly check covers every built-in year --------------------
 
 P969_TEXT = (
     "Additional contribution. If you are an eligible individual who is age 55 or older at the end of your tax "
@@ -218,7 +217,7 @@ def test_2025_pdf_wording_is_read():
     assert values["1099-MISC box 2"] == "10"
 
 
-# --- Sprint 971 (council O-10): yearly figures cite a versioned document --------
+# --- Yearly figures cite a versioned document --------
 
 
 def test_the_2026_wage_base_cites_the_archived_2026_publication_15():
@@ -230,7 +229,7 @@ def test_the_2026_wage_base_cites_the_archived_2026_publication_15():
 
 
 def test_tax_topic_751_now_stating_2027_no_longer_breaks_the_2026_check():
-    """The #454 failure: the live page moved on to 2027; the 2026 base no longer depends on it."""
+    """The live page moves on to the next year; the 2026 base does not depend on it."""
     texts = _texts_by_cited_url()
     texts["https://www.irs.gov/taxtopics/tc751"] = TT751.replace(
         "For earnings in 2026, this base limit is $184,500.", "For earnings in 2027, this base limit is $192,300."

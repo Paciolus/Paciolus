@@ -1,4 +1,4 @@
-"""Sprint 885 / 10H (review OUT-26): the analytical-expectations schedule fits the page.
+"""The analytical-expectations schedule fits the page.
 
 The schedule's columns added up to 7.5in on a 7in frame, so the right-hand
 columns ran past the margin; on later pages the table had no header row, and

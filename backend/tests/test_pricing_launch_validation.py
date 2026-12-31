@@ -292,7 +292,7 @@ class TestCheckoutPathCorrectness:
     # --- URL fields are server-side derived, not user-supplied ---
 
     def test_success_url_not_a_required_field(self):
-        """success_url is no longer a field — redirect URLs are server-side derived."""
+        """success_url is not a field — redirect URLs are server-side derived."""
         from routes.billing import CheckoutRequest
 
         # Valid request without URL fields (the correct usage)
@@ -850,7 +850,7 @@ class TestBillingLifecycle:
     # --- Seat qty change ---
 
     def test_seat_qty_change_via_sync(self, db_session, make_user):
-        """Sprint 881 (AZ-07): the base item's quantity never sets seats; the seat add-on item does."""
+        """The base item's quantity never sets seats; the seat add-on item does."""
         from billing.subscription_manager import sync_subscription_from_stripe
 
         user = make_user(email="seat_change@example.com")
@@ -938,7 +938,7 @@ class TestBillingLifecycle:
     # --- sync handles unknown Stripe status → default ACTIVE ---
 
     def test_sync_unknown_stripe_status_fails_closed_to_paused(self, db_session, make_user):
-        """AUDIT-08-F1: Unknown Stripe status fails closed to PAUSED, not ACTIVE."""
+        """Unknown Stripe status fails closed to PAUSED, not ACTIVE."""
         from billing.subscription_manager import sync_subscription_from_stripe
 
         user = make_user(email="unknown_status@example.com", tier=UserTier.FREE)
@@ -990,7 +990,7 @@ class TestBillingLifecycle:
         }
         with patch("billing.price_config.get_all_seat_price_ids", return_value={"price_seat_mo"}):
             sub = sync_subscription_from_stripe(db_session, user.id, stripe_sub, "cus_dual", "professional")
-        # Sprint 881 (AZ-07): Professional includes 7 seats; the base item's quantity of 1 is not a seat count.
+        # Professional includes 7 seats; the base item's quantity of 1 is not a seat count.
         assert sub.seat_count == 7
         assert sub.additional_seats == 5
         assert sub.total_seats == 12
@@ -1014,7 +1014,7 @@ class TestBillingLifecycle:
         assert sub.seat_count == 1
         assert sub.additional_seats == 0
 
-    # --- Status mapping: 8 Stripe statuses → 1:1 (AUDIT-08-F1) ---
+    # --- Status mapping: 8 Stripe statuses → 1:1 ---
 
     @pytest.mark.parametrize(
         "stripe_status,expected",
@@ -1201,7 +1201,7 @@ class TestWebhookReconciliation:
         assert result == user.id
 
     def test_erased_user_in_metadata_resolves_to_none(self, db_session):
-        """Sprint 844 / PR #237: a late webhook for an erased account is acknowledged, not a 500."""
+        """A late webhook for an erased account is acknowledged, not a 500."""
         from billing.webhook_handler import _resolve_user_id, handle_subscription_deleted
 
         assert _resolve_user_id(db_session, {"metadata": {"paciolus_user_id": "987654"}}) is None
@@ -1414,7 +1414,7 @@ class TestEntitlementEnforcement:
     # --- enforce_format_access contract ---
 
     def test_enforce_format_access_contract(self):
-        """Sprint 810 (T-3): signature, not presence. The upload routes pass the file's name and bytes."""
+        """Signature, not presence. The upload routes pass the file's name and bytes."""
         from shared.entitlement_checks import enforce_format_access
 
         assert_signature(enforce_format_access, ["user", "db", "filename", "file_bytes"])
@@ -1422,7 +1422,7 @@ class TestEntitlementEnforcement:
     # --- check_workspace_access is callable ---
 
     def test_check_workspace_access_contract(self):
-        """Sprint 810 (T-3): signature, not presence."""
+        """Signature, not presence."""
         from shared.entitlement_checks import check_workspace_access
 
         assert_signature(check_workspace_access, ["user", "db"])

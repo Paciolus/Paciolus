@@ -1,8 +1,7 @@
 """
 Tests for industry-specific ratio calculations.
 
-Sprint 35: Industry Ratio Foundation
-Sprint 36: Industry Ratio Expansion (Professional Services)
+Industry Ratio Foundation
 
 Tests cover:
 - ManufacturingRatioCalculator

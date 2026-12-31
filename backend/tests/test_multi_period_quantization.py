@@ -1,5 +1,5 @@
 """
-Sprint 767 — multi_period_comparison output-boundary quantization tests.
+multi_period_comparison output-boundary quantization tests.
 
 Asserts that monetary fields emitted by ``MovementSummary.to_dict()``,
 ``LeadSheetMovementSummary.to_dict()``, ``BudgetVariance.to_dict()``,

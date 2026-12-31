@@ -1,4 +1,4 @@
-"""Sprint 1125 (PR #508 review, Codex P1): a reinstated account is never erased from a stale batch.
+"""A reinstated account is never erased from a stale batch.
 
 ``purge_terminated_accounts`` reads a batch of accounts terminated 29.5+ days ago, then erases
 them one by one. An administrator could reinstate an account in between; the per-account lookup

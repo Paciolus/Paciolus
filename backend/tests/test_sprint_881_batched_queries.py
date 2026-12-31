@@ -1,4 +1,4 @@
-"""Sprint 881 (ST-16) — two billing loops no longer query once per row.
+"""Two billing loops do not query once per row.
 
 * ``internal_metrics._compute_median_conversion_time`` ran one query per conversion to
   find the trial that preceded it.

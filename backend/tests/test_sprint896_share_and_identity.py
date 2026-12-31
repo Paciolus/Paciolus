@@ -1,12 +1,12 @@
-"""Sprint 896 (council 2026-11-25): G-01 passcode share downloads, G-02 rate-limit identity.
+"""G-01 passcode share downloads, G-02 rate-limit identity.
 
-G-01: the passcode POST was CSRF-checked, and an anonymous recipient cannot get a
-CSRF token, so every passcode-protected share failed for the person it was sent
-to. Every earlier download test used ``bypass_csrf``; these do not.
+The passcode POST is not CSRF-checked: an anonymous recipient cannot get a CSRF
+token, so the check would fail every passcode-protected share for the person it
+was sent to. These tests do not use ``bypass_csrf``.
 
-G-02: the rate-limit identity read only a Bearer header. Browsers authenticate
-with the HttpOnly access cookie, so signed-in users were limited as anonymous,
-by IP.
+The rate-limit identity reads the HttpOnly access cookie as well as a Bearer
+header. Browsers authenticate with the cookie, and would otherwise be limited as
+anonymous, by IP.
 """
 
 from __future__ import annotations

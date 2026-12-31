@@ -1,6 +1,6 @@
-"""Sprint 889 (CEO brief 14F, review TQ-15): a loss year is never presented as a complete provision.
+"""A loss year is never presented as a complete provision.
 
-CEO decision 2026-11-20: recognising a net operating loss is out of scope. For a loss year the tool
+Recognising a net operating loss is out of scope. For a loss year the tool
 says plainly that no NOL deferred tax asset or valuation allowance has been computed. The tool also
 has no input for NOL carryforwards from earlier years, so its standing scope note says that a
 profitable year after a loss may show too much current tax.

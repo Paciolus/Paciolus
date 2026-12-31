@@ -1,7 +1,7 @@
 """
 Tests for the audit flux route (POST /audit/flux).
 
-Sprint 570 / DEC F-001: Integration tests covering auth requirements,
+Integration tests covering auth requirements,
 file validation, and success path for the period-over-period flux endpoint.
 """
 
@@ -243,9 +243,8 @@ class TestFluxValidation:
 
 
 class TestFluxGates:
-    """Sprint 814: flux was the one Free-tier upload route that ran no gates —
-    no monthly quota, and no format check, so a Free user could analyse
-    PDF/OFX/QBO here though every TB route refuses them."""
+    """Flux has the same gates as every other TB route: the monthly quota and the format check. Without them
+    a Free user could analyse PDF/OFX/QBO here though every TB route refuses them."""
 
     async def _post(self, db_session, tier, prior_name="prior.xlsx", activity_logs=0):
 
@@ -256,7 +255,7 @@ class TestFluxGates:
         user = User(email=f"flux-{tier.value}@test.com", hashed_password="$2b$12$fakehash", is_verified=True, tier=tier)
         db_session.add(user)
         db_session.commit()
-        # Sprint 878: usage is metered on the server-side ledger, not ActivityLog.
+        # Usage is metered on the server-side ledger, not ActivityLog.
         from upload_usage_model import UploadUsageEvent
 
         for _ in range(activity_logs):

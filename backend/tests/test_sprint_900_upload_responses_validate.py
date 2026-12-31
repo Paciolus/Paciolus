@@ -1,13 +1,12 @@
-"""Sprint 900: two upload responses that failed their own response model, so the route answered 500.
+"""Two upload responses that must match their own response model, or the route answers 500.
 
-Found 2026-11-25 by the Sprint 889 end-to-end job, which runs the real backend:
+Two upload responses, checked against the real backend:
 
-1. ``/audit/trial-balance`` on any out-of-balance trial balance. Sprint 667 prepends a
-   synthetic "Trial Balance — Overall" anomaly that lacked six fields
-   ``AbnormalBalanceResponse`` requires (debit, credit, category, matched_keywords,
-   requires_review, suggestions).
-2. ``/audit/preflight`` on any file whose columns were inferred rather than matched by
-   header. Sprint 668 added the "inferred" column status; the response schema did not.
+1. ``/audit/trial-balance`` on any out-of-balance trial balance. The synthetic "Trial Balance — Overall"
+   anomaly must carry every field ``AbnormalBalanceResponse`` requires (debit, credit, category,
+   matched_keywords, requires_review, suggestions).
+2. ``/audit/preflight`` on any file whose columns were inferred rather than matched by header. The response
+   schema must accept the "inferred" column status.
 
 Unit tests of the engines passed because they never went through the response model.
 These go through the routes.

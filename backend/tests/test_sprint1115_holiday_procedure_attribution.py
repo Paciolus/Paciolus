@@ -1,9 +1,8 @@
-"""Sprint 1115 (pre-launch order 44, item 44D): the holiday procedure cites no standard.
+"""The holiday procedure cites no standard.
 
-ISA 240 does not list holiday postings among its journal entry characteristics.
-The test description, the methodology page and the user guide say so; the memo's
-suggested procedure used to call them an "ISA 240 journal entry fraud risk
-indicator". The procedure stays, the attribution goes.
+ISA 240 does not list holiday postings among its journal entry characteristics. The test description, the
+methodology page and the user guide say so; the memo's suggested procedure must not attribute it to ISA 240
+either.
 """
 
 import re

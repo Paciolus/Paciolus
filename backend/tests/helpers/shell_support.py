@@ -1,26 +1,23 @@
-r"""Find a `bash` that actually runs — Sprint 786b.
+r"""Find a `bash` that actually runs.
 
 WHY THIS EXISTS
 `backend/tests/test_npm_audit_gate.py` and `test_pip_audit_gate.py` exercise
-their gate scripts end to end, so they need a working bash. They originally
-guarded that with
+their gate scripts end to end, so they need a working bash. Guarding
+that with
 
     BASH = shutil.which("bash")
     @pytest.mark.skipif(not BASH, reason=...)
 
-which asks whether bash **exists**, not whether it **works**. On this Windows
-host two bash flavours sit on PATH:
+would ask whether bash **exists**, not whether it **works**. A Windows host can
+have two bash flavours on PATH:
 
     C:\\Program Files\\Git\\usr\\bin\\bash.exe              works
     C:\\Users\\...\\AppData\\Local\\Microsoft\\WindowsApps\\bash.exe   exits 1 on `-c "exit 0"`
 
-The second is the Store/WSL launcher, inert without a WSL distribution
-installed. Interactively, Git's bash comes first and everything passes. The
-2026-10-22 nightly runs from a different session with a different PATH order,
-picked up the WindowsApps stub, and **every one of the 14 tests that spawns
-bash failed** — while every test that does not spawn bash passed, including
-the one asserting the gate scripts exist. The nightly went RED on a tooling
-difference with nothing wrong in the code under test.
+The second is the Store/WSL launcher, inert without a WSL distribution installed. Interactively, Git's bash
+comes first and everything passes. A session with a different PATH order (a nightly run) can pick up the
+WindowsApps stub, and then every test that spawns bash fails on a tooling difference with nothing wrong in
+the code under test.
 
 That is the same confusion the gates themselves were written to fix: a check
 that establishes presence and reports it as capability. `which` answering is

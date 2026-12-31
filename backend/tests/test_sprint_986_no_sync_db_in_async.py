@@ -1,4 +1,4 @@
-"""Sprint 986 (council 2026-11-25 C-04): no blocking database work on the event loop.
+"""No blocking database work on the event loop.
 
 Two kinds of check:
 
@@ -6,8 +6,8 @@ Two kinds of check:
    the helpers defined inside it, which are the synchronous units handed to ``asyncio.to_thread``
    — must not take a ``Session`` parameter, open a session (``session_scope()``,
    ``SessionLocal()``, ``get_db()``) or call a method on, or pass along, a variable named ``db``.
-   Sprint 890's lesson stands: a static check cannot prove a call runs off the loop (a nested
-   helper called directly would pass), so it only catches the regression C-04 found — a route
+   A static check cannot prove a call runs off the loop (a nested
+   helper called directly would pass), so it only catches one regression — a route
    that takes ``Depends(get_db)`` and uses it inline.
 2. Event-loop probes (``tests/helpers/event_loop_probe.py``) for each route C-04 named: the
    route's database unit is held open on a ``threading.Event`` while ``GET /health/live`` must
@@ -101,7 +101,7 @@ def test_allowlist_entries_still_exist():
 
 
 def test_guard_flags_the_c04_shape():
-    """The guard catches the pattern C-04 found, and passes the Sprint 890 pattern."""
+    """The guard catches inline use of the session, and passes work handed to a thread."""
     bad = ast.parse(
         "async def route(file, db: Session = Depends(get_db)):\n"
         "    enforce_tool_access(user, 'x', db)\n"
@@ -228,7 +228,7 @@ async def test_route_entitlement_gate_leaves_the_loop_free(override_auth_verifie
 
 
 RECORDING_PROBES = [
-    # Sprint 1044: the trial balance's run is recorded as its response starts, by the metering
+    # The trial balance's run is recorded as its response starts, by the metering
     # middleware, still in the thread pool (shared/metered_delivery.py).
     pytest.param(
         "shared.metered_delivery.maybe_record_tool_run",

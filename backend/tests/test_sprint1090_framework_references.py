@@ -1,4 +1,4 @@
-"""Sprint 1090 (pre-launch order 22): the Authoritative References tables cite only registered standards.
+"""The Authoritative References tables cite only registered standards.
 
 The tables' text lives in shared/authoritative_language/*.yml and is chosen at export by reporting
 framework, so it is not part of a run's methodology record. Each citation must be in

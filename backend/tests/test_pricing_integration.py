@@ -1,5 +1,5 @@
 """
-Pricing V2 integration tests — Phase LIX Sprint F.
+Pricing integration tests.
 
 End-to-end flow tests with mocked Stripe:
 1. Checkout request schema: promo code and seat count
@@ -223,7 +223,7 @@ class TestTrialConversion:
             "professional",
         )
         assert sub.status == SubscriptionStatus.ACTIVE
-        # Sprint 881 (AZ-07): included seats come from the plan, not the base item's quantity.
+        # Included seats come from the plan, not the base item's quantity.
         assert sub.seat_count == 7
 
 
@@ -239,7 +239,7 @@ class TestSeatManagementFlow:
     @patch("billing.price_config.get_stripe_seat_price_id", return_value="price_seat_mo")
     @patch("billing.price_config.get_all_seat_price_ids", return_value={"price_seat_mo"})
     def test_add_3_seats_then_remove_1(self, _ids, _seat_price, mock_get_stripe, db_session, make_user):
-        """Sprint 881 (AZ-07): seats are bought on the seat add-on item; the plan item stays at 1."""
+        """Seats are bought on the seat add-on item; the plan item stays at 1."""
         from unittest.mock import ANY
 
         from billing.subscription_manager import add_seats, remove_seats
@@ -359,7 +359,7 @@ class TestWebhookSimulations:
 
     @patch("billing.price_config.get_all_seat_price_ids", return_value={"price_seat_mo"})
     def test_subscription_updated_quantity_change(self, _ids, db_session, make_user):
-        """Webhook for a seat add-on quantity change syncs additional_seats (Sprint 881: not seat_count)."""
+        """Webhook for a seat add-on quantity change syncs additional_seats (not seat_count)."""
         from billing.subscription_manager import sync_subscription_from_stripe
 
         user = make_user(email="webhook_qty@example.com")
@@ -441,7 +441,7 @@ class TestPrometheusCounter:
         assert pricing_v2_checkouts_total is not None
 
     def test_counter_can_increment(self):
-        """Sprint 881 (TQ-17): the increment is read back from the registry, not just "does not raise"."""
+        """The increment is read back from the registry, not just "does not raise"."""
         from shared.parser_metrics import PARSER_REGISTRY, pricing_v2_checkouts_total
 
         labels = {"tier": "professional", "interval": "monthly"}
@@ -513,7 +513,7 @@ class TestSeatEnforcementConfig:
         assert SEAT_ENFORCEMENT_MODE in ("soft", "hard")
 
     def test_check_seat_limit_for_org_contract(self):
-        """Sprint 810 (T-3): was `assert callable`, which proved nothing the import did not."""
+        """Checks behaviour; `assert callable` would prove nothing the import did not."""
         from shared.entitlement_checks import check_seat_limit_for_org
 
         assert_signature(check_seat_limit_for_org, ["db", "org_id", "exclude_invite_id"])

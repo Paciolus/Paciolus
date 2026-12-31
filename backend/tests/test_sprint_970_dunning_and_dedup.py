@@ -1,10 +1,10 @@
-"""Sprint 970 (Council 2026-12-15 C-07, C-08).
+"""Dunning emails and upload deduplication.
 
-C-07: when the dunning grace period ends, the plan is marked canceled only after Stripe
+When the dunning grace period ends, the plan is marked canceled only after Stripe
 confirms the cancel. A failed cancel leaves everything as it was, so the next hourly run
 retries; a payment that still arrives on a dunning-canceled plan raises an alert.
 
-C-08: the trial balance duplicate-submission row is removed when the run fails, so a
+The trial balance duplicate-submission row is removed when the run fails, so a
 retry of the same request runs instead of being answered 409.
 
 Stripe is always mocked here; nothing calls Stripe.
@@ -192,7 +192,7 @@ class TestPaymentAfterDunningCancel:
 
 
 # ---------------------------------------------------------------------------
-# C-08: TB dedup row released on failure
+# TB dedup row released on failure
 # ---------------------------------------------------------------------------
 
 CSV = b"""Account Name,Debit,Credit
@@ -258,7 +258,7 @@ class TestDedupReleasedOnFailure:
 
 
 class TestDedupReleaseOwnsItsRow:
-    """Codex review on #460: a failed run must not release a later force_resubmit run's row."""
+    """A failed run must not release a later force_resubmit run's row."""
 
     KEY = "970:0:abcdef0123456789:trial_balance"
 
@@ -274,7 +274,7 @@ class TestDedupReleaseOwnsItsRow:
 
     @staticmethod
     def _scope(db_session):
-        """Sprint 986: the release takes a session factory (it runs in the thread pool)."""
+        """The release takes a session factory (it runs in the thread pool)."""
         from contextlib import nullcontext
 
         return lambda: nullcontext(db_session)

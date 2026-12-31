@@ -1,4 +1,4 @@
-"""Sprint 888 (CEO brief 13C): logs carry nothing from an uploaded file.
+"""Logs carry nothing from an uploaded file.
 
 The Data Handling document, the Security Policy, the Subprocessor List and the Privacy page say
 application logs hold no uploaded content. Three parser log lines did: the PDF page-failure warning

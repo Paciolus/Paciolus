@@ -1,10 +1,8 @@
-"""Sprint 995 — matching buckets round half-up to the cent.
+"""Matching buckets round half-up to the cent.
 
-Pre-launch prompt 4, item 4A (review PERF A-09 / CHG-07). Python's built-in
-``round`` rounds a Decimal half-to-even, so 1250.005 went into the 1250.00
-bucket while the standing rule (``shared.monetary.quantize_monetary``) puts it
-at 1250.01. Every case below sits exactly on a half cent, positive and
-negative; each failed before the fix.
+Python's built-in ``round`` rounds a Decimal half-to-even, so 1250.005 would go into the 1250.00 bucket
+while the standing rule (``shared.monetary.quantize_monetary``) puts it at 1250.01. Every case below sits
+exactly on a half cent, positive and negative.
 """
 
 from decimal import Decimal
@@ -46,7 +44,7 @@ class TestReciprocalBucketsHalfUp:
         assert {f.details["matched_amount"] for f in result.flagged_entries} == {Decimal("2400.03")}
 
     def test_half_cent_does_not_pair_with_the_cent_below(self):
-        """1250.005 rounds up, so it no longer pairs with 1250.00."""
+        """1250.005 rounds up, so it does not pair with 1250.00."""
         entries = [_je("A", 1, debit="1250.005"), _je("B", 2, credit="1250.00", day="2025-03-12")]
         assert reciprocal_entries(entries, JETestingConfig()).entries_flagged == 0
 

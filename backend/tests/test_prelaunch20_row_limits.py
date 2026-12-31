@@ -1,4 +1,4 @@
-"""Row limits per tool, enforced before the expensive work (pre-launch order 20, 13A-13C).
+"""Row limits per tool, enforced before the expensive work.
 
 One source (``shared/row_limits.py``), served by ``GET /upload/capabilities``. A file over
 its tool's limit is refused from a bounded row count, before its rows become dictionaries
@@ -411,7 +411,7 @@ async def test_capabilities_endpoint_returns_the_new_limits():
         body = (await client.get("/upload/capabilities")).json()
     assert body["default_max_rows"] == 25_000
     assert body["trial_balance_max_rows"] == 50_000
-    assert "max_rows" not in body  # the old single 500,000 limit
+    assert "max_rows" not in body  # the largest limit any tool had
     by_tool = {r["tool"]: r for r in body["row_limits"]}
     assert by_tool["trial_balance"] == {
         "tool": "trial_balance",

@@ -1,4 +1,4 @@
-"""Sprint 890 (CEO brief 15C, review ST-10): the trial balance wire format is what the frontend declares.
+"""The trial balance wire format is what the frontend declares.
 
 Top-level amounts serialized as JSON numbers, but ``all_accounts`` and ``account_balances`` were
 untyped dictionaries, so their Decimal amounts went out as strings ("1234.50") while

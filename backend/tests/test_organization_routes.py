@@ -1,9 +1,9 @@
 """
-Organization route tests — BUG-01, BUG-02, and BUG-04 regression tests.
+Organization route tests.
 
-BUG-01: Invite acceptance double-counts the pending invite against seat cap.
-BUG-02: Removing an org member blindly wipes the user's own paid subscription tier.
-BUG-04: Concurrent invite creation can bypass seat cap enforcement.
+Accepting an invite does not count the pending invite twice against the seat cap.
+Removing an org member keeps the user's own paid subscription tier.
+Concurrent invite creation cannot bypass the seat cap.
 """
 
 import hashlib
@@ -29,7 +29,7 @@ from organization_model import (
 )
 from subscription_model import BillingInterval, Subscription, SubscriptionStatus
 
-# Sprint 812: exercise these routes with the rate limiter ON (see conftest.limiter_enabled).
+# Exercise these routes with the rate limiter ON (see conftest.limiter_enabled).
 pytestmark = pytest.mark.usefixtures("limiter_enabled")
 
 # ---------------------------------------------------------------------------
@@ -101,7 +101,7 @@ def _make_subscription(
 
 
 # ---------------------------------------------------------------------------
-# BUG-01: Invite acceptance should not double-count pending invite
+# Invite acceptance should not double-count pending invite
 # ---------------------------------------------------------------------------
 
 
@@ -125,7 +125,7 @@ class TestBug01InviteAcceptSeatCount:
 
         # At this point: 1 member + 1 pending invite = 2 = total_seats.
         # Accepting the invite should work because the invite is being
-        # converted (not added). Before the fix this would raise 403.
+        # converted (not added), so there is no 403.
         from shared.entitlement_checks import check_seat_limit_for_org
 
         # This should NOT raise
@@ -181,8 +181,7 @@ class TestBug01InviteAcceptSeatCount:
         invitee = make_user(email="invitee_bug01c@example.com", tier=UserTier.FREE)
         raw_token, invite = _make_invite(db_session, org, invitee.email, owner)
 
-        # Override auth to be the (verified) invitee — Sprint 872: the accept
-        # route requires a verified account.
+        # Override auth to be the (verified) invitee: the accept route requires a verified account.
         app.dependency_overrides[require_verified_user] = lambda: invitee
         app.dependency_overrides[get_db] = lambda: db_session
 
@@ -198,7 +197,7 @@ class TestBug01InviteAcceptSeatCount:
 
 
 # ---------------------------------------------------------------------------
-# BUG-02: Remove member should restore personal subscription tier
+# Remove member should restore personal subscription tier
 # ---------------------------------------------------------------------------
 
 
@@ -362,12 +361,12 @@ class TestBug02RemoveMemberTierRestore:
 
 
 # ---------------------------------------------------------------------------
-# BUG-04: Concurrent invite creation can bypass seat cap
+# Concurrent invite creation cannot bypass the seat cap
 # ---------------------------------------------------------------------------
 
 
 class TestBug04ConcurrentSeatEnforcement:
-    """BUG-04: Two simultaneous invite requests should not both succeed
+    """Two simultaneous invite requests should not both succeed
     when only one seat remains."""
 
     @pytest.mark.usefixtures("bypass_csrf")
@@ -375,17 +374,10 @@ class TestBug04ConcurrentSeatEnforcement:
     async def test_concurrent_invites_one_seat_remaining(self, db_session, make_user):
         """Two invite-creation requests against an org with one seat remaining.
 
-        Sprint 821: this test fired the two requests with ``asyncio.gather``, but
-        they never overlapped — ``create_invite`` was an ``async def`` that made
-        only synchronous DB calls, so it blocked the event loop and the requests
-        ran one after the other. Converting it to ``def`` (so FastAPI runs it in
-        the threadpool, off the event loop) made them genuinely concurrent, and
-        both then committed on the single session this test shares through its
-        ``get_db`` override — which no production request ever does. The
-        requests are now sent in sequence, which is what this always measured.
-        Concurrent enforcement needs a session per request, which the
-        in-memory test fixture cannot provide. Sprint 881 (TQ-11): it is tested
-        as behaviour, with overlapping requests on PostgreSQL, in
+        The requests are sent in sequence. Sent together they would both commit on the single session this
+        test shares through its ``get_db`` override, which no production request ever does. Concurrent
+        enforcement needs a session per request, which the in-memory test fixture cannot provide. It is
+        tested as behaviour, with overlapping requests on PostgreSQL, in
         ``test_sprint_881_seat_lock_pg.py``.
         """
         from auth import require_current_user

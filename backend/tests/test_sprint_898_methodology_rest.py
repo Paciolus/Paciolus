@@ -1,16 +1,12 @@
-"""Sprint 898 (council 2026-11-25, Accounting Expert): A-F3, A-F6, A-F8, A-F9, A-F10.
+"""Memo wording, going-concern indicators and negative-equity ratios.
 
-Each class pins one defect the council reported and that was confirmed in the code:
-
-- A-F3: ISA 530 requirement paragraphs end at 15. The memo cited "ISA 530.17" (no such
-  paragraph), "ISA 530.14" for evaluation (14 is projection; 15 is evaluation),
-  "ISA 320.11" for tolerable misstatement (defined in ISA 530), and "ISA 530.A4"
-  (not verified, so dropped).
-- A-F6: the memo said MUS "was applied in accordance with ISA 530 and PCAOB AS 2315";
-  the tool cannot attest compliance.
-- A-F8: going concern counted negative equity twice, and called one loss "recurring".
-- A-F9: a profitable entity with negative equity got "Negative ROE - equity generating losses".
-- A-F10: the SOCE keyword "oci" matched inside "Associates' Capital".
+- ISA 530 requirement paragraphs end at 15: paragraph 14 is projection and 15 is
+  evaluation. Tolerable misstatement is defined in ISA 530, not ISA 320.11.
+- The memo does not say that MUS "was applied in accordance with" a standard; the tool
+  cannot attest compliance.
+- Going concern counts negative equity once, and does not call one loss "recurring".
+- A profitable entity with negative equity is not told it is "generating losses".
+- The SOCE keyword "oci" does not match inside "Associates' Capital".
 """
 
 from __future__ import annotations

@@ -1,19 +1,13 @@
 """
-Sprint 713: P2 Sentry backlog sweep — regression tests.
+What reaches Sentry, and what does not.
 
-Pins the three fixes:
-  A. ``audit_trial_balance`` 400-path logs at WARNING (not ERROR) so
-     user-facing upload errors stop polluting Sentry.
-  B. ``execute_file_tool`` catches ``ArithmeticError`` so decimal
-     ``InvalidOperation`` / ``ConversionSyntax`` from malformed numeric
-     input returns 400 instead of leaking as HTTP 500, and also logs at
-     WARNING.
-  C. ``send_verification_email`` / ``send_password_reset_email`` /
-     ``send_email_change_notification`` catch a provider HTTP error
-     (SendGrid's ``HTTPError`` until Sprint 915; now ``EmailProviderError``
-     raised from Resend's HTTP status) and return ``EmailResult(success=False)`` instead of raising. (Sprint 905,
-     A7, reversed the log level: the background wrapper now logs a failed
-     send at ERROR so it reaches Sentry — see test_background_email_alerting.py.)
+  A. ``audit_trial_balance`` 400-path logs at WARNING (not ERROR) so user-facing upload errors do not pollute
+     Sentry.
+  B. ``execute_file_tool`` catches ``ArithmeticError`` so decimal ``InvalidOperation`` / ``ConversionSyntax``
+     from malformed numeric input returns 400 instead of leaking as HTTP 500, and also logs at WARNING.
+  C. ``send_verification_email`` / ``send_password_reset_email`` / ``send_email_change_notification`` catch a provider HTTP error (``EmailProviderError`` raised from Resend's
+     HTTP status) and return ``EmailResult(success=False)`` instead of raising. The background wrapper logs a
+     failed send at ERROR so it reaches Sentry — see test_background_email_alerting.py.
 """
 
 from __future__ import annotations
@@ -209,7 +203,7 @@ class TestFileToolScaffoldArithmeticError:
 
 
 # ---------------------------------------------------------------------------
-# Bug C — provider HTTP error catch in email_service (Resend since Sprint 915)
+# Bug C — provider HTTP error catch in email_service (Resend)
 # ---------------------------------------------------------------------------
 
 
@@ -279,9 +273,8 @@ class TestProviderHTTPErrorCatch:
         assert "403" in result.message
 
     def test_background_email_logs_one_error_on_failure(self, caplog: pytest.LogCaptureFixture) -> None:
-        """End-to-end: a Resend refusal is caught in email_service and logged once,
-        at ERROR, by the background wrapper (Sprint 905, A7 — was WARNING), with
-        no address in the record."""
+        """End-to-end: a Resend refusal is caught in email_service and logged once, at ERROR, by the
+        background wrapper, with no address in the record."""
         import email_service
         from shared.background_email import safe_background_email
 
@@ -315,7 +308,7 @@ class TestProviderHTTPErrorCatch:
 
 
 def _scope_of(db):
-    """Sprint 890 (15E): the helpers take a session factory, not a session."""
+    """The helpers take a session factory, not a session."""
     from contextlib import contextmanager
 
     @contextmanager

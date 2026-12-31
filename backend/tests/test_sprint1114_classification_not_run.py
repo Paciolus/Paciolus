@@ -1,4 +1,4 @@
-"""Sprint 1114 (pre-launch order 44, 44A): the classification check a combined analysis skips shows no score."""
+"""The classification check a combined analysis skips shows no score."""
 
 from __future__ import annotations
 

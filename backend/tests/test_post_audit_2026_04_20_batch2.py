@@ -1,25 +1,20 @@
 """
-Post-audit remediation regression suite (batch 2) — 2026-04-20.
+Upload limits, entitlement gates and logo upload integrity.
 
-Covers Sprint 677–678 landing:
+Covers:
 
-Sprint 677: Concentration % overflow + logo upload DB integrity
-  * Concentration overflow — SUSPICION REJECTED.
-      The audit claimed ``concentration_percent`` was double-multiplied to 5000%.
-      Characterization tests confirm the stored value is a 0-100 scaled
-      percentage (50.0 for 50% concentration) and no consumer formats it with
-      a percent-multiplying format specifier. Contract is correct.
-  * Logo upload DB integrity — CONFIRMED.
-      ``POST /branding/logo`` previously committed ``logo_s3_key`` even when the
-      S3 upload was a silent no-op (bucket unconfigured in dev).
-      Engine now treats storage unavailability as HTTP 503 and refuses to
-      persist logo metadata that points at an object that isn't there.
+Concentration % overflow + logo upload DB integrity
+  * ``concentration_percent`` is stored as a 0-100 scaled percentage (50.0 for
+      50% concentration) and no consumer formats it with a percent-multiplying
+      format specifier.
+  * Logo upload DB integrity. ``POST /branding/logo`` must not commit ``logo_s3_key`` when the S3 upload is
+      a silent no-op (bucket unconfigured in dev). Storage unavailability is HTTP 503, and logo metadata
+      that points at an object that isn't there is never persisted.
 
-Sprint 678: Tier entitlement enforcement wire-up
+Tier entitlement enforcement wire-up
   * ``check_export_access`` rejects Free-tier users on every export endpoint.
   * ``enforce_format_access`` rejects Free-tier users on premium file formats.
-  * ``check_upload_limit`` fires on every testing-tool route that previously
-    bypassed it.
+  * ``check_upload_limit`` fires on every testing-tool route.
 """
 
 from __future__ import annotations
@@ -33,7 +28,7 @@ from tests.helpers.route_inventory import all_routes
 
 
 def _tiny_png() -> bytes:
-    """A real 4x4 PNG. Since Sprint 852 the logo route reads the header with Pillow."""
+    """A real 4x4 PNG: the logo route reads the header with Pillow."""
     import io
 
     from PIL import Image
@@ -44,7 +39,7 @@ def _tiny_png() -> bytes:
 
 
 # =============================================================================
-# Sprint 677a: Concentration overflow SUSPICION REJECTED
+# Concentration overflow SUSPICION REJECTED
 # =============================================================================
 
 
@@ -120,16 +115,14 @@ class TestConcentrationOverflowSuspicion:
 
 
 # =============================================================================
-# Sprint 677b: Logo upload DB integrity CONFIRMED
+# Logo upload DB integrity CONFIRMED
 # =============================================================================
 
 
 @pytest.mark.usefixtures("bypass_csrf")
 class TestLogoUploadDBIntegrity:
-    """``POST /branding/logo`` must not persist ``logo_s3_key`` when the
-    underlying storage call is a no-op. Dev environments without S3 previously
-    stored dangling keys that Sprint 679's PDF branding pipeline would then
-    fail to fetch.
+    """``POST /branding/logo`` must not persist ``logo_s3_key`` when the underlying storage call is a no-op.
+    A dangling key would be one the PDF branding pipeline then fails to fetch.
     """
 
     @pytest.mark.asyncio
@@ -274,33 +267,25 @@ class TestLogoUploadDBIntegrity:
 
 
 # =============================================================================
-# Sprint 678: Tier entitlement enforcement wire-up
+# Tier entitlement enforcement wire-up
 #
-# SPRINT 800 — these four classes used to assert presence, not enforcement.
+# These four classes assert enforcement, not presence.
 #
 #   TestEntitlementHelpersExist          -> callable(check_export_access) x3
 #   TestExportRoutesAreGated             -> >=1 gated route per module, 4 of 6 modules
 #   TestFormatAccessWiredOnUploadRoutes  -> callable(check_format_access("qbo"))
 #   TestToolRoutesCheckUploadLimit       -> hasattr(testing_route, "enforce_tool_access")
 #
-# `hasattr(x, "enforce_tool_access")` is `shutil.which` wearing a different
-# hat: it answers "is a thing with this name reachable", not "does the thing
-# work". The last class was the sharpest case — it was named for a property
-# Sprint 790 already records as FALSE (the advertised 100/500 monthly upload
-# allowances are unenforced on every paid tier; `check_upload_limit` only
-# reads, and `increment_upload_count`'s sole caller is bulk upload). A green
-# test class named after a known-broken property is worse than no test,
-# because the next reader greps for coverage, finds it, and stops looking.
+# `hasattr(x, "enforce_tool_access")` answers "is a thing with this name reachable", not "does the thing
+# work". A green test class named after a broken property is worse than no test, because the next reader
+# greps for coverage, finds it, and stops looking.
 #
 # The behaviour was in fact fine — 79 of 84 export routes carry
 # `check_export_access`, and the five that do not gate in-body. So these were
 # tests that could not fail, protecting code that happened to be right.
 # Replaced with assertions that state the whole property.
 #
-# One thing the rewrite turned up: the format gate these tests named,
-# `check_format_access`, had **no production caller at all** (Sprint 1154
-# deleted it). The real gate is `enforce_format_access`, because the format is
-# only known once the file arrives. See
+# The format gate is `enforce_format_access`, because the format is only known once the file arrives. See
 # `TestUploadFormatGateIsWiredNotMerelyImportable` below.
 # =============================================================================
 
@@ -353,9 +338,9 @@ class TestEveryExportRouteIsGated:
         # Owner-management of shares that already exist. These require
         # `require_verified_user` and operate only on the caller's own rows.
         # A user who downgrades must still be able to list and revoke what
-        # they previously shared — gating revocation behind a paid tier would
-        # trap data in a link they can no longer cancel.
-        # Sprint 1040: revoke is by share ID (the token-based DELETE is gone).
+        # they have shared — gating revocation behind a paid tier would
+        # trap data in a link they cannot cancel.
+        # Revoke is by share ID.
         ("DELETE", "/export-sharing/shares/{share_id}"),
         ("GET", "/export-sharing/"),
     }
@@ -423,11 +408,9 @@ class TestEveryExportRouteIsGated:
             f"whatever took its place."
         )
 
-    # Sprint 878 (review AZ-03): the module list above missed downloads that
-    # live beside their tool — four CSV exports in account_risk_heatmap,
-    # depreciation, lease_accounting and bank_reconciliation had no gate. The
-    # app-wide scan below selects a download by what its path says it is, not
-    # by which module defines it.
+    # A module list alone would miss downloads that live beside their tool (account_risk_heatmap,
+    # depreciation, lease_accounting, bank_reconciliation). The app-wide scan below selects a download by
+    # what its path says it is, not by which module defines it.
     DOWNLOAD_SUFFIXES = (".csv", ".xlsx", ".pdf")
 
     # App-wide downloads that carry no export gate, each with the reason. The
@@ -440,11 +423,11 @@ class TestEveryExportRouteIsGated:
         # (Professional+, owner/admin) in _get_admin_org — stricter than the
         # export gate, which every paid tier passes.
         ("GET", "/admin/export-activity-csv"),
-        # Sprint 941: blank Excel input templates (headers, instructions and
+        # Blank Excel input templates (headers, instructions and
         # fictional example rows only, no user data). Free on every plan and
-        # without sign-in by CEO decision (2026-12-12), rate limited.
+        # without sign-in, rate limited.
         ("GET", "/templates/{tool}.xlsx"),
-        # Sprint 942: the same, as a header-only CSV for the CSV-input tools
+        # The same, as a header-only CSV for the CSV-input tools
         # (SoD, Intercompany, W-2/W-3, 1099). No user data; free, no sign-in.
         ("GET", "/templates/{tool}.csv"),
     }
@@ -499,10 +482,8 @@ class TestUploadFormatGateIsWiredNotMerelyImportable:
     ``callable(check_format_access("qbo"))`` — admitting in a comment that it
     was "minimal smoke".
 
-    It also named the wrong function. ``check_format_access`` was a dependency
-    factory that needed the format at route-definition time, which does not fit
-    an upload where the format is only known once the file arrives. The routes
-    call ``enforce_format_access``. Sprint 1154 deleted the unused factory.
+    The routes call ``enforce_format_access`` once the file has arrived. A dependency factory would need the
+    format at route-definition time, when it is not yet known.
     """
 
     # The entry points that accept a user-supplied file and must therefore
@@ -572,17 +553,14 @@ class TestUploadFormatGateIsWiredNotMerelyImportable:
 
 
 class TestUploadAllowanceEnforcement:
-    """Paid-tier upload allowances are metered (Sprint 790).
+    """Paid-tier upload allowances are metered.
 
-    This class was ``TestUploadAllowanceEnforcementIsHonestlyReported`` and
-    pinned the gap: ``increment_upload_count`` had a single caller, bulk upload,
-    so ``check_upload_limit`` was inert for every paid tier on every other route.
-    It was written to fail the moment Sprint 790 landed, and it did.
+    ``check_upload_limit`` only reads. It is inert unless every metered route also advances the counter, so
+    both halves are tested.
 
-    It now pins the shape that closed the gap: the counter is advanced from
-    exactly one place — the tool-run recorder's success path, behind
-    ``consumes_upload=True``. Bulk upload's old per-file increment was removed:
-    that path runs no engine, so it charged allowance for no analysis. The
+    The counter is advanced from exactly one place — the tool-run recorder's
+    success path, behind ``consumes_upload=True``. Bulk upload does not advance
+    it: that path runs no engine, so there is no analysis to charge for. The
     per-route pairing of check and increment is held by
     ``tests/test_sprint_790_upload_metering.py``.
     """
@@ -605,12 +583,10 @@ class TestUploadAllowanceEnforcement:
             f"route-level call next to a consuming recorder call would count one run twice."
         )
 
-    # Functions that call `enforce_tool_access` on a route's behalf. A route
-    # that calls one of these is gated just as surely as one that calls the
-    # gate directly — "no reference in the file" is evidence of delegation,
-    # not of a defect (Sprint 791). Verified by
-    # `test_delegating_functions_really_do_enforce` so this list cannot rot
-    # into a lie while the test above keeps passing on its authority.
+    # Functions that call `enforce_tool_access` on a route's behalf. A route that calls one of these is
+    # gated just as surely as one that calls the gate directly — "no reference in the file" is evidence of
+    # delegation, not of a defect. Verified by `test_delegating_functions_really_do_enforce` so this list
+    # cannot rot into a lie while the test above keeps passing on its authority.
     #
     # `services.audit.file_tool_scaffold.execute_file_tool` was in this list
     # in a first draft and is deliberately not: it is a file-handling
@@ -624,13 +600,9 @@ class TestUploadAllowanceEnforcement:
     def test_enforce_tool_access_is_the_canonical_gate_and_is_actually_called(self):
         """What the old `hasattr` check should have asserted.
 
-        My first version of this asserted ">= 20 route modules call
-        enforce_tool_access" and failed at 12 — because most tool routes
-        delegate through `run_single_file_testing` rather than calling the
-        gate themselves. The floor was a guess, and resolving delegation by
-        the *module imported* rather than the *function called* is exactly
-        what made Sprint 787b's guard a tautology. Counting both forms, and
-        verifying the delegates below.
+        Most tool routes delegate through `run_single_file_testing` rather than calling the gate themselves.
+        Resolving delegation by the *module imported* rather than the *function called* would make the guard
+        a tautology, so both forms are counted and the delegates are verified below.
         """
         import pathlib
 
@@ -718,13 +690,11 @@ class TestUploadAllowanceEnforcement:
                 )
 
     def test_no_route_module_compares_a_tier_directly(self):
-        """The structural fix Sprint 789 called for and nobody built.
+        """The structural check behind the list above.
 
-        `routes/sod.py` once held the only hardcoded `user.tier != UserTier.X`
-        comparison in any route module, and it contradicted the entitlements
-        table for six months — Solo and Professional were sold a tool the API
-        refused to run. One route deciding entitlement for itself is what made
-        indefinite disagreement possible.
+        A route that decides entitlement for itself, with a hardcoded
+        `user.tier != UserTier.X`, can disagree with the entitlements table
+        indefinitely: a paying tier would be sold a tool the API refuses to run.
 
         Reading `.tier` is fine (billing and admin surfaces display it); what
         is banned is *comparing* it to a `UserTier` member inside a route.

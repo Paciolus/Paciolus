@@ -1,16 +1,14 @@
 """
-Sprint 790 — the monthly upload allowance is metered on every paid tier.
+The monthly upload allowance is metered on every paid tier.
 
-``check_upload_limit`` read ``Subscription.uploads_used_current_period`` on
-every gated route, but only bulk upload ever advanced it — for files it never
-analysed — so the paid caps
-(100 Solo / 500 Professional) were never enforced.
+Every gated route that checks the allowance must also advance it, or the paid caps
+(100 Solo / 500 Professional) are not enforced.
 
 Metering unit: **one successful analysis run is one upload.** A run that takes
 two files costs one; a failed run costs nothing. The increment lives in
 ``maybe_record_tool_run``'s success path behind ``consumes_upload=True``, which
 only gated routes pass. ``TestCheckAndIncrementAreSymmetric`` holds that
-pairing mechanically, in both directions — its absence is what let the gap sit.
+pairing mechanically, in both directions.
 """
 
 from __future__ import annotations
@@ -168,10 +166,9 @@ class TestRecorderMeters:
         assert _counter(db_session, user.id) == 4
 
     def test_free_user_without_a_subscription_is_counted_once_on_the_ledger(self, make_user, db_session):
-        """Sprint 878: Free is metered on the server-side usage ledger, one row per run.
+        """Free is metered on the server-side usage ledger, one row per run.
 
-        It used to be metered from ActivityLog, which the browser writes and can
-        clear, and this test asserted the recorder left the count unchanged.
+        The meter is the server-side ledger, not ActivityLog, which the browser writes and can clear.
         """
         from models import ActivityLog, UserTier
         from shared.entitlement_checks import uploads_used_this_period
@@ -377,7 +374,7 @@ def _subscribe_lookup(db_session, user_id):
 
 
 # ---------------------------------------------------------------------------
-# PR #227 review, P1 #1: metering must not move the webhook-ordering timestamp
+# Metering must not move the webhook-ordering timestamp
 # ---------------------------------------------------------------------------
 
 
@@ -456,7 +453,7 @@ class TestMeteringLeavesUpdatedAtAlone:
 
 
 # ---------------------------------------------------------------------------
-# PR #227 review, P1 #2: the allowance is monthly on every billing interval
+# The allowance is monthly on every billing interval
 # ---------------------------------------------------------------------------
 
 
@@ -685,15 +682,14 @@ _GATES = {"check_upload_limit", "check_diagnostic_limit"}
 # Gated functions deliberately allowed to meter nothing. Each entry must say why,
 # and test_exemptions_are_still_true fails the moment the reason stops holding.
 #
-# Sprint 888: bulk upload was the only exemption (it ran no engine). It now
-# answers 501 without a quota check, so it is not gated and needs no exemption.
-# When it is built it must meter like every other gated route.
+# Bulk upload answers 501 without a quota check, so it is not gated and needs no exemption. When it is built
+# it must meter like every other gated route.
 _EXEMPT: set[str] = set()
-# Sprint 1044: a route queues its metered success with one of these (shared/metered_delivery.py).
+# A route queues its metered success with one of these (shared/metered_delivery.py).
 _DELIVERY_METERING = ("record_run_on_delivery", "consume_upload_on_delivery")
-# Sprint 1044: the shared path itself — it consumes on behalf of the gated route that queued it.
+# The shared path itself — it consumes on behalf of the gated route that queued it.
 _DELIVERY_MODULE = "shared/metered_delivery.py"
-# Sprint 1044: flux writes its tool run before the response (each proposed actual's capture token
+# Flux writes its tool run before the response (each proposed actual's capture token
 # names it) and counts its upload through consume_upload_on_delivery in the same function.
 _RECORDS_WITH_SEPARATE_CONSUMPTION = {"routes/audit_flux.py::flux_analysis"}
 _SCAN_DIRS = ("routes", "shared", "services")
@@ -725,9 +721,9 @@ def _consumes(call: ast.Call) -> bool:
 def _functions(tree: ast.Module) -> list[ast.FunctionDef | ast.AsyncFunctionDef]:
     """Module-level functions and methods — not functions nested inside them.
 
-    Sprint 890 (15E step 4): a route's gate and its metered success record now sit in nested
-    helpers run through the thread pool (``_gate``, ``_process_and_record``). ``ast.walk`` of the
-    enclosing function covers its nested helpers, so the enclosing function is the unit judged.
+    A route's gate and its metered success record sit in nested helpers run through the thread pool
+    (``_gate``, ``_process_and_record``). ``ast.walk`` of the enclosing function covers its nested helpers,
+    so the enclosing function is the unit judged.
     """
     out: list[ast.FunctionDef | ast.AsyncFunctionDef] = []
 
@@ -758,11 +754,11 @@ def _meters_directly(fn) -> bool:
         if not isinstance(node, ast.Call):
             continue
         name = _name(node.func)
-        # Sprint 878: consume_upload is the recorder's metering entry point,
+        # consume_upload is the recorder's metering entry point,
         # called directly by a gated route with no tool run to record.
         if name in ("increment_upload_count", "consume_upload"):
             return True
-        # Sprint 1044: the shared path that records a success when its response is sent.
+        # The shared path that records a success when its response is sent.
         if name in _DELIVERY_METERING:
             return True
         if name == "maybe_record_tool_run" and _recorder_success(node) and _consumes(node):
@@ -805,11 +801,9 @@ class TestCheckAndIncrementAreSymmetric:
                 if not _meters(fn, by_name):
                     unmetered.append(f"{rel}::{fn.name}")
 
-        # The scan must actually be finding the gate, or this test proves nothing.
-        # Sprint 819 item 6: the six promoted JSON tools gate through one shared
-        # helper, so they count once (as run_json_tool) — was 14 when each route
-        # called check_upload_limit itself. Sprint 888: 8, because bulk upload no
-        # longer checks the quota (it answers 501 and runs nothing).
+        # The scan must actually be finding the gate, or this test proves nothing. The six promoted JSON
+        # tools gate through one shared helper, so they count once (as run_json_tool). Bulk upload does not
+        # check the quota (it answers 501 and runs nothing).
         assert len(gated) >= 8, gated
         assert "routes/audit_pipeline.py::audit_trial_balance" in gated  # the Depends() form
         assert "shared/testing_route.py::run_single_file_testing" in gated  # the six testing tools
@@ -880,7 +874,7 @@ class TestCheckAndIncrementAreSymmetric:
         assert not offenders, offenders
 
     def test_separate_consumption_exemptions_still_consume(self):
-        """Sprint 1044: an exempt function must still count its upload through the shared path."""
+        """An exempt function must still count its upload through the shared path."""
         found: set[str] = set()
         for rel, tree in _module_functions():
             for fn in _functions(tree):

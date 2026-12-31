@@ -1,12 +1,9 @@
-"""Sprint 1143: interval jobs first run soon after startup, and the watchdog sees
+"""Interval jobs first run soon after startup, and the watchdog sees
 a job that a restart kept from running.
 
-Each job used to wait one whole interval after startup. Render restarts the
-server on every deploy, so with a deploy most days the daily jobs (team activity
-purge, database TLS evidence, scheduled retention) never ran, and the watchdog
-skipped them because they had never finished a run. On production on 2026-12-30
-scheduler_locks held a row for every hourly job and none for the three daily
-ones.
+Render restarts the server on every deploy. If each job waited one whole interval after startup, then with a
+deploy most days the daily jobs (team activity purge, database TLS evidence, scheduled retention) would
+never run, and a watchdog that skips jobs with no finished run would hide it.
 """
 
 from __future__ import annotations
@@ -47,7 +44,7 @@ def test_every_interval_job_first_runs_soon_after_startup(running_scheduler):
 
 
 def test_a_job_that_starts_late_behind_the_others_still_runs(running_scheduler):
-    """Codex review on #517: one worker thread runs the jobs one after another,
+    """One worker thread runs the jobs one after another,
     and APScheduler 3 skips a run that starts over 1 s late unless the job's
     misfire_grace_time is None. Run a job as the executor would, 10 min late."""
     from apscheduler.events import EVENT_JOB_EXECUTED

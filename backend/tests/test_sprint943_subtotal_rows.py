@@ -1,11 +1,10 @@
-"""Sprint 943: trial balance subtotal rows no longer add to the totals (TB evaluation c21).
+"""Trial balance subtotal rows do not add to the totals.
 
-Rows such as "Total Current Assets" or "Subtotal - Equity" were read as accounts and summed with
-the detail. The Sprint 937 rule drops only a grand-totals row equal to the sums of every other
-row, so it never caught them. A subtotal row (subtotal label, no account number) is now dropped
-only when its amounts equal the sum of the detail rows from a section start (top of file, a
-header/spacer row, or a subtotal already dropped) to the row just above it — gross, or net when
-the subtotal shows one figure. Never on the label alone.
+Rows such as "Total Current Assets" or "Subtotal - Equity" are not accounts. The grand-totals rule drops
+only a row equal to the sums of every other row, so subtotals need their own. A subtotal row (subtotal
+label, no account number) is dropped only when its amounts equal the sum of the detail rows from a section
+start (top of file, a header/spacer row, or a subtotal already dropped) to the row just above it — gross, or
+net when the subtotal shows one figure. Never on the label alone.
 """
 
 from __future__ import annotations
@@ -144,7 +143,7 @@ class TestSubtotalLabels:
     @pytest.mark.parametrize(
         "label",
         [
-            "Total",  # grand totals (Sprint 937 rule), not subtotals
+            "Total",  # grand totals, not subtotals
             "Totals",
             "Grand Total",
             "Total Debits/Credits",
@@ -296,7 +295,7 @@ class TestRealAccountsKeepTheirBalance:
         assert api["data_quality"]["subtotal_rows_excluded"] == 0
         assert api["total_debits"] == 40000.0 and api["balanced"] is True
 
-    # Codex #439: an account-number header the identifier list does not know by name.
+    # An account-number header the identifier list does not know by name.
     _GL_CODE = (
         "GL_Code,Account Name,Debit,Credit\n1000,Cash,100,\n1050,Total Return Swap Receivable,100,\n3000,Equity,,200\n"
     )

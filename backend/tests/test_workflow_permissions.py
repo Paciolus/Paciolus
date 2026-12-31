@@ -1,4 +1,4 @@
-"""Sprint 852 (security review L13): dependency-compliance runs read-only.
+"""dependency-compliance runs read-only.
 
 Without a ``permissions:`` block a workflow gets the repository's default
 GITHUB_TOKEN scopes, which can include write access. dependency-compliance runs

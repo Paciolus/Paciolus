@@ -1,4 +1,4 @@
-"""Sprint 823 multi-period discovery — realistic two- and three-period trial balances.
+"""Multi-period discovery — realistic two- and three-period trial balances.
 
 Writes the input files under ``data/`` next to this script (git-ignored by the zero-storage
 ``*.csv`` / ``*.xlsx`` rule, so they are regenerated, not committed). Re-runnable and

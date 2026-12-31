@@ -1,5 +1,5 @@
 """
-Tests for the shared drill-down detail table builder — Sprint FIX-4.
+Tests for the shared drill-down detail table builder.
 
 Covers:
 - Populated rows render data rows
@@ -90,5 +90,5 @@ class TestDrillDownTable:
             headers=["Col A"],
             rows=[],
         )
-        # BUG-007 fix: default suppress_empty=False now renders the empty-state placeholder
+        # Default suppress_empty=False renders the empty-state placeholder
         assert len(story) > 0

@@ -1,4 +1,4 @@
-"""Sprint 886 / 11D (review OUT-12): supplemental schedules reach the memo.
+"""Supplemental schedules reach the memo.
 
 The engines emit AP ``duplicate_payment_summary``, payroll
 ``payroll_register_total`` / ``department_summary`` / ``headcount_rollforward``

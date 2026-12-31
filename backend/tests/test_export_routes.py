@@ -52,7 +52,7 @@ MINIMAL_AUDIT_PAYLOAD = {
     "filename": "test_export.csv",
     "classification_summary": {"assets": [{"account": "Cash", "confidence": 0.95}]},
     "risk_summary": {"high": 1, "medium": 0, "low": 0},
-    # Sprint 884 (OUT-04): the trial balance exports need every account.
+    # The trial balance exports need every account.
     "all_accounts": [
         {"account": "Cash", "debit": 100000.0, "credit": 0.0, "type": "asset"},
         {"account": "Revenue", "debit": 0.0, "credit": 100000.0, "type": "revenue"},
@@ -374,7 +374,7 @@ class TestCsvTrialBalanceExport:
 
     @pytest.mark.asyncio
     async def test_without_the_account_list_returns_400(self, override_auth_verified):
-        """Sprint 884 (OUT-04): no account list, no trial balance — not a partial one."""
+        """No account list, no trial balance — not a partial one."""
         from main import app
 
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:

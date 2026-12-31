@@ -1,6 +1,5 @@
 """
-Sprint 829 — second-round discovery findings (revenue, AR, inventory).
-Each case reproduces the discovery pass's input.
+Revenue, AR and inventory rules on inputs that are easy to misread.
 """
 
 from __future__ import annotations
@@ -14,8 +13,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 
 def test_excel_datetime_due_dates_are_aged():
-    """#1: an .xlsx sub-ledger's due dates arrive as "2025-06-01 00:00:00" and
-    were never parsed, so the whole ledger landed in Current."""
+    """An .xlsx sub-ledger's due dates arrive as "2025-06-01 00:00:00". Unparsed, the whole ledger would
+    land in Current."""
     from services.audit.ar_aging.analysis import _compute_aging_days
 
     assert _compute_aging_days("2025-06-01 00:00:00", "2025-12-31") == 213
@@ -23,7 +22,7 @@ def test_excel_datetime_due_dates_are_aged():
 
 
 def test_invoice_date_only_sub_ledger_is_aged_and_says_so():
-    """#2: with no due date column nothing was aged and nothing warned."""
+    """With no due date column the invoice date is used, and the result says so."""
     from services.audit.ar_aging.analysis import SLColumnDetection, parse_sl_entries
 
     detection = SLColumnDetection(
@@ -51,14 +50,14 @@ def test_invoice_date_only_sub_ledger_is_aged_and_says_so():
     ],
 )
 def test_non_trade_receivables_and_unearned_revenue_are_not_classified_as_ar_or_revenue(name, expected):
-    """#3: they read a 5% allowance as 0.91% and a 36.5-day DSO as 118, both HIGH."""
+    """Counting them would distort the allowance percentage and DSO."""
     from services.audit.ar_aging.analysis import _classify_account
 
     assert _classify_account(name)[0] == expected
 
 
 def test_lcm_nrv_runs_when_a_selling_price_column_is_present():
-    """#5: "Selling Price" was detected and then dropped, so IN-T10 never ran."""
+    """A detected "Selling Price" column reaches the engine, so IN-T10 runs."""
     from inventory_testing_engine import InventoryTestingConfig, run_inventory_testing
 
     columns = ["Item ID", "Description", "Quantity", "Unit Cost", "Extended Value", "Selling Price"]
@@ -104,10 +103,9 @@ def test_lcm_nrv_runs_when_a_selling_price_column_is_present():
     ids=["thousands-separators", "mixed-formatting"],
 )
 def test_formatted_csv_amounts_are_read_not_zeroed(csv_text):
-    """Round 2, T1 (core TB): formatted amounts in a CSV coerced to NaN -> 0, so
-    a TB written as "1,234.56" reported balanced with totals of 0.00 — and a
-    partly formatted one reported a false out-of-balance. Sprint 671 fixed this
-    for PDF/ODS/TXT only; CSV and Excel take a different read path."""
+    """Formatted amounts in a CSV must not coerce to NaN -> 0: a TB written as "1,234.56" would report
+    balanced with totals of 0.00 — and a partly formatted one a false out-of-balance. CSV and Excel take a
+    different read path from PDF/ODS/TXT."""
     from audit.pipeline import audit_trial_balance_streaming
 
     result = audit_trial_balance_streaming(csv_text.encode(), "tb.csv")
@@ -282,8 +280,8 @@ def test_invoice_without_po_runs_when_a_po_column_is_present():
 
 
 def test_an_unclosed_trial_balance_satisfies_the_accounting_equation():
-    """T2: revenue/expense not yet closed to retained earnings are equity; the
-    pre-closing TB was reported as a significant imbalance of its net income."""
+    """Revenue/expense not yet closed to retained earnings are equity, so a
+    pre-closing TB is not out of balance by its net income."""
     from audit.classification import validate_balance_sheet_equation
     from ratio_engine import CategoryTotals
 
@@ -442,7 +440,7 @@ def test_invoice_quantity_is_compared_with_the_quantity_received():
 
 
 def test_ratios_state_how_many_unclassified_accounts_they_exclude():
-    """T4: unknown-category accounts were dropped from every ratio without a word."""
+    """Unknown-category accounts are left out of every ratio, and the result says so."""
     from ratio_engine import summarize_unclassified
 
     balances = {
@@ -456,9 +454,8 @@ def test_ratios_state_how_many_unclassified_accounts_they_exclude():
 
 
 def test_a_file_supplied_account_type_outranks_a_contradicting_keyword():
-    """T5: the file's type column was only a fallback — "Revenue Share Payable"
-    typed Liability went to the Revenue lead sheet, "Inventory Reserve Expense"
-    typed Expense to Inventory."""
+    """ "Revenue Share Payable" typed Liability is not Revenue, and "Inventory
+    Reserve Expense" typed Expense is not Inventory."""
     from classification_rules import AccountCategory
     from lead_sheet_mapping import LeadSheet, assign_lead_sheet, group_by_lead_sheet
 
@@ -497,7 +494,7 @@ def test_a_file_supplied_account_type_outranks_a_contradicting_keyword():
     ],
 )
 def test_current_classification_respects_non_current_names(name, category, is_current):
-    """T3: substring keywords put long-term balances in the current ratio."""
+    """Substring keywords would put long-term balances in the current ratio."""
     from ratio_engine import extract_category_totals
 
     totals = extract_category_totals(
@@ -686,7 +683,7 @@ def test_round_amount_cap_keeps_the_largest_and_counts_all():
 
 def test_small_group_outliers_can_be_flagged():
     """Nine $101–$109 payments and one $1M payment: z inclusive of the outlier
-    can never exceed (n−1)/√n ≈ 2.85, so it was never flagged."""
+    cannot exceed (n−1)/√n ≈ 2.85, so it alone would never flag the payment."""
     from services.audit.ap_testing.analysis import APPayment, APTestingConfig, test_unusual_payment_amounts
     from services.audit.je_testing.analysis import JETestingConfig, test_unusual_amounts
 
@@ -735,7 +732,7 @@ def test_inferred_cutoff_period_is_rounded_to_whole_months():
     ],
 )
 def test_asset_reserves_are_contra_accounts(name):
-    """T7: a credit-balance inventory reserve was flagged as abnormal."""
+    """A credit-balance inventory reserve is not abnormal."""
     from audit.classification import is_balance_abnormal
     from classification_rules import AccountCategory
 
@@ -811,7 +808,7 @@ def test_flagged_entry_details_serialize_numbers_not_strings():
 
 
 def test_a_net_column_trial_balance_is_told_its_columns_are_missing():
-    """T8: rows were read but no Debit/Credit columns — not "no data ingested"."""
+    """Rows were read but there are no Debit/Credit columns — not "no data ingested"."""
     from audit.pipeline import audit_trial_balance_streaming
 
     result = audit_trial_balance_streaming(b"Account,Net\nCash,100\nRevenue,-100\n", "tb.csv")
@@ -839,7 +836,7 @@ def test_a_net_column_trial_balance_is_told_its_columns_are_missing():
     ],
 )
 def test_classifier_reads_common_account_names(name, expected):
-    """T4: these were unknown, or classified on the wrong side of the TB."""
+    """Common names must not be unknown, or land on the wrong side of the TB."""
     from account_classifier import create_classifier
 
     assert create_classifier(None).classify(name, 0).category.value == expected

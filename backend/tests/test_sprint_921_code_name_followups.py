@@ -1,7 +1,6 @@
-"""Sprint 921: Sprint 916 follow-ups — name-reading on Account Number + Account Name files.
+"""Name-reading on Account Number + Account Name files.
 
-Sprint 916 keyed accounts on the code and gave name-reading engines
-'{code} — {name}' labels. Two places still got bare codes:
+Accounts are keyed on the code, and name-reading engines get '{code} — {name}' labels. Two places need care:
 
 1. the classification validator (single sheet): CV-5 "inconsistent naming"
    compared names it never received;
@@ -103,7 +102,7 @@ class TestMultiSheetConsolidationReadsNames:
 
 
 def _typed_workbook() -> bytes:
-    """A supplied Account Type column must win over the name heuristic (Codex, #408)."""
+    """A supplied Account Type column must win over the name heuristic."""
     out = io.BytesIO()
     rows = {
         "Account Number": ["1500", "3000"],

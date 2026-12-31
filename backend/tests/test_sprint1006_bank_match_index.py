@@ -1,6 +1,5 @@
-"""Sprint 1006 (pre-launch order 15, item 15B): bank reconciliation's
-one-to-one pass finds each bank row's ledger entry through an index and
-consumes exactly the entry the old copy-and-sort scan consumed.
+"""Bank reconciliation's one-to-one pass finds each bank row's ledger entry through an index and consumes
+exactly the entry a copy-and-sort scan consumes.
 
 ``tests/reference_impls/bank_matching_before_order15.py`` holds the old
 ``match_transactions`` (with its own copy of the old split pass) verbatim.
@@ -103,7 +102,7 @@ def test_identical_amounts_on_one_date_match_reference() -> None:
     bank, ledger = _identical(1000)
     assert_same_as_reference(bank, ledger)
     matches = match_transactions(bank, ledger)
-    # Each bank row takes the earliest open ledger row, as the old scan did.
+    # Each bank row takes the earliest open ledger row, as the reference scan does.
     pairs = [(m.bank_txn.row_number, m.ledger_txn.row_number) for m in matches]
     assert pairs == [(k + 2, k + 2) for k in range(1000)]
 

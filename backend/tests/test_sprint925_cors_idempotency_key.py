@@ -1,4 +1,4 @@
-"""Sprint 925 (launch review QP-12): a cross-origin request carrying ``Idempotency-Key`` passes CORS.
+"""A cross-origin request carrying ``Idempotency-Key`` passes CORS.
 
 The frontend adds ``Idempotency-Key`` to retried mutations (``frontend/src/utils/authMiddleware.ts``),
 but the header was not in ``allow_headers``, so the browser's preflight would be refused and the

@@ -1,8 +1,7 @@
 """
-Sprint 821 — the subscription row is read once per request, not three times.
+The subscription row is read once per request, not three times.
 
-A testing upload resolved it in tool access, then twice in the upload-limit
-check. The loader remembers only the primary key and returns the row through
+Tool access and the upload-limit check both need it. The loader remembers only the primary key and returns the row through
 ``Session.get``, so a deleted or re-pointed row is never served stale.
 """
 
@@ -82,8 +81,7 @@ def test_increment_updates_the_same_row_the_limit_check_reads(make_user, db_sess
 def _current_window() -> dict:
     """Subscription kwargs placing a seeded counter in the current monthly window.
 
-    Sprint 790 (PR #227 review): a count is only read while
-    ``uploads_window_start`` is the current window; a NULL window reads as 0.
+    A count is only read while ``uploads_window_start`` is the current window; a NULL window reads as 0.
     """
     from datetime import UTC, datetime, timedelta
 

@@ -1,5 +1,5 @@
 """
-Sprint 295: TB-to-FS Arithmetic Trace Enhancement
+TB-to-FS Arithmetic Trace Enhancement
 
 Tests:
 - raw_aggregate and sign_correction_applied fields on MappingTraceEntry
@@ -20,6 +20,7 @@ from financial_statement_builder import (
 # ═══════════════════════════════════════════════════════════════
 # Fixtures
 # ═══════════════════════════════════════════════════════════════
+
 
 @pytest.fixture
 def grouping_with_accounts():
@@ -111,17 +112,18 @@ def grouping_with_accounts():
 # SIGN_CORRECTED_LETTERS Constant
 # ═══════════════════════════════════════════════════════════════
 
+
 class TestSignCorrectedLetters:
     """Verify SIGN_CORRECTED_LETTERS matches the FS builder sign conventions."""
 
     def test_credit_normal_letters_in_set(self):
         """G-K (liabilities, equity), L (revenue), O (other income) are sign-corrected."""
-        expected = {'G', 'H', 'I', 'J', 'K', 'L', 'O'}
+        expected = {"G", "H", "I", "J", "K", "L", "O"}
         assert FinancialStatementBuilder.SIGN_CORRECTED_LETTERS == expected
 
     def test_debit_normal_letters_not_in_set(self):
         """A-F (assets), M (COGS), N (OpEx) are NOT sign-corrected."""
-        debit_normal = {'A', 'B', 'C', 'D', 'E', 'F', 'M', 'N'}
+        debit_normal = {"A", "B", "C", "D", "E", "F", "M", "N"}
         for letter in debit_normal:
             assert letter not in FinancialStatementBuilder.SIGN_CORRECTED_LETTERS
 
@@ -129,6 +131,7 @@ class TestSignCorrectedLetters:
 # ═══════════════════════════════════════════════════════════════
 # Raw Aggregate & Sign Correction in Mapping Trace
 # ═══════════════════════════════════════════════════════════════
+
 
 class TestMappingTraceEnhancement:
     """Verify raw_aggregate and sign_correction_applied in mapping trace entries."""
@@ -243,6 +246,7 @@ class TestMappingTraceEnhancement:
 # to_dict() Serialization
 # ═══════════════════════════════════════════════════════════════
 
+
 class TestMappingTraceSerialization:
     """Verify to_dict() includes new fields."""
 
@@ -272,7 +276,7 @@ class TestMappingTraceSerialization:
 
         for entry_dict in d["mapping_trace"]:
             ref = entry_dict["lead_sheet_ref"]
-            expected = ref in {'G', 'H', 'I', 'J', 'K', 'L', 'O'}
+            expected = ref in {"G", "H", "I", "J", "K", "L", "O"}
             assert entry_dict["sign_correction_applied"] is expected, f"Letter {ref}"
 
 
@@ -280,16 +284,14 @@ class TestMappingTraceSerialization:
 # math.fsum Precision
 # ═══════════════════════════════════════════════════════════════
 
+
 class TestFsumPrecision:
     """Verify math.fsum is used for raw_aggregate computation."""
 
     def test_fsum_precision_avoids_float_drift(self):
         """Values that cause naive summation drift should be precise with fsum."""
         # Construct a grouping where naive sum would differ from fsum
-        accounts = [
-            {"account": f"Acct{i}", "debit": 0.1, "credit": 0.0}
-            for i in range(10)
-        ]
+        accounts = [{"account": f"Acct{i}", "debit": 0.1, "credit": 0.0} for i in range(10)]
         grouping = {
             "summaries": [
                 {

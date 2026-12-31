@@ -1,4 +1,4 @@
-"""Sprint 885 / 10F (review OUT-34): document properties name Paciolus, not the libraries.
+"""Document properties name Paciolus, not the libraries.
 
 Workbooks said "openpyxl" (creator) and "Microsoft Excel Compatible /
 Openpyxl 3.1.5" (application); PDFs said "ReportLab PDF Library" (producer)

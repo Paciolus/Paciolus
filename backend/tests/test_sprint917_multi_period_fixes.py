@@ -1,10 +1,8 @@
-"""Sprint 917: multi-period comparison fixes from the Sprint 823 discovery register.
+"""Multi-period comparison figures against hand-computed answers.
 
-Report: ``reports/sprint-823-multi-period-discovery-2026-12-05.md`` (PR #390). The
-figures below are the report's hand-computed answers for its fictional light
-manufacturer (FY2024 prior, FY2025 current, FY2025 budget). Every account is typed
-the way the trial balance tool types it — through the shared classifier — so the
-tests exercise the same path the page uses.
+The figures below are hand-computed for a fictional light manufacturer (FY2024 prior, FY2025 current, FY2025
+budget). Every account is typed the way the trial balance tool types it — through the shared classifier — so
+the tests exercise the same path the page uses.
 
 - MP-1  memo Ratio Trends from every account, via the TB tool's ratio engine
 - MP-3  three-way: budget-only accounts are kept
@@ -108,7 +106,7 @@ def _movement(summary_dict: dict, name: str) -> dict:
 
 
 # =============================================================================
-# MP-1: ratio trends — every account, the TB tool's engine
+# Ratio trends — every account, the TB tool's engine
 # =============================================================================
 
 
@@ -148,8 +146,8 @@ class TestRatioTrends:
 
 
 class TestSharedEngineCostOfSales:
-    """The TB tool's own gross margin was wrong too: these were never in COGS, and
-    interest income and gains were in the gross-margin base."""
+    """These accounts belong in COGS, and interest income and gains stay out of the
+    gross-margin base."""
 
     @pytest.mark.parametrize(
         "name",
@@ -182,7 +180,7 @@ class TestSharedEngineCostOfSales:
 
 
 # =============================================================================
-# MP-3: budget-only accounts
+# Budget-only accounts
 # =============================================================================
 
 
@@ -213,7 +211,7 @@ class TestBudgetOnly:
 
 
 # =============================================================================
-# MP-4: display (economic) basis everywhere
+# Display (economic) basis everywhere
 # =============================================================================
 
 
@@ -247,7 +245,7 @@ class TestDisplayBasis:
 
 
 # =============================================================================
-# MP-8: period balance check
+# Period balance check
 # =============================================================================
 
 
@@ -277,7 +275,7 @@ class TestPeriodBalances:
 
 
 # =============================================================================
-# MP-9: over/under by direction; balance sheet neutral
+# Over/under by direction; balance sheet neutral
 # =============================================================================
 
 
@@ -352,9 +350,8 @@ class TestAllAmountsZero:
     def test_european_format_refused_or_read_correctly(self):
         """1.234,50 is one thousand two hundred thirty-four and a half.
 
-        Pre-launch order 29 (29B): a successful parse used to skip this test, so a wrong
-        read (1.23, 1234.5 on one side only, 0) would have passed. A success must carry
-        the right amounts; a failure must be the all-amounts-zero refusal.
+        A success must carry the right amounts; a failure must be the all-amounts-zero refusal. Skipping on
+        success would let a wrong read (1.23, 1234.5 on one side only, 0) pass.
         """
         result = _upload(['1010,Cash,"1.234,50",', '4000,Revenue,,"1.234,50"'])
         if result["status"] == "success":
@@ -379,7 +376,7 @@ class TestAllAmountsZero:
 
 
 # =============================================================================
-# MP-15: de minimis floor
+# De minimis floor
 # =============================================================================
 
 
@@ -440,7 +437,7 @@ class TestDeMinimis:
 
 
 # =============================================================================
-# MP-13: composite score inputs
+# Composite score inputs
 # =============================================================================
 
 
@@ -462,7 +459,7 @@ class TestCompositeScore:
         assert inputs["sign_change_count"] == 1
 
     def test_cash_signal_uses_lead_sheet_a(self):
-        # Petty Cash +900% no longer scores; cash as a whole fell.
+        # Petty Cash +900% does not score; cash as a whole fell.
         assert self._inputs()["cash_increase_pct"] < 0
 
     def test_ratio_inputs_from_engine(self):

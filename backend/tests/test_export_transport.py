@@ -1,8 +1,7 @@
-"""Sprint 817: build_streaming_response accepts exactly the formats its callers pass.
+"""build_streaming_response accepts exactly the formats its callers pass.
 
-Every caller in ``export/pipeline.py`` passes a literal "pdf", "xlsx" or "csv";
-the never-used "excel" alias (which would also have produced a ``.excel``
-download name) was removed.
+Every caller in ``export/pipeline.py`` passes a literal "pdf", "xlsx" or "csv".
+There is no "excel" alias: it would produce a ``.excel`` download name.
 """
 
 import pytest

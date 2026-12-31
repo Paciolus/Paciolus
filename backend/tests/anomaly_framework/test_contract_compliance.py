@@ -1,4 +1,4 @@
-"""Generator and engine contract compliance meta-test (Sprints 700 and 703).
+"""Generator and engine contract compliance meta-test.
 
 Declared generator and engine contract violations fail CI. Unannotated pairs are skipped.
 
@@ -123,7 +123,7 @@ def _collect_violations() -> list[ContractViolation]:
 
 @pytest.mark.anomaly_contract
 def test_generator_engine_contracts_strict():
-    """Any violation in an annotated pair fails the build (Sprint 703).
+    """Any violation in an annotated pair fails the build.
 
     Only pairs where both sides are annotated are checked; unannotated
     pairs are skipped (see the module docstring).
@@ -149,7 +149,7 @@ def test_generator_engine_contracts_strict():
 def test_every_declared_engine_module_is_importable():
     """Sanity: the tool→module map points at actually-importable modules.
 
-    Sprint 700 guard so a typo in the _ENGINE_MODULES dict surfaces
+    A typo in the _ENGINE_MODULES dict must surface
     immediately rather than silently dropping an engine from compliance
     coverage.
     """

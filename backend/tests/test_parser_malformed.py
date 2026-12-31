@@ -1,5 +1,5 @@
 """
-Tests for cross-format malformed file handling — Sprint 433.
+Tests for cross-format malformed file handling.
 
 Every malformed input must raise HTTPException(400) or HTTPException(422)
 with an actionable error message. No unhandled crashes.

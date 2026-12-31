@@ -1,4 +1,4 @@
-"""Sprint 884 / 9E (review OUT-06): loan totals sit under their own columns.
+"""Loan totals sit under their own columns.
 
 The workbook's Schedule totals row wrote ``total_payments`` into column 8,
 headed "Ending Balance"; the CSV export did the same. Every total must sit

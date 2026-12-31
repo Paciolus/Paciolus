@@ -1,7 +1,7 @@
 """
 Tests for POST /audit/compare-periods API Endpoint.
 
-Sprint 61: Multi-Period Trial Balance Comparison API Integration Tests
+Multi-Period Trial Balance Comparison API Integration Tests
 
 Tests cover:
 - Authentication and authorization (require_verified_user)
@@ -41,7 +41,7 @@ from models import UserTier
 def mock_user():
     """Create a mock verified user for authenticated endpoints.
 
-    Sprint 678: tier attribute must be a real UserTier so the entitlement
+    Tier attribute must be a real UserTier so the entitlement
     gate can resolve ``user.tier.value`` without MagicMock indirection.
     """
     user = MagicMock()

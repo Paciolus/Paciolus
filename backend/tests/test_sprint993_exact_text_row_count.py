@@ -1,13 +1,13 @@
-"""Sprint 993 (pre-launch prompt 2, review PERF A-07 / B-08): exact row counts for uploads.
+"""Exact row counts for uploads.
 
-CSV, TSV and delimited TXT uploads were refused when a 64 KiB sample predicted more than
-120% of the row limit. A ledger whose first rows are short and whose later rows carry long
-descriptions was over-estimated and refused although it was inside the limit. The parser now
+Predicting the row count of a CSV, TSV or delimited TXT upload from a sample would refuse a
+ledger inside the limit whose first rows are short and whose later rows carry long
+descriptions. The parser
 reads at most ``max_rows + 1`` records with the production rules (encoding, delimiter,
 quoting) and refuses on the actual count.
 
-XLSX: the sheet's recorded dimension counts the header row, so a workbook holding exactly
-``max_rows`` data rows was refused before parsing. The pre-parse check now compares data rows.
+XLSX: the sheet's recorded dimension counts the header row, so the pre-parse
+check compares data rows. A workbook holding exactly ``max_rows`` data rows is accepted.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from shared.upload_pipeline import (
     parse_uploaded_file_by_format,
 )
 
-# Pre-launch order 20: the slow tests use the largest per-tool limit (AP payment testing).
+# The slow tests use the largest per-tool limit (AP payment testing).
 SLOW_TOOL = "ap_testing"
 MAX_ROW_COUNT = max_rows_for(SLOW_TOOL)
 
@@ -60,7 +60,7 @@ def _long_first(rows: int, long_rows: int, sep: str = ",") -> str:
 
 
 def _reference(data: bytes, encoding: str, sep: str = ",") -> tuple[list[str], list[dict]]:
-    """What the parser produced before this change for an accepted file: a full read."""
+    """The expected parse of an accepted file: a full read."""
     return _validate_and_convert_df(pd.read_csv(io.BytesIO(data), sep=sep, encoding=encoding), LIMIT)
 
 

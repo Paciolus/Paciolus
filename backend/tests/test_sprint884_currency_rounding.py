@@ -1,4 +1,4 @@
-"""Sprint 884 / 9A (review TQ-13): the currency engine uses the shared half-up rule.
+"""The currency engine uses the shared half-up rule.
 
 ``shared/monetary.py`` rounds half-up to cents. The currency engine rounded
 half-even, so EUR 1.00 at 1.005 was USD 1.00 in the exposure table and 1.01

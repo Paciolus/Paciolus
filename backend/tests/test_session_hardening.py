@@ -1,10 +1,10 @@
-"""Sprint 847 (security review M4, L3, L4, L14): ending sessions really ends them.
+"""Ending sessions really ends them.
 
-- M4: changing the email (the recovery address) needs the current password,
+- Changing the email (the recovery address) needs the current password,
   and completing the swap ends every session and outstanding reset link.
-- L3: "revoke all sessions" ends live access tokens, not only refresh tokens.
-- L4: only the newest password-reset link works.
-- L14: impersonation tokens carry ``pwd_at``, so they work for users who have
+- "revoke all sessions" ends live access tokens, not only refresh tokens.
+- Only the newest password-reset link works.
+- Impersonation tokens carry ``pwd_at``, so they work for users who have
   changed their password.
 
 (M3 — refresh-token reuse detection surviving cleanup — is in
@@ -58,7 +58,7 @@ def user(make_user):
 
 
 # ---------------------------------------------------------------------------
-# M4: email change
+# Email change
 # ---------------------------------------------------------------------------
 
 
@@ -148,7 +148,7 @@ class TestEmailSwapEndsEverySession:
 
 
 # ---------------------------------------------------------------------------
-# L3: revoke all sessions
+# Revoke all sessions
 # ---------------------------------------------------------------------------
 
 
@@ -169,7 +169,7 @@ class TestRevokeAllEndsAccessTokens:
 
 
 # ---------------------------------------------------------------------------
-# L4: password-reset links
+# Password-reset links
 # ---------------------------------------------------------------------------
 
 
@@ -189,7 +189,7 @@ class TestOnlyNewestResetLinkWorks:
 
     def test_completed_reset_retires_other_links(self, db_session, user):
         first = initiate_password_reset(db_session, user.email).token_result.token
-        # A second outstanding row (e.g. issued before this sprint shipped).
+        # A second outstanding row (e.g. from an earlier request).
         db_session.add(
             PasswordResetToken(
                 user_id=user.id,
@@ -204,7 +204,7 @@ class TestOnlyNewestResetLinkWorks:
 
 
 # ---------------------------------------------------------------------------
-# L14: impersonation after a password change
+# Impersonation after a password change
 # ---------------------------------------------------------------------------
 
 

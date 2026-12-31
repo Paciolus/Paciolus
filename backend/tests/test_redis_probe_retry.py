@@ -1,10 +1,9 @@
-"""Sprint 897 (O-4): the bulk-job store and the IP failure tracker retry Redis.
+"""The bulk-job store and the IP failure tracker retry Redis.
 
-Before this sprint, one failed Redis probe pinned a worker to its private
-in-memory store for the life of the process: bulk-job status polls 404'd on
-other workers and IP failure counts split per worker, with no recovery short
-of a restart. Both now retry the probe after ``_REDIS_RETRY_SECONDS``, as
-Sprint 877 did for impersonation revocation.
+One failed Redis probe must not pin a worker to its private in-memory store for the life of the process:
+bulk-job status polls would 404 on other workers and IP failure counts would split per worker, with no
+recovery short of a restart. Both retry the probe after ``_REDIS_RETRY_SECONDS``, as impersonation
+revocation does.
 """
 
 from __future__ import annotations
@@ -119,7 +118,7 @@ class _FakeKeyValueRedis:
 
 
 def test_reconnect_does_not_lift_an_active_ip_block(monkeypatch):
-    """PR #341 review: failures counted in memory during an outage still count after Redis returns."""
+    """Failures counted in memory during an outage still count after Redis returns."""
     tracker = ip_failure_tracker
     tracker._reset_redis_probe_for_tests()
     tracker._memory_store.clear()
@@ -146,7 +145,7 @@ def test_reconnect_does_not_lift_an_active_ip_block(monkeypatch):
 
 
 def test_job_written_during_outage_is_found_after_reconnect(monkeypatch):
-    """PR #341 review (same class): a job stored in memory is not lost when Redis returns."""
+    """A job stored in memory is not lost when Redis returns."""
     from datetime import UTC, datetime
 
     jobs = bulk_job_store

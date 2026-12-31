@@ -1,4 +1,4 @@
-"""Sprint 639 — Bank reconciliation one-to-many split + suggested JEs."""
+"""Bank reconciliation one-to-many split + suggested JEs."""
 
 from decimal import Decimal
 

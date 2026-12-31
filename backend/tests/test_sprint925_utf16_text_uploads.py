@@ -1,4 +1,4 @@
-"""Sprint 925 (launch review QE-6): UTF-16 text files (Excel "Unicode Text") are read correctly.
+"""UTF-16 text files (Excel "Unicode Text") are read correctly.
 
 Before: the upload sniff refused the NUL bytes every UTF-16 character carries, and the parsers
 tried UTF-8 then Latin-1 — Latin-1 decodes any bytes, so a file that reached the parser came

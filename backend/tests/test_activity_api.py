@@ -1,5 +1,5 @@
 """
-Tests for Activity & Dashboard API Endpoints — Sprint 242
+Tests for Activity & Dashboard API Endpoints
 
 Tests cover:
 - POST /activity/log — creates activity record

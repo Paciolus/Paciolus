@@ -1,5 +1,5 @@
 """
-Tests for Contact API Endpoints — Sprint 244
+Tests for Contact API Endpoints
 
 Tests cover:
 - POST /contact/submit — valid submission

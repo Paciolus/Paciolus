@@ -1,5 +1,5 @@
 """
-Tests for Sprint 288: Cross-Tool Account Convergence Index.
+Tests for the Cross-Tool Account Convergence Index.
 
 Covers:
 - Account extractors (per-tool)
@@ -467,7 +467,7 @@ class TestConvergenceRouteRegistration:
 
 
 # ---------------------------------------------------------------------------
-# Sprint 308: Flux extractor + A-Z lead sheet cross-refs + convergence coverage
+# Flux extractor + A-Z lead sheet cross-refs + convergence coverage
 # ---------------------------------------------------------------------------
 
 
@@ -526,7 +526,7 @@ class TestFluxAnalysisToolNameEnum:
 
 
 class TestLeadSheetCrossRefs:
-    """Sprint 308: Verify A-Z lead sheet codes are present in workpaper index."""
+    """Verify A-Z lead sheet codes are present in workpaper index."""
 
     def test_az_codes_in_workpaper_refs(self):
         from engagement_model import ToolName
@@ -582,7 +582,7 @@ class TestLeadSheetCrossRefs:
 
 
 class TestConvergenceResponseCoverage:
-    """Sprint 308: Verify tools_covered / tools_excluded in convergence response."""
+    """Verify tools_covered / tools_excluded in convergence response."""
 
     def test_convergence_constants_defined(self):
         from routes.engagements import CONVERGENCE_EXCLUDED, CONVERGENCE_TOOLS
@@ -593,9 +593,7 @@ class TestConvergenceResponseCoverage:
         assert "bank_reconciliation" in CONVERGENCE_EXCLUDED
         assert "statistical_sampling" in CONVERGENCE_EXCLUDED
 
-        # Sizes are derived, not asserted as literals: this test previously pinned
-        # 7 and 6, and the 6 went stale the moment Sprint 787 classified the six
-        # tools Sprint 689 had added. A convergence tool is exactly a tool with an
+        # Sizes are derived, not asserted as literals. A convergence tool is exactly a tool with an
         # account extractor, and the two lists must together cover the enum —
         # both relationships are asserted in tests/test_toolname_catalog_parity.py.
         from engagement_model import ToolName

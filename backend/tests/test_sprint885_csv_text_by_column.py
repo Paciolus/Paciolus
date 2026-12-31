@@ -1,10 +1,9 @@
-"""Sprint 885 / 10C (review OUT-33): CSV text is protected by what the column is.
+"""CSV text is protected by what the column is.
 
-The safe CSV writer used to skip escaping for any string that *looked* like a
-number, so a text identifier such as "+00123" or "-00123" went out bare and a
-spreadsheet turned it into the number 123 (or -123). The writer now decides
-by type: a ``str`` is text and is always protected; amounts are passed as
-numbers or Decimals and stay numeric.
+The safe CSV writer decides by type: a ``str`` is text and is always protected; amounts are passed as
+numbers or Decimals and stay numeric. Skipping any string that *looks* like a number would send a text
+identifier such as "+00123" or "-00123" out bare, and a spreadsheet would turn it into the number 123 (or
+-123).
 """
 
 import csv
@@ -90,5 +89,5 @@ class TestNumberCell:
         assert _write([number_cell(float("-inf"), ".2f")]) == ["'-inf"]
 
 
-# Sprint 880 (OUT-03) removed the client-supplied CSV rewrite: only files Paciolus generated (and
-# signed) can be shared, and the server's CSV writer already escapes them. See test_sprint_880_share_lifecycle.
+# Only files Paciolus generated (and signed) can be shared, and the server's CSV writer escapes them. See
+# test_sprint_880_share_lifecycle.

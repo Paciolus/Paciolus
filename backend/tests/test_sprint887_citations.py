@@ -1,4 +1,4 @@
-"""Sprint 887 / 12J-12K (review OUT-31, OUT-32): authoritative references carry the right titles and periods."""
+"""Authoritative references carry the right titles and periods."""
 
 from __future__ import annotations
 

@@ -1,7 +1,7 @@
 """
-Phase 1 Bug Fix Tests — Comprehensive Remediation Sprint.
+Billing webhooks, seats, invites, admin overview and tool run numbering.
 
-Tests covering all 8 bug fixes from the formal audit:
+Covers:
   Bug 1: Webhook dedup — operational errors must not return 200
   Bug 2: Webhook atomicity — failure must roll back entire transaction
   Bug 3: Admin overview — correct field references on ActivityLog/TeamActivityLog

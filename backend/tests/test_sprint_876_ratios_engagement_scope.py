@@ -1,4 +1,4 @@
-"""Sprint 876: industry-ratio evaluation only runs against an engagement of the same client.
+"""Industry-ratio evaluation only runs against an engagement of the same client.
 
 GET /clients/{A}/industry-ratios?engagement_id={E} checked client A's ownership,
 then evaluated A's ratios against engagement E's ISA 520 expectations without
@@ -87,7 +87,7 @@ async def test_own_engagement_is_evaluated(setup):
         response = await _get(f"/clients/{client_a.id}/industry-ratios?engagement_id={eng_a.id}")
     assert response.status_code == 200, response.text
     evaluate.assert_called_once()
-    assert evaluate.call_args.args[2] == eng_a.id  # Sprint 879: (db, user_id, engagement_id, measurements)
+    assert evaluate.call_args.args[2] == eng_a.id  # (db, user_id, engagement_id, measurements)
 
 
 @pytest.mark.asyncio

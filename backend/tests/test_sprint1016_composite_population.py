@@ -1,16 +1,12 @@
-"""Sprint 1016 (pre-launch order 21, item 10B; review CHG-36): the composite's counts
-read the whole flagged population, not the list kept at the round-amount cap.
+"""The composite's counts read the whole flagged population, not the list kept at the round-amount cap.
 
-``calculate_composite_score`` built the distinct flagged total, the flag rate and
-the severity counts from ``tr.flagged_entries``, so a file with 812 round amounts
-reported at most 50 of them in the memo's Results Summary, the Summary of Results
-sentence, the proof figure "items for review", the screen and the CSV summary.
+A cut result keeps one record per flag (``uncapped_flags``, never serialized), and
+``calculate_composite_score`` builds the distinct flagged total, the flag rate and the
+severity counts from it. Reading ``tr.flagged_entries`` would report at most 50 of 812
+round amounts in the memo, the proof figure "items for review", the screen and the CSV.
 
-A cut result now keeps one record per flag (``uncapped_flags``, never serialized)
-and the counts read it. The score is unchanged: the HIGH-severity floors, the
-multi-flag multiplier and payroll's per-flag weights still read the kept list
-(the CEO decides whether they should read the full population, from the figures
-in the order 21 report).
+The score itself (the HIGH-severity floors, the multi-flag multiplier and payroll's
+per-flag weights) reads the kept list.
 """
 
 from __future__ import annotations
@@ -50,7 +46,7 @@ def _brute_force(result_obj) -> tuple[int, dict[str, int]]:
 
 
 def _old_composite(tool: str, result_obj):
-    """The composite as it was before Sprint 1016: the same results with the records dropped."""
+    """The same results with the full-population records dropped, so the composite falls back to the kept list."""
     stripped = [
         dataclasses.replace(tr, uncapped_flags=None) if getattr(tr, "uncapped_flags", None) is not None else tr
         for tr in result_obj.test_results
@@ -89,7 +85,7 @@ def test_counts_cover_every_flag_and_the_score_is_unchanged(tool):
     assert composite["score"] == old["score"]
     assert composite["risk_tier"] == old["risk_tier"]
     assert composite["score_basis"] == old["score_basis"]
-    # The old counts stopped at the kept list.
+    # Counts from the kept list alone stop at the cap.
     assert sum(old["flags_by_severity"].values()) < sum(composite["flags_by_severity"].values())
 
 

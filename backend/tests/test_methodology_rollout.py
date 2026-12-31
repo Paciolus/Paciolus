@@ -1,4 +1,4 @@
-"""Sprint 1091 onward (pre-launch order 22): the methodology record of every tool.
+"""The methodology record of every tool.
 
 ``test_sprint1088_methodology_record.py`` holds the record's own rules, with journal entry testing
 as the example. This file holds each tool's declaration to its engine, and each tool's outputs to
@@ -109,7 +109,7 @@ def test_the_version_follows_every_default_and_fixed_rule(tool):
 
 @pytest.mark.parametrize("tool", sorted(SPECS))
 def test_a_withheld_list_is_never_in_the_record(tool):
-    """Owner 2026-12-26: a workpaper must not tell a tested party which words or patterns to avoid."""
+    """A workpaper must not tell a tested party which words or patterns to avoid."""
     spec = SPECS[tool]
     record = mr.build_methodology_record(spec, spec.config_cls(), []).to_dict()
     text = json.dumps(record["parameters"]).lower()

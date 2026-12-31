@@ -1,4 +1,4 @@
-"""Sprint 887 / 12D (review OUT-17): each flag keeps its test and its suggested procedure.
+"""Each flag keeps its test and its suggested procedure.
 
 The memo guessed a flag's test from the words in its text, so an employee named
 "Benford Law Gross Pay" moved a PR-T12 flag to PR-T8. The library was keyed by

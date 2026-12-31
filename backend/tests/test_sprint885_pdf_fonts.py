@@ -1,11 +1,10 @@
-"""Sprint 885 / 10G (review OUT-25): PDF fonts show accented Latin, Greek and Cyrillic.
+"""PDF fonts show accented Latin, Greek and Cyrillic.
 
-The PDFs used the standard Times, Helvetica and Courier fonts, which carry no
-Greek or Cyrillic (and print substitute symbols for them). The Liberation
-fonts (SIL Open Font License) now stand in for all three families, bold and
-italic included. A character they still cannot draw — Chinese, Japanese or
-Korean, deferred by CEO decision — prints as a visible "□", and the document
-says so in a note.
+The standard Times, Helvetica and Courier fonts carry no Greek or Cyrillic (and
+print substitute symbols for them), so the Liberation fonts (SIL Open Font
+License) stand in for all three families, bold and italic included. A character
+they cannot draw — Chinese, Japanese or Korean — prints as a visible "□", and
+the document says so in a note.
 """
 
 from __future__ import annotations

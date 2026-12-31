@@ -1,11 +1,11 @@
-"""Sprint 884 / 9F (review OUT-23): a transaction flagged by two HIGH tests counts once.
+"""A transaction flagged by two HIGH tests counts once.
 
-The revenue memo's "High-Risk Entries (HIGH severity)" figure added every
-HIGH test's flagged amounts, so a transaction flagged by two tests was counted
-twice — and the "% of total" beside it overstated revenue at risk.
+Adding every HIGH test's flagged amounts would count a transaction flagged by two
+tests twice, and the "% of total" in the revenue memo's "High-Risk Entries (HIGH
+severity)" figure would overstate revenue at risk.
 
-CEO 2026-11-30: the figures come from the engine's ``total_revenue`` and
-``amount_tested``; the share is of the amount tested, so it cannot pass 100%.
+The figures come from the engine's ``total_revenue`` and ``amount_tested``; the share is of the amount
+tested, so it cannot pass 100%.
 """
 
 from __future__ import annotations
@@ -76,10 +76,10 @@ def test_distinct_transactions_across_tests_all_count():
 
 
 def test_a_high_entry_in_a_medium_test_counts():
-    """Sprint 1017 (decision 6): each entry's own severity decides, not the test's.
+    """Each entry's own severity decides, not the test's.
 
-    Replaces ``test_medium_severity_tests_are_not_counted``, which pinned the old
-    selection by test severity (a HIGH round amount in a MEDIUM test was left out).
+    Selection is by the flag's severity, not the test's, so a HIGH round amount in
+    a MEDIUM test is included.
     """
     text = _memo(
         [
@@ -137,8 +137,8 @@ def test_without_engine_totals_the_section_is_omitted():
 
 
 def test_engine_totals_survive_the_api_response():
-    """PR #361 review: RevenueTestingResponse (extra="ignore") dropped both totals, so every
-    export from the page reached the memo without them and the section was always omitted."""
+    """RevenueTestingResponse (extra="ignore") must declare both totals, or every export from the page
+    reaches the memo without them and the section is omitted."""
     from services.audit.revenue_testing.analysis import run_revenue_testing
     from shared.testing_response_schemas import RevenueTestingResponse
 

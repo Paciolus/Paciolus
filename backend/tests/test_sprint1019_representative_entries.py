@@ -1,5 +1,4 @@
-"""Sprint 1019 (pre-launch order 21, item 10E): tests that flag representative
-entries say what the entries are.
+"""Tests that flag representative entries say what the entries are.
 
 JE T9 (Single-User High Volume) flags each high-volume user's largest
 ``single_user_max_flags`` (20) entries; AR aging flags the 5 largest items of

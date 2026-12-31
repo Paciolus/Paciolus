@@ -1,6 +1,6 @@
 """Tests for account identifier preservation during ingestion.
 
-AUDIT-06-F004: Account codes with leading zeros (e.g. "0010") must survive
+Account codes with leading zeros (e.g. "0010") must survive
 pandas ingestion intact.  The fix pins ``dtype=str`` at the CSV/Excel read
 boundary so that ``pd.read_csv`` / ``pd.read_excel`` never infer numeric
 types for account identifier columns.

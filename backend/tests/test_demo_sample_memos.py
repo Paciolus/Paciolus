@@ -1,4 +1,4 @@
-"""M-5 (Council 2026-12-15; CEO 2026-12-16): the /demo page's sample memo links.
+"""The /demo page's sample memo links.
 
 Each link must point to a file in frontend/public/samples, and the page count the
 page states must be the file's. Regenerating the samples can change both.
@@ -43,4 +43,4 @@ def test_file_exists_and_page_count_is_true(title, href, pages):
 def test_samples_name_only_the_fictional_company(title, href, pages):
     text = " ".join((p.extract_text() or "") for p in PdfReader(PUBLIC / href.lstrip("/")).pages).lower()
     assert "example company" in text or "example_company" in text
-    assert "meridian" not in text  # Sprint 972 L-11: no realistic firm name, file names included
+    assert "meridian" not in text  # No realistic firm name, file names included

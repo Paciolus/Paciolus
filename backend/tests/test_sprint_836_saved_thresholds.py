@@ -1,5 +1,5 @@
 """
-Sprint 836: saved testing settings reach the engines.
+Saved testing settings reach the engines.
 
 The settings drawer saved JE / AP / Payroll / Three-Way Match thresholds to
 ``User.settings`` but every route ran the engine defaults. These tests drive
@@ -101,8 +101,8 @@ class TestApplySavedConfig:
             assert getattr(out.config, key) == getattr(JETestingConfig(), key)
 
     def test_hidden_pre_836_benford_default_is_reported_not_applied(self):
-        # The old form saved benford_min_entries=500 on every JE save without
-        # ever showing it; the engine default is 300.
+        # Older saved settings can hold benford_min_entries=500, which the form never showed; the engine
+        # default is 300.
         out = apply_saved_config(JETestingConfig(), {"benford_min_entries": 500}, JE_SPEC)
         assert out.config.benford_min_entries == 300
         assert out.applied == {}
@@ -336,8 +336,7 @@ class TestRoutesHonourSavedSettings:
         assert response.status_code == 200, response.text
         body = response.json()
         assert body["config"]["date_window_days"] == 10
-        # Sprint 839 (refining the PR #229 fix): per-run values are disclosed
-        # separately from saved settings, so each value's source is explicit.
+        # Per-run values are disclosed separately from saved settings, so each value's source is explicit.
         assert body["settings_applied"] == {}
         assert body["settings_run_overrides"] == {"date_window_days": 10}
         assert body["settings_ignored"] == [
@@ -346,14 +345,14 @@ class TestRoutesHonourSavedSettings:
 
     @pytest.mark.asyncio
     async def test_twm_per_run_value_without_saved_settings_is_reported(self, override_auth_verified):
-        """PR #229 review: a per-run tolerance with no saved settings went unreported."""
+        """A per-run tolerance with no saved settings is reported."""
         response = await _post("/audit/three-way-match", _twm_files(), data={"date_window_days": "10"})
         assert response.status_code == 200, response.text
         assert response.json()["settings_run_overrides"] == {"date_window_days": 10}
 
     @pytest.mark.asyncio
     async def test_je_zero_single_user_threshold_is_ignored_not_fatal(self, override_auth_verified, db_session):
-        """PR #229 review: a saved 0 divided by zero in T9 and failed the run."""
+        """A saved 0 must not divide by zero in T9 and fail the run."""
         _save(override_auth_verified, db_session, "je_testing_config", {"single_user_volume_pct": 0})
         response = await _post("/audit/journal-entries", {"file": ("gl.csv", _gl_csv(), "text/csv")})
         assert response.status_code == 200, response.text
@@ -454,7 +453,7 @@ class TestMemoDisclosure:
         result = _make_ap_result()
         result["settings_applied"] = {}
         text = _pdf_text(generate_ap_testing_memo(result))
-        # PR #229 review: the memo no longer claims every threshold was a default.
+        # The memo does not claim every threshold is a default.
         assert "changed a threshold from the Paciolus default for this run" in " ".join(text.split())
         assert "Every threshold used on this run" not in text
 

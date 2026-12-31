@@ -1,17 +1,15 @@
-"""Sprint 878 (review AZ-05): the upload allowance is metered on the server.
+"""The upload allowance is metered on the server.
 
-A user without an active metered subscription (Free, or a lapsed plan) was
-counted from this month's unarchived ``ActivityLog`` rows. The browser writes
-those rows itself, in a separate ``POST /activity/log`` after the analysis
+``ActivityLog`` rows cannot meter it: the browser writes them itself, in a
+separate ``POST /activity/log`` after the analysis
 (``frontend/src/hooks/useTrialBalanceUpload.ts``), and ``DELETE /activity/clear``
-archives them. ``increment_upload_count`` returned early when there was no
-subscription row. So skipping the log call, or clearing history, reset the
+archives them. Skipping the log call, or clearing history, would reset the
 allowance.
 
-Now each successful metered run writes one row to a server-side usage ledger
+Each successful metered run writes one row to a server-side usage ledger
 (``upload_usage_events``) that the history endpoints never touch. A firm
 member with no subscription of their own is metered on the firm's
-subscription counter, one allowance shared by the firm (CEO decision).
+subscription counter, one allowance shared by the firm.
 """
 
 from __future__ import annotations

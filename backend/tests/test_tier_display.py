@@ -1,6 +1,6 @@
 """
-Tier display-name mapping tests — Phase LIX Sprint A.
-Updated Pricing v3: 4-tier system (Free/Solo/Professional/Enterprise).
+Tier display-name mapping tests.
+The 4-tier system (Free/Solo/Professional/Enterprise).
 
 Validates the presentation layer that maps internal tier IDs to public plan names.
 """

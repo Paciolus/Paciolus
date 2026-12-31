@@ -1,8 +1,7 @@
 """
-Tests for shared column detector — Sprint 151
+Tests for shared column detector
 
-Tests the shared ColumnDetector module that replaces 13 near-identical
-detection functions across 9 engines.
+Tests the shared ColumnDetector module the testing engines use.
 """
 
 from shared.column_detector import (

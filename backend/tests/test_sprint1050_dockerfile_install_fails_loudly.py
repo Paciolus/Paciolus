@@ -1,4 +1,4 @@
-"""Sprint 1050 (pre-launch order 28, item 26B): a failed dependency install fails the image build.
+"""A failed dependency install fails the image build.
 
 The builder stage ran ``pip install ... && cp /install/bin/alembic /install/bin/alembic 2>/dev/null || true``.
 The copy put a file onto itself, and the trailing ``|| true`` made the whole step succeed when pip failed

@@ -1,5 +1,5 @@
 """
-Phase LXII: Integration tests for routes/export_diagnostics.py.
+Integration tests for routes/export_diagnostics.py.
 
 Tests all 10 endpoints:
 - POST /export/pdf
@@ -37,7 +37,7 @@ BASE_AUDIT = {
     "material_count": 0,
     "immaterial_count": 0,
     "filename": "TestTB",
-    # Sprint 884 (OUT-04): the trial balance exports need every account.
+    # The trial balance exports need every account.
     "all_accounts": [
         {"account": "Cash", "debit": 100000.0, "credit": 0.0, "type": "asset"},
         {"account": "Revenue", "debit": 0.0, "credit": 100000.0, "type": "revenue"},
@@ -89,7 +89,7 @@ class TestExportPdf:
 
     @pytest.mark.asyncio
     async def test_null_optional_sections_render_a_real_pdf(self, override_auth_verified):
-        """Explicit nulls for the optional dict fields used to 500 (`None.get`) in pdf/sections/diagnostic.py."""
+        """Explicit nulls for the optional dict fields must not 500 (`None.get`) in pdf/sections/diagnostic.py."""
         from main import app
 
         payload = {**BASE_AUDIT, "risk_summary": None, "column_detection": None}
@@ -269,7 +269,7 @@ class TestExportCsvTrialBalance:
 
     @pytest.mark.asyncio
     async def test_totals_row_is_the_sum_of_the_account_rows(self, override_auth_verified):
-        """Sprint 884 (OUT-04): TOTALS come from the rows written, not the payload's totals."""
+        """TOTALS come from the rows written, not the payload's totals."""
         from main import app
 
         payload = {

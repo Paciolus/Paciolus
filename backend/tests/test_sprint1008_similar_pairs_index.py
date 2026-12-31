@@ -1,18 +1,14 @@
-"""Sprint 1008 (pre-launch order 15, item 15D): AP vendor-name variations
-(AP-T11) and payroll address matching (PR-T10 part B) find their similar pairs
-through ``shared.fuzzy_match.pairs_that_flag`` and flag exactly what the
-all-pairs walk flagged.
+"""AP vendor-name variations (AP-T11) and payroll address matching (PR-T10 part B) find their similar pairs
+through ``shared.fuzzy_match.pairs_that_flag`` and flag exactly what the all-pairs walk flagged.
 
 ``tests/reference_impls/fuzzy_pairs_before_order15.py`` holds both old
 functions verbatim. Each test requires the serialized results to be
 identical: every flagged row, its issue text, severity, confidence, details,
 and the order of the flags.
 
-Sprint 1037 (order 35B): PR-T10 lists each shared bank account once
-(``shared_account_groups``) instead of putting ``shared_employees`` on every flag,
-while the reference still writes the old format. The payroll comparisons rebuild
-the old per-flag lists from the groups (``to_old_format``, which also checks the
-groups) and compare the whole serialization as before.
+PR-T10 lists each shared bank account once (``shared_account_groups``), while the reference puts
+``shared_employees`` on every flag. The payroll comparisons rebuild the per-flag lists from the groups
+(``to_old_format``, which also checks the groups) and compare the whole serialization.
 
 ``pairs_that_flag`` is also checked against a direct reading of its contract:
 the all-pairs walk's hits, keeping each hit with a member not in an earlier
@@ -121,7 +117,7 @@ def serialized(result) -> str:
 
 
 def serialized_pr_t10(result) -> str:
-    """PR-T10 in the reference's (pre-Sprint 1037) format, rebuilt from the groups."""
+    """PR-T10 in the reference's format, rebuilt from the groups."""
     return json.dumps(to_old_format(json.loads(json.dumps(result.to_dict(), default=str))), default=str)
 
 

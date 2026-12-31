@@ -1,5 +1,5 @@
 """
-Sprint 729a — Uncorrected-misstatements CRUD + SUM-schedule route tests.
+Uncorrected-misstatements CRUD + SUM-schedule route tests.
 """
 
 import sys

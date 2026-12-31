@@ -1,4 +1,4 @@
-"""Sprint 1082 (pre-launch order 38, 38E): the Team Dashboard's numbers for a seeded firm.
+"""The Team Dashboard's numbers for a seeded firm.
 
 A Professional firm with a verified owner and one verified member. The owner signs in through
 POST /auth/login and reads both live endpoints with the session cookie it set: no auth override.

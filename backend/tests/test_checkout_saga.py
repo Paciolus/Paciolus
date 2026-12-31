@@ -1,5 +1,5 @@
 """
-Tests for checkout saga rollback behavior — Sprint 564.
+Tests for checkout saga rollback behavior.
 
 Validates that the checkout orchestrator properly cleans up Stripe resources
 when later steps fail (saga compensating actions).
@@ -25,7 +25,7 @@ from subscription_model import SubscriptionStatus
 
 @pytest.fixture(autouse=True)
 def _admission():
-    """Sprint 881: purchase admission (row lock, Stripe look-ups, attempt row) is covered by
+    """Purchase admission (row lock, Stripe look-ups, attempt row) is covered by
     test_sprint_881_checkout_admission.py against a real session; these saga tests use a
     mock session, so admission is stubbed to "nothing open, no customer yet"."""
     attempt = MagicMock(id=1, expires_at=None)
@@ -134,7 +134,7 @@ class TestSagaCheckoutSessionFailure:
         """Existing Stripe customer is NOT deleted when session creation fails."""
         existing_sub = MagicMock()
         existing_sub.stripe_customer_id = "cus_existing_456"
-        # Sprint 881: an active subscriber is refused before Stripe; a canceled one may buy again.
+        # An active subscriber is refused before Stripe; a canceled one may buy again.
         existing_sub.status = SubscriptionStatus.CANCELED
 
         db = _mock_db_session()
@@ -261,7 +261,7 @@ class TestSagaDBCommitFailure:
 
 @pytest.mark.usefixtures("self_serve_team_tiers")
 class TestSagaValidationFailureRollback:
-    """Sprint 881: validation failures (promo, seats) are raised before any Stripe call,
+    """Validation failures (promo, seats) are raised before any Stripe call,
     so no customer is created and there is nothing to roll back."""
 
     def test_promo_validation_failure_creates_no_customer(self):

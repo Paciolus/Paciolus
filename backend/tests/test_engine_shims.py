@@ -5,8 +5,7 @@ canonical relocation target. A future edit that drops or renames a
 symbol on the canonical path surfaces here loudly instead of silently
 breaking call sites that import via the legacy path.
 
-Mirrors `tests/test_recon_engine_shim.py` (Sprint 753 — first shim).
-Added as engines relocate.
+Mirrors `tests/test_recon_engine_shim.py`. Add an entry as each engine relocates.
 """
 
 from __future__ import annotations
@@ -15,7 +14,7 @@ import pytest
 
 SHIM_TARGETS = [
     # (legacy_module, canonical_module, public_symbols)
-    # Sprint 753 + post-initiative engine batch — original explicit-list shims.
+    # Shims with an explicit symbol list.
     (
         "flux_engine",
         "services.audit.flux.analysis",
@@ -41,11 +40,9 @@ SHIM_TARGETS = [
 ]
 
 
-# Testing engine relocations (post-initiative finishing pass) — 7 engines
-# with 35–53 public symbols each + several private test helpers. Use a
-# spot-check sentinel rather than enumerating the full namespace; the
-# dynamic-namespace shim pattern in each legacy module guarantees full
-# coverage by construction.
+# 7 testing engines with 35–53 public symbols each + several private test helpers. Use a spot-check sentinel
+# rather than enumerating the full namespace; the dynamic-namespace shim pattern in each legacy module
+# guarantees full coverage by construction.
 TESTING_ENGINE_SENTINELS = [
     # (legacy_module, canonical_module, sentinel_symbol)
     ("ap_testing_engine", "services.audit.ap_testing.analysis", "APTestingResult"),

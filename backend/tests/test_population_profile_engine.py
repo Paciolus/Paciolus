@@ -1,7 +1,6 @@
 """
 Tests for population_profile_engine.py
-Sprint 287: Phase XXXIX — TB Population Profile Report
-Sprint 511: Enrichment — Benford, stratification, exceptions, procedures, data quality
+TB Population Profile Report — Benford, stratification, exceptions, procedures, data quality
 """
 
 import pytest
@@ -54,7 +53,7 @@ class TestComputeGini:
 
 
 class TestInterpretGini:
-    """Tests for Gini interpretation labels (Sprint 511 thresholds)."""
+    """Tests for Gini interpretation labels."""
 
     def test_low(self):
         assert _interpret_gini(0.1) == "Low"
@@ -266,7 +265,7 @@ class TestComputePopulationProfile:
         assert 0.0 <= result.data_quality.overall_score <= 100.0
 
     def test_data_quality_varies_by_input(self):
-        """BUG-006 meridian: data_quality scores must differ for different input quality.
+        """data_quality scores must differ for different input quality.
 
         High-quality input (no missing fields, no zero balances) should score
         higher than degraded input (missing names/balances, zero balances).

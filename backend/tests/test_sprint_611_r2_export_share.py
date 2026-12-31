@@ -1,5 +1,5 @@
 """
-Sprint 611: ExportShare Object Store Migration tests.
+ExportShare Object Store Migration tests.
 
 Pins the three new behaviours:
   1. ``shared.export_share_storage`` env-var-driven lazy init — off by
@@ -287,7 +287,7 @@ class TestCreateShareUsesR2:
                     },
                 )
                 token = create.json()["share_token"]
-                # Sprint 1040: revoke is by share ID.
+                # Revoke is by share ID.
                 revoke = await client.delete(f"/export-sharing/shares/{create.json()['id']}")
         finally:
             app.dependency_overrides.clear()
@@ -393,7 +393,7 @@ class TestCleanupSchedulerPurgesR2:
         make_user: Any,
         fake_r2: _FakeR2,
     ) -> None:
-        """Sprint 840 (S8): never drop the only pointer to an object still in R2."""
+        """Never drop the only pointer to an object still in R2."""
         from cleanup_scheduler import purge_expired_export_shares
 
         user = make_user(email="sprint840_r2_retry@example.com", tier=UserTier.PROFESSIONAL)
@@ -434,7 +434,7 @@ class TestCleanupSchedulerPurgesR2:
 
 
 class TestProductionNeverFallsBackToTheDatabase:
-    """Sprint 862: the site and Subprocessor List say shared reports are stored in
+    """The site and Subprocessor List say shared reports are stored in
     Cloudflare R2. In production a share is stored there or refused — never
     written to the database blob column."""
 

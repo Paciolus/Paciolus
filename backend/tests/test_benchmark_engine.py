@@ -1,7 +1,7 @@
 """
 Tests for Benchmark Engine.
 
-Sprint 44: Benchmark Schema Implementation
+Benchmark Schema Implementation
 
 Tests cover:
 - Data model integrity

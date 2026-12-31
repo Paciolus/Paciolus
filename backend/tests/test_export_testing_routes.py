@@ -1,5 +1,5 @@
 """
-Phase LXII: Integration tests for routes/export_testing.py.
+Integration tests for routes/export_testing.py.
 
 Tests all 9 CSV export endpoints:
 - POST /export/csv/je-testing
@@ -294,7 +294,7 @@ class TestExportCsvThreeWayMatch:
         assert "Match Type" in content
         assert "SUMMARY" in content
         assert "Full Match Rate" in content
-        assert "Risk Assessment,LOW" in content  # Sprint 886 (OUT-11): engine wording, upper case
+        assert "Risk Assessment,LOW" in content  # Engine wording, upper case
 
     @pytest.mark.asyncio
     async def test_full_match_written_as_row(self, override_auth_verified):

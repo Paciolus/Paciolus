@@ -1,7 +1,5 @@
 """
-Sprint 827 — remediation of Sprint 823 discovery findings (intercompany + the
-huge-amount 500 shared by the promoted tools). Each case reproduces the input
-the discovery pass used; see reports/sprint-823-discovery-2026-10-23.md.
+Intercompany elimination, and the huge-amount handling shared by the promoted tools.
 """
 
 from __future__ import annotations
@@ -32,7 +30,7 @@ def _consolidate(parent_accounts: list[EntityAccount], sub_accounts: list[Entity
 
 @pytest.mark.parametrize("sub_first", [False, True])
 def test_revenue_expense_elimination_debits_revenue_and_credits_expense(sub_first):
-    """I1: it came out Dr expense / Cr revenue — booking it doubles both sides."""
+    """Dr expense / Cr revenue would double both sides instead of eliminating them."""
     result = _consolidate(
         [EntityAccount("Intercompany revenue", credit=Decimal("120000"), counterparty_entity="S")],
         [EntityAccount("Intercompany expense", debit=Decimal("120000"), counterparty_entity="P")],
@@ -55,7 +53,7 @@ def test_receivable_payable_elimination_is_unchanged(sub_first):
 
 
 def test_two_balances_each_side_match_one_to_one():
-    """I2: 2 x $500 per side became 4 pairs and $2,000 eliminated, "complete"."""
+    """2 x $500 per side is 2 pairs, not 4 pairs and $2,000 eliminated."""
     result = _consolidate(
         [
             EntityAccount("Due from Sub - trade", debit=Decimal("500"), counterparty_entity="S"),
@@ -73,7 +71,7 @@ def test_two_balances_each_side_match_one_to_one():
 
 
 def test_unequal_balances_pair_by_amount_before_flagging():
-    """I2: 600/400 against 400/600 produced two false amount mismatches."""
+    """600/400 against 400/600 has no amount mismatch."""
     result = _consolidate(
         [
             EntityAccount("Due from Sub - trade", debit=Decimal("600"), counterparty_entity="S"),
@@ -89,8 +87,8 @@ def test_unequal_balances_pair_by_amount_before_flagging():
 
 
 def test_explicit_counterparty_makes_a_line_intercompany():
-    """I3: no IC keyword in the account name meant nothing was eliminated and
-    the consolidation still reported itself complete."""
+    """Without this, a line with no IC keyword in its name would not be eliminated
+    and the consolidation would still report itself complete."""
     result = _consolidate(
         [EntityAccount("Loan receivable - related party", debit=Decimal("50000"), counterparty_entity="S")],
         [EntityAccount("Loan payable - related party", credit=Decimal("50000"), counterparty_entity="P")],
@@ -139,7 +137,7 @@ async def test_huge_but_finite_amount_is_a_400_not_a_500(override_auth_verified,
     assert response.status_code == 400, f"{path}: {response.status_code} {response.text[:200]}"
 
 
-# --- Fixed assets: FA-T11 depreciation recalculation (A1, A2, A3, A6) -------
+# --- Fixed assets: FA-T11 depreciation recalculation -------
 
 _PERIOD_END = __import__("datetime").date(2025, 12, 31)
 _FA_COLUMNS = [
@@ -183,7 +181,7 @@ def _years(acquired: str) -> float:
 
 @pytest.mark.parametrize("method, factor", [("Double-Declining Balance", 2.0), ("150% Declining Balance", 1.5)])
 def test_correct_declining_balance_assets_are_not_flagged(method, factor):
-    """A1: every correct DDB asset was flagged HIGH (66-304% variance)."""
+    """A straight-line expectation would flag every correct DDB asset HIGH."""
     rows = [
         _asset(n, 10_000.0, round(10_000 * (1 - (1 - factor / life) ** _years(acq)), 2), acq, life, method)
         for n, (acq, life) in enumerate([("2024-01-01", 5), ("2022-07-01", 8), ("2021-01-01", 10)], 1)
@@ -192,30 +190,29 @@ def test_correct_declining_balance_assets_are_not_flagged(method, factor):
 
 
 def test_fully_depreciated_asset_inside_the_skip_window_is_not_flagged():
-    """A2: between 1.0x and 1.5x life the uncapped expectation exceeded cost."""
+    """Between 1.0x and 1.5x life an uncapped expectation would exceed cost."""
     row = _asset(1, 9_180.51, 7_803.43, "2019-01-04", 5, "Straight-Line", residual=1_377.08)
     assert _fa_recalc([row])["entries_flagged"] == 0
 
 
 @pytest.mark.parametrize("acquired", ["2021-01-01 00:00:00", "2021/01/01"])
 def test_excel_and_slash_dates_are_tested_not_skipped(acquired):
-    """A3: these were silently skipped — a planted 40% under-depreciation went unflagged."""
+    """A 40% under-depreciation is flagged in these date formats too."""
     under = round(100_000 * _years("2021-01-01") / 10 * 0.6, 2)
     assert _fa_recalc([_asset(1, 100_000.0, under, acquired, 10, "Straight-Line")])["entries_flagged"] == 1
 
 
 @pytest.mark.parametrize("acquired", ["01-Jan-2021", "1-JAN-2021", "01 Jan 2021", "Jan 1, 2021"])
 def test_day_month_name_dates_are_tested_not_skipped(acquired):
-    """A3 remainder: ``01-Jan-2019`` was outside the shared parser, so FA-T11
-    skipped the asset and a planted under-depreciation went unflagged. Sprint
-    829 (D-2) added ``%d-%b-%Y`` and friends to the shared ``parse_date`` for
-    every caller; this pins that the fixed-asset path relies on it."""
+    """``01-Jan-2019`` must parse; otherwise FA-T11 skips the asset and an under-depreciation goes
+    unflagged. The shared ``parse_date`` reads ``%d-%b-%Y`` and friends for every caller; this pins that the
+    fixed-asset path relies on it."""
     under = round(100_000 * _years("2021-01-01") / 10 * 0.6, 2)
     assert _fa_recalc([_asset(1, 100_000.0, under, acquired, 10, "Straight-Line")])["entries_flagged"] == 1
 
 
 def test_contra_negative_accumulated_depreciation_compares_magnitudes():
-    """A6: a register carrying accumulated depreciation as (5,000.00) flagged every row."""
+    """A register may carry accumulated depreciation as (5,000.00)."""
     accum = round(100_000 * _years("2021-01-01") / 10, 2)
     assert _fa_recalc([_asset(1, 100_000.0, -accum, "2021-01-01", 10, "Straight-Line")])["entries_flagged"] == 0
 
@@ -237,7 +234,7 @@ def _sod(users, roles):
 
 
 def test_role_split_across_rows_keeps_every_permission():
-    """D1: the second row overwrote the first, so AP-02 never fired."""
+    """If the second row overwrote the first, AP-02 would not fire."""
     result = _sod(
         [("u1", "Pat", ["AP_SUPER"])],
         [("AP_SUPER", ["ap_invoice_create"]), ("AP_SUPER", ["ap_payment_release"])],
@@ -246,7 +243,7 @@ def test_role_split_across_rows_keeps_every_permission():
 
 
 def test_user_split_across_rows_is_one_user_with_all_roles():
-    """D1: two rows for one user were evaluated as two conflict-free users."""
+    """Two rows for one user must not be evaluated as two conflict-free users."""
     result = _sod(
         [("x1", "Sam", ["AP_CLERK"]), ("x1", "Sam", ["AP_MANAGER"])],
         [("AP_CLERK", ["ap_invoice_create"]), ("AP_MANAGER", ["ap_payment_release"])],
@@ -267,7 +264,7 @@ def test_user_split_across_rows_is_one_user_with_all_roles():
     ],
 )
 def test_monthly_flows_land_on_calendar_months(start, first, expected):
-    """C1: 30-day steps put Jan 31 rent on Mar 2 and dropped a payment from the horizon."""
+    """30-day steps would put Jan 31 rent on Mar 2 and drop a payment from the horizon."""
     from datetime import date, timedelta
 
     from cash_flow_projector_engine import RecurringFlow, _recurring_schedule
@@ -285,7 +282,7 @@ def test_monthly_flows_land_on_calendar_months(start, first, expected):
 
 
 def test_ordinary_accounts_are_not_intercompany():
-    """I4: substring matching made these one-sided IC lines that blocked completion."""
+    """Substring matching would make these one-sided IC lines that block completion."""
     result = _consolidate(
         [
             EntityAccount("Electric expense", debit=Decimal("900")),
@@ -301,7 +298,7 @@ def test_ordinary_accounts_are_not_intercompany():
 
 
 def test_counterparty_names_resolve_from_dash_and_suffix_forms():
-    """I4: "- Dublin Ltd" yielded "Ltd" (the "in" inside "Dublin"); "IC AR - Beta" yielded none."""
+    """ "- Dublin Ltd" is not read as "Ltd" (the "in" inside "Dublin"); "IC AR - Beta" yields Beta."""
     from intercompany_elimination_engine import _parse_counterparty
 
     assert _parse_counterparty("Intercompany receivable - Dublin Ltd") == "Dublin Ltd"
@@ -318,7 +315,7 @@ def test_generic_phrase_naming_a_consolidated_entity_is_still_intercompany():
 
 
 def test_permissions_no_rule_recognises_are_reported():
-    """D2: unrecognised spellings produced a clean result with no warning."""
+    """Unrecognised spellings must not produce a clean result with no warning."""
     result = _sod(
         [("u1", "Pat", ["AP_SUPER"])],
         [("AP_SUPER", ["AP-INVOICE-CREATE", "ap.payment.release", "ap_invoice_create"])],
@@ -327,7 +324,7 @@ def test_permissions_no_rule_recognises_are_reported():
 
 
 def test_direction_less_pair_is_oriented_by_balance():
-    """PR #206 review: with no direction in either name the JE followed entity
+    """With no direction in either name the JE followed entity
     order — Dr receivable / Cr payable, doubling both balances."""
     for sub_first in (False, True):
         result = _consolidate(
@@ -341,7 +338,7 @@ def test_direction_less_pair_is_oriented_by_balance():
 
 
 def test_short_life_declining_balance_asset_is_recalculated_not_skipped():
-    """PR #206 review: a 2-year DDB asset (rate 1.0) with nothing depreciated was skipped."""
+    """A 2-year DDB asset (rate 1.0) with nothing depreciated must not be skipped."""
     test = _fa_recalc([_asset(1, 10_000.0, 0.0, "2024-01-01", 2, "Double-Declining Balance")])
     assert test["entries_flagged"] == 1
     fully = _fa_recalc([_asset(1, 10_000.0, 10_000.0, "2024-01-01", 2, "Double-Declining Balance")])
@@ -349,8 +346,8 @@ def test_short_life_declining_balance_asset_is_recalculated_not_skipped():
 
 
 def test_lowest_balance_is_a_projected_balance_not_the_opening_one():
-    """C4: with inflows only, the "lowest balance" was the opening balance on
-    day 0 — a figure no projected day ever ended at."""
+    """With inflows only, the opening balance on day 0 is not the lowest balance:
+    no projected day ends at it."""
     from datetime import date
 
     from cash_flow_projector_engine import AgingBuckets, CashFlowConfig, project_cash_flow

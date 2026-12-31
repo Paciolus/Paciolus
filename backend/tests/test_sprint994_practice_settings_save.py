@@ -1,11 +1,10 @@
 """
-Sprint 994: the practice settings API saves what the settings screen sends.
+The practice settings API saves what the settings screen sends.
 
-The settings page and the tool settings drawer send weighted_materiality and
-the four testing threshold sections (je / ap / payroll / three-way match) to
-PUT /settings/practice. Before Sprint 994 the request model did not declare
-them, so Pydantic dropped them, the route returned 200 and the screen said
-"Settings saved successfully!" while nothing was stored.
+The settings page and the tool settings drawer send weighted_materiality and the four testing threshold
+sections (je / ap / payroll / three-way match) to PUT /settings/practice. If the request model did not
+declare them, Pydantic would drop them and the screen would say "Settings saved successfully!" while nothing
+was stored.
 
 These tests go through the real endpoint: save, read back with GET, then run
 the analysis route and check the result discloses the saved value.
@@ -118,8 +117,7 @@ class TestSaveReloadRun:
 
     @pytest.mark.asyncio
     async def test_weighted_materiality_is_saved_and_reloaded(self, override_auth_verified):
-        # No analysis route applies weighted materiality today (see the
-        # Sprint 994 report); this proves the save and the reload only.
+        # No analysis route applies weighted materiality; this proves the save and the reload only.
         saved = await _put({"weighted_materiality": _WEIGHTED})
         assert saved.status_code == 200, saved.text
         assert saved.json()["weighted_materiality"] == _WEIGHTED
@@ -385,7 +383,7 @@ class TestEverythingTheScreenSendsIsAccepted:
 
     @pytest.mark.asyncio
     async def test_the_legacy_payroll_key_names_are_accepted(self, override_auth_verified):
-        # Settings saved before Sprint 836 used these names; the loader maps them.
+        # Older saved settings use these names; the loader maps them.
         response = await _put({"payroll_testing_config": {"check_gap_enabled": True, "benford_enabled": False}})
         assert response.status_code == 200, response.text
 

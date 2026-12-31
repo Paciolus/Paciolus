@@ -1,4 +1,4 @@
-"""Sprint 1063 (pre-launch order 37D): erasure reaches every place a user's data lives.
+"""Erasure reaches every place a user's data lives.
 
 ``test_account_erasure.py`` checks a fixed list of tables, so a new table that
 holds a user ID or an email would never be noticed. This file walks

@@ -1,6 +1,5 @@
 """
-API Contract Tests — Sprint 222
-Phase XXIX: API Integration Hardening
+API Contract Tests
 
 Validates that Pydantic response models have the expected field structure,
 types, and Literal values. These tests catch type drift between backend
@@ -368,7 +367,7 @@ class TestEngagementContracts:
 
     def test_engagement_list_response_fields(self):
         fields = get_field_names(EngagementListResponse)
-        assert "items" in fields  # Sprint 544: PaginatedResponse[T] uses `items`
+        assert "items" in fields  # PaginatedResponse[T] uses `items`
         assert "total_count" in fields
         assert "page" in fields
         assert "page_size" in fields

@@ -1,5 +1,5 @@
 """
-Tests for Anomaly Summary Generator + Engagement Export — Sprint 101 / Sprint 515
+Tests for Anomaly Summary Generator + Engagement Export
 
 Covers:
 - TestAnomalySummaryReport: section structure, disclaimer, no ISA 265, access control
@@ -271,7 +271,7 @@ class TestPractitionerAssessment:
 
 
 class TestFollowUpItemPoints:
-    """Section IV: Follow-Up Item Points (Sprint 887 / OUT-21 replaced the risk tiers).
+    """Section IV: Follow-Up Item Points.
 
     Band edges, the coverage term and a large count are covered in
     ``test_sprint887_follow_up_points.py``.
@@ -557,7 +557,7 @@ class TestDisclaimerUpdates:
         paragraphs = [e for e in story if isinstance(e, RParagraph)]
         assert len(paragraphs) > 0
         text = paragraphs[0].text
-        assert "It is not audit evidence" in text  # Sprint 843 standard memo footer
+        assert "It is not audit evidence" in text  # Standard memo footer
 
     def test_disclaimer_mentions_professional_standards(self):
         """Disclaimer references professional standards."""

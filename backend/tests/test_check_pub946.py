@@ -1,4 +1,4 @@
-"""Sprint 975 — scripts/check_pub946.py compares the MACRS tables with Publication 946.
+"""scripts/check_pub946.py compares the MACRS tables with Publication 946.
 
 Synthetic page text shaped like pypdf's extraction (headers, then each column's
 numbers top to bottom); the real PDF is read by the scheduled workflow.

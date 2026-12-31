@@ -1,4 +1,4 @@
-"""Sprint 1042 (pre-launch order 36E): share times carry an explicit UTC offset.
+"""Share times carry an explicit UTC offset.
 
 ``created_at``, ``expires_at`` and ``revoked_at`` are DateTime columns without a
 time zone, so a value read back from the database is naive and ``isoformat()``

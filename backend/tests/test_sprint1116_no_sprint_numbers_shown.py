@@ -1,9 +1,7 @@
-"""Sprint 1116 (pre-launch order 44, item 44E): users never read "Sprint NNN".
+"""Users never read "Sprint NNN".
 
-The Reciprocal Entries description showed "Sprint 686" and the depreciation
-recalculation text in the fixed asset memo showed "Sprint 682". This guard reads
-every string constant in the backend (docstrings and comments are not strings a
-user sees), the published policies and the frontend's rendered text.
+This guard reads every string constant in the backend (docstrings and comments are not strings a user sees),
+the published policies and the frontend's rendered text.
 """
 
 import ast

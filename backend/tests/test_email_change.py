@@ -1,5 +1,5 @@
 """
-Tests for Sprint 203: Email-Change Re-Verification.
+Tests for email-change re-verification.
 
 Covers the pending_email workflow where email changes go through
 re-verification instead of being applied immediately.
@@ -12,7 +12,7 @@ import pytest
 from auth import UserProfileUpdate, hash_password, hash_token, update_user_profile
 from models import EmailVerificationToken
 
-# Sprint 847: an email change needs the current password.
+# An email change needs the current password.
 _PASSWORD = "Correct-Horse-Battery-9"
 _HASH = hash_password(_PASSWORD)
 

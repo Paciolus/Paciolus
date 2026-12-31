@@ -1,5 +1,4 @@
-"""Sprint 1018 (pre-launch order 21, item 10D, approved 2026-12-23): the memos'
-"High Severity ... Detail" sections choose entries by their own severity.
+"""The memos' "High Severity ... Detail" sections choose entries by their own severity.
 
 Each memo (JE, AP, payroll, revenue, fixed assets) listed every entry of the
 tests whose *test* severity was HIGH, MEDIUM and LOW entries included, and

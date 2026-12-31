@@ -1,10 +1,9 @@
-"""Sprint 888 (CEO brief 13A, review AZ-12): what a failed payment does, and what we say it does.
+"""What a failed payment does, and what we say it does.
 
-QP-1 (CEO decision 2026-12-01) changed the policy: paid features **stay on** after a failed
-payment while Stripe retries the card (``invoice.payment_failed`` sets the subscription
-PAST_DUE, which is in ``PAID_ACCESS_STATUSES``). Cancellation, and the drop to Free, comes
-seven days after the third failed retry (``process_grace_period_expirations``). The pricing
-FAQ and every dunning email must describe that timing.
+Paid features **stay on** after a failed payment while Stripe retries the card (``invoice.payment_failed``
+sets the subscription PAST_DUE, which is in ``PAID_ACCESS_STATUSES``). Cancellation, and the drop to Free,
+comes seven days after the third failed retry (``process_grace_period_expirations``). The pricing FAQ and
+every dunning email must describe that timing.
 """
 
 import re
@@ -78,7 +77,7 @@ class TestFirstFailedPaymentKeepsPaidFeatures:
         db_session.refresh(user)
         db_session.refresh(sub)
         assert sub.status == SubscriptionStatus.PAST_DUE
-        # QP-1: the user keeps Solo while Stripe retries.
+        # The user keeps Solo while Stripe retries.
         assert user.tier == UserTier.SOLO
         assert get_effective_entitlements(user, db_session) == get_entitlements(UserTier.SOLO)
         assert sub.status != SubscriptionStatus.CANCELED
@@ -111,8 +110,7 @@ class TestFirstFailedPaymentKeepsPaidFeatures:
         assert user.tier == UserTier.SOLO
         assert get_effective_entitlements(user, db_session).uploads_per_month == 100
 
-    # Sprint 888 found this failing (invoice.paid left user.tier on Free and made the matching
-    # subscription.updated look stale); Sprint 893 fixed it, so it is a plain test now.
+    # invoice.paid must restore user.tier, and must not make the matching subscription.updated look stale.
     @patch("email_service.send_dunning_recovered")
     @patch("email_service.send_dunning_first_failure")
     def test_access_returns_when_invoice_paid_arrives_first(self, _fail, _ok, db_session, solo_subscriber):
@@ -135,7 +133,7 @@ class TestFirstFailedPaymentKeepsPaidFeatures:
     @patch("email_service.send_dunning_recovered")
     @patch("email_service.send_dunning_first_failure")
     def test_invoice_paid_alone_restores_owner_and_member_tiers(self, _fail, _ok, db_session):
-        """Sprint 893: recovery by invoice.paid alone puts the owner and an org member back on the plan."""
+        """Recovery by invoice.paid alone puts the owner and an org member back on the plan."""
         from organization_model import Organization, OrganizationMember, OrgRole
 
         owner = User(
@@ -182,7 +180,7 @@ class TestFirstFailedPaymentKeepsPaidFeatures:
         process_webhook_event(db_session, "invoice.payment_failed", {"id": "in_893", "customer": "cus_893"})
         db_session.refresh(owner)
         db_session.refresh(member)
-        # QP-1: a failed payment keeps the plan while Stripe retries.
+        # A failed payment keeps the plan while Stripe retries.
         assert (owner.tier, member.tier) == (UserTier.PROFESSIONAL, UserTier.PROFESSIONAL)
 
         process_webhook_event(db_session, "invoice.paid", {"id": "in_893", "customer": "cus_893"})
@@ -294,7 +292,7 @@ class TestPaymentFailureCopy:
 
 
 class TestCancellationBoundaryHolds:
-    """PR #370 review: past_due keeps access, so it must not reopen a plan the dunning grace already ended."""
+    """past_due keeps access, so it must not reopen a plan the dunning grace already ended."""
 
     def test_late_past_due_update_does_not_restore_a_canceled_plan(self, db_session, solo_subscriber):
         user, sub = solo_subscriber

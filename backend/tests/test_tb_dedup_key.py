@@ -1,4 +1,4 @@
-"""Sprint 872: re-running a trial balance with different settings is not a duplicate.
+"""Re-running a trial balance with different settings is not a duplicate.
 
 The 5-minute duplicate-submission guard on POST /audit/trial-balance keyed on
 user + engagement + file bytes only. The TB page re-posts the same file when

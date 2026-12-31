@@ -1,5 +1,5 @@
 """
-Tests for Revenue Testing Engine — Sprint 104
+Tests for Revenue Testing Engine
 
 Covers: column detection, parsing, helpers, data quality,
 5 tier 1 tests, 4 tier 2 tests, 3 tier 3 tests,
@@ -537,12 +537,12 @@ class TestRoundRevenueAmounts:
         entries = [RevenueEntry(amount=-50000, row_number=i) for i in range(1, 60)]
         config = RevenueTestingConfig(round_amount_threshold=10000, round_amount_max_flags=10)
         result = run_round_amounts_test(entries, config)
-        # Sprint 831: all 59 are counted; the cap limits only the entries kept.
+        # All 59 are counted; the cap limits only the entries kept.
         assert result.entries_flagged == 59
         assert len(result.flagged_entries) == 10
 
     def test_largest_round_amount_kept_past_the_cap(self):
-        """Sprint 831: a large round entry late in the file used to be dropped at the cap."""
+        """A large round entry late in the file must not be dropped at the cap."""
         entries = [RevenueEntry(amount=-10000, row_number=i) for i in range(1, 60)]
         entries.append(RevenueEntry(amount=-500000, row_number=60))
         config = RevenueTestingConfig(round_amount_threshold=10000, round_amount_max_flags=10)
@@ -566,7 +566,7 @@ class TestSignAnomalies:
         assert result.flagged_entries[0].entry.row_number == 1
 
     def test_sales_positive_register_flags_only_the_negatives(self):
-        """Sprint 829: a register listing sales as positive flagged every row."""
+        """A register listing sales as positive flagged every row."""
         entries = [RevenueEntry(amount=1000 + i, row_number=i, account_name="Sales") for i in range(1, 10)]
         entries.append(RevenueEntry(amount=-750, row_number=10, account_name="Sales"))
         result = run_sign_anomalies_test(entries, RevenueTestingConfig())
@@ -751,8 +751,7 @@ class TestCutoffRisk:
         assert result.entries_flagged >= 1
 
     def test_near_period_start_NOT_flagged_by_rt09(self):
-        """Sprint 683: RT-09 now flags period-end only. Period-start
-        entries are handled by RT-09b test_prior_period_timing instead."""
+        """RT-09 flags period-end only. Period-start entries are handled by RT-09b test_prior_period_timing."""
         entries = [
             RevenueEntry(date="2025-01-01", amount=-5000, row_number=1),
             RevenueEntry(date="2025-01-02", amount=-3000, row_number=2),
@@ -787,8 +786,8 @@ class TestCutoffRisk:
 
 
 class TestSprint683RT09bPriorPeriodTiming:
-    """Sprint 683: RT-09b split from RT-09 — prior-period timing is a
-    distinct assertion from period-end cut-off risk."""
+    """RT-09b is separate from RT-09 — prior-period timing is a distinct assertion from period-end cut-off
+    risk."""
 
     def test_near_period_start_flagged_by_rt09b(self):
         entries = [
@@ -828,7 +827,7 @@ class TestSprint683RT09bPriorPeriodTiming:
 
 
 class TestSprint683RT17ContractValidity:
-    """Sprint 683: RT-17 — ASC 606 Step 1 contract validity."""
+    """ASC 606 Step 1 contract validity."""
 
     def test_skipped_when_no_contract_data(self):
         """If no entries carry contract_id / performance_obligation_id /
@@ -896,7 +895,7 @@ class TestSprint683RT17ContractValidity:
 
 
 class TestSprint683RT07AggregateMarker:
-    """Sprint 683: RT-07 aggregate findings carry is_aggregate=True so
+    """RT-07 aggregate findings carry is_aggregate=True so
     downstream consumers can render them in a separate section."""
 
     def test_aggregate_finding_has_is_aggregate_flag(self):
@@ -1187,7 +1186,7 @@ class TestBattery:
     def test_runs_all_18_tests(self):
         entries = make_many_entries(20)
         results = run_revenue_test_battery(entries)
-        assert len(results) == 18  # Sprint 683: 14 core (added RT-09b + RT-17) + 4 contract
+        assert len(results) == 18  # 14 core (RT-09b + RT-17 included) + 4 contract
 
     def test_all_test_keys_unique(self):
         entries = make_many_entries(20)
@@ -1200,9 +1199,9 @@ class TestBattery:
         results = run_revenue_test_battery(entries)
         tiers = [r.test_tier for r in results]
         assert tiers.count(TestTier.STRUCTURAL) == 5
-        # Sprint 683: RT-09b prior_period_timing added to Tier 2 — bumped 4 → 5.
+        # RT-09b prior_period_timing is in Tier 2.
         assert tiers.count(TestTier.STATISTICAL) == 5
-        # Sprint 683: RT-17 contract_validity added to Tier 3 — bumped 3 → 4.
+        # RT-17 contract_validity is in Tier 3.
         assert tiers.count(TestTier.ADVANCED) == 4
         assert tiers.count(TestTier.CONTRACT) == 4
 
@@ -1216,7 +1215,7 @@ class TestBattery:
     def test_default_config_used(self):
         entries = make_many_entries(20)
         results = run_revenue_test_battery(entries)
-        assert len(results) == 18  # Sprint 683: 14 core + 4 contract
+        assert len(results) == 18  # 14 core + 4 contract
 
 
 # =============================================================================
@@ -1233,7 +1232,7 @@ class TestFullPipeline:
         result = run_revenue_testing(rows, columns)
         assert isinstance(result, RevenueTestingResult)
         assert result.composite_score is not None
-        assert len(result.test_results) == 18  # Sprint 683: 14 core + 4 contract
+        assert len(result.test_results) == 18  # 14 core + 4 contract
         assert result.data_quality is not None
         assert result.column_detection is not None
         assert result.contract_evidence is not None
@@ -1326,13 +1325,13 @@ class TestSerialization:
         assert "data_quality" in d
         assert "column_detection" in d
         assert isinstance(d["test_results"], list)
-        assert len(d["test_results"]) == 18  # Sprint 683: 14 core + 4 contract
+        assert len(d["test_results"]) == 18  # 14 core + 4 contract
         assert "contract_evidence" in d
         assert d["contract_evidence"]["level"] == "none"
 
 
 # =============================================================================
-# CONTRACT EVIDENCE LEVEL TESTS (Sprint 352)
+# CONTRACT EVIDENCE LEVEL TESTS
 # =============================================================================
 
 
@@ -1390,7 +1389,7 @@ class TestContractEvidenceLevel:
 
 
 # =============================================================================
-# RT-13: RECOGNITION BEFORE SATISFACTION TESTS (Sprint 352)
+# RT-13: RECOGNITION BEFORE SATISFACTION TESTS
 # =============================================================================
 
 
@@ -1466,7 +1465,7 @@ class TestRecognitionBeforeSatisfaction:
 
 
 # =============================================================================
-# RT-14: MISSING OBLIGATION LINKAGE TESTS (Sprint 352)
+# RT-14: MISSING OBLIGATION LINKAGE TESTS
 # =============================================================================
 
 
@@ -1519,7 +1518,7 @@ class TestMissingObligationLinkage:
 
 
 # =============================================================================
-# RT-15: MODIFICATION TREATMENT MISMATCH TESTS (Sprint 352)
+# RT-15: MODIFICATION TREATMENT MISMATCH TESTS
 # =============================================================================
 
 
@@ -1585,7 +1584,7 @@ class TestModificationTreatmentMismatch:
 
 
 # =============================================================================
-# RT-16: ALLOCATION INCONSISTENCY TESTS (Sprint 352)
+# RT-16: ALLOCATION INCONSISTENCY TESTS
 # =============================================================================
 
 
@@ -1641,7 +1640,7 @@ class TestAllocationInconsistency:
 
 
 # =============================================================================
-# BATTERY WITH CONTRACT TESTS (Sprint 352)
+# BATTERY WITH CONTRACT TESTS
 # =============================================================================
 
 
@@ -1676,7 +1675,7 @@ class TestBatteryWithContractTests:
             detected_fields=["contract_id", "performance_obligation_id", "obligation_satisfaction_date"],
         )
         results = run_revenue_test_battery(entries, evidence=evidence)
-        assert len(results) == 18  # Sprint 683
+        assert len(results) == 18
         contract_results = [r for r in results if r.test_tier == TestTier.CONTRACT]
         assert len(contract_results) == 4
         # Some should be active (not skipped), some may be skipped due to missing columns

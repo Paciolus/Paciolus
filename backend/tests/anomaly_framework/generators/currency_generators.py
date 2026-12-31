@@ -4,13 +4,9 @@ Each generator injects a specific currency-related anomaly into clean
 multi-currency trial balance and exchange rate data, returning
 AnomalyRecords describing the expected detection outcome.
 
-Sprint 700: every generator in this module carries a
-``PRODUCES_EVIDENCE`` class attribute that declares, in the framework's
-contract language, what it promises to inject. The anomaly-framework
-meta-test (``test_contract_compliance.py``) verifies that promise
-against the engine's contract. This is the first worked example of the
-Sprint 700 pattern — Sprints C/D extend it to the other tool
-generators.
+Every generator in this module carries a ``PRODUCES_EVIDENCE`` class attribute that declares, in the
+framework's contract language, what it promises to inject. The anomaly-framework meta-test
+(``test_contract_compliance.py``) verifies that promise against the engine's contract.
 """
 
 from copy import deepcopy

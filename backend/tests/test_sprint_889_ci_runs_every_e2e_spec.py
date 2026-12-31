@@ -1,4 +1,4 @@
-"""Sprint 889 (CEO brief 14H, review TQ-16): CI runs every end-to-end spec, without secrets.
+"""CI runs every end-to-end spec, without secrets.
 
 ``frontend/e2e/trial-balance-mapping.spec.ts`` ran nowhere: the Playwright job named only
 ``smoke.spec.ts``, and skipped even that unless repository secrets were present (the repository has

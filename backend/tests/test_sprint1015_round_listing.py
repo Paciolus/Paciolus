@@ -1,12 +1,10 @@
-"""Sprint 1015 (pre-launch order 21, item 10A, decision 5; review CHG-36): a capped
-round-amount list says how many it shows of how many were flagged.
+"""A capped round-amount list says how many it shows of how many were flagged.
 
 The four round-amount tests (JE T4, AP-T4, payroll PR-T3, revenue RT-03) count
 every round amount (``entries_flagged`` and the flag rate use the full count) and
-list only the ``round_amount_max_flags`` most severe. Before this sprint nothing
-said the list was cut: the screen said "+ 45 more" for 812 round amounts, and the
-memo and the CSV listed 50 as if they were all. Now a cut result carries a
-``listing`` and the API response, the memo, the CSV and the screen all say
+list only the ``round_amount_max_flags`` most severe. A cut result carries a
+``listing``, so the list is never read as complete: the API response, the memo,
+the CSV and the screen all say
 "50 of 812 shown". A list that is not cut says nothing new.
 """
 
@@ -65,7 +63,7 @@ ROUTES = {
 
 
 def _core(listing: dict) -> dict:
-    """The listing without ``by_severity`` (Sprint 1018), which the 10D tests check."""
+    """The listing without ``by_severity``, which the 10D tests check."""
     return {k: v for k, v in listing.items() if k != "by_severity"}
 
 
@@ -195,7 +193,7 @@ async def test_api_memo_and_csv_say_50_of_812(tool):
     assert csv_compact.content == csv_full.content
     lines = list(csv.reader(io.StringIO(csv_full.content.decode("utf-8-sig"))))
     assert [f"{name}: 50 of 812 shown", f"Rows listed: {ROUND_AMOUNT_SELECTION}"] in lines
-    # The flagged rows only: the methodology sections after them also name each test (Sprint 1088).
+    # The flagged rows only: the methodology sections after them also name each test.
     flagged = lines[: lines.index(["METHODOLOGY"])] if ["METHODOLOGY"] in lines else lines
     rows_for_test = [r for r in flagged if r and r[0] == name]
     assert len(rows_for_test) == 50

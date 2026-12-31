@@ -1,4 +1,4 @@
-"""Sprint 840: uploads are not spooled to disk below the request-body cap."""
+"""Uploads are not spooled to disk below the request-body cap."""
 
 from starlette.datastructures import Headers
 from starlette.formparsers import MultiPartParser

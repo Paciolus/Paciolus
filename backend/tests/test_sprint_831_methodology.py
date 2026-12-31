@@ -1,14 +1,12 @@
 """
-Sprint 831 — CEO methodology decisions 2–4 (2026-10-24), journal entry testing.
+Journal entry testing methodology: severity floors, client baselines and holiday calendars.
 
-Decision 2: the composite may never rate lower than its HIGH-severity flags
-support, and a Benford failure may never lower the score.
-Decision 3: Columbus Day and Veterans Day postings are flagged LOW; the auditor
-can exclude holidays the client works and add closure days.
-Decision 4: month-end clustering compares each month with the client's own
-months; the fixed threshold stays, at LOW.
-
-Each test below fails on the pre-Sprint-831 code.
+- The composite may never rate lower than its HIGH-severity flags support, and a
+  Benford failure may never lower the score.
+- Columbus Day and Veterans Day postings are flagged LOW; the auditor can exclude
+  holidays the client works and add closure days.
+- Month-end clustering compares each month with the client's own months; the fixed
+  threshold stays, at LOW.
 """
 
 from __future__ import annotations
@@ -209,7 +207,7 @@ class TestMonthEnd:
         assert "Client-baseline comparison not run" in result.description
 
 
-# ─── PR #225 review: the cap keeps the most severe round amounts ─────────
+# ─── The cap keeps the most severe round amounts ─────────
 
 
 def test_round_amount_cap_keeps_high_before_a_larger_low():

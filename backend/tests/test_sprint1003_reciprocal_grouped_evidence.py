@@ -1,5 +1,4 @@
-"""Sprint 1003 (pre-launch prompt 9, item 9A): JE reciprocal entries report
-each flagged row once, with its partners through a pair group listed once.
+"""JE reciprocal entries report each flagged row once, with its partners through a pair group listed once.
 
 The brute-force enumeration below is independent of the engine: it compares
 every two lines directly and says which unordered row pairs qualify under the

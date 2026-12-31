@@ -1,5 +1,5 @@
 """
-Tests for JE Testing Memo Generator — Sprint 517
+Tests for JE Testing Memo Generator
 
 Covers:
 - PDF generation (basic, with options, edge cases)
@@ -379,7 +379,7 @@ class TestJETestDescriptions:
             assert key in TEST_DESCRIPTIONS, f"Missing description for {key}"
 
     def test_run_dependent_descriptions_come_from_the_result(self):
-        """Sprint 831: the memo prints the auditor's holiday calendar, not a fixed text."""
+        """The memo prints the auditor's holiday calendar, not a fixed text."""
         import io
 
         from pypdf import PdfReader
@@ -399,7 +399,7 @@ class TestJETestDescriptions:
             assert len(desc) > 20, f"Description too short for {key}"
 
     def test_total_description_count(self):
-        # Sprint 831: month-end and holiday descriptions come from the run result.
+        # Month-end and holiday descriptions come from the run result.
         assert len(TEST_DESCRIPTIONS) == 7
 
 

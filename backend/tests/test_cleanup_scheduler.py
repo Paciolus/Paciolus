@@ -1,5 +1,5 @@
 """
-Tests for cleanup_scheduler.py — Sprint 307
+Tests for cleanup_scheduler.py
 
 Covers:
 - CleanupTelemetry dataclass serialization
@@ -124,19 +124,17 @@ class TestRunCleanupJob:
         assert "boom-with-traceback" in str(exc_value)
         # Sanitized message preserved in the telemetry payload
         assert "RuntimeError: scheduled cleanup failed" in caplog.text
-        # Sprint 732: error_type_fqn disambiguates bare class names —
+        # error_type_fqn disambiguates bare class names —
         # SQLAlchemy / psycopg2 / Python all expose `InternalError`. The FQN
         # is module-path metadata, no PII risk.
         assert "error_type_fqn" in caplog.text
         assert "builtins.RuntimeError" in caplog.text
 
     def test_failure_log_captures_wrapped_cause_and_orig(self, caplog):
-        """Sprint 732 follow-up: ``error_type_fqn`` resolved the bare-class
-        ambiguity to ``sqlalchemy.exc.InternalError`` for the recurring Neon
-        cleanup failures, but that's the SQLAlchemy wrapper. The actual leaf
-        class lives in ``__cause__`` (explicit raise-from chain) and ``.orig``
-        (SQLAlchemy DBAPIError attribute holding the wrapped psycopg2 exc),
-        with ``orig.pgcode`` carrying the Postgres SQLSTATE for psycopg2 errors.
+        """``error_type_fqn`` resolved the bare-class ambiguity to ``sqlalchemy.exc.InternalError`` for the
+        recurring Neon cleanup failures, but that's the SQLAlchemy wrapper. The actual leaf class lives in
+        ``__cause__`` (explicit raise-from chain) and ``.orig`` (SQLAlchemy DBAPIError attribute holding the
+        wrapped psycopg2 exc), with ``orig.pgcode`` carrying the Postgres SQLSTATE for psycopg2 errors.
 
         Without this extension every cleanup failure in Render logs reads
         ``error_type_fqn: sqlalchemy.exc.InternalError`` and triage stalls;
@@ -193,8 +191,7 @@ class TestRunCleanupJob:
         mock_session.close.assert_called_once()
 
     def test_sentry_capture_exception_called_on_failure(self):
-        """Sprint 711 Bug 2: failures must explicitly call
-        sentry_sdk.capture_exception while still inside the except block.
+        """Failures must explicitly call sentry_sdk.capture_exception while still inside the except block.
 
         Without this, the deferred logger.error(..., exc_info=caught_exc) call
         runs outside the except block — and although Python's LogRecord does
@@ -224,10 +221,9 @@ class TestRunCleanupJob:
         assert "explicit-capture-test" in str(captured)
 
     def test_session_rollback_before_close_on_failure(self):
-        """Sprint 711 Bug 2: defensive rollback before close() prevents a
-        poisoned-transaction connection from being returned to the pool and
-        inherited by a subsequent job. Pure cleanup hygiene; on success-path
-        cleanup_func should have already committed."""
+        """Defensive rollback before close() prevents a poisoned-transaction connection from being returned
+        to the pool and inherited by a subsequent job. Pure cleanup hygiene; on success-path cleanup_func
+        should have already committed."""
         from cleanup_scheduler import _run_cleanup_job
 
         def failing_func(db):
@@ -238,13 +234,11 @@ class TestRunCleanupJob:
         with patch("database.SessionLocal", return_value=mock_session):
             _run_cleanup_job("failing_job", failing_func)
 
-        # Both rollback and close must run, with rollback first.
-        # Sprint 740: rollback is now called twice on the cleanup-failure path —
-        # once inside the with-block before the lock-release UPDATE (Sprint 740,
-        # to break the Postgres SQLSTATE 25P02 cascade), and once again in the
-        # outer finally before close (Sprint 711, defensive cleanup hygiene).
-        # The Sprint 711 invariant tested here is "ANY rollback must precede
-        # close" — the FIRST rollback call (Sprint 740's) satisfies that.
+        # Both rollback and close must run, with rollback first. Rollback is called twice on the
+        # cleanup-failure path — once inside the with-block before the lock-release UPDATE (to break the
+        # Postgres SQLSTATE 25P02 cascade), and once again in the outer finally before close (defensive
+        # cleanup hygiene). The invariant tested here is "ANY rollback must precede close" — the FIRST
+        # rollback call satisfies that.
         assert mock_session.rollback.call_count >= 1, "rollback must run on failure"
         mock_session.close.assert_called_once()
         rollback_call_index = mock_session.method_calls.index(
@@ -256,8 +250,8 @@ class TestRunCleanupJob:
         assert rollback_call_index < close_call_index, "rollback must precede close"
 
     def test_rollback_failure_does_not_mask_close(self):
-        """Sprint 711 Bug 2: if defensive rollback itself raises, the session
-        must still be closed. The rollback is best-effort."""
+        """If the defensive rollback itself raises, the session must still be closed. The rollback is
+        best-effort."""
         from cleanup_scheduler import _run_cleanup_job
 
         def failing_func(db):
@@ -272,25 +266,19 @@ class TestRunCleanupJob:
         mock_session.close.assert_called_once()
 
     def test_session_rollback_runs_before_lock_release_on_cleanup_failure(self, caplog):
-        """Sprint 740: when ``cleanup_func`` raises, ``db.rollback()`` MUST run
+        """When ``cleanup_func`` raises, ``db.rollback()`` MUST run
         BEFORE ``with_scheduler_lock``'s finally block executes
-        ``UPDATE scheduler_locks``. This ordering pins the Sprint 740 fix.
+        ``UPDATE scheduler_locks``.
 
-        Pre-Sprint-740 behavior (the bug Sprint 732 step 2c surfaced):
-        a ``cleanup_func`` body that left the session in an aborted-transaction
-        state (Postgres SQLSTATE 25P02 — ``in_failed_sql_transaction``)
-        cascaded into the lock-release UPDATE failing on the same aborted
-        session. The resulting ``psycopg2.errors.InFailedSqlTransaction``
-        propagated out as the visible exception, **masking the original
-        cleanup_func exception class** in ``caught_exc.orig`` and
-        ``error_orig_fqn``. Sprint 732 step 2b's leaf-class observability
-        was capturing the cascade symptom, not the actual root failure.
+        Otherwise a ``cleanup_func`` body that leaves the session in an aborted-transaction state (Postgres
+        SQLSTATE 25P02 — ``in_failed_sql_transaction``) cascades into the lock-release UPDATE failing on the
+        same aborted session. The resulting ``psycopg2.errors.InFailedSqlTransaction`` propagates out as the
+        visible exception, **masking the original cleanup_func exception class** in ``caught_exc.orig`` and
+        ``error_orig_fqn``.
 
-        Sprint 740 fixes this by adding an inner try/except inside the
-        with-block in ``_run_cleanup_job``: any cleanup_func exception
-        triggers ``db.rollback()`` before the with_scheduler_lock finally
-        runs, so the lock-release UPDATE executes on a clean session and
-        the original exception class surfaces in the log.
+        ``_run_cleanup_job`` has an inner try/except inside the with-block: any cleanup_func exception
+        triggers ``db.rollback()`` before the with_scheduler_lock finally runs, so the lock-release UPDATE
+        executes on a clean session and the original exception class surfaces in the log.
 
         This test mocks the session and asserts the call ordering. A
         regression that moves the rollback after the lock release (or
@@ -309,9 +297,8 @@ class TestRunCleanupJob:
         ):
             _run_cleanup_job("ordering_test_job", failing_func)
 
-        # Find the index of the FIRST rollback call — should be Sprint 740's
-        # rollback inside the with-block (Sprint 711's outer-finally rollback
-        # also fires later, but the FIRST one must precede the UPDATE).
+        # Find the index of the FIRST rollback call — the one inside the with-block (the outer-finally
+        # rollback also fires later, but the FIRST one must precede the UPDATE).
         rollback_indices = [i for i, c in enumerate(mock_session.method_calls) if c[0] == "rollback"]
         assert rollback_indices, "Sprint 740: rollback must be called when cleanup_func raises"
         first_rollback_idx = rollback_indices[0]

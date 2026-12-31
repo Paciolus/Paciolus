@@ -1,4 +1,4 @@
-"""Sprint 1010 (pre-launch prompt 14): compact export requests.
+"""Compact export requests.
 
 Each export request now carries only the fields its generator reads, with the evidence
 lists sent column by column and each flagged transaction once

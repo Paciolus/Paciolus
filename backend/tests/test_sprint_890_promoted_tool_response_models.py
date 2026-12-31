@@ -1,4 +1,4 @@
-"""Sprint 890 (CEO brief 15C, review ST-10): the five promoted JSON tools have response models.
+"""The five promoted JSON tools have response models.
 
 ``shared/promoted_tool_response_schemas.py`` models each engine's ``to_dict()``
 exactly. Two properties are pinned here for every tool:
@@ -411,7 +411,7 @@ class TestW2Model:
 
 @pytest.fixture
 def _tax_figures_in_force(monkeypatch):
-    """Pin the clock on the last day unsigned tax tables run (Sprint 860 grace date)."""
+    """Pin the clock on the last day unsigned tax tables run."""
     import tax_figures_status as tfs
 
     monkeypatch.setattr(tfs, "_today", lambda: tfs.UNSIGNED_GRACE_UNTIL)

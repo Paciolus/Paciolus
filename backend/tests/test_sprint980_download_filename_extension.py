@@ -1,6 +1,6 @@
-"""Sprint 980: export filenames drop the uploaded file's own extension.
+"""Export filenames drop the uploaded file's own extension.
 
-Seen 2026-12-13 (Sprint 949): the TB diagnostic PDF downloaded as
+Seen 2026-12-13: the TB diagnostic PDF downloaded as
 ``sample_tb_demo.xlsx_Diagnostic_<timestamp>.pdf``.
 """
 

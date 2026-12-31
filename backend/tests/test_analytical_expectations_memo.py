@@ -1,5 +1,5 @@
 """
-Sprint 728a — Analytical-expectations workpaper PDF generation tests.
+Analytical-expectations workpaper PDF generation tests.
 """
 
 import sys

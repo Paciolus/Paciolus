@@ -1,5 +1,5 @@
 """
-Sprint 729a — UncorrectedMisstatement model schema, defaults, soft-delete.
+UncorrectedMisstatement model schema, defaults, soft-delete.
 """
 
 import sys

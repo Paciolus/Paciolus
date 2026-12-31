@@ -1,10 +1,7 @@
-"""Sprint 718 — AST guardrail: no module-global mutable state in auth modules.
+"""AST guardrail: no module-global mutable state in auth modules.
 
-Pre-Sprint-718 the IP failure tracker lived as a module-level
-``_ip_failure_tracker: dict[str, list[float]] = {}`` in
-``security_middleware.py``. Per-worker, per-process, lost on deploy. This
-test scans the auth-relevant modules for any new such pattern so the
-class of bug can't silently come back.
+A module-level failure tracker (``_ip_failure_tracker: dict[str, list[float]] = {}``) is per-worker,
+per-process, and lost on deploy. This test scans the auth-relevant modules for any such pattern.
 
 Allowed at module scope:
 - Constants (Final[...], all-caps names, primitive scalars).

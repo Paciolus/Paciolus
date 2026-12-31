@@ -1,10 +1,7 @@
-"""Sprint 901: a database built from the migrations is the database the ORM expects.
+"""A database built from the migrations is the database the ORM expects.
 
-Replaces ``guards/enum_label_drift.py``, which read the old chain's source to
-predict the enum labels PostgreSQL would end up with — because, until this
-sprint, no empty PostgreSQL could be built from the chain to check for real.
-The chain is now one baseline (production's schema at ``d881b3c5e7f9``) plus
-what follows it, so the prediction is replaced by the result:
+The chain is one baseline (production's schema at ``d881b3c5e7f9``) plus what
+follows it, so an empty PostgreSQL can be built from it and checked for real:
 
 * static, every job: the labels the migrations give each enum type equal the
   labels the ORM binds (``Enum(PyEnum)`` binds member NAMES). This is what
@@ -66,7 +63,7 @@ def _orm_enum_labels() -> dict[str, tuple[str, ...]]:
 
 
 def _labels_added_after_the_fix() -> dict[str, tuple[str, ...]]:
-    """Labels later revisions append (Sprint 1061+), declared as ``ADDED_ENUM_LABELS``, in chain order."""
+    """Labels later revisions append, declared as ``ADDED_ENUM_LABELS``, in chain order."""
     from alembic.config import Config
     from alembic.script import ScriptDirectory
 
@@ -262,7 +259,7 @@ def _schema(url: str) -> dict[str, dict[str, str]]:
 
 @postgres_only
 def test_a_backup_from_before_the_baseline_recovers(empty_database, tmp_path):
-    """PR #356 review: a backup taken before 2026-11-25 carries a revision the
+    """A backup taken before 2026-11-25 carries a revision the
     baseline replaced. The runbook's two steps (legacy chain to the baseline, then
     the chain) must bring it to the same schema as a fresh build."""
     _alembic(empty_database, "upgrade", BASELINE)

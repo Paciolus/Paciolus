@@ -1,4 +1,4 @@
-"""Sprint 838 — bank rec CSV carries split matches and the split-search flag;
+"""Bank rec CSV carries split matches and the split-search flag;
 the API response carries the suggested journal entries the engine produces."""
 
 import csv
@@ -136,8 +136,8 @@ def verified_user(db_session):
 class TestCsvExportRoute:
     @pytest.mark.asyncio
     async def test_route_rebuild_keeps_split_pieces_and_limited_flag(self, verified_user, db_session):
-        """The route rebuilds the summary from the client's JSON; it dropped
-        ``ledger_txns`` and ``split_search_limited`` before Sprint 838."""
+        """The route rebuilds the summary from the client's JSON; it must keep ``ledger_txns`` and
+        ``split_search_limited``."""
         summary = calculate_summary(_matches())
         # Wire shape: the frontend posts back the numbers it received.
         body = json.loads(json.dumps(summary.to_dict(), default=float))

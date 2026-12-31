@@ -1,4 +1,4 @@
-"""Pre-launch order 48: each interval job runs once per interval across workers, and records its last run.
+"""Each interval job runs once per interval across workers, and records its last run.
 
 Every worker starts its own scheduler. The job lock was deleted when a run
 ended, so the second worker, firing seconds later, ran the job again. The lock
@@ -201,10 +201,8 @@ class TestWatchdog:
     def test_downtime_before_this_start_waits_for_the_first_run_and_a_job_switched_off_is_never_overdue(
         self, clock, db_session, caplog, monkeypatch
     ):
-        # Sprint 1143: downtime before this start used to be ignored for good,
-        # which hid daily jobs that daily deploys kept from ever running. Every
-        # job now first runs FIRST_RUN_DELAY after startup, so until its grace
-        # after that has passed nothing is overdue; after it, the stale job is.
+        # Downtime before this start counts. Every job first runs FIRST_RUN_DELAY after startup, so until
+        # its grace after that has passed nothing is overdue; after it, the stale job is.
         monkeypatch.setattr("config.ACCOUNT_DELETION_JOB_MODE", "off")
         self._finished(db_session, JOB, timedelta(days=9))
         self._finished(db_session, "team_activity_cleanup", timedelta(days=9))

@@ -1,5 +1,5 @@
 """
-Sprint 815 — run-scoped parse memo.
+Run-scoped parse memo.
 
 The JE engine parsed every entry's dates ~11 times, each trying up to nine
 strptime formats. A 100k-row GL with timestamps took 65.6s, almost all of it

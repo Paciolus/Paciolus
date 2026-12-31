@@ -1,4 +1,4 @@
-"""Sprint 885 / 10I (review OUT-27): long branding text stays on the page.
+"""Long branding text stays on the page.
 
 Custom header (≤ 200 characters) and footer (≤ 300) text was drawn as one
 centred line, so text within the allowed length could run far off both edges

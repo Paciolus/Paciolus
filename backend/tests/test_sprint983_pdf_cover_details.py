@@ -1,4 +1,4 @@
-"""Sprint 983: the TB page's Engagement Details reach the PDF covers.
+"""The TB page's Engagement Details reach the PDF covers.
 
 The panel's client name, fiscal year end, period, prepared by, reviewer and status
 never left the page, and ``AuditResultInput`` did not declare most of them, so the

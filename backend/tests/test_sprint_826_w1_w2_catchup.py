@@ -1,8 +1,7 @@
 """
-Sprint 826 — W1 (SIMPLE IRA catch-up) and W2 (HSA age-55 catch-up) from the
-Sprint 823 discovery (reports/sprint-823-discovery-2026-10-23.md).
+SIMPLE IRA catch-up and HSA age-55 catch-up.
 
-CEO decision "option C": the catch-up limits are *optional* statutory fields.
+The catch-up limits are *optional* statutory fields.
 Supplied (year table or request override) -> the check runs. Absent -> the check
 does not run and ``checks_not_run`` says so; an amount over the base limit is
 still reported, but without asserting an excess contribution. The same applies
@@ -34,7 +33,7 @@ from w2_reconciliation_engine import (
 
 D = Decimal
 
-# The eleven fields a 2026 caller fully overrides today (Sprint 793a / 811).
+# The eleven fields a 2026 caller fully overrides today.
 # Illustrative values only — this file tests the override contract, not 2026 law.
 OLD_STYLE_FULL_OVERRIDE = dict(
     ss_wage_base=D("184500"),
@@ -95,7 +94,7 @@ def test_2025_table_carries_the_catchup_figures_with_their_source():
 
 
 # ---------------------------------------------------------------------------
-# W2 — HSA age-55 catch-up
+# HSA age-55 catch-up
 # ---------------------------------------------------------------------------
 
 
@@ -155,7 +154,7 @@ def test_hsa_over_even_the_catchup_with_no_age_is_a_definite_excess():
 
 
 # ---------------------------------------------------------------------------
-# W1 — SIMPLE IRA catch-up has its own figures
+# SIMPLE IRA catch-up has its own figures
 # ---------------------------------------------------------------------------
 
 

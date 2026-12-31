@@ -1,14 +1,11 @@
 """
-Sprint 918 — "Deposits" alone does not outvote the account-number range.
+"Deposits" alone does not outvote the account-number range.
 
-Found in the Sprint 916 post-merge check on production (2026-12-06): with
-``1450 Deposits`` (asset) and ``2450 Deposits`` (liability) kept apart by
-Sprint 916, the liability was still classified an asset — the "deposit" keyword
-(0.70) outweighed the 2000-2999 liability range (0.30) — so it was flagged as an
-abnormal credit balance and the balance sheet netted it against 1450, showing
-assets and liabilities each $5,000 short. "Deposits" names both a deposit paid
-(asset) and a customer deposit received (liability); when it is the only name
-match, the number range decides, at review confidence, and the lead sheet follows.
+"Deposits" names both a deposit paid (asset) and a customer deposit received (liability); when it is the
+only name match, the number range decides, at review confidence, and the lead sheet follows. If the
+"deposit" keyword (0.70) outweighed the 2000-2999 liability range (0.30), ``2450 Deposits`` would be
+classified an asset, flagged as an abnormal credit balance, and netted against ``1450 Deposits`` on the
+balance sheet.
 """
 
 from __future__ import annotations
@@ -41,7 +38,7 @@ from lead_sheet_mapping import LeadSheet, assign_lead_sheet  # noqa: E402
         ("2400 Customer Deposits", -100.0, AccountCategory.LIABILITY, LeadSheet.H),
         ("Customer Deposits", -100.0, AccountCategory.LIABILITY, LeadSheet.H),
         ("Deposits in Transit", 100.0, AccountCategory.ASSET, LeadSheet.D),
-        # PR #395 review: a liability qualifier still wins over "security"/"utility deposit".
+        # A liability qualifier still wins over "security"/"utility deposit".
         ("2450 Security Deposits Payable", -100.0, AccountCategory.LIABILITY, LeadSheet.H),
         ("Security Deposits Payable", -100.0, AccountCategory.LIABILITY, LeadSheet.H),
         ("2450 Utility Deposits Payable", -100.0, AccountCategory.LIABILITY, LeadSheet.H),
@@ -87,7 +84,7 @@ def test_same_name_deposits_land_on_both_sides_of_the_balance_sheet():
     assert flags_2450 <= {"liability_concentration"}, flags_2450
 
 
-# --- Sprint 918: the column-mapping step can name the account-name column too ---
+# --- The column-mapping step can name the account-name column too ---
 
 _GENERIC = (
     b"Col A,Col B,Col C,Col D\n1000,Cash,50000,0\n2000,Accounts Payable,0,10000\n3000,Retained Earnings,0,40000\n"

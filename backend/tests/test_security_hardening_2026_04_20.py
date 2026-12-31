@@ -1,10 +1,10 @@
 """
-Security hardening regression suite — 2026-04-20.
+Security hardening regression suite.
 
 Covers:
   * Objective 1 — Passcode KDF, salt, constant-time verify, strength policy,
     per-token brute-force throttle.
-  * Objective 2 — Passcode moved out of query string onto POST body; legacy
+  * Objective 2 — Passcode travels in the POST body; the
     query-string pattern is rejected; GET on a passcode-protected share
     returns an instructional 403.
   * Objective 3 — CSRF hardening: refresh/logout rejects X-Requested-With
@@ -81,18 +81,16 @@ class TestPasscodeStrengthPolicy:
 
 class TestPasscodeKDF:
     def test_hash_is_argon2id_format(self):
-        """Sprint 697: new passcode hashes use Argon2id (not bcrypt).
-        The argon2-cffi library writes the explicit ``$argon2id$`` prefix."""
+        """Passcode hashes use Argon2id (not bcrypt). The argon2-cffi library writes the explicit
+        ``$argon2id$`` prefix."""
         digest = hash_passcode("StrongP@ss1")
         assert digest.startswith("$argon2id$")
 
     def test_legacy_bcrypt_hash_still_verifies(self):
-        """Sprint 697 transition window: existing shares hashed under
-        Sprint 696's bcrypt branch must still verify so they don't
-        break until their ≤48h TTL expires."""
+        """Shares hashed with bcrypt must still verify."""
         import bcrypt as _bcrypt
 
-        # Produce a bcrypt hash the same way Sprint 696 did.
+        # Produce a bcrypt hash.
         salt = _bcrypt.gensalt(rounds=12)
         bcrypt_hash = _bcrypt.hashpw(b"StrongP@ss1", salt).decode("utf-8")
         assert bcrypt_hash.startswith("$2b$")
@@ -112,7 +110,7 @@ class TestPasscodeKDF:
         assert verify_passcode("StrongP@ss2", digest) is False
 
     def test_verify_rejects_legacy_sha256_hash(self):
-        """Pre-remediation rows are 64-char hex SHA-256.  These must not verify."""
+        """Legacy rows are 64-char hex SHA-256.  These must not verify."""
         import hashlib as _h
 
         legacy = _h.sha256(b"whatever").hexdigest()
@@ -245,9 +243,8 @@ class TestPasscodeRoutePolicy:
     @pytest.mark.usefixtures("bypass_csrf")
     @pytest.mark.anyio
     async def test_get_on_passcode_share_returns_404(self, db_session, make_user):
-        """Sprint 718 collapsed the share-enumeration response: passcode-protected and unknown
-        shares both return 404 with no body that leaks share existence. The original 403-with-
-        instructional-text behaviour was the enumeration vector."""
+        """Passcode-protected and unknown shares both return 404 with no body that leaks share existence. A
+        403 with instructional text would be an enumeration vector."""
         _, resp = await _create_share(db_session, make_user, passcode="StrongP@ss1")
         assert resp.status_code == 200
         token = resp.json()["share_token"]
@@ -258,8 +255,7 @@ class TestPasscodeRoutePolicy:
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
                 r = await client.get(f"/export-sharing/{token}")
             assert r.status_code == 404
-            # Body must not reveal that the share exists or that a passcode is required —
-            # that was the leak Sprint 718 closed.
+            # Body must not reveal that the share exists or that a passcode is required.
             assert "passcode" not in r.text.lower()
         finally:
             app.dependency_overrides.clear()
@@ -267,8 +263,8 @@ class TestPasscodeRoutePolicy:
     @pytest.mark.usefixtures("bypass_csrf")
     @pytest.mark.anyio
     async def test_query_string_passcode_ignored(self, db_session, make_user):
-        """Old ``?passcode=...`` pattern must not authenticate — routing only.
-        Sprint 718: response collapsed from 403 to 404 to remove the enumeration signal."""
+        """A ``?passcode=...`` query must not authenticate — routing only. The response is 404, not 403, so
+        it gives no enumeration signal."""
         _, resp = await _create_share(db_session, make_user, passcode="StrongP@ss1")
         assert resp.status_code == 200
         token = resp.json()["share_token"]
@@ -278,7 +274,7 @@ class TestPasscodeRoutePolicy:
         try:
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
                 r = await client.get(f"/export-sharing/{token}?passcode=StrongP@ss1")
-            # Must NOT serve the file. 404 (post-Sprint-718 enumeration collapse), not 403.
+            # Must NOT serve the file. 404, not 403.
             assert r.status_code == 404
         finally:
             app.dependency_overrides.clear()
@@ -395,14 +391,13 @@ class _FakeRequest:
         from types import SimpleNamespace
 
         self.url = SimpleNamespace(path=path)
-        # Sprint 718 added cookie-aware CSRF — the middleware reads
-        # request.cookies on the cookie-auth dispatch path. Default to an
-        # empty dict so existing call sites exercise the
-        # no-Authorization, no-cookie branch (no user_id binding required).
+        # CSRF is cookie-aware — the middleware reads request.cookies on the cookie-auth dispatch path.
+        # Default to an empty dict so call sites exercise the no-Authorization, no-cookie branch (no user_id
+        # binding required).
         self.cookies = cookies or {}
-        # Sprint 872: error responses read the request ID from the scope.
+        # Error responses read the request ID from the scope.
         self.scope: dict = {"type": "http", "headers": [], "state": {}}
-        # Sprint 872 + 874: a validated refresh/logout token binds its user here.
+        # A validated refresh/logout token binds its user here.
         self.state = SimpleNamespace()
 
 
@@ -454,7 +449,7 @@ class TestCSRFRefreshLogout:
 
     @pytest.mark.anyio
     async def test_production_rejects_x_requested_with_only(self):
-        """In production, X-Requested-With alone no longer passes CSRF for
+        """In production, X-Requested-With alone does not pass CSRF for
         cookie-auth mutation endpoints."""
         mw = self._mw()
 
@@ -498,7 +493,7 @@ from security_middleware import validate_csrf_token as _REAL_VALIDATE_CSRF_TOKEN
 
 
 class TestRefreshLogoutBrowserProofSprint874:
-    """Sprint 874: production refresh/logout must work after a reload.
+    """Production refresh/logout must work after a reload.
 
     The CSRF token lives in page memory, so the first refresh after a reload has
     none, and /auth/csrf needs the access cookie that this refresh renews.
@@ -651,12 +646,10 @@ class TestSecurityHeadersMiddleware:
         correct sentinel appears and the legacy bug pattern is gone.
         """
         content = Path(__file__).parent.parent.joinpath("main.py").read_text(encoding="utf-8")
-        # New gate must be present
+        # The ENV_MODE gate must be present
         assert 'ENV_MODE == "production"' in content
-        # Old inverted-DEBUG pattern must NOT be the sole gate; ensure it's
-        # either gone or only appears inside a comment / warning context.
-        # The precise bug was `production_mode=not DEBUG` — that exact token
-        # sequence must not survive.
+        # The inverted-DEBUG pattern must NOT be the gate. `production_mode=not DEBUG` — that exact token
+        # sequence must not appear.
         assert "production_mode=not DEBUG" not in content
 
 
@@ -695,8 +688,7 @@ def _prod_env(**extra: str) -> dict:
         # false-positive on this test fixture. The publishable / webhook
         # placeholders must also be set explicitly: when the subprocess
         # env is missing them, python-dotenv backfills from backend/.env
-        # (which holds developer test-mode Stripe keys), tripping the
-        # Sprint 719 production format guard in config.py.
+        # (which holds developer test-mode Stripe keys), tripping the production format guard in config.py.
         "STRIPE_SECRET_KEY": "placeholder-non-stripe-format",
         "STRIPE_PUBLISHABLE_KEY": "placeholder-non-stripe-format",
         "STRIPE_WEBHOOK_SECRET": "placeholder-non-whsec-format",
@@ -778,7 +770,7 @@ class TestRateLimitFailClosed:
 
 
 # ---------------------------------------------------------------------------
-# Cryptographic key separation — AUDIT_CHAIN_SECRET_KEY (security remediation)
+# Cryptographic key separation — AUDIT_CHAIN_SECRET_KEY
 # ---------------------------------------------------------------------------
 
 
@@ -844,7 +836,7 @@ class TestCreateDevUserScript:
 
     def test_no_hardcoded_password_literal(self):
         content = self.SCRIPT.read_text(encoding="utf-8")
-        # Specifically ensure the old default is gone.
+        # Specifically ensure the insecure default is absent.
         assert "DevPass1!" not in content
         # No other plaintext password assignments that would be mistaken
         # for a credential.  The brief forbids hardcoded defaults.

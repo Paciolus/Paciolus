@@ -1,4 +1,4 @@
-"""Sprint 933: inventory stages and name-only current items land in the current buckets (evaluation P1-3 remainder).
+"""Inventory stages and name-only current items land in the current buckets (evaluation P1-3 remainder).
 
 The current-asset / current-liability split reads account names when the file gives no subtype. Names without a
 current keyword fell out of the buckets: "Raw Materials", "Work in Process" and "Finished Goods" were neither current
@@ -93,7 +93,7 @@ def test_customer_advances_are_a_current_liability_not_an_asset(name):
     assert totals.current_assets == Decimal("0")
 
 
-# --- Unlabeled debt (CEO decision 2026-12-11): non-current, disclosed ------------------------------------------------
+# --- Unlabeled debt: non-current, disclosed ------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -186,7 +186,7 @@ def test_pipeline_reports_the_debt_basis_and_excel_prints_it():
     "name", ["Pension Liability - Current", "Short-term Pension Liability", "Mortgage - Current", "Short Term ARO"]
 )
 def test_an_explicit_current_label_beats_the_long_term_by_nature_default(name):
-    # Codex #424: "pension" made these non-current; the name says they are current.
+    # "pension" made these non-current; the name says they are current.
     totals = _totals({name.replace("ARO", "Asset Retirement Obligation"): ("liability", -1_000)})
     assert totals.current_liabilities == Decimal("1000")
 

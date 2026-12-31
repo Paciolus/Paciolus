@@ -1,14 +1,11 @@
-"""Sprint 932: account names the classifier read as the wrong category or left unknown (evaluation P1-2).
+"""Account names the classifier read as the wrong category or left unknown (evaluation P1-2).
 
-Found 2026-12-11 by the overnight evaluation (``reports/tb-evaluation-2026-12-11.md``, P1-2), on a 222-name battery:
-"Owner's Investment" read as an asset (a false high-severity abnormal balance on a normal equity credit), "Income
-Taxes" and "AOCI" as revenue, "Credit Card Fees" as a liability, "Vehicle Expense" and "Equipment Depreciation" as
-assets, "Loan to Shareholder" as a liability, and some 50 common names (lease liabilities, deferred taxes, LLC and
-nonprofit equity, payroll, depreciation ...) were unknown and so left out of every total.
+A battery of account names, with the category each must read as. A wrong or unknown category raises false abnormal
+balances and leaves the account out of the totals.
 
-Root cause of most wrong readings: a word naming the object an account is about ("equipment", "vehicle",
-"investment") outweighed the word saying what the account is ("expense", "loan", "income", "gain"). The same cause
-also misread "Equipment Loan", "Investment Income" and "Gain/Loss on Sale of Equipment" (found by the session).
+A word naming the object an account is about ("equipment", "vehicle", "investment") must not outweigh the word
+saying what the account is ("expense", "loan", "income", "gain"), as in "Equipment Loan", "Investment Income" and
+"Gain/Loss on Sale of Equipment".
 """
 
 from __future__ import annotations
@@ -24,7 +21,7 @@ from classification_rules import AccountCategory, is_contra_account
 CLASSIFIER = create_classifier()
 A, L, E, R, X, U = "asset", "liability", "equity", "revenue", "expense", "unknown"
 
-# Read as the wrong category before Sprint 932.
+# Names a single word would put in the wrong category.
 WRONG_TYPE = [
     ("Owner's Investment", E),
     ("Owner Investment", E),
@@ -54,7 +51,7 @@ WRONG_TYPE = [
     ("Loan Payable - Equipment", L),
 ]
 
-# Unknown before Sprint 932.
+# Names no single word classifies.
 WAS_UNKNOWN = [
     ("Allowance for Credit Losses", A),
     ("Accumulated Depletion", A),
@@ -114,7 +111,7 @@ WAS_UNKNOWN = [
     ("Fundraising", X),
 ]
 
-# Forms the new rules must not take, and names that were right before.
+# Forms the name rules must not take, and names other rules already read right.
 UNCHANGED = [
     ("Equipment", A),
     ("Vehicles", A),
@@ -123,7 +120,7 @@ UNCHANGED = [
     ("Investments", A),
     ("Investment in Equity Securities", A),
     ("Equity Method Investment", A),
-    # Codex #423: capitalized assets and investments held, not owners' capital or an expense.
+    # Capitalized assets and investments held, not owners' capital or an expense.
     ("Capital Improvements - Building", A),
     ("Capital Improvements - Equipment", A),
     ("Capital Improvements", A),

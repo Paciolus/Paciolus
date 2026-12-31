@@ -1,5 +1,5 @@
 """
-Tests for Sprint 51 Prior Period Comparison.
+Tests for Prior Period Comparison.
 
 Tests cover:
 - Variance calculation for categories
@@ -473,12 +473,12 @@ class TestEdgeCases:
 
 
 # =============================================================================
-# Sprint 492: Percentage Threshold & Cash-Cycle Ratio Tests
+# Percentage Threshold & Cash-Cycle Ratio Tests
 # =============================================================================
 
 
 class TestPercentageRatioSignificance:
-    """Sprint 492: is_percentage flag controls absolute significance threshold."""
+    """is_percentage flag controls absolute significance threshold."""
 
     def test_small_percentage_change_not_significant(self):
         """0.5pp change in a percentage ratio (0-100 scale) is NOT significant."""
@@ -514,7 +514,7 @@ class TestPercentageRatioSignificance:
 
 
 class TestCashCycleRatioComparison:
-    """Sprint 492: Cash-cycle ratios included in period comparison."""
+    """Cash-cycle ratios included in period comparison."""
 
     def test_comparison_includes_cash_cycle_ratios(self):
         """compare_periods should produce ratio variances for DSO/DPO/DIO/CCC."""

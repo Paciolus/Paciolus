@@ -1,5 +1,5 @@
 """
-Tests for Sprint 310: Materiality Cascade Passthrough.
+Tests for Materiality Cascade Passthrough.
 
 Covers:
 - _resolve_materiality() helper logic

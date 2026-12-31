@@ -73,16 +73,14 @@ class PayrollDuplicateEmployeeIDsGenerator(PayrollGeneratorBase):
 class PayrollDuplicateNamesGenerator(PayrollGeneratorBase):
     """PR-T12: Inject duplicate Employee Names (different IDs, same name).
 
-    Sprint 701: retargeted to ``PR-T12`` (Duplicate Employee Names) —
-    the new engine test for same-name-different-ID ghost employee
-    detection. The prior target ``PR-T2`` was "Missing Critical
-    Fields", which did not test name duplication.
+    Targets ``PR-T12`` (Duplicate Employee Names), the engine test for same-name-different-ID ghost employee
+    detection. ``PR-T2`` is "Missing Critical Fields", which does not test name duplication.
     """
 
     name = "duplicate_names"
     target_test_key = "PR-T12"
 
-    # Sprint 700: contract evidence.
+    # Contract evidence.
     from shared.engine_contract import GeneratorEvidence as _GE
 
     PRODUCES_EVIDENCE = _GE(

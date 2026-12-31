@@ -1,5 +1,5 @@
 """
-Sprint 849 (security review M5) — org members' entitlements follow the owner's live plan.
+Org members' entitlements follow the owner's live plan.
 
 A member's ``User.tier`` was copied from the owner's subscription when they
 joined and then trusted for as long as they had no Subscription row of their
@@ -98,8 +98,8 @@ class TestMemberFollowsOwner:
         assert member.tier == UserTier.ENTERPRISE
         assert _effective(member, db_session) == get_entitlements(UserTier.SOLO)
 
-    # QP-1 (CEO 2026-12-01): PAST_DUE keeps paid access while Stripe retries, so
-    # "lapsed" is exercised with UNPAID; PAST_DUE is pinned as keeping the plan.
+    # PAST_DUE keeps paid access while Stripe retries, so "lapsed" is exercised with UNPAID; PAST_DUE is
+    # pinned as keeping the plan.
     def test_owner_unpaid_via_sync_makes_member_free(self, db_session, enterprise_org):
         from billing.subscription_manager import sync_subscription_from_stripe
 
@@ -192,7 +192,7 @@ class TestAdminImmediateForceCancel:
         assert enterprise_org["owner"].tier == UserTier.FREE
 
     def test_member_with_their_own_subscription_keeps_it(self, db_session, enterprise_org, make_user):
-        """Codex review on PR #277: the org's plan ending must not switch off a separately paid plan."""
+        """The org's plan ending must not switch off a separately paid plan."""
         from billing.admin_customers import admin_force_cancel
 
         org = enterprise_org["org"]
@@ -235,7 +235,7 @@ class TestAdminImmediateForceCancel:
 
 
 class TestSoloUserUnchanged:
-    """A user in no organization resolves exactly as before Sprint 849."""
+    """A user in no organization resolves from their own plan."""
 
     @pytest.mark.parametrize(
         ("tier", "status", "expected"),

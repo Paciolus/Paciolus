@@ -1,9 +1,7 @@
-"""Sprint 819: output snapshots for the backend-deduplication refactors.
+"""Output snapshots of the testing tools and promoted JSON tools.
 
-Sprint 819 consolidates code that every testing tool, the promoted JSON tools and
-the export endpoints duplicated. Its hard rule is that **the JSON/API output must
-not change**. These snapshots were captured on the code *before* the refactors
-and must stay byte-identical across them.
+Refactors of shared code must keep **the JSON/API output unchanged**. These snapshots must stay
+byte-identical across them.
 
 Each case runs an engine on seeded synthetic data (deterministic: fixed seed,
 fixed dates, frozen clock) and compares ``json.dumps(result.to_dict())`` — key
@@ -218,7 +216,7 @@ def _payroll_case() -> dict:
 
 
 def _payroll_ghost_case() -> dict:
-    """PR-T9 ghost indicators, in-file and against an HR master (Sprint 642)."""
+    """PR-T9 ghost indicators, in-file and against an HR master."""
     from payroll_testing_engine import PayrollTestingConfig, run_payroll_testing
 
     headers = ["Employee Name", "Employee ID", "Gross Pay", "Pay Date", "Department", "Address"]

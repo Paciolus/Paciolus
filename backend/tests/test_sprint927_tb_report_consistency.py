@@ -1,7 +1,6 @@
-"""Sprint 927: the TB diagnostic report's counts, coverage and intake figures agree with what it shows.
+"""The TB diagnostic report's counts, coverage and intake figures agree with what it shows.
 
-Found on production 2026-12-11 (CEO's Sprint 925 check file, 19 accounts, one $50,000 round-dollar
-exception, six materiality-coverage rows):
+19 accounts, one $50,000 round-dollar exception, six materiality-coverage rows:
 
 - "Flagged Value (Material) $508,900" against a $340,900 TB and "Risk-Weighted Coverage 100.0%": the
   PDF summed the coverage rows, which its own coverage section says are excluded from risk scoring.
@@ -33,7 +32,7 @@ from pdf.styles import create_classical_styles
 from shared.diagnostic_response_schemas import TrialBalanceResponse
 from shared.schemas import AuditResultInput
 
-# The CEO's check file, as tab-separated text (Sprint 925 makes UTF-16 read the same).
+# The check file, as tab-separated text.
 _ROWS = [
     ("1000", "Cash - Operating", "48250.00", ""),
     ("1100", "Accounts Receivable", "31600.00", ""),
@@ -144,7 +143,7 @@ class TestTheCheckFile:
     def test_screen_counts(self, analysis):
         rs = analysis["risk_summary"]
         # Two round-dollar balances (Owner's Capital $50,000 medium; Notes Payable $40,000 low — kept
-        # although it is also a coverage account, Codex #418) + the failed balance-sheet check.
+        # although it is also a coverage account) + the failed balance-sheet check.
         assert (rs["total_anomalies"], rs["high_severity"], rs["medium_severity"]) == (3, 0, 2)
         assert analysis["material_count"] == 2
 
@@ -169,7 +168,7 @@ class TestTheCheckFile:
     def test_pdf_intake_reports_the_unclassified_account(self, export_payload):
         text = _render(render_data_intake_summary, export_payload, "check.txt")
         assert "Unrecognized Account Types | 1" in text
-        # Sprint 937: the analysis now checks numbers reused under different names.
+        # The analysis checks numbers reused under different names.
         assert "Duplicate Account Codes | No" in text
         assert "No data quality issues" not in text
         assert "1 account could not be classified" in text
@@ -223,7 +222,7 @@ class TestExecutiveSummaryBadge:
 
 
 def test_multi_sheet_counts_exclude_coverage_rows():
-    """The consolidated path never had the Sprint 668 split: its counts and score took coverage rows."""
+    """The consolidated path also leaves coverage rows out of its counts and score."""
     output = io.BytesIO()
     accounts = pd.DataFrame(
         {
@@ -258,8 +257,8 @@ def test_multi_sheet_counts_exclude_coverage_rows():
 
 
 def test_a_structural_finding_on_a_coverage_account_is_kept():
-    """Codex #418 (P2): a round-dollar balance on the largest revenue account was merged into the coverage row and
-    kept its coverage flag, so the new count filter dropped the real finding."""
+    """A round-dollar balance on the largest revenue account merged into the coverage row must not keep its
+    coverage flag, or the count filter drops the real finding."""
     from audit.rules.merger import _merge_anomalies
 
     coverage = {
@@ -290,8 +289,7 @@ def test_a_structural_finding_on_a_coverage_account_is_kept():
 
 
 class TestExcelAndCsvExports:
-    """The overnight evaluation found the same defect in the Excel and CSV exports: coverage rows listed as
-    "MATERIAL RISKS (8)" with subtotals larger than the TB, and "Total Anomalies 8" in the CSV."""
+    """The Excel and CSV exports do not list coverage rows as material risks or count them as anomalies."""
 
     def _body(self, analysis):
         return AuditResultInput.model_validate({**analysis, "filename": "check.txt"})

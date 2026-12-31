@@ -1,9 +1,8 @@
-"""Sprint 996: AP fuzzy duplicates and JE unusual account combinations without
-the pair blow-ups, and with results identical to the old all-pairs code.
+"""AP fuzzy duplicates and JE unusual account combinations without the pair blow-ups, and with results
+identical to an all-pairs scan.
 
-The reference functions below are the pre-Sprint-996 implementations, kept
-verbatim in logic, so every randomized case compares field for field and in
-order against what the old code produced.
+The reference functions below are the all-pairs implementations, so every randomized case compares field for
+field and in order against what they produce.
 """
 
 import random
@@ -38,7 +37,7 @@ def _d(n: int) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Reference (pre-Sprint-996) implementations
+# Reference (all-pairs) implementations
 # ---------------------------------------------------------------------------
 
 
@@ -359,7 +358,7 @@ def test_1000_line_compound_journal_memory_is_bounded():
         peak = tracemalloc.get_traced_memory()[1]
     finally:
         tracemalloc.stop()
-    # Old code: ~250 million line references (~1.9 GiB). Now one journal ID per
-    # pair: 250,000 pairs, measured ~55 MiB.
+    # One journal ID per pair: 250,000 pairs, measured ~55 MiB. Line references would be ~250 million (~1.9
+    # GiB).
     assert peak < 150 * 2**20
     assert {f.entry.row_number for f in result.flagged_entries} >= {e.row_number for e in entries[-1000:]}

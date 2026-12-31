@@ -384,13 +384,11 @@ class TestEdgeCases:
     """Edge case tests."""
 
     def test_empty_file(self, empty_csv):
-        """Sprint 666 Issue 5 (BLOCKING): empty files must fail loudly.
+        """Empty files must fail loudly.
 
-        Before Sprint 666 the pipeline returned "success / balanced / 0 /
-        no exceptions" on a headers-only file — a silent success that hid
-        the fact that no data had been ingested. The fix returns an
-        explicit failure result keyed by ``analysis_failed = True`` and
-        ``failure_reason = "zero_rows_ingested"`` so downstream UIs can
+        A headers-only file must not return "success / balanced / 0 / no exceptions", a silent success that
+        hides the fact that no data was ingested. It returns an explicit failure result keyed by
+        ``analysis_failed = True`` and ``failure_reason = "zero_rows_ingested"`` so downstream UIs can
         render a blocking notice instead of a fake "ready" report.
         """
         result = audit_trial_balance_streaming(file_bytes=empty_csv, filename="empty.csv", materiality_threshold=0)

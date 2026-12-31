@@ -1,6 +1,6 @@
-"""Sprint 945: Multi-Period comparison follows the TB classifier, as the statements do (Sprint 938).
+"""Multi-Period comparison follows the TB classifier, as the statements do.
 
-Plan: ``reports/multi-period-classifier-plan-2026-12-13.md``. CEO decisions 2026-12-13:
+The multi-period rules:
 
 1. An account typed differently in two periods is placed by the current period's type (the
    budget's when it is only in the budget), its prior balance in the same lead sheet, flagged
@@ -112,7 +112,7 @@ class TestPlacement:
 
 
 # =============================================================================
-# Reclassified between periods (CEO decision 1)
+# Reclassified between periods
 # =============================================================================
 
 

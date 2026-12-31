@@ -1,4 +1,4 @@
-"""Sprint 870 (#274): the rate-limit key-derivation probe.
+"""The rate-limit key-derivation probe.
 
 The probe exists to answer one production question — what does the anonymous
 rate-limit key look like behind Render's proxy — without logging a customer

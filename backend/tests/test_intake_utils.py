@@ -1,4 +1,4 @@
-"""Tests for shared.intake_utils (Sprint 666).
+"""Tests for shared.intake_utils.
 
 Covers:
 - count_raw_data_rows for CSV / TSV / TXT / non-text formats

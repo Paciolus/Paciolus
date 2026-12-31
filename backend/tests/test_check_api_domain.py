@@ -1,4 +1,4 @@
-"""Sprint 868 (Phase 4.3): scripts/check_api_domain.py — the gate before and after the API domain cutover.
+"""scripts/check_api_domain.py — the gate before and after the API domain cutover.
 
 No network: the HTTP and certificate calls are injected.
 """
@@ -40,7 +40,7 @@ def render_api(allowed=ORIGINS, ready_status="healthy"):
 
 
 def vercel_404(method, url, headers):
-    """What api.paciolus.com answers before the cutover (seen 2026-12-03)."""
+    """What api.paciolus.com answers before the cutover."""
     return cad.Response(
         404,
         {"x-vercel-error": "DEPLOYMENT_NOT_FOUND", "strict-transport-security": "max-age=63072000"},

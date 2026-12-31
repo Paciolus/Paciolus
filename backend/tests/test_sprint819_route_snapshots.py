@@ -1,9 +1,7 @@
-"""Sprint 819: route-level output snapshots (promoted JSON tools + export endpoints).
+"""Route-level output snapshots (promoted JSON tools + export endpoints).
 
-Companion to ``test_sprint819_output_snapshots.py``. Captured on the code
-*before* the Sprint 819 route refactors (``run_json_tool``, the export helper
-consolidation, ``export/pipeline.py``'s ``_run_export``) and kept green across
-them.
+Companion to ``test_sprint819_output_snapshots.py``, for the route layer (``run_json_tool``, the export
+helpers, ``export/pipeline.py``'s ``_run_export``).
 
 What is pinned per case:
 
@@ -103,8 +101,8 @@ def _capture(response: httpx.Response) -> dict[str, Any]:
         "content_encoding": headers.get("content-encoding"),
     }
     if ctype.startswith("application/zip"):
-        # Sprint 893: Starlette 1.10+ does not gzip application/zip and older releases do;
-        # fastapi's range allows both, so a fresh install (CI) and an older venv differ.
+        # Starlette 1.10+ does not gzip application/zip and older releases do;
+        # fastapi's range allows both, so a fresh install and an older venv differ.
         # Recorded as CI sees it, so the snapshot pins our output, not the Starlette version.
         out["content_encoding"] = None
     if ctype.startswith("application/json"):
@@ -325,8 +323,7 @@ async def test_form_export_routes_unchanged(db_session, make_user):
 
 @pytest.mark.asyncio
 async def test_admin_activity_csv_unchanged(db_session, admin_user):  # noqa: F811
-    # Order 32 (owner decision 2026-12-23): team activity history is parked, so the
-    # pinned answer is now the 501 "not available" response (snapshot regenerated).
+    # Team activity history is parked, so the pinned answer is the 501 "not available" response.
     app.dependency_overrides[require_verified_user] = lambda: admin_user
     app.dependency_overrides[get_db] = lambda: db_session
     try:
@@ -534,10 +531,9 @@ async def test_testing_tool_exports_unchanged(db_session, make_user):
     _override(user, db_session)
     out: dict[str, Any] = {}
     try:
-        # shared/memo_template.py seeds its follow-up wording rotation with the
-        # builtin str hash(), which is randomised per process (PYTHONHASHSEED), so
-        # memo wording differs between server restarts — pre-existing, outside
-        # Sprint 819. Pin it here so the snapshot is reproducible.
+        # shared/memo_template.py seeds its follow-up wording rotation with the builtin str hash(), which is
+        # randomised per process (PYTHONHASHSEED), so memo wording differs between server restarts. Pin it
+        # here so the snapshot is reproducible.
         with (
             freeze_time(FROZEN_NOW),
             patch("shared.memo_template.hash", create=True, side_effect=lambda s: sum(map(ord, s))),

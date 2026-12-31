@@ -1,13 +1,8 @@
 """The glob in ``model_registry`` must still match every ORM module.
 
-Sprint 797 replaced three hand-maintained import lists (holding 11, 15 and 15
-entries) with one glob over ``models.py`` plus ``*_model.py``. A glob beats a
-list because it grows on its own — but it is still a convention, and the
-module that breaks a convention is usually the oldest one, which is usually
-the one with the least coverage. Sprint 792 learned that the hard way: a
-guard enumerating ``services/audit/*/analysis.py`` missed the ADR-018 pilot
-at ``services/audit/flux/recon.py``, the single module predating the naming
-rule it enumerated by.
+The registry is one glob over ``models.py`` plus ``*_model.py``. A glob beats a hand-kept list because it
+grows on its own — but it is still a convention, and the module that breaks a convention is usually the
+oldest one, which is usually the one with the least coverage.
 
 So the glob is cross-checked here against an oracle that does not share its
 assumption: an AST scan of **every** Python file under ``backend/`` for

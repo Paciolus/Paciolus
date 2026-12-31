@@ -1,10 +1,10 @@
-"""Sprint 890 (CEO brief 15C, review ST-10): frontend wire types match the published response schemas.
+"""Frontend wire types match the published response schemas.
 
 The frontend's response types are written by hand. This cross-language check walks each tool's
 top-level TypeScript response interface alongside the OpenAPI schema the backend publishes
 (``scripts/openapi-snapshot.json``), following nested interfaces through the schema's ``$ref``s,
 and fails when a field exists on one side only. It covers the five promoted JSON tools and the
-trial balance account entries whose amount type was wrong.
+trial balance account entries.
 """
 
 from __future__ import annotations
@@ -84,9 +84,9 @@ CASES = [
     ("cashFlowProjector.ts", "CashFlowForecastResponse", "CashFlowForecastResponse"),
     ("intercompany.ts", "IntercompanyEliminationResponse", "IntercompanyEliminationResponse"),
     ("w2Reconciliation.ts", "W2ReconciliationResponse", "W2ReconciliationResponse"),
-    # Sprint 1039 (pre-launch order 36B): the export-share list rows.
+    # The export-share list rows.
     ("exportSharing.ts", "ExportShareInfo", "ExportShareResponse"),
-    # Sprint 1080 (pre-launch order 38A): the Team Dashboard's two live endpoints.
+    # The Team Dashboard's two live endpoints.
     ("adminDashboard.ts", "AdminOverview", "AdminOverviewResponse"),
     ("adminDashboard.ts", "MemberUsage", "UsageByMemberResponse"),
 ]
@@ -111,13 +111,13 @@ def test_trial_balance_account_amounts_are_numbers_on_both_sides():
 
 
 # ---------------------------------------------------------------------------
-# Sprint 1080 (pre-launch order 38A): the Team Dashboard hook's requests
+# The Team Dashboard hook's requests
 # ---------------------------------------------------------------------------
 
 DASHBOARD_HOOK = REPO / "frontend" / "src" / "hooks" / "useAdminDashboard.ts"
 
-# Known mismatches that stay. An entry must describe the mismatch exactly: when the feature comes
-# back and the names are fixed, the tests below fail until the entry is removed.
+# Known mismatches that stay. An entry must describe the mismatch exactly: if the names are ever fixed, the
+# tests below fail until the entry is removed.
 _PARKED = "parked, not offered at launch: owner decision 2026-12-23, order 32"
 PARKED_QUERY_PARAMS = {
     ("fetchTeamActivity", "/admin/team-activity"): ({"tool", "member"}, _PARKED),

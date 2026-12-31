@@ -1,6 +1,5 @@
 """
-Sprint 105: Tests for Revenue Testing Memo Generator + Export Routes.
-Sprint 501: Added tests for high-severity detail, Benford/SSP notes,
+Tests for Revenue Testing Memo Generator + Export Routes. Covers high-severity detail, Benford/SSP notes,
 quality indicators, contra-revenue ratio.
 
 Validates:
@@ -295,7 +294,7 @@ def _make_result_with_high_severity_detail() -> dict:
 
     result["test_results"].extend([cutoff_test, recognition_test, sign_test])
     result["total_revenue"] = 6_850_000.00
-    result["amount_tested"] = 7_100_000.00  # Sprint 884: engine totals (gross revenue + every entry's |amount|)
+    result["amount_tested"] = 7_100_000.00  # Engine totals (gross revenue + every entry's |amount|)
     return result
 
 
@@ -417,7 +416,7 @@ class TestRevenueTestDescriptions:
         assert len(REVENUE_TEST_DESCRIPTIONS) == 18
 
     def test_every_battery_test_has_a_description(self):
-        """Sprint 838: RT-09b and RT-17 shipped without one; derive keys from the engine."""
+        """Every test needs a description; derive keys from the engine."""
         from decimal import Decimal
 
         from services.audit.revenue_testing.analysis import RevenueEntry, run_revenue_test_battery

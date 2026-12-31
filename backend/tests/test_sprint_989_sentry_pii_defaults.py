@@ -1,4 +1,4 @@
-"""Sprint 989: sentry-sdk 3.x keeps PII off (CEO standing rule: no new PII collection).
+"""Sentry-sdk 3.x keeps PII off (standing rule: no new PII collection).
 
 3.x replaced ``send_default_pii`` with ``data_collection``, whose defaults collect more than
 2.x did with PII off. These tests pin the resolved options, then send a real request through a

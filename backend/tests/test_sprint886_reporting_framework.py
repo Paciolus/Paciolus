@@ -1,12 +1,9 @@
-"""Sprint 886 / 11H (review OUT-18): memos use the client's reporting framework and say which.
+"""Memos use the client's reporting framework and say which.
 
-``routes/export_memos.py`` passed no framework and the export models carried
-no client or engagement, so every memo used FASB language — even for a client
-set to GASB. Now a memo request carries the linked ``engagement_id`` (or
-``client_id``); the server checks the user may see it, resolves the framework
-with ``resolve_reporting_framework``, passes it to the generator, and the memo
-prints which framework it used and why. With nothing linked: FASB, labelled as
-the default (CEO, 2026-11-19).
+A memo request carries the linked ``engagement_id`` (or ``client_id``); the server checks the user may see
+it, resolves the framework with ``resolve_reporting_framework``, passes it to the generator, and the memo
+prints which framework it used and why. Without this a client set to GASB would get FASB language. With
+nothing linked: FASB, labelled as the default.
 """
 
 from __future__ import annotations
@@ -117,7 +114,7 @@ class TestFrameworkFollowsTheClient:
         assert response.status_code == 404
 
     async def test_the_cover_names_the_engagements_client_and_period(self, route, engagements):
-        """Sprint 1130 (pre-launch order 46, 46C): a dash stood there though the engagement was linked."""
+        """Not a dash when the engagement is linked."""
         eng = engagements["fasb"]
         body = {**await ROUTES[route](), "filename": "x", "engagement_id": eng.id}
         body.pop("client_name", None)

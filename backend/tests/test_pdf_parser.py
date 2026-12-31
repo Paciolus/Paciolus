@@ -432,7 +432,7 @@ class TestPdfMultiPage:
     def test_page_count_limit_rejection(self):
         """Mock a PDF with too many pages.
 
-        Sprint 850: the mock only exists in this process, so this drives the
+        The mock only exists in this process, so this drives the
         in-process core the sandbox child runs.
         """
         import pdfplumber
@@ -457,7 +457,7 @@ class TestPdfMultiPage:
 
 
 # ─────────────────────────────────────────────────────────────────────
-# TestPdfSandbox (Sprint 850, security review M6)
+# TestPdfSandbox
 # ─────────────────────────────────────────────────────────────────────
 
 _MIB = 1 << 20

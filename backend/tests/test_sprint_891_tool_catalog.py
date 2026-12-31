@@ -1,4 +1,4 @@
-"""Sprint 891 (CEO brief 16A, review ST-07): the tool registry drives the live catalogs."""
+"""The tool registry drives the live catalogs."""
 
 import re
 import subprocess

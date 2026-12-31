@@ -1,4 +1,4 @@
-"""Sprint 840 (claims review S3): impersonation is read-only in the auth layer itself.
+"""Impersonation is read-only in the auth layer itself.
 
 ImpersonationMiddleware only looked at a header starting with "Bearer ", let
 writes through once a token was revoked, and the stop endpoint read the admin's

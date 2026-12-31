@@ -1,11 +1,9 @@
-"""Sprint 879b (review DH-04): analysis proposes actuals; the auditor captures them.
+"""Analysis proposes actuals; the auditor captures them.
 
-Flux, multi-period and industry-ratio runs with an ``engagement_id`` used to
-write every matching account's balance into ``result_actual_value`` with no
-action from the auditor. Now a run returns ``proposed_actuals`` and saves
-nothing; ``POST /engagements/{id}/analytical-expectations/capture-actuals``
-saves one proposal or a whole run's, recording the run each came from. An
-expectation with no captured actual prints "not captured" in the memo.
+A flux, multi-period or industry-ratio run with an ``engagement_id`` returns ``proposed_actuals`` and saves
+nothing; ``POST /engagements/{id}/analytical-expectations/capture-actuals`` saves one proposal or a whole
+run's, recording the run each came from. An expectation with no captured actual prints "not captured" in the
+memo.
 """
 
 from __future__ import annotations

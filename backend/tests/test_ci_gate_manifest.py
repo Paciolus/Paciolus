@@ -26,7 +26,7 @@ header is a real job. That catches the drift that actually happens — a job
 added or renamed and nobody deciding whether it blocks a merge.
 
 It deliberately does **not** call the GitHub API. A check that needs a token
-has three outcomes, not two (Sprint 794), and a gate that silently degrades to
+has three outcomes, not two, and a gate that silently degrades to
 "could not look" on an unauthenticated runner is worse than no gate. The live
 contexts are recorded in the header with the date they were read, which is a
 dated claim a human can re-verify, rather than a check that lies when the

@@ -1,8 +1,7 @@
 """
-Tests for Three-Way Match Validator Engine — Sprint 91-92
+Tests for Three-Way Match Validator Engine
 
-Sprint 91 (~50 tests): Column detection, parsing, data quality, config
-Sprint 92 (~60 tests): Matching algorithm, variance analysis, summary, edge cases
+Column detection, parsing, data quality, config, matching algorithm, variance analysis, summary, edge cases
 
 Test IDs:
   TestPOColumnDetection: 8 tests
@@ -685,7 +684,7 @@ class TestEnums:
 
 
 # =============================================================================
-# SPRINT 92: MATCHING ALGORITHM TESTS
+# MATCHING ALGORITHM TESTS
 # =============================================================================
 
 
@@ -1289,7 +1288,7 @@ class TestAPIRouteRegistration:
 
 
 # =============================================================================
-# SPRINT 192: NEAR-ZERO VARIANCE TESTS
+# NEAR-ZERO VARIANCE TESTS
 # =============================================================================
 
 

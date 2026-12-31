@@ -1,9 +1,9 @@
-"""Sprint 1043 (pre-launch order 36, data handling): every shared file is deleted on its path.
+"""Every shared file is deleted on its path.
 
 docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md says shared report files are kept
 24 hours (Professional) or 48 hours (Enterprise) and the row is removed only after
 R2 confirms deletion. Each test runs the real routes (real Bearer auth) and the
-real purge / reconciliation functions, with R2 replaced by the Sprint 880 fake:
+real purge / reconciliation functions, with R2 replaced by a fake:
 
 1. a revoked share's file is deleted at revoke, or by the next purge if that delete fails;
 2. a consumed single-use share's file is deleted by the next purge;

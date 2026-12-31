@@ -1,11 +1,7 @@
-"""Sprint 887 / 12L (review comparison table): expense category — screen, CSV and PDF agree.
+"""Expense category — screen, CSV and PDF agree.
 
-The PDF computed its own % changes, assigned HIGH / MODERATE / LOW "Risk Level"
-labels and an "Explanation Req." flag from 10% / 20% thresholds in
-``_assign_risk()`` — none of which the screen or CSV showed. Decided (CEO,
-2026-11-20): the engine computes the % change and a change band; the screen,
-CSV and PDF show them with neutral labels and print the thresholds; "Risk
-Level" and "Explanation Req." are removed.
+The engine computes the % change and a change band; the screen, CSV and PDF show them with neutral labels
+and print the thresholds. The PDF has no "Risk Level" or "Explanation Req." of its own.
 """
 
 from __future__ import annotations

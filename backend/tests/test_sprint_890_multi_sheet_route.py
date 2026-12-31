@@ -1,4 +1,4 @@
-"""Sprint 890 (found during 15D): the multi-sheet trial balance route returned 500 on every request.
+"""The multi-sheet trial balance route returns a valid response.
 
 ``TrialBalanceResponse`` requires ``classification_summary``; the consolidated multi-sheet result
 never carried one, so FastAPI's response validation failed for every multi-sheet analysis.

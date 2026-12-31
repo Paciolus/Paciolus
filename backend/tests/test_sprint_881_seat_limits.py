@@ -1,4 +1,4 @@
-"""Sprint 881 (6E) — request seat limits come from the configured maximums.
+"""Request seat limits come from the configured maximums.
 
 The checkout request capped add-on seats at a literal 60, the seat-change request at 22,
 and the add-seats error said "contact sales for 26+ seats", while the configured

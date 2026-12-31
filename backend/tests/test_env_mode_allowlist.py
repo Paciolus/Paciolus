@@ -1,9 +1,8 @@
-"""Sprint 852 (security review L2): ENV_MODE fails closed.
+"""ENV_MODE fails closed.
 
-Every production guard in config.py is ``ENV_MODE == "production"``, so an
-unrecognised value ("prod", "Production", a typo) used to silently run the
-service with all of them off. config.py now accepts only an allow-list and
-refuses to start on a Render host unless ENV_MODE is exactly "production".
+Every production guard in config.py is ``ENV_MODE == "production"``, so an unrecognised value ("prod",
+"Production", a typo) would silently run the service with all of them off. config.py accepts only an
+allow-list and refuses to start on a Render host unless ENV_MODE is exactly "production".
 
 Subprocess: config is evaluated at import time, and the SecretsManager
 singleton caches env reads, so in-process monkeypatching cannot re-run it.

@@ -1,4 +1,4 @@
-"""Tests for loan amortization XLSX and PDF exports (Sprint 672)."""
+"""Tests for loan amortization XLSX and PDF exports."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ class TestXlsxExport:
         result = _baseline_result()
         wb = load_workbook(io.BytesIO(build_amortization_workbook(result)))
         schedule = wb["Schedule"]
-        # header + 360 data rows + blank + totals row + final ending balance (Sprint 884)
+        # header + 360 data rows + blank + totals row + final ending balance
         assert schedule.max_row == 1 + 360 + 3
 
     def test_frozen_header(self):
