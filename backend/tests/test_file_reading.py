@@ -581,7 +581,7 @@ class TestExportsPrintTheNotes:
         assert story == []
 
 
-async def _post(path: str, *, files: dict[str, tuple[str, bytes]] | None = None, data=None, body=None):
+async def _post(path: str, *, files: dict[str, tuple[str, bytes]] | None = None, data=None, body=None, status=200):
     import httpx
 
     from main import app
@@ -589,7 +589,7 @@ async def _post(path: str, *, files: dict[str, tuple[str, bytes]] | None = None,
     uploads = {k: (name, content, "application/octet-stream") for k, (name, content) in (files or {}).items()}
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
         response = await client.post(path, files=uploads or None, data=data, json=body)
-    assert response.status_code == 200, response.text
+    assert response.status_code == status, response.text
     return response
 
 
@@ -657,6 +657,20 @@ class TestTheNotesReachTheUser:
         issues = result["data_quality"]["detected_issues"]
         assert "Purchase orders: Dates in “Order Date” were read as day/month/year." in issues
         assert any(i.startswith("Invoices: ") and self.UNREADABLE in i for i in issues)
+
+    @pytest.mark.asyncio
+    async def test_a_population_too_small_to_sample(self):
+        """Six rows: 100, 200, 300, 400, a zero and one unreadable amount leave 4 items; 5 are needed."""
+        population = b'Item,Amount\nA,100\nB,200\nC,300\nD,400\nE,0\nF,"1.234,56"\n'
+        response = await _post(
+            "/audit/sampling/design",
+            files={"file": ("population.csv", population)},
+            data={"method": "mus", "tolerable_misstatement": "100"},
+            status=422,
+        )
+        message = response.json()["message"]
+        assert "4 non-zero items found (minimum required: 5, total rows before filtering: 6)" in message
+        assert self.UNREADABLE in message
 
     @pytest.mark.asyncio
     async def test_preflight(self):
