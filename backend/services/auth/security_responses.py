@@ -1,5 +1,5 @@
 """
-Auth security response helpers (Sprint 747).
+Auth security response helpers.
 
 Normalizes the duplicated security-response patterns scattered across
 `routes/auth_routes.py`:
@@ -8,9 +8,8 @@ Normalizes the duplicated security-response patterns scattered across
   same body whether the email exists or not, plus WWW-Authenticate header).
   AUDIT-07 F4 contract: existing-wrong-password, locked account, and
   non-existent email all return identical responses to defeat enumeration.
-- (Future) **Pre-auth gate** combining IP block + lockout into one check
-  (Sprint 747b — not in this commit; the routes still call the primitives
-  directly so the security-middleware contract is preserved verbatim).
+- The IP block and account lockout checks stay in the routes, which call the primitives directly so the
+  security-middleware contract holds.
 
 The helpers do NOT touch cookies or CSRF state — that's the route layer's
 job per the boundary established in ADR-015.

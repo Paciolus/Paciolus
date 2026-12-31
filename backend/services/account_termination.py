@@ -1,4 +1,4 @@
-"""Account termination: the record the scheduled deletion counts from (Sprint 1061).
+"""Account termination: the record the scheduled deletion counts from.
 
 Terms §12.3: on termination "Your access to Paciolus will be revoked
 immediately" and "Your stored data ... will be deleted within 30 days". A
@@ -57,7 +57,7 @@ def check_terminable(db: Session, user: User) -> None:
     """Raise ``ErasureBlocked`` or ``TerminationBlocked`` if the account cannot be terminated."""
     from services.account_erasure import check_erasable
 
-    # No cascade (owner, 2026-12-24): members are separate customers; transfer ownership or remove members first.
+    # No cascade: members are separate customers; transfer ownership or remove members first.
     check_erasable(db, user)  # same refusals and codes as the erasure on day 30
     if has_live_stripe_subscription(db, user.id):
         raise TerminationBlocked(
@@ -104,7 +104,7 @@ def end_sessions(db: Session, user: User) -> int:
 def reinstate_account(db: Session, user: User) -> bool:
     """Undo a termination before erasure. Returns False if the account was not terminated.
 
-    Locks the user's row first (PR #508 review, Codex P1): the scheduled erasure holds the
+    Locks the user's row first: the scheduled erasure holds the
     same lock through its deletion, so a reinstatement waits for an erasure in progress and
     then finds the account gone (False) instead of reinstating an account being deleted.
     """

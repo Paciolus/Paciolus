@@ -1,5 +1,5 @@
 """
-Sessions service (Sprint 746d).
+Sessions service.
 
 Extracts the session inventory + revocation lifecycle from
 `routes/auth_routes.py`. AUDIT-02 FIX 2 (per-session revocation
@@ -109,7 +109,7 @@ def revoke_all_user_sessions(db: Session, user: User) -> int:
     `auth._revoke_all_user_tokens` helper so the count semantics stay
     identical to the legacy behavior.
     """
-    # Sprint 847 (L3): also end live access tokens — require_current_user
+    # Also end live access tokens — require_current_user
     # rejects any token issued before this moment.
     user.sessions_revoked_at = datetime.now(UTC)
     db.commit()

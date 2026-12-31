@@ -349,6 +349,12 @@ pushes after reading the report. Branch: `prelaunch-queue`.
 - [x] **30** · Unused code, removed in stages: `prompts/30-p28-unused-code-removed-in-stages.txt`. After 1–29. Done 2026-12-30 as Sprints 1150–1160 (`8a59fe51` / `99a8820a` / `79ad711d` / `b80617e0` / `e2495d89` / `73b2e93e` / `d4b278c0` / `85ac49d9` / `64854d04` / `b92192fb` / `62082f52`, branch `prelaunch-queue-4`); report `prelaunch/reports/30-p28-unused-code-removed-in-stages.md`. Sprint 1150 (stage 1): commented-out blocks removed from `frontend/jest.setup.js` and `docker-compose.yml` (Redis, PostgreSQL and their volumes); no setup guide pointed at them. Stage 2 (Sprint 1151): standalone unused declarations removed; three production-startup tests added. Stage 3 (Sprint 1152): unused test helpers removed, no test lost. Stage 4 (Sprint 1153): disconnected frontend modules removed, checked in a browser. Stage 5 (Sprints 1154–1159, one commit per row): row 1 format and seat checks. Row 2 after-hours time parsing. Row 3 vendor similarity. Row 4 checkout sessions. Row 5 email configuration. Row 6 dashboard icon data. Stage 6 (Sprint 1160): unused configuration removed. Backend 17,217 → 17,224 passed, Jest 2,828 → 2,830; about 2,290 lines removed. The image was built and booted locally.
 - [ ] **31** · History out of the comments: `prompts/31-p30-history-out-of-the-comments.txt`. After 1–30
 
+### Sprints 1170–1179: History out of the comments (pre-launch order 31)
+**Status:** IN PROGRESS on `prelaunch-queue-5`, not pushed. Comments and docstrings say what the code does and why, not when it
+changed or in which sprint. One commit per area; no executable code changes, checked per file by syntax tree or token stream, with
+the full suites after every area. Report: `prelaunch/reports/31-p30-history-out-of-the-comments.md`.
+- [x] **1170** `backend/services`: 24 files.
+
 ### Sprint 1140: Homepage hero background video ("Window light")
 **Status:** COMPLETE — MERGED + live 2026-12-29 (#514, `089fde3c`). **Source:** CEO 2026-12-29 (take, palette and brand rules approved; brief: artifact `Tee8ZomuYBBXL22734rjw7`).
 **Agents:** none convened; the CEO chose the design from rendered takes. **Complexity Score:** 3/10.

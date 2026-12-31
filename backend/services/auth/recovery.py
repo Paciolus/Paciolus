@@ -1,5 +1,5 @@
 """
-Password recovery service (Sprint 746a).
+Password recovery service.
 
 Extracts the password reset lifecycle from `routes/auth_routes.py` so the
 route handler is reduced to:
@@ -68,9 +68,8 @@ def initiate_password_reset(db: Session, email: str) -> PasswordResetInitiation:
       - Both None → unknown email or inactive account; caller still returns
         the generic response (enumeration-safe).
 
-    Sprint 594/595 diagnostic: when the email lookup fails, log the total
-    user row count so we can distinguish "DB was wiped" (count=0) from
-    "stored email does not match typed email" (count>0). No PII is leaked.
+    When the email lookup fails, log the total user row count so we can distinguish "DB was wiped" (count=0)
+    from "stored email does not match typed email" (count>0). No PII is leaked.
     """
     masked = mask_email(email)
     user = get_user_by_email(db, email)
@@ -91,8 +90,7 @@ def initiate_password_reset(db: Session, email: str) -> PasswordResetInitiation:
         logger.info("Password reset requested for inactive account: %s", masked)
         return PasswordResetInitiation(user=None, token_result=None)
 
-    # Sprint 847 (security review L4): only the newest link works. Earlier
-    # unused links are retired so a leaked older email cannot be used.
+    # Only the newest link works. Earlier unused links are retired so a leaked older email cannot be used.
     _retire_outstanding_reset_tokens(db, user.id)
 
     token_result = generate_password_reset_token()
@@ -161,7 +159,7 @@ def complete_password_reset(db: Session, token: str, new_password: str) -> User:
     user.password_changed_at = datetime.now(UTC)
 
     reset_token.used_at = datetime.now(UTC)
-    # Sprint 847 (L4): any other link still in an inbox stops working too.
+    # Any other link still in an inbox stops working too.
     _retire_outstanding_reset_tokens(db, user.id)
 
     # Revoke all existing refresh tokens (force re-login on all devices)

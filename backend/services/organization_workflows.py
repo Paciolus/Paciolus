@@ -1,4 +1,4 @@
-"""Organization workflows as synchronous services — Sprint 892 (CEO brief 17B, review ST-12).
+"""Organization workflows as synchronous services.
 
 The HTTP handlers in ``routes/organization.py`` held each workflow: authorization, the seat lock,
 the state changes and the commit. Each workflow now lives here, whole, and the route parses input
@@ -86,7 +86,7 @@ def create_invite(db: Session, user: User, email: str, role: str) -> tuple[Organ
     require_admin(db, user, org)
 
     # Seat limit against the org subscription (not the inviter's personal one). Lock the
-    # organization row first so seat reservations serialize (Sprint 821).
+    # organization row first so seat reservations serialize.
     _lock_org_for_seat_check(db, org.id)
     check_seat_limit_for_org(db, org.id)
 
@@ -141,7 +141,7 @@ def accept_invite(db: Session, user: User, token: str) -> None:
         raise OrganizationError(404, "Invite not found or already used.")
 
     # A leaked or intercepted token must not work for an unintended account.
-    # Sprint 872 (AZ-11): always compared — an invite with no address matches nobody.
+    # Always compared — an invite with no address matches nobody.
     if user.email.strip().lower() != (invite.invitee_email or "").strip().lower():
         raise OrganizationError(403, "This invite was sent to a different email address.")
 
@@ -200,8 +200,8 @@ def remove_member(db: Session, user: User, member_id: int) -> None:
     if member.role == OrgRole.OWNER:
         raise OrganizationError(400, "Cannot remove the organization owner.")
 
-    # Sprint 853 (AZ-15): an admin may remove members, but only the owner may
-    # remove an admin — otherwise one admin can remove the other.
+    # An admin may remove members, but only the owner may
+    # remove an admin — otherwise one admin could remove the other.
     if member.role == OrgRole.ADMIN:
         require_owner(db, user, org)
 
@@ -210,16 +210,15 @@ def remove_member(db: Session, user: User, member_id: int) -> None:
     if removed_user:
         revert_user_tier_after_removal(db, removed_user)
 
-    # Sprint 853: the firm's clients stay with the firm (their
-    # ``organization_id`` does not change), so deleting the membership is what
-    # takes them out of the member's reach. Share links the member made for
-    # firm records are revoked with it.
+    # The firm's clients stay with the firm (their ``organization_id`` does not change), so deleting the
+    # membership is what takes them out of the member's reach. Share links the member made for firm records
+    # are revoked with it.
     revoked = revoke_member_firm_shares(db, member.user_id, org.id)
 
     db.delete(member)
     db.commit()
 
-    # Sprint 880 (DH-08): the revoked links' files go now. A failed delete is
+    # The revoked links' files go now. A failed delete is
     # retried by the share purge (every 10 minutes), which keeps the row until
     # storage confirms.
     from shared import export_share_storage

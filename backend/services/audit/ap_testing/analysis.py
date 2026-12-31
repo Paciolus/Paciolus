@@ -1,14 +1,12 @@
 """
-AP Testing Engine (Duplicate Payment Detection) - Sprint 73-74
+AP Testing Engine (Duplicate Payment Detection)
 
 Provides automated accounts payable testing for payment data.
 Parses AP files (CSV/Excel), detects columns, runs structural tests,
 statistical analysis, and fraud indicator detection.
 
-Sprint 73: AP column detection, dual-date, APTestingConfig, data quality,
-  Tier 1 structural tests (AP-T1 to AP-T5)
-Sprint 74: Tier 2 statistical tests (AP-T6 to AP-T10),
-  Tier 3 fraud indicators (AP-T11 to AP-T13), API endpoint
+AP column detection, dual-date, APTestingConfig, data quality, Tier 1 structural tests (AP-T1 to AP-T5) Tier
+  2 statistical tests (AP-T6 to AP-T10), Tier 3 fraud indicators (AP-T11 to AP-T13), API endpoint
 
 ZERO-STORAGE COMPLIANCE:
 - All AP files processed in-memory only
@@ -42,7 +40,7 @@ from shared.parsing_helpers import parse_date, safe_decimal, safe_str, with_pars
 from shared.test_aggregator import calculate_composite_score as _shared_calc_cs
 
 # =============================================================================
-# ENUMS (imported from shared — Sprint 90)
+# ENUMS (imported from shared)
 # =============================================================================
 from shared.testing_enums import (
     RiskTier,
@@ -111,9 +109,8 @@ class APTestingConfig:
     suspicious_keyword_threshold: float = 0.60
 
 
-# Sprint 1091 (pre-launch order 22): cut-offs no setting changes. They were literals inside the
-# tests; named here so the tests and the methodology record read the same value. All are Paciolus
-# conventions. Changing one changes the methodology version.
+# Cut-offs no setting changes. Named here so the tests and the methodology record read the same value. All
+# are Paciolus conventions. Changing one changes the methodology version.
 CHECK_GAP_HIGH = 100
 CHECK_GAP_MEDIUM = 10
 EARLY_PAYMENT_HIGH_DAYS = 30
@@ -150,7 +147,7 @@ AP_INVOICE_NUMBER_PATTERNS = [
     (r"invoice.?n", 0.65, False),
 ]
 
-# Sprint 682: PO Number column patterns for AP-T14 (Invoice Without PO).
+# PO Number column patterns for AP-T14 (Invoice Without PO).
 AP_PO_NUMBER_PATTERNS = [
     (r"^po\s*number$", 1.0, True),
     (r"^po\s*no$", 0.98, True),
@@ -294,7 +291,7 @@ class APColumnDetectionResult:
     description_column: Optional[str] = None
     gl_account_column: Optional[str] = None
     payment_method_column: Optional[str] = None
-    po_number_column: Optional[str] = None  # Sprint 682: AP-T14
+    po_number_column: Optional[str] = None  # AP-T14
 
     # Metadata
     has_dual_dates: bool = False
@@ -330,7 +327,7 @@ class APColumnDetectionResult:
 
 
 # =============================================================================
-# AP COLUMN CONFIGS (shared column detector — Sprint 151)
+# AP COLUMN CONFIGS (shared column detector)
 # =============================================================================
 
 AP_COLUMN_CONFIGS = [
@@ -362,7 +359,7 @@ AP_COLUMN_CONFIGS = [
     ColumnFieldConfig(field_name="description_column", patterns=AP_DESCRIPTION_PATTERNS, priority=50),
     ColumnFieldConfig(field_name="gl_account_column", patterns=AP_GL_ACCOUNT_PATTERNS, priority=55),
     ColumnFieldConfig(field_name="payment_method_column", patterns=AP_PAYMENT_METHOD_PATTERNS, priority=60),
-    # Sprint 682: AP-T14 — optional PO column; required to activate the
+    # AP-T14 — optional PO column; required to activate the
     # "Invoice Without PO" test. When absent, the test emits a skipped
     # result (column-not-detected) rather than firing false positives.
     ColumnFieldConfig(field_name="po_number_column", patterns=AP_PO_NUMBER_PATTERNS, priority=65),
@@ -391,8 +388,7 @@ def detect_ap_columns(column_names: list[str]) -> APColumnDetectionResult:
     result.description_column = detection.get_column("description_column")
     result.gl_account_column = detection.get_column("gl_account_column")
     result.payment_method_column = detection.get_column("payment_method_column")
-    # Sprint 829: detected by AP_COLUMN_CONFIGS since Sprint 682 but never copied
-    # onto the result, so AP-T14 (Invoice Without PO) always reported "skipped".
+    # Copied onto the result so AP-T14 (Invoice Without PO) can run.
     result.po_number_column = detection.get_column("po_number_column")
 
     # Dual-date flag
@@ -434,7 +430,7 @@ class APPayment:
     description: Optional[str] = None
     gl_account: Optional[str] = None
     payment_method: Optional[str] = None
-    po_number: Optional[str] = None  # Sprint 682: AP-T14
+    po_number: Optional[str] = None  # AP-T14
     row_number: int = 0
 
     def __post_init__(self) -> None:
@@ -497,12 +493,12 @@ class APTestResult:
     description: str
     flagged_entries: list[FlaggedPayment] = field(default_factory=list)
 
-    # Sprint 998: a test that did not run (disabled, a column it needs is
+    # A test that did not run (disabled, a column it needs is
     # absent, or the population is below its minimum) says so, so no count
     # reports it as run and clear. ``skip_reason`` defaults to the description.
     skipped: bool = False
     skip_reason: Optional[str] = None
-    # Sprint 1015 (10A/10B): a round-amount list cut at its cap says so, and keeps
+    # A round-amount list cut at its cap says so, and keeps
     # one record per flag for the composite counts. ``uncapped_flags`` is never
     # serialized: the cap bounds the response.
     listing: Optional[dict[str, Any]] = None
@@ -561,9 +557,9 @@ class APCompositeScore:
     flag_rate: float
     flags_by_severity: dict[str, int] = field(default_factory=dict)
     top_findings: list[str] = field(default_factory=list)
-    # Sprint 887 (OUT-17): each flag with its tool and test identifiers.
+    # Each flag with its tool and test identifiers.
     top_flags: list[dict] = field(default_factory=list)
-    score_basis: list[str] = field(default_factory=list)  # Sprint 831: floors applied
+    score_basis: list[str] = field(default_factory=list)  # Floors applied
 
     def to_dict(self) -> dict:
         return {
@@ -588,8 +584,8 @@ class APTestingResult:
     test_results: list[APTestResult] = field(default_factory=list)
     data_quality: Optional[APDataQuality] = None
     column_detection: Optional[APColumnDetectionResult] = None
-    duplicate_payment_summary: Optional[dict] = None  # Sprint 643 — recovery-value aggregate
-    methodology: Optional[MethodologyRecord] = None  # Sprint 1091: what this run applied
+    duplicate_payment_summary: Optional[dict] = None  # Recovery-value aggregate
+    methodology: Optional[MethodologyRecord] = None  # What this run applied
 
     def to_dict(self) -> dict:
         return {
@@ -667,7 +663,7 @@ def assess_ap_data_quality(
 ) -> APDataQuality:
     """Assess the quality and completeness of AP data.
 
-    Delegates to shared data quality engine (Sprint 152).
+    Delegates to shared data quality engine.
     """
     configs: list[FieldQualityConfig] = [
         FieldQualityConfig(
@@ -732,11 +728,11 @@ def assess_ap_data_quality(
     )
 
 
-# score_to_risk_tier is imported from shared.testing_enums (Sprint 152)
+# score_to_risk_tier is imported from shared.testing_enums
 
 
 # =============================================================================
-# AP ROUND AMOUNT PATTERNS — imported from shared (Sprint 90)
+# AP ROUND AMOUNT PATTERNS — imported from shared
 # =============================================================================
 
 from shared.round_amounts import ROUND_AMOUNT_PATTERNS_4TIER as AP_ROUND_AMOUNT_PATTERNS  # noqa: E402
@@ -991,8 +987,7 @@ def test_round_dollar_amounts(
             )
         )
 
-    # Sprint 829/831: count every round amount, keep the most severe then the
-    # largest (shared helper since Sprint 819 item 3).
+    # Count every round amount, keep the most severe then the largest.
     all_flags = flagged
     flagged, total_flagged = keep_most_severe(
         all_flags,
@@ -1000,7 +995,7 @@ def test_round_dollar_amounts(
         amount_of=lambda f: abs(f.entry.amount),
         cap=config.round_amount_max_flags,
     )
-    # Sprint 1015 (10A/10B): a cut list says how many it shows of how many, and
+    # A cut list says how many it shows of how many, and
     # keeps a record of every flag for the composite counts.
     uncapped = (
         flag_records(
@@ -1112,7 +1107,7 @@ def test_payment_before_invoice(
         severity=Severity.MEDIUM,
         description="Flags payments made before the invoice date, which may indicate prepayment errors or fraud.",
         flagged_entries=flagged,
-        # Sprint 998: with no payment carrying both dates nothing was compared.
+        # With no payment carrying both dates nothing was compared.
         skipped=compared == 0,
         skip_reason="No payment has both a payment date and an invoice date to compare." if compared == 0 else None,
     )
@@ -1163,8 +1158,7 @@ def _recurring_rows(group: list[APPayment], tolerance: Decimal) -> set[int]:
     A series is 3+ payments of the same amount (within tolerance) whose
     consecutive dates are all at least ~a month apart. Each payment joins the
     first series (in order of creation) whose anchor amount is within
-    tolerance; the anchors are indexed by amount bucket instead of scanned
-    (Sprint 996).
+    tolerance; the anchors are indexed by amount bucket instead of scanned.
     """
     by_amount: dict[Decimal, list[APPayment]] = {}
     anchor_order: dict[Decimal, int] = {}
@@ -1208,7 +1202,7 @@ def _first_fuzzy_partners(
     (``i < j``) that contains it, so its partner is its lowest-index qualifying
     partner, and flags are ordered by ``(i, j)`` then ``i`` before ``j``.
     Payments are indexed by amount bucket and payment date, so only payments
-    within the tolerance range and the date window are compared (Sprint 996).
+    within the tolerance range and the date window are compared.
     """
     ordinals: list[Optional[int]] = []
     for p in group:
@@ -1247,7 +1241,7 @@ def _first_fuzzy_partners(
                     q = group[j]
                     if abs(p.amount - q.amount) > tolerance:
                         continue
-                    # Sprint 829: a fixed amount paid on a schedule is not a duplicate.
+                    # A fixed amount paid on a schedule is not a duplicate.
                     if k_recurring and q.row_number in recurring:
                         continue
                     best, best_day = j, day
@@ -1276,11 +1270,11 @@ def test_fuzzy_duplicate_payments(
         if key:
             vendor_groups.setdefault(key, []).append(p)
 
-    tolerance = Decimal(str(config.duplicate_tolerance))  # Sprint 815: once, not per pair
+    tolerance = Decimal(str(config.duplicate_tolerance))  # Once, not per pair
 
-    # Sprint 996: one flag per payment, built only for its first qualifying pair,
-    # instead of two flags for every qualifying pair deduplicated afterwards
-    # (1,500 equal payments built ~1.1 million flags to keep 1,500).
+    # One flag per payment, built only for its first qualifying pair. Building two flags for every
+    # qualifying pair and deduplicating afterwards would create ~1.1 million flags to keep 1,500 for 1,500
+    # equal payments.
     seen: set[int] = set()
     unique_flagged: list[FlaggedPayment] = []
     for vendor, group in vendor_groups.items():
@@ -1309,7 +1303,7 @@ def test_fuzzy_duplicate_payments(
                     confidence=0.85,
                     details={
                         "vendor": vendor,
-                        # Sprint 995: half-up to the cent, not round()'s half-to-even.
+                        # Half-up to the cent, not round()'s half-to-even.
                         "amount": quantize_monetary(p.amount),
                         "days_apart": days_apart,
                         "matched_row": group[j].row_number,
@@ -1427,7 +1421,7 @@ def test_unusual_payment_amounts(
         if statistics.stdev(amounts) == 0:
             continue
 
-        # Sprint 829: each payment is measured against the vendor's other payments.
+        # Each payment is measured against the vendor's other payments.
         for p, (z_signed, mean_f, stdev_f) in zip(group, leave_one_out_zscores(amounts)):
             z = Decimal(str(round(abs(z_signed), 6)))
             mean, stdev = Decimal(str(round(mean_f, 2))), Decimal(str(round(stdev_f, 2)))
@@ -1682,7 +1676,7 @@ def test_vendor_name_variations(
 
     # Pairs (i, j) of distinct names in sorted order whose similarity
     # (directional: name i against name j) clears the threshold, in (i, j)
-    # order. Pre-launch order 15: ``pairs_that_flag`` leaves out only pairs
+    # order. ``pairs_that_flag`` leaves out only pairs
     # that cannot flag a payment (no hit, or both names already flagged by an
     # earlier hit), so the flags, their issue text and their order are those
     # of the all-pairs walk.
@@ -1928,12 +1922,12 @@ def test_invoice_without_po(
 ) -> APTestResult:
     """AP-T14: Invoice Without PO.
 
-    Sprint 682 — flags payments above the materiality threshold with a
+    Flags payments above the materiality threshold with a
     blank ``po_number`` field. The ACFE Report to the Nations discusses
     billing schemes (fictitious-invoice fraud) as a common occupational
     fraud scheme; missing PO linkage is a useful first-line screen because
     legitimate vendor payments in a PO-required environment should trace
-    to an approved PO. (Sprint 837: an unverified percentage was removed.)
+    to an approved PO.
 
     Only runs when a PO column was detected; without it the assertion
     is meaningless (every payment would flag) and the test emits a
@@ -2039,7 +2033,7 @@ def run_ap_test_battery(
         test_check_number_gaps(payments, config),
         test_round_dollar_amounts(payments, config),
         test_payment_before_invoice(payments, config),
-        test_invoice_without_po(payments, config, has_po_column),  # Sprint 682: AP-T14
+        test_invoice_without_po(payments, config, has_po_column),  # AP-T14
         # Tier 2 — Statistical
         test_fuzzy_duplicate_payments(payments, config),
         test_invoice_number_reuse(payments, config),
@@ -2059,7 +2053,7 @@ def calculate_ap_composite_score(
 ) -> APCompositeScore:
     """Calculate the composite diagnostic score from AP test results.
 
-    Delegates to shared test aggregator (Sprint 152).
+    Delegates to shared test aggregator.
     """
     result = _shared_calc_cs(test_results, total_entries, entity_label="payments")
 
@@ -2083,7 +2077,7 @@ def compute_duplicate_payment_summary(
     *,
     top_vendors: int = 5,
 ) -> dict:
-    """Sprint 643 — aggregate recovery value, vendor-level duplicate rate,
+    """Aggregate recovery value, vendor-level duplicate rate,
     and time-trend for AP duplicate-payment detection.
 
     Recovery value: each duplicate group contributes (count - 1) copies of
@@ -2207,7 +2201,7 @@ def compute_duplicate_payment_summary(
 
 
 # =============================================================================
-# ENGINE CLASS (Sprint 519 Phase 3)
+# ENGINE CLASS
 # =============================================================================
 
 
@@ -2249,7 +2243,7 @@ class APTestingEngine(AuditEngineBase):
         return assess_ap_data_quality(entries, detection)
 
     def run_tests(self, entries: list) -> Any:
-        # Sprint 682: pass PO-column presence so AP-T14 knows whether to
+        # Pass PO-column presence so AP-T14 knows whether to
         # fire or emit a skipped result. Detection is set by the base
         # pipeline before run_tests is invoked.
         has_po_column = bool(self.detection and getattr(self.detection, "po_number_column", None))
