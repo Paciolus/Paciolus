@@ -27,7 +27,7 @@ interface EmptyStateCardProps {
  * - Subtle background with border
  * - Optional entrance animation
  *
- * Sprint 41: High Priority - Shared Component Extraction
+ * High Priority - Shared Component Extraction
  */
 export const EmptyStateCard = memo(function EmptyStateCard({
   icon,

@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * BenchmarkCard - Sprint 46 Benchmark Comparison Display
+ * BenchmarkCard - Benchmark Comparison Display
  *
  * Displays a single ratio's benchmark comparison with percentile
  * position, interpretation, and visual indicator.

@@ -1,5 +1,5 @@
 /**
- * JE Testing Components (Sprint 66-69)
+ * JE Testing Components
  */
 
 export { JEScoreCard } from './JEScoreCard'

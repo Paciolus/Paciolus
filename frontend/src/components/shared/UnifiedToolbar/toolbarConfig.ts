@@ -1,5 +1,5 @@
 /**
- * UnifiedToolbar configuration — Sprint 499
+ * UnifiedToolbar configuration
  *
  * Defines tool categories, column layout, and tier badge mapping
  * for the mega-dropdown navigation. Three-zone model: Identity | Primary Nav | User/System.
@@ -54,7 +54,7 @@ const TESTING_SUITE: ToolColumn = {
   ],
 }
 
-/** Tax & Filings column — Sprint 788 (the 689d-f tools, previously unreachable here) */
+/** Tax & Filings column */
 const TAX_AND_FILINGS: ToolColumn = {
   heading: 'Tax & Filings',
   items: [
@@ -84,7 +84,7 @@ export const ACCOUNT_NAV: NavItem[] = [
   { label: 'Profile', href: '/settings/profile', dividerAbove: true },
   { label: 'Practice Settings', href: '/settings/practice' },
   { label: 'Billing', href: '/settings/billing' },
-  // Sprint 906 (UX-4): a way to reach support from inside the app.
+  // A way to reach support from inside the app.
   { label: 'Help & support', href: '/contact?inquiry=Support', dividerAbove: true },
 ]
 

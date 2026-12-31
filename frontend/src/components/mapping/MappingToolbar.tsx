@@ -206,7 +206,7 @@ export function MappingToolbar({ onRerunAudit, disabled = false }: MappingToolba
       </div>
 
       {showClearConfirm && (
-        // Sprint 969 (council D-12): dialog role, focus trap and Escape via the shared ModalShell.
+        // Dialog role, focus trap and Escape via the shared ModalShell.
         <ModalShell
           onClose={() => setShowClearConfirm(false)}
           labelledBy="clear-mappings-title"

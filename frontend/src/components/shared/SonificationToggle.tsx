@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * SonificationToggle — Sprint 407: Phase LVII
+ * SonificationToggle
  *
  * Small speaker icon button for toggling data sonification.
  * Only renders when SONIFICATION feature flag is enabled.

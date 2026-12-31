@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * PercentileBar - Sprint 46 Benchmark Visual Component
+ * PercentileBar - Benchmark Visual Component
  *
  * Visual percentile indicator with quartile markers showing
  * where a client's ratio falls within industry distribution.

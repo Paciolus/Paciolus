@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react'
 
 /**
- * RuledSection — Sprint 962 (E2 "Annual Report" look).
+ * RuledSection
  *
  * The boxless replacement for a card on the light app pages: a serif heading
  * sitting on a 4px obsidian rule, an optional right-side action (usually a

@@ -30,7 +30,7 @@ export function WorkpaperIndex({ index }: WorkpaperIndexProps) {
 
   return (
     <div className="space-y-8">
-      {/* Header — Sprint 973 (E2): ruled panel, not a boxed card */}
+      {/* Header: ruled panel, not a boxed card */}
       <div className="border-t-4 border-obsidian-800 pt-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           <div>

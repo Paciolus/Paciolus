@@ -63,7 +63,7 @@ const TOOL_TITLES: Record<ToolSettingsKey, string> = {
 }
 
 export function ToolSettingsDrawer({ toolKey, open, onClose }: ToolSettingsDrawerProps) {
-  // Sprint 994: `error` is shown in the footer, so a refused save is reported.
+  // `error` is shown in the footer, so a refused save is reported.
   const { practiceSettings, updatePracticeSettings, error } = useSettings()
   const drawerRef = useRef<HTMLDivElement>(null)
 
@@ -83,7 +83,7 @@ export function ToolSettingsDrawer({ toolKey, open, onClose }: ToolSettingsDrawe
   // Sync from practice settings on mount / when settings load
   useEffect(() => {
     if (!practiceSettings) return
-    // Sprint 836: merge over the defaults (older saves can lack fields) and
+    // Merge over the defaults (older saves can lack fields) and
     // map legacy payroll key names to the engine's.
     if (practiceSettings.je_testing_config) setJeConfig({ ...DEFAULT_JE_TESTING_CONFIG, ...practiceSettings.je_testing_config })
     if (practiceSettings.ap_testing_config) setApConfig({ ...DEFAULT_AP_TESTING_CONFIG, ...practiceSettings.ap_testing_config })

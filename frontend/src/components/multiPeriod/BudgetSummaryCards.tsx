@@ -2,10 +2,10 @@ import { memo } from 'react'
 import type { MovementSummaryResponse } from '@/hooks'
 
 /**
- * Budget variance tallies (Sprint 917, MP-9): counted by favorable / unfavorable
+ * Budget variance tallies: counted by favorable / unfavorable
  * direction, not by the raw sign — revenue below budget is unfavorable, an expense
  * overrun is unfavorable. Balance-sheet accounts have no direction and are not
- * tallied; budget lines with no actuals (MP-3) are counted separately.
+ * tallied; budget lines with no actuals are counted separately.
  */
 export const BudgetSummaryCards = memo(function BudgetSummaryCards({ comparison }: { comparison: MovementSummaryResponse }) {
   if (!comparison.budget_label) return null

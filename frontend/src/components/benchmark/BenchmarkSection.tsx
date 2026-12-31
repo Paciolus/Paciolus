@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * BenchmarkSection - Sprint 46 Benchmark Dashboard Section
+ * BenchmarkSection - Benchmark Dashboard Section
  *
  * Dashboard section displaying all benchmark comparisons for a client.
  * Includes overall score, health assessment, and individual ratio cards.

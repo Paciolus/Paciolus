@@ -9,7 +9,7 @@ import type { Engagement } from '@/types/engagement';
 import { AXIS } from '@/utils/marketingMotion';
 
 /**
- * ContextPane — Sprint 386: Phase LII
+ * ContextPane
  *
  * Persistent left sidebar for the workspace shell.
  * - Collapsed: 56px icon-only rail (client initials)

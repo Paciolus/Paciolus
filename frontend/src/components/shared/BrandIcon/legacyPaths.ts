@@ -1,8 +1,8 @@
 /**
- * Legacy Icon Paths — Sprint 384
+ * Legacy Icon Paths
  *
- * Original 21 single-path `d` attributes extracted verbatim from BrandIcon.tsx (Sprint 333).
- * These are always available regardless of the USE_BESPOKE_ICONS feature flag.
+ * 21 single-path `d` attributes. These are always available regardless of the USE_BESPOKE_ICONS
+ * feature flag.
  */
 
 import type { BrandIconName, IconDefinition } from './types'

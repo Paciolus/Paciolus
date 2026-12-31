@@ -1,4 +1,4 @@
-// Pricing FAQ in two columns (Sprint 953). Questions and answers are
+// Pricing FAQ in two columns. Questions and answers are
 // `faqItems` from `@/domain/pricing`, verbatim. Native <details>/<summary>
 // disclosures: keyboard and screen-reader support come with the element.
 

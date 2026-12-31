@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Sprint 729b — SumSchedulePanel (ISA 450).
+ * SumSchedulePanel (ISA 450).
  *
  * Displays the Summary of Uncorrected Misstatements: items grouped by
  * classification, materiality bucket box (driven by aggregate / overall
@@ -59,7 +59,7 @@ const DISPOSITIONS: MisstatementDisposition[] = [
 
 function bucketBoxClasses(bucket: MaterialityBucket): string {
   const tone = BUCKET_TONE[bucket];
-  // Sprint 973 (E2): ruled band, no tinted box. sage-700 = below the line,
+  // Ruled band, no tinted box. sage-700 = below the line,
   // clay-700 = flagged; the material bucket keeps an oatmeal fill.
   if (tone === 'sage') {
     return 'border-obsidian-800 text-sage-700';
@@ -101,7 +101,7 @@ export function SumSchedulePanel({
 
   return (
     <div className="space-y-4">
-      {/* Header — Sprint 973 (E2): heading on a 4px rule */}
+      {/* Header: heading on a 4px rule */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b-4 border-obsidian-800 pb-2.5">
         <div>
           <h2 className="text-xl font-serif font-bold text-content-primary">

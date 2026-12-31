@@ -11,15 +11,12 @@ import { apiGet } from '@/utils/apiClient';
 import { fadeUp } from '@/lib/motion';
 
 /**
- * ClientCard — Sprint 580: Unified Portfolio + Workspaces
+ * ClientCard — Unified Portfolio + Workspaces
  *
- * Enhanced from Sprint 17 "Premium Bound Ledger" design.
- * Now shows engagement summary and expandable workspace list,
- * replacing the separate Workspaces page.
+ * Shows engagement summary and an expandable workspace list.
  *
- * Sprint 963 (E2 "Annual Report" look): a ruled entry, not a boxed card — a 2px
- * obsidian rule on top, serif name, neutral industry label, sage-700 outline on
- * the Workspaces toggle. Behaviour unchanged.
+ * A ruled entry, not a boxed card — a 2px obsidian rule on top, serif name, neutral industry label,
+ * sage-700 outline on the Workspaces toggle.
  *
  * DATA HANDLING: Displays metadata only, no financial data.
  */
@@ -79,9 +76,8 @@ export function ClientCard({ client, index, engagementSummary, onEdit, onDelete,
     tap: { y: 0, scale: 0.98 },
   } as const;
 
-  // Lazy-load engagements while expanded. Sprint 918: also reload when the workspace
-  // count changes — a workspace created from this card used to leave the open list
-  // saying "No workspaces created for this client yet."
+  // Lazy-load engagements while expanded. Also reload when the workspace count changes, so a
+  // workspace created from this card appears in the open list.
   const activeWorkspaceCount = engagementSummary?.active_count ?? 0;
   useEffect(() => {
     if (!expanded || !token) return;

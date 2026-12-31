@@ -4,7 +4,7 @@
  * Renders a dashed-border drop zone with icon, title, and
  * subtitle placeholders. Used by tool pages with file uploads.
  *
- * Sprint 209: Phase XXVII — Shared Skeleton Components
+ * Shared Skeleton Components
  */
 
 export function UploadZoneSkeleton() {

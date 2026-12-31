@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Cash Flow Projector input form — Sprint 689g.
+ * Cash Flow Projector input form.
  */
 
 import { useCallback, useMemo, useState } from 'react'

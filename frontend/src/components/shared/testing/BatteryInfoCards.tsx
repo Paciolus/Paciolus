@@ -4,10 +4,9 @@ import type { BatteryTest } from '@/content/tool-catalog.generated'
 /**
  * Idle-state information cards for a testing tool (order 23, ROT-73).
  *
- * One card per engine tier, with its count and test names, read from the
- * registry's declared battery — the cards used to type their totals and fell
- * behind the engines. When some tests need an optional input, a note under the
- * cards says the full count depends on the upload and names those tests.
+ * One card per engine tier, with its count and test names, read from the registry's declared
+ * battery, so the cards cannot fall behind the engines. When some tests need an optional input, a
+ * note under the cards says the full count depends on the upload and names those tests.
  *
  * Render inside the page's card grid; the note spans the full row.
  */

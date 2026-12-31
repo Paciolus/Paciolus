@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { getPromoCopy } from '@/domain/pricing'
 
 /**
- * IntroOfferRibbon — Sprint 950 (Product Stage).
+ * IntroOfferRibbon
  *
  * The introductory offer as a slim pill linking to /pricing. The wording comes
  * from `getPromoCopy` (the pricing page's own source), so it cannot drift; the

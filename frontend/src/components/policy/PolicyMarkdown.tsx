@@ -4,7 +4,7 @@ import { POLICY_ROUTES } from '@/content/policies.generated'
 import { scrollRegion } from '@/utils/scrollRegion'
 
 /**
- * PolicyMarkdown — Sprint 862.
+ * PolicyMarkdown.
  *
  * Renders the published compliance documents (`docs/04-compliance/`, copied by
  * `scripts/sync_policy_docs.py`) as a server component. Deliberately small: it
@@ -133,7 +133,7 @@ export function renderInline(text: string, keyPrefix = 'i'): ReactNode[] {
 }
 
 /**
- * Heading id for a policy heading — Sprint 954 (legal layout), so a table of
+ * Heading id for a policy heading, so a table of
  * contents can link to it. Strips markdown, lowercases, hyphenates:
  * "2. Certifications and testing" -> "certifications-and-testing".
  */
@@ -149,8 +149,8 @@ export function policyHeadingId(text: string): string {
 
 /**
  * PolicyBlocks — the block renderer behind PolicyMarkdown, exported so a page can
- * render part of a document (Sprint 954). `headingIds` adds an `id` to every h2–h4
- * (from `policyHeadingId`); off by default, so PolicyMarkdown's output is unchanged.
+ * render part of a document. `headingIds` adds an `id` to every h2–h4
+ * (from `policyHeadingId`); off by default.
  */
 export function PolicyBlocks({ blocks, headingIds = false, className = 'space-y-5 font-sans text-oatmeal-300 leading-relaxed' }: {
   blocks: Block[]

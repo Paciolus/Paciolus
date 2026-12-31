@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 /**
- * PageMasthead — Sprint 962 (E2 "Annual Report" look).
+ * PageMasthead
  *
  * Eyebrow · serif 900 page title · actions on the right (they wrap under the
  * title on a phone). Optional `children` render under the title, for a short

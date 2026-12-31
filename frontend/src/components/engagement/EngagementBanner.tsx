@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * EngagementBanner — Sprint 103: Tool-Engagement Integration
+ * EngagementBanner — Tool-Engagement Integration
  *
  * Thin bar displayed at top of tool pages when an engagement is active.
  * Shows client name + period range + Unlink button.

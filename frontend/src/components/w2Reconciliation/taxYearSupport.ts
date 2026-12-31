@@ -1,9 +1,9 @@
 /**
- * W-2 tax-year support messages — Sprint 839.
+ * W-2 tax-year support messages.
  */
 
 /**
- * Sprint 839: the web form cannot send per-request statutory limits, so a tax
+ * The web form cannot send per-request statutory limits, so a tax
  * year with no built-in table is refused. The backend's refusal names the
  * tabulated years ("Tables available: 2025.") and tells API callers to use the
  * `statutory_limits` override, which the app does not offer; this turns it

@@ -1,5 +1,5 @@
 /**
- * Proof Adapters — 9 tool-specific extractors (Sprint 390)
+ * Proof Adapters — 9 tool-specific extractors
  *
  * Each adapter maps a tool's result shape into the ProofExtractionInput
  * consumed by extractProofSummary(). Domain-specific logic stays here;
@@ -47,7 +47,7 @@ function countRunnable(results: StandardTestResult[]): number {
 }
 
 /**
- * Sprint 886 (OUT-15): the mean of the column detections a two-file tool carried;
+ * The mean of the column detections a two-file tool carried;
  * one alone if only one was carried; null (shown "Not available") if none — never 0.
  * The PDF memos apply the same rule (`shared/memo_base.mean_confidence`).
  */
@@ -101,7 +101,7 @@ export function extractJEProof(result: JETestingResult): ProofSummary {
     columnConfidence: result.column_detection?.overall_confidence ?? 0,
     totalEntries: result.composite_score.total_entries,
     testsLabel: String(result.composite_score.tests_run),
-    entriesLabel: 'GL lines', // Sprint 869: total_entries counts lines, not journal entries
+    entriesLabel: 'GL lines', // total_entries counts lines, not journal entries
   }))
 }
 
@@ -160,7 +160,7 @@ export function extractARProof(result: ARAgingResult): ProofSummary {
     (result.data_quality.total_subledger_entries ?? 0)
 
   // Column confidence: the mean of the TB and sub-ledger detections the run carried
-  // (the PDF memo uses the same rule — Sprint 886, OUT-15). None carried → "Not available", not 0.
+  // (the PDF memo uses the same rule). None carried → "Not available", not 0.
   const tbConf = (result.tb_column_detection as Record<string, unknown> | null)?.overall_confidence
   const slConf = (result.sl_column_detection as Record<string, unknown> | null)?.overall_confidence
   const columnConfidence = meanConfidence(tbConf, slConf)
@@ -224,7 +224,7 @@ export function extractBankRecProof(result: BankRecResult): ProofSummary {
   // Unresolved = unmatched items
   const unresolved = summary.bank_only_count + summary.ledger_only_count
 
-  // Sprint 886 (OUT-10): the run's reconciliation tests — the same tests the memo
+  // The run's reconciliation tests — the same tests the memo
   // and CSV list. A result without them falls back to the reconciliation categories.
   const testDetails: ProofTestDetail[] = result.rec_tests
     ? result.rec_tests.map((t) => ({
@@ -259,7 +259,7 @@ export function extractTWMProof(result: ThreeWayMatchResult): ProofSummary {
 
   const totalDocs = summary.total_pos + summary.total_invoices + summary.total_receipts
 
-  // Column confidence: mean of the detections carried (same rule as the PDF memo — Sprint 886)
+  // Column confidence: mean of the detections carried (same rule as the PDF memo)
   const avgColumnConf = meanConfidence(
     column_detection?.po?.overall_confidence,
     column_detection?.invoice?.overall_confidence,

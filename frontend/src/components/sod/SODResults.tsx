@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * SoD analysis results — Sprint 689b.
+ * SoD analysis results.
  *
  * Renders headline counters, per-user risk summary, and per-conflict
  * detail list. Styled to match the Paciolus Oat & Obsidian palette.

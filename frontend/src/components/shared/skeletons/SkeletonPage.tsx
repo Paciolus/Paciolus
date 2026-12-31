@@ -4,7 +4,7 @@
  * Provides the common structure shared by ALL loading.tsx files:
  * <main> + container + animated header (title + subtitle).
  *
- * Sprint 209: Phase XXVII — Shared Skeleton Components
+ * Shared Skeleton Components
  */
 
 interface SkeletonPageProps {

@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * UpgradeGate — Phase LXIX Pricing v3.
+ * UpgradeGate
  *
  * Wraps gated content with an upgrade CTA when the user's tier is insufficient.
  * Shows children normally when the user has access.

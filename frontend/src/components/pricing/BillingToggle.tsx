@@ -1,6 +1,5 @@
-// Monthly / annual switch for the pricing page (Sprint 953, moved out of the page).
-// A radiogroup of two real buttons: click or Space/Enter selects, the arrow
-// keys move between the two (WAI-ARIA radio group pattern).
+// Monthly / annual switch for the pricing page. A radiogroup of two real buttons: click or
+// Space/Enter selects, the arrow keys move between the two (WAI-ARIA radio group pattern).
 'use client'
 
 import { useRef, type KeyboardEvent } from 'react'

@@ -34,7 +34,7 @@ export function cropVars(crop: Crop, mobile?: Crop): CSSProperties {
 }
 
 /**
- * ProductFrame — Sprint 950 (Product Stage).
+ * ProductFrame
  *
  * A real product screen in thin browser chrome: three dots, a mono label pill,
  * a sage glow and a deep shadow (stage.css `.ps-frame`). The screenshot is

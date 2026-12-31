@@ -359,6 +359,7 @@ the full suites after every area. Report: `prelaunch/reports/31-p30-history-out-
 - [x] **1173** The rest of `backend` outside tests, plus wording in `backend/services` and `backend/shared` found after Sprints 1170 and 1171 ("Extracted from", "Replaces N duplicates", old fix tags such as `BUG-006`).
 - [x] **1174** `backend/tests`: docstrings say what a test protects. File and test names unchanged; proposed names are in the report.
 - [x] **1175** `frontend/src/app`: 106 files.
+- [x] **1176** `frontend/src/components`: 215 files.
 
 ### Sprint 1140: Homepage hero background video ("Window light")
 **Status:** COMPLETE — MERGED + live 2026-12-29 (#514, `089fde3c`). **Source:** CEO 2026-12-29 (take, palette and brand rules approved; brief: artifact `Tee8ZomuYBBXL22734rjw7`).

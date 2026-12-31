@@ -1,12 +1,12 @@
 'use client'
 
 /**
- * WelcomeModal — Sprint 583: First-Run Onboarding Experience
+ * WelcomeModal — First-Run Onboarding Experience
  *
  * 3-step onboarding guide for new users landing on the dashboard.
  * Shows once per device/browser (completion stored in localStorage, not on
  * the account — a user on a second machine sees it again).
- * Sprint 856: Escape closes, Tab is trapped, focus moves into the dialog on
+ * Escape closes, Tab is trapped, focus moves into the dialog on
  * open and returns on close (shared useFocusTrap, same as the other modals).
  * Follows Oat & Obsidian design tokens.
  *

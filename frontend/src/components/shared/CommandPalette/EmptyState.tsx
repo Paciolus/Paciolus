@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * EmptyState — Sprint 397: Phase LV
+ * EmptyState
  *
  * Context-aware empty state for the command palette.
  * Shows relevant suggestions based on current pathname.

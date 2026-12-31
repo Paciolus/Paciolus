@@ -62,18 +62,18 @@ interface SavedSettingsNoticeProps {
   tool: ToolSettingsKey
   applied?: Record<string, SavedSettingValue>
   ignored?: SavedSettingIgnored[]
-  /** Sprint 839: values set for this run only (Three-Way Match run settings). */
+  /** Values set for this run only (Three-Way Match run settings). */
   runOverrides?: Record<string, SavedSettingValue>
   className?: string
 }
 
 /**
- * SavedSettingsNotice — Sprint 836.
+ * SavedSettingsNotice.
  *
  * Says, on the results view, which of the user's saved settings changed a
  * threshold from the Paciolus default on this run, and which saved settings
  * were not applied (clay accent). Renders nothing when every threshold was a
- * Paciolus default and nothing was ignored. Sprint 839: values set for this
+ * Paciolus default and nothing was ignored. Values set for this
  * run only are listed first, in their own block.
  */
 export function SavedSettingsNotice({ tool, applied, ignored, runOverrides, className = 'mb-6' }: SavedSettingsNoticeProps) {

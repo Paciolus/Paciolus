@@ -1,5 +1,5 @@
 /**
- * CommandPalette — Sprint 397: Phase LV
+ * CommandPalette
  *
  * Universal command palette component suite.
  */

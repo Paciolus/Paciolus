@@ -8,8 +8,8 @@ import { EASE } from '@/utils/motionTokens'
 // Color semantics — calm by default, clay only for problematic metrics
 // =============================================================================
 
-// Sprint 964 (E2 "Annual Report" look): a ruled strip, not a tinted box. The
-// level shows in the rule and text colour — clay only when insufficient.
+// A ruled strip, not a tinted box. The level shows in the rule and text colour — clay only when
+// insufficient.
 const LEVEL_STYLES: Record<ProofConfidenceLevel, { text: string; border: string }> = {
   strong: { text: 'text-content-primary', border: 'border-obsidian-800' },
   adequate: { text: 'text-content-primary', border: 'border-obsidian-800' },

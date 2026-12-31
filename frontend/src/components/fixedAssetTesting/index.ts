@@ -1,5 +1,5 @@
 /**
- * Fixed Asset Testing Components (Sprint 116)
+ * Fixed Asset Testing Components
  */
 
 export { FixedAssetScoreCard } from './FixedAssetScoreCard'

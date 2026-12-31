@@ -6,7 +6,7 @@ import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { useVerification } from '@/hooks/useVerification'
 
 /**
- * VerificationBanner — Sprint 58
+ * VerificationBanner
  *
  * Dismissible banner shown to authenticated but unverified users.
  * Includes resend button with countdown timer.

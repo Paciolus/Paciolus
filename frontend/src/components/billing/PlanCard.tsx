@@ -23,7 +23,7 @@ const TIER_DISPLAY_NAMES: Record<string, string> = {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  // Sprint 973 (E2): outline + text; sage-700 = active plan, clay-700 = problem.
+  // Outline + text; sage-700 = active plan, clay-700 = problem.
   active: 'font-bold text-sage-700 border-sage-700',
   trialing: 'font-bold text-sage-700 border-sage-700',
   past_due: 'font-bold text-clay-700 border-clay-700',
@@ -51,7 +51,7 @@ export function PlanCard({ tier, status, interval, periodEnd, cancelAtPeriodEnd 
   const displayName = TIER_DISPLAY_NAMES[tier] ?? tier
 
   return (
-    // Sprint 973 (E2): a ruled panel, not a boxed card.
+    // A ruled panel, not a boxed card.
     <div className="ledger-panel pt-4">
       <div className="flex items-start justify-between gap-4 mb-4">
         <div>

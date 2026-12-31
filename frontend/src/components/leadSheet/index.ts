@@ -1,5 +1,5 @@
 /**
- * Lead Sheet Components - Sprint 50
+ * Lead Sheet Components
  *
  * Components for displaying lead sheet groupings in audit workpapers.
  */

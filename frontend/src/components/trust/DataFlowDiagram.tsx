@@ -1,8 +1,7 @@
 import { SHARE_RETENTION } from '@/content/storage-statement'
 
 /**
- * DataFlowDiagram — Sprint 862 (reports/website-review-2026-11-14.md S-02),
- * redrawn for the Product Stage look in Sprint 952.
+ * DataFlowDiagram
  *
  * The two paths customer data can take, drawn as numbered nodes joined by
  * hairline arrows so a reader can cite them ("stage B2"). Path A marks the

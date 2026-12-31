@@ -1,11 +1,9 @@
 import type { BankRecPairGroupMember, BankRecResult, BankRecTest } from '@/types/bankRec'
 
 /**
- * Sprint 886 (review OUT-10): the run's reconciliation tests, composite score
- * and outstanding-item aging. The engine always produced them and the memo is
- * built around them, but the screen never showed them, so the memo and CSV
- * carried figures the reviewer could not compare. Same labels and one-decimal
- * score as the memo and CSV. A block the response did not carry says so.
+ * The run's reconciliation tests, composite score and outstanding-item aging. The memo and CSV
+ * carry the same figures, so the reviewer can compare them with the screen. Same labels and
+ * one-decimal score as the memo and CSV. A block the response did not carry says so.
  */
 
 const AGING_LABELS: Record<string, string> = { bank_only: 'Bank only', ledger_only: 'Ledger only' }
@@ -37,7 +35,7 @@ function rowsBySource(members: BankRecPairGroupMember[], side: 'debit' | 'credit
 }
 
 /**
- * Sprint 1004: a pair test's groups. The test's count is the number of pairs;
+ * A pair test's groups. The test's count is the number of pairs;
  * each transaction is listed once, through its group, with the rule that pairs them.
  */
 function TransferGroups({ test }: { test: BankRecTest }) {

@@ -1,5 +1,5 @@
 /**
- * FileQueueList Component - Sprint 39
+ * FileQueueList Component
  *
  * Container for file queue items with animations and empty state.
  *

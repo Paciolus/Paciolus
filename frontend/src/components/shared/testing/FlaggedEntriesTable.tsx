@@ -11,7 +11,7 @@ const ITEMS_PER_PAGE = 25
 
 const SEVERITY_ORDER: Record<TestingSeverity, number> = { high: 3, medium: 2, low: 1, informational: 0 }
 
-// Sprint 773c: hoisted from inline literals on motion.tr so the row
+// Hoisted from inline literals on motion.tr so the row
 // renderer doesn't allocate three fresh objects per row per render.
 const ROW_INITIAL = { opacity: 0, x: -2 } as const
 const ROW_ANIMATE = { opacity: 1, x: 0 } as const
@@ -33,7 +33,7 @@ export type FlatFlaggedEntry<TEntry extends Record<string, unknown> = Record<str
   test_key: string
   issue: string
   confidence: number
-  /** Sprint 1003: test-specific detail (a reciprocal row's partner_count and pair_group). */
+  /** Test-specific detail (a reciprocal row's partner_count and pair_group). */
   details?: Record<string, unknown> | null
 }
 
@@ -51,9 +51,9 @@ export type FlaggedResultInput<TEntry extends Record<string, unknown> = Record<s
     confidence: number
   }>
   skipped?: boolean
-  /** Sprint 1015: present when the test's list was cut at its cap */
+  /** Present when the test's list was cut at its cap */
   listing?: FlagListing | null
-  /** Sprint 1019: groups of which only the largest few entries are flagged */
+  /** Groups of which only the largest few entries are flagged */
   representative?: RepresentativeGroup[] | null
 }
 
@@ -69,8 +69,8 @@ export type FlaggedEntriesTableProps<TEntry extends Record<string, unknown> = Re
 
 // ─── Severity Badge ──────────────────────────────────────────────────────────
 
-// Sprint 964 (E2 "Annual Report" look): severity is set as text — clay only
-// for High (flagged items), obsidian for Medium, secondary for the rest.
+// Severity is set as text — clay only for High (flagged items), obsidian for Medium, secondary for
+// the rest.
 const SEVERITY_BADGE_COLORS: Record<TestingSeverity, string> = {
   high: 'text-clay-700 font-bold',
   medium: 'text-obsidian-800 font-bold',
@@ -117,7 +117,7 @@ export function FlaggedEntriesTable<TEntry extends Record<string, unknown>>({
     return entries
   }, [results, filterSkipped])
 
-  // Sprint 1015 (10A): tests whose list was cut at its cap ("50 of 812 shown").
+  // Tests whose list was cut at its cap ("50 of 812 shown").
   const cutTests = useMemo(() => {
     const out: { key: string; name: string; listing: FlagListing }[] = []
     for (const tr of results) {
@@ -128,7 +128,7 @@ export function FlaggedEntriesTable<TEntry extends Record<string, unknown>>({
     return out
   }, [results, filterSkipped])
 
-  // Sprint 1019 (10E): tests that flag the largest few entries of a group.
+  // Tests that flag the largest few entries of a group.
   const selections = useMemo(() => {
     const out: { key: string; text: string }[] = []
     for (const tr of results) {

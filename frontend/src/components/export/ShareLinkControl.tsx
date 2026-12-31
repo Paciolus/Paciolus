@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * ShareLinkControl — Sprint 1038 (pre-launch order 36A).
+ * ShareLinkControl.
  *
  * One "Share link" control that sits beside a tool's export buttons. Shown only
  * to plans with export sharing (FeatureGate feature="export_sharing", hidden),

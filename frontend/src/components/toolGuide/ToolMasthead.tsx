@@ -3,7 +3,7 @@ import { PageMasthead } from '@/components/ui/ledger'
 import { ToolGuideLink } from './ToolGuidance'
 
 /**
- * ToolMasthead — Sprint 964 (E2 "Annual Report" look).
+ * ToolMasthead
  *
  * The one header every tool page uses: the references eyebrow, the serif 900
  * title, the description, and on the right the "Reference guide" link

@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Book-to-Tax input form — Sprint 689f.
+ * Book-to-Tax input form.
  *
  * Pure form input (no file upload). Renders the top-level entity data
  * (tax year, pretax income, assets, rates), a dynamic adjustment table

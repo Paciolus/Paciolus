@@ -3,7 +3,7 @@
 import type { JETestResult } from '@/types/jeTesting'
 
 /**
- * Sprint 1003: the reciprocal entries test's pair groups. Each group of rows of
+ * The reciprocal entries test's pair groups. Each group of rows of
  * one amount is listed once with the rule that pairs them, so every pair can be
  * rebuilt; the flagged entries table shows each row once with its partner count.
  */

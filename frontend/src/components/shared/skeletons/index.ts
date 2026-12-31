@@ -1,7 +1,7 @@
 /**
  * Shared Skeleton Components — consistent loading state placeholders.
  *
- * Sprint 209: Phase XXVII — Shared Skeleton Components
+ * Shared Skeleton Components
  */
 
 export { SkeletonPage } from './SkeletonPage'

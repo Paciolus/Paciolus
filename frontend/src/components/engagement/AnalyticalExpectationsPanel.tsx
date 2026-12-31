@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Sprint 728b — AnalyticalExpectationsPanel (ISA 520).
+ * AnalyticalExpectationsPanel (ISA 520).
  *
  * List + create/edit + capture-result UI for analytical-procedure
  * expectations. Sits on the workspace detail page as the
@@ -117,7 +117,7 @@ export function AnalyticalExpectationsPanel({
 
   return (
     <div className="space-y-4">
-      {/* Header — Sprint 973 (E2): heading on a 4px rule */}
+      {/* Header: heading on a 4px rule */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b-4 border-obsidian-800 pb-2.5">
         <div>
           <h2 className="text-xl font-serif font-bold text-content-primary">
@@ -415,8 +415,8 @@ function CreateExpectationModal({ engagementId, onClose, onCreate }: ModalProps)
   };
 
   return (
-    // Sprint 969 (council D-12): dialog role, focus trap and Escape via the shared
-    // ModalShell. The backdrop does not close it, as before, so a click outside
+    // Dialog role, focus trap and Escape via the shared
+    // ModalShell. The backdrop does not close it, so a click outside
     // never loses what was typed.
     <ModalShell
       onClose={onClose}

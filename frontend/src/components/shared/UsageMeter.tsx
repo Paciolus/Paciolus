@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * UsageMeter — Sprint 368.
+ * UsageMeter.
  *
  * Progress bar showing usage against tier limits (diagnostics, clients).
  */
@@ -37,7 +37,7 @@ export function UsageMeter({ used, limit, label }: UsageMeterProps) {
       </div>
       {!isUnlimited && (
         <div className="h-2 bg-oatmeal-200 rounded-xs overflow-hidden">
-          {/* Sprint 973 (E2): obsidian fill; clay-700 when at/near the limit. */}
+          {/* Obsidian fill; clay-700 when at/near the limit. */}
           <div
             className={`h-full rounded-xs transition-all duration-300 ${
               isAtLimit || isNearLimit ? 'bg-clay-700' : 'bg-obsidian-800'

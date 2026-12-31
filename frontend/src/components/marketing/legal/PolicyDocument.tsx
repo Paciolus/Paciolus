@@ -4,7 +4,7 @@ import { LegalLayout, type LegalBrief, type LegalHref } from './LegalLayout'
 import type { LegalTocItem } from './LegalToc'
 
 /**
- * PolicyDocument — Sprint 954. Puts a published compliance document (markdown
+ * PolicyDocument. Puts a published compliance document (markdown
  * from `content/policies.generated.ts`) into the legal layout without changing a
  * word: the document's `# Title` becomes the page title, its own
  * "**Version:** … · **Effective:** …" line becomes the meta row (every segment,

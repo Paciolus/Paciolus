@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * CommandRow — Sprint 397: Phase LV
+ * CommandRow
  *
  * Individual command row in the palette. Shows icon, label, detail,
  * shortcut hint, and guard status badge (tier_blocked → "Upgrade", unverified → "Verify").

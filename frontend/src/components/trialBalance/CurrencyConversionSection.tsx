@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Sprint 890 (CEO brief 15D): the trial balance's convenience currency conversion.
+ * The trial balance's convenience currency conversion.
  *
  * Every converted figure is shown with the rate, the rate's date and its source. The backend's
  * label says plainly that this is a single closing rate per currency, not translation under

@@ -6,10 +6,10 @@ import { DEFAULT_THREE_WAY_MATCH_CONFIG, TWM_RUN_OVERRIDE_KEYS, type ThreeWayMat
 import { parseRunInput } from '@/utils/runSettingInput'
 
 /**
- * Three-Way Match run settings — Sprint 839.
+ * Three-Way Match run settings.
  *
  * The seven matching tolerances for one run, prefilled from the user's saved
- * settings (Sprint 836) or the Paciolus defaults. Only a field the user
+ * settings or the Paciolus defaults. Only a field the user
  * changes is sent; the result and memo list it as "set for this run only".
  * Bounds mirror the backend's TWM_CONFIG_BOUNDS.
  */
@@ -68,11 +68,10 @@ export function twmBaseline(saved?: Partial<ThreeWayMatchConfig> | null): ThreeW
 }
 
 /**
- * Per-run values to send. A value the user entered is always sent, even when
- * it equals the baseline, so what the panel shows is what runs (PR #230
- * review). With `sendAll` (saved settings could not be loaded), every
- * displayed value is sent, so the backend cannot silently apply a saved value
- * the panel never showed.
+ * Per-run values to send. A value the user entered is always sent, even when it equals the
+ * baseline, so what the panel shows is what runs. With `sendAll` (saved settings could not be
+ * loaded), every displayed value is sent, so the backend cannot silently apply a saved value the
+ * panel never showed.
  */
 export function computeTWMRunOverrides(
   edits: TWMRunEdits,

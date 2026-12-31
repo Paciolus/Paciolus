@@ -1,5 +1,5 @@
 /**
- * BatchProgressBar Component - Sprint 39
+ * BatchProgressBar Component
  *
  * Overall batch progress visualization with animated progress bar.
  *

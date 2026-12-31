@@ -1,5 +1,5 @@
 /**
- * Product Stage — shared marketing components (Sprint 950).
+ * Product Stage — shared marketing components.
  *
  * Styles live in `./stage.css`, imported once by the (marketing) layout. The
  * page root carries `.ps`; every class here is prefixed `ps-`.

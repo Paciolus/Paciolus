@@ -1,11 +1,10 @@
 'use client'
 
 /**
- * AccountDataSection — download your data, delete your account (Sprint 844).
+ * AccountDataSection — download your data, delete your account.
  *
- * The Privacy Policy promised both; until Sprint 844 neither existed. Backed by
- * `GET /auth/account/export` and `POST /auth/account/delete`
- * (backend/services/account_erasure.py).
+ * The Privacy Policy promises both. Backed by `GET /auth/account/export` and `POST
+ * /auth/account/delete` (backend/services/account_erasure.py).
  */
 
 import { useState } from 'react'

@@ -1,5 +1,5 @@
 /**
- * Revenue Testing Components (Sprint 106)
+ * Revenue Testing Components
  */
 
 export { RevenueScoreCard } from './RevenueScoreCard'

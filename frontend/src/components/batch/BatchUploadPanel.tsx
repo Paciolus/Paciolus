@@ -1,5 +1,5 @@
 /**
- * BatchUploadPanel Component - Sprint 39
+ * BatchUploadPanel Component
  *
  * Composite component combining all batch upload UI elements.
  * Drop zone, file queue, progress bar, and controls.

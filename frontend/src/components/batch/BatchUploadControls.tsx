@@ -1,5 +1,5 @@
 /**
- * BatchUploadControls Component - Sprint 39
+ * BatchUploadControls Component
  *
  * Control buttons for batch upload operations.
  * Process All, Clear Queue, Cancel Processing, Retry Failed.

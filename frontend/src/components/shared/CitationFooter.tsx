@@ -64,7 +64,7 @@ export function CitationFooter({ standards }: CitationFooterProps) {
           </li>
         ))}
       </ul>
-      {/* Sprint 835: Paciolus cites authorities; it is not one. */}
+      {/* Paciolus cites authorities; it is not one. */}
       <p className="mt-4 font-sans text-[11px] text-content-secondary">
         Paciolus is not a standard-setter. Standards are cited so you can read the source; thresholds that no standard
         sets are Paciolus conventions.{' '}

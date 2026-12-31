@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * ToastContainer — Sprint 582: Global Toast Notification System
+ * ToastContainer — Global Toast Notification System
  *
  * Renders toast notifications in bottom-right corner.
  * Uses framer-motion for enter/exit animations.

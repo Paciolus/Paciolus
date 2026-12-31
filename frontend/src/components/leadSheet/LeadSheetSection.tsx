@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * LeadSheetSection - Sprint 50 Lead Sheet Dashboard Section
+ * LeadSheetSection - Lead Sheet Dashboard Section
  *
  * Dashboard section displaying lead sheet groupings for audit workpapers.
  * Organizes accounts by standard lead sheet categories (A-Z).
@@ -116,7 +116,7 @@ export function LeadSheetSection({
   const [isExpanded, setIsExpanded] = useState(true)
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all')
 
-  // Filter summaries by section. Sprint 982: the backend sends categories such as
+  // Filter summaries by section. The backend sends categories such as
   // "Current Assets" and "Cost of Sales", so an exact match on 'asset' never hit.
   const filteredSummaries = useMemo(() => {
     if (!data?.summaries) return []

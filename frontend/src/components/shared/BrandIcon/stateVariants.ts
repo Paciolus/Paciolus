@@ -1,5 +1,5 @@
 /**
- * State Variants — Sprint 384
+ * State Variants
  *
  * Framer-motion variants for icon states: idle, hover, active, complete.
  * Only applied when the `state` prop is provided (zero overhead for static icons).

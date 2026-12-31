@@ -1,14 +1,14 @@
 'use client'
 
 /**
- * LeadSheetCard - Sprint 50 Lead Sheet Grouping Card
+ * LeadSheetCard - Lead Sheet Grouping Card
  *
  * Displays a single lead sheet grouping with account list,
  * totals, and drill-down capability.
  *
  * Features:
  * - Collapsible account list
- * - Section colour coding (Sprint 982: assets/liabilities/equity/revenue/expenses)
+ * - Section colour coding (assets/liabilities/equity/revenue/expenses)
  * - Debit/Credit totals and net balance, shown in full (never abbreviated or cut)
  * - Expanded account list grows with its content (no fixed max-height)
  * - Oat & Obsidian theme compliance
@@ -30,8 +30,8 @@ interface LeadSheetCardProps {
 }
 
 /**
- * Format an amount in full. Sprint 982: the card totals used to be abbreviated
- * ($1.2M), which hid the figure an auditor ties to the trial balance.
+ * Format an amount in full. An abbreviated total ($1.2M) would hide the figure an auditor ties to
+ * the trial balance.
  */
 function formatFullCurrency(value: number): string {
   const num = typeof value === 'number' ? value : Number(value) || 0
@@ -103,7 +103,7 @@ export function LeadSheetCard({ summary, index = 0 }: LeadSheetCardProps) {
         </div>
 
         {/* Totals: one row each, amounts in full. A long amount wraps under its
-            label instead of being cut off (Sprint 982). */}
+            label instead of being cut off. */}
         <dl className="border-t border-oatmeal-300 divide-y divide-oatmeal-300">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5">
             <dt className="text-[10px] uppercase tracking-wider text-content-secondary">Debits</dt>
@@ -149,7 +149,7 @@ export function LeadSheetCard({ summary, index = 0 }: LeadSheetCardProps) {
             transition={{ duration: 0.2 }}
             className="border-t border-theme overflow-hidden"
           >
-            {/* Sprint 982: no max-height here — the list grows with its accounts
+            {/* No max-height here — the list grows with its accounts
                 rather than clipping them. A very narrow card scrolls sideways. */}
             <div className="overflow-x-auto">
               <table className="w-full text-xs">

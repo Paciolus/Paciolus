@@ -5,10 +5,8 @@ import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 /**
  * Button — shared primary/secondary/ghost button primitive.
  *
- * Sprint 771a: Extracted from the ~30 hand-rolled `bg-sage-600 …` and
- * `bg-surface-card border border-oatmeal-300 …` class-string copies
- * across tool pages. Brand-token migrations (Oat & Obsidian) and
- * disabled-state changes now happen in one place.
+ * One place for the primary and secondary button styles, so brand-token (Oat & Obsidian) and
+ * disabled-state changes are made once.
  *
  * Primary  → sage-600 fill, oatmeal-50 text. Use for the page's main
  *            commit-the-action button (Run, Export, Generate).
@@ -18,9 +16,8 @@ import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
  *            Use for inline toolbar actions where primary fill would
  *            be visual noise.
  *
- * Sprint 962 (E2 "Annual Report" look, app pages are light): primary is
- * sage-700 filled, secondary is a sage-700 outline with sage-700 text, both
- * with 2px corners; ghost stays neutral.
+ * App pages are light: primary is sage-700 filled, secondary is a sage-700 outline with sage-700
+ * text, both with 2px corners; ghost stays neutral.
  *
  * Sizes:
  *   sm → text-xs, px-3 py-1.5

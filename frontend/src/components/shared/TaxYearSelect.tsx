@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * TaxYearSelect — the one tax-year control (Sprint 1134).
+ * TaxYearSelect — the one tax-year control.
  *
  * Used on every page where a tax year applies. A year awaiting sign-off is
  * listed but disabled, so a page cannot submit one. The page owns the state

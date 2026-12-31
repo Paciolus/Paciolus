@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode, type TableHTMLAttributes } from 'react'
 
 /**
- * LedgerTable — Sprint 962 (E2 "Annual Report" look).
+ * LedgerTable
  *
  * A thin wrapper for `.ledger-table` (globals.css): 1px obsidian rule under the
  * header, oatmeal-300 hairline rows, and a `tfoot` total with a single rule
@@ -11,7 +11,7 @@ import { useEffect, useRef, useState, type ReactNode, type TableHTMLAttributes }
  * box, never the page. Amount cells use `.ledger-num` (right-aligned,
  * `font-mono`).
  *
- * Sprint 968: the scroll box is `relative`, so absolutely positioned content
+ * The scroll box is `relative`, so absolutely positioned content
  * (an `sr-only` header) is clipped by it instead of widening the page; and it
  * takes keyboard focus only while it actually scrolls (WCAG 2.1.1, axe
  * `scrollable-region-focusable`), so short tables add no tab stop.

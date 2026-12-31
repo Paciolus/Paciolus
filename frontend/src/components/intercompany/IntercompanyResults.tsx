@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Composite results view — Sprint 689c.
+ * Composite results view.
  *
  * Aggregates the three result sections + headline counters.
  */

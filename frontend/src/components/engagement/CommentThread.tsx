@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * CommentThread — Sprint 113
+ * CommentThread
  *
  * Threaded comment display with inline reply form.
  * Renders inside the FollowUpItemsTable expanded detail view.

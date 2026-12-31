@@ -45,11 +45,9 @@ export function FinancialStatementsPreview({
     priorLeadSheetGrouping,
   )
 
-  // Sprint 808 (finding D-7). The payload has always carried the exact answer:
-  // how many accounts the classifier could not place, and — on the lead sheet Z
-  // summary — their names. The warning below still said the imbalance "may
-  // indicate unclassified accounts or mapping gaps", which is a diagnostic
-  // product hedging about information it is holding.
+  // The payload carries the exact answer: how many accounts the classifier could not place, and —
+  // on the lead sheet Z summary — their names. The warning below states it rather than hedging
+  // about "unclassified accounts or mapping gaps".
   //
   // Prefer the explicit fields; fall back to the Z summary so an older cached
   // payload still names the accounts rather than silently showing none.
@@ -102,7 +100,6 @@ export function FinancialStatementsPreview({
 
   return (
     <section className={`mt-8 ${disabled ? 'opacity-50 pointer-events-none' : ''}`}>
-      {/* Sprint 843 (claims review M11) */}
       <p className="text-xs font-sans text-content-tertiary mb-2">{INDEPENDENCE_NOTE}</p>
       <motion.div
         initial={{ opacity: 0, y: -10 }}
@@ -134,7 +131,7 @@ export function FinancialStatementsPreview({
           </div>
 
           <div className="flex items-center gap-3">
-            {/* Sprint 808 (D-7): statements built over unclassified accounts are
+            {/* Statements built over unclassified accounts are
                 provisional, and that has to be visible on the collapsed header —
                 the practitioner may never expand it. An unclassified account is
                 excluded from both statements, so net income is wrong by its
@@ -214,21 +211,16 @@ export function FinancialStatementsPreview({
                 </div>
 
                 {/*
-                  Sprint 808 (finding D-7): name the accounts.
+                  Name the accounts.
 
-                  This block used to say the imbalance "may indicate
-                  unclassified accounts or mapping gaps" — while the payload it
-                  was rendering already carried `unclassified_count` and, on the
-                  lead sheet Z summary, the account names. A diagnostic product
-                  telling the practitioner something *may* be wrong while
-                  holding the exact answer is the whole of the finding.
+                  The payload carries `unclassified_count` and, on the lead sheet Z
+                  summary, the account names, so say which accounts they are
+                  rather than that something *may* be wrong.
 
                   Two separate conditions, deliberately not merged:
                   - Unclassified accounts are excluded from **both** statements,
                     so net income is understated or overstated by their sum
-                    regardless of whether the balance sheet foots. The review
-                    measured net income of $460,000 against a true $160,000 from
-                    a single dropped salary line. This must warn even when
+                    regardless of whether the balance sheet foots. This must warn even when
                     BALANCED.
                   - An imbalance with nothing unclassified is a different
                     problem and gets different words.
@@ -261,7 +253,7 @@ export function FinancialStatementsPreview({
                   </div>
                 )}
 
-                {/* Sprint 867: pre-closing TB — the period's result is presented in equity */}
+                {/* Pre-closing TB — the period's result is presented in equity */}
                 {Math.abs(totals.unclosedEarnings) >= 0.01 && (
                   <p className="text-xs text-content-secondary font-sans" data-testid="unclosed-earnings-note">
                     Revenue and expense accounts carry open balances on this trial balance, so Equity

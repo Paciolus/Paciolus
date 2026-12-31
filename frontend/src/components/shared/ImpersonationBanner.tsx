@@ -1,15 +1,15 @@
 'use client'
 
 /**
- * Impersonation Banner — Sprint 590
+ * Impersonation Banner
  *
  * Persistent top banner shown when viewing as a customer.
  * Cannot be dismissed. Shows target email, time remaining, and end session button.
  *
- * Sprint 840: "End Session" revokes the token server-side before discarding
+ * "End Session" revokes the token server-side before discarding
  * it, so the token does not stay valid for its full 15 minutes.
  *
- * Sprint 872 (AZ-13): the token and the customer's email are held in memory
+ * The token and the customer's email are held in memory
  * only (`lib/impersonationState`); logout clears them and a reload loses them.
  */
 
@@ -23,7 +23,7 @@ export function ImpersonationBanner() {
   // A ref, so the 1-second timer effect below never has to restart for a token refresh.
   const adminTokenRef = useRef(adminToken)
   adminTokenRef.current = adminToken
-  // Sprint 872 (AZ-13): held in memory only — never in browser storage.
+  // Held in memory only — never in browser storage.
   const impersonation = useImpersonation()
   const [timeRemaining, setTimeRemaining] = useState('')
   const [endError, setEndError] = useState<string | null>(null)
@@ -54,7 +54,7 @@ export function ImpersonationBanner() {
     if (typeof window === 'undefined') return
     const impersonationToken = getImpersonation()?.token
     if (impersonationToken) {
-      // PR #232 review: wait for the server to revoke before discarding the
+      // Wait for the server to revoke before discarding the
       // token or navigating — a fire-and-forget POST can be cancelled by the
       // page unload, leaving the token live for the rest of its 15 minutes.
       const { ok } = await apiPost('/internal/admin/impersonate/stop', adminTokenRef.current, { token: impersonationToken })

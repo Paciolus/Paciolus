@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * ModalShell — the one frame every app overlay uses (Sprint 969, council D-12).
+ * ModalShell — the one frame every app overlay uses.
  *
  * Gives each overlay what WCAG 2.1 asks of a modal dialog:
  *   - role="dialog" (or "alertdialog" for destructive confirmations), aria-modal,

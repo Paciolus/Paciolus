@@ -1,5 +1,5 @@
 /**
- * Lead-sheet sections — Sprint 982
+ * Lead-sheet sections
  *
  * The backend sends each lead sheet's category as display text ("Current Assets",
  * "Non-Current Liabilities", "Cost of Sales", ... — `LEAD_SHEET_CATEGORY` in

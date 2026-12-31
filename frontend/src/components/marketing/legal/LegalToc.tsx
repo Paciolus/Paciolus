@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 
 /**
- * LegalToc — Sprint 954. The contents list beside a legal document: a sticky
+ * LegalToc. The contents list beside a legal document: a sticky
  * column on desktop, a collapsed <details> on phones (CSS shows one or the
  * other). Marks the section being read with `aria-current`.
  */

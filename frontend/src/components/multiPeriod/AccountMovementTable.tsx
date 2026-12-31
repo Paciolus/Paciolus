@@ -12,7 +12,7 @@ import {
 } from './constants'
 import { MovementBadge } from './MovementBadge'
 
-// Sprint 773c: hoisted out of the useMemo body so it's not recreated
+// Hoisted out of the useMemo body so it's not recreated
 // on every memo run. Returns a string for `account_name` (locale-aware
 // sort) and a number for the abs-value columns.
 function getSortValue(m: AccountMovement, sortKey: string): string | number {
@@ -29,7 +29,7 @@ function getSortValue(m: AccountMovement, sortKey: string): string | number {
   }
 }
 
-/** Sprint 917 (MP-4): change and % on the economic basis, so the number agrees with the badge. */
+/** Change and % on the economic basis, so the number agrees with the badge. */
 function ChangeCells({ movement }: { movement: AccountMovement }) {
   const { amount, percent } = economicChange(movement)
   return (
