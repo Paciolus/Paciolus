@@ -13,11 +13,28 @@
 import React, { useRef, useState } from 'react';
 import { useMappings } from '@/contexts/MappingContext';
 import { ModalShell } from '@/components/ui/ModalShell';
-import { MappingConfig } from '@/types/mapping';
+import { ACCOUNT_TYPES, MappingConfig } from '@/types/mapping';
 
 interface MappingToolbarProps {
-  onRerunAudit?: () => void;
+  /** Re-run the analysis with these account types (every manual type then in force). */
+  onRerunAudit?: (overrides: Record<string, string>) => void;
   disabled?: boolean;
+}
+
+const IMPORT_ERROR =
+  'This file is not a Paciolus mappings file, so no account types were changed. Choose a JSON file saved with Export.';
+
+/** Read a file saved with Export, or null when it is anything else. */
+function parseMappingConfig(text: string): MappingConfig | null {
+  let config: unknown;
+  try {
+    config = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const mappings = (config as Partial<MappingConfig> | null)?.mappings;
+  if (!mappings || typeof mappings !== 'object' || Array.isArray(mappings)) return null;
+  return Object.values(mappings).every(type => ACCOUNT_TYPES.includes(type)) ? (config as MappingConfig) : null;
 }
 
 export function MappingToolbar({ onRerunAudit, disabled = false }: MappingToolbarProps) {
@@ -30,6 +47,7 @@ export function MappingToolbar({ onRerunAudit, disabled = false }: MappingToolba
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
 
   const handleImportClick = () => {
     fileInputRef.current?.click();
@@ -39,23 +57,11 @@ export function MappingToolbar({ onRerunAudit, disabled = false }: MappingToolba
     const file = e.target.files?.[0];
     if (!file) return;
 
-    try {
-      const text = await file.text();
-      const config = JSON.parse(text) as MappingConfig;
-
-      if (!config.mappings || typeof config.mappings !== 'object') {
-        throw new Error('Invalid mapping configuration');
-      }
-
-      importConfig(config);
-
-      // Re-run audit with new mappings if callback provided
-      if (onRerunAudit) {
-        onRerunAudit();
-      }
-    } catch (error) {
-      console.error('Failed to import mappings:', error);
-      // Could add toast notification here
+    const config = parseMappingConfig(await file.text().catch(() => ''));
+    setImportError(config ? null : IMPORT_ERROR);
+    if (config) {
+      // The new types reach the context on the next render, so the re-run is given them directly.
+      onRerunAudit?.(importConfig(config));
     }
 
     // Reset file input
@@ -72,9 +78,8 @@ export function MappingToolbar({ onRerunAudit, disabled = false }: MappingToolba
   const confirmClear = () => {
     clearAllMappings();
     setShowClearConfirm(false);
-    if (onRerunAudit) {
-      onRerunAudit();
-    }
+    setImportError(null);
+    onRerunAudit?.({});
   };
 
   return (
@@ -204,6 +209,10 @@ export function MappingToolbar({ onRerunAudit, disabled = false }: MappingToolba
           Clear
         </button>
       </div>
+
+      {importError && (
+        <p role="alert" className="basis-full text-sm font-sans text-clay-700">{importError}</p>
+      )}
 
       {showClearConfirm && (
         // Dialog role, focus trap and Escape via the shared ModalShell.

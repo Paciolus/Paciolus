@@ -84,6 +84,13 @@ describe('buildTrialBalanceFormData', () => {
 })
 
 describe('classifyTrialBalanceFailure', () => {
+  it("shows the server's reason when the linked engagement is completed, not a duplicate-run message", () => {
+    const error = 'This engagement is completed. Reopen the engagement to make changes.'
+    expect(classifyTrialBalanceFailure({ ok: false, status: 409, error, errorCode: 'ENGAGEMENT_COMPLETED' }))
+      .toEqual({ kind: 'transport', status: 409, message: error })
+    expect(classifyTrialBalanceFailure({ ok: false, status: 409, error: 'x', errorCode: 'CONFLICT' }).kind).toBe('duplicate')
+  })
+
   it('maps 401 → auth', () => {
     expect(
       classifyTrialBalanceFailure({ ok: false, status: 401, error: 'auth' }),

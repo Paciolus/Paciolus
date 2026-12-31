@@ -116,6 +116,7 @@ export function useTrialBalanceAudit({ engagementMetadata = null }: UseTrialBala
     // Actions
     resetAudit: preflight.resetAll,
     handleRerunAudit: upload.handleRerunAudit,
+    typeChangesPending: upload.typeChangesPending,
   }
 }
 

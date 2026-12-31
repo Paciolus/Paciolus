@@ -4,7 +4,7 @@
  * useTrialBalancePreflight — Preflight orchestration, inspection gates, workbook/PDF/column mapping
  */
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import type { ColumnMapping, ColumnDetectionInfo } from '@/components/mapping'
 import { useFileUpload } from '@/hooks/useFileUpload'
 import { usePreflight } from '@/hooks/usePreflight'
@@ -90,7 +90,24 @@ export function useTrialBalancePreflight(upload: UploadControls): UseTrialBalanc
   // Preflight token from preview/inspect (used to skip re-upload on audit)
   const [preflightToken, setPreflightToken] = useState<string | null>(null)
 
+  // Steps of an earlier file are ignored once another file is picked or the page is reset.
+  const fileStepRef = useRef(0)
+
   const { problem: fileProblem, check: checkFile, clear: clearFileProblem } = useUploadFileCheck()
+
+  const resetAll = useCallback(() => {
+    fileStepRef.current++
+    setShowPreflight(false)
+    setShowWorkbookInspector(false)
+    setPendingWorkbookInfo(null)
+    setShowPdfPreview(false)
+    setPendingPdfPreview(null)
+    setColumnMappingSource(null)
+    setPreflightToken(null)
+    clearFileProblem()
+    preflight.reset()
+    upload.resetAudit()
+  }, [preflight, upload, clearFileProblem])
 
   const handleFileUpload = useCallback(async (file: File) => {
     if (upload.user && upload.user.is_verified === false) {
@@ -100,16 +117,16 @@ export function useTrialBalancePreflight(upload: UploadControls): UseTrialBalanc
     // Refuse a wrong type or an oversized file before sending it.
     if (!checkFile(file)) return
 
+    // The results on screen belong to the previous file. Clear them, so no figure or export
+    // carries this file's name.
+    resetAll()
+    const step = fileStepRef.current
     upload.setSelectedFile(file)
-    upload.setUserColumnMapping(null)
-    setColumnMappingSource(null)
-    upload.setSelectedSheets(null)
 
     // Run pre-flight check first
-    setShowPreflight(false)
     await preflight.runPreflight(file)
-    setShowPreflight(true)
-  }, [preflight, upload, checkFile])
+    if (step === fileStepRef.current) setShowPreflight(true)
+  }, [preflight, upload, checkFile, resetAll])
 
   const handlePreflightProceed = useCallback(async () => {
     setShowPreflight(false)
@@ -145,6 +162,7 @@ export function useTrialBalancePreflight(upload: UploadControls): UseTrialBalanc
 
     preflight.reset()
 
+    const step = fileStepRef.current
     const effectiveMapping = preflightMapping ?? null
     const selectedFile = upload.selectedFile
 
@@ -165,6 +183,8 @@ export function useTrialBalancePreflight(upload: UploadControls): UseTrialBalanc
           { method: 'POST', body: formData },
         )
 
+        if (step !== fileStepRef.current) return
+
         if (previewOk && pdfPreview) {
           setPendingPdfPreview(pdfPreview)
           setPreflightToken(pdfPreview.preflight_token ?? null)
@@ -177,6 +197,7 @@ export function useTrialBalancePreflight(upload: UploadControls): UseTrialBalanc
         upload.stopProgressIndicator()
         await upload.runAudit(selectedFile, upload.materialityThreshold, false, effectiveMapping, null)
       } catch (error) {
+        if (step !== fileStepRef.current) return
         console.error('PDF preview failed:', error instanceof Error ? error.name : 'unknown error')
         upload.stopProgressIndicator()
         await upload.runAudit(selectedFile, upload.materialityThreshold, false, effectiveMapping, null)
@@ -195,6 +216,8 @@ export function useTrialBalancePreflight(upload: UploadControls): UseTrialBalanc
           { method: 'POST', body: formData },
         )
 
+        if (step !== fileStepRef.current) return
+
         if (inspectOk && workbookInfo?.requires_sheet_selection) {
           setPendingWorkbookInfo(workbookInfo)
           setPreflightToken(workbookInfo.preflight_token ?? null)
@@ -209,6 +232,7 @@ export function useTrialBalancePreflight(upload: UploadControls): UseTrialBalanc
         upload.stopProgressIndicator()
         await upload.runAudit(selectedFile, upload.materialityThreshold, false, effectiveMapping, null, excelToken)
       } catch (error) {
+        if (step !== fileStepRef.current) return
         console.error('Workbook inspection failed:', error instanceof Error ? error.name : 'unknown error')
         upload.stopProgressIndicator()
         await upload.runAudit(selectedFile, upload.materialityThreshold, false, effectiveMapping, null)
@@ -276,19 +300,6 @@ export function useTrialBalancePreflight(upload: UploadControls): UseTrialBalanc
   }, [upload])
 
   const { isDragging, handleDrop, handleDragOver, handleDragLeave, handleFileSelect } = useFileUpload(handleFileUpload)
-
-  const resetAll = useCallback(() => {
-    setShowPreflight(false)
-    setShowWorkbookInspector(false)
-    setPendingWorkbookInfo(null)
-    setShowPdfPreview(false)
-    setPendingPdfPreview(null)
-    setColumnMappingSource(null)
-    setPreflightToken(null)
-    clearFileProblem()
-    preflight.reset()
-    upload.resetAudit()
-  }, [preflight, upload, clearFileProblem])
 
   return {
     preflightStatus: preflight.status,

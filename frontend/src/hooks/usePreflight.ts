@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { useOptionalEngagementContext } from '@/contexts/EngagementContext'
 import type { PreFlightReport } from '@/types/preflight'
@@ -23,7 +23,11 @@ export function usePreflight(): UsePreflightReturn {
   const [report, setReport] = useState<PreFlightReport | null>(null)
   const [error, setError] = useState('')
 
+  // Only the newest check may write state; a reset makes one in progress stale.
+  const checkIdRef = useRef(0)
+
   const runPreflight = useCallback(async (file: File) => {
+    const checkId = ++checkIdRef.current
     setStatus('loading')
     setReport(null)
     setError('')
@@ -36,6 +40,7 @@ export function usePreflight(): UsePreflightReturn {
     }
 
     const result = await uploadFetch<PreFlightReport>('/audit/preflight', formData, token ?? null)
+    if (checkId !== checkIdRef.current) return
 
     if (!result.ok) {
       setStatus('error')
@@ -54,6 +59,7 @@ export function usePreflight(): UsePreflightReturn {
   }, [token, engagement])
 
   const reset = useCallback(() => {
+    checkIdRef.current++
     setStatus('idle')
     setReport(null)
     setError('')

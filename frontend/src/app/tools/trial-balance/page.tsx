@@ -72,7 +72,7 @@ function HomeContent() {
     // File upload
     isDragging, handleDrop, handleDragOver, handleDragLeave, handleFileSelect, fileProblem,
     // Actions
-    resetAudit, handleRerunAudit,
+    resetAudit, handleRerunAudit, typeChangesPending,
   } = useTrialBalanceAudit({ engagementMetadata })
 
   useCanvasAccentSync(auditStatus)
@@ -212,6 +212,7 @@ function HomeContent() {
                     isLoadingComparison={isLoadingComparison}
                     onIndustryChange={handleIndustryChange}
                     onRerunAudit={handleRerunAudit}
+                    typeChangesPending={typeChangesPending}
                     onReset={resetAudit}
                     onExportPopulationProfilePDF={handlePopulationProfileExportPDF}
                     onExportPopulationProfileCSV={handlePopulationProfileExportCSV}
