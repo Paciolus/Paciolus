@@ -1,6 +1,5 @@
 """
 Paciolus API — Testing Tool Response Models
-Sprints 218-219: Phase XXIX — API Integration Hardening
 
 Typed Pydantic models replacing response_model=dict for:
 - Journal Entry Testing (JE)
@@ -19,8 +18,7 @@ from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
-# Sprint 884 (TQ-12, OUT-19): amounts validate as Decimal and go out as exact
-# JSON numbers (they were float fields, which rounded to 17 digits).
+# Amounts validate as Decimal and go out as exact JSON numbers (a float field would round to 17 digits).
 from shared.exact_json import ExactMoney
 from shared.methodology_schemas import MethodologyRecordModel
 
@@ -30,7 +28,7 @@ from shared.methodology_schemas import MethodologyRecordModel
 
 
 class TopFlagResponse(BaseModel):
-    """Sprint 887 (OUT-17): one listed flag with explicit tool and test identifiers."""
+    """One listed flag with explicit tool and test identifiers."""
 
     tool: str
     test_key: str
@@ -49,14 +47,14 @@ class CompositeScoreResponse(BaseModel):
     flags_by_severity: dict[str, int]
     top_findings: list[str]
     top_flags: list[TopFlagResponse] = []
-    # Sprint 831: reasons a severity floor raised the score (Paciolus convention).
+    # Reasons a severity floor raised the score (Paciolus convention).
     score_basis: list[str] = []
 
 
 class DataQualityResponse(BaseModel):
     """Data quality assessment — shared by JE and AP."""
 
-    # Sprint 886 (OUT-14): a percentage, 0–100, for every tool.
+    # A percentage, 0–100, for every tool.
     completeness_score: float = Field(ge=0, le=100)
     field_fill_rates: dict[str, float]
     detected_issues: list[str]
@@ -64,7 +62,7 @@ class DataQualityResponse(BaseModel):
 
 
 class BenfordAnalysisResponse(BaseModel):
-    """Benford's Law first-digit analysis — shared by JE (and Payroll/Revenue in Sprint 219)."""
+    """Benford's Law first-digit analysis — shared by JE, Payroll and Revenue."""
 
     passed_prechecks: bool
     precheck_message: Optional[str] = None
@@ -116,7 +114,7 @@ class JEFlaggedEntryResponse(BaseModel):
 
 
 class JEPairGroupMemberResponse(BaseModel):
-    """One row of a reciprocal pair group (Sprint 1003)."""
+    """One row of a reciprocal pair group."""
 
     row_number: int
     side: Literal["debit", "credit", "both"]
@@ -126,7 +124,7 @@ class JEPairGroupMemberResponse(BaseModel):
 
 
 class JEPairGroupResponse(BaseModel):
-    """Rows of one amount that pair with one another, listed once (Sprint 1003).
+    """Rows of one amount that pair with one another, listed once.
 
     Every pair is rebuilt from ``members`` with ``rule``: each flagged entry of
     the test names its group in ``details.pair_group`` and carries its
@@ -143,7 +141,7 @@ class JEPairGroupResponse(BaseModel):
 
 
 class FlagListingResponse(BaseModel):
-    """How many flags a capped list shows of how many the test flagged (Sprint 1015, 10A).
+    """How many flags a capped list shows of how many the test flagged.
 
     Present only on a test whose list was cut at its cap; ``cap`` is the run's
     value and ``selection`` the rule that chose the listed flags.
@@ -153,12 +151,12 @@ class FlagListingResponse(BaseModel):
     flagged: int
     cap: int
     selection: str
-    # Sprint 1018 (10D): every flag of the test by severity, listed or not.
+    # Every flag of the test by severity, listed or not.
     by_severity: Optional[dict[str, int]] = None
 
 
 class RepresentativeGroupResponse(BaseModel):
-    """A group of which a test flags only the largest few entries (Sprint 1019, 10E)."""
+    """A group of which a test flags only the largest few entries."""
 
     group: str
     shown: int
@@ -180,11 +178,11 @@ class JETestResultResponse(BaseModel):
     flagged_entries: list[JEFlaggedEntryResponse]
     skipped: bool = False
     skip_reason: Optional[str] = None
-    # Sprint 1019 (10E): groups of which only the largest few are flagged.
+    # Groups of which only the largest few are flagged.
     representative: Optional[list[RepresentativeGroupResponse]] = None
-    # Sprint 1015 (10A): present when the list was cut at its cap.
+    # Present when the list was cut at its cap.
     listing: Optional[FlagListingResponse] = None
-    # Sprint 1003: the reciprocal-entries test's pair groups (absent on other tests).
+    # The reciprocal-entries test's pair groups (absent on other tests).
     pair_groups: Optional[list[JEPairGroupResponse]] = None
 
 
@@ -243,13 +241,13 @@ class SamplingResultResponse(BaseModel):
 
 
 class SettingIgnoredResponse(BaseModel):
-    """A saved testing setting that was not applied, and why (Sprint 836)."""
+    """A saved testing setting that was not applied, and why."""
 
     key: str
     reason: str
 
 
-# Sprint 836: saved practice-settings thresholds that differ from the engine
+# Saved practice-settings thresholds that differ from the engine
 # default (field -> value), and saved keys that were not applied.
 SettingsAppliedValue = bool | int | float | list[float]
 
@@ -257,7 +255,7 @@ SettingsAppliedValue = bool | int | float | list[float]
 class JETestingResponse(BaseModel):
     """Complete journal entry testing response.
 
-    Uses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).
+    Uses extra='ignore' — unknown fields silently dropped.
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -269,7 +267,7 @@ class JETestingResponse(BaseModel):
     column_detection: Optional[GLColumnDetectionResponse] = None
     benford_result: Optional[BenfordAnalysisResponse] = None
     sampling_result: Optional[dict[str, Any]] = None
-    # Sprint 1088: what this run applied; the exports print it.
+    # What this run applied; the exports print it.
     methodology: Optional[MethodologyRecordModel] = None
     settings_applied: dict[str, SettingsAppliedValue] = {}
     settings_ignored: list[SettingIgnoredResponse] = []
@@ -323,7 +321,7 @@ class APTestResultResponse(BaseModel):
     flagged_entries: list[APFlaggedEntryResponse]
     skipped: bool = False
     skip_reason: Optional[str] = None
-    # Sprint 1015 (10A): present when the list was cut at its cap.
+    # Present when the list was cut at its cap.
     listing: Optional[FlagListingResponse] = None
 
 
@@ -350,7 +348,7 @@ class APColumnDetectionResponse(BaseModel):
 
 
 class DuplicatePaymentVendorRateResponse(BaseModel):
-    """One vendor's duplicate-payment rate (Sprint 643; declared Sprint 886, OUT-12)."""
+    """One vendor's duplicate-payment rate."""
 
     vendor: str
     duplicate_payments: int
@@ -377,7 +375,7 @@ class DuplicatePaymentSummaryResponse(BaseModel):
 class APTestingResponse(BaseModel):
     """Complete AP payment testing response.
 
-    Uses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).
+    Uses extra='ignore' — unknown fields silently dropped.
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -389,7 +387,7 @@ class APTestingResponse(BaseModel):
     methodology: Optional[MethodologyRecordModel] = None
     settings_applied: dict[str, SettingsAppliedValue] = {}
     settings_ignored: list[SettingIgnoredResponse] = []
-    # Sprint 886 (OUT-12): emitted since Sprint 643 but undeclared, so it was dropped here.
+    # Declared so the response model does not drop it.
     duplicate_payment_summary: Optional[DuplicatePaymentSummaryResponse] = None
 
 
@@ -413,14 +411,13 @@ class ReconciliationMatchResponse(BaseModel):
 
     bank_txn: Optional[TransactionResponse] = None
     ledger_txn: Optional[TransactionResponse] = None
-    # Sprint 833: "split" (Sprint 639, one bank txn to 2-4 ledger txns) was
-    # missing here, so any result containing a split failed response
-    # validation and the endpoint returned 500.
+    # Includes "split" (one bank txn to 2-4 ledger txns): without it here, a result containing a split fails
+    # response validation.
     match_type: Literal["matched", "bank_only", "ledger_only", "split"]
     match_confidence: float
-    # Sprint 639: every ledger txn in a split (ledger_txn is the first).
+    # Every ledger txn in a split (ledger_txn is the first).
     ledger_txns: Optional[list[TransactionResponse]] = None
-    # Sprint 833: set on a bank_only item whose split search was capped.
+    # Set on a bank_only item whose split search was capped.
     split_search_limited: Optional[bool] = None
 
 
@@ -454,7 +451,7 @@ class BankColumnDetectionResponse(BaseModel):
 
 
 class SplitSearchDisclosureResponse(BaseModel):
-    """Sprint 833: bounds the split-match search ran under (Paciolus convention)."""
+    """Bounds the split-match search ran under (Paciolus convention)."""
 
     date_window_days: int
     max_candidates: int
@@ -464,7 +461,7 @@ class SplitSearchDisclosureResponse(BaseModel):
 
 
 class SuggestedJournalEntryResponse(BaseModel):
-    """Sprint 639 / 838: a proposed JE for an unmatched bank-only item.
+    """A proposed JE for an unmatched bank-only item.
 
     The engine classifies the bank description and proposes a generic
     debit / credit pair; it books nothing -- the practitioner reviews,
@@ -498,14 +495,12 @@ class BankRecResponse(BaseModel):
     rec_tests: Optional[list[dict]] = None
     outstanding_aging: Optional[list[dict]] = None
     composite_score: Optional[dict] = None
-    # Sprint 763 (RPT-10 finish): the thresholds the engine actually
-    # applied (materiality / performance materiality / amount tolerance /
-    # date tolerance) plus a ``materiality_source`` tag of "caller" or
-    # "default".  Decimal values are stringified to preserve precision.
+    # The thresholds the engine actually applied (materiality / performance materiality / amount tolerance /
+    # date tolerance) plus a ``materiality_source`` tag of "caller" or "default".  Decimal values are
+    # stringified to preserve precision.
     active_thresholds: Optional[dict] = None
     split_search: Optional[SplitSearchDisclosureResponse] = None
-    # Sprint 838: the engine has produced these since Sprint 639, but the
-    # field was undeclared, so FastAPI's response_model dropped them.
+    # Declared so FastAPI's response_model does not drop them.
     suggested_journal_entries: Optional[list[SuggestedJournalEntryResponse]] = None
     methodology: Optional[MethodologyRecordModel] = None
 
@@ -711,7 +706,7 @@ class TWMColumnDetectionResponse(BaseModel):
 class ThreeWayMatchResponse(BaseModel):
     """Complete three-way match response.
 
-    Uses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).
+    Uses extra='ignore' — unknown fields silently dropped.
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -728,7 +723,7 @@ class ThreeWayMatchResponse(BaseModel):
     config: ThreeWayMatchConfigResponse
     settings_applied: dict[str, SettingsAppliedValue] = {}
     settings_ignored: list[SettingIgnoredResponse] = []
-    # Sprint 839: values supplied for this run only (they win over saved
+    # Values supplied for this run only (they win over saved
     # settings; the saved value each replaced is listed in settings_ignored).
     settings_run_overrides: dict[str, SettingsAppliedValue] = {}
     methodology: Optional[MethodologyRecordModel] = None
@@ -780,7 +775,7 @@ class ARTestResultResponse(BaseModel):
     flagged_entries: list[ARFlaggedEntryResponse]
     skipped: bool
     skip_reason: Optional[str] = None
-    # Sprint 1019 (10E): groups of which only the largest few are flagged.
+    # Groups of which only the largest few are flagged.
     representative: Optional[list[RepresentativeGroupResponse]] = None
 
 
@@ -796,14 +791,14 @@ class ARCompositeScoreResponse(BaseModel):
     top_findings: list[str]
     top_flags: list[TopFlagResponse] = []
     has_subledger: bool
-    # Sprint 831: reasons a severity floor raised the score (Paciolus convention).
+    # Reasons a severity floor raised the score (Paciolus convention).
     score_basis: list[str] = []
 
 
 class ARDataQualityResponse(BaseModel):
     """AR data quality — differs from shared (tb/subledger counts)."""
 
-    completeness_score: float = Field(ge=0, le=100)  # Sprint 886 (OUT-14): 0–100
+    completeness_score: float = Field(ge=0, le=100)  # 0–100
     field_fill_rates: dict[str, float]
     detected_issues: list[str]
     total_tb_accounts: int
@@ -872,7 +867,7 @@ class ARAgingBucketResponse(BaseModel):
 class ARAgingResponse(BaseModel):
     """Complete AR aging analysis response.
 
-    Uses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).
+    Uses extra='ignore' — unknown fields silently dropped.
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -883,7 +878,7 @@ class ARAgingResponse(BaseModel):
     tb_column_detection: Optional[ARTBColumnDetectionResponse] = None
     sl_column_detection: Optional[ARSLColumnDetectionResponse] = None
     ar_summary: Optional[ARSummaryResponse] = None
-    # Sprint 886 (OUT-12): emitted by the engine but undeclared, so it was dropped here.
+    # Declared so the response model does not drop it.
     aging_schedule: Optional[list[ARAgingBucketResponse]] = None
     methodology: Optional[MethodologyRecordModel] = None
 
@@ -928,7 +923,7 @@ class PayrollFlaggedEntryResponse(BaseModel):
 
 
 class PayrollSharedAccountGroupResponse(BaseModel):
-    """One bank account used by more than one employee name, listed once (Sprint 1037).
+    """One bank account used by more than one employee name, listed once.
 
     Each PR-T10 bank-account flag names its group in ``details.account_group`` and
     carries ``details.employee_count``; the names are listed here, not on every flag.
@@ -958,9 +953,9 @@ class PayrollTestResultResponse(BaseModel):
     flagged_entries: list[PayrollFlaggedEntryResponse]
     skipped: bool = False
     skip_reason: Optional[str] = None
-    # Sprint 1015 (10A): present when the list was cut at its cap.
+    # Present when the list was cut at its cap.
     listing: Optional[FlagListingResponse] = None
-    # Sprint 1037 (35B): PR-T10's shared bank accounts, each listed once.
+    # PR-T10's shared bank accounts, each listed once.
     shared_account_groups: Optional[list[PayrollSharedAccountGroupResponse]] = None
 
 
@@ -1004,7 +999,7 @@ class PayrollCompositeScoreResponse(BaseModel):
     flag_rate: float
     flags_by_severity: dict[str, int]
     top_findings: list[dict[str, Any]]
-    # Sprint 831: reasons a severity floor raised the score (Paciolus convention).
+    # Reasons a severity floor raised the score (Paciolus convention).
     score_basis: list[str] = []
 
 
@@ -1033,7 +1028,7 @@ class HeadcountRollforwardResponse(BaseModel):
 class PayrollTestingResponse(BaseModel):
     """Complete payroll testing response.
 
-    Uses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).
+    Uses extra='ignore' — unknown fields silently dropped.
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -1045,7 +1040,7 @@ class PayrollTestingResponse(BaseModel):
     filename: str
     settings_applied: dict[str, SettingsAppliedValue] = {}
     settings_ignored: list[SettingIgnoredResponse] = []
-    # Sprint 886 (OUT-12): emitted by the engine but undeclared, so they were dropped here.
+    # Declared so the response model does not drop them.
     payroll_register_total: Optional[ExactMoney] = None
     department_summary: Optional[list[PayrollDepartmentSummaryResponse]] = None
     headcount_rollforward: Optional[HeadcountRollforwardResponse] = None
@@ -1069,7 +1064,7 @@ class RevenueEntryResponse(BaseModel):
     reference: Optional[str] = None
     posted_by: Optional[str] = None
     row_number: int
-    # Contract-aware fields (ASC 606 / IFRS 15 — Sprint 352)
+    # Contract-aware fields (ASC 606 / IFRS 15)
     contract_id: Optional[str] = None
     performance_obligation_id: Optional[str] = None
     recognition_method: Optional[str] = None
@@ -1105,9 +1100,9 @@ class RevenueTestResultResponse(BaseModel):
     flagged_entries: list[RevenueFlaggedEntryResponse]
     skipped: bool = False
     skip_reason: Optional[str] = None
-    # Sprint 1015 (10A): present when the list was cut at its cap.
+    # Present when the list was cut at its cap.
     listing: Optional[FlagListingResponse] = None
-    # Sprint 998: what the analysis used (RT-02 period end and window; RT-08 grouping).
+    # What the analysis used (RT-02 period end and window; RT-08 grouping).
     analysis_basis: Optional[dict[str, Any]] = None
 
 
@@ -1122,7 +1117,7 @@ class RevenueColumnDetectionResponse(BaseModel):
     entry_type_column: Optional[str] = None
     reference_column: Optional[str] = None
     posted_by_column: Optional[str] = None
-    # Contract-aware columns (ASC 606 / IFRS 15 — Sprint 352)
+    # Contract-aware columns (ASC 606 / IFRS 15)
     contract_id_column: Optional[str] = None
     performance_obligation_id_column: Optional[str] = None
     recognition_method_column: Optional[str] = None
@@ -1148,7 +1143,7 @@ class ContractEvidenceLevelResponse(BaseModel):
 class RevenueTestingResponse(BaseModel):
     """Complete revenue testing response.
 
-    Uses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).
+    Uses extra='ignore' — unknown fields silently dropped.
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -1158,11 +1153,11 @@ class RevenueTestingResponse(BaseModel):
     data_quality: Optional[DataQualityResponse] = None
     column_detection: Optional[RevenueColumnDetectionResponse] = None
     contract_evidence: Optional[ContractEvidenceLevelResponse] = None
-    # Sprint 902 (PR #361 review): the memo's Revenue Quality Indicators divide by
-    # these; without them here extra="ignore" dropped both on the way to the page.
+    # The memo's Revenue Quality Indicators divide by
+    # these; without them here extra="ignore" would drop both on the way to the page.
     total_revenue: Optional[ExactMoney] = None
     amount_tested: Optional[ExactMoney] = None
-    # Sprint 1017 (decision 6): the memo's High-Risk Entries amount (entries by their own severity).
+    # The memo's High-Risk Entries amount (entries by their own severity).
     high_severity_amount: Optional[ExactMoney] = None
     methodology: Optional[MethodologyRecordModel] = None
 
@@ -1214,7 +1209,7 @@ class FATestResultResponse(BaseModel):
     severity: Literal["high", "medium", "low"]
     description: str
     flagged_entries: list[FAFlaggedEntryResponse]
-    # Sprint 1032: a test that did not run says so (as JE, AP and payroll results do).
+    # A test that did not run says so (as JE, AP and payroll results do).
     skipped: bool = False
     skip_reason: Optional[str] = None
 
@@ -1242,7 +1237,7 @@ class FAColumnDetectionResponse(BaseModel):
 class FATestingResponse(BaseModel):
     """Complete fixed asset testing response.
 
-    Uses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).
+    Uses extra='ignore' — unknown fields silently dropped.
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -1298,7 +1293,7 @@ class InvTestResultResponse(BaseModel):
     severity: Literal["high", "medium", "low"]
     description: str
     flagged_entries: list[InvFlaggedEntryResponse]
-    # Sprint 1032: a test that did not run says so (as JE, AP and payroll results do).
+    # A test that did not run says so (as JE, AP and payroll results do).
     skipped: bool = False
     skip_reason: Optional[str] = None
 
@@ -1323,7 +1318,7 @@ class InvColumnDetectionResponse(BaseModel):
 class InvTestingResponse(BaseModel):
     """Complete inventory testing response.
 
-    Uses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).
+    Uses extra='ignore' — unknown fields silently dropped.
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -1382,7 +1377,7 @@ class SamplingDesignResponse(BaseModel):
     selected_items: list[SamplingSelectedItemResponse]
     random_start: Optional[float] = None
     strata_summary: list[SamplingStratumSummaryResponse] = []
-    # Sprint 898 (A-F1): credit balances MUS could not select (count and value).
+    # Credit balances MUS could not select (count and value).
     mus_negative_excluded_count: int = 0
     mus_negative_excluded_value: ExactMoney = Decimal("0")
     methodology: Optional[MethodologyRecordModel] = None
@@ -1411,7 +1406,7 @@ class SamplingEvaluationResponse(BaseModel):
     sample_value: ExactMoney
     errors_found: int
     total_misstatement: ExactMoney
-    # Sprint 825 (S6): these four, and taintings_ranked, are the OVERSTATEMENT
+    # These four, and taintings_ranked, are the OVERSTATEMENT
     # evaluation. Overstatements and understatements are bounded separately and
     # never netted (AICPA Audit Sampling Guide); the understatement side is in
     # the understatement_* fields below. `conclusion` is "fail" if either

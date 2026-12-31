@@ -1,26 +1,22 @@
-"""Client access policy helpers (Sprint 754 — relocated from `shared/helpers.py`).
+"""Client access policy helpers.
 
-Hosts the four client-access helpers that govern who can read/write a
+Hosts the client-access helpers that govern who can read/write a
 `Client` record:
 
-  - `client_scope(db, user_id)` — the SQL filter every manager uses
-    (Sprint 853: firm clients belong to the firm, personal clients to
-    their creator); `can_access_client` is its Python form.
+  - `client_scope(db, user_id)` — the SQL filter every manager uses (firm
+    clients belong to the firm, personal clients to their creator);
+    `can_access_client` is its Python form.
   - `is_authorized_for_client(user, client, db)` — predicate form.
   - `get_accessible_client(user, client_id, db)` — `Client | None`.
   - `require_client(...)` — FastAPI dependency raising 404 if access is
     denied. Org-scoped (broader auth surface).
   - `require_client_owner(...)` — FastAPI dependency raising 404 unless
     the caller is the direct owner. Used by diagnostic / trends /
-    prior-period routes that intentionally exclude org teammates (Sprint
-    735 — see `require_client_owner` docstring for the audit-trail).
+    prior-period routes that intentionally exclude org teammates (see its
+    docstring).
 
-The deferred-items entry in `tasks/todo.md` (2026-04-20) said: "revisit
-only if a fourth helper joins them." Sprint 735's `require_client_owner`
-was the fourth, and Sprint 754 made the move. All 6 callers were
-migrated to import from `shared.client_access` directly — no shim is
-maintained on `shared.helpers` (matches the Sprint 724 discipline of
-no re-export shims).
+Import these from `shared.client_access` directly; `shared.helpers` does not
+re-export them.
 """
 
 from __future__ import annotations
@@ -36,7 +32,7 @@ from models import Client, User
 
 
 class RecordNotFound(ValueError):
-    """A record is missing or out of the caller's reach (Sprint 853).
+    """A record is missing or out of the caller's reach.
 
     A ``ValueError`` subclass so existing callers that catch ``ValueError``
     keep working; routes map it to 404 ahead of their 400 validation branch,
@@ -59,8 +55,7 @@ def caller_organization_id(db: Session, user_id: int) -> int | None:
 def client_scope(db: Session, user_id: int) -> ColumnElement[bool]:
     """SQL filter on ``Client`` for every client ``user_id`` may reach.
 
-    Sprint 853 (review AZ-01 / DH-02): a client belongs to the firm recorded
-    on it (``Client.organization_id``), not to whoever created it.
+    A client belongs to the firm recorded on it (``Client.organization_id``), not to whoever created it.
 
       * a firm client is reachable by the firm's current members only;
       * a personal client (no firm) is reachable by its creator only.
@@ -71,7 +66,7 @@ def client_scope(db: Session, user_id: int) -> ColumnElement[bool]:
     items and comments, expectations, misstatements, tool runs, saved
     summaries, exports, the workpaper index) goes through this filter.
     """
-    # Sprint 920: an archived ("deleted") client is out of reach everywhere.
+    # An archived ("deleted") client is out of reach everywhere.
     active = Client.archived_at.is_(None)
     personal = and_(Client.organization_id.is_(None), Client.user_id == user_id)
     org_id = caller_organization_id(db, user_id)
@@ -97,9 +92,9 @@ class FirmRoleRequired(HTTPException):
 
 
 def require_destructive_role(db: Session, user_id: int, client: Client) -> None:
-    """Gate a destructive action on a client or one of its records (Sprint 853, AZ-15).
+    """Gate a destructive action on a client or one of its records.
 
-    CEO decision (2026-11-16): deleting a client, or archiving an engagement,
+    Deleting a client, or archiving an engagement,
     expectation or misstatement, needs the firm's owner or an admin; members
     still create and edit. A personal client has only its creator in reach,
     so it needs nothing more.
@@ -172,13 +167,9 @@ def require_client_owner(
     caller is not the direct owner, even if they're an active member of the
     same organization as the owner.
 
-    Sprint 735: introduced for diagnostic / trends / prior-period routes that
-    historically used inline ``db.query(Client).filter(Client.id == ...,
-    Client.user_id == current_user.id).first()`` to enforce direct-only
-    access. Adopting the existing ``require_client`` helper there would have
-    silently broadened authorization to org members (since ``require_client``
-    calls ``get_accessible_client`` → ``is_authorized_for_client`` which
-    OR-checks org membership) — a real behavior change, not a syntax cleanup.
+    For diagnostic / trends / prior-period routes, which are direct-only by design. ``require_client`` would
+    broaden authorization to org members (it calls ``get_accessible_client`` → ``is_authorized_for_client``,
+    which OR-checks org membership).
 
     This helper preserves the existing direct-ownership semantics. If product
     later decides to open diagnostic outputs to org teammates, migrate routes
@@ -186,7 +177,7 @@ def require_client_owner(
     customer comms — don't merge the two helpers silently.
     """
     client = db.query(Client).filter(Client.id == client_id, Client.user_id == current_user.id).first()
-    # Sprint 853: being the creator is no longer enough on its own. A firm
+    # Being the creator is not enough on its own. A firm
     # client stays with the firm, so a creator who has left it gets a 404.
     if not client or not can_access_client(db, current_user.id, client):
         raise HTTPException(status_code=404, detail="Client not found")

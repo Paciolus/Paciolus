@@ -1,30 +1,26 @@
-"""Sentry event scrubbing (Sprint 275; widened Sprint 840).
+"""Sentry event scrubbing.
 
 What Sentry may receive is part of what we tell customers, so it lives in one
-importable place with tests against the real functions — the first version sat
-inline in ``main.py`` and the test suite exercised a hand-copied mirror of it.
+importable place with tests against the real functions.
 
-Sprint 840 (claims review S2): ``send_default_pii=False`` does not stop the SDK
-attaching **stack-frame local variables** (on by default, strings up to 100,000
-characters), **exception messages** or **breadcrumbs** built from log lines.
-An unhandled exception in an upload route could therefore ship ``file_bytes``,
-a DataFrame repr, or a parser error quoting cell values. All three are now
-removed, both at SDK level (``SENTRY_INIT_OPTIONS``) and again per event here,
-so a future SDK default cannot silently re-enable them.
+By default the SDK attaches **stack-frame local variables** (strings up to
+100,000 characters), **exception messages** and **breadcrumbs** built from log
+lines. An unhandled exception in an upload route could therefore ship
+``file_bytes``, a DataFrame repr, or a parser error quoting cell values. All
+three are removed, both at SDK level (``SENTRY_INIT_OPTIONS``) and again per
+event here, so a future SDK default cannot silently re-enable them.
 
 Kept: exception *type*, module, function, file and line number — enough to
 find the bug, nothing from the customer's file.
 
-Sprint 989 (sentry-sdk 3.x): ``send_default_pii``, ``include_local_variables``,
-``include_source_context`` and ``before_send_transaction`` no longer exist (an
-unknown option is a ``TypeError`` at ``init``). ``data_collection`` replaces
-``send_default_pii`` and, left at its defaults, collects *more* than 2.x did
-with PII off (user identity and IP, request bodies, more headers and cookies,
-query strings, frame locals, source lines). Every category is therefore set
-explicitly below to today's behaviour or stricter. Spans replace transactions,
-so ``before_send_span`` takes over from ``before_send_transaction``. The logging
-integration is no longer enabled by default; ``sentry_integrations()`` adds it
-back for error *events* only (no Sentry Logs, no breadcrumbs).
+sentry-sdk 3.x: left at its defaults, ``data_collection`` collects user identity
+and IP, request bodies, headers and cookies, query strings, frame locals and
+source lines, so every category is set explicitly below. The 2.x options
+(``send_default_pii``, ``include_local_variables``, ``include_source_context``,
+``before_send_transaction``) are a ``TypeError`` at ``init``. The SDK sends
+spans, not transactions, so ``before_send_span`` is the hook. The logging
+integration is not enabled by default; ``sentry_integrations()`` adds it for
+error *events* only (no Sentry Logs, no breadcrumbs).
 """
 
 from __future__ import annotations
@@ -38,8 +34,8 @@ SAFE_HEADER_KEYS = frozenset({"user-agent", "content-type", "content-length", "a
 
 REDACTED = "[redacted]"
 
-# Sprint 989: the 3.x ``data_collection`` option, every category set explicitly
-# (the SDK's defaults collect more than 2.x did with ``send_default_pii=False``).
+# The ``data_collection`` option (sentry-sdk 3.x), every category set explicitly (the SDK's defaults collect
+# personal data).
 SENTRY_DATA_COLLECTION: dict[str, Any] = {
     "user_info": False,  # no user id/email/username, no client IP (REMOTE_ADDR / client.address)
     "cookies": {"mode": "off"},
@@ -59,7 +55,7 @@ SENTRY_DATA_COLLECTION: dict[str, Any] = {
 
 
 def before_send_log(log: dict[str, Any], hint: dict[str, Any]) -> None:
-    """Sentry Logs are not used: drop every log record (Sprint 989, belt and braces)."""
+    """Sentry Logs are not used: drop every log record (belt and braces)."""
     return None
 
 
@@ -75,11 +71,11 @@ SENTRY_INIT_OPTIONS: dict[str, Any] = {
 
 
 def sentry_integrations() -> list[Any]:
-    """Integrations passed explicitly to ``sentry_sdk.init`` (Sprint 989).
+    """Integrations passed explicitly to ``sentry_sdk.init``.
 
-    3.x no longer enables the logging integration by default. 2.x turned an
-    ERROR log record into an event (several call sites log at ERROR precisely so
-    Sentry records it); this keeps that, and nothing more: no Sentry Logs
+    The SDK (3.x) does not enable the logging integration by default. Several
+    call sites log at ERROR precisely so Sentry records an event; this turns
+    that on, and nothing more: no Sentry Logs
     (``level=None``) and no breadcrumbs (``breadcrumb_level=None``).
     """
     from sentry_sdk.integrations.logging import LoggingIntegration
@@ -107,7 +103,7 @@ def before_send(event: dict[str, Any], hint: dict[str, Any]) -> dict[str, Any]:
         req.pop("data", None)
         req.pop("query_string", None)
         req.pop("cookies", None)
-        req.pop("env", None)  # Sprint 989: REMOTE_ADDR, if a future default ever sets it
+        req.pop("env", None)  # REMOTE_ADDR, if a future default ever sets it
         headers = req.get("headers")
         if isinstance(headers, dict):
             req["headers"] = {k: v for k, v in headers.items() if k.lower() in SAFE_HEADER_KEYS}
@@ -148,7 +144,7 @@ def before_send(event: dict[str, Any], hint: dict[str, Any]) -> dict[str, Any]:
         event["message"] = template or REDACTED
 
     event.pop("breadcrumbs", None)
-    # Sprint 989: no user identity or IP address (nothing sets a user today).
+    # No user identity or IP address (nothing sets a user today).
     event.pop("user", None)
     return event
 
@@ -167,9 +163,8 @@ def _strip_query(value: str) -> str:
 def before_send_span(span: dict[str, Any], hint: dict[str, Any]) -> dict[str, Any]:
     """Strip query strings, client address, user fields and unsafe headers from a span.
 
-    Sprint 989: replaces ``before_send_transaction`` (3.x sends spans, not
-    transaction events). ``data_collection`` already withholds these; this is the
-    second line, so a future SDK default cannot silently re-enable them.
+    sentry-sdk 3.x sends spans, not transaction events. ``data_collection`` already withholds these; this is
+    the second line, so a future SDK default cannot silently re-enable them.
     """
     if isinstance(span.get("name"), str):
         span["name"] = _strip_query(span["name"])

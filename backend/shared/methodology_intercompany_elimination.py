@@ -1,4 +1,4 @@
-"""What intercompany elimination records about its methodology (Sprint 1102)."""
+"""What intercompany elimination records about its methodology."""
 
 from __future__ import annotations
 

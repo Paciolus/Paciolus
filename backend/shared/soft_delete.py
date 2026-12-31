@@ -1,5 +1,5 @@
 """
-Soft-delete infrastructure for audit-history immutability — Phase XLVI, Sprint 345.
+Soft-delete infrastructure for audit-history immutability.
 
 Protected tables (audit trail):
   - activity_logs

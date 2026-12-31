@@ -7,6 +7,7 @@ NOT financial data — safe to persist per Zero-Storage policy.
 
 Returns sorted, deduplicated list[str].
 """
+
 from collections.abc import Callable
 
 

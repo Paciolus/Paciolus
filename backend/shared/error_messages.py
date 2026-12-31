@@ -111,7 +111,7 @@ def sanitize_error(
     if log_label:
         log_secure_operation(log_label, raw_message)
 
-    # Sprint 884 (TQ-12): the amount limit is a message we wrote for the user;
+    # The amount limit is a message we wrote for the user;
     # every route that sanitizes a ValueError passes it through.
     if isinstance(exception, AmountTooLargeError):
         return raw_message

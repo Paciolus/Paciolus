@@ -1,6 +1,5 @@
 """
 Paciolus API — Shared Response Models
-Phase XIX: API Contract Hardening
 """
 
 from pydantic import BaseModel

@@ -1,13 +1,10 @@
 """
 Follow-Up Procedure Suggestions
 
-Maps each (tool, test) to suggested follow-up procedures. The tool is the
-engagement ``ToolName`` value; the test is the ``test_key`` its engine emits
-(Sprint 887 / OUT-17: the library was keyed by names the engines did not emit,
-shared keys across tools, and the memo guessed the test from the flag's text).
-These are suggestions, not requirements; the auditor exercises professional
-judgment per ISA 330. Each opens "The auditor may consider" and gives no command
-(Sprint 887 / OUT-30).
+Maps each (tool, test) to suggested follow-up procedures. The tool is the engagement ``ToolName`` value; the
+test is the ``test_key`` its engine emits, so the memo never guesses the test from the flag's text. These
+are suggestions, not requirements; the auditor exercises professional judgment per ISA 330. Each opens "The
+auditor may consider" and gives no command.
 
 Selection is stable: a test with several suggestions gets the one chosen by a
 CRC-32 of (seed, tool, test) — the same in every process (``hash()`` was not)
@@ -413,7 +410,7 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
                 "system interface), and assessing the compensating controls in place for manual overrides."
             ),
         ),
-        # Sprint 998: RT-02 tests the last days before the applied period end
+        # RT-02 tests the last days before the applied period end
         # (configured, or the month-end of the last entry), not December.
         "year_end_concentration": (
             (
@@ -443,7 +440,7 @@ PROCEDURES: dict[str, dict[str, tuple[str, ...]]] = {
                 " absent."
             ),
         ),
-        # Sprint 998: RT-08 groups by ledger account. A concentrated account may
+        # RT-08 groups by ledger account. A concentrated account may
         # hold one customer or thousands, so the first step is to find out which.
         "concentration_risk": (
             (
@@ -1120,10 +1117,9 @@ def get_follow_up_procedure(
     ``seed`` (the client, when known) varies the wording between clients; the
     same seed, tool and test always give the same suggestion.
 
-    ``values`` fills the run's own figures into a text that names them (Sprint
-    999: ``{interbank_scope}`` in the bank transfer pair follow-up, from the
-    run's applied thresholds). A text with a placeholder and no value raises
-    ``KeyError`` rather than print the placeholder.
+    ``values`` fills the run's own figures into a text that names them (``{interbank_scope}`` in the bank
+    transfer pair follow-up, from the run's applied thresholds). A text with a placeholder and no value
+    raises ``KeyError`` rather than print the placeholder.
     """
     variants = PROCEDURES.get(tool, {}).get(test_key, ())
     if not variants:

@@ -1,12 +1,12 @@
 """
-Shared Scope/Methodology/Citation Builders — Sprint 3
+Shared Scope/Methodology/Citation Builders
 
 Universal report sections that ensure every generated report includes:
   1. Scope statement (what procedures were performed)
   2. Methodology statement (interpretive context, non-committal language)
   3. Authoritative reference block (FASB or GASB citations)
 
-Uses the Sprint 1 framework resolver to select FASB vs GASB content
+Uses the framework resolver to select FASB vs GASB content
 from the authoritative language YAML library.
 
 Pure functions — no DB access, no side effects.
@@ -200,7 +200,7 @@ def build_scope_statement(
     the proof summary or methodology section.
     """
     content = get_tool_content(tool_domain, framework, domain_label)
-    # Sprint 886 (OUT-18): say which framework the memo's language follows, and why.
+    # Say which framework the memo's language follows, and why.
     from pdf import create_leader_dots
     from shared.export_framework import framework_disclosure
 

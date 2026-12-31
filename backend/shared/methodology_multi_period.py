@@ -1,4 +1,4 @@
-"""What multi-period comparison records about its methodology (Sprint 1099)."""
+"""What multi-period comparison records about its methodology."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Impersonation token revocation store (Sprint 661).
+"""Impersonation token revocation store.
 
 Stores revoked impersonation ``jti`` values with a bounded TTL so the
 ImpersonationMiddleware can distinguish active impersonation sessions
@@ -8,11 +8,11 @@ Backend selection:
 - If ``REDIS_URL`` is configured and reachable, use a Redis SET keyed by jti.
 - Without ``REDIS_URL`` (development, tests), use an in-process dict with expiry.
 - Production with ``REDIS_URL`` set but Redis unreachable or erroring: a check
-  that cannot be confirmed answers "revoked" (Sprint 877), and the probe is
+  that cannot be confirmed answers "revoked", and the probe is
   retried every 30 s. The in-memory store is **not cluster-safe** — a
   revocation posted to worker A is invisible to worker B — so it must never be
   the answer where revocation is meant to be shared.
-- Sprint 914: for the same reason, a revocation that cannot be written to Redis
+- For the same reason, a revocation that cannot be written to Redis
   in production raises ``RevocationUnavailable`` instead of landing in one
   worker's memory and reporting success while every other worker still accepts
   the token. The stop endpoint answers 503 and the admin retries.
@@ -34,7 +34,7 @@ _memory_store: dict[str, float] = {}
 _memory_lock = threading.Lock()
 _redis_client: object | None = None
 _redis_checked = False
-# Sprint 877: a failed probe is retried after this many seconds instead of
+# A failed probe is retried after this many seconds instead of
 # pinning the worker to its private in-memory store for life.
 _REDIS_RETRY_SECONDS = 30.0
 _redis_retry_at = 0.0
@@ -106,7 +106,7 @@ def revoke(jti: str, ttl_seconds: int) -> None:
 
     Raises:
         RevocationUnavailable: in production with ``REDIS_URL`` set, when Redis
-            cannot record it (Sprint 914).
+            cannot record it.
     """
     if not jti:
         return
@@ -118,7 +118,7 @@ def revoke(jti: str, ttl_seconds: int) -> None:
             return
         except Exception as exc:  # noqa: BLE001
             _logger.warning("Redis revocation SET failed: %s", exc)
-    # Sprint 914: a worker's private memory is invisible to the other workers.
+    # A worker's private memory is invisible to the other workers.
     if _redis_required():
         raise RevocationUnavailable("Impersonation revocation could not be recorded in Redis")
 
@@ -136,7 +136,7 @@ def is_revoked(jti: Optional[str]) -> bool:
             return bool(client.exists(_KEY_PREFIX + jti))
         except Exception as exc:  # noqa: BLE001
             _logger.warning("Redis revocation EXISTS failed: %s", exc)
-    # Sprint 877: a worker's private memory cannot see a revocation posted to
+    # A worker's private memory cannot see a revocation posted to
     # another worker. Where revocation is meant to be shared, "cannot confirm"
     # must mean "revoked", not "valid".
     if _redis_required():

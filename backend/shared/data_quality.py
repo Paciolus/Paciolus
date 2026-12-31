@@ -1,5 +1,5 @@
 """
-Shared Data Quality Assessment — Sprint 152
+Shared Data Quality Assessment
 
 Config-driven field quality assessment used by JE, AP, Revenue, FA,
 Inventory, and Payroll testing engines. Each engine defines domain-specific

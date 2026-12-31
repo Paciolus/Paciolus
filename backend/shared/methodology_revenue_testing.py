@@ -1,4 +1,4 @@
-"""What revenue testing records about its methodology (Sprint 1093)."""
+"""What revenue testing records about its methodology."""
 
 from __future__ import annotations
 

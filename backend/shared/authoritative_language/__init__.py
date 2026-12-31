@@ -1,1 +1,1 @@
-# Authoritative language content library — Sprint 3
+# Authoritative language content library

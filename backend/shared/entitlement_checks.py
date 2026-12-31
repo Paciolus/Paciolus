@@ -1,10 +1,8 @@
 """
 FastAPI dependency functions for tier-based entitlement enforcement.
 
-Phase LXIX: Pricing Restructure v3.
-- Renamed diagnostic→upload limits
-- Added feature-level check functions (export_sharing, admin_dashboard, etc.)
-- Updated seat enforcement with org member counting
+Covers upload limits, feature-level checks (export_sharing, admin_dashboard,
+etc.) and seat enforcement with org member counting.
 
 These are injected as Depends() on routes that need gating.
 When ENTITLEMENT_ENFORCEMENT is "soft", violations are logged but not blocked.
@@ -33,13 +31,11 @@ _SUB_CACHE_KEY = "_paciolus_subscription_by_user"
 def _user_subscription(db: Session, user_id: int) -> object:
     """The user's Subscription row, queried at most once per session.
 
-    Sprint 821: a testing upload resolved it three times (tool access, then
-    the upload limit twice). The row is remembered in the session's own
-    ``info`` dict — it lives exactly as long as the request's session — and is
-    re-validated on every use: a row deleted, detached or re-pointed since is
-    dropped and re-queried, and an expired one refreshes on attribute access
-    as usual. A miss is not remembered, so a row created later in the request
-    is still found.
+    A testing upload needs it three times (tool access, then the upload limit twice), so the row is
+    remembered in the session's own ``info`` dict — it lives exactly as long as the request's session — and
+    is re-validated on every use: a row deleted, detached or re-pointed since is dropped and re-queried, and
+    an expired one refreshes on attribute access as usual. A miss is not remembered, so a row created later
+    in the request is still found.
     """
     from sqlalchemy import inspect as sa_inspect
 
@@ -77,12 +73,9 @@ def get_effective_entitlements(user: User, db: object) -> TierEntitlements:
       (in production, paid-tier users always have subscriptions via checkout flow)
     - If db is not a valid Session (e.g., unresolved Depends in direct calls) -> tier-based
 
-    Sprint 849 (security review M5): a member's ``user.tier`` is copied from
-    the owner's plan when they join and was then trusted indefinitely,
-    because members never have a Subscription row of their own. An owner who
-    moved Enterprise -> Solo (or was force-canceled by an admin) left every
-    member on Enterprise. For members, ``user.tier`` is now only a display
-    cache; the owner's subscription is read on every check.
+    A member never has a Subscription row of their own; their ``user.tier`` is copied from the owner's plan
+    when they join and is only a display cache. The owner's subscription is read on every check, so a member
+    cannot keep a plan the owner has left.
     """
     # An int check, not truthiness: a mock user's auto-attribute is not an org.
     is_org_member = isinstance(getattr(user, "organization_id", None), int)
@@ -119,10 +112,9 @@ def get_effective_entitlements(user: User, db: object) -> TierEntitlements:
 def _org_member_entitlements(db: Session, user: User) -> TierEntitlements | None:
     """Entitlements a non-owner org member inherits from the org's subscription.
 
-    Sprint 849 (security review M5). Returns None when the user is not a
-    non-owner member (a dangling ``organization_id``, or the user owns the
-    org) so the caller falls through to the user's own rules: an owner's
-    entitlements still come from their own subscription row.
+    Returns None when the user is not a non-owner member (a dangling ``organization_id``, or the user owns
+    the org) so the caller falls through to the user's own rules: an owner's entitlements still come from
+    their own subscription row.
     """
     from organization_model import Organization
 
@@ -142,8 +134,8 @@ def _get_enforcement_mode() -> str:
 def _raise_or_log(user: User, resource: str, detail: str, extra: dict | None = None) -> None:
     """Raise 403 in hard mode, log warning in soft mode.
 
-    ``extra`` adds fields to the error detail (Sprint 903: ``resets_on`` for the
-    upload cap, which the frontend states instead of "upgrade").
+    ``extra`` adds fields to the error detail (``resets_on`` for the upload cap, which the frontend states
+    instead of "upgrade").
     """
     mode = _get_enforcement_mode()
     msg = f"Tier limit ({user.tier.value}): {detail} [user_id={user.id}]"
@@ -198,10 +190,8 @@ def _monthly_anniversary_on_or_before(anchor: datetime, now: datetime) -> dateti
 def upload_window_start(sub: object, now: datetime | None = None) -> datetime:
     """Start of the monthly allowance window ``sub`` is in at ``now`` (naive UTC).
 
-    Sprint 790 (PR #227 review): the allowance is **monthly** on every billing
-    interval, but the counter used to reset only when the billing period did -
-    once a year on an annual plan, so an annual subscriber at the cap in month 1
-    would have been locked out for eleven months.
+    The allowance is **monthly** on every billing interval, so the counter cannot follow the billing period:
+    on an annual plan that would reset it once a year.
 
     - **Monthly period** (``current_period_start``..``current_period_end`` spans
       at most 32 days): the window is the period itself, exactly as before.
@@ -224,7 +214,7 @@ def upload_window_start(sub: object, now: datetime | None = None) -> datetime:
 
 
 def upload_window_start_for(db: Session, user_id: int) -> datetime:
-    """Start of the allowance window ``uploads_used_this_period`` counts in (naive UTC; Sprint 1080)."""
+    """Start of the allowance window ``uploads_used_this_period`` counts in (naive UTC)."""
     sub = _meter_subscription(db, user_id)
     if sub is not None:
         return upload_window_start(sub)
@@ -234,7 +224,7 @@ def upload_window_start_for(db: Session, user_id: int) -> datetime:
 
 
 def upload_window_reset(db: Session, user_id: int, now: datetime | None = None) -> datetime:
-    """When the user's current monthly upload allowance resets (naive UTC; Sprint 903).
+    """When the user's current monthly upload allowance resets (naive UTC).
 
     Mirrors ``uploads_used_this_period``: a metered subscription resets at the end
     of a monthly billing period, or at the next monthly anniversary of its window
@@ -261,7 +251,7 @@ def upload_window_reset(db: Session, user_id: int, now: datetime | None = None) 
 def _metered_subscription(sub: object) -> bool:
     """Whether the subscription's own counter is the meter for this user.
 
-    Sprint 790: only an ACTIVE or TRIALING subscription has a counter that is
+    Only an ACTIVE or TRIALING subscription has a counter that is
     reset each billing period (``reset_upload_quotas`` and the period-rollover
     reset in ``billing.subscription_manager``). A PAST_DUE / CANCELED / UNPAID
     row is never reset again, so once the counter actually moves it would
@@ -270,7 +260,7 @@ def _metered_subscription(sub: object) -> bool:
     """
     if sub is None or getattr(sub, "uploads_used_current_period", None) is None:
         return False
-    # QP-1: PAST_DUE keeps paid access, so it keeps its paid meter. The monthly
+    # PAST_DUE keeps paid access, so it keeps its paid meter. The monthly
     # window (``uploads_window_start``) stops a stale count from accumulating.
     from subscription_model import PAID_ACCESS_STATUSES
 
@@ -286,8 +276,7 @@ def _meter_subscription(db: Session, user_id: int) -> object | None:
     - the user's own ACTIVE/TRIALING subscription;
     - else, for a non-owner firm member with no subscription row of their own,
       the firm's ACTIVE/TRIALING subscription - one allowance shared by the
-      firm (Sprint 878, CEO decision; review AZ-05). Before, a member was
-      counted alone, from ActivityLog, against the firm's allowance;
+      firm;
     - else None: Free, or a lapsed plan, metered on ``upload_usage_events``.
     """
     sub = _user_subscription(db, user_id)
@@ -311,9 +300,9 @@ def _meter_subscription(db: Session, user_id: int) -> object | None:
 def uploads_used_this_period(db: Session, user_id: int) -> int:
     """Uploads consumed in the current period - the number the quota compares against.
 
-    Metering unit (Sprint 790): **one successful analysis run is one upload.**
-    A run that takes two files in one request (AR aging TB + sub-ledger, three-way
-    match, flux current + prior) costs one; a run that fails costs nothing. The
+    Count one successful analysis per upload, including multi-file analyses (AR
+    aging TB + sub-ledger, three-way match, flux current + prior). A run that fails
+    costs nothing. The
     counter is advanced by ``increment_upload_count`` from the success path of
     ``shared.tool_run_recorder.maybe_record_tool_run(..., consumes_upload=True)``
     and nowhere else. Bulk upload consumes nothing: it runs no engine yet.
@@ -323,10 +312,9 @@ def uploads_used_this_period(db: Session, user_id: int) -> int:
       without one, the firm's -> ``Subscription.uploads_used_current_period``,
       counted only while ``uploads_window_start`` is the current monthly window
       (see ``upload_window_start``) - a count from a closed window reads as 0;
-    - otherwise (Free, or a lapsed subscription) -> this calendar month's rows in
-      the server-side usage ledger ``upload_usage_events`` (Sprint 878). It used
-      to be ``ActivityLog``, which the browser writes and "Clear history"
-      archives. Exactly one source is ever read, so a user is never counted twice.
+    - otherwise (Free, or a lapsed subscription) -> this calendar month's rows in the server-side usage
+      ledger ``upload_usage_events``. Activity history is user-managed and cannot serve as the allowance
+      ledger. Exactly one source is ever read, so a user is never counted twice.
     """
     sub = _meter_subscription(db, user_id)
     if sub is not None:
@@ -376,7 +364,7 @@ def check_upload_limit(
                 f"Upgrade your plan for more uploads."
             )
         else:
-            # Sprint 903 (A8): Solo is the only self-serve plan, so "upgrade" has
+            # Solo is the only self-serve plan, so "upgrade" has
             # nowhere to go — say when the allowance resets and who to contact.
             message = (
                 f"Monthly upload limit reached ({count}/{entitlements.uploads_per_month}). "
@@ -387,7 +375,7 @@ def check_upload_limit(
     return user
 
 
-# Backward compatibility alias
+# Alias for existing importers
 check_diagnostic_limit = check_upload_limit
 
 
@@ -400,8 +388,7 @@ def increment_upload_count(db: Session, user_id: int, tool_name: str | None = No
     - metered on a subscription (their own, or their firm's) -> the counter
       below;
     - otherwise (Free, lapsed) -> one row in ``upload_usage_events``, committed
-      here. Sprint 878 (review AZ-05): this used to return early, leaving Free
-      metered by ActivityLog rows the browser writes and can clear.
+      here. ActivityLog rows cannot meter Free: the browser writes them and can clear them.
 
     One atomic ``UPDATE``, so concurrent runs cannot lose an increment, which
     also rolls the monthly window over in the same statement: if the stored
@@ -410,7 +397,7 @@ def increment_upload_count(db: Session, user_id: int, tool_name: str | None = No
     database re-evaluates the CASE against the row it locks, so two runs racing
     across a window boundary yield 1 then 2, not 1 and 1.
 
-    **It must not move ``updated_at``** (PR #227 review). The webhook handler
+    **It must not move ``updated_at``.** The webhook handler
     orders Stripe events against ``Subscription.updated_at`` and acknowledges
     an event created at-or-before it *without processing it*. The column's ORM
     ``onupdate`` fires for any ORM-enabled UPDATE that does not set it, so a
@@ -468,7 +455,7 @@ def check_client_limit(
     if entitlements.max_clients == 0:
         return user  # unlimited
 
-    # Sprint 920: an archived ("deleted") client frees its slot.
+    # An archived ("deleted") client frees its slot.
     count = (
         db.query(func.count(Client.id)).filter(Client.user_id == user.id, Client.archived_at.is_(None)).scalar()
     ) or 0
@@ -486,18 +473,16 @@ def check_client_limit(
 def enforce_format_access(user: User, db: Session, filename: str | None, file_bytes: bytes | None = None) -> None:
     """Programmatic format-access check for upload routes.
 
-    Sprint 678: format is determined from the uploaded file at request time,
+    Format is determined from the uploaded file at request time,
     so a route dependency (which needs the format name at route definition
     time) does not fit. This helper takes a filename and extracts the
     extension without the leading dot, lower-cased, matching
     ``TierEntitlements.formats_allowed``.
 
-    Sprint 878 (review AZ-04): when the name carries no extension, the parser
-    detects the format from the bytes (``shared.file_formats.detect_format``),
-    so a PDF named ``trial_balance`` was parsed as a PDF while this check
-    returned early. Pass ``file_bytes`` and the same detection decides here.
-    Callers must pass the name and bytes of the input they will actually
-    process - for a preflight token, the cached file, not the new upload.
+    When the name carries no extension, the parser detects the format from the bytes
+    (``shared.file_formats.detect_format``), so a PDF named ``trial_balance`` is parsed as a PDF. Pass
+    ``file_bytes`` and the same detection decides here. Callers must pass the name and bytes of the input
+    they will actually process - for a preflight token, the cached file, not the new upload.
 
     Invoked from ``routes/audit_pipeline.py``, ``routes/audit_preview.py`` and
     ``routes/audit_upload.py`` after the file is received but before heavy
@@ -678,7 +663,7 @@ def _resolve_org_subscription(db: Session, org_id: int) -> tuple:
 def _resolve_subscription_for_org(db: Session, org: object) -> tuple:
     """``_resolve_org_subscription`` for an already-loaded Organization row.
 
-    Sprint 849: split out so member entitlement resolution, which has already
+    Split out so member entitlement resolution, which has already
     loaded the org to compare its owner, does not query it twice.
     """
     from subscription_model import PAID_ACCESS_STATUSES, Subscription
@@ -729,7 +714,7 @@ def check_seat_limit_for_org(db: Session, org_id: int, exclude_invite_id: int | 
 
     sub, entitlements = _resolve_org_subscription(db, org_id)
 
-    # Sprint 881 (AZ-08): the paid allocation holds only while the subscription is
+    # The paid allocation holds only while the subscription is
     # paying (QP-1: active, trialing, or past due during Stripe's retries). Cancelled,
     # unpaid, paused or incomplete leaves the Free allowance — existing members
     # stay, no new seat is reserved or taken.
@@ -746,7 +731,7 @@ def check_seat_limit_for_org(db: Session, org_id: int, exclude_invite_id: int | 
     ) or 0
 
     # Include pending invites in count to prevent over-invitation.
-    # Sprint 691: exclude PENDING invites whose expires_at has lapsed — without
+    # Exclude PENDING invites whose expires_at has lapsed — without
     # this filter, stale invites that were never accepted (or swept to EXPIRED
     # at acceptance time per routes/organization.py:288) consume a seat forever.
     from organization_model import InviteStatus, OrganizationInvite

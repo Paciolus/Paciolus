@@ -1,4 +1,4 @@
-"""What W-2 / W-3 reconciliation records about its methodology (Sprint 1103).
+"""What W-2 / W-3 reconciliation records about its methodology.
 
 The defaults of a run are its own tax year's figures, so a figure reads as user-set only when the
 request replaced it. ``pinned`` puts every year's figures in the version identifier.

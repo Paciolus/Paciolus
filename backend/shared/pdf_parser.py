@@ -6,7 +6,7 @@ Uses pdfplumber (pure Python, built on pdfminer.six) for table detection.
 
 Design:
 - Extraction itself lives in ``shared.pdf_extraction`` and runs in a child
-  process (Sprint 850); this module is the parent side
+  process; this module is the parent side
 - Quality gate with composite confidence score (header, numeric density, row consistency)
 - Multi-page table stitching (repeated-header detection)
 - Preview mode (first N pages) for frontend quality assessment before full parse
@@ -15,13 +15,11 @@ Design:
 Security:
 - pdfplumber opens via io.BytesIO — no temp files written to disk
 - MAX_PDF_PAGES (500) rejects oversized documents
-- Sprint 850 (security review M6): parsing runs in a ``spawn``-context child
-  process capped at 1 GiB of address space (RLIMIT_AS, Linux only) with a
-  30 s overall deadline, after which the parent kills it. pdfminer inflates
-  FlateDecode streams with no output cap, so a few-MB PDF can expand to
-  gigabytes; the cap turns that into a MemoryError in the child instead of
-  an OOM-killed API worker. A memory abort, a dead child or a timeout is a
-  422 and increments ``paciolus_pdf_parse_aborted_total{reason}``.
+- Parsing runs in a ``spawn``-context child process capped at 1 GiB of address space (RLIMIT_AS, Linux only)
+  with a 30 s overall deadline, after which the parent kills it. pdfminer inflates FlateDecode streams with
+  no output cap, so a few-MB PDF can expand to gigabytes; the cap turns that into a MemoryError in the child
+  instead of an OOM-killed API worker. A memory abort, a dead child or a timeout is a 422 and increments
+  ``paciolus_pdf_parse_aborted_total{reason}``.
 - All processing runs inside asyncio.to_thread() + memory_cleanup() at route level
 """
 
@@ -72,7 +70,7 @@ __all__ = [
 # Constants
 # ─────────────────────────────────────────────────────────────────────
 
-# Sandbox limits (Sprint 850). The deadline covers the whole child lifetime —
+# Sandbox limits. The deadline covers the whole child lifetime —
 # interpreter start, pdfplumber import and parse — not just the parse.
 PDF_PARSE_TIMEOUT_SECONDS = 30.0
 PDF_CHILD_MEMORY_LIMIT_BYTES = 1024 * 1024 * 1024  # 1 GiB
@@ -114,7 +112,7 @@ def _validate_pdf_magic(file_bytes: bytes, filename: str) -> None:
 def _abort(reason: str) -> HTTPException:
     """Count a sandbox abort and build the client-facing 422."""
     pdf_parse_aborted_total.labels(reason=reason).inc()
-    logger.warning("PDF parse aborted in sandbox [reason=%s]", reason)  # Sprint 840 (S6): no filename
+    logger.warning("PDF parse aborted in sandbox [reason=%s]", reason)  # No filename
     return HTTPException(status_code=422, detail=PDF_TOO_COMPLEX_DETAIL)
 
 
@@ -170,7 +168,7 @@ def extract_pdf_tables(
 ) -> PdfExtractionResult:
     """Extract tables from a PDF file with quality metrics.
 
-    Runs in a resource-limited child process (Sprint 850).
+    Runs in a resource-limited child process.
 
     Args:
         file_bytes: Raw PDF bytes.

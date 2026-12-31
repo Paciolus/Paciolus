@@ -1,4 +1,4 @@
-"""What the 1099 vendor threshold review records about its methodology (Sprint 1104).
+"""What the 1099 vendor threshold review records about its methodology.
 
 The thresholds follow the run's tax year and nothing in the request replaces them, so they are the
 run's defaults. ``pinned`` puts every tabulated year in the version identifier.

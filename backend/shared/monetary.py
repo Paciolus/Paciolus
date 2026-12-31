@@ -1,5 +1,5 @@
 """
-Shared Monetary Precision Utilities — Sprint 340
+Shared Monetary Precision Utilities
 
 Deterministic 2dp ROUND_HALF_UP at all system boundaries.
 Replaces float-based BALANCE_TOLERANCE and Python's banker's rounding.
@@ -25,13 +25,10 @@ MONETARY_ZERO = Decimal("0.00")
 # Use this for "are two amounts equal within rounding error" checks.
 BALANCE_TOLERANCE = MONETARY_PRECISION
 
-# Sprint 766: half-a-cent denominator guard for percent-variance calculations.
-# Use this for "is the prior balance large enough that dividing by it yields
-# a meaningful percent" checks.  Distinct from BALANCE_TOLERANCE: this is
-# the lower bound for division, not an equality tolerance.  Several engines
-# previously redefined this locally (three_way_match_engine.MONETARY_EPSILON,
-# scattered ``NEAR_ZERO = 0.005`` floats in multi_period_comparison /
-# prior_period_comparison) — consolidate to the canonical Decimal here.
+# Half-a-cent denominator guard for percent-variance calculations. Use this for "is the prior balance large
+# enough that dividing by it yields a meaningful percent" checks.  Distinct from BALANCE_TOLERANCE: this is
+# the lower bound for division, not an equality tolerance.  Engines use this canonical Decimal rather than
+# define their own.
 MONETARY_NEAR_ZERO = Decimal("0.005")
 
 
@@ -92,11 +89,9 @@ def monetary_equal(a: float | Decimal | str | int | None, b: float | Decimal | s
 def decimals_to_floats(value: object) -> object:
     """Return ``value`` with every Decimal (at any depth) as a float.
 
-    Sprint 829: flagged-entry ``details`` mixed Decimals and floats, and a
-    response model serializes a Decimal inside ``dict[str, Any]`` as a JSON
-    string — so the same field (JE ``details.amount``) reached the client as a
-    number from one test and a string from another. Details are display data;
-    they go out as numbers.
+    Flagged-entry ``details`` can mix Decimals and floats, and a response model serializes a Decimal inside
+    ``dict[str, Any]`` as a JSON string, so the same field (JE ``details.amount``) would reach the client as
+    a number from one test and a string from another. Details are display data; they go out as numbers.
     """
     if isinstance(value, Decimal):
         return float(value)
@@ -108,12 +103,11 @@ def decimals_to_floats(value: object) -> object:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Sprint 884 (TQ-12 / OUT-19): the largest amount the product supports.
+# The largest amount the product supports.
 #
-# CEO decision 2026-11-18: 999,999,999,999,999.99. Every amount up to it is
-# carried exactly as a Decimal from upload to API response, PDF and workbook.
-# An uploaded amount above it is refused with AmountTooLargeError (a 400),
-# never read as zero; serializing one refuses the same way.
+# 999,999,999,999,999.99. Every amount up to it is carried exactly as a Decimal from upload to API response,
+# PDF and workbook. An uploaded amount above it is refused with AmountTooLargeError (a 400), never read as
+# zero; serializing one refuses the same way.
 #
 # Two limits sit below this one and are handled where they bite:
 # - a float (and so a JavaScript number) holds every cent exactly only up to

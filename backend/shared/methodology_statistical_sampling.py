@@ -1,4 +1,4 @@
-"""What statistical sampling records about its methodology (Sprint 1100)."""
+"""What statistical sampling records about its methodology."""
 
 from __future__ import annotations
 

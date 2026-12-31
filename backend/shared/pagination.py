@@ -1,5 +1,5 @@
 """
-Shared Pagination Utilities — Sprint 544.
+Shared Pagination Utilities.
 
 Generic PaginatedResponse[T] and PaginationParams dependency
 for consistent list endpoints across all routes.

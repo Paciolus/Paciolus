@@ -1,5 +1,5 @@
 """
-Shared Testing Memo Template — Sprint 157
+Shared Testing Memo Template
 
 Config-driven PDF memo generator for standard testing battery tools.
 Consolidates the identical structure from 7 testing memo generators
@@ -67,11 +67,11 @@ class TestingMemoConfig:
     methodology_intro: str  # intro paragraph for methodology section
     isa_reference: str = "applicable professional standards"
     tool_domain: str = ""  # key into authoritative_language YAML (e.g., "journal_entry_testing")
-    # Sprint 886: what one flagged row is ("payment"), for "Flags Raised (one per test per payment)".
+    # What one flagged row is ("payment"), for "Flags Raised (one per test per payment)".
     flag_unit: str = "entry"
-    # Sprint 887 (OUT-17): the engagement ToolName value — the procedure library's first key.
+    # The engagement ToolName value — the procedure library's first key.
     tool: str = ""
-    # Sprint 975: a line under the methodology intro about which edition of a cited standard applies.
+    # A line under the methodology intro about which edition of a cited standard applies.
     standards_note: str = ""
 
 
@@ -91,10 +91,9 @@ def _default_format_finding(finding: Any) -> str:
 def _flag_identity(item: Any, fmt: FindingFormatter, default_tool: str) -> tuple[str, str, str]:
     """(text, tool, test_key) for one listed flag, from the identifiers it carries.
 
-    Sprint 887 (OUT-17): the test is never inferred from the flag's words (an
-    employee named "Benford Law Gross Pay" once moved a PR-T12 flag to PR-T8).
-    A flag without identifiers — a text-only payload — is listed with no
-    suggested procedure.
+    The test is never inferred from the flag's words (an employee named "Benford Law Gross Pay" would move a
+    PR-T12 flag to PR-T8). A flag without identifiers — a text-only payload — is listed with no suggested
+    procedure.
     """
     if isinstance(item, dict):
         text = str(item["text"]) if "text" in item else fmt(item)
@@ -107,7 +106,7 @@ def _plural(unit: str) -> str:
 
 
 def build_testing_results_summary(composite: dict[str, Any], test_results: list[dict], flag_unit: str) -> str:
-    """The Summary of Results text: score, tier and what the executed tests flagged (Sprint 887 / OUT-13).
+    """The Summary of Results text: score, tier and what the executed tests flagged.
 
     "No exceptions flagged" is printed only when every executed test flagged
     nothing and the composite carries no flagged item and no flag. Otherwise the
@@ -143,7 +142,7 @@ def build_testing_results_summary(composite: dict[str, Any], test_results: list[
                 f"{int(sev.get('low') or 0):,} low severity)."
             )
     if skipped:
-        # Sprint 1032: the score leaves them out (Section III names them).
+        # The score leaves them out (Section III names them).
         parts.append(
             f"{skipped} {'test was' if skipped == 1 else 'tests were'} not executed (Section II) "
             f"and {'is' if skipped == 1 else 'are'} not in the score."
@@ -172,7 +171,7 @@ def generate_testing_memo(
     proof_figures: Optional[ProofFigures] = None,
     resolved_framework: ResolvedFramework = ResolvedFramework.FASB,
     include_signoff: bool = False,
-    branding_context: Any = None,  # Sprint 679: Optional PDFBrandingContext
+    branding_context: Any = None,  # Optional PDFBrandingContext
 ) -> bytes:
     """Generate a standard testing memo PDF using the provided config.
 
@@ -195,7 +194,7 @@ def generate_testing_memo(
             (e.g., Benford interpretation note). Same signature as build_extra_sections.
         format_finding: Optional finding formatter (e.g., for Payroll dict findings)
         proof_figures: Proof Summary figures for a tool whose result has another
-            shape than the standard one (Sprint 886: AR's two column detections)
+            shape than the standard one (AR's two column detections)
 
     Returns:
         PDF bytes
@@ -242,7 +241,7 @@ def generate_testing_memo(
         # 2b. PROOF SUMMARY (between Scope and Methodology)
         build_proof_summary_section(story, styles, doc_width, result, figures=proof_figures)
 
-        # The run's own settings, for the text that names one (Sprint 1113).
+        # The run's own settings, for the text that names one.
         values = run_values(config.tool, result) if config.tool in SPECS else {}
 
         # 3. METHODOLOGY
@@ -258,11 +257,11 @@ def generate_testing_memo(
             story.append(Paragraph(config.standards_note, styles["MemoBody"]))
             story.append(Spacer(1, 4))
 
-        # Sprint 1088: which methodology ran; the full record is the appendix.
+        # Which methodology ran; the full record is the appendix.
         build_methodology_identity(story, styles, result.get("methodology"))
 
-        # 3b-pre. Sprint 836: thresholds that differed from the Paciolus defaults.
-        # Sprint 1088: the defaults of the run come from its record; only a result without one
+        # 3b-pre. Thresholds that differed from the Paciolus defaults.
+        # The defaults of the run come from its record; only a result without one
         # falls back to the current defaults.
         record = result.get("methodology")
         defaults = (
@@ -302,7 +301,7 @@ def generate_testing_memo(
         section_counter = 4  # next section is IV
 
         # 5. KEY FINDINGS (conditional) with follow-up procedure suggestions
-        # Sprint 887 (OUT-17): flags with explicit identifiers (``top_flags``; payroll's dict
+        # Uses flags with explicit identifiers (``top_flags``; payroll's dict
         # flags carry them too). The suggestion depends only on (client, tool, test).
         listed = composite.get("top_flags") or composite.get("top_findings") or []
         fmt = format_finding or _default_format_finding
@@ -356,14 +355,13 @@ def generate_testing_memo(
             )
             section_counter += 1
 
-        # 7. SUMMARY OF RESULTS (Sprint 843 — was "Conclusion"; a flag-density summary is not a conclusion)
+        # 7. SUMMARY OF RESULTS (not "Conclusion": a flag-density summary is not a conclusion)
         section_label = _roman(section_counter)
         story.append(Paragraph(f"{user_text(section_label)}. Summary of Results", styles["MemoSection"]))
         story.append(LedgerRule(doc_width))
 
-        # Sprint 887 (OUT-13): one summary built from the results, for every tier. The
-        # per-tier texts chose "no anomalies were detected" for Low even when items were
-        # flagged, and told the auditor what to review or investigate for the others.
+        # One summary built from the results, for every tier. Per-tier texts could say "no anomalies were
+        # detected" for Low when items were flagged, or tell the auditor what to review or investigate.
         assessment = user_text(build_testing_results_summary(composite, test_results, config.flag_unit))
         story.append(Paragraph(assessment, styles["MemoBody"]))
         story.append(Spacer(1, 12))
@@ -390,10 +388,10 @@ def generate_testing_memo(
             sources_tool=config.tool or None,
         )
 
-        # APPENDIX (Sprint 1088)
+        # APPENDIX
         build_methodology_appendix(story, styles, doc_width, result.get("methodology"))
 
-    # Sprint 679 / 813: ``render_memo`` resolves the branding (explicit
+    # ``render_memo`` resolves the branding (explicit
     # kwarg wins — test injection — else the route-scoped ContextVar) and
     # puts the branded or default page callback on every page.
     pdf_bytes = render_memo(

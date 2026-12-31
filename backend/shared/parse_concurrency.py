@@ -1,4 +1,4 @@
-"""Per-process limit on concurrent upload parses (Sprint 897, O-2).
+"""Per-process limit on concurrent upload parses.
 
 Render Standard gives the whole container 2 GB and one CPU, shared by every
 Gunicorn worker. A 100 MB workbook can take several hundred MB while pandas
@@ -17,16 +17,14 @@ calls another guarded function (for example a TB analysis that parses its
 file through the shared pipeline) does not take a second slot, so it can
 never deadlock against itself.
 
-Memory return (Sprint 978): glibc keeps memory freed by a large parse in its
-arenas instead of giving it back to the OS, so a worker that parsed a 100 MB
-file stayed near its peak (the 2026-12-18 load test saw 465 MB grow to
-1.71 GB and stay there). When the last slot in a process is released we run
-``gc.collect()`` and ``malloc_trim(0)`` so the next large upload starts from
-a low baseline. The Dockerfile also sets ``MALLOC_ARENA_MAX=2`` so threads
-do not each grow their own arena. On systems without glibc the trim is
+Memory return: glibc keeps memory freed by a large parse in its arenas instead of giving it back to the OS,
+so a worker that parsed a 100 MB file would stay near its peak (a load test measured 465 MB growing to 1.71
+GB and staying there). When the last slot in a process is released we run ``gc.collect()`` and
+``malloc_trim(0)`` so the next large upload starts from a low baseline. The Dockerfile also sets
+``MALLOC_ARENA_MAX=2`` so threads do not each grow their own arena. On systems without glibc the trim is
 skipped.
 
-Sprint 1013: a request admitted by ``shared.heavy_admission`` holds its slot through the
+A request admitted by ``shared.heavy_admission`` holds its slot through the
 engine and the response, so the release here is skipped while ``admission_held`` is set; the
 admission slot runs it once the response has been sent and the large objects are unreachable.
 """

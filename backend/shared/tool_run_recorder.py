@@ -3,27 +3,16 @@
 A tool run has two observability surfaces:
 
 1. ``ToolActivity`` — cross-engagement feed consumed by the multi-tool
-   dashboard (Sprint 579). Always written, regardless of engagement link.
+   dashboard. Always written, regardless of engagement link.
 2. ``Engagement.tool_runs`` — per-engagement workpaper trail. Only written
    when the caller supplies ``engagement_id`` and the engagement resolves
    for the current user.
 
-**Transaction ownership (corrected in Sprint 787b).** This module previously
-declared that it "is deliberately never the transactional boundary: it calls
-``db.add`` but does not commit, letting the route handler own the commit."
-
-That contract was never honoured by a single one of the thirteen call sites.
-``get_db`` ends with ``finally: db.close()`` and nothing else, so for any run
-**without** an ``engagement_id`` the pending ``ToolActivity`` insert was
-discarded when the session closed — measured, not inferred: zero rows survive.
-Every engagement-less tool run across all thirteen routes was therefore missing
-from the multi-tool dashboard feed. Runs *with* a resolving engagement happened
-to persist only because ``EngagementManager.record_tool_run`` commits, which
-flushed the activity row along with it.
-
-Rather than add a commit to thirteen route handlers for a row none of them knows
-about, the recorder now owns the commit for the activity row — consistent with
-``record_tool_run``, which already commits on the same session.
+**Transaction ownership.** The recorder commits the activity row itself, as
+``EngagementManager.record_tool_run`` does on the same session. No route handler
+commits for it, and ``get_db`` ends with a bare ``db.close()``, so without this
+commit a run with no ``engagement_id`` would lose its row and be missing from
+the multi-tool dashboard feed.
 """
 
 from __future__ import annotations
@@ -60,10 +49,10 @@ def maybe_record_tool_run(
 ) -> Optional[int]:
     """Write a ToolActivity row, and (if engagement_id resolves) a ToolRun row.
 
-    Returns the ToolRun id, or None when no run was recorded (Sprint 879b: a
-    proposed expectation actual names the run that measured it).
+    Returns the ToolRun id, or None when no run was recorded (a proposed expectation actual names the run
+    that measured it).
 
-    **Upload metering (Sprint 790).** When ``success`` is true and the caller
+    **Upload metering.** When ``success`` is true and the caller
     passes ``consumes_upload=True``, the user's monthly upload counter advances
     by one (``shared.entitlement_checks.increment_upload_count``). The unit is
     one successful analysis run, however many files it took; a failed run
@@ -74,14 +63,9 @@ def maybe_record_tool_run(
     it was never checked against. ``tests/test_sprint_790_upload_metering.py``
     holds both directions of that pairing.
 
-    Resolution happens **before** the activity row is written (Sprint 787b). The
-    previous order wrote ``ToolActivity`` carrying the caller-supplied
-    ``engagement_id`` first, then queried for the engagement — and that query's
-    autoflush pushed the pending insert, so a nonexistent or stale id violated
-    the ``tool_activity.engagement_id`` foreign key and surfaced as an unhandled
-    ``IntegrityError``. A client posting a stale engagement id got a 500 from
-    every one of the thirteen wired routes, on both the success and the failure
-    path, including the failure path where the intended answer was a 400.
+    Resolution happens **before** the activity row is written. In the other order the engagement query's
+    autoflush would push the pending insert, so a nonexistent or stale id would violate the
+    ``tool_activity.engagement_id`` foreign key and surface as an unhandled ``IntegrityError`` (a 500).
 
     An id that does not resolve now degrades to an **unlinked** activity row,
     which is the same "skip the workpaper trail" semantics the function already
@@ -132,7 +116,7 @@ def maybe_record_tool_run(
         status=ToolRunStatus.COMPLETED if success else ToolRunStatus.FAILED,
         composite_score=composite_score if success else None,
         flagged_accounts=flagged_accounts if success else None,
-        # Sprint 887 (OUT-20): items the run flagged (None = this tool reports no count).
+        # Items the run flagged (None = this tool reports no count).
         flag_count=flag_count if success else None,
     )
     return run.id
@@ -141,8 +125,7 @@ def maybe_record_tool_run(
 def record_failed_run(session_scope: SessionScope, engagement_id: Optional[int], user_id: int, tool_name: str) -> None:
     """Record a failed run in a session of its own: a synchronous unit for ``asyncio.to_thread``.
 
-    Sprint 986 (council C-04): the routes that moved their database work off the event loop
-    call this from their error path.
+    Routes that do their database work off the event loop call this from their error path.
     """
     with session_scope() as db:
         maybe_record_tool_run(db, engagement_id, user_id, tool_name, False)
@@ -153,7 +136,7 @@ def consume_upload(db: Session, user_id: int, tool_name: str) -> None:
 
     The one place metering happens. Called from ``maybe_record_tool_run``'s
     success path, and directly by a gated route that has no tool run to record
-    (Sprint 878: a JE sampling run, which must not appear as a JE test run in
+    (a JE sampling run, which must not appear as a JE test run in
     the activity feed).
 
     A failure here must not turn a finished analysis into a 500: the user has
@@ -178,12 +161,12 @@ def _log_tool_activity(
     record_count: Optional[int] = None,
     summary: Optional[dict] = None,
 ) -> None:
-    """Append a ToolActivity row for the unified dashboard feed (Sprint 579)."""
+    """Append a ToolActivity row for the unified dashboard feed."""
     from models import ToolActivity
     from shared.activity_summary import validate_activity_summary
 
     display_name = get_filename_display(filename) if filename else None
-    # Sprint 879c (DH-05): approved aggregates only — the same validator as the
+    # Approved aggregates only — the same validator as the
     # API. Raises ActivitySummaryError (a programming error) before anything is
     # written; not caught below, so a bad caller fails loudly in tests.
     clean = validate_activity_summary(tool_name, summary) if summary else None
@@ -199,12 +182,9 @@ def _log_tool_activity(
             engagement_id=engagement_id,
         )
         db.add(activity)
-        # Sprint 787b: commit here. The comment this replaces said "No commit
-        # here — the route handler owns the transaction boundary", but none of
-        # the thirteen callers commits, and get_db's teardown is a bare
-        # db.close(), so every engagement-less run silently lost its row. The
-        # session carries nothing else pending at this point: the entitlement
-        # and tier checks that run before the recorder are read-only.
+        # Commit here: no caller commits, and get_db's teardown is a bare db.close(), so an engagement-less
+        # run would silently lose its row. The session carries nothing else pending at this point: the
+        # entitlement and tier checks that run before the recorder are read-only.
         db.commit()
     except Exception:
         logger.exception("Failed to log tool activity for user %d, tool %s", user_id, tool_name)

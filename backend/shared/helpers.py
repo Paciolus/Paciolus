@@ -4,18 +4,10 @@ Owns:
     - ``try_parse_risk`` / ``try_parse_risk_band``: defaulted enum coercion
     - ``parse_json_list`` / ``parse_json_mapping``: defensive JSON parsing
 
-Sprint 754 (per ADR-018-style relocation): client-access helpers
-(``is_authorized_for_client`` / ``get_accessible_client`` /
-``require_client`` / ``require_client_owner``) moved to
-``shared.client_access`` and all 6 callers migrated. The deferred-items
-entry in ``tasks/todo.md`` (2026-04-20) said "revisit only if a fourth
-helper joins them"; Sprint 735's ``require_client_owner`` was the
-fourth, and Sprint 754 made the move.
-
-Sprint 724 removed re-export shims for ``shared.upload_pipeline``,
-``shared.filenames``, ``shared.background_email``, and
-``shared.tool_run_recorder``. Those symbols live only at their owning
-module. Don't extend this module casually — the
+Client-access helpers live in ``shared.client_access``. Nothing is re-exported
+here from ``shared.upload_pipeline``, ``shared.filenames``,
+``shared.background_email`` or ``shared.tool_run_recorder``: those symbols live
+only at their owning module. Don't extend this module casually — the
 ``test_no_helpers_reexports`` guardrail is the contract.
 """
 
@@ -47,11 +39,9 @@ def try_parse_risk_band(band_str: str) -> RiskBand:
         return RiskBand.LOW
 
 
-# Sprint 883 (review ST-09): a form field that is not supplied is ``None``; one
-# that is supplied but is not valid JSON of the right shape is a 400 naming the
-# field. Before, valid JSON of the wrong shape (``[]``, ``null``, ``"text"``)
-# reached ``.keys()`` and became a 500, and malformed JSON was silently
-# treated as "not supplied".
+# A form field that is not supplied is ``None``; one that is supplied but is not valid JSON of the right
+# shape is a 400 naming the field. That covers valid JSON of the wrong shape (``[]``, ``null``, ``"text"``)
+# and malformed JSON, neither of which may read as "not supplied".
 
 _TYPE_NAMES: dict[type, str] = {str: "strings"}
 

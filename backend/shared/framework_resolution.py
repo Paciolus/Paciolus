@@ -1,5 +1,5 @@
 """
-Framework Resolution Engine — Sprint 1
+Framework Resolution Engine
 
 Deterministic resolution of FASB vs GASB reporting framework
 based on client metadata (entity type, jurisdiction, explicit override).

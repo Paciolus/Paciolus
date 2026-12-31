@@ -1,8 +1,6 @@
-"""Explicit capture of a proposed actual into an expectation (Sprint 879b, DH-04).
+"""Explicit capture of a proposed actual into an expectation.
 
-An analysis run with an engagement used to write each matching account's
-balance into ``AnalyticalExpectation.result_actual_value`` by itself. Now the
-analysis only *proposes* actuals; the auditor saves one — or every proposal from
+An analysis run with an engagement only *proposes* actuals; the auditor saves one — or every proposal from
 a run — with an explicit action.
 
 The server keeps nothing between the run and the capture, so each proposal

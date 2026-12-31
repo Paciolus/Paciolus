@@ -1,8 +1,7 @@
 """
 Pydantic models for Paciolus export endpoints.
 
-Extracted from routes/export.py (Sprint 155) to support sub-module decomposition.
-All 18 export input models live here; routes/export.py re-exports them for backward compat.
+All 18 export input models live here; routes/export.py re-exports them.
 """
 
 from datetime import date
@@ -26,13 +25,13 @@ class WorkpaperMetadata(BaseModel):
     source_context_note: Optional[str] = None
     client_name: Optional[str] = None
     period_tested: Optional[str] = None
-    # Deprecated (Sprint 7): signoff fields are ignored unless include_signoff=True.
+    # Deprecated: signoff fields are ignored unless include_signoff=True.
     prepared_by: Optional[str] = None
     reviewed_by: Optional[str] = None
     workpaper_date: Optional[str] = None
     fiscal_year_end: Optional[str] = None
     include_signoff: bool = False
-    # Sprint 886 (OUT-18): the engagement (or client) the run belongs to. The
+    # The engagement (or client) the run belongs to. The
     # memo's reporting framework is resolved from it, after an access check.
     engagement_id: Optional[int] = Field(default=None, ge=1)
     client_id: Optional[int] = Field(default=None, ge=1)
@@ -98,7 +97,7 @@ class LeadSheetInput(BaseModel):
     filename: str
 
 
-# --- Flux Expectations Memo (Sprint 297) ---
+# --- Flux Expectations Memo ---
 
 
 class ExpectationEntry(BaseModel):
@@ -116,7 +115,7 @@ class FluxExpectationsMemoInput(WorkpaperMetadata):
 
 
 class LeadSheetAccountInput(_ExportItem):
-    """One account inside a lead-sheet summary (Sprint 885, OUT-02)."""
+    """One account inside a lead-sheet summary."""
 
     account: Optional[str] = None
     name: Optional[str] = None
@@ -134,7 +133,7 @@ class LeadSheetSummaryInput(_ExportItem):
 
 
 class LeadSheetGroupingInput(_ExportItem):
-    """The TB analysis ``lead_sheet_grouping``: its summaries are typed (Sprint 885, OUT-02)."""
+    """The TB analysis ``lead_sheet_grouping``: its summaries are typed."""
 
     summaries: list[LeadSheetSummaryInput] = []
 
@@ -145,16 +144,15 @@ class FinancialStatementsInput(MethodologyCarrier):
     lead_sheet_grouping: LeadSheetGroupingInput
     prior_lead_sheet_grouping: Optional[LeadSheetGroupingInput] = None
     filename: str = "financial_statements"
-    # Sprint 983: the TB page sends its Engagement Details (client, fiscal year end,
+    # The TB page sends its Engagement Details (client, fiscal year end,
     # prepared by, reviewer, status); the PDF cover prints them ("—" when blank).
     entity_name: Optional[str] = Field(default=None, max_length=200)
     period_end: Optional[str] = Field(default=None, max_length=200)
     report_status: Optional[Literal["Draft", "Final"]] = None
-    # The cover prints these; the signoff block still needs include_signoff=True
-    # (deprecated Sprint 7).
+    # The cover prints these; the signoff block still needs include_signoff=True (deprecated).
     prepared_by: Optional[str] = Field(default=None, max_length=200)
     reviewed_by: Optional[str] = Field(default=None, max_length=200)
-    workpaper_date: Optional[date] = None  # Sprint 885 (OUT-02): a date, not free text
+    workpaper_date: Optional[date] = None  # A date, not free text
     include_signoff: bool = False
 
 
@@ -162,14 +160,14 @@ class FinancialStatementsInput(MethodologyCarrier):
 
 
 class SettingIgnoredInput(BaseModel):
-    """A saved testing setting the run did not apply (Sprint 836)."""
+    """A saved testing setting the run did not apply."""
 
     key: str = Field(max_length=100)
     reason: str = Field(max_length=300)
 
 
 class SavedSettingsDisclosure(BaseModel):
-    """Sprint 836: saved-settings transparency echoed back from the tool result.
+    """Saved-settings transparency echoed back from the tool result.
 
     ``settings_applied`` lists thresholds that differed from the Paciolus
     defaults for this run; the memo's methodology section states them.
@@ -179,7 +177,7 @@ class SavedSettingsDisclosure(BaseModel):
     settings_ignored: Optional[list[SettingIgnoredInput]] = Field(default=None, max_length=100)
 
 
-# --- Supplemental schedules (Sprint 886, OUT-12) ---
+# --- Supplemental schedules ---
 # Typed copies of what the engines emit and the memos print. Absent stays absent:
 # the memo then omits the section rather than printing zeros.
 
@@ -233,7 +231,7 @@ class ARAgingBucketInput(BaseModel):
 
 
 class _CompletenessInRange(BaseModel):
-    """Sprint 886 (OUT-14): ``data_quality.completeness_score`` is a percentage, 0–100, for every tool.
+    """``data_quality.completeness_score`` is a percentage, 0–100, for every tool.
 
     Payroll sent 0–1 (complete data printed as 1%); a value outside 0–100 is refused.
     """
@@ -311,7 +309,7 @@ class ThreeWayMatchExportInput(CompactExportInput, SavedSettingsDisclosure, Meth
     data_quality: dict = {}
     column_detection: dict = {}
     config: dict = {}
-    # Sprint 839: tolerances supplied for this run only; the memo states them.
+    # Tolerances supplied for this run only; the memo states them.
     settings_run_overrides: Optional[dict[str, bool | int | float]] = Field(default=None, max_length=20)
     filename: str = "three_way_match"
 
@@ -325,7 +323,7 @@ class RevenueTestingExportInput(CompactExportInput, _CompletenessInRange, Method
     test_results: list
     data_quality: dict
     column_detection: Optional[dict] = None
-    # Sprint 884: engine totals for the memo's Revenue Quality Indicators.
+    # Engine totals for the memo's Revenue Quality Indicators.
     total_revenue: Optional[float] = None
     amount_tested: Optional[float] = None
     filename: str = "revenue_testing"
@@ -381,12 +379,12 @@ class RecTestInput(_ExportItem):
     """One reconciliation test of the bank rec run (``BankRecResult.rec_tests``)."""
 
     test_name: str
-    # Sprint 887 (OUT-17): absent → the memo lists the test with no suggested procedure.
+    # Absent → the memo lists the test with no suggested procedure.
     test_key: Optional[str] = None
     flagged_count: int = Field(ge=0)
     severity: str = "low"
     flagged_items: list[RecFlaggedItemInput] = []
-    # Sprint 1004: the same-day transfer test's pair groups (each transaction once).
+    # The same-day transfer test's pair groups (each transaction once).
     pair_groups: Optional[list[dict[str, Any]]] = None
     pair_flags_by_severity: Optional[dict[str, int]] = None
 
@@ -431,7 +429,7 @@ class BankRecThresholdsInput(_ExportItem):
     amount_tolerance: Optional[Decimal] = None
     date_tolerance_days: Optional[int] = None
     split_match_max_candidates: Optional[int] = None
-    # Sprint 999: the same-day transfer pair test (each side at or above the
+    # The same-day transfer pair test (each side at or above the
     # threshold; amounts agree within the tolerance). Absent on older exports.
     interbank_transfer_threshold: Optional[Decimal] = None
     interbank_pair_tolerance: Optional[Decimal] = None
@@ -440,7 +438,7 @@ class BankRecThresholdsInput(_ExportItem):
 
 
 class BankRecExportResult(MethodologyCarrier):
-    """Sprint 886 (OUT-10): one model for everything a bank rec run produced.
+    """One model for everything a bank rec run produced.
 
     The memo and the CSV both take it, so neither can silently drop a result
     the screen shows. Every result block is optional: one the request did not
@@ -451,7 +449,7 @@ class BankRecExportResult(MethodologyCarrier):
     summary: dict
     bank_column_detection: Optional[dict] = None
     ledger_column_detection: Optional[dict] = None
-    # Sprint 833: split-match search bounds, disclosed in the memo methodology.
+    # Split-match search bounds, disclosed in the memo methodology.
     split_search: Optional[dict] = None
     rec_tests: Optional[list[RecTestInput]] = None
     outstanding_aging: Optional[list[OutstandingAgingInput]] = None
@@ -468,19 +466,19 @@ class BankRecMemoInput(CompactExportInput, BankRecExportResult, WorkpaperMetadat
 
 
 class MultiPeriodThresholdsInput(BaseModel):
-    """Sprint 887: the thresholds the comparison applied, as the engine reports them."""
+    """The thresholds the comparison applied, as the engine reports them."""
 
     significant_variance_percent: float = Field(ge=0)
     significant_variance_amount: float = Field(ge=0)
     # 0 (or absent) means no materiality threshold was supplied for the run.
     materiality_threshold: Optional[float] = Field(default=None, ge=0)
-    # Sprint 917 (MP-15 / MP-13): the de minimis floor applied, and its basis.
+    # The de minimis floor applied, and its basis.
     de_minimis_amount: Optional[float] = Field(default=None, ge=0)
     de_minimis_basis: Optional[str] = Field(default=None, max_length=64)
 
 
 class MultiPeriodPeriodBalanceInput(BaseModel):
-    """Sprint 917 (MP-8): one period's balance check, as the comparison reports it."""
+    """One period's balance check, as the comparison reports it."""
 
     period: str = Field(max_length=16)
     label: str = Field(max_length=100)
@@ -491,7 +489,7 @@ class MultiPeriodPeriodBalanceInput(BaseModel):
 
 
 class MultiPeriodRatioInputsInput(BaseModel):
-    """Sprint 917 (MP-1): one period's ratio inputs, as the comparison reports them."""
+    """One period's ratio inputs, as the comparison reports them."""
 
     net_sales: float
     cost_of_goods_sold: float
@@ -503,7 +501,7 @@ class MultiPeriodRatioInputsInput(BaseModel):
 
 
 class MultiPeriodRatioTrendsInput(BaseModel):
-    """Sprint 917 (MP-1): the comparison's ratio trends (every account, both periods)."""
+    """The comparison's ratio trends (every account, both periods)."""
 
     basis: str = Field(default="", max_length=1000)
     prior: MultiPeriodRatioInputsInput
@@ -523,12 +521,12 @@ class MultiPeriodMemoInput(MethodologyCarrier, WorkpaperMetadata):
     lead_sheet_summaries: list = []
     dormant_account_count: int = 0
     dormant_accounts: list[str] = []
-    # Sprint 945: accounts typed differently in the two periods (placed by the current type).
+    # Accounts typed differently in the two periods (placed by the current type).
     reclassified_accounts: list[str] = Field(default_factory=list, max_length=500)
     reclassified_account_count: int = Field(default=0, ge=0)
-    # Sprint 887: the summary states the thresholds applied ("Not available" when absent).
+    # The summary states the thresholds applied ("Not available" when absent).
     active_thresholds: Optional[MultiPeriodThresholdsInput] = None
-    # Sprint 917: MP-1 ratio trends over every account (absent → the section is omitted);
+    # MP-1 ratio trends over every account (absent → the section is omitted);
     # MP-8 each period's balance check (a line in the scope).
     ratio_trends: Optional[MultiPeriodRatioTrendsInput] = None
     period_balances: list[MultiPeriodPeriodBalanceInput] = Field(default_factory=list, max_length=3)
@@ -577,7 +575,7 @@ class SamplingDesignMemoInput(MethodologyCarrier, WorkpaperMetadata):
     strata_summary: list = []
     selected_items: list = []
     population_type: str = ""
-    # Sprint 898 (A-F1; PR #339 review): credit balances MUS could not select.
+    # Credit balances MUS could not select.
     # Declared here or model_dump() drops them before the generator sees them.
     mus_negative_excluded_count: int = 0
     mus_negative_excluded_value: float = 0.0
@@ -604,7 +602,7 @@ class SamplingEvaluationMemoInput(MethodologyCarrier, WorkpaperMetadata):
     conclusion_detail: str = ""
     errors: list = []
     taintings_ranked: list = []
-    # Sprint 825 (S6): the understatement bound, evaluated separately from the
+    # The understatement bound, evaluated separately from the
     # overstatement bound above. None = an older client that did not send it;
     # the memo then omits the understatement lines rather than printing $0.
     understatement_projected_misstatement: Optional[float] = None
@@ -621,7 +619,7 @@ class SamplingEvaluationMemoInput(MethodologyCarrier, WorkpaperMetadata):
     @field_validator("design_result")
     @classmethod
     def _design_record_is_well_formed(cls, value: Optional[dict]) -> Optional[dict]:
-        """Sprint 1100: the design's methodology record is printed, so it is checked like the evaluation's."""
+        """The design's methodology record is printed, so it is checked like the evaluation's."""
         if value and value.get("methodology"):
             record = MethodologyRecordModel.model_validate(value["methodology"])
             return {**value, "methodology": record.model_dump()}
@@ -638,7 +636,7 @@ class SamplingSelectionCSVInput(MethodologyCarrier):
     filename: str = "sampling_selection"
 
 
-# --- Pre-Flight Models (Sprint 283) ---
+# --- Pre-Flight Models ---
 
 
 class PreFlightMemoInput(WorkpaperMetadata):
@@ -662,7 +660,7 @@ class PreFlightCSVInput(BaseModel):
     filename: str = "preflight_issues"
 
 
-# --- Population Profile Models (Sprint 287) ---
+# --- Population Profile Models ---
 
 
 class PopulationProfileMemoInput(MethodologyCarrier, WorkpaperMetadata):
@@ -677,7 +675,7 @@ class PopulationProfileMemoInput(MethodologyCarrier, WorkpaperMetadata):
     max_abs_balance: float = 0.0
     p25: float = 0.0
     p75: float = 0.0
-    # Sprint 887 (OUT-22): absent -> "Skewness and outlier statistics: Not available."
+    # Absent -> "Skewness and outlier statistics: Not available."
     skewness: Optional[float] = None
     upper_fence: Optional[float] = None
     accounts_above_upper_fence: Optional[int] = None
@@ -712,7 +710,7 @@ class PopulationProfileCSVInput(MethodologyCarrier):
     filename: str = "population_profile"
 
 
-# --- Expense Category Models (Sprint 289) ---
+# --- Expense Category Models ---
 
 
 class ExpenseCategoryMemoInput(MethodologyCarrier, WorkpaperMetadata):
@@ -725,7 +723,7 @@ class ExpenseCategoryMemoInput(MethodologyCarrier, WorkpaperMetadata):
     prior_available: bool = False
     materiality_threshold: float = 0.0
     category_count: int = 0
-    # Sprint 887: the thresholds behind each category's change_band (absent → not printed).
+    # The thresholds behind each category's change_band (absent → not printed).
     change_thresholds: Optional[dict] = None
     filename: str = "expense_category"
 
@@ -740,12 +738,12 @@ class ExpenseCategoryCSVInput(MethodologyCarrier):
     prior_available: bool = False
     materiality_threshold: float = 0.0
     category_count: int = 0
-    # Sprint 887: the thresholds behind each category's change_band (absent → not printed).
+    # The thresholds behind each category's change_band (absent → not printed).
     change_thresholds: Optional[dict] = None
     filename: str = "expense_category"
 
 
-# --- Accrual Completeness Models (Sprint 290) ---
+# --- Accrual Completeness Models ---
 
 
 class AccrualCompletenessMemoInput(MethodologyCarrier, WorkpaperMetadata):
@@ -759,7 +757,7 @@ class AccrualCompletenessMemoInput(MethodologyCarrier, WorkpaperMetadata):
     monthly_run_rate: Optional[float] = None
     accrual_to_run_rate_pct: Optional[float] = None
     threshold_pct: float = 50.0
-    # Sprint 887 (OUT-08): absent → the memo prints "Threshold source: Not available".
+    # Absent → the memo prints "Threshold source: Not available".
     threshold_source: Optional[Literal["default", "entered"]] = None
     meets_threshold: bool = False
     below_threshold: bool = False

@@ -1,4 +1,4 @@
-"""One typed writer for every Excel cell — Sprint 885 (review OUT-02).
+"""One typed writer for every Excel cell.
 
 openpyxl decides a cell's type from its value: any string that starts with
 "=" becomes a formula. The workpaper wrote ``workpaper_date`` — an

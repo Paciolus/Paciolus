@@ -2,8 +2,7 @@
 Organization, Admin Dashboard, Branding, Bulk Upload, and Export Sharing
 response models.
 
-Sprint 576: AUDIT-11-F002/F003 — add Pydantic response_model to all
-previously untyped JSON routes.
+Response models for the organization's JSON routes.
 """
 
 from __future__ import annotations
@@ -89,7 +88,7 @@ class AdminOverviewResponse(BaseModel):
     """GET /admin/overview — dashboard summary."""
 
     total_members: int
-    # Sprint 1080: the firm's metered count, the number the plan allowance is enforced on
+    # The firm's metered count, the number the plan allowance is enforced on
     # (shared.entitlement_checks.uploads_used_this_period), and that allowance (0 = unlimited).
     uploads_this_period: int
     uploads_limit: int
@@ -101,7 +100,7 @@ class AdminOverviewResponse(BaseModel):
 class TeamActivityEntryResponse(BaseModel):
     """Single entry in the team-activity list.
 
-    Parked, not offered at launch: no route or screen uses this (owner decision, 2026-12-23). Kept on purpose; don't delete as unused.
+    Parked, not offered at launch: no route or screen uses this. Kept on purpose; don't delete as unused.
     """
 
     id: int
@@ -119,7 +118,7 @@ class TeamActivityEntryResponse(BaseModel):
 class UsageByMemberResponse(BaseModel):
     """Single entry in the usage-by-member list.
 
-    Sprint 1080: computed from the member's ``ToolActivity`` rows in the firm's current allowance
+    Computed from the member's ``ToolActivity`` rows in the firm's current allowance
     window. Those rows include failed runs, so ``analyses_run`` is not the metered unit and does
     not add up to ``AdminOverviewResponse.uploads_this_period``.
     """

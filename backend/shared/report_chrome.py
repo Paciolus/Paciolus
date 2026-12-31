@@ -1,5 +1,5 @@
 """
-Shared Report Chrome — Sprint 2: Report Standardization
+Shared Report Chrome
 
 Cover page, page header, and page footer shared by all PDF generators.
 Replaces the per-generator header/footer implementations with a single
@@ -189,7 +189,7 @@ class ReportMetadata:
     All fields except ``title`` are optional — the cover page adapts
     gracefully when fields are missing.
 
-    Source document transparency (Sprint 6):
+    Source document transparency:
       - ``source_document``: uploaded filename (required fallback)
       - ``source_document_title``: parsed document title from metadata (optional)
       - ``source_context_note``: additional context, e.g. "derived from consolidated statement" (optional)
@@ -275,7 +275,7 @@ def build_cover_page(
       6. Metadata table (client, period, source, reference, timestamp)
       7. PageBreak — content starts on page 2
 
-    Sprint 679: ``custom_logo_bytes`` — when supplied (Enterprise-tier
+    ``custom_logo_bytes`` — when supplied (Enterprise-tier
     users who've uploaded a firm logo), replaces the default Paciolus
     cover logo. Bytes are loaded into a ``BytesIO`` so ReportLab's
     ``Image`` accepts them without a filesystem round-trip. Fallback
@@ -290,10 +290,10 @@ def build_cover_page(
     story.append(CoverBands())
 
     # 1. Logo or text lockup.
-    # Sprint 679: Enterprise custom logo wins over the default Paciolus
+    # Enterprise custom logo wins over the default Paciolus
     # dark-BG logo. If the custom bytes are corrupt, fall back to
     # defaults so the PDF still ships.
-    # Sprint 813: callers that do not pass logo bytes (the hand-built memos)
+    # Callers that do not pass logo bytes (the hand-built memos)
     # still honour the branding the route scoped via ``apply_pdf_branding``.
     if custom_logo_bytes is None:
         from shared.pdf_branding import current_pdf_branding
@@ -394,15 +394,15 @@ def _append_metadata_table(
     """Build the clean key-value metadata table on the cover page."""
     rows: list[list[str]] = []
 
-    # Sprint 526 Fix 7: Always show engagement fields, use em dash for blanks
+    # Always show engagement fields, use em dash for blanks
     rows.append(["Client", metadata.client_name or "\u2014"])
     rows.append(["Fiscal Year End", metadata.fiscal_year_end or "\u2014"])
     if metadata.engagement_period:
         rows.append(["Period", metadata.engagement_period])
 
-    # Source document transparency (Sprint 6):
-    # Title present → show title as "Source Document" + filename as "Source File"
-    # Title absent  → show filename as "Source Document" (backwards-compatible)
+    # Source document transparency: Title present → show title as "Source Document" + filename as "Source
+    # File"
+    # Title absent → show filename as "Source Document"
     if metadata.source_document_title:
         rows.append(["Source Document", metadata.source_document_title])
         if metadata.source_document:
@@ -417,9 +417,8 @@ def _append_metadata_table(
 
     # Always include prepared timestamp
     rows.append(["Generated", format_classical_date()])
-    # Part 1: Engagement practitioner fields — always show, em dash for blanks
-    # Sprint 843 (claims review H8): labelled as user-entered, so a cover reading
-    # "Final" or naming a reviewer is not read as a statement by Paciolus.
+    # Engagement practitioner fields — always show, em dash for blanks Labelled as user-entered, so a cover
+    # reading "Final" or naming a reviewer is not read as a statement by Paciolus.
     rows.append(["Prepared by (entered by user)", metadata.prepared_by or "\u2014"])
     rows.append(["Reviewer (entered by user)", metadata.reviewed_by or "\u2014"])
     rows.append(["Status (entered by user)", metadata.report_status or "Draft"])
@@ -531,7 +530,7 @@ def draw_page_header(canvas: Any, doc: Any, title: str = "", reference: str = ""
 
 _DISCLAIMER_LINE = "Prepared using Paciolus. Does not constitute an audit, review, or attestation engagement."
 
-# Sprint 885 (OUT-27): bounded bands for the Enterprise header and footer text.
+# Bounded bands for the Enterprise header and footer text.
 # Baselines only: the header stays above the 0.5in gold rule ``draw_page_header``
 # draws; the footer stays between the page number (baseline 0.5in) and the
 # Paciolus disclaimer (baseline 12pt). Inside the 0.75in side margins.
@@ -595,7 +594,7 @@ def draw_page_footer(canvas: Any, doc: Any) -> None:
     Cover page (page 1): subtle disclaimer, no page number.
     Later pages: centered page number and disclaimer.
 
-    Sprint 679: ``make_branded_page_footer(header_text, footer_text)``
+    ``make_branded_page_footer(header_text, footer_text)``
     returns a canvas callback that renders the custom text alongside
     the Paciolus disclaimer — use that instead of this default when
     building Enterprise-branded PDFs.
@@ -609,7 +608,7 @@ def _draw_footer_impl(
     custom_header: Optional[str] = None,
     custom_footer: Optional[str] = None,
 ) -> None:
-    """Shared footer-rendering worker (Sprint 679)."""
+    """Shared footer-rendering worker."""
     page_width = letter[0]
 
     canvas.saveState()
@@ -620,15 +619,14 @@ def _draw_footer_impl(
         canvas.setFillColor(Color(1, 1, 1, alpha=0.25))
         canvas.drawCentredString(page_width / 2, SPACE_FOOTER_Y - 12, _DISCLAIMER_LINE)
     else:
-        # Sprint 679: Enterprise-branded header appears above the page
+        # Enterprise-branded header appears above the page
         # number on all non-cover pages so auditor-branded workpapers
         # read the firm's name before the generic Paciolus disclaimer.
         if custom_header:
             canvas.setFillColor(ClassicalColors.OBSIDIAN_500)
-            # Header sits in the top margin, 0.35in from the top edge — above
-            # the 0.5in gold rule ``draw_page_header`` draws, which struck
-            # through it on memos that use both (Sprint 813). Sprint 885: long
-            # text wraps / shrinks inside its band instead of running off the page.
+            # Header sits in the top margin, 0.35in from the top edge — above the 0.5in gold rule
+            # ``draw_page_header`` draws, which struck through it on memos that use both. Long text wraps /
+            # shrinks inside its band instead of running off the page.
             draw_fitted_text(canvas, custom_header[:200], FONT_BODY, MEMO_HEADER_BAND)
 
         # Page number — classical style: — N —
@@ -636,7 +634,7 @@ def _draw_footer_impl(
         canvas.setFillColor(ClassicalColors.OBSIDIAN_500)
         canvas.drawCentredString(page_width / 2, SPACE_FOOTER_Y, f"\u2014 {doc.page} \u2014")
 
-        # Sprint 679: custom footer text replaces the default disclaimer
+        # Custom footer text replaces the default disclaimer
         # on branded PDFs. The Paciolus disclaimer is preserved on a
         # second line below the custom text so attribution remains
         # visible — the firm isn't claiming Paciolus' work as its own.
@@ -658,7 +656,7 @@ def make_branded_page_footer(
     header_text: Optional[str],
     footer_text: Optional[str],
 ) -> Any:
-    """Sprint 679: factory that returns a canvas callback with custom
+    """Factory that returns a canvas callback with custom
     header/footer text baked in.
 
     Used by ``generate_testing_memo`` when a branding context is supplied:

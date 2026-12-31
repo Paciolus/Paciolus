@@ -1,4 +1,4 @@
-"""Purge a user's cached previews in every worker (Sprint 879d, review DH-07)."""
+"""Purge a user's cached previews in every worker."""
 
 from __future__ import annotations
 

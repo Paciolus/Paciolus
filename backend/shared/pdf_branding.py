@@ -1,13 +1,8 @@
-"""Sprint 679: PDF branding context loader.
+"""PDF branding context loader.
 
-The ``FirmBranding`` model (``firm_branding_model.py``), ``POST /branding/*``
-routes, ``upload_bytes`` storage client, and ``custom_branding`` entitlement
-gate have existed since Phase LXIX (Pricing v3). The only thing missing was
-the wiring from those stored assets into the PDF output pipeline — marketing
-pages, pricing, UpgradeModal, Settings, and ``domain/pricing.ts`` all promised
-"Custom PDF branding" as the Enterprise differentiator, but **zero memo
-generators read ``logo_s3_key``, ``header_text``, or ``footer_text``**. This
-module closes that gap.
+Wires the stored branding assets (the ``FirmBranding`` model, the
+``POST /branding/*`` routes and the ``upload_bytes`` storage client) into the
+PDF output pipeline, behind the ``custom_branding`` entitlement.
 
 Load flow
 ---------
@@ -71,8 +66,7 @@ class PDFBrandingContext:
     def effective_header_text(self) -> Optional[str]:
         """Return ``header_text`` only when the tier is authorised.
 
-        Guardrail so a downgraded user's previously-saved header doesn't
-        leak into a PDF they're no longer entitled to.
+        Guardrail so a downgraded user's saved header doesn't leak into a PDF they're no longer entitled to.
         """
         return self.header_text if self.tier_has_branding else None
 
@@ -91,7 +85,7 @@ BLANK_BRANDING = PDFBrandingContext()
 
 
 # =============================================================================
-# Sprint 679: ContextVar-based branding propagation
+# ContextVar-based branding propagation
 # =============================================================================
 #
 # Threading a ``branding_context`` kwarg through 18 memo-generator
@@ -239,9 +233,7 @@ def load_pdf_branding_context(
 
             logo_bytes = download_bytes(branding.logo_s3_key)
             if logo_bytes is None:
-                # Sprint 677's DB-integrity fix ensures we shouldn't hit
-                # this path normally; but defensive against stale rows
-                # that predate that fix.
+                # Defensive: a branding row can name a logo whose object is missing from storage.
                 notes.append("logo_s3_fetch_returned_none")
             else:
                 logo_content_type = branding.logo_content_type

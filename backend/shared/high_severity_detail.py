@@ -1,13 +1,10 @@
-"""High-severity detail sections choose entries by their own severity (Sprint 1018).
+"""High-severity detail sections choose entries by their own severity.
 
-Pre-launch order 21, item 10D (approved 2026-12-23; the same principle as
-decision 6). The memos' "High Severity ... Detail" sections listed every entry
-of the tests whose *test* severity was HIGH, MEDIUM and LOW entries included,
-and never the HIGH entries of MEDIUM or LOW tests. Now each test with at least
+An entry's own severity decides, not the severity of the test that flagged it. Each test with at least
 one HIGH entry gets its table, holding only its HIGH entries, under a heading
 that says how many HIGH entries the test has and how many it flagged in all
 ("4 HIGH of 37 flagged"). Aggregate findings (``details.is_aggregate``) are not
-entries and stay out, as in the revenue High-Risk Entries figure (10C).
+entries and stay out, as in the revenue High-Risk Entries figure.
 """
 
 from __future__ import annotations
@@ -69,7 +66,7 @@ def csv_note(tr: dict[str, Any]) -> str:
 
 
 def truncation_note(tr: dict[str, Any], listed_high: list[dict[str, Any]], max_rows: int) -> str | None:
-    """'Showing 20 of 52 HIGH entries.' plus what the CSV holds, when a HIGH table is cut (Sprint 1020, 10F)."""
+    """'Showing 20 of 52 HIGH entries.' plus what the CSV holds, when a HIGH table is cut."""
     total = high_total(tr, listed_high)
     shown = min(max_rows, len(listed_high))
     if total <= shown:

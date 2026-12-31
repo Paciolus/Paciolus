@@ -1,10 +1,10 @@
 """
-Materiality resolver — Sprint 519 Phase 5
+Materiality resolver
 
 Shared materiality cascade resolution extracted from routes/audit.py.
 Priority: explicit manual threshold > engagement cascade > default (0.0).
 
-Materiality cascade (Sprint 692 — explicit naming for memo consumers):
+Materiality cascade (named explicitly for memo consumers):
 
   * Overall materiality — the base amount (typically 5% of net income
     before tax, or 0.5-2% of revenue/assets per industry convention).
@@ -58,7 +58,7 @@ def resolve_materiality(
 
 
 # ─────────────────────────────────────────────────────────────────────
-# Sprint 886 (OUT-09, OUT-16): the materiality basis — amount, purpose, origin.
+# The materiality basis — amount, purpose, origin.
 # ─────────────────────────────────────────────────────────────────────
 
 NOT_AVAILABLE = "Not available"
@@ -140,7 +140,7 @@ def resolve_materiality_basis(
     db: Session,
     claimed_origin: Optional[str] = None,
 ) -> MaterialityBasis:
-    """Resolve the threshold and say truthfully where it came from (Sprint 886, OUT-16).
+    """Resolve the threshold and say truthfully where it came from.
 
     ``claimed_origin`` is how the page says it set a positive amount: "default"
     (pre-filled from the saved firm setting, or the software default when none is
@@ -169,9 +169,9 @@ def resolve_materiality_basis(
 def materiality_basis_label(basis: Optional[dict], legacy_source: Optional[str] = None) -> str:
     """How every export names the threshold's purpose and origin.
 
-    ``legacy_source`` is the pre-Sprint-886 ``materiality_source`` of an analysis
-    made before the basis existed: only "engagement" and "none" were truthful
-    there ("manual" was any positive amount), so anything else is "Not available".
+    ``legacy_source`` is the ``materiality_source`` of an analysis that carries no basis. Only "engagement"
+    and "none" are reliable there ("manual" can be any positive amount), so anything else is "Not
+    available".
     """
     if basis:
         if basis.get("origin") == "none":

@@ -1,4 +1,4 @@
-"""Paciolus input-template marker (Sprint 941).
+"""Paciolus input-template marker.
 
 A Paciolus input template (``shared/input_templates.py``) is one workbook with a data
 sheet plus two guide sheets, "Instructions" and "Example". A filled-in template is
@@ -98,7 +98,7 @@ def template_guide_sheets(file_bytes: bytes) -> set[str]:
 def template_data_sheet(file_bytes: bytes) -> str | None:
     """The sheet to read in a marked template: the first sheet that is not a guide sheet.
 
-    None for an unmarked workbook (callers keep their usual sheet choice). Codex #436: a
+    None for an unmarked workbook (callers keep their usual sheet choice). A
     marked workbook whose only sheets are guide sheets raises ValueError — its example
     rows must never become audit input.
     """

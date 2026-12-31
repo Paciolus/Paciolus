@@ -1,5 +1,5 @@
 """
-Shared Column Detector — Sprint 151
+Shared Column Detector
 
 Provides reusable column detection logic for all testing engines.
 Replaces 13 near-identical detection functions across 9 engines with
@@ -30,6 +30,7 @@ class ColumnFieldConfig:
         missing_note: Note to add if required field not found
         priority: Lower = assigned first (prevents generic patterns from stealing specific columns)
     """
+
     field_name: str
     patterns: list[ColumnPattern]
     required: bool = False
@@ -45,6 +46,7 @@ class DetectionResult:
     all_columns: original column list
     detection_notes: list of notes generated during detection
     """
+
     assignments: dict[str, tuple[str, float]] = field(default_factory=dict)
     all_columns: list[str] = field(default_factory=list)
     detection_notes: list[str] = field(default_factory=list)

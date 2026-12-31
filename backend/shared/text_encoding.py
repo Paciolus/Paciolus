@@ -1,4 +1,4 @@
-"""Pick the text encoding of an uploaded CSV/TSV/TXT file (Sprint 925, launch review QE-6).
+"""Pick the text encoding of an uploaded CSV/TSV/TXT file.
 
 Text files were read as UTF-8 with a Latin-1 fallback. Excel's "Unicode Text" export is
 UTF-16 with a byte-order mark: Latin-1 decodes any bytes, so the file "succeeded" with a NUL

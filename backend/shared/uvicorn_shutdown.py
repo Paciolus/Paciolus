@@ -1,4 +1,4 @@
-"""Keep Gunicorn's heartbeat going while a worker finishes its in-flight requests (Sprint 1047).
+"""Keep Gunicorn's heartbeat going while a worker finishes its in-flight requests.
 
 Used by ``shared.gunicorn_worker.PaciolusUvicornWorker``; see that module for why.
 """

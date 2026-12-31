@@ -1,10 +1,8 @@
 """
 Shared data-parsing helpers for Paciolus testing engines.
 
-Sprint 136: Extracted from 9 engine files where these functions were
-duplicated verbatim.  The canonical implementation is the superset of
-all variants (standard + ar_aging isinstance fast-path +
-three_way_match/bank_rec parenthetical-negative handling).
+The canonical implementation, used by the engines. It is the superset of their needs (standard + ar_aging
+isinstance fast-path + three_way_match/bank_rec parenthetical-negative handling).
 """
 
 import decimal
@@ -25,13 +23,12 @@ decimal.getcontext().prec = 28
 
 
 # ---------------------------------------------------------------------------
-# Sprint 883 (review ST-01): the one amount-parsing policy
+# The one amount-parsing policy
 # ---------------------------------------------------------------------------
 # Every path that reads an amount from an uploaded cell — the testing engines
 # (``safe_decimal``), preflight, the intake totals-row detector and the trial
-# balance's pandas ingestion — calls ``parse_amount``. Before this, four
-# parsers disagreed: "$(2,000.00)" was -2000 in one and 0 in two others, and
-# preflight summed its readings into the balance check.
+# balance's pandas ingestion — calls ``parse_amount``, so they cannot
+# disagree on a form such as "$(2,000.00)".
 #
 # The policy:
 # - Blank (None, float NaN, empty/whitespace text) is zero, never an error.
@@ -122,7 +119,7 @@ def _read_amount(value: object) -> Decimal | object | None:
 def _read_supported_amount(value: object) -> Decimal | object | None:
     """``_read_amount``, refusing anything above MAX_SUPPORTED_AMOUNT.
 
-    Sprint 884 (TQ-12): an amount too large to carry is an error the user
+    An amount too large to carry is an error the user
     sees (AmountTooLargeError, a 400), never a cell silently read as zero.
     """
     result = _read_amount(value)
@@ -203,7 +200,7 @@ def safe_float(value: object) -> float:
         if not s:
             return 0.0
         # Detect accounting-style parenthetical negatives: (1,234.56) — after
-        # dropping currency signs, so "$(2,000.00)" stays negative (Sprint 824).
+        # dropping currency signs, so "$(2,000.00)" stays negative.
         bare = re.sub(r"[$\s]", "", s)
         is_negative = bare.startswith("(") and bare.endswith(")")
         cleaned = re.sub(r"[,$\s()%]", "", s)
@@ -247,7 +244,7 @@ def safe_int(value: object) -> Optional[int]:
 
 
 # ---------------------------------------------------------------------------
-# Sprint 815: run-scoped parse memo
+# Run-scoped parse memo
 # ---------------------------------------------------------------------------
 # The JE engine parsed each entry's dates ~11 times (once per date-based test),
 # and each parse tries up to nine strptime formats: on a 100k-row GL that was
@@ -314,7 +311,7 @@ def parse_date(date_str: object, formats: Optional[Sequence[str]] = None, day_fi
     Supports ISO, US, EU, and datetime formats (``DEFAULT_DATE_FORMATS``, tried
     in order). Memoised inside ``parse_memo()``.
 
-    ``formats`` (Sprint 819 item 4) restricts the string forms tried, in the
+    ``formats`` restricts the string forms tried, in the
     given order, for a caller whose accepted set is narrower than the default
     and must stay that way — e.g. a user-typed reference date whose error
     message names the forms it accepts. ``date``/``datetime`` values are
@@ -322,15 +319,13 @@ def parse_date(date_str: object, formats: Optional[Sequence[str]] = None, day_fi
 
     Ambiguous numeric dates (``01/12/2020``) read month-first unless
     ``day_first`` is set — callers that know a column is DD/MM (see
-    :func:`infer_day_first`) opt in; the default is unchanged (Sprint 855 A4).
+    :func:`infer_day_first`) opt in; the default is unchanged.
     With ``formats`` as well, the day-first forms among ``formats`` are tried
     first; nothing outside ``formats`` is ever tried.
     """
     if not date_str:
         return None
-    # Sprint 829: an .xlsx cell can arrive as a datetime / pandas Timestamp
-    # rather than text; every one of those parsed to None (payroll pay dates
-    # from an Excel register were all missing). NaT is a datetime too.
+    # An .xlsx cell can arrive as a datetime / pandas Timestamp rather than text. NaT is a datetime too.
     if isinstance(date_str, datetime):
         try:
             result = date_str.date()
@@ -350,7 +345,7 @@ def parse_date(date_str: object, formats: Optional[Sequence[str]] = None, day_fi
     return memoized_parse("date:" + "|".join(fmts), date_str, lambda s: _parse_date_uncached(s, fmts))
 
 
-# Sprint 855 (A4): the numeric forms whose day/month order is ambiguous, in the
+# The numeric forms whose day/month order is ambiguous, in the
 # order a day-first column needs them tried. Anything that does not match falls
 # through to the default list, where the remaining forms are unambiguous.
 _DAY_FIRST_FORMATS = (
@@ -406,8 +401,7 @@ DEFAULT_DATE_FORMATS: tuple[str, ...] = (
     "%Y-%m-%d %H:%M:%S",
     "%m/%d/%Y %H:%M:%S",
     "%Y-%m-%dT%H:%M:%S",
-    # Sprint 829: forms seen in exported ledgers that were silently skipped.
-    # All are unambiguous and only tried after the numeric forms above.
+    # Forms seen in exported ledgers. All are unambiguous and only tried after the numeric forms above.
     "%Y-%m-%d %H:%M:%S.%f",
     "%Y-%m-%dT%H:%M:%S.%f",
     "%Y-%m-%dT%H:%M:%SZ",
@@ -432,7 +426,7 @@ _LOCALE_DIRECTIVES = re.compile(r"%[aAbBcpxX]")
 def _strptime_pattern(fmt: str) -> "re.Pattern[str] | None":
     """The regular expression ``datetime.strptime`` matches ``fmt`` against.
 
-    Sprint 1141: strptime keeps only a handful of compiled formats and empties
+    Strptime keeps only a handful of compiled formats and empties
     that cache when it overflows, so trying 22 formats in turn rebuilt a
     pattern on almost every call (a 100k-row ledger: 713,000 rebuilds). This
     compiles each format once with the same builder strptime uses. A string

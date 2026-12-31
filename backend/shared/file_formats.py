@@ -366,8 +366,8 @@ def get_active_format_labels() -> list[str]:
 def get_active_extensions_display() -> str:
     """The enabled formats, for error messages ("CSV (.csv), ... or PDF (.pdf)").
 
-    Sprint 890 (15B): computed from the enabled profiles; it was a fixed string that named ODS
-    even though ``FORMAT_ODS_ENABLED`` defaults to false.
+    Computed from the enabled profiles, so a format behind a flag that is off (``FORMAT_ODS_ENABLED``
+    defaults to false) is not named.
     """
     labels = [
         profile.label if "(" in profile.label else f"{profile.label} ({', '.join(sorted(profile.extensions))})"

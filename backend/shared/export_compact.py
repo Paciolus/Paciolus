@@ -1,11 +1,9 @@
-"""Compact export requests (Sprint 1010, pre-launch prompt 14, PERF A-02 / B-02).
+"""Compact export requests.
 
-The browser holds the analysis result and posts it back for every export. It used to
-post the whole result, so a large analysis could not be exported at all: a 100,000-row
-AP request was within 84 KB of ``MAX_REQUEST_BODY_BYTES``. The browser now sends only
-what each export reads, in a compact form, and the export route expands it back to the
-shape the generator has always received. The generators, the CSV writers and their
-output are unchanged.
+The browser holds the analysis result and posts it back for every export. Posting the whole result would put
+a large analysis over ``MAX_REQUEST_BODY_BYTES``, so the browser sends only what each export reads, in a
+compact form, and the export route expands it back to the full shape the generators and the CSV writers
+take.
 
 What changes on the wire
 ------------------------
@@ -73,7 +71,7 @@ class CompactExportError(ValueError):
 
 
 # ---------------------------------------------------------------------------
-# Field lists (pre-launch prompt 14A for memos, 14B for CSVs)
+# Field lists (memos, then CSVs)
 # ---------------------------------------------------------------------------
 # Every flagged-entry tool's flags carry these envelope fields; each spec lists the ones
 # its generator reads. ``test_name`` / ``test_key`` / ``test_tier`` / ``severity`` are the
@@ -113,7 +111,7 @@ def _testing_spec(
     return {"fields": {"test_results": {"list": result}}, "other": True}
 
 
-# Sprint 1037 (35B): PR-T10's shared-account groups; neither payroll export reads them.
+# PR-T10's shared-account groups; neither payroll export reads them.
 _PAYROLL_RESULT_DROP = ("shared_account_groups",)
 
 

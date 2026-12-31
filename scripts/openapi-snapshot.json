@@ -665,7 +665,7 @@
         "type": "object"
       },
       "APTestingResponse": {
-        "description": "Complete AP payment testing response.\n\nUses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).",
+        "description": "Complete AP payment testing response.\n\nUses extra='ignore' — unknown fields silently dropped.",
         "properties": {
           "column_detection": {
             "anyOf": [
@@ -1032,7 +1032,7 @@
         "type": "object"
       },
       "ARAgingResponse": {
-        "description": "Complete AR aging analysis response.\n\nUses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).",
+        "description": "Complete AR aging analysis response.\n\nUses extra='ignore' — unknown fields silently dropped.",
         "properties": {
           "aging_schedule": {
             "anyOf": [
@@ -1826,7 +1826,7 @@
         "type": "object"
       },
       "AbnormalBalanceResponse": {
-        "description": "Individual anomaly detected in trial balance.\n\nUses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).\nAnomaly entries carry variable flags depending on anomaly type\n(suspense, concentration, rounding).",
+        "description": "Individual anomaly detected in trial balance.\n\nUses extra='ignore' — unknown fields silently dropped.\nAnomaly entries carry variable flags depending on anomaly type\n(suspense, concentration, rounding).",
         "properties": {
           "account": {
             "title": "Account",
@@ -2151,7 +2151,7 @@
         "type": "object"
       },
       "AccountBalanceResponse": {
-        "description": "One value of ``account_balances`` (Sprint 890, 15C).",
+        "description": "One value of ``account_balances``.",
         "properties": {
           "credit": {
             "title": "Credit",
@@ -3982,7 +3982,7 @@
       },
       "AnalyticsInput": {
         "additionalProperties": true,
-        "description": "The analysis ``analytics`` block the Excel ratios tab is built from (Sprint 886, OUT-09).",
+        "description": "The analysis ``analytics`` block the Excel ratios tab is built from.",
         "properties": {
           "category_totals": {
             "additionalProperties": {
@@ -5801,7 +5801,7 @@
         "type": "object"
       },
       "BenfordAnalysisResponse": {
-        "description": "Benford's Law first-digit analysis — shared by JE (and Payroll/Revenue in Sprint 219).",
+        "description": "Benford's Law first-digit analysis — shared by JE, Payroll and Revenue.",
         "properties": {
           "actual_counts": {
             "additionalProperties": {
@@ -7393,7 +7393,7 @@
       },
       "BookToTaxProvisionResponse": {
         "additionalProperties": false,
-        "description": "``TaxProvision.to_dict`` (Sprint 889: ``is_complete`` + ``limitations``).",
+        "description": "``TaxProvision.to_dict`` (with ``is_complete`` + ``limitations``).",
         "properties": {
           "current_federal_tax": {
             "title": "Current Federal Tax",
@@ -10268,7 +10268,7 @@
         "type": "object"
       },
       "ConvertedAccountResponse": {
-        "description": "One account in the convenience conversion (Sprint 890, 15D).",
+        "description": "One account in the convenience conversion.",
         "properties": {
           "account": {
             "title": "Account",
@@ -12108,7 +12108,7 @@
         "type": "object"
       },
       "DuplicatePaymentVendorRateResponse": {
-        "description": "One vendor's duplicate-payment rate (Sprint 643; declared Sprint 886, OUT-12).",
+        "description": "One vendor's duplicate-payment rate.",
         "properties": {
           "duplicate_payments": {
             "title": "Duplicate Payments",
@@ -12715,7 +12715,7 @@
       },
       "ExcludedAccountsInput": {
         "additionalProperties": true,
-        "description": "``analytics.excluded_accounts``: accounts left out of the category totals (Sprint 829).",
+        "description": "``analytics.excluded_accounts``: accounts left out of the category totals.",
         "properties": {
           "count": {
             "default": 0,
@@ -13751,7 +13751,7 @@
         "type": "object"
       },
       "FATestingResponse": {
-        "description": "Complete fixed asset testing response.\n\nUses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).",
+        "description": "Complete fixed asset testing response.\n\nUses extra='ignore' — unknown fields silently dropped.",
         "properties": {
           "column_detection": {
             "anyOf": [
@@ -14352,7 +14352,7 @@
         "type": "object"
       },
       "FlagListingResponse": {
-        "description": "How many flags a capped list shows of how many the test flagged (Sprint 1015, 10A).\n\nPresent only on a test whose list was cut at its cap; ``cap`` is the run's\nvalue and ``selection`` the rule that chose the listed flags.",
+        "description": "How many flags a capped list shows of how many the test flagged.\n\nPresent only on a test whose list was cut at its cap; ``cap`` is the run's\nvalue and ``selection`` the rule that chose the listed flags.",
         "properties": {
           "by_severity": {
             "anyOf": [
@@ -16156,7 +16156,7 @@
       },
       "GoingConcernIndicatorInput": {
         "additionalProperties": true,
-        "description": "One indicator of the analysis ``going_concern`` profile (Sprint 886, OUT-09).",
+        "description": "One indicator of the analysis ``going_concern`` profile.",
         "properties": {
           "description": {
             "default": "",
@@ -16203,7 +16203,7 @@
       },
       "GoingConcernInput": {
         "additionalProperties": true,
-        "description": "The analysis ``going_concern`` profile, as the screen showed it (Sprint 886, OUT-09).\n\nAbsent from an export request means \"not evaluated\", never \"none triggered\":\nthe PDF says which. The counts must agree with the indicators, so a profile\nedited in transit cannot print a total the list contradicts.",
+        "description": "The analysis ``going_concern`` profile, as the screen showed it.\n\nAbsent from an export request means \"not evaluated\", never \"none triggered\":\nthe PDF says which. The counts must agree with the indicators, so a profile\nedited in transit cannot print a total the list contradicts.",
         "properties": {
           "disclaimer": {
             "default": "",
@@ -17526,7 +17526,7 @@
         "type": "object"
       },
       "InvTestingResponse": {
-        "description": "Complete inventory testing response.\n\nUses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).",
+        "description": "Complete inventory testing response.\n\nUses extra='ignore' — unknown fields silently dropped.",
         "properties": {
           "column_detection": {
             "anyOf": [
@@ -18166,7 +18166,7 @@
         "type": "object"
       },
       "JEPairGroupMemberResponse": {
-        "description": "One row of a reciprocal pair group (Sprint 1003).",
+        "description": "One row of a reciprocal pair group.",
         "properties": {
           "account": {
             "title": "Account",
@@ -18211,7 +18211,7 @@
         "type": "object"
       },
       "JEPairGroupResponse": {
-        "description": "Rows of one amount that pair with one another, listed once (Sprint 1003).\n\nEvery pair is rebuilt from ``members`` with ``rule``: each flagged entry of\nthe test names its group in ``details.pair_group`` and carries its\n``details.partner_count``; no pair is listed separately.",
+        "description": "Rows of one amount that pair with one another, listed once.\n\nEvery pair is rebuilt from ``members`` with ``rule``: each flagged entry of\nthe test names its group in ``details.pair_group`` and carries its\n``details.partner_count``; no pair is listed separately.",
         "properties": {
           "amount": {
             "title": "Amount",
@@ -18623,7 +18623,7 @@
         "type": "object"
       },
       "JETestingResponse": {
-        "description": "Complete journal entry testing response.\n\nUses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).",
+        "description": "Complete journal entry testing response.\n\nUses extra='ignore' — unknown fields silently dropped.",
         "properties": {
           "benford_result": {
             "anyOf": [
@@ -18868,7 +18868,7 @@
       },
       "LeadSheetAccountInput": {
         "additionalProperties": true,
-        "description": "One account inside a lead-sheet summary (Sprint 885, OUT-02).",
+        "description": "One account inside a lead-sheet summary.",
         "properties": {
           "account": {
             "anyOf": [
@@ -18932,7 +18932,7 @@
       },
       "LeadSheetGroupingInput": {
         "additionalProperties": true,
-        "description": "The TB analysis ``lead_sheet_grouping``: its summaries are typed (Sprint 885, OUT-02).",
+        "description": "The TB analysis ``lead_sheet_grouping``: its summaries are typed.",
         "properties": {
           "summaries": {
             "default": [],
@@ -19590,7 +19590,7 @@
         "type": "string"
       },
       "MaterialityBasisInput": {
-        "description": "The threshold's amount, purpose and origin, as the analysis reported it (Sprint 886, OUT-16).",
+        "description": "The threshold's amount, purpose and origin, as the analysis reported it.",
         "properties": {
           "amount": {
             "title": "Amount",
@@ -19626,7 +19626,7 @@
         "type": "object"
       },
       "MaterialityBasisResponse": {
-        "description": "The threshold the analysis used: its amount, purpose and origin (Sprint 886, OUT-16).",
+        "description": "The threshold the analysis used: its amount, purpose and origin.",
         "properties": {
           "amount": {
             "title": "Amount",
@@ -20797,7 +20797,7 @@
         "type": "object"
       },
       "MultiPeriodPeriodBalanceInput": {
-        "description": "Sprint 917 (MP-8): one period's balance check, as the comparison reports it.",
+        "description": "One period's balance check, as the comparison reports it.",
         "properties": {
           "balanced": {
             "title": "Balanced",
@@ -20838,7 +20838,7 @@
         "type": "object"
       },
       "MultiPeriodRatioInputsInput": {
-        "description": "Sprint 917 (MP-1): one period's ratio inputs, as the comparison reports them.",
+        "description": "One period's ratio inputs, as the comparison reports them.",
         "properties": {
           "cost_of_goods_sold": {
             "title": "Cost Of Goods Sold",
@@ -20894,7 +20894,7 @@
         "type": "object"
       },
       "MultiPeriodRatioTrendsInput": {
-        "description": "Sprint 917 (MP-1): the comparison's ratio trends (every account, both periods).",
+        "description": "The comparison's ratio trends (every account, both periods).",
         "properties": {
           "basis": {
             "default": "",
@@ -20917,7 +20917,7 @@
         "type": "object"
       },
       "MultiPeriodThresholdsInput": {
-        "description": "Sprint 887: the thresholds the comparison applied, as the engine reports them.",
+        "description": "The thresholds the comparison applied, as the engine reports them.",
         "properties": {
           "de_minimis_amount": {
             "anyOf": [
@@ -22447,7 +22447,7 @@
         "type": "object"
       },
       "PayrollSharedAccountGroupResponse": {
-        "description": "One bank account used by more than one employee name, listed once (Sprint 1037).\n\nEach PR-T10 bank-account flag names its group in ``details.account_group`` and\ncarries ``details.employee_count``; the names are listed here, not on every flag.\n``account_masked`` is the same masked value the flags carry.",
+        "description": "One bank account used by more than one employee name, listed once.\n\nEach PR-T10 bank-account flag names its group in ``details.account_group`` and\ncarries ``details.employee_count``; the names are listed here, not on every flag.\n``account_masked`` is the same masked value the flags carry.",
         "properties": {
           "account_masked": {
             "title": "Account Masked",
@@ -22857,7 +22857,7 @@
         "type": "object"
       },
       "PayrollTestingResponse": {
-        "description": "Complete payroll testing response.\n\nUses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).",
+        "description": "Complete payroll testing response.\n\nUses extra='ignore' — unknown fields silently dropped.",
         "properties": {
           "column_detection": {
             "anyOf": [
@@ -23102,7 +23102,7 @@
         "type": "object"
       },
       "PeriodBalanceResponse": {
-        "description": "Sprint 917 (MP-8): one period's debit and credit totals and whether they balance.",
+        "description": "One period's debit and credit totals and whether they balance.",
         "properties": {
           "balanced": {
             "title": "Balanced",
@@ -23308,7 +23308,7 @@
         "type": "object"
       },
       "PeriodRatioInputsResponse": {
-        "description": "Sprint 917 (MP-1): one period's ratio inputs over every account.",
+        "description": "One period's ratio inputs over every account.",
         "properties": {
           "cost_of_goods_sold": {
             "title": "Cost Of Goods Sold",
@@ -24577,7 +24577,7 @@
         "type": "object"
       },
       "PreFlightCategoryCompletenessResponse": {
-        "description": "Sprint 631: GAAP category completeness snapshot.",
+        "description": "GAAP category completeness snapshot.",
         "properties": {
           "asset_count": {
             "title": "Asset Count",
@@ -25147,7 +25147,7 @@
         "type": "object"
       },
       "ProposedActualResponse": {
-        "description": "Sprint 879b (DH-04): an actual proposed for an open ISA 520 expectation.\n\nMatched by target_type + target_label against the tool's output. Nothing\nis saved; the auditor captures it with ``capture_token``\n(``POST /engagements/{id}/analytical-expectations/capture-actuals``).",
+        "description": "An actual proposed for an open ISA 520 expectation.\n\nMatched by target_type + target_label against the tool's output. Nothing\nis saved; the auditor captures it with ``capture_token``\n(``POST /engagements/{id}/analytical-expectations/capture-actuals``).",
         "properties": {
           "actual": {
             "title": "Actual",
@@ -25377,7 +25377,7 @@
       },
       "RatioInput": {
         "additionalProperties": true,
-        "description": "One ratio of the analysis ``analytics.ratios`` (Sprint 886, OUT-09).\n\n``unit`` says what ``value`` is (\"percent\": 40.0 means 40.0%). A ratio sent\nwithout one (an analysis made before units existed) is written as the\nscreen's ``display_value`` text rather than guessed from its size.",
+        "description": "One ratio of the analysis ``analytics.ratios``.\n\n``unit`` says what ``value`` is (\"percent\": 40.0 means 40.0%). A ratio sent\nwithout one (an analysis made before units existed) is written as the\nscreen's ``display_value`` text rather than guessed from its size.",
         "properties": {
           "display_value": {
             "default": "",
@@ -25432,7 +25432,7 @@
         "type": "object"
       },
       "RatioTrendsResponse": {
-        "description": "Sprint 917 (MP-1): the memo's Ratio Trends inputs, both periods.",
+        "description": "The memo's Ratio Trends inputs, both periods.",
         "properties": {
           "basis": {
             "title": "Basis",
@@ -26441,7 +26441,7 @@
         "type": "object"
       },
       "RepresentativeGroupResponse": {
-        "description": "A group of which a test flags only the largest few entries (Sprint 1019, 10E).",
+        "description": "A group of which a test flags only the largest few entries.",
         "properties": {
           "group": {
             "title": "Group",
@@ -27364,7 +27364,7 @@
         "type": "object"
       },
       "RevenueTestingResponse": {
-        "description": "Complete revenue testing response.\n\nUses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).",
+        "description": "Complete revenue testing response.\n\nUses extra='ignore' — unknown fields silently dropped.",
         "properties": {
           "amount_tested": {
             "anyOf": [
@@ -29056,7 +29056,7 @@
         "type": "object"
       },
       "SettingIgnoredInput": {
-        "description": "A saved testing setting the run did not apply (Sprint 836).",
+        "description": "A saved testing setting the run did not apply.",
         "properties": {
           "key": {
             "maxLength": 100,
@@ -29077,7 +29077,7 @@
         "type": "object"
       },
       "SettingIgnoredResponse": {
-        "description": "A saved testing setting that was not applied, and why (Sprint 836).",
+        "description": "A saved testing setting that was not applied, and why.",
         "properties": {
           "key": {
             "title": "Key",
@@ -29422,7 +29422,7 @@
         "type": "object"
       },
       "SplitSearchDisclosureResponse": {
-        "description": "Sprint 833: bounds the split-match search ran under (Paciolus convention).",
+        "description": "Bounds the split-match search ran under (Paciolus convention).",
         "properties": {
           "date_window_days": {
             "title": "Date Window Days",
@@ -29906,7 +29906,7 @@
         "type": "object"
       },
       "SuggestedJournalEntryResponse": {
-        "description": "Sprint 639 / 838: a proposed JE for an unmatched bank-only item.\n\nThe engine classifies the bank description and proposes a generic\ndebit / credit pair; it books nothing -- the practitioner reviews,\nmaps to the client's chart of accounts, and posts.",
+        "description": "A proposed JE for an unmatched bank-only item.\n\nThe engine classifies the bank description and proposes a generic\ndebit / credit pair; it books nothing -- the practitioner reviews,\nmaps to the client's chart of accounts, and posts.",
         "properties": {
           "amount": {
             "title": "Amount",
@@ -30290,7 +30290,7 @@
       },
       "TaxYearOptionsResponse": {
         "additionalProperties": false,
-        "description": "The tax years a page offers for one tool (Sprint 1133; W-2 since Sprint 839).",
+        "description": "The tax years a page offers for one tool (e.g. W-2).",
         "properties": {
           "awaiting_sign_off": {
             "description": "Built-in years refused until a practitioner signs them off.",
@@ -31131,7 +31131,7 @@
         "type": "object"
       },
       "ThreeWayMatchResponse": {
-        "description": "Complete three-way match response.\n\nUses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).",
+        "description": "Complete three-way match response.\n\nUses extra='ignore' — unknown fields silently dropped.",
         "properties": {
           "column_detection": {
             "$ref": "#/components/schemas/TWMColumnDetectionResponse"
@@ -31945,7 +31945,7 @@
         "type": "object"
       },
       "TopFlagResponse": {
-        "description": "Sprint 887 (OUT-17): one listed flag with explicit tool and test identifiers.",
+        "description": "One listed flag with explicit tool and test identifiers.",
         "properties": {
           "test_key": {
             "title": "Test Key",
@@ -32073,7 +32073,7 @@
         "type": "object"
       },
       "TrialBalanceAccountResponse": {
-        "description": "One entry of ``all_accounts`` (Sprint 890, 15C): amounts are exact JSON numbers, like the totals.",
+        "description": "One entry of ``all_accounts``: amounts are exact JSON numbers, like the totals.",
         "properties": {
           "account": {
             "title": "Account",
@@ -32107,7 +32107,7 @@
         "type": "object"
       },
       "TrialBalanceResponse": {
-        "description": "Complete trial balance audit response.\n\nUses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).",
+        "description": "Complete trial balance audit response.\n\nUses extra='ignore' — unknown fields silently dropped.",
         "properties": {
           "abnormal_balances": {
             "items": {
@@ -33073,7 +33073,7 @@
         "type": "object"
       },
       "UsageByMemberResponse": {
-        "description": "Single entry in the usage-by-member list.\n\nSprint 1080: computed from the member's ``ToolActivity`` rows in the firm's current allowance\nwindow. Those rows include failed runs, so ``analyses_run`` is not the metered unit and does\nnot add up to ``AdminOverviewResponse.uploads_this_period``.",
+        "description": "Single entry in the usage-by-member list.\n\nComputed from the member's ``ToolActivity`` rows in the firm's current allowance\nwindow. Those rows include failed runs, so ``analyses_run`` is not the metered unit and does\nnot add up to ``AdminOverviewResponse.uploads_this_period``.",
         "properties": {
           "analyses_run": {
             "title": "Analyses Run",

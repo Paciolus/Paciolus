@@ -1,4 +1,4 @@
-"""Fit custom branding text inside a bounded band — Sprint 885 (review OUT-27).
+"""Fit custom branding text inside a bounded band.
 
 Enterprise firms may set a header (≤ 200 characters) and a footer (≤ 300).
 Both were drawn as one centred line, so text within the allowed length could
@@ -38,7 +38,7 @@ class TextBand:
     right: float
     bottom: float
     top: float
-    anchor: float  # baseline of a single line (the pre-Sprint-885 position)
+    anchor: float  # baseline of a single line
     size: float
     min_size: float
 

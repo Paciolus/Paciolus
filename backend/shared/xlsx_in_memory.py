@@ -1,4 +1,4 @@
-"""Serialize an openpyxl workbook without touching disk (Sprint 879e, review DH-06).
+"""Serialize an openpyxl workbook without touching disk.
 
 openpyxl's ``ExcelWriter.write_worksheet`` builds ``WorksheetWriter(ws)`` with
 no ``out``, so each worksheet's XML — account names and amounts — is written to

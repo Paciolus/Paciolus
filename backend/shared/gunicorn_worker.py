@@ -1,15 +1,14 @@
-"""The Gunicorn worker class: a recycle waits for in-flight work (Sprint 1047, pre-launch order 39D).
+"""The Gunicorn worker class: a recycle waits for in-flight work.
 
 Gunicorn recycles a worker after ``--max-requests`` requests (plus jitter) as a guard against slow
-memory growth. With uvicorn's stock ``UvicornWorker`` that recycle could lose a request:
+memory growth. With uvicorn's stock ``UvicornWorker`` that recycle can lose a request:
 
 - the worker stops its main loop, logs ``Shutting down`` and waits for in-flight requests;
-- while it waits it no longer sends Gunicorn its heartbeat (``notify`` runs from the main loop);
+- while it waits it does not send Gunicorn its heartbeat (``notify`` runs from the main loop);
 - the arbiter sees no heartbeat for ``--timeout`` seconds and SIGKILLs the worker.
 
-So an analysis with more than ~``--timeout`` seconds left when the recycle began was killed and
-its user got no result (order 19, item 6.6: a padded payroll analysis, killed 118 s after the
-recycle started). The stock worker also ignores ``--graceful-timeout``: it waits for in-flight
+So an analysis with more than ~``--timeout`` seconds left when the recycle begins would be killed
+and its user would get no result. The stock worker also ignores ``--graceful-timeout``: it waits for in-flight
 requests without limit, relying on the arbiter's kill.
 
 This worker:
@@ -18,7 +17,7 @@ This worker:
   worker that is finishing a request;
 - passes ``--graceful-timeout`` to uvicorn as ``timeout_graceful_shutdown``, so in-flight work gets
   that long to finish and is then cancelled. A worker whose event loop is blocked still stops
-  sending the heartbeat and is killed after ``--timeout``, as before.
+  sending the heartbeat and is killed after ``--timeout``.
 
 The values and their reasoning are in ``docs/ops/ENVIRONMENT_VARIABLES.md`` (Gunicorn / Docker).
 Only the container imports this module; Gunicorn is not installed on Windows. The server

@@ -1,4 +1,4 @@
-"""The methodology record on the wire (Sprint 1088): in the analysis response and in the export request."""
+"""The methodology record on the wire: in the analysis response and in the export request."""
 
 from typing import Annotated, Any, Literal, Optional
 

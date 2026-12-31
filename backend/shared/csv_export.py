@@ -1,17 +1,14 @@
-"""Shared CSV-export helpers for routes/export_*.py (Sprint 539 + Sprint 725).
+"""Shared CSV-export helpers for routes/export_*.py.
 
 Two helpers, one shape per export style:
 
 - ``csv_export_handler``: testing-tool flagged-entry pattern — schema-driven
-  header + flagged-entry rows + summary footer. Originated as
-  ``routes/export_testing.py::csv_export_handler`` (Sprint 539); promoted to
-  ``shared`` in Sprint 725 so the diagnostic exports can sit alongside.
+  header + flagged-entry rows + summary footer.
 
 - ``diagnostic_csv_export``: free-form body pattern — caller supplies a
   ``body_writer(csv.writer)`` callable that fills the body. Wraps the
   StringIO setup, UTF-8-BOM encoding, ``csv_response`` transport,
-  and exception handling. Sprint 725 collapsed 6 copy-pasted CSV endpoints
-  in ``routes/export_diagnostics.py`` onto this helper.
+  and exception handling. Used by the CSV endpoints in ``routes/export_diagnostics.py``.
 
 Why two helpers and not one: the testing-tool shape has a stable schema and
 summary footer that benefits from declarative column specs; the diagnostic
@@ -56,8 +53,8 @@ def _write_flagged_rows(writer: Any, test_results: list[dict], schema: list[Colu
 
 
 def write_listing_lines(writer: Any, test_results: list[dict]) -> bool:
-    """One line per test whose list was cut at its cap (Sprint 1015, 10A), and per
-    group a test flagged a selection of (Sprint 1019, 10E). True when a list was cut."""
+    """One line per test whose list was cut at its cap, and per
+    group a test flagged a selection of. True when a list was cut."""
     cut = cut_listings(test_results)
     selections = representative_tests(test_results)
     if not cut and not selections:
@@ -99,8 +96,8 @@ def csv_export_handler(
         summary_writer: Optional custom summary writer. If None, uses the
             standard write_testing_csv_summary. Receives (writer, composite_score).
         section_writer: Optional writer of a section between the rows and the
-            summary (Sprint 1003: reciprocal pair groups). Receives (writer, test_results).
-        methodology: The analysis's methodology record, written after the summary (Sprint 1088).
+            summary (e.g. reciprocal pair groups). Receives (writer, test_results).
+        methodology: The analysis's methodology record, written after the summary.
     """
     try:
         output = StringIO()
@@ -134,7 +131,7 @@ def csv_export_handler(
 
 
 # ---------------------------------------------------------------------------
-# Diagnostic export helper (Sprint 725)
+# Diagnostic export helper
 # ---------------------------------------------------------------------------
 
 
@@ -162,7 +159,7 @@ def diagnostic_csv_export(
         filename_suffix: Fallback suffix for safe_download_filename.
         error_log_prefix: Prefix for the logger.exception message on failure.
         error_code: Error code slug for sanitize_error.
-        methodology: The analysis's methodology record, written after the body (Sprint 1097).
+        methodology: The analysis's methodology record, written after the body.
 
     Why a callable, not a schema: the diagnostic shape varies per endpoint
     (TB has TOTALS, population profile has multiple section headings, anomalies

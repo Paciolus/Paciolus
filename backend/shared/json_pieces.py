@@ -1,4 +1,4 @@
-"""Validate and encode a large response a few thousand values at a time (Sprint 1074, order 40A).
+"""Validate and encode a large response a few thousand values at a time.
 
 One ``validate_python`` call over a 100,000-row result, and one ``dump_json`` call after it, each
 hold the GIL for over a second, so nothing else on the worker runs, health probes included.

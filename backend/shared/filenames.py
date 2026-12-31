@@ -59,11 +59,10 @@ def _is_plain_number(text: str) -> bool:
 class NumberCell(str):
     """Text the caller formatted from a number, e.g. ``"-1,234.56"`` or ``"12.5%"``.
 
-    Sprint 885 (review OUT-33): the safe CSV writer decides by what a column
-    is, not by what its content looks like. A plain ``str`` is text and is
-    always escaped, so an identifier such as ``"+00123"`` can no longer slip
-    through as a number. A numeric column passes ints, floats or Decimals, or a
-    ``NumberCell`` when it needs a fixed format. Build one with ``number_cell``.
+    The safe CSV writer decides by what a column is, not by what its content looks like. A plain ``str`` is
+    text and is always escaped, so an identifier such as ``"+00123"`` cannot slip through as a number. A
+    numeric column passes ints, floats or Decimals, or a ``NumberCell`` when it needs a fixed format. Build
+    one with ``number_cell``.
     """
 
     __slots__ = ()
@@ -95,15 +94,14 @@ def _escape_untyped_cell(value: object) -> object:
 
 
 class SafeCsvWriter:
-    """A ``csv.writer`` that formula-escapes every text cell (Sprint 840, S4).
+    """A ``csv.writer`` that formula-escapes every text cell.
 
-    The claims review found six exports writing customer-supplied names —
-    account, user, vendor, entity, lease and adjustment labels — straight into
-    CSV with no escaping, while others escaped field by field. Escaping at the
+    Customer-supplied names — account, user, vendor, entity, lease and
+    adjustment labels — must not reach a CSV unescaped. Escaping at the
     writer means a new column cannot forget it. ``tests/test_csv_formula_guard.py``
     fails the build if export code constructs a raw ``csv.writer``.
 
-    Sprint 885 (OUT-33): every ``str`` is text and is escaped, even when it
+    Every ``str`` is text and is escaped, even when it
     looks like a number. Numbers, Decimals, ``NumberCell`` and None pass
     through unchanged. ``untyped=True`` is only for re-writing a CSV whose
     cells have lost their types (a client-supplied share): there a plain
@@ -172,7 +170,7 @@ def safe_download_filename(raw_name: str, suffix: str, ext: str) -> str:
     Letters of any script are kept (the browser receives them through
     ``content_disposition``'s ``filename*``); everything else but ``._-`` is dropped.
     """
-    # Sprint 980: drop the uploaded file's own extension, so "tb.xlsx" gives
+    # Drop the uploaded file's own extension, so "tb.xlsx" gives
     # "tb_Diagnostic_….pdf" and not "tb.xlsx_Diagnostic_….pdf".
     raw_name = _strip_upload_extension(raw_name)
     safe = truncate_utf8("".join(c for c in raw_name if c.isalnum() or c in "._-"), _MAX_STEM_BYTES)
@@ -201,11 +199,10 @@ def _ascii_fallback(filename: str) -> str:
 def content_disposition(filename: str, *, quote_filename: bool = True) -> str:
     """The ``Content-Disposition`` value for a download — the one place it is built.
 
-    Sprint 885 (review OUT-28): HTTP header values are Latin-1, so a name with
-    Chinese or Cyrillic letters raised ``UnicodeEncodeError`` (a 500) and an
-    accented one went out as bytes a browser may misread. A name of plain
-    ``[A-Za-z0-9._-]`` is sent exactly as before; any other name is sent as an
-    ASCII fallback plus the standard UTF-8 form (RFC 6266 / RFC 5987)::
+    HTTP header values are Latin-1, so a raw name with Chinese or Cyrillic letters would raise
+    ``UnicodeEncodeError`` (a 500) and an accented one would go out as bytes a browser may misread. A name
+    of plain ``[A-Za-z0-9._-]`` is sent as it is; any other name is sent as an ASCII fallback plus the
+    standard UTF-8 form (RFC 6266 / RFC 5987)::
 
         attachment; filename="Cafe_Societe.pdf"; filename*=UTF-8''Caf%C3%A9_Soci%C3%A9t%C3%A9.pdf
 

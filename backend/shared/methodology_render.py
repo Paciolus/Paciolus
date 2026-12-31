@@ -1,6 +1,6 @@
-"""Printing the methodology record in the PDF, the CSV and the workbook (Sprints 1088, 1107).
+"""Printing the methodology record in the PDF, the CSV and the workbook.
 
-All read only the record the analysis returned. A request without one (made before Sprint 1088)
+All read only the record the analysis returned. A request without one
 prints nothing: today's defaults are never offered as what an earlier run applied.
 """
 

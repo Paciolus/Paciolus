@@ -1,4 +1,4 @@
-"""What the segregation of duties checker records about its methodology (Sprint 1101)."""
+"""What the segregation of duties checker records about its methodology."""
 
 from __future__ import annotations
 

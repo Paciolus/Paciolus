@@ -1,10 +1,8 @@
-"""Sprint 720 — Bulk-upload job state with Redis backend + in-memory fallback.
+"""Bulk-upload job state with Redis backend + in-memory fallback.
 
-Pre-Sprint-720 the bulk-upload route stored job state in a module-level
-``_bulk_jobs: OrderedDict[str, dict]`` in ``routes/bulk_upload.py``.
-Per-worker, per-process. POST hits Worker A; status poll hits Worker B
-→ 404 ("Job not found"). Every deploy reset the store. The 2026-04-24
-Guardian audit (#1.4) flagged the gap.
+Job state cannot live in one worker's memory: a POST may reach Worker A and the
+status poll Worker B, which would answer 404 ("Job not found"), and every deploy
+would reset it.
 
 This module is the cross-worker store for bulk-upload jobs:
     - REDIS_URL set + reachable → Redis hash per job (HSET / HGETALL),
@@ -18,9 +16,8 @@ Design choices:
       in-memory fallback uses LRU + age-cap as before for parity.
     - The fire-and-forget ``asyncio.create_task`` worker still has
       single-worker affinity for *processing*; the cross-worker
-      benefit is on the *status-poll* side, which is where the bug
-      manifested. Full queue-driven processing (Celery / RQ) is a
-      future sprint when Enterprise volume warrants the infra.
+      benefit is on the *status-poll* side. Full queue-driven processing
+      (Celery / RQ) is not built.
 
 Mirrors the ``shared/impersonation_revocation.py`` and
 ``shared/ip_failure_tracker.py`` Redis-with-fallback pattern.
@@ -46,9 +43,8 @@ _MAX_JOBS_IN_MEMORY: Final[int] = 100  # Matches pre-720 MAX_BULK_JOBS
 _redis_client: object | None = None
 _redis_checked = False
 _redis_lock = threading.Lock()
-# Sprint 897 (O-4): a failed probe is retried after this many seconds, as in
-# Sprint 877's impersonation store, instead of pinning the worker to its
-# private in-memory store for the life of the process after one Redis blip.
+# A failed probe is retried after this many seconds, as in the impersonation store, instead of pinning the
+# worker to its private in-memory store for the life of the process after one Redis blip.
 _REDIS_RETRY_SECONDS = 30.0
 _redis_retry_at = 0.0
 
