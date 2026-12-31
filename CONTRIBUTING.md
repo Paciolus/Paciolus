@@ -16,8 +16,6 @@ All PRs must pass the following CI checks before merging. The authoritative sour
 |-----|-------------|
 | `backend-tests` | All pytest tests pass on Python 3.15 with SQLite (`-m "not slow"`) |
 | `backend-tests-postgres` | All pytest tests pass on Python 3.15 against PostgreSQL 15 |
-
-PR CI runs Python 3.15 on SQLite and PostgreSQL 15. The first of these still reports as "Backend Tests (Python 3.12)", the name branch protection requires. Python 3.12, the oldest supported version, is checked separately each week (`.github/workflows/backend-oldest-python-weekly.yml`).
 | `frontend-build` | `npm run build` succeeds, ESLint error/warning counts extracted |
 | `frontend-tests` | All Jest tests pass with coverage |
 | `backend-lint` | Ruff error count extracted for baseline gate |
@@ -28,8 +26,12 @@ PR CI runs Python 3.15 on SQLite and PostgreSQL 15. The first of these still rep
 | `openapi-drift-check` | OpenAPI snapshot matches current Pydantic models |
 | `accounting-policy` | Accounting invariant checkers pass |
 | `report-standards` | Report standards validator passes |
+| `doc-consistency` | Catalog and tool-count claims in the docs match the code |
+| `docker-image-boot` | The production image builds and starts |
 | `pip-audit-blocking` | No HIGH/CRITICAL Python CVEs |
 | `npm-audit-blocking` | No HIGH/CRITICAL Node CVEs |
+
+PR CI runs Python 3.15 on SQLite and PostgreSQL 15. The first of these still reports as "Backend Tests (Python 3.12)", the name branch protection requires. Python 3.12, the oldest supported version, is checked separately each week (`.github/workflows/backend-oldest-python-weekly.yml`).
 
 **Advisory (non-blocking):** the all-severity step inside `pip-audit-blocking`, `npm-audit-advisory`, `merge-revert-guard`, `backend-tests-slow` (main-only).
 

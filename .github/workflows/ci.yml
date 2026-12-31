@@ -27,30 +27,25 @@
 #   npm-audit-blocking
 #   bandit
 #   e2e-smoke
+#   docker-image-boot     — Builds the production image and boots it to /health/live.
+#   openapi-drift-check   — A change to the public API must regenerate
+#                           scripts/openapi-snapshot.json.
+#   accounting-policy     — The five AST invariant checkers (monetary precision,
+#                           audit immutability, ASC 606 contract fields,
+#                           adjustment gating, framework metadata).
+#   doc-consistency       — Catalog and tool-count claims across the docs and the
+#                           public OpenAPI description.
+#   report-standards      — Report standards validator.
 #
 # ADVISORY — run on every PR, do not block merge. Each needs a reason.
-#   openapi-drift-check   — SHOULD BE REQUIRED. Not yet added to branch
-#                           protection. A PR can change the public API surface
-#                           without regenerating
-#                           scripts/openapi-snapshot.json and still merge.
-#   accounting-policy     — SHOULD BE REQUIRED. The five AST invariant
-#                           checkers (monetary precision, audit immutability,
-#                           ASC 606 contract fields, adjustment gating,
-#                           framework metadata).
-#   doc-consistency       — SHOULD BE REQUIRED. Catalog/tool-count claims
-#                           across docs and the public OpenAPI description.
-#   report-standards      — SHOULD BE REQUIRED. Report standards validator.
 #   backend-tests-slow    — Long-running suite; advisory by design.
 #   (pip all-severity report — an advisory *step* inside the blocking pip
 #    job, so requirements.txt is installed once, not twice.)
 #   npm-audit-advisory    — Informational counterpart to the blocking gate.
 #   merge-revert-guard    — Advisory by design.
-#   docker-image-boot     — SHOULD BE REQUIRED. Builds the production image
-#                           and boots it to /health/live.
 #
-# The five marked SHOULD BE REQUIRED need one `gh api` call against branch
-# protection, which is a repository-settings change rather than a code change.
-# Until it is made, this manifest is the honest description.
+# Moving a job between the lists also needs the branch protection setting changed:
+# the manifest describes that setting and does not control it.
 # ─────────────────────────────────────────────────────────────────────────────
 #
 # See .github/DEPLOYMENT_GOVERNANCE.md for branch protection and deployment details.

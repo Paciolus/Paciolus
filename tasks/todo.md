@@ -364,6 +364,10 @@ the full suites after every area. Report: `prelaunch/reports/31-p30-history-out-
 - [x] **1178** (`78ec00f8`) `scripts`, with `docker-compose.yml`, `.gitignore` and `tests/qa/run_remediation_sweep.py`: 68 files.
 - [x] **1179** (`eb097986`) `.github`: 12 files. New `scripts/check_comment_history.py` fails when a comment line starts with a sprint number; it runs in the required Lint Baseline Gate job (`tests/test_check_comment_history.py`).
 
+### Sprints 1180–1181: Required checks and test names (CEO 2026-12-31)
+**Status:** IN PROGRESS on `prelaunch-queue-5`. **Agents:** none convened. **Complexity Score:** 3/10.
+- [x] **1180** The gate manifest in `ci.yml` lists `docker-image-boot`, `openapi-drift-check`, `accounting-policy`, `doc-consistency` and `report-standards` as required; the last four are added to branch protection on `main` with the same change.
+
 ### Sprint 1140: Homepage hero background video ("Window light")
 **Status:** COMPLETE — MERGED + live 2026-12-29 (#514, `089fde3c`). **Source:** CEO 2026-12-29 (take, palette and brand rules approved; brief: artifact `Tee8ZomuYBBXL22734rjw7`).
 **Agents:** none convened; the CEO chose the design from rendered takes. **Complexity Score:** 3/10.

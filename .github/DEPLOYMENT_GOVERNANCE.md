@@ -28,6 +28,11 @@ All of the following CI jobs must pass before a PR can be merged to `main`:
 | `bandit` | Python SAST (HIGH severity) |
 | `secrets-scan` | TruffleHog secret detection |
 | `mypy-check` | Python type checking |
+| `docker-image-boot` | Builds the production image and boots it |
+| `openapi-drift-check` | The OpenAPI snapshot matches the API |
+| `accounting-policy` | Accounting invariant checkers |
+| `doc-consistency` | Catalog and tool-count claims in the docs |
+| `report-standards` | Report standards validator |
 
 ### Advisory Jobs (Do Not Block Merge)
 
@@ -36,8 +41,7 @@ All of the following CI jobs must pass before a PR can be merged to `main`:
 | `pip-audit-blocking` (advisory step) | Full Python vulnerability report — a non-failing step inside the blocking job since Sprint 822 |
 | `npm-audit-advisory` | Full Node vulnerability report |
 | `merge-revert-guard` | Detects silent reverts (PR-only) |
-| `openapi-drift-check`, `accounting-policy`, `doc-consistency`, `report-standards` | Should be required (see the ci.yml manifest) |
-| `docker-image-boot` | Builds the production image and boots it; should be required (Sprint 971, O-14) |
+| `backend-tests-slow` | Long-running suite |
 
 ### Branch Protection Settings
 
