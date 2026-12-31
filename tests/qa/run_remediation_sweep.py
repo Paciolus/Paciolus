@@ -1,9 +1,8 @@
-"""Diagnostic Remediation Test Harness (Sprint 665).
+"""Diagnostic Remediation Test Harness.
 
 Runs the six TB test files in `tests/evaluatingfiles/` through the full
 parse → preflight → diagnostic pipeline and dumps a structured JSON record
-per file. Each sprint in the 666–671 series re-runs this script against the
-fresh code and diffs the resulting JSON against the Sprint 665 baseline.
+per file. Re-run it against changed code and diff the resulting JSON against a baseline.
 
 Usage:
     python tests/qa/run_remediation_sweep.py [--out <subdir>]
@@ -163,8 +162,7 @@ def run_one(path: Path) -> dict:
                 column_names, rows, path.name, rows_submitted=raw_count
             )
             preflight_dict = preflight.to_dict()
-            # Sprint 667 Issue 4: capture the rendered conclusion so we
-            # can grep it for the forbidden phrase and verify the
+            # Capture the rendered conclusion so we can grep it for the forbidden phrase and verify the
             # severity-keyed branching landed correctly.
             try:
                 preflight_dict["rendered_conclusion"] = _build_conclusion(preflight_dict, path.name)

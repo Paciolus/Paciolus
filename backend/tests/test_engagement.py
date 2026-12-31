@@ -1,8 +1,8 @@
 """
-Tests for Phase X Engagement Layer: Models, Manager, and Route Registration.
+Tests for the Engagement Layer: Models, Manager, and Route Registration.
 
-Sprint 97: Engagement Model + Materiality Cascade
-~50 tests covering schema, CRUD, cascade, validation, materiality, tool runs.
+Engagement Model + Materiality Cascade ~50 tests covering schema, CRUD, cascade, validation, materiality,
+tool runs.
 """
 
 import sys
@@ -48,10 +48,8 @@ class TestEngagementSchema:
     def test_tool_name_has_all_tools(self):
         """Every tool in the registry must be trackable on an engagement.
 
-        This used to hardcode the 13 values that existed in early 2026. Sprint 689 took
-        the catalog to 18 and this assertion would have failed the correct enum
-        expansion, which is part of why the drift survived six months. Derived from
-        tools_registry.py now, plus the one deliberate non-catalog member.
+        Derived from tools_registry.py, plus the one deliberate non-catalog member. Hardcoded values would
+        fail a correct enum expansion.
         """
         import tools_registry
 
@@ -74,7 +72,7 @@ class TestEngagementSchema:
         assert d["id"] == eng.id
         assert d["client_id"] == eng.client_id
         assert d["status"] == "active"
-        # to_dict() now returns str(materiality_amount)
+        # to_dict() returns str(materiality_amount)
         # Numeric(19,2) in SQLite may store as float 50000.0 → str gives "50000.0"
         assert Decimal(d["materiality_amount"]) == Decimal("50000.0")
         assert d["materiality_basis"] == "revenue"

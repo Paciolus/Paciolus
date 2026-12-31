@@ -1,4 +1,4 @@
-"""What book-to-tax reconciliation records about its methodology (Sprint 1105)."""
+"""What book-to-tax reconciliation records about its methodology."""
 
 from __future__ import annotations
 

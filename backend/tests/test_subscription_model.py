@@ -1,5 +1,5 @@
 """
-Tests for Sprint 363 — Subscription Model.
+Tests for the Subscription Model.
 
 Covers:
 1. Model creation and defaults

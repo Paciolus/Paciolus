@@ -1,5 +1,5 @@
 /**
- * Sprint 924 (QE-3): the reason a picked file was not uploaded (wrong type, too large).
+ * The reason a picked file was not uploaded (wrong type, too large).
  * Shown under the drop zone; renders nothing when there is no problem.
  */
 interface FileProblemNoticeProps {

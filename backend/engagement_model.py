@@ -1,5 +1,5 @@
 """
-Engagement and ToolRun models for Phase X Engagement Layer.
+Engagement and ToolRun models for the Engagement Layer.
 
 ZERO-STORAGE EXCEPTION: This module stores ONLY:
 - Engagement metadata (client_id, period, status, materiality parameters)
@@ -89,8 +89,8 @@ class ToolName(str, PyEnum):
     INVENTORY_TESTING = "inventory_testing"
     STATISTICAL_SAMPLING = "statistical_sampling"
     FLUX_ANALYSIS = "flux_analysis"
-    # Sprint 787: the six tools added by Sprint 689 (689b-g). Values match
-    # tools_registry.py slugs, which is what shared/tool_run_recorder.py passes in.
+    # The promoted JSON tools. Values match tools_registry.py slugs, which is what
+    # shared/tool_run_recorder.py passes in.
     SOD_CHECKER = "sod_checker"
     INTERCOMPANY_ELIMINATION = "intercompany_elimination"
     W2_RECONCILIATION = "w2_reconciliation"
@@ -143,18 +143,16 @@ class Engagement(Base):
     # Materiality parameters
     materiality_basis: Mapped[MaterialityBasis | None] = mapped_column(Enum(MaterialityBasis), nullable=True)
     materiality_percentage: Mapped[float | None] = mapped_column(Float, nullable=True)
-    materiality_amount: Mapped[Decimal | None] = mapped_column(
-        Numeric(19, 2), nullable=True
-    )  # Sprint 341: monetary precision
+    materiality_amount: Mapped[Decimal | None] = mapped_column(Numeric(19, 2), nullable=True)  # Monetary precision
     performance_materiality_factor: Mapped[float] = mapped_column(Float, default=0.75, nullable=False)
     trivial_threshold_factor: Mapped[float] = mapped_column(Float, default=0.05, nullable=False)
 
-    # Completion metadata (Sprint 359)
+    # Completion metadata
     completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     completed_by: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id"), nullable=True)
 
-    # Parked, not offered at launch: no route or screen uses this (owner decision, 2026-12-23). Kept on purpose; don't delete as unused.
-    # Sprint 764 (Intercompany layered detection): engagement-scoped
+    # Parked, not offered at launch: no route or screen uses this. Kept on purpose; don't delete as unused.
+    # Intercompany layered detection: engagement-scoped
     # counterparty mapping for ISA 550 related-party identification.
     # JSON-encoded ``{"<account_name>": "<counterparty>", ...}`` — both
     # sides case-folded by the resolver before lookup.  Null when the
@@ -179,17 +177,17 @@ class Engagement(Base):
         "ToolRun", back_populates="engagement", cascade="all, delete-orphan"
     )
 
-    # Follow-up items (Sprint 280: backref → back_populates)
+    # Follow-up items
     follow_up_items: Mapped[list["FollowUpItem"]] = relationship(
         "FollowUpItem", back_populates="engagement", passive_deletes=True
     )
 
-    # Analytical expectations (Sprint 728a: ISA 520 workpaper)
+    # Analytical expectations (ISA 520 workpaper)
     analytical_expectations: Mapped[list["AnalyticalExpectation"]] = relationship(
         "AnalyticalExpectation", back_populates="engagement", passive_deletes=True
     )
 
-    # Uncorrected misstatements (Sprint 729a: ISA 450 SUM schedule)
+    # Uncorrected misstatements (ISA 450 SUM schedule)
     uncorrected_misstatements: Mapped[list["UncorrectedMisstatement"]] = relationship(
         "UncorrectedMisstatement", back_populates="engagement", passive_deletes=True
     )
@@ -212,7 +210,7 @@ class Engagement(Base):
             "trivial_threshold_factor": self.trivial_threshold_factor,
             "completed_at": self.completed_at.isoformat() if self.completed_at else None,
             "completed_by": self.completed_by,
-            # Sprint 764: surface counterparty mapping (JSON-decoded) so
+            # Surface counterparty mapping (JSON-decoded) so
             # callers can pre-fill the form when planning the next run.
             "intercompany_counterparties": (
                 json.loads(self.intercompany_counterparties) if self.intercompany_counterparties else None
@@ -234,7 +232,7 @@ class ToolRun(SoftDeleteMixin, Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # Engagement link (CASCADE: removed with engagement)
-    # Sprint 987: no index=True: ix_tool_runs_engagement_tool (engagement_id, tool_name) serves it.
+    # No index=True: ix_tool_runs_engagement_tool (engagement_id, tool_name) serves it.
     engagement_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("engagements.id", ondelete="CASCADE"),
@@ -242,7 +240,7 @@ class ToolRun(SoftDeleteMixin, Base):
     )
     engagement: Mapped["Engagement"] = relationship("Engagement", back_populates="tool_runs")
 
-    # Follow-up items (Sprint 280: backref → back_populates)
+    # Follow-up items
     follow_up_items: Mapped[list["FollowUpItem"]] = relationship("FollowUpItem", back_populates="tool_run")
 
     # Tool identification
@@ -257,9 +255,8 @@ class ToolRun(SoftDeleteMixin, Base):
     flagged_accounts: Mapped[str | None] = mapped_column(
         Text, nullable=True
     )  # JSON-encoded list of account name strings
-    # Sprint 887 (OUT-20): items the run flagged. None = not recorded (runs before
-    # this column, tools without a count) — the anomaly summary says "results
-    # unavailable", never "no exceptions flagged".
+    # Items the run flagged. None = not recorded (older runs, tools without a count) — the anomaly summary
+    # says "results unavailable", never "no exceptions flagged".
     flag_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     # Timestamp

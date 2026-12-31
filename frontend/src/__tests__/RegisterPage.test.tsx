@@ -69,7 +69,7 @@ describe('RegisterPage', () => {
     expect(screen.getByText('Create My Account')).toBeInTheDocument()
   })
 
-  // Sprint 903 (A6): a bare /register lands on Free; only a plan link promises a trial.
+  // A bare /register lands on Free; only a plan link promises a trial.
   it('promises no trial on a bare /register', () => {
     render(<RegisterPage />)
     expect(screen.getByText(/Free plan: TB Diagnostics and Flux — no card/)).toBeInTheDocument()
@@ -223,7 +223,7 @@ describe('RegisterPage', () => {
     })
   })
 
-  it('lands on verification-pending, not home, when registration signs the user in (Sprint 906, UX-5)', async () => {
+  it('lands on verification-pending, not home, when registration signs the user in', async () => {
     // register() flips isAuthenticated before it resolves; the "already signed in"
     // effect must not send the new user to / instead.
     let authed = false

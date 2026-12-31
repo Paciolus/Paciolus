@@ -1,5 +1,5 @@
 """
-Sprint 157: Tests for Shared Memo Template.
+Tests for Shared Memo Template.
 
 Validates:
 - TestingMemoConfig dataclass construction
@@ -137,7 +137,7 @@ class TestTestingMemoConfig:
         assert config.isa_reference == "applicable professional standards"
 
     def test_config_has_no_per_tier_summary_texts(self):
-        """Sprint 887 (OUT-13): the summary is built from the results, not chosen by tier."""
+        """The summary is built from the results, not chosen by tier."""
         assert not hasattr(_make_config(), "risk_assessments")
 
 

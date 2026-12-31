@@ -5,7 +5,7 @@ import Link from 'next/link'
 /**
  * History Error Boundary — catches errors in history page.
  *
- * Sprint 208: Phase XXVII — Route Boundary Files
+ * Route Boundary Files
  */
 export default function HistoryError({
   error,

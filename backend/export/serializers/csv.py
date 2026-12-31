@@ -30,14 +30,14 @@ ALL_ACCOUNTS_REQUIRED = (
 
 
 class MissingAccountListError(ValueError):
-    """Sprint 884 (OUT-04): a trial balance export needs every account, not only the flagged ones."""
+    """A trial balance export needs every account, not only the flagged ones."""
 
     def __init__(self) -> None:
         super().__init__(ALL_ACCOUNTS_REQUIRED)
 
 
 def _as_dicts(items: list | None) -> list[dict]:
-    """Nested export items (typed models since Sprint 885) as plain dicts."""
+    """Nested export items (typed models) as plain dicts."""
     return [i.model_dump(exclude_unset=True) if hasattr(i, "model_dump") else i for i in (items or [])]
 
 
@@ -58,10 +58,9 @@ def _encode_csv(output: StringIO) -> bytes:
 def serialize_trial_balance_csv(audit_result: AuditResultInput) -> bytes:
     """Serialize the full trial balance from an audit result into CSV bytes.
 
-    Sprint 884 (OUT-04): one row per account in ``all_accounts`` (every
+    One row per account in ``all_accounts`` (every
     account, once), a Flagged column giving each account's flag count, and a
-    TOTALS footer that is the sum of the rows as shown (half-up to cents). It
-    used to list only flagged accounts above the full ledger's totals.
+    TOTALS footer that is the sum of the rows as shown (half-up to cents).
     Raises ``MissingAccountListError`` when ``all_accounts`` is not supplied.
     """
     if not audit_result.all_accounts:
@@ -156,7 +155,7 @@ def serialize_anomalies_csv(audit_result: AuditResultInput) -> bytes:
             materiality = anomaly.get("materiality", "immaterial")
 
             if anomaly.get("coverage_analysis"):
-                # Sprint 927: a materiality-coverage row, not an anomaly (Sprint 668).
+                # A materiality-coverage row, not an anomaly.
                 ref_num = f"TB-C{coverage_idx:03d}"
                 coverage_idx += 1
                 materiality = "coverage"
@@ -185,7 +184,7 @@ def serialize_anomalies_csv(audit_result: AuditResultInput) -> bytes:
     writer.writerow(["SUMMARY", "", "", "", "", "", "", "", ""])
     writer.writerow(["Material Count", audit_result.material_count, "", "", "", "", "", "", ""])
     writer.writerow(["Immaterial Count", audit_result.immaterial_count, "", "", "", "", "", "", ""])
-    # Sprint 927: coverage rows are counted on their own line, not as anomalies.
+    # Coverage rows are counted on their own line, not as anomalies.
     coverage_count = sum(1 for a in _as_dicts(audit_result.abnormal_balances) if a.get("coverage_analysis"))
     writer.writerow(
         [
@@ -317,7 +316,7 @@ def serialize_expense_category_csv(ec_input: ExpenseCategoryCSVInput) -> bytes:
     writer.writerow(["Prior Period Data", "Yes" if ec_input.prior_available else "No"])
     writer.writerow(["Materiality Threshold", number_cell(ec_input.materiality_threshold, ".2f")])
     writer.writerow(["Active Categories", ec_input.category_count])
-    # Sprint 887: the thresholds behind the Change Band column, as on screen and in the memo.
+    # The thresholds behind the Change Band column, as on screen and in the memo.
     thresholds = ec_input.change_thresholds or {}
     if thresholds:
         writer.writerow(

@@ -1,5 +1,5 @@
 """
-Sprint 7: Signoff Section Deprecation Tests.
+Signoff Section Deprecation Tests.
 
 Validates:
 - Default memo output does NOT contain "Prepared By" or "Reviewed By"
@@ -7,7 +7,7 @@ Validates:
 - WorkpaperMetadata.include_signoff defaults to False
 - FinancialStatementsInput.include_signoff defaults to False
 - AuditResultInput.include_signoff defaults to False
-- Anomaly summary generator no longer contains signoff table
+- Anomaly summary generator contains no signoff table
 - build_workpaper_signoff() returns early when include_signoff=False
 """
 
@@ -201,7 +201,7 @@ class TestStandardMemoDefaultNoSignoff:
         assert len(pdf) > 0
 
 
-# ─── Legacy Opt-In Tests ────────────────────────────────────────────────
+# ─── Opt-In Tests ────────────────────────────────────────────────
 
 
 class TestLegacyOptIn:
@@ -237,7 +237,7 @@ class TestLegacyOptIn:
 
 
 class TestAnomalySummaryNoSignoff:
-    """Anomaly summary generator should no longer contain signoff table."""
+    """The anomaly summary generator contains no signoff table."""
 
     def test_source_has_no_signoff_table(self):
         """The anomaly summary generator source should not contain signoff data."""

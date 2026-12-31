@@ -1,5 +1,5 @@
 """
-Sprint 3: Tests for Universal Scope/Methodology with Framework-Aware Citations.
+Tests for Universal Scope/Methodology with Framework-Aware Citations.
 
 Validates:
 - YAML content loading (FASB and GASB)

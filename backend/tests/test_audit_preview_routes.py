@@ -1,7 +1,7 @@
 """
 Tests for the audit preview route (POST /audit/preview-pdf).
 
-Sprint 570 / DEC F-001: Integration tests covering auth requirements,
+Integration tests covering auth requirements,
 file validation, quality gate, and error handling for PDF preview.
 """
 

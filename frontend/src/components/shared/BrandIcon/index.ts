@@ -1,5 +1,5 @@
 /**
- * BrandIcon Barrel Export — Sprint 384
+ * BrandIcon Barrel Export
  */
 
 export { BrandIcon } from './BrandIcon'

@@ -9,13 +9,13 @@ import { useFixedAssetTesting } from '@/hooks/useFixedAssetTesting'
 import { registryStandards, testCountFor } from '@/content/tool-ledger'
 
 /**
- * Fixed Asset Testing — Tool 10 (Sprint 116)
+ * Fixed Asset Testing — Tool 10
  *
  * IAS 16 / ISA 540: PP&E assertions and accounting estimates.
  * Upload a fixed asset register for automated testing — the battery declared in the registry
  * for fixed asset anomaly indicators across structural, statistical, and advanced tiers.
  *
- * Sprint 892 (17C): the page shell is shared (SingleFileTestingPage); this file holds what is
+ * The page shell is shared (SingleFileTestingPage); this file holds what is
  * specific to the tool.
  */
 export default function FixedAssetTestingPage() {
@@ -52,7 +52,7 @@ export default function FixedAssetTestingPage() {
         defaultStem: 'fixed_asset_testing',
       }}
       extraExportFields={result => ({
-        // Sprint 1095: the run's methodology record, printed by the memo and the CSV.
+        // The run's methodology record, printed by the memo and the CSV.
         methodology: result.methodology ?? null,
       })}
       renderResult={result => (

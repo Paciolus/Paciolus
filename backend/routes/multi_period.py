@@ -46,10 +46,9 @@ from shared.tool_run_recorder import maybe_record_tool_run
 router = APIRouter(tags=["multi_period"])
 
 
-# Pre-launch order 25 (27B), owner decision 2026-12-24: the shape the trial-balance tool
-# produces, so no comparison of a file that tool accepts is refused. Debit and credit are
-# signed (a negative cell or a parenthesised amount stays negative); an empty name is accepted
-# (a name of spaces only is stripped to "").
+# The shape the trial-balance tool produces, so no comparison of a file that tool accepts is refused. Debit
+# and credit are signed (a negative cell or a parenthesised amount stays negative); an empty name is
+# accepted (a name of spaces only is stripped to "").
 class AccountEntry(BaseModel):
     """One trial-balance account. Debit and credit are finite JSON numbers and may be negative."""
 
@@ -57,7 +56,7 @@ class AccountEntry(BaseModel):
     debit: float = Field(..., strict=True, allow_inf_nan=False)
     credit: float = Field(..., strict=True, allow_inf_nan=False)
     type: str = "unknown"
-    # Sprint 945: the file's subtype ("Current Asset" ...); decides current / non-current.
+    # The file's subtype ("Current Asset" ...); decides current / non-current.
     subtype: Optional[str] = Field(None, max_length=200)
 
 
@@ -99,7 +98,7 @@ def _resolve_sig_thresholds(
 
 
 def _engagement_clearly_trivial(engagement_id: Optional[int], user_id: int, db: Session) -> Optional[float]:
-    """Sprint 917 (MP-15): the linked engagement's clearly-trivial threshold, if it has one.
+    """The linked engagement's clearly-trivial threshold, if it has one.
 
     None when the run is not linked, the engagement is not the user's, or it has no
     materiality — the engine then uses 5% of the materiality supplied.
@@ -124,7 +123,7 @@ class ComparePeriodAccountsRequest(BaseModel):
     prior_label: str = Field("Prior Period", min_length=1, max_length=100, description="Label for prior period")
     current_label: str = Field("Current Period", min_length=1, max_length=100, description="Label for current period")
     materiality_threshold: float = Field(0.0, ge=0, description="Materiality threshold in dollars")
-    # RPT-02 configurable thresholds (2026-04-20).  Optional: when omitted,
+    # Configurable thresholds.  Optional: when omitted,
     # engine defaults (10% / $10,000) apply.
     significant_variance_percent: Optional[float] = Field(
         None, ge=0, le=100, description="Override for significance variance percent (default 10%)"
@@ -166,7 +165,7 @@ class MovementExportRequest(MethodologyCarrier):
     materiality_threshold: float = Field(0.0, ge=0, description="Materiality threshold in dollars")
     significant_variance_percent: Optional[float] = Field(None, ge=0, le=100)
     significant_variance_amount: Optional[float] = Field(None, ge=0)
-    # Sprint 917 (MP-15): the export applies the same de minimis floor as the screen.
+    # The export applies the same de minimis floor as the screen.
     engagement_id: Optional[int] = Field(None, description="Optional engagement (its clearly-trivial threshold)")
 
 
@@ -179,7 +178,7 @@ def compare_period_trial_balances(
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
     """Compare two trial balance datasets at the account level."""
-    # Sprint 678: multi-period is a paid tool — gate Free tier
+    # Multi-period is a paid tool — gate Free tier
     enforce_tool_access(current_user, "multi_period", db)
     log_secure_operation(
         "compare_period_trial_balances",
@@ -200,7 +199,7 @@ def compare_period_trial_balances(
 
     result_dict = result.to_dict()
     flagged = extract_multi_period_accounts(result_dict)
-    # Sprint 887 (OUT-20): material + significant movements are the run's flagged items.
+    # Material + significant movements are the run's flagged items.
     by_sig = result_dict.get("movements_by_significance") or {}
     tool_run_id = maybe_record_tool_run(
         db,
@@ -213,7 +212,7 @@ def compare_period_trial_balances(
         flag_count=int(by_sig.get("material", 0)) + int(by_sig.get("significant", 0)),
     )
 
-    # Sprint 879b (DH-04): propose actuals for open ISA 520 expectations;
+    # Propose actuals for open ISA 520 expectations;
     # nothing is saved until the auditor captures them.
     if payload.engagement_id is not None:
         result_dict["proposed_actuals"] = propose_expectation_actuals(
@@ -260,7 +259,7 @@ def compare_three_way_trial_balances(
 
     result_dict = result.to_dict()
     flagged = extract_multi_period_accounts(result_dict)
-    # Sprint 887 (OUT-20): material + significant movements are the run's flagged items.
+    # Material + significant movements are the run's flagged items.
     by_sig = result_dict.get("movements_by_significance") or {}
     tool_run_id = maybe_record_tool_run(
         db,
@@ -273,7 +272,7 @@ def compare_three_way_trial_balances(
         flag_count=int(by_sig.get("material", 0)) + int(by_sig.get("significant", 0)),
     )
 
-    # Sprint 879b (DH-04): propose actuals for open ISA 520 expectations;
+    # Propose actuals for open ISA 520 expectations;
     # nothing is saved until the auditor captures them.
     if payload.engagement_id is not None:
         result_dict["proposed_actuals"] = propose_expectation_actuals(

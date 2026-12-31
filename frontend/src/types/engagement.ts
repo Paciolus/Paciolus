@@ -1,6 +1,5 @@
 /**
- * Engagement Types — Sprint 98: Engagement Workspace
- * Phase X: The Engagement Layer
+ * Engagement Types: The Engagement Layer
  *
  * Types matching backend EngagementResponse, ToolRunResponse, MaterialityResponse.
  *
@@ -106,7 +105,7 @@ export interface Engagement {
 }
 
 /**
- * Sprint 544: Unified to PaginatedResponse shape (items key).
+ * Unified to PaginatedResponse shape (items key).
  */
 export interface EngagementListResponse {
   items: Engagement[];
@@ -162,7 +161,7 @@ export interface EngagementUpdateInput {
 }
 
 // ---------------------------------------------------------------------------
-// Follow-Up Items (Sprint 100)
+// Follow-Up Items
 // ---------------------------------------------------------------------------
 
 export type FollowUpSeverity = 'high' | 'medium' | 'low';
@@ -243,7 +242,7 @@ export interface FollowUpSummary {
 }
 
 // ---------------------------------------------------------------------------
-// Follow-Up Item Comments (Sprint 112/113)
+// Follow-Up Item Comments
 // ---------------------------------------------------------------------------
 
 export interface FollowUpComment {
@@ -267,7 +266,7 @@ export interface FollowUpCommentUpdateInput {
 }
 
 // ---------------------------------------------------------------------------
-// Workpaper Index (Sprint 100)
+// Workpaper Index
 // ---------------------------------------------------------------------------
 
 export interface WorkpaperEntry {
@@ -295,11 +294,11 @@ export interface WorkpaperIndex {
 }
 
 // ---------------------------------------------------------------------------
-// Convergence Index (Sprint 288)
+// Convergence Index
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
-// Tool Run Trends (Sprint 311)
+// Tool Run Trends
 // ---------------------------------------------------------------------------
 
 export type TrendDirection = 'improving' | 'stable' | 'degrading';
@@ -314,7 +313,7 @@ export interface ToolRunTrend {
 }
 
 // ---------------------------------------------------------------------------
-// Convergence Index (Sprint 288)
+// Convergence Index
 // ---------------------------------------------------------------------------
 
 export interface ConvergenceItem {

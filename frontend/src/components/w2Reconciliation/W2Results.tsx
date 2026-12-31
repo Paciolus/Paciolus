@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * W-2 / W-3 reconciliation results — Sprint 689d.
+ * W-2 / W-3 reconciliation results.
  */
 
 import type {
@@ -48,8 +48,8 @@ export function W2Results({ result }: Props) {
   const catchUpNotRun = checksNotRun.some(
     (n) => n.reason === 'limit_not_supplied' || n.reason === 'age_not_supplied',
   )
-  // Sprint 855 (W8): payroll employees, not W-2 drafts — with no drafts the
-  // draft count was 0 and read as an empty company.
+  // Payroll employees, not W-2 drafts — with no drafts the draft count is 0, which would read as an
+  // empty company.
   const payrollCount = result.summary.employee_count
   const employeeCount = typeof payrollCount === 'number' ? payrollCount : (w3_totals?.employee_count ?? 0)
 

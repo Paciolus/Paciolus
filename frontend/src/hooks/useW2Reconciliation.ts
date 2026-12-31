@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * W-2 / W-3 Reconciliation hook — Sprint 689d.
+ * W-2 / W-3 Reconciliation hook.
  */
 
 import { describeW2Error } from '@/components/w2Reconciliation/taxYearSupport'

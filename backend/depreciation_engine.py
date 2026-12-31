@@ -1,5 +1,5 @@
 """
-Depreciation Engine (Sprint 626).
+Depreciation Engine.
 
 Calculates period-by-period depreciation schedules for fixed assets under both
 book and tax conventions. Form-input only — zero-storage compliant.
@@ -12,7 +12,7 @@ Book methods supported:
 
 Tax (MACRS) methods supported — this list is exhaustive, and every
 combination outside it raises ``DepreciationInputError`` rather than falling
-back to a different system (Sprint 795):
+back to a different system:
 
 ===========================  ===========  ==================================
 System                       Convention   Property classes
@@ -29,13 +29,10 @@ MACRS percentages are reproduced from IRS Publication 946 Table A-1 (half-year,
 approximated: the GDS straight-line election; the 150% DB election for 3/5/7/10-
 year property; mid-quarter for classes other than 5; and the mid-month
 convention, which applies to 27.5-year residential rental and 39-year
-nonresidential real property. Those need practitioner-confirmed tables —
-Sprint 795 Step 0.
+nonresidential real property. Those need practitioner-confirmed tables.
 
-Before 2026-10-22 this docstring claimed mid-month, 27.5/39-year real property
-and "Table A-6" support. None existed: ``validate()`` rejects both classes, and
-the mid-month path computed straight line over the asset's *book* life. The
-list above is written from the dispatch table rather than from intent.
+The list above follows the dispatch table: ``validate()`` rejects mid-month and the 27.5/39-year real
+property classes.
 
 All monetary math uses Decimal with HALF_UP rounding at the schedule output.
 """
@@ -222,9 +219,7 @@ class AssetConfig:
     units_per_year: list[Decimal] = field(default_factory=list)
     # MACRS / tax inputs
     macrs_system: Optional[MacrsSystem] = None  # If None, no tax schedule
-    # 3, 5, 7, 10, 15, 20 — enforced by validate(). Real-property classes
-    # (27.5 / 39) are NOT supported; the comment here used to list them while
-    # the validator three lines below rejected them.
+    # 3, 5, 7, 10, 15, 20 — enforced by validate(). Real-property classes (27.5 / 39) are NOT supported.
     macrs_property_class: Optional[int] = None
     macrs_convention: MacrsConvention = MacrsConvention.HALF_YEAR
     tax_rate: Decimal = Decimal("0.21")  # Federal corporate
@@ -428,14 +423,14 @@ def _units_of_production_schedule(config: AssetConfig) -> list[YearEntry]:
 def _emit_year_entries(config: AssetConfig, charges: list[Decimal]) -> list[YearEntry]:
     """Build YearEntry list from a list of annual charges.
 
-    ROUNDING COMPOSITION — the schedule must foot (Sprint 795)
+    ROUNDING COMPOSITION — the schedule must foot
     ----------------------------------------------------------
-    The schedule runs on **cent-quantized book values**. Previously the running
-    book value was carried at full precision while each column was rounded
-    independently at output, so the depreciation column did not sum to the
-    depreciable base even though the final book value landed exactly on
-    salvage: a $123,456.78 asset reported $123,456.77 of total depreciation
-    against an ending book value of 0.00.
+    The schedule runs on **cent-quantized book values**. With the running
+    book value at full precision and each column rounded independently at
+    output, the depreciation column would not sum to the depreciable base even
+    though the final book value lands exactly on salvage: a $123,456.78 asset
+    would report $123,456.77 of total depreciation against an ending book value
+    of 0.00.
 
     Rounding the charge first and deriving the book value from it makes every
     row foot (``beginning - depreciation == ending``), makes the column
@@ -495,24 +490,17 @@ def _book_schedule(config: AssetConfig) -> list[YearEntry]:
 # Which (system, convention) pairs this module holds a published table for,
 # and which property classes each covers.
 #
-# THE SELECTED SYSTEM MUST REACH THIS LOOKUP (Sprint 795)
+# THE SELECTED SYSTEM MUST REACH THIS LOOKUP
 # -------------------------------------------------------
-# Until 2026-10-22 ``_macrs_percentages`` dispatched on **convention and class
-# only**. ``macrs_system`` was declared on the config, validated for non-null,
-# echoed back in the API response, and used to decide whether a tax schedule
-# existed at all — and never read by the percentage lookup. So a $100,000
-# 5-year asset returned $20,000 of year-one tax depreciation whether the caller
-# selected ``gds_200db``, ``gds_150db`` or ``gds_sl``, and the frontend offered
-# all three in a dropdown. A practitioner electing straight-line received 200%
+# ``_macrs_percentages`` must dispatch on ``macrs_system`` as well as convention
+# and class. Otherwise a practitioner electing straight-line would receive 200%
 # declining-balance figures labelled as their election.
 #
-# The fix refuses rather than substitutes. Combinations without a published
-# table in this module raise a named error saying exactly what is missing. That
-# is deliberate: inventing statutory percentages from a code change is how the
-# original defect became dangerous, and the tables below are reproduced from
+# Combinations without a published table in this module raise a named error
+# saying exactly what is missing. That is deliberate: statutory percentages are
+# never invented from a code change, and the tables below are reproduced from
 # IRS Pub 946 rather than derived. Adding GDS straight-line and the 150% DB
-# election for 3/5/7/10-year property needs practitioner-confirmed figures —
-# tracked as Sprint 795 Step 0.
+# election for 3/5/7/10-year property needs practitioner-confirmed figures.
 
 
 def _macrs_percentages(config: AssetConfig) -> list[Decimal]:
@@ -576,12 +564,10 @@ def _macrs_percentages(config: AssetConfig) -> list[Decimal]:
         # 39-year nonresidential real property. No table for either exists in
         # this module, and ``AssetConfig.validate`` rejects both classes.
         #
-        # The previous implementation reached a helper that computed mid-month
-        # straight line over the asset's **book** ``useful_life_years`` — a
-        # number with no MACRS meaning. For a 5-year asset it returned
-        # [19166.67, 20000, 20000, 20000, 20000, 833.33] on $100,000: it summed
-        # to cost and looked entirely plausible. Rejecting is the only honest
-        # answer until real-property tables are added (Sprint 795 Step 0).
+        # Do not substitute straight line over the asset's **book**
+        # ``useful_life_years``, a number with no MACRS meaning: the result sums
+        # to cost and looks entirely plausible. Rejecting is the only honest
+        # answer until real-property tables are added.
         raise DepreciationInputError(
             "The mid-month convention applies to 27.5-year residential rental and 39-year "
             "nonresidential real property, for which this release provides no MACRS table. "
@@ -600,7 +586,7 @@ def _macrs_schedule(config: AssetConfig) -> list[YearEntry]:
     pcts = _macrs_percentages(config)
     schedule: list[YearEntry] = []
     # Cent-quantized basis, for the same reason as _emit_year_entries: the
-    # depreciation column has to sum to the basis it recovers (Sprint 795).
+    # depreciation column has to sum to the basis it recovers.
     basis = _q(config.cost)
     book_value = basis
     accumulated = ZERO
@@ -651,11 +637,10 @@ def _book_tax_comparison(
         tax_dep = tax[idx - 1].depreciation if idx <= len(tax) else ZERO
         timing = tax_dep - book_dep
         # Accumulate the *rounded* per-year change, so the cumulative column
-        # equals the sum of the column printed beside it (Sprint 795).
+        # equals the sum of the column printed beside it.
         #
-        # Accumulating at full precision and rounding only for display made the
-        # two disagree by a cent: measured at 17 of 48 asset configurations
-        # before this change. A practitioner footing the deferred-tax column
+        # Accumulating at full precision and rounding only for display would make
+        # the two disagree by a cent. A practitioner footing the deferred-tax column
         # against its own running total should always get the running total.
         q_deferred_change = _q(timing * tax_rate)
         cumulative_deferred += q_deferred_change

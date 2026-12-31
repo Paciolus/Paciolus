@@ -1,5 +1,5 @@
 /**
- * Sprint 837: the results view shows the threshold notice, the payees below the
+ * The results view shows the threshold notice, the payees below the
  * year's threshold, and the thresholds applied with their basis.
  */
 import { Form1099Results } from '@/components/form1099/Form1099Results'
@@ -14,7 +14,7 @@ const base: Form1099Response = {
   summary: {},
 }
 
-describe('Form1099Results — Sprint 837 threshold transparency', () => {
+describe('Form1099Results — threshold transparency', () => {
   it('renders the notice, the below-threshold list and the thresholds applied', () => {
     render(
       <Form1099Results

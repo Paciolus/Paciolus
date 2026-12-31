@@ -1,7 +1,7 @@
 /**
  * useFocusTrap hook tests
  *
- * Sprint 415: Keyboard accessibility regression tests.
+ * Keyboard accessibility regression tests.
  * Covers: Tab trapping, Shift+Tab wrapping, Escape close, focus restore, auto-focus.
  */
 import { renderHook, act } from '@testing-library/react'
@@ -28,8 +28,8 @@ describe('useFocusTrap', () => {
 
   afterEach(() => {
     jest.useRealTimers()
-    // Use replaceChildren() instead of innerHTML = '' to comply with the
-    // Sprint 592 XSS sink governance ESLint rule (no-restricted-syntax).
+    // Use replaceChildren() instead of innerHTML = '' to comply with the XSS sink governance ESLint
+    // rule (no-restricted-syntax).
     document.body.replaceChildren()
   })
 

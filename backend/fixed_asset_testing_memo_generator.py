@@ -1,13 +1,10 @@
 """
-Fixed Asset Testing Memo PDF Generator (Sprint 115, simplified Sprint 157,
-enriched Sprint 502)
+Fixed Asset Testing Memo PDF Generator
 
 Config-driven wrapper around shared memo template.
 Domain: IAS 16 / ISA 500 / ISA 540 / PCAOB AS 2501.
 
-Sprint 502: Added high-severity detail tables (BUG-03), roll-forward (IMP-01),
-depreciation rate analysis (IMP-02), fully depreciated dollar value (IMP-03),
-category summary (IMP-04), lease indicator (BUG-04), PP&E ampersand fix (BUG-01).
+Includes high-severity detail tables, fully depreciated dollar value and the lease indicator.
 """
 
 from typing import Any, Optional
@@ -79,27 +76,24 @@ _FA_CONFIG = TestingMemoConfig(
         f"{standard_label('ISA 500')} ({standard_from_registry('ISA 500').title}) and {standard_label('ISA 540')}"
     ),
     tool_domain="fixed_asset_testing",
-    tool="fixed_asset_testing",  # Sprint 887 (OUT-17): procedure library key
+    tool="fixed_asset_testing",  # Procedure library key
 )
 
 _MAX_DETAIL_ROWS = 20
 
 
 def _format_fa_finding(finding: Any) -> str:
-    """Format FA finding — enriches fully depreciated finding with dollar value (IMP-03)."""
+    """Format FA finding — enriches fully depreciated finding with dollar value."""
     text = str(finding)
     return text
 
 
-# Sprint 886: the roll-forward, depreciation-rate and category-composition
-# sections were removed. They read register totals, additions, disposals, TB
-# PP&E, depreciation expense, a prior-period rate, a category summary and a
-# period label that the fixed-asset engine never computes (the export model
-# dropped them too), so they printed only in the sample memo — with an "FY2025"
-# fallback label. The tool has no data for them.
+# There is no roll-forward, depreciation-rate or category-composition section: the fixed-asset engine does
+# not compute the register totals, additions, disposals, TB PP&E, depreciation expense, prior-period rate or
+# category summary they need.
 
 # ─────────────────────────────────────────────────────────────────────
-# HIGH SEVERITY DETAIL TABLES (BUG-03)
+# HIGH SEVERITY DETAIL TABLES
 # ─────────────────────────────────────────────────────────────────────
 
 _DETAIL_PROCEDURES = {
@@ -274,10 +268,10 @@ def _build_high_severity_detail(
     result: dict[str, Any],
     section_counter: int,
 ) -> int:
-    """BUG-03: Build High Severity Asset Detail section."""
+    """Build High Severity Asset Detail section."""
     test_results = result.get("test_results", [])
 
-    # Sprint 1018 (10D): tests with HIGH entries, each entry by its own severity.
+    # Tests with HIGH entries, each entry by its own severity.
     high_tests = high_detail_tests(test_results)
 
     if not high_tests:
@@ -299,7 +293,7 @@ def _build_high_severity_detail(
         story.append(Spacer(1, 4))
 
         if not flagged:
-            # BUG-007: entries_flagged > 0 but flagged_entries not populated
+            # entries_flagged > 0 but flagged_entries not populated
             story.append(
                 Paragraph(
                     f"<i>No entry-level detail available for: {user_text(title)}</i>",
@@ -311,7 +305,7 @@ def _build_high_severity_detail(
             if builder:
                 builder(story, styles, flagged)
             else:
-                # BUG-007 fix: generic detail table for tests without a dedicated builder
+                # Generic detail table for tests without a dedicated builder
                 gen_data = [
                     [
                         Paragraph("Asset ID", styles["MemoTableHeader"]),
@@ -344,7 +338,7 @@ def _build_high_severity_detail(
                 gen_table.setStyle(TableStyle(ledger_table_style() + [("ALIGN", (3, 0), (3, -1), "RIGHT")]))
                 story.append(gen_table)
 
-        # Sprint 1020 (10F): a cut table says how many of the test's HIGH entries it shows.
+        # A cut table says how many of the test's HIGH entries it shows.
         note = truncation_note(tr, flagged, _MAX_DETAIL_ROWS) if test_key not in ("duplicate_assets",) else None
         if note:
             story.append(Paragraph(f"<i>{user_text(note)}</i>", styles["MemoBodySmall"]))
@@ -408,6 +402,6 @@ def generate_fixed_asset_testing_memo(
         build_scope=_fa_scope,
         build_extra_sections=_build_high_severity_detail,
         format_finding=_format_fa_finding,
-        resolved_framework=resolved_framework,  # Sprint 886 (OUT-18)
+        resolved_framework=resolved_framework,
         include_signoff=include_signoff,
     )

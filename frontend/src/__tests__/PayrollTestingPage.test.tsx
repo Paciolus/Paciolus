@@ -1,6 +1,5 @@
 /**
- * Sprint 96.5 / Sprint 548: Payroll Testing page tests
- * Refactored to use shared toolPageScenarios harness.
+ * Payroll Testing page tests, on the shared toolPageScenarios harness.
  */
 import PayrollTestingPage from '@/app/tools/payroll-testing/page'
 import { usePayrollTesting } from '@/hooks/usePayrollTesting'

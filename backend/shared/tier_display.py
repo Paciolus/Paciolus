@@ -1,5 +1,5 @@
 """
-Tier display-name mapping — Phase LXIX Pricing v3.
+Tier display-name mapping.
 
 Maps internal tier IDs to public-facing plan names.
 Internal IDs (free, solo, professional, enterprise) are used in DB/API.

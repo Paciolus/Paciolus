@@ -8,9 +8,8 @@ import { CountUp } from '@/utils/marketingMotion'
 import { TIMING, EASE } from '@/utils/motionTokens'
 
 /**
- * Sprint 964 (E2 "Annual Report" look): the risk tier is the one large serif on
- * a tool page — clay for every tier above Low, obsidian for Low (green is kept
- * for buttons, links and "no flags"). The score and counts stay `font-mono`.
+ * The risk tier is the one large serif on a tool page — clay for every tier above Low, obsidian for
+ * Low (green is kept for buttons, links and "no flags"). The score and counts stay `font-mono`.
  */
 const TIER_TEXT: Record<TestingRiskTier, string> = {
   low: 'text-obsidian-800',
@@ -28,7 +27,7 @@ export interface TestingScoreCardProps {
   flag_rate: number
   flags_by_severity: { high: number; medium: number; low: number }
   top_findings: string[]
-  /** Sprint 831: reasons a severity floor raised the score */
+  /** Reasons a severity floor raised the score */
   score_basis?: string[]
   entity_label: string
   title?: string
@@ -89,7 +88,7 @@ export function TestingScoreCard({
               animate={{ opacity: 1 }}
               transition={{ delay: 0.3 }}
             >
-              {/* Sprint 886: one decimal, as in the memo and CSV */}
+              {/* One decimal, as in the memo and CSV */}
               <CountUp target={Number(score.toFixed(1))} decimals={1} />
             </motion.span>
             <span className="text-content-secondary text-sm font-mono">/ 100</span>
@@ -108,7 +107,7 @@ export function TestingScoreCard({
             <div className="grid grid-cols-1 sm:grid-cols-3 border-t border-obsidian-800">
               <div className="py-3 sm:pr-4 border-b sm:border-b-0 border-oatmeal-300">
                 <span className="type-num text-content-primary">{total_flagged.toLocaleString()}</span>
-                {/* Sprint 886: distinct items; the severity counts and CSV count flags */}
+                {/* Distinct items; the severity counts and CSV count flags */}
                 <p className="text-content-secondary text-xs font-sans">{entity_label} flagged (distinct)</p>
               </div>
               <div className="py-3 sm:px-4 sm:border-l border-b sm:border-b-0 border-oatmeal-300">
@@ -129,7 +128,7 @@ export function TestingScoreCard({
       {/* Extra content slot (before findings) */}
       {extra_content}
 
-      {/* Sprint 831: why the score is what it is */}
+      {/* Why the score is what it is */}
       {score_basis.length > 0 && (
         <div className="pt-4 pb-4 border-b border-oatmeal-300">
           <h4 className="eyebrow mb-2">Why this score</h4>

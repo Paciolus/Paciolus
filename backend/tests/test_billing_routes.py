@@ -1,5 +1,5 @@
 """
-Billing route tests — Sprint 376 + Self-Serve Checkout + comprehensive HTTP integration.
+Billing route tests — self-serve checkout and comprehensive HTTP integration.
 
 Tests billing API endpoints with mocked Stripe client.
 Self-Serve Checkout: seat validation, promo validation, webhook tier resolution,
@@ -121,7 +121,7 @@ class TestWebhookHandler:
             "customer.subscription.trial_will_end",
             "invoice.payment_failed",
             "invoice.paid",
-            # AUDIT-08: New handlers
+            # Dispute, refund and payment handlers
             "customer.subscription.created",
             "invoice.payment_succeeded",
             "charge.dispute.created",
@@ -144,10 +144,8 @@ class TestCheckoutModule:
 
     def test_checkout_module_contract(self):
         """
-        Sprint 810 (T-3): was `assert callable(...)` on both, which the import
-        statement above had already proved and which any function satisfies.
-        Pinning the signatures instead means a renamed, reordered or dropped
-        parameter fails here — and these two sit on the money path, where a
+        Pins the signatures: ``assert callable(...)`` would prove nothing the import has not already proved.
+        A renamed, reordered or dropped parameter fails here — and these two sit on the money path, where a
         silently renamed keyword argument becomes a 500 on checkout.
         """
         from billing.checkout import create_or_get_stripe_customer, open_checkout_session
@@ -177,7 +175,7 @@ class TestSubscriptionManager:
     """Test subscription manager functions."""
 
     def test_manager_module_contract(self):
-        """Sprint 810 (T-3): signatures, not `callable`. See the checkout test above."""
+        """Signatures, not `callable`. See the checkout test above."""
         from billing.subscription_manager import (
             cancel_subscription,
             create_portal_session,
@@ -666,7 +664,7 @@ class TestSubscriptionSeatSync:
             sub = sync_subscription_from_stripe(db_session, user.id, stripe_sub, "cus_sync_test", "professional")
 
         assert sub.additional_seats == 4
-        assert sub.seat_count == 7  # Professional's included seats (Sprint 881), not the base item's quantity
+        assert sub.seat_count == 7  # Professional's included seats, not the base item's quantity
         assert sub.total_seats == 11
 
     def test_sync_subscription_zero_seats_without_addon(self, db_session, make_user):

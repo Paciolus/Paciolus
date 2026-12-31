@@ -1,5 +1,5 @@
 /**
- * Product Stage — shared marketing components (Sprint 950).
+ * Product Stage — shared marketing components.
  *
  * Styles live in `./stage.css`, imported once by the (marketing) layout. The
  * page root carries `.ps`; every class here is prefixed `ps-`.
@@ -9,6 +9,7 @@ export { ProductFrame, PaperPage, cropVars, type Crop } from './ProductFrame'
 export { FloatingCard, Callout } from './FloatingCard'
 export { DotGridHero } from './DotGridHero'
 export { HeroVideo } from './HeroVideo'
+export { OverviewVideo } from './OverviewVideo'
 export { StageSection } from './StageSection'
 export { ProofBand, PROOF_ITEMS } from './ProofBand'
 export { CtaBand } from './CtaBand'

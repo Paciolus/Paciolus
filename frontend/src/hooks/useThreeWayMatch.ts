@@ -1,8 +1,8 @@
 /**
- * useThreeWayMatch Hook (Sprint 93, factory Sprint 161)
+ * useThreeWayMatch Hook
  *
  * Three-Way Match Validator upload hook (PO, Invoice, Receipt).
- * Sprint 839: sends per-run tolerance overrides — only the fields the user
+ * Sends per-run tolerance overrides — only the fields the user
  * changed from their saved settings / the Paciolus defaults. A field left
  * alone sends nothing, so saved settings still apply and are reported as such.
  * data-handling: files processed on backend, results ephemeral.

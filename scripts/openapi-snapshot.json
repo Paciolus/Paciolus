@@ -665,7 +665,7 @@
         "type": "object"
       },
       "APTestingResponse": {
-        "description": "Complete AP payment testing response.\n\nUses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).",
+        "description": "Complete AP payment testing response.\n\nUses extra='ignore' — unknown fields silently dropped.",
         "properties": {
           "column_detection": {
             "anyOf": [
@@ -1032,7 +1032,7 @@
         "type": "object"
       },
       "ARAgingResponse": {
-        "description": "Complete AR aging analysis response.\n\nUses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).",
+        "description": "Complete AR aging analysis response.\n\nUses extra='ignore' — unknown fields silently dropped.",
         "properties": {
           "aging_schedule": {
             "anyOf": [
@@ -1826,7 +1826,7 @@
         "type": "object"
       },
       "AbnormalBalanceResponse": {
-        "description": "Individual anomaly detected in trial balance.\n\nUses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).\nAnomaly entries carry variable flags depending on anomaly type\n(suspense, concentration, rounding).",
+        "description": "Individual anomaly detected in trial balance.\n\nUses extra='ignore' — unknown fields silently dropped.\nAnomaly entries carry variable flags depending on anomaly type\n(suspense, concentration, rounding).",
         "properties": {
           "account": {
             "title": "Account",
@@ -2151,7 +2151,7 @@
         "type": "object"
       },
       "AccountBalanceResponse": {
-        "description": "One value of ``account_balances`` (Sprint 890, 15C).",
+        "description": "One value of ``account_balances``.",
         "properties": {
           "credit": {
             "title": "Credit",
@@ -3982,7 +3982,7 @@
       },
       "AnalyticsInput": {
         "additionalProperties": true,
-        "description": "The analysis ``analytics`` block the Excel ratios tab is built from (Sprint 886, OUT-09).",
+        "description": "The analysis ``analytics`` block the Excel ratios tab is built from.",
         "properties": {
           "category_totals": {
             "additionalProperties": {
@@ -4841,7 +4841,7 @@
         "type": "object"
       },
       "BankRecExportInput": {
-        "description": "Input model for bank reconciliation CSV export.\n\nSprint 886 (OUT-10): the same result model as the memo, plus the match list.",
+        "description": "Input model for bank reconciliation CSV export.\n\nThe same result model as the memo, plus the match list.",
         "properties": {
           "active_thresholds": {
             "anyOf": [
@@ -5801,7 +5801,7 @@
         "type": "object"
       },
       "BenfordAnalysisResponse": {
-        "description": "Benford's Law first-digit analysis — shared by JE (and Payroll/Revenue in Sprint 219).",
+        "description": "Benford's Law first-digit analysis — shared by JE, Payroll and Revenue.",
         "properties": {
           "actual_counts": {
             "additionalProperties": {
@@ -7316,7 +7316,7 @@
         "type": "object"
       },
       "BookToTaxExportRequest": {
-        "description": "The analysis inputs, and the methodology record the analysis returned (Sprint 1105).",
+        "description": "The analysis inputs, and the methodology record the analysis returned.",
         "properties": {
           "adjustments": {
             "items": {
@@ -7393,7 +7393,7 @@
       },
       "BookToTaxProvisionResponse": {
         "additionalProperties": false,
-        "description": "``TaxProvision.to_dict`` (Sprint 889: ``is_complete`` + ``limitations``).",
+        "description": "``TaxProvision.to_dict`` (with ``is_complete`` + ``limitations``).",
         "properties": {
           "current_federal_tax": {
             "title": "Current Federal Tax",
@@ -7902,7 +7902,7 @@
         "type": "object"
       },
       "CancelRequest": {
-        "description": "Optional cancellation reason for analytics (Phase LX).",
+        "description": "Optional cancellation reason for analytics.",
         "properties": {
           "reason": {
             "anyOf": [
@@ -7921,7 +7921,7 @@
         "type": "object"
       },
       "CaptureActualsRequest": {
-        "description": "Sprint 879b (DH-04): save proposed actuals — one, or every one from a run.",
+        "description": "Save proposed actuals — one, or every one from a run.",
         "properties": {
           "capture_tokens": {
             "items": {
@@ -8120,7 +8120,7 @@
         "type": "object"
       },
       "CashFlowExportRequest": {
-        "description": "The analysis inputs, and the methodology record the analysis returned (Sprint 1106).",
+        "description": "The analysis inputs, and the methodology record the analysis returned.",
         "properties": {
           "ap_aging": {
             "$ref": "#/components/schemas/AgingBucketsRequest"
@@ -8585,7 +8585,7 @@
         "type": "object"
       },
       "ChangePlanRequest": {
-        "description": "Move the existing subscription to another plan or billing interval (Sprint 881).",
+        "description": "Move the existing subscription to another plan or billing interval.",
         "properties": {
           "interval": {
             "pattern": "^(monthly|annual)$",
@@ -8923,7 +8923,7 @@
         "type": "object"
       },
       "ClientEngagementSummary": {
-        "description": "Lightweight engagement summary per client (Sprint 580).",
+        "description": "Lightweight engagement summary per client.",
         "properties": {
           "active_count": {
             "default": 0,
@@ -10268,7 +10268,7 @@
         "type": "object"
       },
       "ConvertedAccountResponse": {
-        "description": "One account in the convenience conversion (Sprint 890, 15D).",
+        "description": "One account in the convenience conversion.",
         "properties": {
           "account": {
             "title": "Account",
@@ -12108,7 +12108,7 @@
         "type": "object"
       },
       "DuplicatePaymentVendorRateResponse": {
-        "description": "One vendor's duplicate-payment rate (Sprint 643; declared Sprint 886, OUT-12).",
+        "description": "One vendor's duplicate-payment rate.",
         "properties": {
           "duplicate_payments": {
             "title": "Duplicate Payments",
@@ -12715,7 +12715,7 @@
       },
       "ExcludedAccountsInput": {
         "additionalProperties": true,
-        "description": "``analytics.excluded_accounts``: accounts left out of the category totals (Sprint 829).",
+        "description": "``analytics.excluded_accounts``: accounts left out of the category totals.",
         "properties": {
           "count": {
             "default": 0,
@@ -13751,7 +13751,7 @@
         "type": "object"
       },
       "FATestingResponse": {
-        "description": "Complete fixed asset testing response.\n\nUses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).",
+        "description": "Complete fixed asset testing response.\n\nUses extra='ignore' — unknown fields silently dropped.",
         "properties": {
           "column_detection": {
             "anyOf": [
@@ -14352,7 +14352,7 @@
         "type": "object"
       },
       "FlagListingResponse": {
-        "description": "How many flags a capped list shows of how many the test flagged (Sprint 1015, 10A).\n\nPresent only on a test whose list was cut at its cap; ``cap`` is the run's\nvalue and ``selection`` the rule that chose the listed flags.",
+        "description": "How many flags a capped list shows of how many the test flagged.\n\nPresent only on a test whose list was cut at its cap; ``cap`` is the run's\nvalue and ``selection`` the rule that chose the listed flags.",
         "properties": {
           "by_severity": {
             "anyOf": [
@@ -15568,7 +15568,7 @@
         "type": "object"
       },
       "Form1099ExportRequest": {
-        "description": "The analysis inputs, and the methodology record the analysis returned (Sprint 1104).",
+        "description": "The analysis inputs, and the methodology record the analysis returned.",
         "properties": {
           "engagement_id": {
             "anyOf": [
@@ -16156,7 +16156,7 @@
       },
       "GoingConcernIndicatorInput": {
         "additionalProperties": true,
-        "description": "One indicator of the analysis ``going_concern`` profile (Sprint 886, OUT-09).",
+        "description": "One indicator of the analysis ``going_concern`` profile.",
         "properties": {
           "description": {
             "default": "",
@@ -16203,7 +16203,7 @@
       },
       "GoingConcernInput": {
         "additionalProperties": true,
-        "description": "The analysis ``going_concern`` profile, as the screen showed it (Sprint 886, OUT-09).\n\nAbsent from an export request means \"not evaluated\", never \"none triggered\":\nthe PDF says which. The counts must agree with the indicators, so a profile\nedited in transit cannot print a total the list contradicts.",
+        "description": "The analysis ``going_concern`` profile, as the screen showed it.\n\nAbsent from an export request means \"not evaluated\", never \"none triggered\":\nthe PDF says which. The counts must agree with the indicators, so a profile\nedited in transit cannot print a total the list contradicts.",
         "properties": {
           "disclaimer": {
             "default": "",
@@ -16990,7 +16990,7 @@
         "type": "object"
       },
       "IntercompanyExportRequest": {
-        "description": "The analysis inputs, and the methodology record the analysis returned (Sprint 1102).",
+        "description": "The analysis inputs, and the methodology record the analysis returned.",
         "properties": {
           "engagement_id": {
             "anyOf": [
@@ -17526,7 +17526,7 @@
         "type": "object"
       },
       "InvTestingResponse": {
-        "description": "Complete inventory testing response.\n\nUses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).",
+        "description": "Complete inventory testing response.\n\nUses extra='ignore' — unknown fields silently dropped.",
         "properties": {
           "column_detection": {
             "anyOf": [
@@ -18166,7 +18166,7 @@
         "type": "object"
       },
       "JEPairGroupMemberResponse": {
-        "description": "One row of a reciprocal pair group (Sprint 1003).",
+        "description": "One row of a reciprocal pair group.",
         "properties": {
           "account": {
             "title": "Account",
@@ -18211,7 +18211,7 @@
         "type": "object"
       },
       "JEPairGroupResponse": {
-        "description": "Rows of one amount that pair with one another, listed once (Sprint 1003).\n\nEvery pair is rebuilt from ``members`` with ``rule``: each flagged entry of\nthe test names its group in ``details.pair_group`` and carries its\n``details.partner_count``; no pair is listed separately.",
+        "description": "Rows of one amount that pair with one another, listed once.\n\nEvery pair is rebuilt from ``members`` with ``rule``: each flagged entry of\nthe test names its group in ``details.pair_group`` and carries its\n``details.partner_count``; no pair is listed separately.",
         "properties": {
           "amount": {
             "title": "Amount",
@@ -18623,7 +18623,7 @@
         "type": "object"
       },
       "JETestingResponse": {
-        "description": "Complete journal entry testing response.\n\nUses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).",
+        "description": "Complete journal entry testing response.\n\nUses extra='ignore' — unknown fields silently dropped.",
         "properties": {
           "benford_result": {
             "anyOf": [
@@ -18868,7 +18868,7 @@
       },
       "LeadSheetAccountInput": {
         "additionalProperties": true,
-        "description": "One account inside a lead-sheet summary (Sprint 885, OUT-02).",
+        "description": "One account inside a lead-sheet summary.",
         "properties": {
           "account": {
             "anyOf": [
@@ -18932,7 +18932,7 @@
       },
       "LeadSheetGroupingInput": {
         "additionalProperties": true,
-        "description": "The TB analysis ``lead_sheet_grouping``: its summaries are typed (Sprint 885, OUT-02).",
+        "description": "The TB analysis ``lead_sheet_grouping``: its summaries are typed.",
         "properties": {
           "summaries": {
             "default": [],
@@ -19590,7 +19590,7 @@
         "type": "string"
       },
       "MaterialityBasisInput": {
-        "description": "The threshold's amount, purpose and origin, as the analysis reported it (Sprint 886, OUT-16).",
+        "description": "The threshold's amount, purpose and origin, as the analysis reported it.",
         "properties": {
           "amount": {
             "title": "Amount",
@@ -19626,7 +19626,7 @@
         "type": "object"
       },
       "MaterialityBasisResponse": {
-        "description": "The threshold the analysis used: its amount, purpose and origin (Sprint 886, OUT-16).",
+        "description": "The threshold the analysis used: its amount, purpose and origin.",
         "properties": {
           "amount": {
             "title": "Amount",
@@ -20797,7 +20797,7 @@
         "type": "object"
       },
       "MultiPeriodPeriodBalanceInput": {
-        "description": "Sprint 917 (MP-8): one period's balance check, as the comparison reports it.",
+        "description": "One period's balance check, as the comparison reports it.",
         "properties": {
           "balanced": {
             "title": "Balanced",
@@ -20838,7 +20838,7 @@
         "type": "object"
       },
       "MultiPeriodRatioInputsInput": {
-        "description": "Sprint 917 (MP-1): one period's ratio inputs, as the comparison reports them.",
+        "description": "One period's ratio inputs, as the comparison reports them.",
         "properties": {
           "cost_of_goods_sold": {
             "title": "Cost Of Goods Sold",
@@ -20894,7 +20894,7 @@
         "type": "object"
       },
       "MultiPeriodRatioTrendsInput": {
-        "description": "Sprint 917 (MP-1): the comparison's ratio trends (every account, both periods).",
+        "description": "The comparison's ratio trends (every account, both periods).",
         "properties": {
           "basis": {
             "default": "",
@@ -20917,7 +20917,7 @@
         "type": "object"
       },
       "MultiPeriodThresholdsInput": {
-        "description": "Sprint 887: the thresholds the comparison applied, as the engine reports them.",
+        "description": "The thresholds the comparison applied, as the engine reports them.",
         "properties": {
           "de_minimis_amount": {
             "anyOf": [
@@ -22447,7 +22447,7 @@
         "type": "object"
       },
       "PayrollSharedAccountGroupResponse": {
-        "description": "One bank account used by more than one employee name, listed once (Sprint 1037).\n\nEach PR-T10 bank-account flag names its group in ``details.account_group`` and\ncarries ``details.employee_count``; the names are listed here, not on every flag.\n``account_masked`` is the same masked value the flags carry.",
+        "description": "One bank account used by more than one employee name, listed once.\n\nEach PR-T10 bank-account flag names its group in ``details.account_group`` and\ncarries ``details.employee_count``; the names are listed here, not on every flag.\n``account_masked`` is the same masked value the flags carry.",
         "properties": {
           "account_masked": {
             "title": "Account Masked",
@@ -22857,7 +22857,7 @@
         "type": "object"
       },
       "PayrollTestingResponse": {
-        "description": "Complete payroll testing response.\n\nUses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).",
+        "description": "Complete payroll testing response.\n\nUses extra='ignore' — unknown fields silently dropped.",
         "properties": {
           "column_detection": {
             "anyOf": [
@@ -23102,7 +23102,7 @@
         "type": "object"
       },
       "PeriodBalanceResponse": {
-        "description": "Sprint 917 (MP-8): one period's debit and credit totals and whether they balance.",
+        "description": "One period's debit and credit totals and whether they balance.",
         "properties": {
           "balanced": {
             "title": "Balanced",
@@ -23308,7 +23308,7 @@
         "type": "object"
       },
       "PeriodRatioInputsResponse": {
-        "description": "Sprint 917 (MP-1): one period's ratio inputs over every account.",
+        "description": "One period's ratio inputs over every account.",
         "properties": {
           "cost_of_goods_sold": {
             "title": "Cost Of Goods Sold",
@@ -24577,7 +24577,7 @@
         "type": "object"
       },
       "PreFlightCategoryCompletenessResponse": {
-        "description": "Sprint 631: GAAP category completeness snapshot.",
+        "description": "GAAP category completeness snapshot.",
         "properties": {
           "asset_count": {
             "title": "Asset Count",
@@ -25147,7 +25147,7 @@
         "type": "object"
       },
       "ProposedActualResponse": {
-        "description": "Sprint 879b (DH-04): an actual proposed for an open ISA 520 expectation.\n\nMatched by target_type + target_label against the tool's output. Nothing\nis saved; the auditor captures it with ``capture_token``\n(``POST /engagements/{id}/analytical-expectations/capture-actuals``).",
+        "description": "An actual proposed for an open ISA 520 expectation.\n\nMatched by target_type + target_label against the tool's output. Nothing\nis saved; the auditor captures it with ``capture_token``\n(``POST /engagements/{id}/analytical-expectations/capture-actuals``).",
         "properties": {
           "actual": {
             "title": "Actual",
@@ -25377,7 +25377,7 @@
       },
       "RatioInput": {
         "additionalProperties": true,
-        "description": "One ratio of the analysis ``analytics.ratios`` (Sprint 886, OUT-09).\n\n``unit`` says what ``value`` is (\"percent\": 40.0 means 40.0%). A ratio sent\nwithout one (an analysis made before units existed) is written as the\nscreen's ``display_value`` text rather than guessed from its size.",
+        "description": "One ratio of the analysis ``analytics.ratios``.\n\n``unit`` says what ``value`` is (\"percent\": 40.0 means 40.0%). A ratio sent\nwithout one (an analysis made before units existed) is written as the\nscreen's ``display_value`` text rather than guessed from its size.",
         "properties": {
           "display_value": {
             "default": "",
@@ -25432,7 +25432,7 @@
         "type": "object"
       },
       "RatioTrendsResponse": {
-        "description": "Sprint 917 (MP-1): the memo's Ratio Trends inputs, both periods.",
+        "description": "The memo's Ratio Trends inputs, both periods.",
         "properties": {
           "basis": {
             "title": "Basis",
@@ -26441,7 +26441,7 @@
         "type": "object"
       },
       "RepresentativeGroupResponse": {
-        "description": "A group of which a test flags only the largest few entries (Sprint 1019, 10E).",
+        "description": "A group of which a test flags only the largest few entries.",
         "properties": {
           "group": {
             "title": "Group",
@@ -27364,7 +27364,7 @@
         "type": "object"
       },
       "RevenueTestingResponse": {
-        "description": "Complete revenue testing response.\n\nUses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).",
+        "description": "Complete revenue testing response.\n\nUses extra='ignore' — unknown fields silently dropped.",
         "properties": {
           "amount_tested": {
             "anyOf": [
@@ -29056,7 +29056,7 @@
         "type": "object"
       },
       "SettingIgnoredInput": {
-        "description": "A saved testing setting the run did not apply (Sprint 836).",
+        "description": "A saved testing setting the run did not apply.",
         "properties": {
           "key": {
             "maxLength": 100,
@@ -29077,7 +29077,7 @@
         "type": "object"
       },
       "SettingIgnoredResponse": {
-        "description": "A saved testing setting that was not applied, and why (Sprint 836).",
+        "description": "A saved testing setting that was not applied, and why.",
         "properties": {
           "key": {
             "title": "Key",
@@ -29365,7 +29365,7 @@
         "type": "object"
       },
       "SodExportRequest": {
-        "description": "The analysis inputs, and the methodology record the analysis returned (Sprint 1101).",
+        "description": "The analysis inputs, and the methodology record the analysis returned.",
         "properties": {
           "engagement_id": {
             "anyOf": [
@@ -29422,7 +29422,7 @@
         "type": "object"
       },
       "SplitSearchDisclosureResponse": {
-        "description": "Sprint 833: bounds the split-match search ran under (Paciolus convention).",
+        "description": "Bounds the split-match search ran under (Paciolus convention).",
         "properties": {
           "date_window_days": {
             "title": "Date Window Days",
@@ -29456,7 +29456,7 @@
         "type": "object"
       },
       "StatutoryLimitOverrides": {
-        "description": "Per-request overrides for the statutory limits (Sprint 793a).\n\nThe engine has carried a field for each of these since Sprint 636, and that\nsprint's record states the thresholds are \"caller-overridable via\n`W2ReconciliationConfig`\" — true in the engine and, until now, unreachable\nthrough the API. A practitioner who knew the correct figure for their filing\nyear had no way to supply it.\n\nSince Sprint 811 the engine selects limits from a year-keyed table and\nrefuses a year it has no table for (only 2025 today). For a tabulated year\nan omitted field keeps that year's figure; for any other year all eleven\nrequired fields must be supplied or the run is refused. The three catch-up\nfields (Sprint 826) are optional -- a check whose figure is missing is\nreported in ``checks_not_run`` rather than skipped silently. (Sprint 838:\nthis docstring previously described the pre-811 single fixed set.)\n\nDecimal strings rather than floats, matching every other monetary field on\nthis route.",
+        "description": "Per-request overrides for the statutory limits.\n\nLets a practitioner who knows the correct figures for their filing year supply them; each one maps to a\nfield on the engine's `W2ReconciliationConfig`.\n\nThe engine selects limits from a year-keyed table and refuses a year it has no table for. For a\ntabulated year an omitted field keeps that year's figure; for any other year all eleven required fields\nmust be supplied or the run is refused. The three catch-up fields are optional -- a check whose figure\nis missing is reported in ``checks_not_run`` rather than skipped silently.\n\nDecimal strings rather than floats, matching every other monetary field on\nthis route.",
         "properties": {
           "additional_medicare_rate": {
             "anyOf": [
@@ -29906,7 +29906,7 @@
         "type": "object"
       },
       "SuggestedJournalEntryResponse": {
-        "description": "Sprint 639 / 838: a proposed JE for an unmatched bank-only item.\n\nThe engine classifies the bank description and proposes a generic\ndebit / credit pair; it books nothing -- the practitioner reviews,\nmaps to the client's chart of accounts, and posts.",
+        "description": "A proposed JE for an unmatched bank-only item.\n\nThe engine classifies the bank description and proposes a generic\ndebit / credit pair; it books nothing -- the practitioner reviews,\nmaps to the client's chart of accounts, and posts.",
         "properties": {
           "amount": {
             "title": "Amount",
@@ -30290,7 +30290,7 @@
       },
       "TaxYearOptionsResponse": {
         "additionalProperties": false,
-        "description": "The tax years a page offers for one tool (Sprint 1133; W-2 since Sprint 839).",
+        "description": "The tax years a page offers for one tool (e.g. W-2).",
         "properties": {
           "awaiting_sign_off": {
             "description": "Built-in years refused until a practitioner signs them off.",
@@ -31131,7 +31131,7 @@
         "type": "object"
       },
       "ThreeWayMatchResponse": {
-        "description": "Complete three-way match response.\n\nUses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).",
+        "description": "Complete three-way match response.\n\nUses extra='ignore' — unknown fields silently dropped.",
         "properties": {
           "column_detection": {
             "$ref": "#/components/schemas/TWMColumnDetectionResponse"
@@ -31693,7 +31693,7 @@
       },
       "ToolLogRequest": {
         "additionalProperties": false,
-        "description": "Sprint 879c (DH-05): a typed JSON body — no values in the query string.",
+        "description": "A typed JSON body — no values in the query string.",
         "properties": {
           "engagement_id": {
             "anyOf": [
@@ -31945,7 +31945,7 @@
         "type": "object"
       },
       "TopFlagResponse": {
-        "description": "Sprint 887 (OUT-17): one listed flag with explicit tool and test identifiers.",
+        "description": "One listed flag with explicit tool and test identifiers.",
         "properties": {
           "test_key": {
             "title": "Test Key",
@@ -32073,7 +32073,7 @@
         "type": "object"
       },
       "TrialBalanceAccountResponse": {
-        "description": "One entry of ``all_accounts`` (Sprint 890, 15C): amounts are exact JSON numbers, like the totals.",
+        "description": "One entry of ``all_accounts``: amounts are exact JSON numbers, like the totals.",
         "properties": {
           "account": {
             "title": "Account",
@@ -32107,7 +32107,7 @@
         "type": "object"
       },
       "TrialBalanceResponse": {
-        "description": "Complete trial balance audit response.\n\nUses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).",
+        "description": "Complete trial balance audit response.\n\nUses extra='ignore' — unknown fields silently dropped.",
         "properties": {
           "abnormal_balances": {
             "items": {
@@ -33073,7 +33073,7 @@
         "type": "object"
       },
       "UsageByMemberResponse": {
-        "description": "Single entry in the usage-by-member list.\n\nSprint 1080: computed from the member's ``ToolActivity`` rows in the firm's current allowance\nwindow. Those rows include failed runs, so ``analyses_run`` is not the metered unit and does\nnot add up to ``AdminOverviewResponse.uploads_this_period``.",
+        "description": "Single entry in the usage-by-member list.\n\nComputed from the member's ``ToolActivity`` rows in the firm's current allowance\nwindow. Those rows include failed runs, so ``analyses_run`` is not the metered unit and does\nnot add up to ``AdminOverviewResponse.uploads_this_period``.",
         "properties": {
           "analyses_run": {
             "title": "Analyses Run",
@@ -33694,7 +33694,7 @@
         "type": "object"
       },
       "W2ExportRequest": {
-        "description": "The analysis inputs, and the methodology record the analysis returned (Sprint 1103).",
+        "description": "The analysis inputs, and the methodology record the analysis returned.",
         "properties": {
           "employees": {
             "items": {
@@ -34697,7 +34697,7 @@
     },
     "/activity/tool-log": {
       "post": {
-        "description": "Log a tool execution to the unified activity feed.\n\nSprint 879c: the summary must be an approved aggregate for the tool\n(``shared.activity_summary``) — the same validator the internal recorder uses.",
+        "description": "Log a tool execution to the unified activity feed.\n\nThe summary must be an approved aggregate for the tool\n(``shared.activity_summary``) — the same validator the internal recorder uses.",
         "operationId": "log_tool_activity_activity_tool_log_post",
         "requestBody": {
           "content": {
@@ -34901,7 +34901,7 @@
     },
     "/admin/usage-by-member": {
       "get": {
-        "description": "Per-member analysis runs in the firm's current allowance period.\n\nSprint 1080 (owner decision 2026-12-24): counted from ToolActivity, which the server writes\nfor each tool run, failed ones included; the metered count is not split by member.\nEvery member has a row, with 0 for no runs; most runs first, then by name (Sprint 1081).",
+        "description": "Per-member analysis runs in the firm's current allowance period.\n\nCounted from ToolActivity, which the server writes\nfor each tool run, failed ones included; the metered count is not split by member.\nEvery member has a row, with 0 for no runs; most runs first, then by name.",
         "operationId": "get_usage_by_member_admin_usage_by_member_get",
         "responses": {
           "200": {
@@ -35565,7 +35565,7 @@
     },
     "/audit/chain-verify": {
       "get": {
-        "description": "Verify the integrity of the audit log hash chain between two record IDs.\n\nTraverses the chain from start_id to end_id and recomputes each HMAC-SHA512\nhash to detect tampering. Requires a verified user account.\n\nSprint 461: Cryptographic audit log chaining (SOC 2 CC7.4).",
+        "description": "Verify the integrity of the audit log hash chain between two record IDs.\n\nTraverses the chain from start_id to end_id and recomputes each HMAC-SHA512\nhash to detect tampering. Requires a verified user account.\n\nCryptographic audit log chaining (SOC 2 CC7.4).",
         "operationId": "verify_chain_audit_chain_verify_get",
         "parameters": [
           {
@@ -35765,7 +35765,7 @@
     },
     "/audit/currency-rate": {
       "post": {
-        "description": "Add a single exchange rate for simple conversions.\n\nIf a rate table already exists, the rate is appended.\nOtherwise, a new single-rate table is created.\n\nSprint 678: paid tool — Free tier is blocked.",
+        "description": "Add a single exchange rate for simple conversions.\n\nIf a rate table already exists, the rate is appended.\nOtherwise, a new single-rate table is created.\n\nPaid tool — Free tier is blocked.",
         "operationId": "add_single_rate_audit_currency_rate_post",
         "requestBody": {
           "content": {
@@ -36227,7 +36227,7 @@
     },
     "/audit/form-1099/sources": {
       "get": {
-        "description": "Where each built-in threshold for ``tax_year`` was read, and its sign-off (Sprint 860).\n\nEach threshold's value, citation, IRS document URL and the sentence that\nstates it. Years before the first table use it (``figures_from_tax_year``).\nGated like the tool itself. A year after the latest table is 400\n``TAX_YEAR_NOT_AVAILABLE``.",
+        "description": "Where each built-in threshold for ``tax_year`` was read, and its sign-off.\n\nEach threshold's value, citation, IRS document URL and the sentence that\nstates it. Years before the first table use it (``figures_from_tax_year``).\nGated like the tool itself. A year after the latest table is 400\n``TAX_YEAR_NOT_AVAILABLE``.",
         "operationId": "get_threshold_sources_audit_form_1099_sources_get",
         "parameters": [
           {
@@ -36286,7 +36286,7 @@
     },
     "/audit/form-1099/supported-years": {
       "get": {
-        "description": "The tax years the page offers (Sprint 1133). Public reference data, like the W-2 list.",
+        "description": "The tax years the page offers. Public reference data, like the W-2 list.",
         "operationId": "get_supported_tax_years_audit_form_1099_supported_years_get",
         "responses": {
           "200": {
@@ -36540,7 +36540,7 @@
     },
     "/audit/journal-entries/sample": {
       "post": {
-        "description": "Run stratified random sampling on a General Ledger extract.\n\nSprint 878 (review AZ-06): part of the journal-entry tool, so it carries\nthe same tool gate, and a run uses one upload of the allowance (CEO\ndecision) - checked here, consumed on success. Database work runs in a\nworker thread with its own session (Sprint 890, 15E).",
+        "description": "Run stratified random sampling on a General Ledger extract.\n\nPart of the journal-entry tool, so it carries the same tool gate, and a run uses one upload of the\nallowance - checked here, consumed on success. Database work runs in a worker thread with its own\nsession.",
         "operationId": "sample_journal_entries_audit_journal_entries_sample_post",
         "requestBody": {
           "content": {
@@ -36587,7 +36587,7 @@
     },
     "/audit/journal-entries/sample/preview": {
       "post": {
-        "description": "Preview stratum counts without running sampling.\n\nSprint 878 (review AZ-06): tool-gated like the run; uses no upload (CEO decision).",
+        "description": "Preview stratum counts without running sampling.\n\nTool-gated like the run; uses no upload.",
         "operationId": "preview_sampling_audit_journal_entries_sample_preview_post",
         "requestBody": {
           "content": {
@@ -36659,7 +36659,7 @@
     },
     "/audit/lease-accounting": {
       "post": {
-        "description": "Run ASC 842 lessee workflow: classification + initial measurement +\namortization + disclosures.\n\nNothing from this request is saved. Single-lease only — multi-lease bundling\nis a future-sprint enhancement.",
+        "description": "Run ASC 842 lessee workflow: classification + initial measurement +\namortization + disclosures.\n\nNothing from this request is saved. Single-lease only — multi-lease bundling\nis not supported.",
         "operationId": "calculate_lease_audit_lease_accounting_post",
         "requestBody": {
           "content": {
@@ -36843,7 +36843,7 @@
     },
     "/audit/loan-amortization/export.pdf": {
       "post": {
-        "description": "PDF export of the amortization schedule (Sprint 672).",
+        "description": "PDF export of the amortization schedule.",
         "operationId": "export_schedule_pdf_audit_loan_amortization_export_pdf_post",
         "requestBody": {
           "content": {
@@ -36888,7 +36888,7 @@
     },
     "/audit/loan-amortization/export.xlsx": {
       "post": {
-        "description": "XLSX export with Schedule, Annual Summary, and Inputs sheets (Sprint 672).",
+        "description": "XLSX export with Schedule, Annual Summary, and Inputs sheets.",
         "operationId": "export_schedule_xlsx_audit_loan_amortization_export_xlsx_post",
         "requestBody": {
           "content": {
@@ -37571,7 +37571,7 @@
     },
     "/audit/w2-reconciliation/sources": {
       "get": {
-        "description": "Where each built-in figure for ``tax_year`` was read, and its sign-off (Sprint 860).\n\nEach figure's value, citation, IRS document URL and the sentence that states\nit. Gated like the tool itself. A year with no built-in table is 400\n``TAX_YEAR_NOT_AVAILABLE``.",
+        "description": "Where each built-in figure for ``tax_year`` was read, and its sign-off.\n\nEach figure's value, citation, IRS document URL and the sentence that states\nit. Gated like the tool itself. A year with no built-in table is 400\n``TAX_YEAR_NOT_AVAILABLE``.",
         "operationId": "get_figure_sources_audit_w2_reconciliation_sources_get",
         "parameters": [
           {
@@ -37630,7 +37630,7 @@
     },
     "/audit/w2-reconciliation/supported-years": {
       "get": {
-        "description": "Tax years with a built-in statutory limit table (Sprint 839).\n\nRead-only reference data, so public like the benchmark lists. The web form\ncannot send ``statutory_limits``, so these are the only years it can run;\nthe page reads them here instead of hard-coding them.",
+        "description": "Tax years with a built-in statutory limit table.\n\nRead-only reference data, so public like the benchmark lists. The web form\ncannot send ``statutory_limits``, so these are the only years it can run;\nthe page reads them here instead of hard-coding them.",
         "operationId": "get_supported_tax_years_audit_w2_reconciliation_supported_years_get",
         "responses": {
           "200": {
@@ -37652,7 +37652,7 @@
     },
     "/auth/account/delete": {
       "post": {
-        "description": "Permanently delete the caller's account and everything it owns.\n\nPromised by the Privacy Policy since launch and built in Sprint 844.\nRefuses (409) the cases `services.account_erasure.check_erasable` names,\nand aborts (503) without deleting anything if Stripe or R2 refuses.",
+        "description": "Permanently delete the caller's account and everything it owns.\n\nPromised by the Privacy Policy. Refuses (409) the cases `services.account_erasure.check_erasable` names,\nand aborts (503) without deleting anything if Stripe or R2 refuses.",
         "operationId": "delete_account_auth_account_delete_post",
         "requestBody": {
           "content": {
@@ -38010,7 +38010,7 @@
     },
     "/auth/sessions": {
       "delete": {
-        "description": "Revoke all active sessions for the calling user.\n\nAUDIT-02 FIX 2: Bulk session revocation endpoint.\nReturns 204 on success.",
+        "description": "Revoke all active sessions for the calling user.\n\nBulk session revocation endpoint.\nReturns 204 on success.",
         "operationId": "revoke_all_sessions_auth_sessions_delete",
         "responses": {
           "204": {
@@ -38028,7 +38028,7 @@
         ]
       },
       "get": {
-        "description": "List all active (non-revoked) sessions for the calling user.\n\nAUDIT-02 FIX 2: Provides session inventory visibility.\nNever returns the token hash.",
+        "description": "List all active (non-revoked) sessions for the calling user.\n\nProvides session inventory visibility.\nNever returns the token hash.",
         "operationId": "list_sessions_auth_sessions_get",
         "responses": {
           "200": {
@@ -38055,7 +38055,7 @@
     },
     "/auth/sessions/{session_id}": {
       "delete": {
-        "description": "Revoke a single session by ID. Only the owning user can revoke.\n\nAUDIT-02 FIX 2: Per-session revocation endpoint.\nReturns 204 on success, 404 if not found or not owned by caller.",
+        "description": "Revoke a single session by ID. Only the owning user can revoke.\n\nPer-session revocation endpoint.\nReturns 204 on success, 404 if not found or not owned by caller.",
         "operationId": "revoke_session_auth_sessions__session_id__delete",
         "parameters": [
           {
@@ -38445,7 +38445,7 @@
     },
     "/billing/change-plan": {
       "post": {
-        "description": "Move the existing subscription to another plan or interval (Sprint 881, AZ-09).\n\nUpdates the existing Stripe subscription — effective now, prorated on the next\ninvoice — instead of opening a second subscription through Checkout.",
+        "description": "Move the existing subscription to another plan or interval.\n\nUpdates the existing Stripe subscription — effective now, prorated on the next\ninvoice — instead of opening a second subscription through Checkout.",
         "operationId": "change_plan_endpoint_billing_change_plan_post",
         "requestBody": {
           "content": {
@@ -38694,7 +38694,7 @@
     },
     "/billing/webhook": {
       "post": {
-        "description": "Stripe webhook endpoint. No auth — uses Stripe signature verification.\n\nCSRF-exempt (added to CSRF_EXEMPT_PATHS in security_middleware.py).\n\nSprint 890 (15E): only the body is read on the event loop. Signature verification,\nde-duplication, the handler (which may call Stripe) and the commit run in\n``billing.webhook_service.handle_stripe_webhook`` through the thread pool, with a session it\nopens and closes itself.",
+        "description": "Stripe webhook endpoint. No auth — uses Stripe signature verification.\n\nCSRF-exempt (added to CSRF_EXEMPT_PATHS in security_middleware.py).\n\nOnly the body is read on the event loop. Signature verification,\nde-duplication, the handler (which may call Stripe) and the commit run in\n``billing.webhook_service.handle_stripe_webhook`` through the thread pool, with a session it\nopens and closes itself.",
         "operationId": "stripe_webhook_billing_webhook_post",
         "responses": {
           "200": {
@@ -38811,7 +38811,7 @@
         ]
       },
       "post": {
-        "description": "Upload a logo image. Enterprise only. Max 500KB, PNG/JPG.\n\nSprint 890 (15E step 2): only the cheap checks and the read happen on the event loop;\n``store_logo`` validates, uploads and saves in the thread pool.",
+        "description": "Upload a logo image. Enterprise only. Max 500KB, PNG/JPG.\n\nOnly the cheap checks and the read happen on the event loop;\n``store_logo`` validates, uploads and saves in the thread pool.",
         "operationId": "upload_logo_branding_logo_post",
         "requestBody": {
           "content": {
@@ -39011,7 +39011,7 @@
     },
     "/clients/with-engagement-summary": {
       "get": {
-        "description": "Get clients with engagement summary data for the unified portfolio view (Sprint 580).",
+        "description": "Get clients with engagement summary data for the unified portfolio view.",
         "operationId": "get_clients_with_summary_clients_with_engagement_summary_get",
         "parameters": [
           {
@@ -39924,7 +39924,7 @@
     },
     "/dashboard/stats": {
       "get": {
-        "description": "Get dashboard statistics — includes multi-tool activity (Sprint 579).",
+        "description": "Get dashboard statistics — includes multi-tool activity.",
         "operationId": "get_dashboard_stats_dashboard_stats_get",
         "responses": {
           "200": {
@@ -40567,7 +40567,7 @@
     },
     "/engagements/{engagement_id}/analytical-expectations/capture-actuals": {
       "post": {
-        "description": "Save proposed actuals into the workpaper (Sprint 879b, review DH-04).\n\nAn analysis run only proposes actuals. This is the explicit action that\nsaves them — one token for one account, or every token from a run. Every\ntoken is verified before anything is saved; an expectation that already\nhas an actual is skipped, not overwritten.",
+        "description": "Save proposed actuals into the workpaper.\n\nAn analysis run only proposes actuals. This is the explicit action that\nsaves them — one token for one account, or every token from a run. Every\ntoken is verified before anything is saved; an expectation that already\nhas an actual is skipped, not overwritten.",
         "operationId": "capture_actuals_engagements__engagement_id__analytical_expectations_capture_actuals_post",
         "parameters": [
           {
@@ -40674,7 +40674,7 @@
     },
     "/engagements/{engagement_id}/export/analytical-expectations": {
       "post": {
-        "description": "Sprint 728a (ISA 520): export the analytical-expectations workpaper PDF.",
+        "description": "Export the analytical-expectations workpaper PDF (ISA 520).",
         "operationId": "export_analytical_expectations_engagements__engagement_id__export_analytical_expectations_post",
         "parameters": [
           {
@@ -40784,7 +40784,7 @@
     },
     "/engagements/{engagement_id}/export/anomaly-summary": {
       "post": {
-        "description": "Generate anomaly summary PDF for an engagement (Sprint 887: optional saved dispositions).",
+        "description": "Generate anomaly summary PDF for an engagement (with optional saved dispositions).",
         "operationId": "export_anomaly_summary_engagements__engagement_id__export_anomaly_summary_post",
         "parameters": [
           {
@@ -40937,7 +40937,7 @@
     },
     "/engagements/{engagement_id}/export/sum-schedule": {
       "post": {
-        "description": "Sprint 729a (ISA 450): export the SUM-schedule workpaper PDF.",
+        "description": "Export the SUM-schedule workpaper PDF (ISA 450).",
         "operationId": "export_sum_schedule_engagements__engagement_id__export_sum_schedule_post",
         "parameters": [
           {
@@ -41887,7 +41887,7 @@
     },
     "/export-sharing/shares/{share_id}": {
       "delete": {
-        "description": "Revoke a share link by its ID. Creator only.\n\nSprint 1040 (pre-launch order 36C): the list returns share IDs and never the\nraw token (only its hash is stored), so revoke works by ID. The token-based\nDELETE is gone. No plan check: a downgraded user can still revoke a live\nlink. Another user's ID, a missing ID and an already-purged share all answer\nthe same 404, so the route doesn't reveal which IDs exist.\n\n``revoked_at`` is committed first, so the link stops at once; then the file\nis deleted and the row only once the delete is confirmed (``_retire_share``).\nIf the delete fails, the revoked, unservable row stays for the purge.",
+        "description": "Revoke a share link by its ID. Creator only.\n\nThe list returns share IDs and never the raw token (only its hash is stored), so revoke works by ID. No\nplan check: a downgraded user can still revoke a live link. Another user's ID, a missing ID and an\nalready-purged share all answer the same 404, so the route doesn't reveal which IDs exist.\n\n``revoked_at`` is committed first, so the link stops at once; then the file\nis deleted and the row only once the delete is confirmed (``_retire_share``).\nIf the delete fails, the revoked, unservable row stays for the purge.",
         "operationId": "revoke_share_export_sharing_shares__share_id__delete",
         "parameters": [
           {
@@ -41935,7 +41935,7 @@
     },
     "/export-sharing/{token}": {
       "get": {
-        "description": "Download a non-passcode-protected shared export.\n\nPublic endpoint (no auth required).  Passcode-protected shares MUST\nuse the POST /{token}/download endpoint.\n\nSprint 718 hardening: passcode-protected shares now return 404 (not\na 403 with \"passcode required\") so the GET endpoint cannot be used\nto enumerate which random tokens are real and worth concentrated\nbrute-force. The intended POST flow signals the passcode requirement\nvia its own response shape; clients exclusively using the GET\nendpoint never need to discriminate \"exists+passcode\" from \"doesn't\nexist.\"\n\n2026-04-20 hardening: the ``?passcode=`` query-string pattern has been\nREMOVED.  Query-string secrets leak via access logs, browser history,\nand transparent proxies.  Callers must migrate to the POST variant.",
+        "description": "Download a non-passcode-protected shared export.\n\nPublic endpoint (no auth required).  Passcode-protected shares MUST\nuse the POST /{token}/download endpoint.\n\nPasscode-protected shares return 404 (not a 403 with \"passcode required\") so the GET endpoint cannot be\nused to enumerate which random tokens are real and worth concentrated brute-force. The intended POST\nflow signals the passcode requirement via its own response shape; clients exclusively using the GET\nendpoint never need to discriminate \"exists+passcode\" from \"doesn't exist.\"\n\nThere is no ``?passcode=`` query parameter: query-string secrets leak via access logs, browser history,\nand transparent proxies. Callers use the POST variant.",
         "operationId": "download_share_export_sharing__token__get",
         "parameters": [
           {
@@ -43037,7 +43037,7 @@
     },
     "/export/excel": {
       "post": {
-        "description": "Generate and stream an Excel workpaper.\n\nSprint 748b: delegates to ``export.pipeline``. No branding —\nExcel exports don't apply Enterprise PDF branding.",
+        "description": "Generate and stream an Excel workpaper.\n\nDelegates to ``export.pipeline``. No branding —\nExcel exports don't apply Enterprise PDF branding.",
         "operationId": "export_excel_workpaper_export_excel_post",
         "requestBody": {
           "content": {
@@ -43129,7 +43129,7 @@
     },
     "/export/financial-statements": {
       "post": {
-        "description": "Generate and download financial statements as PDF or Excel.\n\nSprint 679: PDF path applies Enterprise branding via ContextVar.\nSprint 748b: delegates to ``export.pipeline``. PDF path passes the\nbranding context through; Excel path ignores it.",
+        "description": "Generate and download financial statements as PDF or Excel.\n\nPDF path applies Enterprise branding via ContextVar.\nDelegates to ``export.pipeline``. PDF path passes the\nbranding context through; Excel path ignores it.",
         "operationId": "export_financial_statements_export_financial_statements_post",
         "parameters": [
           {
@@ -43372,7 +43372,7 @@
     },
     "/export/leadsheets": {
       "post": {
-        "description": "Generate Excel Lead Sheets from analysis result.\n\nSprint 748b: delegates to ``export.pipeline``. The flux/recon\ndomain-object assembly previously inline here lives in\n``export.serializers.excel.serialize_leadsheets_excel``.",
+        "description": "Generate Excel Lead Sheets from analysis result.\n\nDelegates to ``export.pipeline``. The flux/recon domain objects are assembled in\n``export.serializers.excel.serialize_leadsheets_excel``.",
         "operationId": "export_leadsheets_export_leadsheets_post",
         "requestBody": {
           "content": {
@@ -43510,7 +43510,7 @@
     },
     "/export/pdf": {
       "post": {
-        "description": "Generate and stream a PDF audit report.\n\nSprint 679: Enterprise branding via ContextVar.\nSprint 748b: delegates to ``export.pipeline`` with branding plumbed through.",
+        "description": "Generate and stream a PDF audit report.\n\nEnterprise branding via ContextVar.\nDelegates to ``export.pipeline`` with branding plumbed through.",
         "operationId": "export_pdf_report_export_pdf_post",
         "requestBody": {
           "content": {
@@ -44115,7 +44115,7 @@
     },
     "/health/live": {
       "get": {
-        "description": "Liveness probe — orchestrator should use this for restart decisions.\n\nStatic response with zero *application* I/O (no DB, no cache reads). If\nthe process can serve this, it is alive and should NOT be restarted.\n\nThe handler is still rate-limited (AUDIT-07), so it touches the limiter's\nstorage. Sprint 774 made that non-fatal: a Redis outage degrades the\nlimiter to in-process counters instead of raising, so this probe keeps\nanswering 200. Before that fix, a dead Redis made liveness return 500 and\nthe orchestrator had no way to tell a wedged process from a dead cache.",
+        "description": "Liveness probe — orchestrator should use this for restart decisions.\n\nStatic response with zero *application* I/O (no DB, no cache reads). If\nthe process can serve this, it is alive and should NOT be restarted.\n\nThe handler is still rate-limited, so it touches the limiter's storage. A Redis outage degrades the\nlimiter to in-process counters instead of raising, so this probe keeps answering 200. If it answered\n500, the orchestrator could not tell a wedged process from a dead cache.",
         "operationId": "liveness_probe_health_live_get",
         "responses": {
           "200": {
@@ -44137,7 +44137,7 @@
     },
     "/health/r2": {
       "get": {
-        "description": "R2 export-share-storage availability probe (Sprint 730).\n\nWhen R2 is configured (R2_EXPORTS_* env vars set), this lists the bucket\nhead to verify auth + connectivity. When R2 is not configured, returns\n``healthy`` with ``details.r2=\"not_configured\"``.\n\nThe probe does NOT touch user data — it only verifies that the bucket is\nreachable with the configured credentials. The mass-410-vs-503 distinction\nin ``export_share_storage.download()`` is what handles per-object errors;\nthis endpoint is about whether R2 is reachable at all.",
+        "description": "R2 export-share-storage availability probe.\n\nWhen R2 is configured (R2_EXPORTS_* env vars set), this lists the bucket\nhead to verify auth + connectivity. When R2 is not configured, returns\n``healthy`` with ``details.r2=\"not_configured\"``.\n\nThe probe does NOT touch user data — it only verifies that the bucket is\nreachable with the configured credentials. The mass-410-vs-503 distinction\nin ``export_share_storage.download()`` is what handles per-object errors;\nthis endpoint is about whether R2 is reachable at all.",
         "operationId": "r2_probe_health_r2_get",
         "responses": {
           "200": {
@@ -44159,7 +44159,7 @@
     },
     "/health/ready": {
       "get": {
-        "description": "Readiness probe — load balancer should use this for traffic routing.\n\nChecks database connectivity with SELECT 1, measures latency, and\nreports connection pool statistics when available (PostgreSQL).\n\nDependencies reported:\n  - ``database`` — hard dependency; unreachable DB returns 503.\n  - ``rate_limit_storage`` — soft dependency (Sprint 774).  Reports\n    \"unhealthy\" when the limiter has fallen back to in-process counters,\n    which downgrades overall status to \"degraded\" but still returns 200:\n    the service is serving correctly, just enforcing limits per-process.\n    This exists so a Redis outage is never silent again.\n  - ``billing`` — soft dependency, present only when Stripe is enabled\n    (Sprint 903).  \"unhealthy\" when the secret key's mode and the Solo\n    price's ``livemode`` disagree; downgrades to \"degraded\", never 503.",
+        "description": "Readiness probe — load balancer should use this for traffic routing.\n\nChecks database connectivity with SELECT 1, measures latency, and\nreports connection pool statistics when available (PostgreSQL).\n\nDependencies reported:\n  - ``database`` — hard dependency; unreachable DB returns 503.\n  - ``rate_limit_storage`` — soft dependency.  Reports\n    \"unhealthy\" when the limiter has fallen back to in-process counters,\n    which downgrades overall status to \"degraded\" but still returns 200:\n    the service is serving correctly, just enforcing limits per-process.\n    This exists so a Redis outage is never silent.\n  - ``billing`` — soft dependency, present only when Stripe is enabled.  \"unhealthy\" when the secret\n    key's mode and the Solo price's ``livemode`` disagree; downgrades to \"degraded\", never 503.",
         "operationId": "readiness_probe_health_ready_get",
         "responses": {
           "200": {
@@ -44181,7 +44181,7 @@
     },
     "/health/redis": {
       "get": {
-        "description": "Redis availability probe (Sprint 730).\n\nWhen REDIS_URL is set, slowapi uses Redis as its rate-limit storage and a\nRedis outage degrades the rate limiter to fail-open. This probe makes the\nRedis health an explicit signal so an oncall alert can fire on probe\nfailures rather than waiting for a credential-stuffing burst to surface\nthe silent fail-open.\n\nWhen REDIS_URL is NOT set (single-worker deployments, dev), returns\n``healthy`` with ``details.redis=\"not_configured\"`` — the rate limiter is\nusing its in-memory fallback and there's nothing to probe.",
+        "description": "Redis availability probe.\n\nWhen REDIS_URL is set, slowapi uses Redis as its rate-limit storage and a\nRedis outage degrades the rate limiter to fail-open. This probe makes the\nRedis health an explicit signal so an oncall alert can fire on probe\nfailures rather than waiting for a credential-stuffing burst to surface\nthe silent fail-open.\n\nWhen REDIS_URL is NOT set (single-worker deployments, dev), returns\n``healthy`` with ``details.redis=\"not_configured\"`` — the rate limiter is\nusing its in-memory fallback and there's nothing to probe.",
         "operationId": "redis_probe_health_redis_get",
         "responses": {
           "200": {
@@ -45023,7 +45023,7 @@
     },
     "/internal/admin/impersonate/stop": {
       "post": {
-        "description": "Revoke an active impersonation token (Sprint 661; reachable since Sprint 840).\n\nThe admin, authenticated with their own session, POSTs the impersonation\ntoken they received from ``/customers/{org_id}/impersonate`` in the body.\nThe token's ``jti`` is added to the revocation set, after which the auth\ndependency rejects the token on every request. Decoded with\n``verify_exp=False`` so an already-expired session can still be closed out.",
+        "description": "Revoke an active impersonation token.\n\nThe admin, authenticated with their own session, POSTs the impersonation\ntoken they received from ``/customers/{org_id}/impersonate`` in the body.\nThe token's ``jti`` is added to the revocation set, after which the auth\ndependency rejects the token on every request. Decoded with\n``verify_exp=False`` so an already-expired session can still be closed out.",
         "operationId": "stop_impersonation_internal_admin_impersonate_stop_post",
         "requestBody": {
           "content": {
@@ -45072,7 +45072,7 @@
     },
     "/internal/admin/security/clear-throttle": {
       "post": {
-        "description": "Clear the per-IP failure throttle.\n\nSprint 718 lockout-recovery surface. The export-share passcode throttle\n+ auth IP failure tracker share the same backing store; if the CEO\nlocks themselves out during Phase 3 testing, this endpoint resets the\ncounter without a deploy.\n\n- When ``ip`` is provided: clears that one IP's failure history.\n- When ``ip`` is omitted: clears every IP entry. Use sparingly; this\n  is a break-glass capability.\n\nAudit-logged via the standard admin-audit chain. Rate-limited 1/min\nto prevent abuse even by a compromised superadmin token.",
+        "description": "Clear the per-IP failure throttle.\n\nLockout-recovery surface. The export-share passcode throttle + auth IP failure tracker share the same\nbacking store; an operator who is locked out resets the counter here without a deploy.\n\n- When ``ip`` is provided: clears that one IP's failure history.\n- When ``ip`` is omitted: clears every IP entry. Use sparingly; this\n  is a break-glass capability.\n\nAudit-logged via the standard admin-audit chain. Rate-limited 1/min\nto prevent abuse even by a compromised superadmin token.",
         "operationId": "clear_throttle_internal_admin_security_clear_throttle_post",
         "parameters": [
           {
@@ -45649,7 +45649,7 @@
     },
     "/organization/invite/accept/{token}": {
       "post": {
-        "description": "Accept an organization invite. Links the current user to the org.\n\nSprint 872 (AZ-11): the account must be verified, and its address — which\nonly changes once a new address is verified (``pending_email`` holds an\nunverified change) — must match the invitation. Registration issues a\nsession before verification, so without this anyone holding a leaked\ninvitation could register the invited address and join the firm.",
+        "description": "Accept an organization invite. Links the current user to the org.\n\nThe account must be verified, and its address — which\nonly changes once a new address is verified (``pending_email`` holds an\nunverified change) — must match the invitation. Registration issues a\nsession before verification, so without this anyone holding a leaked\ninvitation could register the invited address and join the firm.",
         "operationId": "accept_invite_organization_invite_accept__token__post",
         "parameters": [
           {

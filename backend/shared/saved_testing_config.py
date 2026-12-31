@@ -1,11 +1,9 @@
 """
-Saved testing settings -> engine config (Sprint 836).
+Saved testing settings -> engine config.
 
 The tool settings drawer and the Practice Settings page save JE / AP /
 Payroll / Three-Way Match thresholds into ``User.settings``
-(``PracticeSettings.je_testing_config`` etc.). Before Sprint 836 no route
-read them: every run used the engine defaults while the customer believed
-their thresholds were in force.
+(``PracticeSettings.je_testing_config`` etc.).
 
 This module turns a saved dict into the engine's config dataclass. The rules
 are deliberately conservative, because a threshold changes which entries are
@@ -46,9 +44,8 @@ T = TypeVar("T")
 
 _MAX_LIST_ITEMS = 25
 
-# Bounds shared by saved settings and the Three-Way Match per-run form fields
-# (RPT-11 remediation, 2026-04-20). Defensive: rejects negative tolerances,
-# >100% variance thresholds, or date windows measured in years.
+# Bounds shared by saved settings and the Three-Way Match per-run form fields. Defensive: rejects negative
+# tolerances, >100% variance thresholds, or date windows measured in years.
 TWM_CONFIG_BOUNDS: dict[str, tuple[float, float]] = {
     "amount_tolerance": (0.0, 10_000.0),  # up to $10K absolute
     "quantity_tolerance": (0.0, 10_000.0),  # up to 10K units
@@ -72,14 +69,14 @@ class SavedConfigSpec:
     bounds: dict[str, tuple[float, float]] = field(default_factory=dict)
     # Fields the engine declares but which are chosen per run, not saved.
     per_run_only: dict[str, str] = field(default_factory=dict)
-    # Legacy saved key -> engine field (keys the frontend once saved under another name).
+    # Alternative saved key -> engine field (names the settings form has saved).
     aliases: dict[str, str] = field(default_factory=dict)
     # Field -> value an earlier settings form saved as a hidden default the
     # user never saw or chose. Not applied; reported instead.
     legacy_defaults: dict[str, Any] = field(default_factory=dict)
     # Fields that must be strictly greater than zero (the engine divides by
-    # them, or zero makes the test meaningless). PR #229 review: a saved
-    # single_user_volume_pct of 0 raised ZeroDivisionError and failed the run.
+    # them, or zero makes the test meaningless). A saved
+    # single_user_volume_pct of 0 would raise ZeroDivisionError and fail the run.
     positive: frozenset[str] = frozenset()
 
 
@@ -120,9 +117,8 @@ JE_SPEC = SavedConfigSpec(
         "holiday_additional_dates": "The holiday calendar is set for each run, not from saved settings.",
         "sampling_default_rate": "The sampling rate is chosen on each sampling run, not from saved settings.",
     },
-    # Before Sprint 836 the settings form saved benford_min_entries=500 with
-    # every JE save, though the field was never shown and the engine default
-    # is 300 (Sprint 686). Applying it would quietly shrink Benford coverage.
+    # Some accounts have benford_min_entries=500 saved by the settings form, which never showed the field;
+    # the engine default is 300. Applying it would quietly shrink Benford coverage.
     legacy_defaults={"benford_min_entries": 500},
     positive=frozenset({"single_user_volume_pct", "threshold_proximity_pct", "suspicious_keyword_threshold"}),
 )
@@ -144,8 +140,8 @@ PAYROLL_SPEC = SavedConfigSpec(
         "duplicate_name_similarity": _UNIT_INTERVAL,
         "address_similarity_threshold": _UNIT_INTERVAL,
     },
-    # Before Sprint 836 the settings UI saved these toggles under names the
-    # engine never declared; settings saved then are honoured under the engine name.
+    # Some saved settings hold these toggles under names the engine never declared; they are honoured under
+    # the engine name.
     aliases={
         "check_gap_enabled": "check_number_gap_enabled",
         "benford_enabled": "enable_benford",
@@ -251,7 +247,7 @@ def apply_saved_config(base: T, saved: Optional[dict[str, Any]], spec: SavedConf
     overrides: dict[str, Any] = {}
     ignored: list[dict[str, str]] = []
 
-    # Canonical keys first, so a legacy alias never overrides the engine name.
+    # Canonical keys first, so an alias never overrides the engine name.
     ordered = sorted(saved.items(), key=lambda kv: kv[0] in spec.aliases)
     for key, value in ordered:
         if not isinstance(key, str):

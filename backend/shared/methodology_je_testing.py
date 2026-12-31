@@ -1,4 +1,4 @@
-"""What journal entry testing records about its methodology (Sprint 1088).
+"""What journal entry testing records about its methodology.
 
 One ``setting`` per ``JETestingConfig`` field the tests read, one ``fixed`` per cut-off no setting
 changes. Every value is read from the config or constant the engine reads; nothing is typed here.

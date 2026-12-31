@@ -1,6 +1,6 @@
 /**
  * Paciolus Utility Functions
- * Phase 1 Refactor: Centralized utilities
+ * Centralized utilities
  */
 
 // Formatting utilities
@@ -33,18 +33,18 @@ export {
   isNotFoundError,
   isValidationError,
   getStatusMessage,
-  // Cache utilities (Sprint 41)
+  // Cache utilities
   invalidateCache,
   getCacheStats,
   prefetch,
-  // Cache telemetry + sweep control (Sprint 417)
+  // Cache telemetry + sweep control
   getCacheTelemetry,
   resetCacheTelemetry,
   stopCacheSweep,
   startCacheSweep,
-  // Token refresh callback (Sprint 198)
+  // Token refresh callback
   setTokenRefreshCallback,
-  // CSRF token management (Sprint 200)
+  // CSRF token management
   setCsrfToken,
   getCsrfToken,
   fetchCsrfToken,
@@ -89,7 +89,7 @@ export type {
   ThresholdRiskLevel,
 } from './themeUtils';
 
-// Marketing motion presets (Sprint 337)
+// Marketing motion presets
 export {
   VIEWPORT,
   DRAW,
@@ -98,7 +98,7 @@ export {
   CountUp,
 } from './marketingMotion'
 
-// Motion tokens (Sprint 401)
+// Motion tokens
 export {
   TIMING,
   EASE,

@@ -1,5 +1,5 @@
 /**
- * Sprint 924 (QA-8): the dashboard greets a brand-new account with "Welcome", not
+ * The dashboard greets a brand-new account with "Welcome", not
  * "Welcome back", and says the activity rows are summaries. Kept apart from
  * DashboardPage.test.tsx (same mocks) so the two change independently.
  */
@@ -77,7 +77,7 @@ function serve(stats: object, activity: object[]) {
   })
 }
 
-describe('DashboardPage greeting and activity note (Sprint 924)', () => {
+describe('DashboardPage greeting and activity note', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockApiPut.mockResolvedValue({ ok: true, status: 200, data: { favorite_tools: [] } })

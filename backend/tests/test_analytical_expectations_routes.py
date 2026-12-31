@@ -1,5 +1,5 @@
 """
-Sprint 728a — Analytical-expectations CRUD route integration tests.
+Analytical-expectations CRUD route integration tests.
 
 Mirrors the shape of test_follow_up_items_api.py — exercises the full
 HTTP surface against the FastAPI app via httpx.AsyncClient.

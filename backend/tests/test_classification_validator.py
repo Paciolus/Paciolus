@@ -1,5 +1,5 @@
 """
-Tests for Classification Validator — Sprint 95
+Tests for Classification Validator
 
 Tests 6 structural chart-of-accounts checks:
   CV-1: Duplicate Account Numbers
@@ -9,7 +9,6 @@ Tests 6 structural chart-of-accounts checks:
   CV-5: Inconsistent Naming
   CV-6: Sign Anomalies
 """
-
 
 from classification_validator import (
     ISSUE_TYPE_LABELS,
@@ -29,6 +28,7 @@ from classification_validator import (
 # =============================================================================
 # Test Helpers
 # =============================================================================
+
 
 class TestHelpers:
     def test_extract_account_number_simple(self):
@@ -56,6 +56,7 @@ class TestHelpers:
 # =============================================================================
 # CV-1: Duplicate Account Numbers
 # =============================================================================
+
 
 class TestDuplicateNumbers:
     def test_no_duplicates(self):
@@ -119,6 +120,7 @@ class TestDuplicateNumbers:
 # CV-2: Orphan Accounts
 # =============================================================================
 
+
 class TestOrphanAccounts:
     def test_no_orphans(self):
         accounts = {
@@ -175,6 +177,7 @@ class TestOrphanAccounts:
 # CV-3: Unclassified Accounts
 # =============================================================================
 
+
 class TestUnclassifiedAccounts:
     def test_all_classified(self):
         accounts = {
@@ -228,6 +231,7 @@ class TestUnclassifiedAccounts:
 # =============================================================================
 # CV-4: Account Number Gaps
 # =============================================================================
+
 
 class TestNumberGaps:
     def test_no_gaps(self):
@@ -283,8 +287,12 @@ class TestNumberGaps:
             "5020 Interest": {"debit": 0, "credit": 100},
         }
         classifications = {
-            "1000 Cash": "asset", "1010 AR": "asset", "1020 Inventory": "asset",
-            "5000 Sales": "revenue", "5010 Service": "revenue", "5020 Interest": "revenue",
+            "1000 Cash": "asset",
+            "1010 AR": "asset",
+            "1020 Inventory": "asset",
+            "5000 Sales": "revenue",
+            "5010 Service": "revenue",
+            "5020 Interest": "revenue",
         }
         issues = check_number_gaps(accounts, classifications, gap_threshold=100)
         assert len(issues) == 0  # No gaps within categories
@@ -293,6 +301,7 @@ class TestNumberGaps:
 # =============================================================================
 # CV-5: Inconsistent Naming
 # =============================================================================
+
 
 class TestNamingInconsistency:
     def test_consistent_group(self):
@@ -370,6 +379,7 @@ class TestNamingInconsistency:
 # CV-6: Sign Anomalies
 # =============================================================================
 
+
 class TestSignAnomalies:
     def test_normal_balances(self):
         accounts = {
@@ -427,6 +437,7 @@ class TestSignAnomalies:
 # =============================================================================
 # Integration Tests
 # =============================================================================
+
 
 class TestIntegration:
     def test_full_pipeline(self):
@@ -503,6 +514,7 @@ class TestIntegration:
 # =============================================================================
 # Edge Cases
 # =============================================================================
+
 
 class TestEdgeCases:
     def test_empty_accounts(self):

@@ -1,5 +1,5 @@
 /**
- * ReconciliationBridge — Sprint 829
+ * ReconciliationBridge
  *
  * Reconciling items adjust the side that has not recorded them: outstanding
  * checks and deposits in transit adjust the bank; bank charges and credits not

@@ -1,5 +1,5 @@
 /**
- * Sprint 649 — buildExportFilename contract tests.
+ * buildExportFilename contract tests.
  */
 
 import { buildExportFilename } from '@/utils/exportFilenames'

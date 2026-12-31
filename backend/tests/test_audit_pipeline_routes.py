@@ -1,7 +1,7 @@
 """
 Tests for the audit pipeline route (POST /audit/trial-balance).
 
-Sprint 564: Integration tests covering auth requirements, entitlement checks,
+Integration tests covering auth requirements, entitlement checks,
 file validation, dedup protection, and error handling for the core TB analysis
 endpoint.
 """

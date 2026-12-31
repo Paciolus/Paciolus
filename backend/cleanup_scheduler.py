@@ -1,5 +1,5 @@
 """
-Recurring Cleanup Scheduler — Sprint 307
+Recurring Cleanup Scheduler
 
 In-process APScheduler BackgroundScheduler that runs cleanup jobs on fixed
 intervals.  Supplements the cold-start cleanup in main.py lifespan so that
@@ -10,7 +10,7 @@ Architecture:
 - coalesce=True + max_instances=1: missed triggers coalesce, no overlap
 - All cleanup functions are idempotent (DELETE WHERE ts < cutoff)
 - Each job creates its own SessionLocal() — not request-scoped
-- AUDIT-06 FIX 3: DB-backed execution lock prevents multi-worker duplication
+- DB-backed execution lock prevents multi-worker duplication
 - Each job has one scheduler_locks row, kept between runs. It holds the lock, the
   earliest time the next run may start (so each interval has one run across all
   workers) and how the last run ended
@@ -65,7 +65,7 @@ _EXPECTED_INTERVALS: dict[str, timedelta] = {
     "verify_database_tls": timedelta(hours=24),
     "expired_export_shares": timedelta(minutes=10),
     "reconcile_export_share_objects": timedelta(hours=1),
-    "account_deletion": timedelta(hours=1),  # Sprint 1062
+    "account_deletion": timedelta(hours=1),
     "reset_upload_quotas": timedelta(hours=1),
     "team_activity_cleanup": timedelta(hours=24),
     "expired_upload_dedup": timedelta(hours=1),
@@ -78,12 +78,12 @@ _EXPECTED_INTERVALS: dict[str, timedelta] = {
 # late start never make a worker skip its own next run.
 MIN_GAP_FRACTION = 0.8
 
-# Sprint 880 (DH-08): a dead share link's file must be gone within one hour of
+# A dead share link's file must be gone within one hour of
 # the link stopping. A 10-minute pass leaves 50 minutes for failed deletes to be
 # retried; past one hour the purge warns.
 EXPORT_SHARE_PURGE_INTERVAL_MINUTES = 10
 EXPORT_SHARE_DELETE_DEADLINE = timedelta(hours=1)
-# Sprint 880 (DH-09): a share row is committed "pending" before its upload. A
+# A share row is committed "pending" before its upload. A
 # pending row older than this belongs to a create that failed or died; the purge
 # removes its file and then the row. The reconciliation pass leaves bucket
 # objects younger than this alone, since their create may still be in flight.
@@ -91,12 +91,11 @@ EXPORT_SHARE_PENDING_GRACE = timedelta(minutes=10)
 
 WATCHDOG_INTERVAL_MINUTES = 5
 
-# Sprint 1143: every interval job first runs this long after startup, then once
-# per interval. It used to wait one whole interval, and Render restarts the
-# server on every deploy: with a deploy most days, the daily jobs (team activity
-# purge, database TLS evidence, scheduled retention) never ran. The lock's
-# minimum gap still holds each job to one run per interval across restarts and
-# workers, so a restart soon after a run does not repeat it.
+# Every interval job first runs this long after startup, then once per interval. Render restarts the server
+# on every deploy, so waiting one whole interval first would mean that, with a deploy most days, the daily
+# jobs (team activity purge, database TLS evidence, scheduled retention) never run. The lock's minimum gap
+# still holds each job to one run per interval across restarts and workers, so a restart soon after a run
+# does not repeat it.
 FIRST_RUN_DELAY = timedelta(minutes=5)
 FIRST_RUN_STAGGER = timedelta(seconds=20)
 # A job that is due at its first run after startup and has not finished one this
@@ -123,22 +122,16 @@ class CleanupTelemetry:
     duration_ms: float
     records_processed: int
     error: str | None = field(default=None)
-    # Sprint 732: fully-qualified exception type (e.g.
-    # ``sqlalchemy.exc.InternalError``) to disambiguate the bare class
-    # name in `error`. ``sanitize_exception`` strips the actual message
-    # to keep PII / secrets out of logs, so the class name alone was
-    # ambiguous — Python, SQLAlchemy, and psycopg2 all expose
-    # ``InternalError`` types. The FQN is module-path metadata, not a
-    # message, so it carries no PII risk.
+    # Fully-qualified exception type (e.g. ``sqlalchemy.exc.InternalError``) to disambiguate the bare class
+    # name in `error`. ``sanitize_exception`` strips the actual message to keep PII / secrets out of logs,
+    # so the class name alone is ambiguous — Python, SQLAlchemy, and psycopg2 all expose ``InternalError``
+    # types. The FQN is module-path metadata, not a message, so it carries no PII risk.
     error_type_fqn: str | None = field(default=None)
-    # Sprint 732 follow-up: ``error_type_fqn`` resolved the ambiguity to
-    # ``sqlalchemy.exc.InternalError`` but that's the SQLAlchemy wrapper.
-    # The actual leaf cause lives in ``caught_exc.__cause__`` (explicit
-    # ``raise X from Y`` chain) and ``caught_exc.orig`` (SQLAlchemy
-    # DBAPIError attribute holding the wrapped psycopg2 exception). For
-    # psycopg2 errors, ``orig.pgcode`` is the Postgres SQLSTATE
-    # (e.g. ``08006`` connection_failure, ``57P01`` admin_shutdown) —
-    # standardized error codes, no PII.
+    # ``error_type_fqn`` resolves the ambiguity to ``sqlalchemy.exc.InternalError`` but that's the
+    # SQLAlchemy wrapper. The actual leaf cause lives in ``caught_exc.__cause__`` (explicit ``raise X from
+    # Y`` chain) and ``caught_exc.orig`` (SQLAlchemy DBAPIError attribute holding the wrapped psycopg2
+    # exception). For psycopg2 errors, ``orig.pgcode`` is the Postgres SQLSTATE (e.g. ``08006``
+    # connection_failure, ``57P01`` admin_shutdown) — standardized error codes, no PII.
     error_cause_fqn: str | None = field(default=None)
     error_orig_fqn: str | None = field(default=None)
     error_orig_pgcode: str | None = field(default=None)
@@ -166,7 +159,7 @@ class CleanupTelemetry:
 
 
 # ---------------------------------------------------------------------------
-# AUDIT-06 FIX 3: DB-backed execution lock
+# DB-backed execution lock
 # ---------------------------------------------------------------------------
 
 _WORKER_ID = f"worker-{os.getpid()}"
@@ -275,7 +268,7 @@ def _run_cleanup_job(
 ) -> None:
     """Execute a cleanup function with telemetry, DB-backed lock, and its own DB session.
 
-    AUDIT-06 FIX 3: Acquires a DB lock before executing to prevent
+    Acquires a DB lock before executing to prevent
     multi-worker duplication under Gunicorn WEB_CONCURRENCY > 1. The lock also
     enforces the job's minimum gap, so each interval has one run.
 
@@ -313,20 +306,13 @@ def _run_cleanup_job(
                 else:
                     records_processed = int(str(result))
             except Exception:
-                # Sprint 740: rollback BEFORE the with_scheduler_lock finally
-                # block executes its `UPDATE scheduler_locks`. If the
-                # cleanup_func body left the session in an aborted-transaction
-                # state (Postgres SQLSTATE 25P02, in_failed_sql_transaction),
-                # the lock-release UPDATE on that same session fails too — and
-                # the 25P02 cascade propagates out, masking the original
-                # exception class in `caught_exc.orig` / `__cause__`.
+                # Roll back a failed cleanup before releasing the database lock. A failed transaction
+                # (Postgres SQLSTATE 25P02, in_failed_sql_transaction) cannot execute the lock-release
+                # statement, and its error would mask the original exception in `caught_exc.orig` /
+                # `__cause__`.
                 #
-                # Pre-Sprint-740 this masked all real cleanup failures behind
-                # the generic `psycopg2.errors.InFailedSqlTransaction` cascade
-                # symptom, defeating Sprint 732's leaf-class observability.
-                # The rollback here resets the session so the lock release
-                # runs cleanly and the original exception's class surfaces in
-                # `error_orig_fqn` for triage.
+                # With the session reset, the lock release runs cleanly and the original exception's class
+                # surfaces in `error_orig_fqn` for triage.
                 db.rollback()
                 raise
     except Exception as exc:
@@ -335,11 +321,9 @@ def _run_cleanup_job(
         error_msg = sanitize_exception(exc, context="scheduled cleanup")
         caught_exc = exc
 
-        # Sprint 711 Bug 2: capture exception explicitly while still inside the
-        # except block so the traceback survives. The deferred logger.error
-        # below loses sys.exc_info() context; Sentry's logging integration was
-        # only attaching the message, dropping the actual exception type +
-        # frames (104 events accumulated as untriageable "InternalError").
+        # Capture the exception while still inside the except block so the traceback survives. The deferred
+        # logger.error below has no sys.exc_info() context; without this, Sentry's logging integration
+        # attaches only the message and drops the exception type and frames.
         try:
             import sentry_sdk
 
@@ -435,21 +419,16 @@ def reset_upload_quotas(db: Any) -> int:
 
     Returns the number of rows updated.
 
-    AUDIT-06 FIX 3: a single atomic UPDATE rather than read-then-write, so a concurrent
+    A single atomic UPDATE rather than read-then-write, so a concurrent
     upload increment cannot be lost.
 
-    Sprint 741a: this was raw SQL filtering `WHERE status = 'active'`, and it failed in
-    production **every hour** with `22P02 InvalidTextRepresentation`.
-    `Subscription.status` is mapped as `Enum(SubscriptionStatus)` with no
-    `values_callable`, so SQLAlchemy persists the enum member *name*: the Postgres type's
-    labels are `ACTIVE`, `PAST_DUE`, … and the lowercase `.value` is not among them.
-    Binding the enum member through the ORM emits whatever representation the mapping
-    actually uses, so the comparison cannot drift from the mapping again.
+    The comparison goes through the ORM, not raw SQL. `Subscription.status` is mapped as `Enum(SubscriptionStatus)` with
+    no `values_callable`, so SQLAlchemy persists the enum member *name*: the Postgres type's labels are
+    `ACTIVE`, `PAST_DUE`, … and a lowercase `'active'` literal fails with `22P02 InvalidTextRepresentation`.
 
-    While this was failing, any subscriber reaching their monthly cap would have stayed
-    capped. (Sprint 790: it is no longer the only reset — `sync_subscription_from_stripe`
-    also zeroes the counter when a renewal advances the billing period, which this job
-    misses whenever the webhook lands before its next run.)
+    This is not the only reset: `sync_subscription_from_stripe` also zeroes the counter
+    when a renewal advances the billing period, which this job misses whenever the
+    webhook lands before its next run.
     """
     from sqlalchemy import String, cast, func, update
 
@@ -459,21 +438,15 @@ def reset_upload_quotas(db: Any) -> int:
 
     # Match the status by case-folded text rather than by bound enum member.
     #
-    # PR #177 review: binding SubscriptionStatus.ACTIVE serialises to the member name
-    # 'ACTIVE', which is what production's type contains (the 22P02 this sprint fixed
-    # proves production has no 'active' label, i.e. it was built by create_all). But the
-    # documented Alembic chain creates `subscriptionstatus` with LOWERCASE labels
-    # (d5e6f7a8b9c0:27, extended by f0a1b2c3d4e5), so a chain-built database — a restore,
-    # a fresh staging environment — would fail on the bound name exactly where the old
-    # lowercase literal worked.
+    # Binding SubscriptionStatus.ACTIVE serialises to the member name 'ACTIVE', which is
+    # what production's type contains. A database whose `subscriptionstatus` type was
+    # created with LOWERCASE labels would fail on the bound name, and one with member
+    # names would fail on a lowercase literal.
     #
     # lower(status::text) is 'active' under either convention, and on SQLite the VARCHAR
     # holds the member name and folds the same way. Not index-friendly, which does not
     # matter for an hourly maintenance UPDATE already narrowed by period end and a
     # non-zero upload count.
-    #
-    # The underlying disagreement between the models and the migration chain is Sprint
-    # 741c; it needs a read of the live schema before anything can be reconciled.
     result = db.execute(
         update(Subscription)
         .where(
@@ -482,7 +455,7 @@ def reset_upload_quotas(db: Any) -> int:
             Subscription.current_period_end <= now,
             Subscription.uploads_used_current_period > 0,
         )
-        # PR #227 review: assign updated_at to itself so the column's ORM
+        # Assign updated_at to itself so the column's ORM
         # onupdate does not fire. The webhook handler skips Stripe events
         # created at-or-before updated_at, so a maintenance reset bumping it
         # would silently drop a renewal/cancellation event still in flight.
@@ -502,16 +475,12 @@ def _job_reset_upload_quotas() -> None:
 def purge_expired_export_shares(db: Any) -> int:
     """Delete expired or revoked export-share rows and their R2 objects.
 
-    Sprint 611: rows whose bytes live in R2 also have the bucket object
+    Rows whose bytes live in R2 also have the bucket object
     deleted.
 
-    Sprint 840 (S8): a row is deleted only once R2 has confirmed its object
-    is gone. The first version deleted every row regardless and called the
-    R2 delete "best-effort", so one failed DELETE left the customer's report
-    in the bucket with nothing left that pointed at it — the "retry next
-    pass" its docstring promised could never happen. A row whose delete
-    fails now stays (already expired or revoked, so unservable) and is
-    retried on the next pass.
+    A row is deleted only once R2 has confirmed its object is gone. Deleting the row after a failed DELETE
+    would leave the customer's report in the bucket with nothing pointing at it. A row whose delete fails
+    stays (already expired or revoked, so unservable) and is retried on the next pass.
 
     Module-level (not nested) so the behaviour is directly testable
     without running the full APScheduler wrapper.
@@ -522,7 +491,7 @@ def purge_expired_export_shares(db: Any) -> int:
     now = datetime.now(UTC)
     expired = db.query(ExportShare).filter(ExportShare.expires_at <= now).all()
     revoked = db.query(ExportShare).filter(ExportShare.revoked_at.isnot(None)).all()
-    # Sprint 880 (DH-09): creates that committed their pending row and never
+    # Creates that committed their pending row and never
     # confirmed the upload.
     abandoned = (
         db.query(ExportShare)
@@ -563,7 +532,7 @@ def _dead_since(share: Any) -> datetime:
 
 
 def _record_overdue_share_files(now: datetime, kept: list[Any]) -> None:
-    """Sprint 880 (DH-08): measure how long the oldest dead link's file has outlived it.
+    """Measure how long the oldest dead link's file has outlived it.
 
     ``kept`` are the dead shares whose file this pass could not delete. Sets the
     gauge every pass (0 when none are left) and warns once the oldest passes the
@@ -590,7 +559,7 @@ def _job_expired_export_shares() -> None:
 def reconcile_export_share_objects(db: Any) -> int:
     """Delete stored share files that no share row (live or pending) points at.
 
-    Sprint 880 (DH-09): a backstop. Every create commits its row before the
+    A backstop. Every create commits its row before the
     upload and every delete removes the file before the row, so an untracked
     file means a bug or an out-of-band write; it is deleted and counted in a
     warning. The bucket is listed BEFORE the rows are read: any file in the
@@ -628,7 +597,7 @@ def _job_reconcile_export_share_objects() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Scheduled deletion of terminated accounts (Sprint 1062, pre-launch order 37C)
+# Scheduled deletion of terminated accounts
 # ---------------------------------------------------------------------------
 
 # Terms §12.3: a terminated account's stored data is deleted within 30 days.
@@ -734,7 +703,7 @@ def purge_terminated_accounts(
                 run.budget_exhausted = True
                 break
             last = (terminated_at, user_id)
-            # PR #508 review (Codex P1): re-apply the cutoff and lock the row, so an account an
+            # Re-apply the cutoff and lock the row, so an account an
             # administrator reinstated (or terminated again) after the batch was read is skipped.
             # erase_account re-checks under a lock held through the deletion, because its
             # provider steps commit (and so release this lock) before the rows are deleted.
@@ -807,8 +776,7 @@ def _log_account_deletion(run: AccountDeletionRun) -> None:
         logger.debug(message, *args)
 
 
-# Sprint 1077 (pre-launch order 41B): an account whose email is still unverified
-# is reminded once, 23 days after sign-up, and erased at 30 days.
+# An account whose email is still unverified is reminded once, 23 days after sign-up, and erased at 30 days.
 UNVERIFIED_REMINDER_AFTER = timedelta(days=23)
 UNVERIFIED_DELETION_AFTER = timedelta(days=30)
 
@@ -1161,7 +1129,7 @@ def _job_team_activity_cleanup() -> None:
 def _job_expired_upload_dedup() -> None:
     """Purge expired upload dedup rows (5-minute TTL).
 
-    AUDIT-06 FIX 4: Piggybacks on the scheduler to keep the dedup table lean.
+    Piggybacks on the scheduler to keep the dedup table lean.
     """
 
     def _purge(db: Any) -> int:
@@ -1181,7 +1149,7 @@ def _job_expired_upload_dedup() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Dunning grace period expiration (Sprint 591)
+# Dunning grace period expiration
 # ---------------------------------------------------------------------------
 
 
@@ -1207,10 +1175,8 @@ def _job_verify_database_tls() -> None:
     Queries pg_stat_ssl to confirm the database connection is encrypted,
     then emits a signed structured security event as continuous audit evidence.
 
-    Sprint 859: on a transparent pooler (Neon's ``-pooler`` hosts) pg_stat_ssl
-    describes the pooler-to-backend hop, not ours, and reads ssl=false. The
-    job used to sign ``tls=INACTIVE — database connection is unencrypted``
-    into its evidence every day on production. It now applies the startup
+    On a transparent pooler (Neon's ``-pooler`` hosts) pg_stat_ssl
+    describes the pooler-to-backend hop, not ours, and reads ssl=false. So the job applies the startup
     check's rule (``database._is_pooled_hostname``): on a pooled host it
     records ``pooler-skip`` with the ``sslmode`` DATABASE_URL enforces, or
     ``pooler-skip-UNENFORCED`` at WARNING when that sslmode is not a secure
@@ -1313,15 +1279,14 @@ def _watchdog() -> None:
     Reads the last finish by any worker from the database: with one run per
     interval, a worker may rarely or never run a given job itself.
 
-    Sprint 1143: a restart no longer resets the clock. A job that has not
+    A restart does not reset the clock. A job that has not
     finished a run since this scheduler started is due at its first run
     (FIRST_RUN_DELAY after startup) or one interval after its last finish,
     whichever is later. Due at the first run, it is overdue FIRST_RUN_GRACE
     later; otherwise one more interval later. A job that has never finished a
-    run counts too: before, it was skipped, which hid the daily jobs that never
-    ran while daily deploys kept restarting the server.
+    run counts too, so a job that never runs is reported.
 
-    AUDIT-06 FIX 3: DB-locked to prevent multi-worker duplication.
+    DB-locked to prevent multi-worker duplication.
     """
     from config import ACCOUNT_DELETION_JOB_MODE
     from database import SessionLocal, engine
@@ -1383,7 +1348,7 @@ def init_scheduler() -> None:
         job_defaults={"coalesce": True, "max_instances": 1, "misfire_grace_time": None},
     )
 
-    # Sprint 1143: first runs come FIRST_RUN_DELAY after startup (see the constant),
+    # First runs come FIRST_RUN_DELAY after startup (see the constant),
     # FIRST_RUN_STAGGER apart so they do not all queue at once.
     first_run = datetime.now(UTC) + FIRST_RUN_DELAY
     first_runs = (first_run + FIRST_RUN_STAGGER * i for i in itertools.count())
@@ -1460,7 +1425,7 @@ def init_scheduler() -> None:
         next_run_time=next(first_runs),
         jitter=30,
     )
-    # Sprint 591: Dunning grace period expiration — runs hourly
+    # Dunning grace period expiration — runs hourly
     _scheduler.add_job(
         _job_dunning_grace_period,
         "interval",
@@ -1469,7 +1434,7 @@ def init_scheduler() -> None:
         next_run_time=next(first_runs),
         jitter=60,
     )
-    # Sprint 1062: erase terminated accounts before day 30, and (Sprint 1077)
+    # Erase terminated accounts before day 30, and
     # accounts never verified 30 days after sign-up — runs hourly
     # (ACCOUNT_DELETION_JOB_MODE: off / dry_run / on)
     _scheduler.add_job(

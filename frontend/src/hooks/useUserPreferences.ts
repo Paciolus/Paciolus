@@ -1,9 +1,9 @@
 /**
- * User preferences hook (Sprint 751).
+ * User preferences hook.
  *
  * Fetches `/settings/preferences` on mount, exposes a `toggleFavorite`
  * action that optimistically updates local state and PUTs the new list.
- * Reverts and reports when the save fails (Sprint 890: a resolved `ok: false`
+ * Reverts and reports when the save fails (a resolved `ok: false`
  * is a failure too), and ignores a late response from an older request.
  *
  * Per ADR-017: this is a workflow hook with a narrow API. The dashboard
@@ -37,7 +37,7 @@ export function useUserPreferences(
 ): UseUserPreferencesReturn {
   const [favorites, setFavorites] = useState<string[]>(DEFAULT_FAVORITES)
 
-  // Sprint 890 (15A): callers pass an inline onError; keep the latest in a ref so the
+  // Callers pass an inline onError; keep the latest in a ref so the
   // fetch effect does not re-run (and refetch) on every render.
   const onErrorRef = useRef(options.onError)
   useEffect(() => {

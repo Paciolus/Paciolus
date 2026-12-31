@@ -1,5 +1,5 @@
 /**
- * Sprint 392: ProofConfidenceBadge component tests
+ * ProofConfidenceBadge component tests
  *
  * Tests the compact confidence tier badge displayed in the ProofPanel.
  * Covers: 4 level stylings, narrative display, optional narrative.

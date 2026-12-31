@@ -1,5 +1,5 @@
 """
-1099 Vendor Threshold Review Engine (Sprint 634).
+1099 Vendor Threshold Review Engine.
 
 Aggregates AP payments by vendor across a tax year, applies the common
 1099 reporting thresholds (1099-NEC, 1099-MISC, 1099-INT), and produces
@@ -12,16 +12,16 @@ it flags candidates for practitioner review rather than asserting a
 filing obligation. 1099 rules are IRS-defined and outside platform
 judgment.
 
-Reporting thresholds are keyed by tax year (Sprint 837); see
+Reporting thresholds are keyed by tax year; see
 ``THRESHOLDS_BY_TABLE_YEAR`` and ``thresholds_for_year()``:
   * Tax years through 2025: 1099-NEC $600; 1099-MISC boxes 1/3/6/10 $600,
     box 2 (royalties) $10; 1099-INT $10.
   * Tax year 2026: 1099-NEC and 1099-MISC boxes 1/3/6 $2,000 (One Big
     Beautiful Bill Act, 2025, for payments made after December 31, 2025);
     royalties and 1099-INT stay $10; box 10 attorney gross proceeds stays
-    $600 (IRS Instructions for Forms 1099-MISC and 1099-NEC, Sprint 860).
+    $600 (IRS Instructions for Forms 1099-MISC and 1099-NEC).
   * Tax year 2027: the same boxes at $2,100, the first inflation adjustment
-    (Rev. Proc. 2026-35, Sprint 1133); the others are unchanged.
+    (Rev. Proc. 2026-35); the others are unchanged.
   * Later years: the inflation-indexed figure is not tabulated; the latest
     figures are applied with a notice (an indexed threshold can only be equal
     or higher, so applying them cannot miss a required filing).
@@ -61,11 +61,9 @@ class PaymentCategory(str, Enum):
     ROYALTIES = "royalties"  # → 1099-MISC box 2
     MEDICAL = "medical"  # → 1099-MISC box 6
     LEGAL = "legal"  # Gross proceeds paid to an attorney → 1099-MISC box 10
-    # Sprint 826 (F4): fees paid to an attorney for legal services are
-    # nonemployee compensation (1099-NEC box 1), reportable even when the firm
-    # is a corporation. With only "legal" available they landed on MISC box 10,
-    # which is for gross proceeds, and "nonemployee_comp" excluded corporate
-    # law firms entirely.
+    # Fees paid to an attorney for legal services are nonemployee compensation (1099-NEC box 1), reportable
+    # even when the firm is a corporation. "legal" is MISC box 10, which is for gross proceeds, and
+    # "nonemployee_comp" excludes corporate law firms.
     ATTORNEY_FEES = "attorney_fees"  # → 1099-NEC box 1
     INTEREST = "interest"  # → 1099-INT box 1
     OTHER = "other"
@@ -110,14 +108,13 @@ CATEGORY_TO_FORM_BOX: dict[PaymentCategory, tuple[FormType, int]] = {
     PaymentCategory.MEDICAL: (FormType.MISC, 6),
     PaymentCategory.LEGAL: (FormType.MISC, 10),
     PaymentCategory.INTEREST: (FormType.INT, 1),
-    # Sprint 826 (F7): "other income" is 1099-MISC box 3. Unmapped, it was
-    # reported in a box 0 that does not exist.
+    # "other income" is 1099-MISC box 3.
     PaymentCategory.OTHER: (FormType.MISC, 3),
 }
 
 # Filing thresholds in dollars for tax years through 2025. Each form type
 # aggregates per-vendor dollars across all boxes within that form type.
-# Sprint 837: kept as the pre-2026 figures; the engine resolves the run's
+# Kept as the pre-2026 figures; the engine resolves the run's
 # thresholds through ``thresholds_for_year()``.
 FORM_THRESHOLDS: dict[FormType, Decimal] = {
     FormType.NEC: Decimal("600"),
@@ -125,11 +122,10 @@ FORM_THRESHOLDS: dict[FormType, Decimal] = {
     FormType.INT: Decimal("10"),
 }
 
-# Sprint 826 (F1, F6): 1099-MISC thresholds apply per box, not to the form's
+# 1099-MISC thresholds apply per box, not to the form's
 # combined total — rents $400 plus medical $300 is not a $700 filing, and a
 # $450 royalty *is* one, because royalties (box 2) report at $10. A MISC is
-# due when any box reaches its own threshold. Figures pending the Sprint 793b
-# practitioner confirmation along with the rest of the statutory tables.
+# due when any box reaches its own threshold.
 MISC_BOX_THRESHOLDS: dict[int, Decimal] = {
     1: Decimal("600"),  # rents
     2: Decimal("10"),  # royalties
@@ -144,27 +140,20 @@ LEGACY_GENERAL_THRESHOLD = Decimal("600")
 
 
 # =============================================================================
-# Thresholds keyed by tax year (Sprint 837)
+# Thresholds keyed by tax year
 # =============================================================================
 #
-# This engine applied $600 to every tax year and its docstring said 2026 was
-# unchanged. Multiple secondary sources (CPA Practice Advisor, Avalara, Patriot
-# Software, TaxBandits) report that the One Big Beautiful Bill Act (2025) raised
-# the 1099-NEC and 1099-MISC reporting threshold from $600 to $2,000 for
-# payments made after December 31, 2025, indexed for inflation from 2027.
-# Royalties ($10, IRC §6050N) and interest ($10, IRC §6049) are not affected.
-# Sprint 860 confirmed the $2,000 figure in the IRS instructions themselves.
-# Attorney gross proceeds (1099-MISC box 10, IRC §6045(f)) stay at $600: the
-# IRS Instructions for Forms 1099-MISC and 1099-NEC list them under "At least
-# $600" (read 2026-11-24, Sprint 860).
+# For payments made after December 31, 2025 the One Big Beautiful Bill Act (2025) sets the 1099-NEC and
+# 1099-MISC reporting threshold at $2,000 (it was $600), indexed for inflation from 2027; the IRS
+# instructions confirm the figure. Royalties ($10, IRC §6050N) and interest ($10, IRC §6049) are not
+# affected. Attorney gross proceeds (1099-MISC box 10, IRC §6045(f)) stay at $600: the IRS Instructions for
+# Forms 1099-MISC and 1099-NEC list them under "At least $600".
 #
-# Sprint 860: the thresholds, with their citations, source URLs and the
-# sentences they were read from, live in one file per tax year in
-# ``backend/tax_tables`` (``ty2025.py`` also serves every earlier year). Each
-# year needs a practitioner sign-off; the routes refuse an unsigned year after
-# 2026-12-15 and refuse a year after the latest table
-# (``tax_figures_status.enforce_tax_year_signed_off``). This engine still
-# applies the latest table to a later year with a notice, for direct callers.
+# The thresholds, with their citations, source URLs and the sentences they were read from, live in one file
+# per tax year in ``backend/tax_tables`` (``ty2025.py`` also serves every earlier year). Each year needs a
+# practitioner sign-off; the routes refuse an unsigned year after 2026-12-15 and refuse a year after the
+# latest table (``tax_figures_status.enforce_tax_year_signed_off``). This engine applies the latest table to
+# a later year with a notice, for direct callers.
 # ---------------------------------------------------------------------------
 
 
@@ -191,7 +180,7 @@ class ThresholdItem:
 
 
 def _items_from_table(figures: tuple[ThresholdFigure, ...]) -> tuple[ThresholdItem, ...]:
-    """Build one year's thresholds from its Sprint 860 table (``backend/tax_tables``)."""
+    """Build one year's thresholds from its table (``backend/tax_tables``)."""
     return tuple(
         ThresholdItem(
             FormType(f.form),
@@ -206,7 +195,7 @@ def _items_from_table(figures: tuple[ThresholdFigure, ...]) -> tuple[ThresholdIt
 
 
 # Keyed by table year. A tax year uses the latest table year not after it.
-# Sprint 860: the figures live in one file per tax year (``backend/tax_tables``).
+# The figures live in one file per tax year (``backend/tax_tables``).
 THRESHOLDS_BY_TABLE_YEAR: dict[int, tuple[ThresholdItem, ...]] = {
     year: _items_from_table(table.form_1099) for year, table in TAX_TABLES.items() if table.form_1099 is not None
 }
@@ -293,7 +282,7 @@ def thresholds_for_year(tax_year: int) -> ThresholdSchedule:
 
 @dataclass(frozen=True)
 class Form1099Settings:
-    """What one run applied, for its methodology record (Sprint 1104). ``None``: no run."""
+    """What one run applied, for its methodology record. ``None``: no run."""
 
     tax_year: int | None = None
     table_year: int | None = None
@@ -466,7 +455,7 @@ class W9CollectionRow:
 
 @dataclass
 class BelowThresholdPayee:
-    """Sprint 837: a payee at or above $600 but below the year's threshold.
+    """A payee at or above $600 but below the year's threshold.
 
     Not a filing candidate. Listed so that a change in the threshold (2026:
     $600 to $2,000) never removes a payee from view silently.
@@ -497,10 +486,10 @@ class Form1099Result:
     data_quality: list[VendorDataQuality]
     w9_collection_list: list[W9CollectionRow]
     summary: dict[str, Any]
-    # Sprint 837: transparency about the thresholds applied.
+    # Transparency about the thresholds applied.
     thresholds: ThresholdSchedule | None = None
     below_threshold_payees: list[BelowThresholdPayee] = field(default_factory=list)
-    methodology: MethodologyRecord | None = None  # Sprint 1104: what this run applied
+    methodology: MethodologyRecord | None = None  # What this run applied
 
     @property
     def notices(self) -> list[str]:
@@ -562,9 +551,9 @@ def _vendor_is_corporation(entity: EntityType) -> bool:
     return entity in (EntityType.CORPORATION, EntityType.S_CORPORATION)
 
 
-# Sprint 826 (F8): payments to tax-exempt organisations and to governments are
+# Payments to tax-exempt organisations and to governments are
 # listed exceptions to 1099-NEC/MISC reporting — without the medical and legal
-# carve-back that applies to corporations. They were reported as NEC.
+# carve-back that applies to corporations.
 EXEMPT_PAYEE_ENTITIES: frozenset[EntityType] = frozenset({EntityType.GOVERNMENT, EntityType.TAX_EXEMPT})
 
 
@@ -611,9 +600,9 @@ def prepare_1099s(config: Form1099Config) -> Form1099Result:
     schedule = thresholds_for_year(config.tax_year)
     vendors_by_id: dict[str, VendorRecord] = {v.vendor_id: v for v in config.vendors}
 
-    # Sprint 826 (F3): the filing threshold applies per payee, and a payee is
+    # The filing threshold applies per payee, and a payee is
     # a TIN. Two vendor records sharing a TIN with $400 each are one $800
-    # payee; keyed by vendor ID they were two sub-threshold vendors and no form.
+    # payee; keyed by vendor ID they would be two sub-threshold vendors and no form.
     def _payee_key(vendor: VendorRecord) -> str:
         digits = _digits(vendor.tin)
         return f"tin:{digits}" if len(digits) == TIN_DIGITS else f"vendor:{vendor.vendor_id}"
@@ -636,10 +625,9 @@ def prepare_1099s(config: Form1099Config) -> Form1099Result:
             payments_without_vendor.append(payment.vendor_id)
             continue
 
-        # Sprint 826 (F2): a dated payment counts toward the year it was paid.
-        # payment_date was accepted and never read, so December and January
-        # payments either side of the year all landed in it. Undated payments
-        # are kept, as before — the practitioner supplied them for this year.
+        # A dated payment counts toward the year it was paid, so December and January payments either side
+        # of the year do not land in it. Undated payments are kept: the practitioner supplied them for this
+        # year.
         paid_on = parse_date(payment.payment_date) if payment.payment_date else None
         if paid_on is not None and paid_on.year != config.tax_year:
             payments_outside_tax_year += 1
@@ -693,7 +681,7 @@ def prepare_1099s(config: Form1099Config) -> Form1099Result:
             for cat, amount in sorted(by_category.items(), key=lambda pair: pair[0].value)
         ]
 
-        # Sprint 837: thresholds come from the run's tax year, not a fixed table.
+        # Thresholds come from the run's tax year, not a fixed table.
         if form_type == FormType.MISC:
             by_box: dict[int, Decimal] = defaultdict(lambda: ZERO)
             for category, amount in by_category.items():
@@ -722,7 +710,7 @@ def prepare_1099s(config: Form1099Config) -> Form1099Result:
         if not meets_threshold:
             # Below threshold: not a candidate, so the candidate list stays
             # focused on filings the practitioner needs to make. A payee that
-            # reaches $600 is listed separately for review (Sprint 837).
+            # reaches $600 is listed separately for review.
             excluded_dollars[(payee, form_type)] += total
             if near_boxes:
                 below_threshold.append(

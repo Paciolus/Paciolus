@@ -171,7 +171,7 @@ def _render_balance_badge(story: list, styles: dict, statements: Any) -> None:
 
 
 def unclassified_note(statements: Any) -> str:
-    """Sprint 938: why an out-of-balance statement is out — accounts no section holds."""
+    """Why an out-of-balance statement is out — accounts no section holds."""
     count = int(getattr(statements, "unclassified_count", 0) or 0)
     if statements.is_balanced or count == 0:
         return ""

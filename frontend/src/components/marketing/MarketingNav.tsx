@@ -9,14 +9,14 @@ import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { ProfileDropdown } from '@/components/auth'
 
 /**
- * MarketingNav — Sprint 950 (Product Stage), from the Sprint 338 nav.
+ * MarketingNav
  *
  * A quiet sticky bar on the stage: logo, six links, Sign in and a solid sage
  * Start free. Below 860 px the links fold into a drawer behind a menu button;
  * Start free stays visible so the first screen on a phone always has a CTA.
  *
  * - Auth-aware: ProfileDropdown when signed in, Sign in + Start free when not
- * - Skip-to-content link (Sprint 856) targeting each page's #main-content
+ * - Skip-to-content link targeting each page's #main-content
  * - The drawer animates only with motion allowed (stage.css turns transitions
  *   off under prefers-reduced-motion; framer-motion honours it via the
  *   MotionConfig in providers).
@@ -59,7 +59,7 @@ export function MarketingNav() {
 
   return (
     <nav aria-label="Marketing navigation" className="ps-nav">
-      {/* Sprint 856: every (marketing) page and its error boundary declares
+      {/* Every (marketing) page and its error boundary declares
           id="main-content" — keep that invariant when adding a page. */}
       <a
         href="#main-content"

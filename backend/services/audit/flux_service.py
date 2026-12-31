@@ -1,8 +1,7 @@
 """
-Flux analysis service — extracted from audit.py.
+Flux analysis service.
 
-Encapsulates the trial-balance-pair processing logic that was previously
-inlined in the /audit/flux endpoint handler.
+Encapsulates the trial-balance-pair processing logic for the /audit/flux endpoint handler.
 """
 
 from audit_engine import DEFAULT_CHUNK_SIZE, StreamingAuditor, process_tb_chunked

@@ -1,4 +1,4 @@
-"""Shared tool-result contracts (Sprint 754b — ADR-019).
+"""Shared tool-result contracts.
 
 Three Protocols document the result shapes Paciolus tools produce. The
 Protocols are **structural** (PEP 544) — tools satisfy them by having
@@ -149,11 +149,9 @@ class TestResultLike(Protocol):
 class ToolError(ValueError):
     """Base exception for tool-level business-logic failures.
 
-    Sprint 746a established the pattern of ``<Domain>Error(ValueError)``
-    subclasses raised by services and mapped to ``HTTPException(400)``
-    by routes (e.g., ``PasswordResetError`` in
-    ``services/auth/recovery.py``). ``ToolError`` is the analogous base
-    for ``services/audit/<tool>/`` services.
+    ``ToolError`` is the base for errors raised by ``services/audit/<tool>/`` services and mapped to
+    ``HTTPException(400)`` by routes, like the ``<Domain>Error(ValueError)`` subclasses elsewhere (e.g.,
+    ``PasswordResetError`` in ``services/auth/recovery.py``).
 
     Tools may subclass directly (``CutoffAnalysisError(ToolError)``) or
     inherit from ``ValueError`` directly when the existing pattern is

@@ -3,7 +3,7 @@
 This module provides consistent formatting for financial data across the codebase.
 Replaces scattered round() calls with semantic formatting methods.
 
-Sprint 41: Performance Quick Wins - Shared Utilities
+Performance Quick Wins - Shared Utilities
 """
 
 from typing import Optional

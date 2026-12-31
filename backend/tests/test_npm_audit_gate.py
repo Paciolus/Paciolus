@@ -1,15 +1,9 @@
-"""The npm audit gate — Sprint 794.
+"""The npm audit gate.
 
-`npm audit` exits 1 both when it finds a vulnerability and when it cannot
-reach the advisory endpoint. On 2026-10-22, PR #189's "Node CVE & License
-Audit" went red on a 503 from registry.npmjs.org. Nothing was vulnerable. The
-red X was the same one a genuine CRITICAL produces, so the only honest reading
-of that signal was "something is wrong, go find out which thing".
+`npm audit` exits 1 both when it finds a vulnerability and when it cannot reach the advisory endpoint. A 503
+from registry.npmjs.org would show the same red X a genuine CRITICAL produces.
 
-That is the third instance this session of one defect shape: **a check with
-two outcomes where reality has three — pass, fail, and "did not actually
-run".** Sprint 778a was the same bug inverted (a job that could not report a
-failure it had detected); Sprint 792 audited the family.
+So the check has three outcomes, like reality: pass, fail, and "did not actually run".
 
 Two claims are tested here, because fixing this needs both and only one of
 them is about the classifier:
@@ -83,7 +77,7 @@ def test_a_clean_report_is_clean():
 
 
 def test_a_registry_failure_is_not_a_vulnerability():
-    """The whole point of the sprint.
+    """A registry failure is reported as unknown, not as a finding.
 
     npm exits 1 here, identically to the vulnerable case below. If this ever
     returns VULNERABLE the gate is lying, and if it ever returns CLEAN the gate
@@ -126,8 +120,7 @@ def test_anything_unreadable_is_unverified_never_clean(payload):
     """An answer we cannot read is not a clean bill of health.
 
     Every unrecognised shape must land on UNVERIFIED. Defaulting the other way
-    would mean a change in npm's output format silently disarms the gate —
-    which is the Sprint 792 defect class, arriving through a different door.
+    would mean a change in npm's output format silently disarms the gate.
     """
     verdict, _ = classify(payload, npm_exit=1, audit_level="high")
     assert verdict == "UNVERIFIED"
@@ -177,7 +170,7 @@ def test_no_workflow_calls_npm_audit_directly():
 
 
 def test_the_workflow_scan_actually_scans_something():
-    """A glob that matches nothing proves nothing (Sprint 792)."""
+    """A glob that matches nothing proves nothing."""
     files = _workflow_files()
     assert files, f"no workflow files under {WORKFLOWS_DIR} — the check above covers nothing"
     assert any("npm_audit_gate.sh" in p.read_text(encoding="utf-8") for p in files), (
@@ -195,12 +188,9 @@ def test_the_gate_script_and_classifier_exist_and_are_wired_to_each_other():
 # End-to-end: the gate's exit codes, with npm stubbed
 # ---------------------------------------------------------------------------
 
-# Sprint 786b: a bash that EXISTS is not a bash that WORKS. `shutil.which`
-# finds the inert WindowsApps/WSL launcher on this host, which exits 1 on
-# `bash -c "exit 0"` — so the original `skipif(not shutil.which("bash"))`
-# passed and then every subprocess here returned garbage. That is how the
-# 2026-10-22 nightly went RED on 14 tests with nothing wrong in the code
-# under test. `usable_bash()` probes instead of asking.
+# A bash that EXISTS is not a bash that WORKS. `shutil.which` can find the inert WindowsApps/WSL launcher,
+# which exits 1 on `bash -c "exit 0"`, so `skipif(not shutil.which("bash"))` would pass and every subprocess
+# here would return garbage. `usable_bash()` probes instead of asking.
 BASH = usable_bash()
 
 

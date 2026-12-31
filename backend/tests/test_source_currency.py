@@ -1,4 +1,4 @@
-"""Sprint 975 — the source currency register (backend/source_currency.py).
+"""The source currency register (backend/source_currency.py).
 
 The structural tests always fail on a bad entry. ``test_no_source_is_overdue``
 reads the real date: it warns on due entries until ``FAIL_FROM`` and fails
@@ -118,7 +118,7 @@ def test_no_source_is_overdue():
 
 
 # ---------------------------------------------------------------------------
-# Step 3: the "Sources and dates" line and the change log (CEO-approved 2026-12-17)
+# The "Sources and dates" line and the change log
 # ---------------------------------------------------------------------------
 
 

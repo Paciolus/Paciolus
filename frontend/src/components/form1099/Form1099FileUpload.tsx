@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Form 1099 dual-CSV upload surface — Sprint 689e.
+ * Form 1099 dual-CSV upload surface.
  */
 
 import { useCallback, useMemo, useState } from 'react'
@@ -23,7 +23,7 @@ interface Form1099FileUploadProps {
   onAnalyze: (payload: Form1099Request) => void
   onExport: (payload: Form1099Request) => void
   loading: boolean
-  /** The tax years with built-in thresholds and the one chosen (Sprint 1134); no run without one. */
+  /** The tax years with built-in thresholds and the one chosen; no run without one. */
   taxYears: TaxYearState
 }
 

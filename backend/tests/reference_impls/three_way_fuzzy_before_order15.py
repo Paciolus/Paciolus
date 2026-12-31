@@ -1,4 +1,4 @@
-"""Three-way match fuzzy fallback as it was before pre-launch order 15 (item 15A).
+"""Three-way match fuzzy fallback: the reference implementation the optimised engine must agree with.
 
 Copied verbatim from ``three_way_match_engine.py`` at commit 92c21f23:
 ``_best_fuzzy_invoice``, ``_best_fuzzy_receipt`` and ``_match_fuzzy``. Every
@@ -37,7 +37,7 @@ def _best_fuzzy_invoice(
     for inv in candidates:
         if inv.row_number in taken:
             continue
-        # Sprint 815: a candidate below the vendor threshold can never be
+        # A candidate below the vendor threshold can never be
         # selected (see the guard below), so skip its amount/date work.
         vendor_score = _vendor_similarity_at_least(po.vendor, inv.vendor, config.fuzzy_vendor_threshold)
         if vendor_score is None:

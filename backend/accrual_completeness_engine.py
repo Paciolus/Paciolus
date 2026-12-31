@@ -1,6 +1,5 @@
 """
 Paciolus — Accrual Completeness Estimator Engine
-Sprint 290 / Sprint 513
 
 Identifies accrued liability accounts from the trial balance, classifies
 them into analytical buckets (Accrued Liability, Provision/Reserve,
@@ -156,9 +155,8 @@ class AccrualAccount:
     classification: str = "Accrued Liability"
 
     def __post_init__(self) -> None:
-        # Sprint 884 (OUT-05): the balance is held at the cents it is shown
-        # at, half-up, so every total built from accounts is the sum of the
-        # rows on the page (two 0.014 balances showed 0.01 each under 0.03).
+        # The balance is held at the cents it is shown at, half-up, so every total built from accounts is
+        # the sum of the rows on the page (two 0.014 balances would otherwise show 0.01 each under 0.03).
         self.balance = quantize_monetary(self.balance)
 
     def to_dict(self) -> dict:
@@ -289,7 +287,7 @@ class AccrualCompletenessReport:
     monthly_run_rate: Optional[float] = None
     accrual_to_run_rate_pct: Optional[float] = None
     threshold_pct: float = DEFAULT_THRESHOLD_PCT
-    # Sprint 887 (OUT-08): "default" (the Paciolus setting) or "entered" (supplied for this run).
+    # "default" (the Paciolus setting) or "entered" (supplied for this run).
     threshold_source: str = "default"
     meets_threshold: bool = False
     prior_operating_expenses: Optional[float] = None
@@ -311,7 +309,7 @@ class AccrualCompletenessReport:
     # Suggested procedures (Section VI)
     suggested_procedures: list[SuggestedProcedure] = field(default_factory=list)
 
-    # Backward compatibility alias
+    # Alias for existing importers
     @property
     def below_threshold(self) -> bool:
         return not self.meets_threshold
@@ -498,7 +496,7 @@ def _build_reasonableness_results(
                 driver = prior_operating_expenses * UTILITIES_DRIVER_SHARE
                 source = "Estimated from operating expenses (2% allocation)"
         elif contains_keyword(name, ["legal", "litigation"]):
-            # Legal fees are judgment-dependent. Sprint 664: avoid directing the
+            # Legal fees are judgment-dependent. Avoid directing the
             # practitioner to obtain legal counsel — whether legal confirmation
             # is warranted is an auditor-judgment call.
             source = (
@@ -1117,7 +1115,7 @@ def run_accrual_completeness(
         account_balances[acct_str]["debit"] += float(debit)
         account_balances[acct_str]["credit"] += float(credit)
 
-    # Sprint 916: with a code column and a name column the key is the code;
+    # With a code column and a name column the key is the code;
     # label each account "{code} — {name}" (the TB path's display, which it
     # also classifies on) so the classifier and the liability-type keywords
     # read the name. Two codes sharing a name stay two accounts.

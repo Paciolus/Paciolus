@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sprint 975: compare the engine's MACRS tables with the current IRS Publication 946.
+"""Compare the engine's MACRS tables with the current IRS Publication 946.
 
 Downloads https://www.irs.gov/pub/irs-pdf/p946.pdf (the current edition), reads
 Table A-1 (half-year convention, 3- to 20-year property) and Tables A-2 to A-5

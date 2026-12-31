@@ -7,7 +7,7 @@ import { apiPost } from '@/utils/apiClient'
 import { fadeUp } from '@/lib/motion'
 
 /**
- * Forgot Password Page — Sprint 572
+ * Forgot Password Page
  *
  * Collects email, calls POST /auth/forgot-password.
  * Always shows success message (prevents account enumeration).

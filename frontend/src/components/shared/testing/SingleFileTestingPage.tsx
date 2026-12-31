@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Shared shell for single-file testing tool pages — Sprint 892 (CEO brief 17C, review ST-13).
+ * Shared shell for single-file testing tool pages.
  *
  * The testing pages each repeated the selected-file state, export request building, file-type
  * check, drag and drop, reset, sign-in and verification branches, plan gating, and the upload,
@@ -11,7 +11,7 @@
  * `extraFormFields` style extensions rather than forking the shell; AR aging's two-file flow
  * stays outside it.
  *
- * Sprint 964 (E2 "Annual Report" look): the hero is the shared `ToolMasthead` (references
+ * The hero is the shared `ToolMasthead` (references
  * eyebrow, serif 900 title, Reference guide + the memo export once results exist), the step
  * cards are a ruled strip, the drop zone is a hairline box on the paper ground.
  */
@@ -56,7 +56,7 @@ export interface SingleFileTestingPageProps<R extends TestingResultCore> {
     /** SVG path for the upload icon; defaults to the cloud-upload arrow. */
     iconPath?: string
     /**
-     * Sprint 906 (UX-6): the columns the engine's column detection requires,
+     * The columns the engine's column detection requires,
      * e.g. "vendor, amount, payment date". Shown under the drop zone.
      */
     needs?: string
@@ -80,7 +80,7 @@ export interface SingleFileTestingPageProps<R extends TestingResultCore> {
   extraExportFields?: (result: R) => Record<string, unknown>
   /** Tools with saved thresholds: a settings button in the hero and the settings drawer. */
   settingsToolKey?: ToolSettingsKey
-  /** Sprint 941: Excel input templates offered beside the upload box. */
+  /** Excel input templates offered beside the upload box. */
   templates?: TemplateLinkSpec[]
 }
 
@@ -173,7 +173,7 @@ export function SingleFileTestingPage<R extends TestingResultCore>(props: Single
           }
         />
 
-        {/* Sprint 956: step strip (the guide link is in the masthead) */}
+        {/* Step strip (the guide link is in the masthead) */}
         <ToolGuidance toolKey={toolName} status={status} showGuideLink={false} />
 
         {/* Guest CTA */}
@@ -274,7 +274,7 @@ export function SingleFileTestingPage<R extends TestingResultCore>(props: Single
                       >
                         {exporting === 'csv' ? 'Exporting...' : 'Export Flagged CSV'}
                       </Button>
-                      {/* Sprint 1038: Professional and Enterprise only (hidden for other plans). */}
+                      {/* Professional and Enterprise only (hidden for other plans). */}
                       <ShareLinkControl
                         toolName={toolName}
                         options={[

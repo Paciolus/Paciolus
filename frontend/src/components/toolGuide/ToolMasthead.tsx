@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
 import { PageMasthead } from '@/components/ui/ledger'
 import { ToolGuideLink } from './ToolGuidance'
+import { ToolWalkthroughButton } from './ToolWalkthroughButton'
 
 /**
- * ToolMasthead — Sprint 964 (E2 "Annual Report" look).
+ * ToolMasthead
  *
  * The one header every tool page uses: the references eyebrow, the serif 900
- * title, the description, and on the right the "Reference guide" link
+ * title, the description, and on the right the walkthrough play button and the "Reference guide" link
  * (secondary) followed by any page actions (the memo export, primary, once
  * results exist; the settings button).
  */
@@ -31,6 +32,7 @@ export function ToolMasthead({ toolKey, eyebrow, title, subtitle, leadingActions
       actions={
         <>
           {leadingActions}
+          <ToolWalkthroughButton toolKey={toolKey} />
           <ToolGuideLink toolKey={toolKey} />
           {actions}
         </>

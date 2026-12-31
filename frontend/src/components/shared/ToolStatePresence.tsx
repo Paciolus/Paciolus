@@ -1,11 +1,10 @@
 'use client'
 
 /**
- * ToolStatePresence — Sprint 402: Phase LVI
+ * ToolStatePresence
  *
- * Single AnimatePresence wrapper for the 4-state tool upload lifecycle.
- * Replaces per-block motion.div wrappers with a unified crossfade:
- * old state slides up 8px + fades out, new state enters from below 8px + fades in.
+ * Single AnimatePresence wrapper for the 4-state tool upload lifecycle. A unified crossfade: old
+ * state slides up 8px + fades out, new state enters from below 8px + fades in.
  *
  * Usage:
  *   <ToolStatePresence status={status}>

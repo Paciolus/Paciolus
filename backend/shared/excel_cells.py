@@ -1,4 +1,4 @@
-"""One typed writer for every Excel cell — Sprint 885 (review OUT-02).
+"""One typed writer for every Excel cell.
 
 openpyxl decides a cell's type from its value: any string that starts with
 "=" becomes a formula. The workpaper wrote ``workpaper_date`` — an
@@ -17,7 +17,7 @@ Here the *Python type* decides, never the content:
 
 Anything else is a ``TypeError``: a caller must convert on purpose.
 
-``tests/test_sprint885_excel_typed_cells.py`` fails the build if an Excel
+``tests/test_excel_typed_cells.py`` fails the build if an Excel
 generator writes a cell any other way.
 """
 

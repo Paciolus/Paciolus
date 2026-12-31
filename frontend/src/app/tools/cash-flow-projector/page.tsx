@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Cash Flow Projector — Sprint 689g.
+ * Cash Flow Projector.
  *
  * Standalone tool page. Form input (AR + AP aging buckets + recurring
  * flows). Backend returns a 90-day projection across base / stress /
@@ -32,8 +32,8 @@ export default function CashFlowProjectorPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
-        {/* Sprint 965 (E2): shared tool masthead */}
+        {/* CSV export only — no PDF memo for this tool yet. */}
+        {/* Shared tool masthead */}
         <ToolMasthead
           toolKey="cash_flow_projector"
           eyebrow={<>Direct-method 90-day forecast</>}
@@ -41,7 +41,7 @@ export default function CashFlowProjectorPage() {
           subtitle={<><span className="block eyebrow mb-1">{BETA_TOOL_LABEL}</span>Project cash position 90 days forward across base, stress, and best scenarios. Uses AR and AP aging buckets plus recurring payroll / rent / subscription flows to surface liquidity breaches and collection / deferral priorities.</>}
         />
 
-        {/* Sprint 956: step cards + reference guide link */}
+        {/* Step cards + reference guide link */}
         <ToolGuidance toolKey="cash_flow_projector" status={status} showGuideLink={false} />
 
         {!authLoading && !isAuthenticated && (

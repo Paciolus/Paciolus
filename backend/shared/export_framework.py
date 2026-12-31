@@ -1,13 +1,12 @@
-"""Reporting framework of a memo export — Sprint 886 (review OUT-18).
+"""Reporting framework of a memo export.
 
 A memo request may name the engagement (or client) its run belongs to. The
 framework is resolved from that client with ``resolve_reporting_framework`` —
 after checking the user may see it — and passed to the generator. Every memo
 prints which framework it used and why (``build_scope_statement``), via the
-disclosure set here for the duration of the export, the same pattern as the
-Sprint 679 branding context.
+disclosure set here for the duration of the export, the same pattern as the branding context.
 
-Nothing linked: FASB, labelled as the default (CEO decision, 2026-11-19).
+Nothing linked: FASB, labelled as the default.
 """
 
 from __future__ import annotations
@@ -45,7 +44,7 @@ UNLINKED = "default; no client or engagement was linked to this run"
 class ExportFramework:
     framework: ResolvedFramework
     disclosure: str  # e.g. "GASB — the client is a governmental entity"
-    # Sprint 1130: the cover's client and period when the request names none.
+    # The cover's client and period when the request names none.
     client_name: Optional[str] = None
     period: Optional[str] = None
 

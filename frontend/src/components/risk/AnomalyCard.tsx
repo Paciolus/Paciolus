@@ -16,7 +16,7 @@ interface AnomalyCardProps {
   onTypeChange: (accountName: string, newType: AccountType, detectedType: AccountType) => void
 }
 
-// Sprint 31: Confidence threshold for showing suggestions
+// Confidence threshold for showing suggestions
 const SUGGESTION_DISPLAY_THRESHOLD = 0.5
 
 /**
@@ -43,7 +43,7 @@ export const AnomalyCard = memo(function AnomalyCard({
   const isHighSeverity = anomaly.severity === 'high' || anomaly.materiality === 'material'
   const isInformational = anomaly.severity === 'informational'
 
-  // Sprint 31: Check if we should show suggestions
+  // Check if we should show suggestions
   const hasSuggestions = anomaly.suggestions && anomaly.suggestions.length > 0
   const isLowConfidence = (anomaly.confidence ?? 1) < SUGGESTION_DISPLAY_THRESHOLD
 
@@ -55,7 +55,7 @@ export const AnomalyCard = memo(function AnomalyCard({
     [onTypeChange, anomaly.account, anomaly.category]
   )
 
-  // Sprint 31: Handle suggestion acceptance
+  // Handle suggestion acceptance
   const handleSuggestionAccept = useCallback(
     (suggestion: ClassificationSuggestion) => {
       onTypeChange(anomaly.account, suggestion.category, (anomaly.category as AccountType) || 'unknown')
@@ -89,7 +89,7 @@ export const AnomalyCard = memo(function AnomalyCard({
       variants={cardVariants}
       initial="hidden"
       animate="visible"
-      // Sprint 965 (E2 "Annual Report" look): a ruled row, not a boxed card —
+      // A ruled row, not a boxed card —
       // severity shows in the clay icon and amount, not a coloured left border.
       className="relative border-b border-oatmeal-300"
       data-severity={isHighSeverity ? 'high' : isInformational ? 'informational' : 'other'}
@@ -135,7 +135,7 @@ export const AnomalyCard = memo(function AnomalyCard({
 
             {/* Account Info */}
             <div className="min-w-0 flex-1">
-              {/* Sprint 856: wrap, don't truncate — at 375px the ellipsis cut
+              {/* Wrap, don't truncate — at 375px the ellipsis cut
                   most account names to a dozen characters. */}
               <p className="font-sans font-bold text-[15px] text-content-primary break-words">
                 {anomaly.account}
@@ -193,7 +193,7 @@ export const AnomalyCard = memo(function AnomalyCard({
           )}
         </div>
 
-        {/* Sprint 31: Classification Suggestions for Low-Confidence Accounts */}
+        {/* Classification Suggestions for Low-Confidence Accounts */}
         {hasSuggestions && isLowConfidence && !isManual && (
           <div className="mt-3 ml-8">
             <button

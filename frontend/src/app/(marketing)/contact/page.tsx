@@ -9,7 +9,7 @@ const INQUIRY_TYPES = ['General', 'Walkthrough Request', 'Support', 'Organizatio
 
 function ContactForm() {
   const searchParams = useSearchParams()
-  // Sprint 906: links use ?inquiry=Support and ?inquiry_type=organization; match either, any case.
+  // Links use ?inquiry=Support and ?inquiry_type=organization; match either, any case.
   const requestedInquiry = (searchParams.get('inquiry') || searchParams.get('inquiry_type') || '').toLowerCase()
   const preselectedInquiry = INQUIRY_TYPES.find(t => t.toLowerCase() === requestedInquiry) ?? ''
 
@@ -210,7 +210,7 @@ function ContactForm() {
   )
 }
 
-/** Sprint 953: the reply time is stated once, in the lead (the live wording). */
+/** The reply time is stated once, in the lead (the live wording). */
 const CONTACT_LEAD =
   'Questions about pricing, platform fit, or deployment. Send a message — we aim to reply within 1–2 business days.'
 

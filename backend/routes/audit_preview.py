@@ -50,7 +50,7 @@ async def preview_pdf_endpoint(
     session_scope: SessionScope = Depends(get_session_scope),
 ) -> PdfPreviewResponse:
     """Preview PDF table extraction with quality metrics before full parse."""
-    # Sprint 986 (council C-04): the format gate runs in the thread pool, in a session of its own.
+    # The format gate runs in the thread pool, in a session of its own.
     from shared.pdf_parser import CONFIDENCE_THRESHOLD, PREVIEW_PAGE_LIMIT, extract_pdf_tables
 
     log_secure_operation(
@@ -63,8 +63,8 @@ async def preview_pdf_endpoint(
             file_bytes = await validate_file_size(file)
             filename = file.filename or ""
 
-            # Sprint 878 (AZ-04): the preview parses the file and caches it
-            # for the analysis, so it is held to the same format limit.
+            # The preview parses the file and caches it for the analysis, so it is held to the same format
+            # limit.
             def _gate() -> None:
                 with session_scope() as db:
                     enforce_format_access(current_user, db, filename, file_bytes=file_bytes)

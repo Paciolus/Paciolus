@@ -14,12 +14,12 @@ function getBalance(summaries: LeadSheetSummary[], letter: string): number {
   return summary?.net_balance ?? 0
 }
 
-/** Sprint 867: label of the balance-sheet equity line for a pre-closing TB's period result. */
+/** Label of the balance-sheet equity line for a pre-closing TB's period result. */
 export const UNCLOSED_EARNINGS_LABEL = 'Current-Period Earnings (Not Yet Closed)'
 
 const BALANCE_TOLERANCE = 0.01
 
-/** Sprint 1129: the same sentence as the exported statements (financial_statement_builder.py). */
+/** The same sentence as the exported statements (financial_statement_builder.py). */
 export const NO_PRIOR_PERIOD_NOTE =
   'Prior period required for working capital changes, investing and financing cash flows and the net change in ' +
   'cash. No prior-period trial balance was provided, so these are not computed.'
@@ -109,7 +109,7 @@ function buildStatements(grouping: LeadSheetGrouping): {
   const equityAccounts = -bal('K')
   balanceSheet.push({ label: "Stockholders' Equity", amount: equityAccounts, indentLevel: 1, isSubtotal: false, isTotal: false, leadSheetRef: 'K' })
 
-  // Sprint 867: the period's result, when revenue and expenses are still open.
+  // The period's result, when revenue and expenses are still open.
   const openNetIncome = -bal('L') - bal('M') - bal('N') - bal('O')
   const unclosed = unclosedEarnings(totalAssets, totalLiabilities, equityAccounts, openNetIncome)
   if (Math.abs(unclosed) >= BALANCE_TOLERANCE) {
@@ -168,7 +168,7 @@ function buildStatements(grouping: LeadSheetGrouping): {
 
 const CHANGE_THRESHOLD = 0.005
 
-// Sprint 882 (TQ-03): mirrors backend `DEPRECIATION_KEYWORDS` /
+// Mirrors backend `DEPRECIATION_KEYWORDS` /
 // `DEPRECIATION_SCAN_ORDER` / `_extract_depreciation`, so the page's cash flow
 // adds back the same depreciation the PDF/Excel export does.
 const DEPRECIATION_KEYWORDS = [
@@ -272,10 +272,9 @@ function buildCashFlowStatement(
   // Investing
   const investingItems: CashFlowLineItem[] = []
   if (hasPrior) {
-    // Sprint 882 (TQ-03): investing cash from *gross* fixed assets. Lead sheet E
-    // carries accumulated depreciation, so -ΔE made a fall in net PPE caused only
-    // by depreciation into an investing inflow. Same rule as the backend
-    // `_build_investing_items`.
+    // Investing cash from *gross* fixed assets. Lead sheet E carries accumulated depreciation, so
+    // -ΔE would turn a fall in net PPE caused only by depreciation into an investing inflow. Same
+    // rule as the backend `_build_investing_items`.
     const [grossE, accumE] = grossAndAccumulated(currentGrouping, 'E')
     const [priorGrossE, priorAccumE] = grossAndAccumulated(priorGrouping, 'E')
     const [grossF, accumF] = grossAndAccumulated(currentGrouping, 'F')
@@ -306,11 +305,10 @@ function buildCashFlowStatement(
     if (Math.abs(deltaI) > CHANGE_THRESHOLD) financingItems.push({ label: 'Change in Long-Term Debt', amount: -deltaI, source: 'I', indentLevel: 1 })
     const deltaJ = change('J')
     if (Math.abs(deltaJ) > CHANGE_THRESHOLD) financingItems.push({ label: 'Change in Other Long-Term Liabilities', amount: -deltaJ, source: 'J', indentLevel: 1 })
-    // Sprint 882 (TQ-02): owner transactions = change in total equity as the
-    // balance sheets present it (each side including its own unclosed earnings)
-    // less net income. Using the equity accounts (K) alone invented a
-    // distribution of exactly net income on every pre-closing TB, because those
-    // earnings never moved through K.
+    // Owner transactions = change in total equity as the balance sheets present it (each side
+    // including its own unclosed earnings) less net income. Using the equity accounts (K) alone
+    // would invent a distribution of exactly net income on every pre-closing TB, because those
+    // earnings do not move through K.
     const priorTotalEquity = priorGrouping ? buildStatements(priorGrouping).totals.totalEquity : 0
     const financingEquityChange = (totalEquity - priorTotalEquity) - netIncome
     if (Math.abs(financingEquityChange) > CHANGE_THRESHOLD) financingItems.push({ label: 'Equity Changes (excl. Retained Earnings)', amount: financingEquityChange, source: 'K', indentLevel: 1 })

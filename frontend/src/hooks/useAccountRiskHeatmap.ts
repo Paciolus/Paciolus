@@ -1,5 +1,5 @@
 /**
- * useAccountRiskHeatmap Hook (Sprint 688)
+ * useAccountRiskHeatmap Hook
  *
  * POSTs normalized signals to /audit/account-risk-heatmap and optionally
  * downloads the CSV export for the same payload.

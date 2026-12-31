@@ -4,24 +4,27 @@ Preflight cache — short-lived in-memory store for file bytes parsed during pre
 Eliminates a second parse for the PDF preview → audit and workbook inspect → audit
 flows. Keyed by single-use, owner-bound UUID tokens.
 
-**What the data statement promises (Sprint 879d, review DH-07):** an uploaded file
-may sit in memory for up to 10 minutes. This cache is how it can:
+Preview access expires after 600 seconds. Abandoned entries are removed by the
+periodic sweeper. These are two events: an expired entry is never returned, and
+its bytes leave memory at the next sweep. The data statement's 10 minutes is the
+access limit.
 
-- **Timer, in every process.** A daemon sweeper thread removes expired entries
-  every ``sweep_interval`` seconds, so an abandoned preview in an idle worker is
-  gone within ``ttl + sweep_interval`` — expiry no longer waits for the next
-  ``put()``. The thread starts with the first ``put()`` in each process (and again
-  after a fork), so every Gunicorn worker has its own.
+- **Timer, in every process.** Expired entries are swept independently of
+  incoming requests: a daemon thread removes them every ``sweep_interval``
+  seconds, so the bytes of an abandoned preview in an idle worker are gone within
+  ``ttl + sweep_interval``. The thread starts with the first ``put()`` in each
+  process (and again after a fork), so every Gunicorn worker has its own.
 - **Byte budget + per-user limit.** ``max_total_bytes`` caps the whole cache
   (oldest evicted first); ``max_entries_per_owner`` caps one user (their oldest
   evicted). A single file larger than the budget is not cached (``put`` → None).
 - **Logout / account deletion.** :meth:`purge_owner` drops a user's entries in
-  this process; ``shared.preflight_purge.request_purge`` also records a purge
-  request that every other worker's sweeper applies on its next tick.
+  this process. Cross-worker purges propagate through the database because cached
+  bytes remain process-local: ``shared.preflight_purge.request_purge`` records a
+  purge request that every other worker's sweeper applies on its next tick.
 
-**Per process, by decision (CEO 2026-11-16):** the cache stays in memory in each
-worker — no Redis, no disk. A token presented to a worker that does not hold it
-is a miss; the browser always sends the file with the token
+**Per process, by decision:** the cache stays in memory in each worker — no
+Redis, no disk. A token presented to a worker that does not hold it is a miss;
+the browser always sends the file with the token
 (``buildTrialBalanceFormData``), so the miss is analysed from the re-sent bytes.
 """
 
@@ -39,7 +42,7 @@ from typing import Any, Optional
 logger = logging.getLogger(__name__)
 
 MAX_ENTRIES = 100
-TTL_SECONDS = 600  # 10 minutes — the published limit
+TTL_SECONDS = 600  # preview access expires after 10 minutes, the published limit
 MAX_TOTAL_BYTES = 256 * 1024 * 1024  # per process; two 100 MB uploads fit
 MAX_ENTRIES_PER_OWNER = 2  # a PDF preview and a workbook inspection
 SWEEP_INTERVAL_SECONDS = 15.0
@@ -105,7 +108,7 @@ class PreflightCache:
     ) -> str | None:
         """Cache file data and return a preflight token, or None if it cannot fit.
 
-        Sprint 840: pass ``owner_id`` so only the uploading user can consume
+        Pass ``owner_id`` so only the uploading user can consume
         the token (see :meth:`take`).
         """
         size = len(file_bytes)
@@ -148,7 +151,7 @@ class PreflightCache:
     def take(self, token: str, owner_id: int) -> PreflightEntry | None:
         """Atomically remove and return the entry, if ``owner_id`` uploaded it.
 
-        Sprint 840: one lock acquisition, so two concurrent requests cannot both
+        One lock acquisition, so two concurrent requests cannot both
         consume one token; a token presented by anyone other than its owner
         returns None and leaves the entry alone.
         """

@@ -1,4 +1,4 @@
-"""Upload capabilities — Sprint 890 (CEO brief 15B, review ST-05).
+"""Upload capabilities.
 
 The frontend kept its own size limit (50 MB), extension list, MIME list and label, and always
 offered ODS, while this backend enforces 100 MiB per file and turns ODS off by default
@@ -6,7 +6,7 @@ offered ODS, while this backend enforces 100 MiB per file and turns ODS off by d
 the frontend derives its file pickers, client-side checks, labels and too-large message from it
 (``frontend/src/hooks/useUploadCapabilities.ts``).
 
-Pre-launch order 20 (13A/13B): the row limits are per tool (``shared/row_limits.py``). The
+The row limits are per tool (``shared/row_limits.py``). The
 response carries the ledger default, the trial-balance limit as a distinct field, and one entry
 per tool that reads an uploaded file; the pricing FAQ and upload copy are written from these.
 
@@ -52,7 +52,7 @@ class UploadCapabilitiesResponse(BaseModel):
     trial_balance_max_rows: int
     row_limits: list[ToolRowLimitResponse]
     bulk_max_files: int
-    # Sprint 1012: the largest request body the server accepts (MaxBodySizeMiddleware). The
+    # The largest request body the server accepts (MaxBodySizeMiddleware). The
     # browser checks an export request against it before sending.
     max_request_body_bytes: int
     formats: list[UploadFormatResponse]

@@ -1,4 +1,5 @@
-"""AP vendor-name variations and payroll address matching as they were before pre-launch order 15 (item 15D).
+"""AP vendor-name variations and payroll address matching: the reference implementations the optimised
+engines must agree with.
 
 Copied verbatim from commit 92c21f23:
 ``services/audit/ap_testing/analysis.py::test_vendor_name_variations``
@@ -102,7 +103,7 @@ def vendor_name_variations_reference(
                                 "name_b": name_b,
                                 "similarity": round(ratio, 2),
                                 "combined_amount": round(combined_amount, 2),
-                                # Sprint 1127 added the two totals to the output, not to the matching.
+                                # The two totals are part of the output, not of the matching.
                                 "total_paid_a": round(vendor_totals[name_a], 2),
                                 "total_paid_b": round(vendor_totals[name_b], 2),
                             },

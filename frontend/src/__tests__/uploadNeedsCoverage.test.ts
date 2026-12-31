@@ -1,5 +1,5 @@
 /**
- * Sprint 906 (UX-6): every testing tool says which columns its file needs,
+ * Every testing tool says which columns its file needs,
  * worded from the engine's column detection.
  */
 import { readFileSync } from 'fs'

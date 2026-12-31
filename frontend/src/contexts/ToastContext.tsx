@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * ToastContext — Sprint 582: Global Toast Notification System
+ * ToastContext — Global Toast Notification System
  *
  * Provides a global toast notification system. Toast types:
  * - success (sage): file uploads, exports, saves
@@ -34,9 +34,9 @@ export interface Toast {
 }
 
 /**
- * Sprint 820: actions and state live in separate contexts. The actions are
+ * Actions and state live in separate contexts. The actions are
  * stable for the provider's lifetime, so the components that only *raise*
- * toasts (pages, upload and export hooks) no longer re-render every time a
+ * toasts (pages, upload and export hooks) do not re-render every time a
  * toast appears or expires — only the container, which reads the list, does.
  */
 export interface ToastActions {
@@ -74,7 +74,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     info: (title, description) => addToast({ type: 'info', title, description }),
   }), [addToast, removeToast])
 
-  // Sprint 1013: the upload and download transports announce each wait for a busy server;
+  // The upload and download transports announce each wait for a busy server;
   // say so while they retry, so the user knows the file is still selected and nothing failed.
   useEffect(() => {
     const onBusy = (event: Event) => {

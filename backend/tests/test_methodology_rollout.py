@@ -1,6 +1,6 @@
-"""Sprint 1091 onward (pre-launch order 22): the methodology record of every tool.
+"""The methodology record of every tool.
 
-``test_sprint1088_methodology_record.py`` holds the record's own rules, with journal entry testing
+``test_methodology_record.py`` holds the record's own rules, with journal entry testing
 as the example. This file holds each tool's declaration to its engine, and each tool's outputs to
 the record its analysis returned.
 """
@@ -24,7 +24,7 @@ import standards_registry
 from shared import methodology_record as mr
 from shared.methodology_specs import SPECS
 from tests.helpers.methodology_outputs import APPENDIX, assert_csv_prints, assert_pdf_prints, pdf_text
-from tests.test_sprint1015_round_listing import ROUTES as ROUND_ROUTES
+from tests.test_round_listing import ROUTES as ROUND_ROUTES
 from tools_registry import TOOLS
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -109,7 +109,7 @@ def test_the_version_follows_every_default_and_fixed_rule(tool):
 
 @pytest.mark.parametrize("tool", sorted(SPECS))
 def test_a_withheld_list_is_never_in_the_record(tool):
-    """Owner 2026-12-26: a workpaper must not tell a tested party which words or patterns to avoid."""
+    """A workpaper must not tell a tested party which words or patterns to avoid."""
     spec = SPECS[tool]
     record = mr.build_methodology_record(spec, spec.config_cls(), []).to_dict()
     text = json.dumps(record["parameters"]).lower()

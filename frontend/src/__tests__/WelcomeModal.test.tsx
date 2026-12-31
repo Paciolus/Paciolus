@@ -1,8 +1,8 @@
 /**
- * WelcomeModal tests — Sprint 583
+ * WelcomeModal tests
  *
  * Tests: first-run display, step navigation, skip, completion persistence,
- * and (Sprint 856) Escape-to-close, initial focus, Tab focus trap.
+ * and Escape-to-close, initial focus, Tab focus trap.
  */
 import { act, fireEvent } from '@testing-library/react'
 import { WelcomeModal } from '@/components/shared/WelcomeModal'

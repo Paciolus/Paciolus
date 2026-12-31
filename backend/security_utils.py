@@ -97,7 +97,7 @@ def read_csv_chunked(
 ) -> Generator[tuple[pd.DataFrame, int], None, None]:
     """Yield CSV chunks as (DataFrame, rows_processed) tuples.
 
-    Pre-launch order 20 (13C): with ``max_rows``, at most ``max_rows + 1`` records are read
+    With ``max_rows``, at most ``max_rows + 1`` records are read
     and their count is passed to ``refuse_rows`` before the first chunk is yielded, so a file
     over the limit is refused before any row is processed.
     """
@@ -142,7 +142,7 @@ def read_excel_chunked(
 ) -> Generator[tuple[pd.DataFrame, int], None, None]:
     """Yield Excel chunks as (DataFrame, rows_processed) tuples. Reads the sheet first.
 
-    Pre-launch order 20 (13C): with ``max_rows``, the sheet is read with at most
+    With ``max_rows``, the sheet is read with at most
     ``max_rows + 1`` data rows and their count is passed to ``refuse_rows`` before the first
     chunk is yielded.
     """
@@ -198,7 +198,7 @@ def read_xls_chunked(
     max_rows: int | None = None,
     refuse_rows: Callable[[int], None] | None = None,
 ) -> Generator[tuple[pd.DataFrame, int, str | int], None, None]:
-    """Bounded chunked read of a legacy .xls (pre-launch order 24, 11B).
+    """Bounded chunked read of a legacy .xls.
 
     Before any row becomes a DataFrame, the data rows of every sheet in ``sheet_names`` are
     counted from the reader's sheet dimensions (one sheet loaded at a time) and their total
@@ -240,7 +240,7 @@ def read_excel_multi_sheet_chunked(
 
     ``max_rows`` bounds each sheet's read (at most ``max_rows + 1`` data rows). For a legacy
     .xls the caller checks the total across the selected sheets from their dimensions first.
-    For .xlsx (pre-launch order 20, 13C) each sheet's bounded row count is passed to
+    For .xlsx each sheet's bounded row count is passed to
     ``refuse_rows`` before any of that sheet's chunks is yielded.
     """
     if engine is None:
@@ -255,9 +255,8 @@ def read_excel_multi_sheet_chunked(
         return
     log_secure_operation("read_excel_multi_sheet", f"Reading {len(sheet_names)} sheets: {sheet_names}")
 
-    # Sprint 892 (17A): one open of the workbook for every selected sheet (it was re-opened and
-    # re-parsed per sheet). ExcelFile.parse takes the same arguments as read_excel, so the frames
-    # are identical; chunks are still copied because callers modify them.
+    # One open of the workbook for every selected sheet. ExcelFile.parse takes the same arguments as
+    # read_excel, so the frames are identical; chunks are still copied because callers modify them.
     buffer = io.BytesIO(file_bytes)
     try:
         with pd.ExcelFile(buffer, engine=engine) as workbook:
@@ -298,9 +297,8 @@ _CURRENCY_NUMERIC_RE = re.compile(r"^\s*[\$£€]?\s*\(?\s*[\d,]+(?:\.\d+)?\s*\)
 def _strip_currency_formatting(value: object) -> object:
     """Strip currency formatting from a numeric-looking string cell.
 
-    Returns the value unchanged if it does not look numeric. Used by
-    the Sprint 671 PDF/DOCX dispatch path to make currency-formatted
-    values consumable by ``pd.to_numeric`` downstream. Examples:
+    Returns the value unchanged if it does not look numeric. Used by the PDF/DOCX dispatch path to make
+    currency-formatted values consumable by ``pd.to_numeric`` downstream. Examples:
 
     * ``"$284,500.00"``  → ``"284500.00"``
     * ``"(1,234.56)"``   → ``"-1234.56"``
@@ -334,19 +332,13 @@ def process_tb_chunked(
     leading-zero codes like ``"0010"``).  Numeric conversion for debit/credit
     columns happens downstream via ``pd.to_numeric(errors='coerce')``.
 
-    Sprint 671 Issue 14: This dispatcher historically only routed CSV and
-    Excel. Every other supported format (PDF, DOCX, ODS, OFX, QBO, IIF,
-    TSV, TXT) failed at the diagnostic ingestion layer with a generic
-    "Excel file format cannot be determined" / "OptionError" message,
-    even though preflight handled the same files via
-    ``parse_uploaded_file_by_format`` in ``shared/helpers.py``. The fix
-    is to route those formats through the same parser dispatch the
-    preflight uses, then convert the resulting list-of-dicts to a
-    DataFrame chunk so the streaming auditor consumes it unchanged.
+    Formats other than CSV and Excel (PDF, DOCX, ODS, OFX, QBO, IIF, TSV, TXT) go through the same parser
+    dispatch the preflight uses (``parse_uploaded_file_by_format`` in ``shared/helpers.py``); the resulting
+    list-of-dicts is converted to a DataFrame chunk so the streaming auditor consumes it unchanged.
     """
     log_secure_operation("process_tb_chunked", f"Processing trial balance in chunks (file: {filename})")
 
-    # Pre-launch order 20 (13B/13C): every format is read bounded to the trial-balance limit
+    # Every format is read bounded to the trial-balance limit
     # + 1 rows and refused on that count, with the preflight's message, before any chunk is
     # yielded. Flux reads its two trial balances through here too.
     from shared.row_limits import TRIAL_BALANCE, max_rows_for
@@ -356,7 +348,7 @@ def process_tb_chunked(
     filename_lower = filename.lower()
 
     if filename_lower.endswith(".xls"):
-        # Pre-launch order 24 (11B): refused from the sheet's dimensions before any row is
+        # Refused from the sheet's dimensions before any row is
         # read, then read with at most the trial-balance limit + 1 rows.
         for chunk, rows_processed, _sheet in read_xls_chunked(
             file_bytes,
@@ -369,7 +361,7 @@ def process_tb_chunked(
             yield chunk, rows_processed
         return
     if filename_lower.endswith(".xlsx"):
-        # Sprint 941: a Paciolus input template is read from its data sheet, never
+        # A Paciolus input template is read from its data sheet, never
         # from its Instructions or Example tab (None for every other workbook).
         from shared.template_marker import template_data_sheet
 
@@ -390,13 +382,10 @@ def process_tb_chunked(
         )
         return
 
-    # Sprint 671 Issue 14: Non-CSV/Excel formats route through the
-    # preflight parser dispatch. The result is a (columns, rows) tuple
-    # of plain Python dicts which we materialise into a DataFrame in
-    # one shot — parse_uploaded_file_by_format refuses them past the
-    # trial-balance limit (pre-launch order 20), so a single-chunk yield is acceptable. The streaming chunk loop
-    # in audit_trial_balance_streaming still iterates correctly even
-    # when the generator only produces one item.
+    # Non-CSV/Excel formats route through the preflight parser dispatch. The result is a (columns, rows) tuple
+    # of plain Python dicts which we materialise into a DataFrame in one shot — parse_uploaded_file_by_format
+    # refuses them past the trial-balance limit, so a single-chunk yield is acceptable. The streaming chunk loop
+    # in audit_trial_balance_streaming iterates correctly even when the generator only produces one item.
     _NON_TABULAR_EXTS = (".pdf", ".docx", ".ods", ".ofx", ".qbo", ".iif", ".tsv", ".txt")
     if filename_lower.endswith(_NON_TABULAR_EXTS):
         # Lazy import to avoid a circular dependency between
@@ -417,7 +406,7 @@ def process_tb_chunked(
         # null detection still fires correctly.
         df = df.replace({"nan": "", "None": ""})
 
-        # Sprint 671: PDF / DOCX / ODS parsers preserve currency formatting
+        # PDF / DOCX / ODS parsers preserve currency formatting
         # (commas, leading $, parenthesised negatives). The downstream
         # streaming auditor uses ``pd.to_numeric(errors='coerce')`` which
         # does NOT understand any of these formats — every formatted
@@ -432,9 +421,8 @@ def process_tb_chunked(
         yield df, len(df)
         return
 
-    # Unknown extension — fall back to the legacy try-CSV-then-Excel
-    # path so we don't regress on extension-less uploads. Broad catch
-    # is intentional (format detection).
+    # Unknown extension — try CSV, then Excel, so extension-less uploads work. Broad catch is intentional
+    # (format detection).
     try:
         yield from read_csv_chunked(
             file_bytes, chunk_size, dtype=str, max_rows=tb_max_rows, refuse_rows=enforce_tb_row_cap
@@ -460,7 +448,7 @@ def dataframe_to_bytes(df: pd.DataFrame, format: str = "csv") -> bytes:
     if format == "csv":
         df.to_csv(buffer, index=False)
     elif format == "excel":
-        # Sprint 879e (DH-06): pandas' openpyxl writer saves through openpyxl's
+        # pandas' openpyxl writer saves through openpyxl's
         # temp files; build the workbook and serialize it in memory instead.
         from openpyxl import Workbook
 
@@ -483,12 +471,11 @@ def dataframe_to_bytes(df: pd.DataFrame, format: str = "csv") -> bytes:
 
 
 # =============================================================================
-# Security event logging (Sprint 840 — claims review S5)
+# Security event logging
 # =============================================================================
 #
-# This used to append to a 1,000-entry in-memory list per worker that nothing
-# ever read, so failed logins, lockouts, CSRF blocks, upload-bomb detections
-# and refresh-token reuse alerts were discarded. Now:
+# Failed logins, lockouts, CSRF blocks, upload-bomb detections and refresh-token reuse alerts must reach
+# somewhere they can be read:
 #
 # * SECURITY_EVENTS go to the ``paciolus.security`` logger at WARNING — stdout,
 #   so Render's log stream and Loki (when enabled) keep them. Details pass
@@ -573,9 +560,8 @@ PERSISTED_EVENTS: frozenset[str] = frozenset(
     }
 )
 
-# PR #232 review: quote-stripping alone was not enough — some call sites put
-# the filename unquoted ("... for file: {file.filename}"). Details are now
-# written only for events whose call sites build them from IDs, counts and
+# Quote-stripping alone is not enough — some call sites put the filename unquoted ("... for file:
+# {file.filename}"). Details are written only for events whose call sites build them from IDs, counts and
 # masked emails; every other security event is logged by name alone.
 DETAIL_SAFE_EVENTS: frozenset[str] = frozenset(
     {

@@ -1,9 +1,7 @@
-"""Capped flag lists say how many they show of how many were flagged (Sprint 1015).
+"""Capped flag lists say how many they show of how many were flagged.
 
-Pre-launch order 21, item 10A (decision 5). The round-amount tests count every
-round amount but list only the ``round_amount_max_flags`` most severe (50 by
-default; a firm can change it). A result whose list was cut carries a
-``listing``::
+The round-amount tests count every round amount but list only the ``round_amount_max_flags`` most severe (50
+by default; a firm can change it). A result whose list was cut carries a ``listing``::
 
     {"shown": 50, "flagged": 812, "cap": 50,
      "selection": "the most severe, largest first within each severity"}
@@ -11,7 +9,7 @@ default; a firm can change it). A result whose list was cut carries a
 and every output that lists the flags says "50 of 812 shown". A list that was
 not cut carries no ``listing``. The wording is built here for the memo and the
 CSV; the screen builds the same text in ``frontend/src/utils/flagListing.ts``
-(``test_sprint1015_round_listing.py`` pins the two to the same words).
+(``test_round_listing.py`` pins the two to the same words).
 
 The cut result also keeps one ``FlagRecord`` per flag (row, severity, amount)
 outside ``to_dict()``, so the composite counts the whole flagged population
@@ -45,7 +43,7 @@ def build_listing(
 ) -> Optional[dict[str, Any]]:
     """The ``listing`` of a capped list, or ``None`` when every flag is listed.
 
-    ``by_severity`` (Sprint 1018, 10D): the flags of every severity, listed or
+    ``by_severity``: the flags of every severity, listed or
     not, so a memo heading can say "4 HIGH of 812 flagged" whatever the cap.
     """
     if flagged <= shown:
@@ -115,7 +113,7 @@ def cut_listings(test_results: Iterable[dict[str, Any]]) -> list[tuple[str, dict
 
 
 # ---------------------------------------------------------------------------
-# Representative entries (Sprint 1019, item 10E)
+# Representative entries
 # ---------------------------------------------------------------------------
 # JE T9 and four AR tests flag representative entries by design: the largest
 # few of a group (a user's postings, an aging bucket, a customer's items). The
@@ -157,7 +155,7 @@ def csv_representative_lines(test_name: str, groups: list[dict[str, Any]]) -> li
 
 
 def preparer_population_label(test_results: Iterable[dict[str, Any]]) -> str:
-    """What the preparer analysis counts (Sprint 1020, 10F).
+    """What the preparer analysis counts.
 
     It reads the listed flags; a list cut at its cap lists only part of its
     flags, so when one was cut the figure is said to be of the flags listed.

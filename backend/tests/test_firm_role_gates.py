@@ -1,6 +1,6 @@
-"""Sprint 853 (review AZ-15): destructive actions on firm records need a role.
+"""Destructive actions on firm records need a role.
 
-CEO decision (2026-11-16): deleting a client, or archiving an engagement,
+Deleting a client, or archiving an engagement,
 expectation or misstatement, needs the firm's owner or an admin. Members can
 still create and edit. Only the owner can remove an admin.
 
@@ -116,9 +116,8 @@ async def _delete_client(api, f, hdr):  # noqa: ANN001, ANN202
 
 
 async def _delete_busy_client(api, f, hdr):  # noqa: ANN001, ANN202
-    # Sprint 920: a client with an engagement and workpaper records — the case
-    # that crashed on production (IntegrityError) while only the empty client
-    # was tested.
+    # A client with an engagement and workpaper records: a physical delete raises IntegrityError here, which
+    # an empty client does not show.
     return await api.delete(f"/clients/{f.client_id}", headers=hdr)
 
 
@@ -141,7 +140,7 @@ async def _archive_misstatement(api, f, hdr):  # noqa: ANN001, ANN202
 def _intact(action: str, db: Session, f: _Firm) -> bool:
     db.expire_all()
     if action in ("delete_client", "delete_busy_client"):
-        # Sprint 920: "delete client" archives; intact = still active.
+        # "delete client" archives; intact = still active.
         client = db.get(Client, f.empty_client_id if action == "delete_client" else f.client_id)
         return client is not None and client.archived_at is None
     if action.startswith("archive_engagement"):

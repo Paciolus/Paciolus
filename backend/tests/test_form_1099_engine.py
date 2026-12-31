@@ -1,9 +1,7 @@
-"""Sprint 634 — 1099 Vendor Threshold Review engine tests.
+"""1099 Vendor Threshold Review engine tests.
 
-Sprint 837: the original tests ran as tax year 2026 while asserting the $600
-rules. For 2026 the 1099-NEC / 1099-MISC threshold is $2,000, so those tests
-pinned the stale figure; they now run as 2025, the last year the $600 rules
-apply. The 2026+ behaviour is covered by TestSprint837ThresholdsByYear.
+For 2026 the 1099-NEC / 1099-MISC threshold is $2,000, so tests of the $600 rules run as 2025, the last year
+those rules apply. The 2026+ behaviour is covered by TestThresholdsByYear.
 """
 
 from decimal import Decimal
@@ -165,7 +163,7 @@ class TestAggregation:
             tax_year=2025,
             vendors=[_vendor()],
             payments=[
-                # Sprint 826 (F6): rents must reach $600 on their own — this test
+                # Rents must reach $600 on their own — this test
                 # used $500 + $400, which is not a filing at all under per-box
                 # thresholds. Once one box qualifies, every box is reported.
                 _payment(amount="700", category=PaymentCategory.RENTS),
@@ -234,8 +232,8 @@ class TestSummary:
             tax_year=2025,
             vendors=[
                 _vendor(vendor_id="V1", name="Vendor A"),
-                # Distinct TIN: with the shared default these are one payee
-                # (Sprint 826, F3 — filing is per TIN, not per vendor record).
+                # Distinct TIN: with the shared default these are one payee (filing is per TIN, not per
+                # vendor record).
                 _vendor(vendor_id="V2", name="Vendor B", tin="98-7654321"),
             ],
             payments=[
@@ -275,17 +273,17 @@ class TestSerialisation:
 
 class TestThresholdConstants:
     def test_pre_2026_thresholds_match_irs_standards(self):
-        """Sprint 837: FORM_THRESHOLDS holds the figures for tax years through 2025."""
+        """FORM_THRESHOLDS holds the figures for tax years through 2025."""
         assert FORM_THRESHOLDS[FormType.NEC] == Decimal("600")
         assert FORM_THRESHOLDS[FormType.MISC] == Decimal("600")
         assert FORM_THRESHOLDS[FormType.INT] == Decimal("10")
 
 
-class TestSprint826:
-    """Sprint 823 discovery findings F1, F2, F3, F6, F7."""
+class TestReportingRules:
+    """Box assignment, thresholds and payee grouping."""
 
     def test_royalties_report_at_ten_dollars(self):
-        """F1: a $450 royalty produced no 1099-MISC (it used the $600 threshold)."""
+        """A $450 royalty needs a 1099-MISC: the threshold is $10, not $600."""
         cfg = Form1099Config(
             tax_year=2025, vendors=[_vendor()], payments=[_payment(amount="450", category=PaymentCategory.ROYALTIES)]
         )
@@ -294,7 +292,7 @@ class TestSprint826:
         assert candidate.box_amounts[0].box == 2
 
     def test_misc_threshold_is_per_box_not_combined(self):
-        """F6: rents $400 + medical $300 is not a $700 filing."""
+        """Rents $400 + medical $300 is not a $700 filing."""
         cfg = Form1099Config(
             tax_year=2025,
             vendors=[_vendor()],
@@ -306,7 +304,7 @@ class TestSprint826:
         assert prepare_1099s(cfg).candidates == []
 
     def test_other_income_is_misc_box_3(self):
-        """F7: it was reported in box 0, which does not exist."""
+        """Other income goes in box 3."""
         cfg = Form1099Config(
             tax_year=2025, vendors=[_vendor()], payments=[_payment(amount="900", category=PaymentCategory.OTHER)]
         )
@@ -314,7 +312,7 @@ class TestSprint826:
         assert candidate.box_amounts[0].box == 3
 
     def test_payments_dated_outside_the_tax_year_are_excluded(self):
-        """F2: payment_date was never read; Dec 2024 and Jan 2026 counted toward 2025."""
+        """Dec 2024 and Jan 2026 payments do not count toward 2025."""
         cfg = Form1099Config(
             tax_year=2025,
             vendors=[_vendor()],
@@ -329,7 +327,7 @@ class TestSprint826:
         assert result.summary["payments_outside_tax_year"] == 2
 
     def test_vendor_records_sharing_a_tin_are_one_payee(self):
-        """F3: $400 + $400 under two vendor IDs with one TIN produced no 1099."""
+        """$400 + $400 under two vendor IDs with one TIN is $800 to one payee."""
         cfg = Form1099Config(
             tax_year=2025,
             vendors=[_vendor(vendor_id="V1"), _vendor(vendor_id="V1-OLD", name="Test Vendor (old record)")],
@@ -342,13 +340,13 @@ class TestSprint826:
 
     @pytest.mark.parametrize("entity", [EntityType.GOVERNMENT, EntityType.TAX_EXEMPT])
     def test_governments_and_tax_exempt_payees_are_not_reported(self, entity):
-        """F8: $5,000 to each was reported as 1099-NEC."""
+        """$5,000 to each produces no 1099."""
         cfg = Form1099Config(tax_year=2025, vendors=[_vendor(entity=entity)], payments=[_payment(amount="5000")])
         assert prepare_1099s(cfg).candidates == []
 
     def test_attorney_fees_are_nec_even_for_a_corporate_law_firm(self):
-        """F4: fees for legal services had no correct path — "legal" went to MISC
-        box 10 (gross proceeds) and "nonemployee_comp" excluded the corporation."""
+        """Fees for legal services go to NEC, not to MISC box 10 (gross
+        proceeds), and the corporate exemption does not apply to them."""
         cfg = Form1099Config(
             tax_year=2025,
             vendors=[_vendor(entity=EntityType.CORPORATION)],
@@ -368,8 +366,8 @@ class TestSprint826:
         assert (candidate.form_type, candidate.box_amounts[0].box) == ("1099-MISC", 10)
 
 
-class TestSprint837ThresholdsByYear:
-    """Sprint 837: 1099 thresholds are keyed by tax year.
+class TestThresholdsByYear:
+    """1099 thresholds are keyed by tax year.
 
     The engine applied $600 to every year. Secondary sources report that the
     One Big Beautiful Bill Act (2025) raised the 1099-NEC / 1099-MISC threshold
@@ -472,7 +470,7 @@ class TestSprint837ThresholdsByYear:
         assert candidate.box_amounts[0].box == 10
         box10 = next(i for i in result.thresholds.items if i.form_type == FormType.MISC and i.box == 10)
         assert box10.amount == Decimal("600")
-        # Sprint 860: the IRS instructions list box 10 under "At least $600".
+        # The IRS instructions list box 10 under "At least $600".
         assert box10.needs_confirmation is False
         assert "Instructions for Forms 1099-MISC and 1099-NEC" in box10.basis
 

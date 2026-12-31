@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 
 /**
- * DotGridHero — Sprint 950 (Product Stage).
+ * DotGridHero
  *
  * The hero backdrop every marketing page opens with: a masked dot grid, faint
  * ruled lines and a soft sage glow, all decorative. Content goes on top.

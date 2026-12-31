@@ -1,9 +1,8 @@
 """Backward-compatibility shim for the flux engine.
 
-The implementation moved to ``services.audit.flux.analysis`` per ADR-018
-(Sprint 753 pattern, Sprint 748b/759 follow-up). This module re-exports
+The implementation is ``services.audit.flux.analysis`` (ADR-018). This module re-exports
 the public API so existing ``from flux_engine import ...`` statements
-continue to work without modification.
+work.
 
 New code should import directly from the per-tool package:
 

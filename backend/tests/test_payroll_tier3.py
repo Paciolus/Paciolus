@@ -160,7 +160,7 @@ class TestGhostEmployeeIndicators:
         assert result.flagged_entries[0].entry.employee_id == "E001"
 
     def test_single_period_register_is_not_flagged_wholesale(self, detection_no_dept):
-        """Sprint 829: one pay run means one entry per employee — not a ghost signal."""
+        """One pay run means one entry per employee — not a ghost signal."""
         entries = [
             PayrollEntry(
                 employee_id=f"E{i:03d}",
@@ -236,7 +236,7 @@ class TestGhostEmployeeIndicators:
 
 
 # =============================================================================
-# TestHRMasterCrossFile (PR-T9 — Sprint 642)
+# TestHRMasterCrossFile (PR-T9)
 # =============================================================================
 
 
@@ -495,7 +495,7 @@ class TestDuplicateTaxIds:
 
 
 # =============================================================================
-# SCORING CALIBRATION (Sprint 86)
+# SCORING CALIBRATION
 # =============================================================================
 
 
@@ -585,7 +585,7 @@ class TestScoringCalibration:
 
 
 # =============================================================================
-# API ROUTE REGISTRATION (Sprint 86)
+# API ROUTE REGISTRATION
 # =============================================================================
 
 

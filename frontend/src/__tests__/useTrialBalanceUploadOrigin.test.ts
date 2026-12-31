@@ -1,5 +1,5 @@
 /**
- * Sprint 886 (review OUT-16): the trial balance page tells the server how it set
+ * The trial balance page tells the server how it set
  * the materiality threshold — the pre-filled default (saved firm setting or the
  * Paciolus default), the engagement's performance materiality, or the user's own
  * entry — so every export names the real origin instead of "manual".

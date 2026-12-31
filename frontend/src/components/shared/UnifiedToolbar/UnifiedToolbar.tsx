@@ -1,14 +1,14 @@
 'use client'
 
 /**
- * UnifiedToolbar — Sprint 499
+ * UnifiedToolbar
  *
  * Three-zone toolbar following professional SaaS conventions (Figma/Linear/Stripe):
  *   Zone 1 — Left (Identity): Logo only
  *   Zone 2 — Center (Primary Nav): Icon+label links, Tools mega-dropdown
  *   Zone 3 — Right (User/System): Icon-only search, settings, avatar
  *
- * Sprint 962 (E2 "Annual Report" look): paper ground on a 1px obsidian rule,
+ * Paper ground on a 1px obsidian rule,
  * a serif 900 wordmark, plain text links, the active item underlined in
  * sage-700. The Tools dropdown panel stays boxed.
  * Mobile: Collapses to hamburger with slide-out drawer.
@@ -212,10 +212,9 @@ export function UnifiedToolbar() {
       </div>
     </nav>
 
-      {/* Mobile drawer — rendered OUTSIDE <nav> (Sprint 919): the nav's
-          backdrop-filter makes it the containing block for fixed descendants,
-          so inside it the drawer's top/bottom resolved against the 56px bar and
-          it opened at 0px tall on every phone. */}
+      {/* Mobile drawer — rendered OUTSIDE <nav>: the nav's backdrop-filter makes it the containing
+          block for fixed descendants, so inside it the drawer's top/bottom would resolve against
+          the 56px bar and it would open at 0px tall on every phone. */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.nav

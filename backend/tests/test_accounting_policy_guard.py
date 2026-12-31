@@ -1,4 +1,4 @@
-"""Tests for the Accounting Policy Guard — Sprint 378.
+"""Tests for the Accounting Policy Guard.
 
 Each test class covers one of the 5 rules with synthetic passing and
 failing source strings. Tests verify: violation count, rule name,
@@ -28,13 +28,10 @@ from guards.checkers.monetary_float import (
 class TestMonetaryFloat:
     """Float detection on monetary columns in protected classes.
 
-    **Fixtures are written in SQLAlchemy 2.0 ``mapped_column`` style, because
-    that is what every model in this repository uses.** The pre-2026-10-22
-    version of this class used only the 1.x ``Column(...)`` form, which appears
-    **zero** times in the three files the rule scans — so the tests exercised a
-    syntax the codebase does not contain while the checker was blind to the
-    syntax it does. Both were green. See the module docstring of
-    ``guards/checkers/monetary_float.py``.
+    **Fixtures are written in SQLAlchemy 2.0 ``mapped_column`` style, because that is what every model in
+    this repository uses.** Fixtures in the 1.x ``Column(...)`` form would exercise a syntax the scanned
+    files do not contain, and stay green while the checker is blind to the syntax they do. See the module
+    docstring of ``guards/checkers/monetary_float.py``.
 
     ``TestMonetaryFloatLegacyColumnForm`` below keeps coverage of the 1.x form.
     """
@@ -395,11 +392,10 @@ def archive(db, record):
         violations = check_hard_delete_source(source, "routes/cleanup.py", self.PROTECTED)
         assert len(violations) == 0
 
-    # ── SQLAlchemy 2.0 Core delete (added 2026-10-22) ───────────────────
+    # ── SQLAlchemy 2.0 Core delete ───────────────────
     #
-    # Regression-proved before the fix: injecting the first of these into a
-    # scanned route left the gate green. Measured at the time: zero such call
-    # sites existed in the codebase, so this was latent rather than live.
+    # A Core delete removes rows without going through ``db.delete``, so the
+    # guard must recognise it too.
 
     def test_core_delete_construct_flagged(self):
         source = """from sqlalchemy import delete

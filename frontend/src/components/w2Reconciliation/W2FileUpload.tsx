@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * W-2 / W-3 Reconciliation triple-CSV upload — Sprint 689d.
+ * W-2 / W-3 Reconciliation triple-CSV upload.
  *
  * Three optional file drops (payroll.csv is required; w2_drafts.csv
  * and form_941.csv are optional). Each is parsed client-side before
@@ -29,7 +29,7 @@ interface W2FileUploadProps {
   onAnalyze: (payload: W2ReconciliationRequest) => void
   onExport: (payload: W2ReconciliationRequest) => void
   loading: boolean
-  /** The tax years with built-in limits and the one chosen (Sprint 1134); no run without one. */
+  /** The tax years with built-in limits and the one chosen; no run without one. */
   taxYears: TaxYearState
 }
 

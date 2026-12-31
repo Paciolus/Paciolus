@@ -1,5 +1,5 @@
 """
-Billing Schemas — extracted from routes/billing.py (Sprint 544).
+Billing Schemas (used by routes/billing.py).
 """
 
 from typing import Any
@@ -8,9 +8,9 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from billing.price_config import max_additional_seats
 
-# Sprint 881: the largest add-on count any tier may buy self-serve (Enterprise: 100 - 20 = 80),
-# derived from billing/price_config.py and shared/entitlements.py instead of literals (60, 22)
-# that matched neither. The per-tier limit is enforced where the tier is known.
+# The largest add-on count any tier may buy self-serve (Enterprise: 100 - 20 = 80), derived from
+# billing/price_config.py and shared/entitlements.py. The per-tier limit is enforced where the tier is
+# known.
 MAX_ADD_ON_SEATS = max(max_additional_seats(tier) for tier in ("professional", "enterprise"))
 
 
@@ -45,7 +45,7 @@ class CheckoutRequest(BaseModel):
 
 
 class ChangePlanRequest(BaseModel):
-    """Move the existing subscription to another plan or billing interval (Sprint 881)."""
+    """Move the existing subscription to another plan or billing interval."""
 
     tier: str = Field(..., pattern="^(solo|professional|enterprise)$")
     interval: str = Field(..., pattern="^(monthly|annual)$")
@@ -72,12 +72,12 @@ class SubscriptionResponse(BaseModel):
     total_seats: int = 1
     dpa_accepted_at: str | None = None
     dpa_version: str | None = None
-    # Sprint 997 (pre-launch 6A): the server's own trial answer, so the checkout and
+    # The server's own trial answer, so the checkout and
     # upgrade copy never promise a trial the checkout won't grant. Same rule as
     # orchestrate_checkout: one introductory trial per account (users.trial_used_at).
     trial_eligible: bool = False
     trial_days: int = 0
-    # Sprint 997 (6B): whether GET /billing/portal-session would open the payment
+    # Whether GET /billing/portal-session would open the payment
     # portal for this session. Separate from having paid features, so a past-due
     # account can still reach "Manage Payment Details".
     can_manage_payment: bool = False
@@ -117,7 +117,7 @@ class SeatChangeResponse(BaseModel):
 
 
 class CancelRequest(BaseModel):
-    """Optional cancellation reason for analytics (Phase LX)."""
+    """Optional cancellation reason for analytics."""
 
     reason: str | None = Field(None, max_length=200)
 

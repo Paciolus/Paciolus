@@ -16,7 +16,7 @@ from typing import Any
 def structural_findings(abnormal_balances: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Findings that are anomalies, without the materiality-coverage rows.
 
-    Sprint 927: coverage rows (``coverage_analysis``, Sprint 668) document the
+    Coverage rows (``coverage_analysis``) document the
     largest balance in each category. They are kept in ``abnormal_balances`` for
     the "Materiality Coverage Analysis" section, but they are not anomalies and
     are excluded from every count, score and coverage figure.
@@ -27,10 +27,9 @@ def structural_findings(abnormal_balances: list[dict[str, Any]]) -> list[dict[st
 def material_exception_coverage(abnormal_balances: list[dict[str, Any]], total_debits: Any) -> tuple[Decimal, Decimal]:
     """(flagged value, percent of total debits) of the material structural exceptions.
 
-    Sprint 927: one definition for the pipeline's score input and the PDF's
-    "Risk-Weighted Coverage" line, which had drifted apart: the PDF summed the
-    coverage rows too and reported a flagged value larger than the whole TB.
-    The injected ``tb_out_of_balance`` entry (Sprint 667) is excluded as well.
+    One definition for the pipeline's score input and the PDF's "Risk-Weighted Coverage" line. Coverage rows
+    are not summed: they can make the flagged value larger than the whole TB. The injected
+    ``tb_out_of_balance`` entry is excluded as well.
     """
     flagged = sum(
         (
@@ -48,10 +47,9 @@ def material_exception_coverage(abnormal_balances: list[dict[str, Any]], total_d
 def build_risk_summary(abnormal_balances: list[dict[str, Any]]) -> dict[str, Any]:
     """Build risk summary dict from merged abnormal balances.
 
-    Counts by severity (high/medium/low) and by anomaly type. Sprint 927: the
-    totals and severity counts exclude materiality-coverage rows, which are not
-    anomalies (the screen and the PDF said "8 items flagged, 3 high" for a TB
-    with one exception). The per-type counts still include them.
+    Counts by severity (high/medium/low) and by anomaly type. The totals and severity counts exclude
+    materiality-coverage rows, which are not anomalies (counting them, a TB with one exception could read "8
+    items flagged, 3 high"). The per-type counts still include them.
     """
     findings = structural_findings(abnormal_balances)
     high_severity = sum(1 for ab in findings if ab.get("severity") == "high")
@@ -74,7 +72,7 @@ def build_risk_summary(abnormal_balances: list[dict[str, Any]]) -> dict[str, Any
     asset_concentration = sum(1 for ab in abnormal_balances if ab.get("anomaly_type") == "asset_concentration")
     liability_concentration = sum(1 for ab in abnormal_balances if ab.get("anomaly_type") == "liability_concentration")
     expense_concentration = sum(1 for ab in abnormal_balances if ab.get("anomaly_type") == "expense_concentration")
-    # Sprint 526: Count new anomaly types
+    # Count anomaly types
     related_party_count = sum(
         1 for ab in abnormal_balances if ab.get("anomaly_type") == "related_party" or ab.get("is_related_party")
     )

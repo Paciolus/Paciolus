@@ -1,5 +1,5 @@
 """
-Analytical Expectation memo generator — Sprint 728a (ISA 520).
+Analytical Expectation memo generator (ISA 520).
 
 Produces the workpaper PDF for an engagement's analytical-procedure
 expectations. Reads from the persisted ``AnalyticalExpectation`` rows;
@@ -64,7 +64,7 @@ _TARGET_TYPE_LABEL = {
 }
 
 # Column shares of the frame width: Target, Expected, Threshold, Basis Tags,
-# Actual, Variance, Status (Sprint 885, OUT-26). They sum to 1.
+# Actual, Variance, Status. They sum to 1.
 _SCHEDULE_COLUMN_SHARES = (0.21, 0.13, 0.11, 0.17, 0.13, 0.11, 0.14)
 
 
@@ -112,7 +112,7 @@ _SOURCE_LABEL = {
 
 
 def _format_actual(exp: AnalyticalExpectation) -> str:
-    """Sprint 879b: an expectation with no captured actual says so — never blank or $0.00."""
+    """An expectation with no captured actual says so — never blank or $0.00."""
     if exp.result_actual_value is None:
         return NOT_CAPTURED
     return _format_money(exp.result_actual_value)
@@ -206,7 +206,7 @@ class AnalyticalExpectationMemoGenerator:
             .all()
         )
 
-        # Sprint 813: the disclaimer banner precedes the cover, so the story
+        # The disclaimer banner precedes the cover, so the story
         # builds its own cover; render_memo owns page setup and page chrome.
         def _body(memo: MemoContext) -> None:
             memo.story.extend(
@@ -355,7 +355,7 @@ class AnalyticalExpectationMemoGenerator:
                 if not items:
                     continue
 
-                # Sprint 885 (OUT-26): the type heading never sits alone at the foot of a page.
+                # The type heading never sits alone at the foot of a page.
                 story.append(
                     Paragraph(
                         f"<b>{user_text(_TARGET_TYPE_LABEL[target_type])}</b> ({len(items)})",
@@ -390,9 +390,8 @@ class AnalyticalExpectationMemoGenerator:
                         ]
                     )
 
-                # Sprint 885 (OUT-26): the widths added up to 7.5in on a 7in frame, so the
-                # table ran past the margins. They are now shares of the real frame
-                # width, and the header row repeats on every page.
+                # Widths are shares of the real frame width, so the table stays inside the margins, and the
+                # header row repeats on every page.
                 table = Table(
                     table_data,
                     colWidths=[share * doc_width for share in _SCHEDULE_COLUMN_SHARES],
@@ -491,8 +490,8 @@ class AnalyticalExpectationMemoGenerator:
                 )
             )
 
-        # Sprint 887 (OUT-29): a signature line only when the firm asks for one, with the
-        # name and date it supplied (it printed "Auditor: ____ Date: ____" on every export).
+        # A signature line only when the firm asks for one, with the
+        # name and date it supplied.
         if signoff is not None and signoff.include and signoff.lines():
             story.append(Spacer(1, 12))
             for line in signoff.lines():

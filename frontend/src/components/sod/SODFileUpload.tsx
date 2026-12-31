@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * SoD dual-CSV upload surface — Sprint 689b.
+ * SoD dual-CSV upload surface.
  *
  * Two file drops (users + roles), each parsed client-side before the
  * analyze button posts JSON to /audit/sod/analyze. Enterprise-tier gated

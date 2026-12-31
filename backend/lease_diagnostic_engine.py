@@ -1,6 +1,6 @@
 """
 Paciolus — Lease Account Diagnostic Engine
-Sprint 357: Phase XLIX — IFRS 16 / ASC 842
+IFRS 16 / ASC 842
 
 Identifies lease-related accounts from the trial balance via keyword matching,
 pairs ROU assets with lease liabilities, and runs four deterministic tests:

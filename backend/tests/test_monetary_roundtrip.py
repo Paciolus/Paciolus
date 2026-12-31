@@ -1,5 +1,5 @@
 """
-Monetary Precision Roundtrip Tests — Sprint 343
+Monetary Precision Roundtrip Tests
 
 Integration tests verifying Decimal precision through the full stack:
 - 0.1+0.2 class verification
@@ -161,7 +161,7 @@ class TestDBRoundtrip:
 
         fetched = db_session.query(Engagement).filter_by(id=eng.id).one()
         d = fetched.to_dict()
-        # to_dict() now returns str(materiality_amount); SQLite Numeric stores as float
+        # to_dict() returns str(materiality_amount); SQLite Numeric stores as float
         # so str(Decimal) may be "75000.5" or str(float) "75000.5"
         assert Decimal(d["materiality_amount"]) == Decimal("75000.50")
 

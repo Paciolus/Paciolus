@@ -1,5 +1,5 @@
 /**
- * Lead Sheet Types - Sprint 50
+ * Lead Sheet Types
  *
  * Types for lead sheet mapping and grouping in audit workpapers.
  * Lead sheets (A-Z) organize accounts by standard audit categories.
@@ -63,15 +63,13 @@ export interface LeadSheetGrouping {
   /**
    * How many accounts the classifier could not place.
    *
-   * Sprint 808: renamed from `unmapped_count`, which the API has never sent —
-   * `lead_sheet_grouping_to_dict` emits `unclassified_count`. The mismatch was
-   * silent and load-bearing: `LeadSheetSection.tsx` guarded its unclassified
-   * badge on `data.unmapped_count > 0`, i.e. `undefined > 0`, so the badge had
-   * never rendered for any upload. `total_accounts` was not sent either, so the
-   * header printed an empty count ("` accounts`"); the backend now sends both.
+   * The API sends `unclassified_count` (`lead_sheet_grouping_to_dict`), not `unmapped_count`. A
+   * name the API does not send fails silently: `undefined > 0` is false, so the unclassified badge
+   * in `LeadSheetSection.tsx` would never render. The header prints `total_accounts`, which the
+   * backend also sends.
    */
   unclassified_count: number
-  /** Names of the unclassified accounts, so the UI can say which (finding D-7). */
+  /** Names of the unclassified accounts, so the UI can say which. */
   unclassified_accounts: string[]
   total_accounts: number
 }

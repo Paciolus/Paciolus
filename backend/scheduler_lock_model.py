@@ -1,7 +1,7 @@
 """
 Scheduler lock model for preventing multi-worker job duplication.
 
-AUDIT-06 FIX 3: DB-backed execution lock for APScheduler jobs.
+DB-backed execution lock for APScheduler jobs.
 
 When running under Gunicorn with WEB_CONCURRENCY > 1, every worker starts
 its own APScheduler instance. Without coordination, all jobs run N times.

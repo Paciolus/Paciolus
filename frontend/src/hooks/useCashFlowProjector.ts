@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Cash Flow Projector hook — Sprint 689g.
+ * Cash Flow Projector hook.
  */
 
 import type {

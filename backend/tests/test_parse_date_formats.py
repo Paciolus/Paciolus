@@ -1,4 +1,4 @@
-"""Sprint 819 item 4: ``parse_date(..., formats=...)``.
+"""``parse_date(..., formats=...)``.
 
 AR's reference date and the currency rate table accept a deliberately narrow
 set of date forms (their error messages name them). They now call the shared

@@ -80,7 +80,7 @@ from shared.parsing_helpers import parse_amount
 
 
 def _detect_currency_column(columns: list[str]) -> Optional[str]:
-    """A currency column in the file, if any (Sprint 890, 15D)."""
+    """A currency column in the file, if any."""
     from currency_engine import detect_currency_column
 
     return detect_currency_column(columns)
@@ -89,7 +89,7 @@ def _detect_currency_column(columns: list[str]) -> Optional[str]:
 def _text(column: "pd.Series") -> "pd.Series":
     """A column as stripped text, a missing cell as "".
 
-    Sprint 929: under pandas 3 ``astype(str)`` keeps a missing cell as NaN (a
+    Under pandas 3 ``astype(str)`` keeps a missing cell as NaN (a
     float), so a blank Account Name next to an account number, or a trailing
     empty row, raised AttributeError on ``.lower()`` and the analysis 500ed.
     """
@@ -98,7 +98,7 @@ def _text(column: "pd.Series") -> "pd.Series":
 
 @dataclass
 class AccountKeyState:
-    """Sprint 944: the account keys of one-number-several-names accounts (Sprint 937), shareable.
+    """The account keys of one-number-several-names accounts, shareable.
 
     A multi-sheet audit hands one instance to every sheet's auditor, so the same number and name
     get the same key on every sheet (they consolidate) and a different name under a number already
@@ -137,24 +137,24 @@ class StreamingAuditor:
         self._credit_chunks: list[Decimal] = []
         self.total_rows = 0
 
-        # BUG-006: Track missing field counts for data quality scoring
+        # Track missing field counts for data quality scoring
         self.missing_names_count = 0
         self.missing_balances_count = 0
-        # Sprint 937 (evaluation P2-12): the names seen under each account number, in order,
+        # The names seen under each account number, in order,
         # the key each (number, name) pair is analysed under, and every key handed out.
-        # Sprint 944: a multi-sheet audit passes one shared state to every sheet.
+        # A multi-sheet audit passes one shared state to every sheet.
         keys = account_keys or AccountKeyState()
         self._code_names: dict[str, list[str]] = keys.code_names
         self._pair_keys: dict[tuple[str, str], str] = keys.pair_keys
         self._used_keys: set[str] = keys.used_keys
 
-        # Sprint 666: Totals-row exclusion counter (see process_chunk)
+        # Totals-row exclusion counter (see process_chunk)
         self.totals_rows_excluded = 0
-        # Sprint 917 (MP-11): the labels of excluded TOTAL / Grand Total rows, and
+        # The labels of excluded TOTAL / Grand Total rows, and
         # the positions of held rows that carry such a label.
         self.totals_row_labels: list[str] = []
         self._labelled_held: set[int] = set()
-        # Sprint 943 (evaluation c21): subtotal rows that restate the detail rows above them
+        # Subtotal rows that restate the detail rows above them
         # are left out of every total; counted, and the first SUBTOTAL_ROWS_REPORTED named.
         self._subtotals = SubtotalDetector()
         self.subtotal_rows_excluded = 0
@@ -164,7 +164,7 @@ class StreamingAuditor:
         # ``account_balances`` property, which finishes ingestion first)
         self._account_balances: dict[str, dict[str, Decimal]] = {}
 
-        # Sprint 883: totals-row candidates held back until the file's last
+        # Totals-row candidates held back until the file's last
         # rows are known — (position in file, row, debit, credit)
         self._held_rows: list[tuple[int, pd.DataFrame, pd.Series, pd.Series]] = []
         self._rows_seen = 0
@@ -175,23 +175,23 @@ class StreamingAuditor:
         self.account_col: Optional[str] = None
         self.columns_discovered = False
 
-        # Sprint 526: Supplementary column detection
+        # Supplementary column detection
         self.account_type_col: Optional[str] = None
         self.account_name_col: Optional[str] = None
-        # Sprint 890 (15D): the currency column, if the file has one, and each account's currencies.
+        # The currency column, if the file has one, and each account's currencies.
         self.currency_col: Optional[str] = None
         self.provided_account_currencies: dict[str, set[str]] = {}
 
-        # Sprint 526: Provided account types and names from CSV columns
+        # Provided account types and names from CSV columns
         self.provided_account_types: dict[str, str] = {}
         self.provided_account_names: dict[str, str] = {}
-        # Sprint 535: Provided account subtypes from CSV "subtype" column
+        # Provided account subtypes from CSV "subtype" column
         self.provided_account_subtypes: dict[str, str] = {}
 
         # Column detection result (Day 9.2)
         self.column_detection: Optional[ColumnDetectionResult] = None
 
-        # Legacy backward-compat attributes
+        # Compatibility attributes
         self._CSV_TYPE_MAP = None  # resolved via audit.classification
         self._CSV_TYPE_SUFFIXES = None
         self._csv_type_log_count: int = 0
@@ -236,7 +236,7 @@ class StreamingAuditor:
             supplementary = detect_columns(all_columns)
             self.account_type_col = supplementary.account_type_column
             self.account_name_col = supplementary.account_name_column
-            # Sprint 918: a name column the user mapped wins over detection; one equal
+            # A name column the user mapped wins over detection; one equal
             # to the account (key) column adds nothing and is ignored.
             user_name = (self.user_column_mapping.account_name_column or "").lower().strip()
             mapped_name_col = col_map_lower.get(user_name) if user_name else None
@@ -303,11 +303,10 @@ class StreamingAuditor:
     def process_chunk(self, chunk: pd.DataFrame, rows_so_far: int) -> None:
         """Process a single chunk, updating running totals and account aggregations.
 
-        Sprint 883 (review ST-02): rows shaped like a totals row are held back
-        until the auditor knows whether they are among the file's last rows;
-        :meth:`finish_ingestion` then applies ``shared.intake_utils``' rule —
-        the same one preflight applies — so the excluded row does not depend
-        on where chunk boundaries fall. Every other row is aggregated now.
+        Rows shaped like a totals row are held back until the auditor knows whether they are among the
+        file's last rows; :meth:`finish_ingestion` then applies ``shared.intake_utils``' rule — the same one
+        preflight applies — so the excluded row does not depend on where chunk boundaries fall. Every other
+        row is aggregated now.
         """
         chunk.columns = chunk.columns.str.strip()
 
@@ -317,7 +316,7 @@ class StreamingAuditor:
 
         self.total_rows = rows_so_far
 
-        # Sprint 883: the shared amount policy — the same reading preflight
+        # The shared amount policy — the same reading preflight
         # and the testing tools use (invalid and non-finite read as zero).
         debits = chunk[self.debit_col].map(parse_amount)
         credits = chunk[self.credit_col].map(parse_amount)
@@ -371,7 +370,7 @@ class StreamingAuditor:
             self.totals_rows_excluded += 1
             log_secure_operation("totals_row_excluded", "Excluded 1 summary totals row from aggregation")
 
-        # Sprint 917 (MP-11): a row labelled TOTAL / Grand Total among the last rows
+        # A row labelled TOTAL / Grand Total among the last rows
         # is dropped only when its amounts restate the sums of every other row.
         in_window = [h for h in labelled if h[0] >= self._rows_seen - TOTALS_ROW_WINDOW]
         for h in labelled:
@@ -406,7 +405,7 @@ class StreamingAuditor:
         self._account_balances = value
 
     def _key_unnumbered_rows_by_name(self, chunk: pd.DataFrame) -> pd.DataFrame:
-        """Codex #436: a row with an account name but no account number is keyed by its name.
+        """A row with an account name but no account number is keyed by its name.
 
         The input template asks for at least one of the two on every row. When the file has
         an Account Number column, a row that leaves it blank had no key, so pandas' groupby
@@ -414,7 +413,7 @@ class StreamingAuditor:
         blank and is counted as a missing name, as before.
 
         Applied only to rows being aggregated as accounts — after the totals-row and subtotal
-        rules (Sprint 943) have run, which read a blank number as "header, spacer or subtotal".
+        rules have run, which read a blank number as "header, spacer or subtotal".
         """
         name_col = self.account_name_col
         if not self.account_col or not name_col or name_col == self.account_col or name_col not in chunk.columns:
@@ -433,7 +432,7 @@ class StreamingAuditor:
     ) -> np.ndarray:
         """Boolean mask of rows with the totals-row shape (``shared.intake_utils`` rule).
 
-        Sprint 917 (MP-11): also rows labelled TOTAL / Grand Total; their positions
+        Also rows labelled TOTAL / Grand Total; their positions
         are remembered so :meth:`finish_ingestion` drops them only when they
         restate the column sums.
         """
@@ -465,14 +464,14 @@ class StreamingAuditor:
         return None
 
     def _subtotal_rows(self, chunk: pd.DataFrame, debits: pd.Series, credits: pd.Series) -> np.ndarray:
-        """Sprint 943 (evaluation c21): boolean mask of subtotal rows to leave out of the totals.
+        """Boolean mask of subtotal rows to leave out of the totals.
 
         ``shared.intake_utils.SubtotalDetector`` sees every row in file order; its state
         carries across chunks, so where a chunk boundary falls does not matter. A chunk
         with no subtotal label and no header/spacer row costs one column sum.
         """
         drop = np.zeros(len(chunk), dtype=bool)
-        # Codex #439: the detected number and name columns are always checked too.
+        # The detected number and name columns are always checked too.
         id_cols = subtotal_id_columns(list(chunk.columns), self.account_col, self.account_name_col)
         if not id_cols:
             return drop
@@ -528,7 +527,7 @@ class StreamingAuditor:
         )
 
     def _name_suffixes(self, chunk: pd.DataFrame) -> "pd.Series | None":
-        """Sprint 937 (evaluation P2-12): one account number, different names -> separate accounts.
+        """One account number, different names -> separate accounts.
 
         Three accounts numbered 1000 (Cash - Operating, Petty Cash Fund, Rent Expense) were summed
         into one "1000 Rent Expense" (the last name won), classified an expense, and total assets
@@ -553,7 +552,7 @@ class StreamingAuditor:
             key = self._pair_keys.get((code, norm))
             if key is None:
                 names.append(norm)
-                # Codex #429: a generated key must never equal another account's key — a file
+                # A generated key must never equal another account's key — a file
                 # can itself use "1000 (2)" as a number. Every key handed out is unique.
                 key, n = (code, 1) if len(names) == 1 else (f"{code} ({len(names)})", len(names))
                 while key in self._used_keys:
@@ -578,9 +577,9 @@ class StreamingAuditor:
         self._debit_chunks.append(sum(debits, Decimal("0")))
         self._credit_chunks.append(sum(credits, Decimal("0")))
 
-        # BUG-006: Count rows with missing account names or zero balances.
+        # Count rows with missing account names or zero balances.
         # The excluded totals row never reaches here, so it inflates neither.
-        # Sprint 883: under pandas 3 ``astype(str)`` keeps a missing cell as
+        # Under pandas 3 ``astype(str)`` keeps a missing cell as
         # NA rather than "nan", so test for missing values explicitly.
         suffixes = None
         if self.account_col:
@@ -613,12 +612,12 @@ class StreamingAuditor:
                 balances[account_name]["debit"] += Decimal(str(debit_sum))
                 balances[account_name]["credit"] += Decimal(str(credit_sum))
 
-            # Sprint 937: the same keys as the balances (a duplicate number carries its suffix).
+            # The same keys as the balances (a duplicate number carries its suffix).
             account_keys = _text(chunk[self.account_col])
             if suffixes is not None:
                 account_keys = account_keys.where(account_keys == "", account_keys + suffixes)
 
-            # Sprint 890 (15D): each account's currency codes (three letters), for conversion.
+            # Each account's currency codes (three letters), for conversion.
             if self.currency_col and self.currency_col in chunk.columns:
                 for acct_key, code in zip(
                     account_keys,
@@ -627,7 +626,7 @@ class StreamingAuditor:
                     if acct_key and len(code) == 3 and code.isalpha():
                         self.provided_account_currencies.setdefault(acct_key, set()).add(code)
 
-            # Sprint 526: Extract account_type values
+            # Extract account_type values
             if self.account_type_col and self.account_type_col in chunk.columns:
                 for acct_key, acct_type in zip(
                     account_keys,
@@ -636,7 +635,7 @@ class StreamingAuditor:
                     if acct_key and acct_type and acct_type.lower() not in ("", "nan", "none"):
                         self.provided_account_types[acct_key] = acct_type
 
-            # Sprint 526: Extract account_name values
+            # Extract account_name values
             if self.account_name_col and self.account_name_col in chunk.columns:
                 for acct_key, acct_name in zip(
                     account_keys,
@@ -645,7 +644,7 @@ class StreamingAuditor:
                     if acct_key and acct_name and acct_name.lower() not in ("", "nan", "none"):
                         self.provided_account_names[acct_key] = acct_name
 
-            # Sprint 535: Extract subtype values
+            # Extract subtype values
             if not hasattr(self, "_subtype_col_resolved"):
                 self._subtype_col_resolved = True
                 self._subtype_col: str | None = None
@@ -665,10 +664,7 @@ class StreamingAuditor:
             del temp_df, grouped
 
     def _finalize_balances(self) -> None:
-        """Ensure all accumulated balances are Decimal (monetary precision).
-
-        Previously converted Decimal→float; now keeps Decimal throughout.
-        """
+        """Ensure all accumulated balances are Decimal (monetary precision)."""
         for _acct, bals in self.account_balances.items():
             if not isinstance(bals["debit"], Decimal):
                 bals["debit"] = Decimal(str(bals["debit"]))
@@ -763,10 +759,8 @@ class StreamingAuditor:
     ) -> list[dict[str, Any]]:
         """Detect intercompany accounts with elimination gaps.
 
-        Sprint 764: forwards the resolved counterparty mapping + source
-        tag through to the layered detection layer.  Defaults preserve
-        the legacy heuristic-only behavior for callers that have not
-        been wired to the resolver yet.
+        Forwards the resolved counterparty mapping + source tag through to the layered detection layer.  The
+        defaults give heuristic-only behavior, for callers not wired to the resolver.
         """
         return _detect_intercompany_imbalances(
             self.account_balances,
@@ -880,7 +874,7 @@ class StreamingAuditor:
         return display_balances, display_classifications, display_subtypes
 
     def get_unlabeled_debt(self, classified_accounts: dict[str, str]) -> dict[str, Any]:
-        """Sprint 933: loans / notes / leases with no term in the name, treated as non-current."""
+        """Loans / notes / leases with no term in the name, treated as non-current."""
         return summarize_unlabeled_debt(*self._display_inputs(classified_accounts))
 
     def validate_balance_sheet(self, category_totals: Optional[CategoryTotals] = None) -> dict[str, Any]:
@@ -905,7 +899,7 @@ class StreamingAuditor:
         self.total_rows = 0
         self.missing_names_count = 0
         self.missing_balances_count = 0
-        # Sprint 944: let go of the key state rather than empty it — it may be shared with the
+        # Let go of the key state rather than empty it — it may be shared with the
         # next sheet of a multi-sheet audit.
         self._code_names = {}
         self._pair_keys = {}

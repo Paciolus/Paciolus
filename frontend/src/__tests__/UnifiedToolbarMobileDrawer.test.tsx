@@ -1,9 +1,9 @@
 /**
- * Sprint 919: the mobile menu opened at 0px tall on every phone.
+ * The mobile menu opened at 0px tall on every phone.
  *
  * The toolbar <nav> has backdrop-blur (backdrop-filter), which makes it the
  * containing block for `position: fixed` descendants. With the drawer inside
- * it, `top: 56px; bottom: 0` resolved against the 56px bar. jsdom does no
+ * it, `top: 56px; bottom: 0` would resolve against the 56px bar. jsdom does no
  * layout, so the guard is structural: the drawer must not sit inside any
  * element that carries a backdrop-filter, transform or filter class.
  */
@@ -58,7 +58,7 @@ jest.mock('@/components/shared/UnifiedToolbar/MegaDropdown', () => ({
 
 const CONTAINING_BLOCK_CLASS = /(^|\s)(backdrop-blur|backdrop-filter|transform|filter|blur|will-change)/
 
-describe('UnifiedToolbar mobile drawer (Sprint 919)', () => {
+describe('UnifiedToolbar mobile drawer', () => {
   it('opens a drawer that is not inside the blurred primary nav', () => {
     render(<UnifiedToolbar />)
     const button = screen.getByRole('button', { name: 'Open menu' })
@@ -83,7 +83,7 @@ describe('UnifiedToolbar mobile drawer (Sprint 919)', () => {
     expect(drawer).toHaveTextContent('Sign Out')
   })
 
-  it('marks only the current page link with aria-current (Sprint 973, D-19)', () => {
+  it('marks only the current page link with aria-current', () => {
     render(<UnifiedToolbar />)
     const primary = screen.getByRole('navigation', { name: 'Primary navigation' })
     for (const link of primary.querySelectorAll('a')) {

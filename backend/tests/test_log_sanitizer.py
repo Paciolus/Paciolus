@@ -1,5 +1,5 @@
 """
-Test Suite: Shared Log Sanitizer — Sprint 300
+Test Suite: Shared Log Sanitizer
 
 Tests for:
 - token_fingerprint(): 8-char prefix + SHA-256 hash, never full token

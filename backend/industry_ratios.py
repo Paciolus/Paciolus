@@ -1,7 +1,7 @@
 """
 Industry-specific financial ratio calculations.
 
-Sprint 35: Industry Ratio Foundation
+Industry Ratio Foundation
 
 This module provides industry-specific ratio calculations that supplement
 the core financial ratios in ratio_engine.py. Different industries have
@@ -410,8 +410,6 @@ class RetailRatioCalculator(IndustryRatioCalculator):
     - Inventory Turnover: Critical for retail operations
     - Gross Margin Return on Inventory (GMROI): Profitability per inventory dollar
     - Sales per Square Foot: (placeholder - requires additional data)
-
-    Note: Sprint 36 will expand retail ratios.
     """
 
     industry_name = "Retail"

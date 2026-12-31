@@ -1,6 +1,5 @@
 /**
- * Sprint 1001 (pre-launch prompt 22): the admin customer page says what its
- * billing actions do.
+ * The admin customer page says what its billing actions do.
  *
  * - Cancellation changes access in Paciolus only. The page says billing
  *   continues until the subscription is cancelled in Stripe, and the submit

@@ -15,7 +15,7 @@ import { useSearchParams } from 'next/navigation'
 import { useBilling } from '@/hooks/useBilling'
 import { baseSeats, getTier, isSelfServePlan, maxAdditionalSeats, SALES_CONTACT_HREF, SALES_CONTACT_LABEL, seatPriceDollars, tierPriceDollars, trialChargeDate } from '@/domain/pricing'
 
-// Sprint 818: every price, seat count and seat limit comes from
+// Every price, seat count and seat limit comes from
 // `@/domain/pricing` — the same source the pricing page renders.
 
 /** Base plan price in cents, or undefined for an unknown plan or interval. */
@@ -65,7 +65,7 @@ function CheckoutContent() {
   const [promoApplied, setPromoApplied] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const { createCheckoutSession, error, subscription, fetchSubscription } = useBilling()
-  // Council 2026-11-25 D-3: checkout stays disabled until the trial/renewal
+  // Checkout stays disabled until the trial/renewal
   // terms have loaded — a customer must see what they agree to before paying.
   const [termsFailed, setTermsFailed] = useState(false)
   const loadTerms = useCallback(async () => {
@@ -76,7 +76,7 @@ function CheckoutContent() {
   useEffect(() => {
     void loadTerms()
   }, [loadTerms])
-  // Sprint 997 (6A): the server decides (one trial per account, users.trial_used_at);
+  // The server decides (one trial per account, users.trial_used_at);
   // an account that used its trial and cancelled must not be promised one. A live
   // subscription never gets a trial either (checkout refuses a second subscription).
   const hasLiveSubscription = subscription !== null && !!subscription.id && subscription.status !== 'canceled'
@@ -102,8 +102,8 @@ function CheckoutContent() {
     )
   }
 
-  // Sprint 858: Professional/Enterprise are sales-only until Sprint 853 — the
-  // backend refuses the session, so don't offer a checkout that cannot succeed.
+  // Professional/Enterprise are sales-only — the backend refuses the session, so don't offer a
+  // checkout that cannot succeed.
   if (!isSelfServePlan(plan)) {
     return (
       <div className="min-h-screen bg-surface-page flex items-center justify-center px-6">
@@ -320,8 +320,8 @@ function CheckoutContent() {
           )}
         </div>
 
-        {/* Sprint 844: the DPA checkbox linked to a page that called the DPA "planned". Removed until
-            a counsel-reviewed DPA is published at a real URL; organizations can request one meanwhile. */}
+        {/* No DPA checkbox: it would link to a page that does not exist until a counsel-reviewed DPA
+            is published at a real URL. Organizations can request one meanwhile. */}
         {offersDpa && (
           <p className="text-xs text-content-tertiary mb-6">
             Need a Data Processing Addendum for your organization?{' '}
@@ -340,7 +340,7 @@ function CheckoutContent() {
         )}
 
         {/* Checkout Button */}
-        {/* Sprint 842: trial and auto-renewal terms, stated before the card is collected */}
+        {/* Trial and auto-renewal terms, stated before the card is collected */}
         <div className="border border-theme rounded-lg p-5 mb-6" data-testid="trial-disclosure">
           <h2 className="font-serif text-base text-content-primary mb-2">{trialEligible === false ? 'Charge and renewal' : 'Trial and renewal'}</h2>
           {trialEligible === null && !termsFailed && (
@@ -392,7 +392,7 @@ function CheckoutContent() {
           <p className="text-xs text-content-tertiary mt-2">
             You can cancel at any time in Settings &rarr; Billing.
           </p>
-          {/* Sprint 903 (A3): refund terms before payment, worded from Terms §8.3 */}
+          {/* Refund terms before payment, worded from Terms §8.3 */}
           <p className="text-xs text-content-tertiary mt-2" data-testid="refund-disclosure">
             First-time paid subscribers are covered by a 30-day money-back guarantee — email{' '}
             <a href="mailto:support@paciolus.com" className="text-sage-400 hover:underline">support@paciolus.com</a>.{' '}

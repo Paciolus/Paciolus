@@ -1,17 +1,15 @@
-"""Sprint 719 — Webhook event-ordering / off-by-one regression test.
+"""Webhook event-ordering / off-by-one regression test.
 
-The 2026-04-24 Guardian audit flagged
-``backend/billing/webhook_handler.py:978`` where the stale-event guard
-read ``if event_time < sub_updated``. Equal-second events bypassed the
-guard. Sprint 719 fix: change `<` to `<=`.
+The stale-event guard must use `<=`. With ``if event_time < sub_updated``, equal-second events would bypass
+it.
 
 This test:
 1. Asserts equal-time events are now skipped (the off-by-one fix).
 2. Asserts strictly-older events are still skipped (no regression).
 3. Asserts strictly-newer events are still processed (no regression).
 
-The Sprint 719 fix lives at ``billing/webhook_handler.py`` in
-``process_webhook_event`` for the subscription-event ordering branch.
+The guard is in ``billing/webhook_handler.py``, in ``process_webhook_event``, for the subscription-event
+ordering branch.
 """
 
 from __future__ import annotations
@@ -63,13 +61,11 @@ def _run_with_event_created(event_created: int, sub_updated_at: datetime) -> boo
 
 
 def test_equal_time_event_is_skipped(mock_subscription_updated_at: datetime):
-    """Sprint 719: equal-second events are now skipped as stale.
+    """Equal-second events are skipped as stale.
 
-    Pre-Sprint-719 (`<`): equal-time events fell through to the handler
-    and risked double-applying state changes. Post-Sprint-719 (`<=`):
-    equal-time events are skipped — the safer default given Stripe's
-    second-resolution `event.created` versus our millisecond-resolution
-    `sub.updated_at`.
+    With `<`, equal-time events would fall through to the handler and risk double-applying state changes.
+    With `<=` they are skipped — the safer default given Stripe's second-resolution `event.created` versus
+    our millisecond-resolution `sub.updated_at`.
     """
     event_created = int(mock_subscription_updated_at.timestamp())
     handler_was_called = _run_with_event_created(event_created, mock_subscription_updated_at)

@@ -4,7 +4,7 @@ import { METHODOLOGY_RULE_COUNT } from '@/content/methodology-sources'
 import { CANONICAL_TOOL_COUNT, TOTAL_AUTOMATED_TESTS } from '@/content/tool-ledger'
 
 /**
- * ProofBand — Sprint 950 (Product Stage).
+ * ProofBand
  *
  * The one proof band: automated tests · tools · rules · standard-setters.
  * Every number is derived, never typed:

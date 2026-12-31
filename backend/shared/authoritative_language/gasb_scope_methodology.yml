@@ -1,4 +1,4 @@
-# GASB Scope, Methodology, and Citation Content Library — Sprint 3
+# GASB Scope, Methodology, and Citation Content Library
 #
 # Approved text snippets and citation metadata for GASB-framework clients
 # (governmental entities). Used by scope_methodology.py to generate
@@ -33,7 +33,7 @@ methodology_template: >-
 # Each reference is a code registered in backend/standards_registry.py. The body, the official title,
 # the edition and any applicability note are read from there (shared/scope_methodology.py), so no
 # title is typed here. A tool lists only standards that govern the procedure it supports or the
-# balance it tests (owner, 2026-12-27). `subject` names the topic of a broad standard that applies.
+# balance it tests. `subject` names the topic of a broad standard that applies.
 
 tools:
   journal_entry_testing:

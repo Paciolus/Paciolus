@@ -1,7 +1,7 @@
 """
-Paciolus Recon Engine — relocated to per-tool domain package (Sprint 753, ADR-018).
+Paciolus Recon Engine.
 
-Sprint 25: Account Reconciliation Readiness Scoring.
+Account Reconciliation Readiness Scoring.
 
 Estimates the "Reconciliation Risk" of accounts to help CFOs prioritize work.
 Scores accounts (0-100) based on:
@@ -14,9 +14,7 @@ Zero-Storage Compliance:
 - Stateless execution
 - Consumes FluxResult, produces ReconResult
 
-Sprint 753 (pilot): full implementation moved here from
-`backend/recon_engine.py`. The legacy module remains as a backward-compat
-shim re-exporting the public API. New code should import directly from
+`backend/recon_engine.py` is a shim re-exporting the public API. New code should import directly from
 `services.audit.flux.recon`.
 """
 
@@ -150,7 +148,7 @@ class ReconEngine:
 
             # --- FACTOR 4: Account Type Specifics (Max 10 pts) ---
             # e.g., "Suspense", "Clearing", "Intercompany" are risky
-            # Sprint 1131: whole words of the number and the name ("ask" is not in "Basket").
+            # Whole words of the number and the name ("ask" is not in "Basket").
             if any_word_in(item.label, ("suspense", "clearing", "ask")):
                 score += 10
                 factors.append("High Risk Keyword (Suspense/Clearing)")

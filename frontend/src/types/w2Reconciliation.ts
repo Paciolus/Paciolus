@@ -1,5 +1,5 @@
 /**
- * W-2 / W-3 Reconciliation — Sprint 689d.
+ * W-2 / W-3 Reconciliation.
  *
  * Shapes mirror backend/routes/w2_reconciliation.py Pydantic contracts
  * and backend/w2_reconciliation_engine.py dataclasses. All monetary
@@ -43,7 +43,7 @@ export interface W2DraftRequest {
 }
 
 /**
- * Sprint 855 (W4): an omitted figure is "not supplied" and is not compared —
+ * An omitted figure is "not supplied" and is not compared —
  * a 941 file without a column must not send zeros for it.
  */
 export interface Form941QuarterRequest {
@@ -75,7 +75,7 @@ export interface W2Discrepancy {
 
 export interface Form941Mismatch {
   quarter: number | null
-  /** Sprint 855 (W4): what the four-quarter 941 sum was compared with. */
+  /** What the four-quarter 941 sum was compared with. */
   compared_with?: 'payroll_ytd' | 'w3'
   kind: string
   severity: DiscrepancySeverity
@@ -96,12 +96,12 @@ export interface W3Totals {
 }
 
 /**
- * Sprint 826 (W1/W2): a catch-up check that could not run — its statutory
+ * A catch-up check that could not run — its statutory
  * figure was not supplied for the tax year, or the data has no age for the
  * employees it would apply to. The message names the authority (e.g.
  * IRC §223(b)(3), IRC §414(v)) whose figure was missing.
  *
- * Sprint 855 (W4/W9): also the Form 941 annual tie-out, when a quarter is
+ * Also the Form 941 annual tie-out, when a quarter is
  * missing or duplicated, or a 941 figure was not supplied for every quarter.
  */
 export interface W2CheckNotRun {
@@ -119,13 +119,13 @@ export interface W2ReconciliationResponse {
   tax_year: number
   employee_discrepancies: W2Discrepancy[]
   form_941_mismatches: Form941Mismatch[]
-  /** Sprint 855 (W8): null when no draft W-2s were supplied — there is no W-3. */
+  /** Null when no draft W-2s were supplied — there is no W-3. */
   w3_totals: W3Totals | null
   summary: Record<string, unknown>
   statutory_basis?: number | null
   statutory_basis_source?: string | null
   statutory_basis_note?: string
   checks_not_run?: W2CheckNotRun[]
-  /** Sprint 1103: what this run applied. */
+  /** What this run applied. */
   methodology?: MethodologyRecord | null
 }

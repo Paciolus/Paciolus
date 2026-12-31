@@ -1,5 +1,5 @@
 /**
- * Sprint 1134: one tax-year control on every page where a tax year applies.
+ * One tax-year control on every page where a tax year applies.
  * Each page is rendered with its real upload form and hook, so the year chosen
  * is followed to the request and to the figure-sources panel.
  */

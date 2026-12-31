@@ -1,10 +1,9 @@
 """
-Shared file-tool execution scaffold (Sprint 519 Phase 1D).
+Shared file-tool execution scaffold.
 
-Extracted from audit.py — provides a reusable scaffold for file-tool
-endpoints that follow the validate → analyze → record pattern.
+A reusable scaffold for file-tool endpoints that follow the validate → analyze → record pattern.
 
-Sprint 890 (15E step 4): the analysis and the run recording are one synchronous unit run through
+The analysis and the run recording are one synchronous unit run through
 the thread pool, with a session of its own; only reading the upload awaits on the event loop.
 """
 
@@ -76,11 +75,11 @@ async def execute_file_tool(
             return await asyncio.to_thread(_analyze_and_record)
 
         except (ValueError, KeyError, TypeError, ArithmeticError) as e:
-            # Sprint 713: ArithmeticError catches decimal.InvalidOperation
+            # ArithmeticError catches decimal.InvalidOperation
             # (incl. ConversionSyntax) raised by unguarded Decimal() calls
             # on malformed numeric input. Log level is WARNING — these are
             # user-facing 400s, not Sentry-worthy ERROR events.
-            # Sprint 879 (DH-03): the message quotes the upload — type only.
+            # The message quotes the upload — type only.
             logger.warning("%s rejected [%s]", tool_name, type(e).__name__)
             await asyncio.to_thread(_record_failure, session_scope, engagement_id, user_id, tool_name)
             raise HTTPException(

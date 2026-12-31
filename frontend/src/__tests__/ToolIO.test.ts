@@ -1,5 +1,5 @@
 /**
- * Sprint 866: the "what each tool takes, does and gives" table on /sources.
+ * The "what each tool takes, does and gives" table on /sources.
  */
 import { TOOL_IO } from '@/content/tool-io'
 import { TOOL_LEDGER } from '@/content/tool-ledger'

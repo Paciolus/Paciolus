@@ -1,4 +1,4 @@
-"""Clean baselines for the six config-shaped tools (Sprint 823 item 3).
+"""Clean baselines for the six config-shaped tools.
 
 Each factory returns a fresh engine config on which the tool reports nothing
 abnormal: no SoD conflict, every intercompany balance reciprocated, W-2 drafts

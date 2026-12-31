@@ -1,4 +1,4 @@
-"""Sprint 644 — tests for guards.doc_consistency_guard.
+"""Tests for guards.doc_consistency_guard.
 
 Covers each parser and checker plus the run_checks + formatting entry points.
 Most tests use temporary backend/ and docs/ trees. The plan-fact tests (pre-launch
@@ -238,7 +238,7 @@ def test_jwt_expiry_check_ignores_non_auth_minutes(tmp_path):
 
 def test_run_checks_clean_tree_returns_no_violations(tmp_path, monkeypatch):
     # The published retention/lockout/Free-plan check (16E) reads real pages and
-    # sources; it has its own tests in test_sprint1069_published_fact_guard.py.
+    # sources; it has its own tests in test_published_fact_guard.py.
     import guards.doc_consistency_guard as guard
 
     monkeypatch.setattr(guard, "_check_published_facts", lambda project_root: [])
@@ -271,7 +271,7 @@ def test_run_checks_dirty_tree_collects_all_rules(tmp_path):
 
 
 def test_run_checks_missing_sources_fail_instead_of_passing(tmp_path):
-    """29A: a tree with no plan file must not pass. It did, because nothing was read."""
+    """A tree with no plan file must not pass just because nothing was read."""
     backend = _make_backend_tree(tmp_path)
     violations = run_checks(backend)
     assert [(v.rule, v.file) for v in violations if v.rule != "published_fact_consistency"] == [
@@ -306,7 +306,7 @@ def test_format_github_annotations_emits_error_lines():
 
 
 # ---------------------------------------------------------------------------
-# Tool count consistency (Sprint 784)
+# Tool count consistency
 # ---------------------------------------------------------------------------
 
 _REGISTRY_STUB = """
@@ -433,7 +433,7 @@ def test_api_description_check_safe_when_main_missing(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# Table cells whose header supplies the word "Tools" (PR #172 review)
+# Table cells whose header supplies the word "Tools"
 # ---------------------------------------------------------------------------
 
 
@@ -468,7 +468,7 @@ def test_all_n_formats_in_a_tools_row_is_not_flagged(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# Customer-visible code surfaces (PR #172 review)
+# Customer-visible code surfaces
 # ---------------------------------------------------------------------------
 
 
@@ -531,16 +531,12 @@ def test_real_code_surfaces_agree_with_the_registry():
 
 
 # ---------------------------------------------------------------------------
-# Sprint 789b — the gate now reads customer-facing frontend copy
+# The gate reads customer-facing frontend copy
 # ---------------------------------------------------------------------------
 #
-# Why this exists: CODE_SURFACE_CHECKS is a hand-maintained per-file list, and a
-# per-file allowlist only guards the files someone remembered to add. Sprint 784
-# added `(marketing)/demo/layout.tsx` and stopped there, so the /demo route's
-# page *metadata* was corrected to 18 while the visible page body in the sibling
-# `demo/page.tsx` still read "Explore all twelve audit diagnostic tools" — and
-# this guard reported ALL CHECKS PASSED. Two more lived on the homepage hero
-# ("12 testing tools") and in the tool slideshow ("Twelve purpose-built tools").
+# Why this exists: CODE_SURFACE_CHECKS is a hand-maintained per-file list, and a per-file allowlist only
+# guards the files someone remembered to add. A page's metadata can be on the list while its visible body
+# states a stale count.
 
 
 def _copy_file(root: Path, rel: str, text: str) -> None:
@@ -576,7 +572,7 @@ def test_customer_copy_flags_hyphenated_adjective(tmp_path):
 
 
 def test_customer_copy_flags_numeric_count_on_the_homepage_hero(tmp_path):
-    """The exact string from the old homepage hero (HeroProductFilm, retired Sprint 951)."""
+    """A stale count as a homepage hero could state it."""
     _copy_file(
         tmp_path,
         "frontend/src/app/(marketing)/page.tsx",
@@ -629,10 +625,8 @@ def test_customer_copy_is_silent_on_an_empty_tree(tmp_path):
 
 # --- the false-positive set --------------------------------------------------
 #
-# The Sprint 789b pattern widening (stacked adjectives, hyphenated adjectives)
-# is only safe because the adjective list stays closed. The first draft of the
-# original tool-count check used an open class and produced 13 false positives
-# out of 14.
+# The pattern (stacked adjectives, hyphenated adjectives) is only safe because the adjective list stays
+# closed. An open class produces false positives.
 #
 # The first draft of *this* fixture did not actually test that. It contained only
 # cases with no adjective at all ("18 tools", "six tools"), which the pattern
@@ -721,12 +715,10 @@ def test_number_word_resolution_covers_both_spellings_and_digits():
 
 
 def test_customer_copy_examines_every_match_on_a_line(tmp_path):
-    """PR #183 review: `search` stopped at the first match per pattern.
+    """Every match on a line is checked, not only the first.
 
-    A line holding a correct count *followed by* a stale one of the same form
-    passed cleanly — the first match equalled the registry count, the loop moved
-    on to the next pattern, and the stale claim beside it was never examined.
-    `_check_tool_count_in_doc` had always iterated; this checker did not.
+    `search` stops at the first match per pattern, so a line holding a correct
+    count *followed by* a stale one of the same form would pass cleanly.
     """
     _copy_file(
         tmp_path,
@@ -749,15 +741,11 @@ def test_customer_copy_still_reports_one_violation_per_line_with_several_stale_m
 
 
 # ---------------------------------------------------------------------------
-# Sprint 784c — per-tool test counts in the user guide
+# Per-tool test counts in the user guide
 # ---------------------------------------------------------------------------
 #
-# USER_GUIDE.md was already in TOOL_COUNT_DOCS, but that check only reads
-# *aggregate* catalog claims ("18 diagnostic tools"). The per-tool numbers in
-# each chapter heading drifted underneath a gate reading the same file: six of
-# the seven were stale, two of them by four tests. Registry values at the time:
-# JE 19, AP 14, Revenue 18, AR 12, Payroll 13, Fixed Assets 11, Inventory 10;
-# the guide said 19 / 13 / 16 / 11 / 11 / 9 / 9.
+# USER_GUIDE.md is in TOOL_COUNT_DOCS, but that check only reads *aggregate* catalog claims ("18 diagnostic
+# tools"). The per-tool numbers in each chapter heading need their own check.
 
 
 def _guide(tmp_path, body: str):
@@ -908,11 +896,8 @@ def test_guide_check_safe_when_guide_missing(tmp_path):
 def test_guide_tool_headings_all_resolve():
     """Every entry must match a real chapter title, exactly.
 
-    The first draft of GUIDE_TOOL_HEADINGS mapped `ar_aging` to "AR Aging"
-    against a chapter titled "AR Aging Analysis". That tool silently dropped out
-    and the guard reported five of the six genuine stale counts — a
-    hand-maintained mapping needs a test that it still maps, which is the whole
-    lesson of the per-file allowlist the Sprint 789b change replaced.
+    "AR Aging" mapped against a chapter titled "AR Aging Analysis" would silently drop that tool out — a
+    hand-maintained mapping needs a test that it still maps.
     """
     repo_root = Path(__file__).resolve().parents[2]
     guide = repo_root / "docs" / "07-user-facing" / "USER_GUIDE.md"
@@ -950,12 +935,11 @@ def test_real_user_guide_test_counts_agree_with_the_registry():
 
 
 def test_user_guide_tier_table_lists_every_catalog_tool():
-    """Sprint 784c: the tier table said "all 18 tools" above twelve rows.
+    """The tier table must list all 18 tools.
 
-    The aggregate-count check passed, because "all 18 tools" agrees with the
-    registry — and the table underneath it listed only the pre-Sprint-689
-    catalog. A reader comparing the sentence to the table would have found the
-    six promoted tools missing and concluded the sentence was the error.
+    The aggregate-count check can pass because "all 18 tools" agrees with the registry while the table
+    underneath it lists fewer. A reader comparing the sentence to the table would conclude the sentence was
+    the error.
 
     Matched on display names rather than slugs, since the guide writes prose
     names; the mapping below is checked against the registry so a renamed tool
@@ -966,10 +950,8 @@ def test_user_guide_tier_table_lists_every_catalog_tool():
     repo_root = Path(__file__).resolve().parents[2]
     guide = (repo_root / "docs" / "07-user-facing" / "USER_GUIDE.md").read_text(encoding="utf-8")
 
-    # Matched on the title, not the number. Sprint 784b inserted six chapters
-    # and renumbered everything after section 14, which broke the first draft of
-    # this test — a hardcoded "### 15.2" is a dependency on the table of
-    # contents rather than on the thing being tested.
+    # Matched on the title, not the number: a hardcoded "### 15.2" is a dependency on the table of contents
+    # rather than on the thing being tested.
     heading = re.search(r"^### [\d.]+ Tool Access by Plan\s*$", guide, re.M)
     assert heading, "the Tool Access by Plan section has moved or been renamed"
     rest = guide[heading.end() :]
@@ -994,7 +976,7 @@ def test_user_guide_tier_table_lists_every_catalog_tool():
 
 
 # ---------------------------------------------------------------------------
-# Plan facts: prices and share lifetimes (pre-launch order 29, 29A)
+# Plan facts: prices and share lifetimes
 # ---------------------------------------------------------------------------
 
 REPO = Path(__file__).resolve().parents[2]

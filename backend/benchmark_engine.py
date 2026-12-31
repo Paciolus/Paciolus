@@ -1,7 +1,7 @@
 """
 Benchmark Engine for Industry Comparison.
 
-Sprint 44: Benchmark Schema Implementation
+Benchmark Schema Implementation
 
 Provides benchmark data models, percentile calculation, and comparison logic
 for comparing client financial ratios against industry standards.
@@ -19,9 +19,8 @@ from typing import Any, Optional
 
 from models import Industry
 
-# The day the reference values were compiled. One date for the engine, the API
-# (`get_benchmark_sources`) and the source currency register (Sprint 975): it
-# used to default to the time of the request, which made the data look new.
+# The day the reference values were compiled. One date for the engine, the API (`get_benchmark_sources`) and
+# the source currency register. Defaulting to the time of the request would make the data look new.
 BENCHMARKS_COMPILED_ON = date(2025, 1, 1)
 
 # Benchmark percentile band thresholds (internal use only — NOT a risk score)
@@ -57,7 +56,7 @@ RATIO_DIRECTION: dict[str, RatioDirection] = {
     "debt_to_equity": RatioDirection.LOWER_BETTER,
     "days_sales_outstanding": RatioDirection.LOWER_BETTER,
     "days_inventory_outstanding": RatioDirection.LOWER_BETTER,
-    "dso": RatioDirection.LOWER_BETTER,  # Sprint 53: Days Sales Outstanding
+    "dso": RatioDirection.LOWER_BETTER,  # Days Sales Outstanding
 }
 
 
@@ -131,7 +130,7 @@ class BenchmarkComparison:
     # Reference data
     benchmark: IndustryBenchmark
 
-    # Framework comparability metadata (Sprint 378)
+    # Framework comparability metadata
     framework_note: Optional[str] = None
 
 
@@ -437,12 +436,9 @@ def get_percentile_band(score: float) -> str:
 # CURATED BENCHMARK DATA
 # =============================================================================
 
-# Paciolus reference values: illustrative percentile ranges for typical
-# industry ratios. Sprint 837: these figures were previously attributed to
-# "SEC EDGAR filings and industry surveys" / RMA Annual Statement Studies, but
-# their provenance cannot be verified, so no customer-facing text attributes
-# them to RMA or EDGAR. If the figures are ever rebuilt from a licensed or
-# public dataset, cite that dataset here and in BENCHMARK_SOURCE_ATTRIBUTION.
+# Paciolus reference values: illustrative percentile ranges for typical industry ratios. Their provenance
+# cannot be verified, so no customer-facing text attributes them to RMA or EDGAR. If the figures are ever
+# rebuilt from a licensed or public dataset, cite that dataset here and in BENCHMARK_SOURCE_ATTRIBUTION.
 
 
 BENCHMARK_SOURCE_ATTRIBUTION = "Paciolus reference values (illustrative industry ranges; not RMA or SEC EDGAR data)"
@@ -1171,8 +1167,7 @@ def get_benchmark_sources() -> dict[str, Any]:
     Returns:
         Dictionary with source details for transparency.
     """
-    # Sprint 837: SEC EDGAR / RMA Annual Statement Studies were listed here as
-    # primary sources; the figures' provenance is unverified, so they are
+    # The figures' provenance is unverified, so no primary source (SEC EDGAR, RMA) is named; they are
     # described as what they are.
     return {
         "primary_sources": [

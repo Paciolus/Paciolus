@@ -1,32 +1,28 @@
 """
-Journal Entry Testing Engine - Sprint 64 / Sprint 65 / Sprint 68 / Sprint 69
+Journal Entry Testing Engine
 
 Provides automated journal entry testing for general ledger data.
 Parses GL files (CSV/Excel), detects columns, runs structural and
 statistical tests, scores data quality, and detects multi-currency entries.
 
-Sprint 64 scope:
+Scope:
 - GL column detection, dual-date, JETestingConfig, data quality, multi-currency
 - Tier 1 structural tests (T1-T5): Unbalanced, Missing, Duplicate, Round, Unusual
 
-Sprint 65 scope:
 - T6: Benford's Law first-digit analysis with pre-check validation
 - T7: Weekend/Holiday posting detection with amount weighting
 - T8: Month-end clustering detection
 - Scoring calibration fixtures for LOW/MODERATE/HIGH profiles
 
-Sprint 68 scope:
 - Tier 2 tests (T9-T13): Single-User Volume, After-Hours, Numbering Gaps,
   Backdated Entries, Suspicious Keywords
 - Configurable thresholds with Conservative/Standard/Permissive presets
 
-Sprint 69 scope:
 - Tier 3 tests (T14-T18): Reciprocal Entries, Just-Below-Threshold,
   Account Frequency Anomaly, Description Length Anomaly, Unusual Account Combos
 - Stratified Sampling Engine with CSPRNG (secrets module)
 - Preview strata + execute sampling with reproducible seeds
 
-Sprint 356 scope:
 - T19: Holiday Posting Detection (US federal holidays, 5 U.S.C. 6103; Paciolus convention)
 
 ZERO-STORAGE COMPLIANCE:
@@ -82,7 +78,7 @@ from shared.test_aggregator import FLOOR_ELEVATED, FLOOR_MODERATE, apply_score_f
 from shared.test_aggregator import calculate_composite_score as _shared_calc_cs
 
 # =============================================================================
-# ENUMS (imported from shared — Sprint 90)
+# ENUMS (imported from shared)
 # =============================================================================
 from shared.testing_enums import (
     RiskTier,
@@ -102,8 +98,7 @@ from shared.testing_enums import (
 class JETestingConfig:
     """Configurable thresholds for all JE tests.
 
-    Defaults are sensible for most GL datasets. UI for customization
-    is planned for Sprint 68 (Practice Settings integration).
+    Defaults are sensible for most GL datasets.
     """
 
     # T1: Unbalanced Entries
@@ -117,11 +112,9 @@ class JETestingConfig:
     unusual_amount_stddev: float = 3.0  # Std devs from mean to flag
     unusual_amount_min_entries: int = 5  # Min entries per account for stats
 
-    # T6: Benford's Law
-    # Sprint 686: lowered from 500 → 300. 300 is a Paciolus minimum, informed
-    # by Nigrini's (2012) guidance that Benford analysis needs a sufficiently
-    # large population; Nigrini does not set this exact figure (Sprint 837).
-    # The MAD conformity bands themselves are Nigrini's (shared/benford.py).
+    # T6: Benford's Law 300 is a Paciolus minimum, informed by Nigrini's (2012) guidance that Benford
+    # analysis needs a sufficiently large population; Nigrini does not set this exact figure. The MAD
+    # conformity bands themselves are Nigrini's (shared/benford.py).
     benford_min_entries: int = 300  # Paciolus minimum population for Benford analysis
     benford_min_magnitude_range: int = 2  # Min orders of magnitude ($10→$1,000+)
     benford_min_amount: float = 1.0  # Exclude sub-dollar entries
@@ -133,7 +126,7 @@ class JETestingConfig:
     # T8: Month-end clustering
     month_end_days: int = 3  # Last N days of month to check
     month_end_volume_multiplier: float = 2.0  # Flag if > Nx average daily
-    # Sprint 831: compare each month with the client's own other months.
+    # Compare each month with the client's own other months.
     month_end_baseline_min_months: int = 6  # Months needed before the comparison runs
     month_end_outlier_modified_z: float = 3.5  # Iglewicz & Hoaglin (1993) outlier cut-off
     month_end_outlier_min_gap: float = 0.05  # And at least 5 points above the client's median share
@@ -183,15 +176,14 @@ class JETestingConfig:
     # T18: Unusual Account Combinations
     unusual_combo_enabled: bool = True
     unusual_combo_max_frequency: int = 2  # Flag combos seen <= this many times
-    # Sprint 869 (CEO 2026-11-30): 300 journal entries, the population minimum this tool already
-    # uses for Benford. Below it almost every pairing is rare, so the flag rate measured ledger
-    # size, not risk (52 of 58 entries flagged on a small ledger).
+    # 300 journal entries, the population minimum this tool also uses for Benford. Below it almost every
+    # pairing is rare, so the flag rate would measure ledger size, not risk.
     unusual_combo_min_total_entries: int = 300  # Min journal entries (distinct entry_id) for analysis
 
     # T19: Holiday Postings (Paciolus convention; calendar per 5 U.S.C. 6103)
     holiday_posting_enabled: bool = True
     holiday_large_amount_threshold: float = 10000.0  # Amount weighting threshold
-    # Sprint 831: the auditor's calendar for this client.
+    # The auditor's calendar for this client.
     holiday_excluded_names: tuple[str, ...] = ()  # Statutory holidays the client works
     holiday_additional_dates: tuple[date, ...] = ()  # Client-specific closure days
 
@@ -200,7 +192,7 @@ class JETestingConfig:
 
 
 # =============================================================================
-# FIXED RULES (Sprint 1088)
+# FIXED RULES
 # =============================================================================
 # The cut-offs no setting changes: severity bands and the small-population guards. They were
 # literals inside the tests; named here so the tests and the methodology record (methodology.py)
@@ -645,20 +637,20 @@ class TestResult:
     description: str
     flagged_entries: list[FlaggedEntry] = field(default_factory=list)
 
-    # Sprint 998: a test that did not run (disabled, a column it needs is
+    # A test that did not run (disabled, a column it needs is
     # absent, or the population is below its minimum) says so, so no count
     # reports it as run and clear. ``skip_reason`` defaults to the description.
     skipped: bool = False
     skip_reason: Optional[str] = None
-    # Sprint 1003: a pair test (T14) lists each group of rows that pair with
+    # A pair test lists each group of rows that pair with
     # one another once, with the rule that rebuilds every pair from it.
     pair_groups: Optional[list[dict]] = None
-    # Sprint 1015 (10A/10B): a round-amount list cut at its cap says so, and keeps
+    # A round-amount list cut at its cap says so, and keeps
     # one record per flag for the composite counts. ``uncapped_flags`` is never
     # serialized: the cap bounds the response.
     listing: Optional[dict[str, Any]] = None
     uncapped_flags: Optional[list[FlagRecord]] = field(default=None, repr=False, compare=False)
-    # Sprint 1019 (10E): groups of which only the largest few are flagged (T9).
+    # Groups of which only the largest few are flagged.
     representative: Optional[list[dict[str, Any]]] = None
 
     def __post_init__(self) -> None:
@@ -734,9 +726,9 @@ class CompositeScore:
     flag_rate: float
     flags_by_severity: dict[str, int] = field(default_factory=dict)
     top_findings: list[str] = field(default_factory=list)
-    # Sprint 887 (OUT-17): each flag with its tool and test identifiers.
+    # Each flag with its tool and test identifiers.
     top_flags: list[dict] = field(default_factory=list)
-    score_basis: list[str] = field(default_factory=list)  # Sprint 831: floors applied
+    score_basis: list[str] = field(default_factory=list)  # Floors applied
 
     def to_dict(self) -> dict:
         return {
@@ -753,8 +745,8 @@ class CompositeScore:
         }
 
 
-# BenfordResult is now BenfordAnalysis from shared.benford (Sprint 153)
-# Type alias for backward compatibility — identical fields and to_dict() output
+# BenfordResult is an alias of BenfordAnalysis from shared.benford, with identical fields and to_dict()
+# output
 BenfordResult = BenfordAnalysis
 
 
@@ -812,7 +804,7 @@ class JETestingResult:
     column_detection: Optional[GLColumnDetectionResult] = None
     benford_result: Optional[BenfordResult] = None
     sampling_result: Optional[SamplingResult] = None
-    methodology: Optional[MethodologyRecord] = None  # Sprint 1088: what this run applied
+    methodology: Optional[MethodologyRecord] = None  # What this run applied
 
     def to_dict(self) -> dict:
         return {
@@ -827,7 +819,7 @@ class JETestingResult:
         }
 
 
-# score_to_risk_tier is imported from shared.testing_enums (Sprint 152)
+# score_to_risk_tier is imported from shared.testing_enums
 
 
 # =============================================================================
@@ -911,7 +903,7 @@ def assess_data_quality(
     Checks fill rates for all detected columns and flags issues
     like blank descriptions, missing references, etc.
 
-    Delegates to shared data quality engine (Sprint 152).
+    Delegates to shared data quality engine.
     """
     # Build field configs based on detected columns
     configs: list[FieldQualityConfig] = [
@@ -1021,7 +1013,7 @@ def detect_multi_currency(entries: list[JournalEntry]) -> Optional[MultiCurrency
 # TIER 1 TESTS — STRUCTURAL
 # =============================================================================
 
-# Rounding patterns for T4 — imported from shared (Sprint 90)
+# Rounding patterns for T4 — imported from shared
 from shared.round_amounts import ROUND_AMOUNT_PATTERNS_3TIER as ROUND_AMOUNT_PATTERNS  # noqa: E402
 from shared.round_amounts import keep_most_severe, match_round_amount  # noqa: E402
 
@@ -1192,7 +1184,7 @@ def test_round_amounts(
 ) -> TestResult:
     """T4: Flag entries at round dollar amounts ($X,000 or $X0,000).
 
-    Reuses rounding detection pattern from Sprint 42.
+    Reuses the shared rounding detection pattern.
     """
     flagged: list[FlaggedEntry] = []
 
@@ -1218,8 +1210,7 @@ def test_round_amounts(
             )
         )
 
-    # Sprint 829/831: count every round amount, keep the most severe then the
-    # largest (shared helper since Sprint 819 item 3).
+    # Count every round amount, keep the most severe then the largest.
     all_flags = flagged
     flagged, total_flagged = keep_most_severe(
         all_flags,
@@ -1227,7 +1218,7 @@ def test_round_amounts(
         amount_of=lambda f: f.entry.abs_amount,
         cap=config.round_amount_max_flags,
     )
-    # Sprint 1015 (10A/10B): a cut list says how many it shows of how many, and
+    # A cut list says how many it shows of how many, and
     # keeps a record of every flag for the composite counts.
     uncapped = (
         flag_records(
@@ -1297,7 +1288,7 @@ def test_unusual_amounts(
         if statistics.stdev(amounts) == 0:
             continue
 
-        # Sprint 829: each entry is measured against the rest of its account.
+        # Each entry is measured against the rest of its account.
         for e, (z_score, mean, stdev) in zip(account_entries[acct], leave_one_out_zscores(amounts)):
             amt = e.abs_amount
             threshold = mean + config.unusual_amount_stddev * stdev
@@ -1339,10 +1330,10 @@ def test_unusual_amounts(
 
 
 # =============================================================================
-# TIER 1 TESTS — STATISTICAL (Sprint 65)
+# TIER 1 TESTS — STATISTICAL
 # =============================================================================
 
-# Re-export for backward compatibility with test files (Sprint 153)
+# Re-export for backward compatibility with test files
 _get_first_digit = get_first_digit
 
 # Benford constants re-exported from shared.benford for any direct importers
@@ -1537,15 +1528,13 @@ def _month_end_outlier_months(
 ) -> dict[tuple[int, int], float]:
     """Months whose month-end share stands out from the client's own other months.
 
-    Sprint 831 (CEO decision 4): a fixed threshold flagged 7 of 12 months of a
-    normal close, because every close is concentrated at month-end. This asks
-    whether one month is unusual *for this client*. Each month is compared with
-    the median of the other months (leave-one-out) using the modified z-score
-    of Iglewicz & Hoaglin (1993), 0.6745 x (share - median) / MAD, with their
-    customary 3.5 cut-off, plus a minimum gap of 5 percentage points so a client
-    with near-identical months is not flagged over a fraction of a point. The
-    statistic is published; applying it here, and the 5-point gap, are Paciolus
-    conventions. Returns {month: median share of the other months}.
+    A fixed threshold would flag 7 of 12 months of a normal close, because every close is concentrated at
+    month-end. This asks whether one month is unusual *for this client*. Each month is compared with the
+    median of the other months (leave-one-out) using the modified z-score of Iglewicz & Hoaglin (1993),
+    0.6745 x (share - median) / MAD, with their customary 3.5 cut-off, plus a minimum gap of 5 percentage
+    points so a client with near-identical months is not flagged over a fraction of a point. The statistic
+    is published; applying it here, and the 5-point gap, are Paciolus conventions. Returns {month: median
+    share of the other months}.
     """
     outliers: dict[tuple[int, int], float] = {}
     if len(month_shares) < config.month_end_baseline_min_months:
@@ -1568,7 +1557,7 @@ def test_month_end_clustering(
 ) -> TestResult:
     """T8: Flag unusual concentration of entries in last N days of month.
 
-    Two views, both reported under T8 (Sprint 831, CEO decision 4):
+    Two views, both reported under T8:
 
     - **Fixed threshold** (unchanged detection): last-N-day daily volume above
       Nx the month's average daily volume. A normal close trips this most
@@ -1735,7 +1724,7 @@ _TIME_FORMATS = (
 
 
 def _extract_time_uncached(date_str: str) -> Optional[tuple[int, int, int]]:
-    # Sprint 1141: strptime_first skips formats the string cannot match.
+    # strptime_first skips formats the string cannot match.
     dt = strptime_first(date_str, _TIME_FORMATS)
     return (dt.hour, dt.minute, dt.second) if dt is not None else None
 
@@ -1759,11 +1748,9 @@ _SERIES_ID = re.compile(r"^(.*?)(\d+)\s*$")
 def _extract_series(entry_id: Optional[str]) -> Optional[tuple[str, int]]:
     """Split an entry ID into (series prefix, trailing sequence number).
 
-    Sprint 829: ``_extract_number`` read the *leading* digit run, so in
-    year-prefixed IDs ("JE-2025-0001") every entry numbered 2025 and gaps were
-    never seen — while the first entry of 2026 looked like a 1-entry gap. The
-    sequence is the trailing digits; everything before them names the series,
-    and each series is numbered on its own.
+    The sequence is the trailing digits; everything before them names the series, and each series is
+    numbered on its own. Reading the *leading* digits would number every entry of a year-prefixed ID
+    ("JE-2025-0001") 2025 and hide its gaps.
     """
     if not entry_id:
         return None
@@ -1783,7 +1770,7 @@ def test_single_user_high_volume(
     Opt-in: requires posted_by column data. A concentration of postings in one
     user may point to segregation-of-duties questions; the share threshold
     (config.single_user_volume_pct) is a Paciolus convention, not a figure set
-    by any auditing standard (Sprint 837).
+    by any auditing standard.
     """
     entries_with_user = [e for e in entries if e.posted_by]
     if not entries_with_user:
@@ -1889,12 +1876,10 @@ def test_after_hours_postings(
     flagged: list[FlaggedEntry] = []
     entries_with_time = 0
 
-    # Sprint 829: an Excel date cell reads back as "2025-06-01 00:00:00". When
-    # every timestamp in the file is exactly midnight there is no time data —
-    # flagging them all as 00:00 postings flagged 100% of an .xlsx GL. A real
-    # midnight posting among genuine timestamps is still tested.
-    # Decided per column, so a date-only posting column does not hide genuine
-    # timestamps in entry_date (PR #218 review).
+    # An Excel date cell reads back as "2025-06-01 00:00:00". When every timestamp in the file is exactly
+    # midnight there is no time data, so none is flagged as a 00:00 posting. A real midnight posting among
+    # genuine timestamps is still tested. Decided per column, so a date-only posting column does not hide
+    # genuine timestamps in entry_date.
     def _column_has_time(attr: str) -> bool:
         return any((t := _extract_time(getattr(e, attr))) is not None and t != (0, 0, 0) for e in entries)
 
@@ -2257,7 +2242,7 @@ def _holiday_description(config: JETestingConfig) -> str:
 
 
 # =============================================================================
-# T19 — HOLIDAY POSTINGS (Sprint 356; Paciolus convention)
+# T19 — HOLIDAY POSTINGS (Paciolus convention)
 # =============================================================================
 
 
@@ -2275,10 +2260,9 @@ def test_holiday_postings(
     holiday calendar (5 U.S.C. 6103). Weights severity by amount (same
     pattern as T7).
 
-    Sprint 831 (CEO decision 3): Columbus Day and Veterans Day postings are
-    flagged LOW whatever the amount, because most businesses are open on them.
-    The auditor's calendar for the client applies on top: excluded holidays
-    are not flagged, added closure days are flagged like a holiday.
+    Columbus Day and Veterans Day postings are flagged LOW whatever the amount, because most businesses are
+    open on them. The auditor's calendar for the client applies on top: excluded holidays are not flagged,
+    added closure days are flagged like a holiday.
     """
     if not config.holiday_posting_enabled:
         return TestResult(
@@ -2384,10 +2368,10 @@ def _categorize_reversal(
     second_date: date,
     cross_account: bool,
 ) -> tuple[str, Severity, float, str]:
-    """Sprint 686: classify a reciprocal pair by timing relative to the
+    """Classify a reciprocal pair by timing relative to the
     period boundary and return (category, severity, confidence, note).
 
-    Three tiers per the Sprint 686 directive:
+    Three tiers:
       * ``same_period``: both dates in the same calendar month — no period
         boundary crossed. Round-tripping indicator, high suspicion.
       * ``accrual_reversal``: second entry lands on day 1 of the month
@@ -2442,7 +2426,7 @@ def test_reciprocal_entries(
     a credit of the same amount within a configurable time window.
     Enhanced: detects cross-account patterns.
 
-    Sprint 686 — categorizes pairs by period boundary position so that
+    Categorizes pairs by period boundary position so that
     standard accrual reversals (day 1 of the following month) are not
     treated with the same weight as same-period round-tripping. Output
     carries a ``reversal_category`` field for downstream risk scoring.
@@ -2461,8 +2445,8 @@ def test_reciprocal_entries(
             flagged_entries=[],
         )
 
-    # Index entries by absolute amount, rounded half-up to the cent (Sprint 995:
-    # built-in round() is half-to-even, so 1250.005 missed the 1250.01 bucket).
+    # Index entries by absolute amount, rounded half-up to the cent (built-in round() is half-to-even, so
+    # 1250.005 would miss the 1250.01 bucket).
     amount_buckets: dict[Decimal, list[JournalEntry]] = {}
     for e in entries:
         amt = quantize_monetary(e.abs_amount)
@@ -2470,10 +2454,8 @@ def test_reciprocal_entries(
             continue
         amount_buckets.setdefault(amt, []).append(e)
 
-    # Sprint 1003 (pre-launch prompt 9A): one flagged entry per row, with its
-    # partners through a pair group listed once on the result. The pair rule is
-    # unchanged; only the evidence is grouped, so memory and response size grow
-    # with rows, not pairs (340 same-day entries built 230,520 flags before).
+    # One flagged entry per row, with its partners through a pair group listed once on the result, so memory
+    # and response size grow with rows, not pairs (340 same-day entries make 230,520 pair flags).
     flagged: list[FlaggedEntry] = []
     pair_groups: list[dict] = []
     window = config.reciprocal_days_window
@@ -2532,10 +2514,8 @@ def test_reciprocal_entries(
                         "cross_account_partners": cross_partners,
                         "reversal_category": top["reversal_category"],
                         "pairs_by_category": breakdown,
-                        # Two flags per pair (one on each row) is what the
-                        # composite score, its severity counts and the memo's
-                        # preparer table counted before Sprint 1003; they read
-                        # this so those figures stay the same.
+                        # The composite score, its severity counts and the memo's preparer table count two
+                        # flags per pair (one on each row); they read this figure.
                         "pair_flags_by_severity": by_severity,
                     },
                 )
@@ -2549,7 +2529,7 @@ def test_reciprocal_entries(
                     "account": entry.account,
                 }
             )
-        # Each pair was counted once from each of its two rows.
+        # Each pair is counted once from each of its two rows.
         pair_groups.append(
             {
                 "group_id": group_id,
@@ -2562,7 +2542,7 @@ def test_reciprocal_entries(
             }
         )
 
-    # Sprint 816: count rows, not pairs (each flagged row appears once now).
+    # Count rows, not pairs (each flagged row appears once).
     rows_flagged = len(flagged)
     flag_rate = rows_flagged / max(len(entries), 1)
     return TestResult(
@@ -2598,15 +2578,12 @@ def _reciprocal_rows(
 ) -> list[tuple[JournalEntry, date, str, Counter[tuple[str, bool, Severity, float]], int]]:
     """Rows of one amount bucket that have reciprocal partners, without listing pairs.
 
-    For each row: (entry, date, side, partner counts by (category,
-    cross_account, severity, confidence), fewest days to a partner). A pair is a
-    debit line and a credit line of the bucket that are different rows, not two
-    sides of one entry ID, both dated, at most ``window`` days apart (the
-    pre-Sprint 1003 loop's rule). Partners are counted per date from per-date
-    tallies by account and entry ID, so cost grows with rows x dates in the
-    window, never with pairs. Rows are assumed to have distinct row numbers (the
-    parser numbers them); a bucket where they don't falls back to comparing
-    every debit with every credit, as the old loop did.
+    For each row: (entry, date, side, partner counts by (category, cross_account, severity, confidence),
+    fewest days to a partner). A pair is a debit line and a credit line of the bucket that are different
+    rows, not two sides of one entry ID, both dated, at most ``window`` days apart. Partners are counted per
+    date from per-date tallies by account and entry ID, so cost grows with rows x dates in the window, never
+    with pairs. Rows are assumed to have distinct row numbers (the parser numbers them); a bucket where they
+    don't falls back to comparing every debit with every credit.
     """
     dated: list[tuple[JournalEntry, date]] = []
     for e in bucket:
@@ -2673,7 +2650,7 @@ def _reciprocal_rows(
                 a, b = partners_on(debit_t, e, d, other, is_d)
                 n, same = n + a, same + b
             if is_d and is_c:
-                # A two-sided partner was counted from both tallies; it is one pair.
+                # A two-sided partner is counted from both tallies; it is one pair.
                 a, b = partners_on(both_t, e, d, other, True)
                 n, same = n - a, same - b
             if n <= 0:
@@ -2696,7 +2673,7 @@ def _reciprocal_rows_by_comparison(
 ) -> list[tuple[JournalEntry, date, str, Counter[tuple[str, bool, Severity, float]], int]]:
     """The old debit x credit loop, kept for a bucket with repeated row numbers.
 
-    Pairs are keyed by row-number pair exactly as before Sprint 1003; each row
+    Pairs are keyed by row-number pair ; each row
     number is reported once (its first line). Not reached for parsed uploads.
     """
     seen: set[tuple[int, int]] = set()
@@ -2734,7 +2711,7 @@ def _reciprocal_rows_by_comparison(
     return out
 
 
-# Sprint 831: a split is HIGH only when it has at most this many pieces, each at
+# A split is HIGH only when it has at most this many pieces, each at
 # least this share of the threshold (Paciolus convention).
 _SPLIT_MAX_PIECES = 5
 _SPLIT_MIN_PIECE_SHARE = Decimal("0.10")
@@ -2795,9 +2772,8 @@ def test_just_below_threshold(
                 )
                 break  # Only flag once per entry (closest threshold)
 
-    # Enhanced: detect split transactions
-    # Sprint 829: grouped by side. Summing a day's debits and credits to one
-    # account together called a $6K debit and its $6K reversal a $12K split.
+    # Enhanced: detect split transactions, grouped by side. Summing a day's debits and credits to one
+    # account together would call a $6K debit and its $6K reversal a $12K split.
     account_daily: dict[tuple[str, str, str], list[JournalEntry]] = {}
     for e in entries:
         d = e.posting_date or e.entry_date or ""
@@ -2813,7 +2789,7 @@ def test_just_below_threshold(
         for threshold in config.approval_thresholds:
             if total > threshold and all(e.abs_amount < threshold for e in day_entries):
                 # Split detected: individual entries below threshold, total above.
-                # Sprint 831: severity follows the structuring pattern — a few
+                # Severity follows the structuring pattern — a few
                 # pieces, each a meaningful part of the limit. A busy account's
                 # routine volume (fourteen $100-$1,500 cash entries in a day)
                 # meets the same arithmetic and stays flagged, at MEDIUM. The
@@ -2842,8 +2818,8 @@ def test_just_below_threshold(
                     )
                 break
 
-    # Sprint 829: a row both just below a threshold and part of a split carries
-    # two flags; count rows, not flags (flag_rate reached 2.0 on a split day).
+    # A row both just below a threshold and part of a split carries two flags; count rows, not flags, or
+    # flag_rate could exceed 1.
     rows_flagged = len({f.entry.row_number for f in flagged})
     flag_rate = rows_flagged / max(len(entries), 1)
     return TestResult(
@@ -3067,7 +3043,7 @@ def test_description_length_anomaly(
     )
 
 
-_UNUSUAL_COMBO_HIGH_MIN_ENTRIES = 100  # Sprint 831: journal entries needed before a rare pairing can be HIGH
+_UNUSUAL_COMBO_HIGH_MIN_ENTRIES = 100  # Journal entries needed before a rare pairing can be HIGH
 
 
 def test_unusual_account_combinations(
@@ -3117,7 +3093,7 @@ def test_unusual_account_combinations(
             flagged_entries=[],
         )
 
-    # Count account pair frequencies. Sprint 996: each pair records the journal
+    # Count account pair frequencies. Each pair records the journal
     # IDs it appears in, not every line of those journals — a compound journal
     # of g lines held ~g³/4 line references (250 MiB at 500 lines). Lines are
     # resolved from id_groups only for the rare pairs.
@@ -3150,7 +3126,7 @@ def test_unusual_account_combinations(
                 if e.row_number in flagged_rows:
                     continue
                 flagged_rows.add(e.row_number)
-                # Sprint 831: rarity only means something in a population large
+                # Rarity only means something in a population large
                 # enough for pairings to repeat; below that every pairing is
                 # "rare", so large ones stay MEDIUM (Paciolus convention).
                 severity = (
@@ -3356,7 +3332,7 @@ def run_test_battery(
     results.append(test_backdated_entries(entries, config))
     results.append(test_suspicious_keywords(entries, config))
 
-    # T19 — Holiday Postings (Sprint 356; Paciolus convention)
+    # T19 — Holiday Postings (Paciolus convention)
     results.append(test_holiday_postings(entries, config))
 
     # Tier 3 — Advanced / Fraud Indicators (T14-T18)
@@ -3372,11 +3348,9 @@ def run_test_battery(
 def _je_test_weight_severity(tr: TestResult) -> str:
     """Severity used to weight a test in the composite average.
 
-    Sprint 831: a test that flags no entries is weighted as LOW. Benford's Law
-    reports HIGH test severity on a nonconforming distribution even when no
-    entry is flagged; weighting it HIGH enlarged the denominator only, so a
-    Benford failure *lowered* the score. The failure is scored by its own
-    floor below instead.
+    A test that flags no entries is weighted as LOW. Benford's Law reports HIGH test severity on a
+    nonconforming distribution even when no entry is flagged; weighting it HIGH would enlarge only the
+    denominator and *lower* the score. The failure is scored by its own floor below instead.
     """
     return tr.severity.value if tr.flagged_entries else Severity.LOW.value
 
@@ -3387,18 +3361,17 @@ def calculate_composite_score(
 ) -> CompositeScore:
     """Calculate the composite diagnostic score from test results.
 
-    Delegates to shared test aggregator (Sprint 152), which applies the
-    HIGH-severity floors (Sprint 831). JE adds two structural floors.
+    Delegates to shared test aggregator, which applies the
+    HIGH-severity floors. JE adds two structural floors.
     The score is a Paciolus convention — see ``shared/test_aggregator.py``.
     """
     result = _shared_calc_cs(test_results, total_entries, test_severity_accessor=_je_test_weight_severity)
     score = result.score
     basis = list(result.score_basis)
 
-    # Sprint 829: a ledger whose entries do not balance is a structural failure,
-    # but the flag-rate average diluted one unbalanced entry across 19 tests and
-    # rated a GL with a $250K out-of-balance entry LOW. Unbalanced entries floor
-    # the score: any at all → Moderate, any over $1,000 (HIGH) → Elevated.
+    # A ledger whose entries do not balance is a structural failure, but the flag-rate average would dilute
+    # one unbalanced entry across 19 tests and rate a GL with a $250K out-of-balance entry LOW. Unbalanced
+    # entries floor the score: any at all → Moderate, any over $1,000 (HIGH) → Elevated.
     unbalanced = next((tr for tr in test_results if tr.test_key == "unbalanced_entries"), None)
     if unbalanced is not None and unbalanced.flagged_entries:
         if any(fe.severity == Severity.HIGH for fe in unbalanced.flagged_entries):
@@ -3413,7 +3386,7 @@ def calculate_composite_score(
                 score, FLOOR_MODERATE, "Raised to Moderate: at least one entry is out of balance.", basis
             )
 
-    # Sprint 831: a nonconforming first-digit distribution (Nigrini 2012 MAD
+    # A nonconforming first-digit distribution (Nigrini 2012 MAD
     # bands) is a population-level indicator that may flag no single entry.
     benford = next((tr for tr in test_results if tr.test_key == "benford_law"), None)
     if benford is not None and benford.severity == Severity.HIGH:
@@ -3439,7 +3412,7 @@ def calculate_composite_score(
 
 
 # =============================================================================
-# ENGINE CLASS (Sprint 519 Phase 3)
+# ENGINE CLASS
 # =============================================================================
 
 
@@ -3474,8 +3447,7 @@ class JETestingEngine(AuditEngineBase):
             detection.has_separate_debit_credit = False
         elif "debit_column" in column_mapping or "credit_column" in column_mapping:
             detection.has_separate_debit_credit = True
-        # Sprint 816: auto-detection sets this when it finds both dates; a hand
-        # mapping of both left it False in the reported column detection.
+        # Auto-detection sets this when it finds both dates; a hand mapping of both must set it here.
         if detection.entry_date_column and detection.posting_date_column:
             detection.has_dual_dates = True
 

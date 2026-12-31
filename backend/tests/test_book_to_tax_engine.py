@@ -1,4 +1,4 @@
-"""Sprint 635 — Book-to-Tax Adjustment engine tests."""
+"""Book-to-Tax Adjustment engine tests."""
 
 from decimal import Decimal
 
@@ -164,7 +164,7 @@ class TestTaxProvision:
 
     def test_effective_rate_computed_on_book_income(self):
         result = calculate_book_to_tax(_config())
-        # Sprint 889 (14E), worked by hand — not derived from the tax the code returned:
+        # Worked by hand — not derived from the tax the code returned:
         # current 498,000 x 21% = 104,580.00; temporary net -5,000 x 21% builds a 1,050.00 DTL,
         # so deferred expense 1,050.00; total 105,630.00; 105,630 / 500,000 = 0.21126 -> 0.2113.
         assert result.tax_provision.deferred_tax_expense == Decimal("1050.00")
@@ -227,14 +227,14 @@ class TestSerialisation:
 
 @pytest.mark.parametrize("rate", ["5", "-0.01"])
 def test_state_rate_outside_zero_to_one_is_rejected(rate):
-    """Sprint 826 (B3): "5" meant 5% and produced 500% state tax."""
+    """ "5" meant 5% and produced 500% state tax."""
     with pytest.raises(BookToTaxInputError, match="State tax rate"):
         calculate_book_to_tax(_config(state_tax_rate=Decimal(rate)))
 
 
 def test_temporary_reversal_reduces_the_beginning_dtl():
-    """Sprint 826 (B4): a $50,000 reversal of a $30,000 beginning DTL left the DTL
-    untouched and booked a $10,500 DTA instead of reducing the DTL to $19,500."""
+    """A $50,000 reversal of a $30,000 beginning DTL reduces the DTL to $19,500; it must not leave the DTL
+    untouched and book a $10,500 DTA."""
     from book_to_tax_engine import DeferredTaxRollforwardInput
 
     config = _config(
@@ -253,8 +253,8 @@ def test_temporary_reversal_reduces_the_beginning_dtl():
     assert deferred.ending_dta == Decimal("0")
 
 
-class TestSprint826CatalogConsistency:
-    """B5: a coded adjustment must keep its catalog nature."""
+class TestCatalogConsistency:
+    """A coded adjustment must keep its catalog nature."""
 
     def _with(self, **kwargs):
         entry = AdjustmentEntry(

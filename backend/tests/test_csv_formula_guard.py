@@ -1,4 +1,4 @@
-"""Sprint 840 (claims review S4): every CSV export escapes formula triggers.
+"""Every CSV export escapes formula triggers.
 
 Six exports wrote customer-supplied names (account, user, vendor, entity,
 lease, adjustment labels) into CSV unescaped. The fix is structural — one
@@ -95,8 +95,7 @@ def test_text_cells_with_formula_triggers_are_escaped(payload):
 
 @pytest.mark.parametrize("number", ["-1,234.56", "-500", "+12", "-0.5%", "1000.00"])
 def test_numbers_formatted_by_the_caller_stay_numeric(number):
-    # Sprint 885 (OUT-33): a numeric column says so with number_cell; the
-    # writer no longer guesses from what a str looks like.
+    # A numeric column says so with number_cell; the writer does not guess from what a str looks like.
     (parsed,) = csv.reader(_rows([number_cell(number)]))
     assert parsed == [number]
 

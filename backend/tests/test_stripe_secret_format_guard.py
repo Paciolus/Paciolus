@@ -1,4 +1,4 @@
-"""Sprint 719 — production startup guard against test-mode Stripe secrets.
+"""Production startup guard against test-mode Stripe secrets.
 
 Stripe live-mode cutover is preceded by setting `STRIPE_SECRET_KEY`,
 `STRIPE_PUBLISHABLE_KEY`, and `STRIPE_WEBHOOK_SECRET` to live values.
@@ -10,10 +10,9 @@ the live env-var slot. Symptoms are silent in production:
   mismatch); customers don't show up in admin dashboard, dispute events
   miss SLA.
 
-Sprint 719 adds the pure-function `_stripe_secret_format_violations`
-in `backend/config.py` plus a startup hard-fail that calls it. This
-test exercises the function directly (faster + more reliable than a
-subprocess of the whole config module).
+`_stripe_secret_format_violations` in `backend/config.py` is a pure function called by a startup hard-fail.
+This test exercises the function directly (faster + more reliable than a subprocess of the whole config
+module).
 """
 
 from __future__ import annotations

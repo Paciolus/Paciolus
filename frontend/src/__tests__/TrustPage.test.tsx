@@ -1,5 +1,5 @@
 /**
- * Sprint 952 — Trust Center in the Product Stage look.
+ * Trust Center in the Product Stage look.
  *
  * All 18 controls in 5 domains with their references, the certification
  * honesty statement, the vendor facts, the 3 direct answers, the incident
@@ -21,7 +21,7 @@ jest.mock('next/link', () => ({
   ),
 }))
 
-describe('Trust page (Sprint 952)', () => {
+describe('Trust page', () => {
   it('has one h1', () => {
     render(<TrustAndSecurity />)
     const h1s = screen.getAllByRole('heading', { level: 1 })

@@ -1,5 +1,5 @@
 /**
- * AR Aging Components (Sprint 109)
+ * AR Aging Components
  */
 
 export { ARScoreCard } from './ARScoreCard'

@@ -3,7 +3,7 @@
 Small helpers that centralize the access rules for billing-sensitive endpoints
 so route handlers can stay focused on request/response shaping.
 
-Security sprint: ``require_billing_analytics_access`` restricts weekly-review
+``require_billing_analytics_access`` restricts weekly-review
 data to org owners/admins, or — for solo users — to those with an active
 subscription (they're viewing their own billing history, not a peer's).
 """

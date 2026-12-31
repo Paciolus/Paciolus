@@ -1,5 +1,5 @@
 """
-Tests for Sprint 4: Text Layout Hardening — Long-Input Fixtures
+Text Layout Hardening — Long-Input Fixtures
 
 Validates that PDF generation succeeds with extreme-length strings:
 - Very long customer/client names

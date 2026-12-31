@@ -1,5 +1,5 @@
 """
-Sprint 728a — AnalyticalExpectationsManager: CRUD, validation, evaluate_status.
+AnalyticalExpectationsManager: CRUD, validation, evaluate_status.
 """
 
 import sys

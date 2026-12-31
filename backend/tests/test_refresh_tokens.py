@@ -1,5 +1,5 @@
 """
-Tests for Sprint 197: Refresh Token Infrastructure.
+Tests for Refresh Token Infrastructure.
 
 Covers:
 - RefreshToken model (columns, properties, timezone handling)

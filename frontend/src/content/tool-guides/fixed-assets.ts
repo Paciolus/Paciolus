@@ -2,7 +2,8 @@ import { riskTierBands } from './riskTierBands'
 import { testCountFor } from '../tool-ledger'
 import type { ToolGuide } from './types'
 
-/** Fixed Assets — reviewed against `backend/services/audit/fixed_asset_testing/analysis.py`, `backend/routes/fixed_asset_testing.py` and METHODOLOGY_SOURCES. */
+/** Fixed Assets — matches `backend/services/audit/fixed_asset_testing/analysis.py`,
+ * `backend/routes/fixed_asset_testing.py` and METHODOLOGY_SOURCES. */
 export const FIXED_ASSETS_GUIDE: ToolGuide = {
   toolKey: 'fixed_asset_testing',
   steps: {

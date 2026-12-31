@@ -19,7 +19,7 @@ export default function AuthLayout({
 }) {
   return (
     <main className="min-h-screen bg-gradient-obsidian flex flex-col items-center justify-center p-6">
-      {/* Sprint 702: minimal wordmark so the auth surface isn't an orphan
+      {/* Minimal wordmark so the auth surface isn't an orphan
           from the marketing nav. Clickable home link reinforces the path
           back without duplicating the footer CTA. */}
       <Link

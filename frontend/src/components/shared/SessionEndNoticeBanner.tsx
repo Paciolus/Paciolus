@@ -5,12 +5,12 @@ import * as AuthSession from '@/contexts/AuthSessionContext'
 import { SESSION_END_MESSAGES, takeSessionEndNotice, type SessionEndNotice } from '@/lib/sessionEndNotice'
 
 /**
- * Shows, once, why a signed-in session ended (Sprint 906, UX-2 / A1 interim).
- * Rendered on the login page and in GuestCTA on tool pages.
+ * Shows, once, why a signed-in session ended. Rendered on the login page and in GuestCTA on tool
+ * pages.
  */
 export function SessionEndNoticeBanner() {
   const [notice, setNotice] = useState<SessionEndNotice | null>(null)
-  // PR #368 review: on a reload the silent /auth/refresh queues the notice after
+  // On a reload the silent /auth/refresh queues the notice after
   // this component mounts, so read it only once that first refresh has settled.
   // Namespace access tolerates test doubles of the auth module that omit this hook;
   // whether it exists is fixed per module, so the hook order never changes.

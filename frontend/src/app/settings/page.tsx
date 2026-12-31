@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Settings Hub Page - Sprint 48
+ * Settings Hub Page
  *
  * Landing page for settings that directs users to either:
  * - Profile Settings (personal account info)
@@ -21,10 +21,10 @@ import { fadeUp, staggerContainerTight } from '@/lib/motion'
 export default function SettingsHubPage() {
   const router = useRouter()
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
-  // Sprint 997 (6D): the signed-in plan's share-link lifetime, from the plan file.
+  // The signed-in plan's share-link lifetime, from the plan file.
   const shareHours = shareLinkHours(user?.tier ?? 'free')
-  // Sprint 1041 (pre-launch order 36D): a downgrade doesn't end a link, so a plan
-  // without sharing still sees the card while it has a live link to manage.
+  // A downgrade doesn't end a link, so a plan without sharing still sees the card while it has a
+  // live link to manage.
   const planHasSharing = shareHours > 0
   const { shares, listShares } = useExportSharing()
   const isVerifiedUser = user?.is_verified !== false
@@ -267,7 +267,7 @@ export default function SettingsHubPage() {
               </motion.div>
             </FeatureGate>
 
-            {/* Export Sharing Card — plans with sharing, and (Sprint 1041) anyone with a live link */}
+            {/* Export Sharing Card — plans with sharing, and anyone with a live link */}
             {showShareCard && (
               <motion.div
                 variants={fadeUp}

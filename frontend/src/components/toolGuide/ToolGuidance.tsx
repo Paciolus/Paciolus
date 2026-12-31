@@ -2,9 +2,8 @@ import Link from 'next/link'
 import { getToolGuide, toolGuideHref } from '@/content/tool-guides'
 
 /**
- * Sprint 956 — the three step cards (Load · Generate results · Interpret) and the
- * "Reference guide" link, shown under every tool's hero. CEO 2026-12-15 picked the
- * card style. The active card follows the page's own status.
+ * The three step cards (Load · Generate results · Interpret) and the "Reference guide" link, shown
+ * under every tool's hero. The active card follows the page's own status.
  */
 
 export type ToolFlowStatus = 'idle' | 'loading' | 'success' | 'error'
@@ -38,11 +37,9 @@ export function ToolGuideLink({ toolKey, className = '' }: { toolKey: string; cl
 const ROMAN = ['I', 'II', 'III'] as const
 
 /**
- * Sprint 964 (E2 "Annual Report" look): a ruled strip "I. Load · II. Generate
- * results · III. Interpret" on a 4px obsidian rule. Done steps carry a sage-700
- * check, the current step a sage-700 underline and label. `aria-current`,
- * `data-state` and the test id are unchanged. The guide link moves to the
- * tool masthead on pages that have one (`showGuideLink={false}`).
+ * A ruled strip "I. Load · II. Generate results · III. Interpret" on a 4px obsidian rule. Done
+ * steps carry a sage-700 check, the current step a sage-700 underline and label. The guide link
+ * sits in the tool masthead on pages that have one (`showGuideLink={false}`).
  */
 export function ToolGuidance({
   toolKey,
@@ -106,8 +103,8 @@ export function ToolGuidance({
 }
 
 /**
- * Sprint 956 — the "How to read these results" note at the top of a tool's
- * results. Sprint 964 (E2): a ruled aside — 1px obsidian rule, serif heading,
+ * The "How to read these results" note at the top of a tool's
+ * results. A ruled aside — 1px obsidian rule, serif heading,
  * the three lines, a sage-700 link. No box.
  */
 export function ReadingTheResults({ toolKey }: { toolKey: string }) {

@@ -1,11 +1,10 @@
 'use client'
 
 /**
- * Export Sharing Page — Sprint 545c
+ * Export Sharing Page
  *
- * List active share links with revoke, expiry countdown, access count.
- * Creating links is Professional+ (the Share link control on tool pages).
- * Sprint 1041 (pre-launch order 36D): seeing and revoking them needs only a
+ * List active share links with revoke, expiry countdown, access count. Creating links is
+ * Professional+ (the Share link control on tool pages). Seeing and revoking them needs only a
  * signed-in account, because a downgrade doesn't end a live link.
  */
 

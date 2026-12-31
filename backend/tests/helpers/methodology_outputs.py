@@ -1,4 +1,4 @@
-"""Compare a methodology record with what a PDF, CSV or workbook printed (Sprint 1091).
+"""Compare a methodology record with what a PDF, CSV or workbook printed.
 
 The PDF separates thousands and the CSV does not, so both are compared as values: separators
 between digits are removed from the PDF text first.

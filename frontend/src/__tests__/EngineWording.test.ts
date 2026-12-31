@@ -1,7 +1,6 @@
 /**
- * Sprint 999 (pre-launch prompt 8): the published risk-tier bands, the bank
- * transfer pair threshold and the round-amount minimum say what the engines do.
- * The bands and the transfer threshold come from engine-wording.generated.ts
+ * The published risk-tier bands, the bank transfer pair threshold and the round-amount minimum say
+ * what the engines do. The bands and the transfer threshold come from engine-wording.generated.ts
  * (written from the backend by scripts/generate_engine_wording_ts.py).
  */
 import { JE_THRESHOLDS, AP_THRESHOLDS, PAYROLL_THRESHOLDS } from '@/components/settings/testingConfigFields'

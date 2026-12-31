@@ -27,7 +27,7 @@ interface VarianceData {
 }
 
 /**
- * Three-component DuPont decomposition (Sprint 798).
+ * Three-component DuPont decomposition.
  *
  * The engine has existed since the original ratio work and the user guide has
  * told customers it "is available when all components are calculable" — but
@@ -59,23 +59,23 @@ interface Analytics {
     operating_margin?: RatioData
     return_on_assets?: RatioData
     return_on_equity?: RatioData
-    dso?: RatioData  // Sprint 53: Days Sales Outstanding
+    dso?: RatioData  // Days Sales Outstanding
   }
   dupont?: DupontData | null
-  /** Sprint 829: accounts with no category, left out of every ratio. */
+  /** Accounts with no category, left out of every ratio. */
   excluded_accounts?: { count: number; total_abs_balance: number } | null
-  /** Sprint 933: loans / notes / leases with no term in the name, treated as non-current. */
+  /** Loans / notes / leases with no term in the name, treated as non-current. */
   unlabeled_debt?: { count: number; total_balance: number } | null
-  /** Sprint 933: the backend's sentence for `unlabeled_debt` (null when nothing to disclose). */
+  /** The backend's sentence for `unlabeled_debt` (null when nothing to disclose). */
   debt_basis_note?: string | null
   /**
-   * Sprint 832: unclosed current-period earnings (revenue less expenses not yet
+   * Unclosed current-period earnings (revenue less expenses not yet
    * closed to retained earnings) that the backend added to equity for every
    * equity-based ratio — Debt-to-Equity, Equity Ratio, ROE, DuPont equity
    * multiplier. 0 on a closed trial balance. Absent on older payloads.
    */
   equity_includes_current_earnings?: number
-  /** Sprint 832: equity accounts + `equity_includes_current_earnings`. */
+  /** Equity accounts + `equity_includes_current_earnings`. */
   effective_equity?: number
   variances: Record<string, VarianceData>
   has_previous_data: boolean
@@ -107,16 +107,16 @@ const RATIO_TO_VARIANCE_MAP: Record<string, string> = {
   operating_margin: 'total_revenue',
   return_on_assets: 'total_assets',
   return_on_equity: 'total_equity',
-  dso: 'total_revenue',  // Sprint 53: DSO varies with revenue changes
+  dso: 'total_revenue',  // DSO varies with revenue changes
 }
 
 /**
- * KeyMetricsSection - Sprint 28 Enhanced Analytics Dashboard
+ * KeyMetricsSection - Enhanced Analytics Dashboard
  *
  * Displays key financial metrics calculated from the diagnostic run.
  * Uses Tier 2 semantic colors and Tier 1 staggered entrance animations.
  *
- * Features (Sprint 28 Enhanced):
+ * Features:
  * - Eight ratios: Core 4 + Advanced 4 (collapsible)
  * - 2-column responsive grid layout
  * - Formula tooltips on hover
@@ -245,7 +245,7 @@ export const KeyMetricsSection = memo(function KeyMetricsSection({
             ))}
           </motion.div>
 
-          {/* Sprint 832: equity-basis disclosure. Closing entries move net
+          {/* Equity-basis disclosure. Closing entries move net
               income to retained earnings; until then the equity accounts
               exclude it, so the backend adds it to equity for every
               equity-based ratio. Same sentence as the PDF/Excel exports. */}
@@ -296,7 +296,7 @@ export const KeyMetricsSection = memo(function KeyMetricsSection({
             </CollapsibleSection>
           )}
 
-          {/* DuPont Decomposition (Sprint 798) */}
+          {/* DuPont Decomposition */}
           {analytics.dupont && (
             <CollapsibleSection
               label="DuPont Decomposition"
@@ -354,8 +354,7 @@ export const KeyMetricsSection = memo(function KeyMetricsSection({
 
                 {/* The decomposition is only evidence if it reconciles. Say so
                     either way rather than showing three numbers that may not
-                    multiply out — before Sprint 798 this flag was false on
-                    99.85% of real trial balances and nothing displayed it. */}
+                    multiply out. */}
                 {!analytics.dupont.verification_matches && (
                   <p className="font-sans text-xs text-clay-700 dark:text-clay-700">
                     These components do not reconcile to Return on Equity computed directly.

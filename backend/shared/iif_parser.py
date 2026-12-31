@@ -197,7 +197,7 @@ def _parse_sections(
                 continue
             block_id += 1
             in_block = True
-            # Pre-launch order 20 (13C): refused one row past the limit, before more rows are built.
+            # Refused one row past the limit, before more rows are built.
             refuse_rows_over(len(transactions) + 1, max_rows, tool)
             row = dict(zip(trns_headers, parts))
             row["_LINE_TYPE"] = "TRNS"
@@ -348,7 +348,7 @@ def parse_iif(file_bytes: bytes, filename: str, max_rows: int | None = None, too
         encoding=encoding,
     )
 
-    # Log metadata. Sprint 888: no date range — it comes from the file, and logs
+    # Log metadata. No date range — it comes from the file, and logs
     # carry nothing from the upload.
     logger.info(
         "IIF parsed: sections=%s, blocks=%d, rows=%d, accounts=%d, duplicates=%d, malformed=%d, encoding=%s",

@@ -1,5 +1,5 @@
 """
-Tests for per-format feature flags and tier-gated format access — Sprint 436.
+Tests for per-format feature flags and tier-gated format access.
 
 Covers:
 - is_format_enabled() reads config flags

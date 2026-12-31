@@ -1,5 +1,5 @@
 /**
- * Sprint 237: EngagementContext tests
+ * EngagementContext tests
  */
 import React from 'react'
 import { renderHook, act } from '@testing-library/react'

@@ -1,4 +1,4 @@
-"""Every tool that builds a methodology record, by tools_registry slug (Sprint 1088)."""
+"""Every tool that builds a methodology record, by tools_registry slug."""
 
 from shared.methodology_ap_testing import AP_METHODOLOGY
 from shared.methodology_ar_aging import AR_METHODOLOGY

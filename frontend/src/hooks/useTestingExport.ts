@@ -1,6 +1,5 @@
 /**
- * Shared Testing Export Hook — Sprint 90
- * Sprint 220: Migrated from lib/downloadBlob to apiDownload (CSRF, retry, timeout)
+ * Shared Testing Export Hook, on apiDownload (CSRF, retry, timeout)
  *
  * Extracts the duplicated export logic from AP/Payroll/JE testing pages.
  * Encapsulates: auth token, fetch + blob download, error handling, loading state.
@@ -29,7 +28,7 @@ export interface UseTestingExportReturn {
   handleExportMemo: (body: unknown) => Promise<void>
   handleExportCSV: (body: unknown) => Promise<void>
   /**
-   * Sprint 1038 (pre-launch order 36A): runs the memo (pdf) or CSV export and returns
+   * Runs the memo (pdf) or CSV export and returns
    * its bytes and export token without downloading, for the Share link control.
    * Same request as the matching download.
    */
@@ -43,7 +42,7 @@ export function useTestingExport(
   fallbackCsvFilename: string = 'flagged_entries.csv',
 ): UseTestingExportReturn {
   const { token } = useAuthSession()
-  // Sprint 886 (OUT-18): the memo resolves the client's reporting framework from it.
+  // The memo resolves the client's reporting framework from it.
   const engagementId = useOptionalEngagementContext()?.engagementId ?? null
   const toast = useToast()
   const { playTone } = useSonification()
@@ -63,7 +62,7 @@ export function useTestingExport(
 
   const handleExportMemo = useCallback(async (body: unknown) => {
     if (!token) return
-    // Sprint 1010: only the fields the memo reads, in the compact form. Sprint 1012: not
+    // Only the fields the memo reads, in the compact form. Not
     // sent when the server would refuse its size.
     const request = prepareExportRequest(memoEndpoint, withLinkedEngagement(body as Record<string, unknown>, engagementId))
     if (!request.ok) {
@@ -82,7 +81,7 @@ export function useTestingExport(
         markComplete('pdf')
         toast.success('PDF memo exported', filename || fallbackMemoFilename)
       } else {
-        // Sprint 890 (15A): apiDownload resolves ok: false on failure; it does not throw.
+        // apiDownload resolves ok: false on failure; it does not throw.
         toast.error('Export failed', exportFailureMessage(ok, error, 'PDF memo'))
       }
     } catch {

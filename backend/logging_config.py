@@ -5,7 +5,7 @@ Structured logging infrastructure with request ID correlation.
 - Development: human-readable format with colors
 - Production: JSON format for log aggregation
 
-PII/Token Log Sanitization (Sprint 300):
+PII/Token Log Sanitization:
 - ``log_secure_operation()`` (security_utils.py) writes to a 1000-entry
   in-memory circular buffer only — no PII is persisted to disk via this path.
 - All exception handlers use ``shared.log_sanitizer.sanitize_exception()``
@@ -15,9 +15,8 @@ PII/Token Log Sanitization (Sprint 300):
   (``abc***@domain.com`` format) instead of inline ``[:10]`` slicing.
 - Token values use ``shared.log_sanitizer.token_fingerprint()``
   (first 8 chars + SHA-256 prefix) instead of raw values.
-- Historical disk logs (if any from pre-Sprint 211 before structured
-  logging was introduced) should be rotated/purged in production.
-- Sprint 879 (DH-03): every record is scrubbed where it is created
+- Historical disk logs (if any, from before structured logging) should be rotated/purged in production.
+- Every record is scrubbed where it is created
   (``install_safe_log_records``) — exception objects become type names and
   tracebacks become type + innermost frame, at every level and in every
   environment. Upload routes and parsers log fixed event names, exception type
@@ -70,7 +69,7 @@ def _scrub_value(value: object) -> object:
 
 
 def _scrub_record(record: logging.LogRecord) -> None:
-    """Sprint 879 (DH-03): applied to every record when it is created."""
+    """Applied to every record when it is created."""
     if isinstance(record.msg, BaseException):
         record.msg = f"[{type(record.msg).__name__}]"
     elif not isinstance(record.msg, str):
@@ -93,7 +92,7 @@ def _scrub_record(record: logging.LogRecord) -> None:
 
 
 def install_safe_log_records() -> None:
-    """Scrub every log record where it is made (Sprint 879, DH-03).
+    """Scrub every log record where it is made.
 
     The data statement says uploads are not kept; a log line is kept. Handler
     filters only run on the handlers they are attached to, and Sentry's logging
@@ -179,7 +178,7 @@ def setup_logging() -> None:
 
     root_logger.addHandler(handler)
 
-    # Optional Loki HTTPS push handler (Sprint 716) — additive to stdout.
+    # Optional Loki HTTPS push handler — additive to stdout.
     if LOKI_ENABLED:
         _attach_loki_handler(root_logger)
 

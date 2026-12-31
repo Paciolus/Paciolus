@@ -10,7 +10,7 @@ interface AccrualCompletenessSectionProps {
   data: AccrualCompletenessReport
   onExportPDF?: () => void
   onExportCSV?: () => void
-  /** Sprint 1038: runs this section's export for the Share link control (Professional+). */
+  /** Runs this section's export for the Share link control (Professional+). */
   shareExport?: (format: ShareFormat) => Promise<ApiDownloadResult>
 }
 

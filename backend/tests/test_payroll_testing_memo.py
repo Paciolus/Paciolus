@@ -1,10 +1,10 @@
 """
-Tests for Payroll Testing Memo Generator — Sprint 517
+Tests for Payroll Testing Memo Generator
 
 Covers:
 - PDF generation (basic, with options, edge cases)
 - Test descriptions completeness (PR-T1 through PR-T11)
-- High-severity employee detail tables (BUG-02)
+- High-severity employee detail tables
 - GL reconciliation subsection (IMPROVEMENT-01)
 - Headcount roll-forward subsection (IMPROVEMENT-02)
 - Benford interpretation note (IMPROVEMENT-03)
@@ -377,8 +377,8 @@ class TestPayrollTestDescriptions:
             assert len(desc) > 20, f"Description too short for {key}"
 
     def test_total_description_count(self):
-        # Sprint 717: PR-T12 and PR-T13 backfilled per Accounting Methodology
-        # Audit (2026-04-24). CLAUDE.md asserts payroll engine ships 13 tests;
+        # PR-T12 and PR-T13 backfilled per Accounting Methodology
+        # Audit. CLAUDE.md asserts payroll engine ships 13 tests;
         # the memo dict must enumerate all 13.
         assert len(PAYROLL_TEST_DESCRIPTIONS) == 13
 
@@ -477,7 +477,7 @@ class TestPayrollBenfordInterpretation:
 
 
 class TestPayrollHighSeverityDetail:
-    """Test high-severity employee detail tables (BUG-02)."""
+    """Test high-severity employee detail tables."""
 
     def test_generates_with_high_severity(self):
         result = _make_payroll_result_with_high_severity()

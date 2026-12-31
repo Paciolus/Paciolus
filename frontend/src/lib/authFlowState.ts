@@ -18,7 +18,7 @@ export function consumePendingEmail(): string | null {
   return email
 }
 
-// Sprint 603: plan/interval handoff from pricing CTA through register → verify-email → checkout.
+// plan/interval handoff from pricing CTA through register → verify-email → checkout.
 // sessionStorage is used (not in-memory) so the selection survives the fresh page load when
 // the user clicks the verification email link in the same tab.
 const PLAN_SELECTION_KEY = 'paciolus.pendingPlanSelection'

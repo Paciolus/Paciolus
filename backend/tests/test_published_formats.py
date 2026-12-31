@@ -1,9 +1,9 @@
-"""Council 2026-11-25 L-1: the formats the website names are the formats the upload accepts.
+"""The formats the website names are the formats the upload accepts.
 
 The homepage and About page listed ODS, which is off by default (``FORMAT_ODS_ENABLED``),
 and did not name Word, which is on. Format lists on marketing pages are now checked against
 ``upload_capabilities()`` — the same source the upload pickers use. The Terms refer to the
-pricing page's list, which ``test_sprint1087_approved_legal_figures.py`` checks.
+pricing page's list, which ``test_approved_legal_figures.py`` checks.
 """
 
 import re

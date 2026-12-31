@@ -1,5 +1,5 @@
 """
-Sprint 296: Account Density Profile
+Account Density Profile
 
 Tests:
 - SectionDensity dataclass and to_dict()
@@ -23,6 +23,7 @@ from population_profile_engine import (
 # Fixtures
 # ═══════════════════════════════════════════════════════════════
 
+
 @pytest.fixture
 def sample_grouping():
     """Lead sheet grouping with mixed-density sections."""
@@ -42,6 +43,7 @@ def sample_grouping():
 # ═══════════════════════════════════════════════════════════════
 # DENSITY_SECTIONS Constant
 # ═══════════════════════════════════════════════════════════════
+
 
 class TestDensitySections:
     """Verify DENSITY_SECTIONS covers all 15 lead sheet letters A-O."""
@@ -70,6 +72,7 @@ class TestDensitySections:
 # ═══════════════════════════════════════════════════════════════
 # compute_section_density()
 # ═══════════════════════════════════════════════════════════════
+
 
 class TestComputeSectionDensity:
     """Verify section density computation."""
@@ -175,6 +178,7 @@ class TestComputeSectionDensity:
 # SectionDensity.to_dict()
 # ═══════════════════════════════════════════════════════════════
 
+
 class TestSectionDensityToDict:
     """Verify serialization."""
 
@@ -190,8 +194,12 @@ class TestSectionDensityToDict:
         )
         d = sd.to_dict()
         assert set(d.keys()) == {
-            "section_label", "section_letters", "account_count",
-            "section_balance", "balance_per_account", "is_sparse",
+            "section_label",
+            "section_letters",
+            "account_count",
+            "section_balance",
+            "balance_per_account",
+            "is_sparse",
         }
 
     def test_to_dict_values(self):
@@ -214,19 +222,22 @@ class TestSectionDensityToDict:
 # Integration: PopulationProfileReport
 # ═══════════════════════════════════════════════════════════════
 
+
 class TestPopulationProfileIntegration:
     """Verify section_density appears in PopulationProfileReport.to_dict()."""
 
     def test_to_dict_includes_section_density(self):
         """to_dict() should include section_density when populated."""
-        density = [SectionDensity(
-            section_label="Test",
-            section_letters=["A"],
-            account_count=1,
-            section_balance=1000.0,
-            balance_per_account=1000.0,
-            is_sparse=False,
-        )]
+        density = [
+            SectionDensity(
+                section_label="Test",
+                section_letters=["A"],
+                account_count=1,
+                section_balance=1000.0,
+                balance_per_account=1000.0,
+                is_sparse=False,
+            )
+        ]
         report = PopulationProfileReport(
             account_count=1,
             total_abs_balance=1000.0,

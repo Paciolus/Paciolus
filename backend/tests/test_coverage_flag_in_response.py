@@ -1,9 +1,8 @@
-"""Sprint 873: the coverage-analysis flag must survive the API response model.
+"""The coverage-analysis flag must survive the API response model.
 
-Concentration rows (`audit/rules/concentration.py`) carry `coverage_analysis:
-True` so the app and the PDF can treat them as materiality-coverage context
-rather than anomalies (Sprint 668). `AbnormalBalanceResponse` did not declare
-the field and ignores extras, so every response stripped it.
+Concentration rows (`audit/rules/concentration.py`) carry `coverage_analysis: True` so the app and the PDF
+can treat them as materiality-coverage context rather than anomalies. `AbnormalBalanceResponse` ignores
+extras, so it must declare the field or every response strips it.
 """
 
 import io

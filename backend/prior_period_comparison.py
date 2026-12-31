@@ -1,5 +1,5 @@
 """
-Prior Period Comparison Engine - Sprint 51
+Prior Period Comparison Engine
 
 Compares current audit results to prior period data for variance analysis.
 Supports side-by-side comparison of trial balance totals and ratios.
@@ -29,10 +29,9 @@ NEAR_ZERO = 0.005  # Below any meaningful financial balance; guards division-by-
 SIGNIFICANT_VARIANCE_PERCENT = 10.0  # Flag variances > 10%
 SIGNIFICANT_VARIANCE_AMOUNT = 10000.0  # Flag variances > $10,000
 
-# Sprint 765 (RPT-02/RPT-14 variance basis declaration): the denominator
-# used to compute percent_variance is ``abs(prior)``.  Surfaced in every
-# variance-emitting response so memos / PDFs / downstream consumers can
-# disclose the formula.  See ``docs/04-compliance/variance-formula-policy.md``.
+# Variance basis declaration: the denominator used to compute percent_variance is ``abs(prior)``.  Surfaced
+# in every variance-emitting response so memos / PDFs / downstream consumers can disclose the formula.  See
+# ``docs/04-compliance/variance-formula-policy.md``.
 VARIANCE_BASIS = "absolute_prior"
 VARIANCE_FORMULA = "(current - prior) / abs(prior) * 100"
 
@@ -62,7 +61,7 @@ RATIO_CATEGORIES = [
     ("operating_margin", "Operating Margin", True),
     ("return_on_assets", "Return on Assets", True),
     ("return_on_equity", "Return on Equity", True),
-    # Sprint 492: Cash-cycle ratios (days-based, not percentages)
+    # Cash-cycle ratios (days-based, not percentages)
     ("dso", "Days Sales Outstanding", False),
     ("dpo", "Days Payable Outstanding", False),
     ("dio", "Days Inventory Outstanding", False),
@@ -169,7 +168,7 @@ class PeriodComparison:
     significant_variance_count: int = 0
     total_categories_compared: int = 0
 
-    # Framework comparability metadata (Sprint 378)
+    # Framework comparability metadata
     framework_note: Optional[str] = None
 
     def to_dict(self) -> dict:
@@ -185,8 +184,7 @@ class PeriodComparison:
             "significant_variance_count": self.significant_variance_count,
             "total_categories_compared": self.total_categories_compared,
             "framework_note": self.framework_note,
-            # Sprint 765: declarative variance basis so consumers can
-            # render the formula alongside the numbers.
+            # Declarative variance basis so consumers can render the formula alongside the numbers.
             "variance_basis": VARIANCE_BASIS,
             "variance_formula": VARIANCE_FORMULA,
         }
@@ -248,7 +246,7 @@ def calculate_ratio_variance(
     - Percentage ratios (0-100 scale): 1.0 percentage point
     - Decimal ratios (e.g., 2.5x): 0.1 points
 
-    Sprint 492: is_percentage now actively used for threshold scaling.
+    is_percentage selects the threshold scaling.
 
     Returns:
         tuple of (point_change, is_significant, direction)

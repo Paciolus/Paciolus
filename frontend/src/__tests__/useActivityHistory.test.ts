@@ -1,6 +1,5 @@
 /**
- * Sprint 276: useActivityHistory hook tests
- * Updated: Remove sessionStorage fallback tests (zero-storage remediation)
+ * useActivityHistory hook tests
  */
 import { renderHook, act } from '@testing-library/react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
@@ -27,10 +26,8 @@ jest.mock('@/utils', () => ({
 const mockUseAuthSession = useAuthSession as jest.Mock
 
 /**
- * Sprint 889 (14D, review TQ-09): a raw `/activity/history` item exactly as
- * ActivityLogResponse (backend/routes/activity.py) sends it, run through the
- * real mapper. The old test replaced the mapper with an identity function and
- * mocked camelCase fields the backend never sends.
+ * A raw `/activity/history` item exactly as ActivityLogResponse (backend/routes/activity.py) sends
+ * it, run through the real mapper.
  */
 const rawActivityLog = {
   id: 1,

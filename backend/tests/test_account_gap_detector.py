@@ -1,4 +1,4 @@
-"""Sprint 632 — Account Sequence Gap Detector tests.
+"""Account Sequence Gap Detector tests.
 
 Exercises the forensic ``detect_account_number_gaps`` rule in
 ``backend/audit/rules/gaps.py`` and verifies the
@@ -192,5 +192,5 @@ class TestClassificationValidatorIntegration:
 class TestConstants:
     def test_defaults_exported(self):
         assert DEFAULT_MIN_GAP == 10
-        # DEFAULT_BOUNDARY_PROXIMITY is a legacy alias for the cluster step.
+        # DEFAULT_BOUNDARY_PROXIMITY is an alias for the cluster step.
         assert DEFAULT_BOUNDARY_PROXIMITY == 10

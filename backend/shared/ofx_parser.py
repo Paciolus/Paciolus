@@ -257,9 +257,8 @@ def _get_element_text(txn: Element, tag: str) -> str:
 def _extract_transactions(root: Element, max_rows: int | None = None, tool: str | None = None) -> list[dict]:
     """Extract transactions from OFX ElementTree root.
 
-    Searches both bank statement and credit card statement paths. Pre-launch order 20 (13C):
-    a statement with more transactions than ``max_rows`` is refused on the element count,
-    before any transaction becomes a dictionary.
+    Searches both bank statement and credit card statement paths. A statement with more transactions than
+    ``max_rows`` is refused on the element count, before any transaction becomes a dictionary.
     """
     transactions = []
 
@@ -429,7 +428,7 @@ def parse_ofx(file_bytes: bytes, filename: str, max_rows: int | None = None, too
     try:
         root = ET.fromstring(xml_text)
     except ET.ParseError as e:
-        logger.warning("OFX XML parse failed [%s]", type(e).__name__)  # Sprint 840 (S6): no filename/text
+        logger.warning("OFX XML parse failed [%s]", type(e).__name__)  # No filename/text
         raise HTTPException(
             status_code=400,
             detail=f"The OFX/QBO file '{filename}' could not be parsed. Please verify it is a valid OFX file.",
@@ -448,7 +447,7 @@ def parse_ofx(file_bytes: bytes, filename: str, max_rows: int | None = None, too
     # Extract metadata (non-blocking)
     metadata = _extract_metadata(root, dialect, transactions)
 
-    # Log metadata for observability. Sprint 888: counts and the dialect only —
+    # Log metadata for observability. Counts and the dialect only —
     # currency, account number, account type and dates come from the file, and
     # logs carry nothing from the upload.
     logger.info(

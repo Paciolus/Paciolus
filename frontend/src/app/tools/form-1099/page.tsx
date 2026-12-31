@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * 1099 Vendor Threshold Review — Sprint 689e.
+ * 1099 Vendor Threshold Review.
  *
  * Standalone tool page. Dual CSV upload (vendors + payments),
  * pivoted client-side into the JSON payload; backend returns filing
@@ -30,14 +30,14 @@ export default function Form1099Page() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
   const isVerified = user?.is_verified !== false
   const { status, result, error, analyze, exportCsv } = useForm1099()
-  // One tax year for the form, the request and the sources panel (Sprint 1134).
+  // One tax year for the form, the request and the sources panel.
   const taxYears = useBuiltInTaxYear('form_1099')
 
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
-        {/* Sprint 965 (E2): shared tool masthead */}
+        {/* CSV export only — no PDF memo for this tool yet. */}
+        {/* Shared tool masthead */}
         <ToolMasthead
           toolKey="form_1099"
           eyebrow={<>IRS 1099-NEC / 1099-MISC / 1099-INT</>}
@@ -45,7 +45,7 @@ export default function Form1099Page() {
           subtitle={<><span className="block eyebrow mb-1">{BETA_TOOL_LABEL}</span>Identify vendors that meet 1099-NEC / 1099-MISC / 1099-INT reporting thresholds. Applies IRS corporation safe-harbor, processor-reported exemptions, and flags vendors that need a W-9 on file before filing.</>}
         />
 
-        {/* Sprint 956: step cards + reference guide link */}
+        {/* Step cards + reference guide link */}
         <ToolGuidance toolKey="form_1099" status={status} showGuideLink={false} />
 
         {!authLoading && !isAuthenticated && (

@@ -1,12 +1,10 @@
 """
 Paciolus — PDF table extraction core (runs inside the sandbox child)
 
-Sprint 850 (security review M6): PDF parsing moved into a resource-limited
-child process. This module is everything that child needs and nothing more —
-stdlib plus pdfplumber, imported lazily. It must never import FastAPI, pandas
-or the app: the child is started with the ``spawn`` context, so every module
-it imports is paid for on every PDF upload. ``shared.pdf_parser`` owns the
-parent side (process lifecycle, HTTP errors, DataFrame build).
+PDF parsing runs in a resource-limited child process. This module is everything that child needs and nothing
+more — stdlib plus pdfplumber, imported lazily. It must never import FastAPI, pandas or the app: the child
+is started with the ``spawn`` context, so every module it imports is paid for on every PDF upload.
+``shared.pdf_parser`` owns the parent side (process lifecycle, HTTP errors, DataFrame build).
 
 Design:
 - Quality gate with composite confidence score (header, numeric density, row consistency)
@@ -129,10 +127,9 @@ def _extract_tables_from_pages(
     Returns (raw_tables, pages_scanned, dropped_pages).
     Each raw_table is a list of rows, where each row is a list of cell strings.
 
-    Sprint 850: there is no per-page timeout here. The old one compared the
-    clock *after* ``extract_table()`` returned, so it could never interrupt a
-    slow page. Time is bounded by the parent's overall deadline (it kills
-    this process) and work by MAX_PDF_PAGES.
+    There is no per-page timeout here: a clock check *after* ``extract_table()`` returns cannot interrupt a
+    slow page. Time is bounded by the parent's overall deadline (it kills this process) and work by
+    MAX_PDF_PAGES.
     """
     pages_to_scan = pdf.pages  # type: ignore[attr-defined]
     if max_pages is not None:
@@ -152,7 +149,7 @@ def _extract_tables_from_pages(
             # the whole parse rather than quietly dropping the page.
             if _is_memory_error(e):
                 raise MemoryError from e
-            # Sprint 888: no filename — logs carry nothing from the upload.
+            # No filename — logs carry nothing from the upload.
             logger.warning(
                 "PDF page %d extraction failed (%s), skipping",
                 page.page_number,
@@ -343,7 +340,7 @@ def extract_tables_in_process(
     except Exception as e:
         if _is_memory_error(e):
             raise MemoryError from e
-        logger.warning("PDF open failed [%s]", type(e).__name__)  # Sprint 840 (S6): no filename/text
+        logger.warning("PDF open failed [%s]", type(e).__name__)  # No filename/text
         raise PdfRejectedError(
             400,
             f"The PDF file '{filename}' is corrupted or not a valid PDF document. "

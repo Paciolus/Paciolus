@@ -15,7 +15,7 @@ import { getCitation } from '@/lib/citations'
 import type { SourceKind } from '@/content/methodology-sources'
 
 /**
- * Sprint 956 — a tool's reference guide (`/tools/<tool>/guide`). Server component:
+ * A tool's reference guide (`/tools/<tool>/guide`). Server component:
  * plain content, no state. Derived facts (exact rules, source kinds, standards,
  * inputs and outputs) are read from the shared catalogs, never retyped here.
  */
@@ -27,7 +27,7 @@ const KIND_LABEL: Record<SourceKind, string> = {
   convention: 'Paciolus convention',
 }
 
-// Sprint 966 (E2 "Annual Report" look): band labels set as text in a band table —
+// Band labels set as text in a band table —
 // clay for the raised and high bands only.
 const TONE_CLASS: Record<BandTone, string> = {
   low: 'text-content-primary',

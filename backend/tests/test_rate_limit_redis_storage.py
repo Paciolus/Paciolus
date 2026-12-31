@@ -29,8 +29,7 @@ class TestResolveStorageUri:
     def test_redis_url_with_unreachable_host_keeps_uri(self):
         """Unreachable Redis keeps the URI so the limiter can self-heal.
 
-        Sprint 774 changed this from the former memory:// fallback. The
-        limiter is built with in_memory_fallback_enabled=True, so slowapi
+        The limiter is built with in_memory_fallback_enabled=True, so slowapi
         degrades to in-process counters on its own AND re-probes the primary
         to restore shared counters. Swapping in memory:// here would discard
         the URI and strand the process on per-process counters until an

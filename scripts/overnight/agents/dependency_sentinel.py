@@ -30,7 +30,7 @@ from scripts.overnight.config import (
 BACKEND_WATCHLIST = {"stripe", "fastapi", "pyjwt", "cryptography", "sqlalchemy"}
 FRONTEND_WATCHLIST = {"next", "react", "stripe"}
 
-# Sprint 731: cadence-window deadlines per severity for watchlist packages.
+# Cadence-window deadlines per severity for watchlist packages.
 # When a watchlist package has an outdated patch/minor for longer than the
 # configured window, the Sentinel flips to RED (CI-blocking nightly job).
 # See docs/03-engineering/dependency-policy.md for the full policy.
@@ -121,7 +121,7 @@ def _severity(current: str, latest: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Sprint 731 — first-seen tracking + cadence-window deadline gate
+# First-seen tracking + cadence-window deadline gate
 # ---------------------------------------------------------------------------
 
 
@@ -349,7 +349,7 @@ def run() -> dict:
     # Security-flagged: watchlist packages with available updates (only actionable)
     security_flagged = [p for p in actionable if p.get("watchlist")]
 
-    # Sprint 731: first-seen tracking + deadline gate. Stamps a date on each
+    # First-seen tracking + deadline gate. Stamps a date on each
     # currently-outdated security-relevant package; flips to RED when the
     # cadence window (CADENCE_DAYS) is exceeded.
     first_seen = _load_first_seen()
@@ -361,7 +361,7 @@ def run() -> dict:
     top5 = _get_update_notes(actionable)
 
     # Determine status:
-    #   - past_deadline_pkgs   → red (Sprint 731: deadline gate)
+    #   - past_deadline_pkgs   → red (deadline gate)
     #   - major_security       → red
     #   - has_major or any security_flagged → yellow
     #   - otherwise            → green

@@ -32,8 +32,8 @@ def detect_rounding_anomalies(
 ) -> list[dict[str, Any]]:
     """Detect suspicious round numbers that may indicate estimation or manipulation.
 
-    Sprint 42 - Phase III: Rounding Anomaly Detection.
-    Sprint 536: Three-tier framework (Suppress / Minor / Material).
+    Rounding Anomaly Detection.
+    Three-tier framework (Suppress / Minor / Material).
     """
     log_secure_operation("rounding_detection", f"Analyzing {len(account_balances)} accounts for rounding anomalies")
 

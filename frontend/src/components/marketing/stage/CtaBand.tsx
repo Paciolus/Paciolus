@@ -6,7 +6,7 @@ interface CtaLink {
 }
 
 /**
- * CtaBand — Sprint 950 (Product Stage).
+ * CtaBand
  *
  * The closing call to action: a rounded panel with a sage glow rising from the
  * bottom, a dot grid, a serif headline and two buttons.

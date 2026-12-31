@@ -1,20 +1,18 @@
 """
-Shared Benford's Law Analysis — Sprint 153
+Shared Benford's Law Analysis
 
-Extracted from je_testing_engine.py and payroll_testing_engine.py.
 Provides pure statistical Benford analysis (engine-agnostic).
 
 Engines call analyze_benford() with raw amounts, then use the
 BenfordAnalysis result to create domain-specific flagged entries.
 
-Sprint 628 extension: `digit_position` parameter selects first-digit (default,
+`digit_position` parameter selects first-digit (default,
 1–9), second-digit (0–9), or first-two-digit (10–99) analysis. Second-digit
 catches round-number manipulation invisible to first-digit tests.
 First-two-digit gives finer-grained detection at the cost of needing a much
 larger sample.
 
-Sprint 641: revenue_testing_engine.py now delegates here for MAD/conformity
-parity with JE and payroll (previously chi-squared only).
+revenue_testing_engine.py delegates here too, for MAD/conformity parity with JE and payroll.
 
 References:
 - Nigrini, M.J. (2012). Benford's Law: Applications for Forensic

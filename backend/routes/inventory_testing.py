@@ -1,5 +1,5 @@
 """
-Paciolus API — Inventory Testing Routes (Sprint 117)
+Paciolus API — Inventory Testing Routes
 """
 
 import asyncio
@@ -36,7 +36,7 @@ async def audit_inventory(
     IAS 2/ASC 330: Inventory assertions.
     ISA 540: Auditing accounting estimates (NRV indicators).
     """
-    # Sprint 816: measure elapsed time to period end, not to the processing date.
+    # Measure elapsed time to period end, not to the processing date.
     reference_date, reference_date_source = await asyncio.to_thread(
         call_in_session, session_scope, resolve_reference_date, as_of_date, engagement_id, current_user.id
     )

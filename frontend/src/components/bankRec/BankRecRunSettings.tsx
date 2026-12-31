@@ -6,7 +6,7 @@ import type { BankRecActiveThresholds } from '@/types/bankRec'
 import { parseRunInput } from '@/utils/runSettingInput'
 
 /**
- * Bank reconciliation run settings — Sprint 839.
+ * Bank reconciliation run settings.
  *
  * Optional materiality and performance materiality for one run. Empty fields
  * send nothing and the Paciolus default ($50,000) applies; the results say

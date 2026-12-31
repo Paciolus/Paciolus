@@ -1,8 +1,7 @@
-"""Sprint 697: Argon2id upgrade regression tests.
+"""Argon2id passcode hashing tests.
 
-Pins the dual-path verify behaviour — new hashes are Argon2id; legacy
-bcrypt hashes continue to verify during the transition window; SHA-256
-hex remains rejected (Sprint 696 invariant).
+Pins the dual-path verify behaviour — new hashes are Argon2id; bcrypt hashes verify; SHA-256 hex is
+rejected.
 """
 
 from __future__ import annotations
@@ -31,7 +30,7 @@ class TestArgon2HashFormat:
         assert a != b
 
     def test_argon2_params_embedded_in_hash(self):
-        """Sprint 697: the hash string encodes the Argon2 parameters so
+        """The hash string encodes the Argon2 parameters so
         any future parameter bump is self-documenting in stored rows."""
         digest = hash_passcode("StrongP@ss1")
         # argon2-cffi format: $argon2id$v=19$m=<memory>,t=<time>,p=<parallelism>$...
@@ -62,14 +61,13 @@ class TestArgon2VerifyRoundTrip:
 
 
 class TestDualFormatVerification:
-    """Sprint 697 transition window: both Argon2id (new) and bcrypt
-    (legacy Sprint 696) hashes verify correctly. SHA-256 stays rejected."""
+    """Both Argon2id and bcrypt hashes verify correctly. SHA-256 is rejected."""
 
     def test_argon2_and_bcrypt_both_verify(self):
         passcode = "StrongP@ss1"
         argon = hash_passcode(passcode)
 
-        # Produce a bcrypt hash the pre-Sprint-697 way.
+        # Produce a bcrypt hash.
         salt = _bcrypt.gensalt(rounds=12)
         bcrypt_hash = _bcrypt.hashpw(passcode.encode("utf-8"), salt).decode("utf-8")
 
@@ -86,8 +84,7 @@ class TestDualFormatVerification:
         assert verify_passcode("StrongP@ss1", argon) is True
 
     def test_legacy_sha256_still_rejected(self):
-        """Sprint 696 invariant preserved: SHA-256 hex strings (pre-
-        remediation format) are refused."""
+        """SHA-256 hex strings are refused."""
         import hashlib as _h
 
         legacy_sha = _h.sha256(b"whatever").hexdigest()

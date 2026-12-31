@@ -1,5 +1,5 @@
 """
-Seat management tests — Phase LIX Sprint E.
+Seat management tests.
 
 Covers:
 1. Route registration for add-seats / remove-seats
@@ -169,7 +169,7 @@ class TestCheckoutSeatCount:
             CheckoutRequest(
                 tier="professional",
                 interval="monthly",
-                seat_count=MAX_ADD_ON_SEATS + 1,  # Sprint 881: derived from the configured maximums
+                seat_count=MAX_ADD_ON_SEATS + 1,  # Derived from the configured maximums
             )
 
 
@@ -283,7 +283,7 @@ class TestAddSeatsManager:
     @patch("billing.subscription_manager.get_stripe")
     @patch("billing.price_config.get_stripe_seat_price_id", return_value="price_seat_mo")
     def test_add_seats_success(self, _seat_price, mock_get_stripe, db_session, make_user):
-        """Sprint 881 (AZ-07): with no seat item yet, one is created; the plan item is left alone."""
+        """With no seat item yet, one is created; the plan item is left alone."""
         from billing.subscription_manager import add_seats
 
         mock_stripe = MagicMock()
@@ -419,7 +419,7 @@ class TestRemoveSeatsManager:
     @patch("billing.subscription_manager.get_stripe")
     @patch("billing.price_config.get_all_seat_price_ids", return_value={"price_seat_mo"})
     def test_remove_all_additional_seats(self, _ids, mock_get_stripe, db_session, make_user):
-        """Sprint 881 (AZ-07): removing every add-on deletes the seat item; the plan item is untouched."""
+        """Removing every add-on deletes the seat item; the plan item is untouched."""
         from billing.subscription_manager import remove_seats
 
         mock_stripe = MagicMock()

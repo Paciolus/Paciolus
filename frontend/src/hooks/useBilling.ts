@@ -22,10 +22,10 @@ export interface SubscriptionInfo {
   total_seats: number
   dpa_accepted_at: string | null
   dpa_version: string | null
-  /** Sprint 997 (6A): the server's answer — one trial per account. Never guess it from status. */
+  /** The server's answer — one trial per account. Never guess it from status. */
   trial_eligible: boolean
   trial_days: number
-  /** Sprint 997 (6B): whether the payment portal opens for this session (owner with a Stripe customer). */
+  /** Whether the payment portal opens for this session (owner with a Stripe customer). */
   can_manage_payment: boolean
 }
 

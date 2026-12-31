@@ -1,5 +1,5 @@
 /**
- * AP Testing Components (Sprint 75)
+ * AP Testing Components
  */
 
 export { APScoreCard } from './APScoreCard'

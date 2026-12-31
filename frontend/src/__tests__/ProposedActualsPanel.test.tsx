@@ -1,5 +1,5 @@
 /**
- * Sprint 879b (DH-04): proposed actuals are saved only by an explicit action.
+ * Proposed actuals are saved only by an explicit action.
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ProposedActualsPanel } from '@/components/engagement/ProposedActualsPanel'

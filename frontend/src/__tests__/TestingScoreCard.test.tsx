@@ -57,7 +57,7 @@ const defaultProps = {
 describe('TestingScoreCard', () => {
   it('renders score', () => {
     render(<TestingScoreCard {...defaultProps} />)
-    expect(screen.getByText('85.0')).toBeInTheDocument() // Sprint 886: one decimal, as in the memo and CSV
+    expect(screen.getByText('85.0')).toBeInTheDocument() // One decimal, as in the memo and CSV
     expect(screen.getByText('/ 100')).toBeInTheDocument()
   })
 
@@ -84,7 +84,7 @@ describe('TestingScoreCard', () => {
   it('renders flagged count', () => {
     render(<TestingScoreCard {...defaultProps} />)
     expect(screen.getByText('25')).toBeInTheDocument()
-    expect(screen.getByText('journal entries flagged (distinct)')).toBeInTheDocument() // Sprint 886: unit named
+    expect(screen.getByText('journal entries flagged (distinct)')).toBeInTheDocument() // Unit named
   })
 
   it('renders flag rate', () => {
@@ -111,7 +111,7 @@ describe('TestingScoreCard', () => {
   })
 })
 
-describe('TestingScoreCard score format (Sprint 886)', () => {
+describe('TestingScoreCard score format', () => {
   it('shows one decimal — 10.5 is not rounded to 10 next to a Moderate tier', () => {
     render(<TestingScoreCard {...defaultProps} score={10.5} risk_tier="moderate" />)
     expect(screen.getByText('10.5')).toBeInTheDocument()

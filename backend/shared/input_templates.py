@@ -1,4 +1,4 @@
-"""Excel input templates (Sprints 941-942).
+"""Excel input templates.
 
 One downloadable .xlsx per tool, built on request with openpyxl — never a file kept
 in the repo — so a template cannot drift from the reader it is meant for:
@@ -12,7 +12,7 @@ in the repo — so a template cannot drift from the reader it is meant for:
   tool detects with — and the guard test checks that every field the detector marks
   required has a required column in the template.
 
-CSV-input tools (Sprint 942): SoD, Intercompany, W-2/W-3 and 1099 read their files in
+CSV-input tools: SoD, Intercompany, W-2/W-3 and 1099 read their files in
 the browser with a CSV-only parser (``frontend/src/components/*/parseCsv.ts``). Their
 templates (``input_format="csv"``) are served two ways: ``GET /templates/{slug}.csv``
 (the header row only - the file to fill in and upload) and the same .xlsx guide as the
@@ -480,7 +480,7 @@ def _fa_template() -> InputTemplate:
 
 
 # ─────────────────────────────────────────────────────────────────────
-# Sprint 942: the remaining file-based tools
+# The remaining file-based tools
 # ─────────────────────────────────────────────────────────────────────
 
 
@@ -1356,7 +1356,6 @@ _TEMPLATE_FACTORIES: tuple[Callable[[], InputTemplate], ...] = (
     _revenue_template,
     _ar_template,
     _fa_template,
-    # Sprint 942
     _payroll_template,
     _inventory_template,
     lambda: _bank_rec_template("bank"),
@@ -1510,7 +1509,7 @@ def _write_instructions_sheet(ws: Worksheet, template: InputTemplate) -> None:
         "Amounts are plain numbers with a period for decimals (1234.50); no currency symbols are needed.",
     ]
     if template.input_format == "csv":
-        # Sprint 942: the tool reads CSV only (parsed in the browser).
+        # The tool reads CSV only (parsed in the browser).
         steps += [
             "Dates are written as YYYY-MM-DD.",
             f'This tool reads CSV files. With the "{template.data_sheet}" tab open, use File > Save As > '
@@ -1605,7 +1604,7 @@ def template_bytes(slug: str) -> bytes | None:
 
 
 # ─────────────────────────────────────────────────────────────────────
-# CSV (Sprint 942): for the tools whose upload box reads CSV only
+# CSV: for the tools whose upload box reads CSV only
 # ─────────────────────────────────────────────────────────────────────
 
 CSV_MEDIA_TYPE = "text/csv; charset=utf-8"

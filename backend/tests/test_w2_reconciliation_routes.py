@@ -1,5 +1,5 @@
 """
-W-2 Reconciliation route tier-gate tests — Sprint 689d.
+W-2 Reconciliation route tier-gate tests.
 
 The engine has its own tests in `test_w2_reconciliation_engine.py`;
 this file covers the route-layer gating added when the tool was
@@ -126,24 +126,18 @@ class TestW2ReconciliationTierGate:
 
 
 # ---------------------------------------------------------------------------
-# Sprint 793a — the statutory-limit overrides the API never exposed
+# Every statutory limit can be overridden through the API
 # ---------------------------------------------------------------------------
 #
-# `W2ReconciliationConfig` has had a field for every limit since Sprint 636, and
-# that sprint's record states "All thresholds are caller-overridable via
-# `W2ReconciliationConfig`". True in the engine and unreachable through the API
-# — the request model exposed none of them, so the claim was false where it
-# mattered and nothing tested it. These tests exist because that is exactly the
-# shape of claim this repo keeps getting wrong: a capability that is real one
-# layer down and absent at the layer a customer touches.
+# `W2ReconciliationConfig` has a field for every limit, so the request model must expose every one. A
+# capability that is real in the engine and absent from the API is absent at the layer a customer touches.
 
 
 def _payload_over_ss_base(ss_wages: str) -> dict:
     """One employee whose SS wages sit between two candidate wage bases."""
     return {
-        # Sprint 811: 2025, because that is the only year with a statutory table.
-        # A 2026 run is now refused unless the caller supplies the figures —
-        # which is what `TestStatutoryLimitOverrides` below exercises.
+        # 2025, a year with a built-in statutory table. A year without one is refused unless the caller
+        # supplies the figures — which is what `TestStatutoryLimitOverrides` below exercises.
         "tax_year": 2025,
         "employees": [
             {
@@ -185,10 +179,9 @@ class TestStatutoryLimitOverrides:
     async def test_an_override_reaches_the_engine_and_changes_the_finding(self, professional_user, db_session):
         """The whole point: a caller-supplied base must actually be applied.
 
-        $180,000 is over the built-in $176,100 and under $184,500, so raising
-        the base has to make the finding disappear. If the override were
-        silently dropped — the pre-Sprint-793a behaviour — this still returns
-        one finding and the test fails.
+        $180,000 is over the built-in $176,100 and under $184,500, so raising the base has to make the
+        finding disappear. If the override were silently dropped, this would still return one finding and
+        the test fails.
         """
         _override(professional_user, db_session)
         try:
@@ -254,9 +247,8 @@ class TestStatutoryLimitOverrides:
     def test_every_engine_limit_is_reachable_from_the_request(self):
         """The guard for the original defect.
 
-        Sprint 636 claimed the thresholds were caller-overridable and the API
-        exposed none of them. If the engine gains a limit field, it must become
-        settable here too — otherwise the same gap reopens silently.
+        If the engine gains a limit field, it must become settable here too — otherwise the API silently
+        falls behind the engine.
         """
         import dataclasses
 
@@ -264,7 +256,7 @@ class TestStatutoryLimitOverrides:
         from w2_reconciliation_engine import W2ReconciliationConfig
 
         structural = {"tax_year", "employees", "w2_drafts", "form_941_quarters", "tolerance"}
-        # Sprint 811: `f.init` only. `statutory_year` and `statutory_source` are
+        # `f.init` only. `statutory_year` and `statutory_source` are
         # init=False — they record which table was applied, so they are outputs
         # of the config, not limits a caller can set. Including them would make
         # this guard demand request fields that must not exist.
@@ -278,7 +270,7 @@ class TestStatutoryLimitOverrides:
 
 
 # ---------------------------------------------------------------------------
-# PR #189 review — non-finite decimals reached the engine as a 500
+# Non-finite decimals reached the engine as a 500
 # ---------------------------------------------------------------------------
 #
 # `Decimal("NaN")`, `"sNaN"`, `"Infinity"` and `"-Infinity"` all construct
@@ -287,9 +279,8 @@ class TestStatutoryLimitOverrides:
 # the first comparison or quantisation, uncaught, as a 500 where the helper's
 # entire purpose is to produce a 400.
 #
-# Found via the Sprint 793a overrides, but the hole is in `_to_decimal` itself
-# and predates them: 48 call sites across five promoted routes, every monetary
-# field on each. The fix is in the helper, so these cases cover any field.
+# Non-finite input must be refused in `_to_decimal` itself, which every monetary field on the promoted
+# routes uses, so these cases cover any field.
 
 _NON_FINITE = ["NaN", "sNaN", "Infinity", "-Infinity"]
 
@@ -312,9 +303,8 @@ class TestNonFiniteDecimalsAreRejected:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("bad", _NON_FINITE)
     async def test_non_finite_payroll_amount_is_a_400(self, professional_user, db_session, bad):
-        """The pre-existing half. These fields had the same hole before Sprint
-        793a existed, which is why the fix belongs in `_to_decimal` rather than
-        in the override loop."""
+        """Ordinary amount fields need the same refusal, which is why it belongs in `_to_decimal` rather
+        than in the override loop."""
         _override(professional_user, db_session)
         try:
             payload = _payload_over_ss_base("180000.00")
@@ -343,12 +333,10 @@ class TestNonFiniteDecimalsAreRejected:
 
 
 def test_every_promoted_route_guards_non_finite_decimals():
-    """The routes used to carry nine copies of `_to_decimal`, all of which once
-    had the non-finite hole, and this test scanned each copy for the fix.
+    """The promoted routes share one `_to_decimal`; nine copies would need nine fixes.
 
-    Sprint 819 replaced the copies with one shared helper, so the guard is now
-    structural: no route may define its own decimal parser again, and the shared
-    one must reject every non-finite spelling.
+    The guard is structural: no route may define its own decimal parser, and the shared one must reject
+    every non-finite spelling.
     """
     import pathlib
 
@@ -370,7 +358,7 @@ def test_every_promoted_route_guards_non_finite_decimals():
 
 
 # ---------------------------------------------------------------------------
-# Sprint 826 (W1/W2, option C) — optional catch-up limits through the API
+# Optional catch-up limits through the API
 # ---------------------------------------------------------------------------
 
 # Today's eleven fields, as a 2026 caller supplies them (illustrative values).
@@ -397,7 +385,7 @@ def _hsa_55_payload(tax_year: int, contribution: str) -> dict:
 
 
 @pytest.mark.usefixtures("bypass_csrf")
-class TestSprint826CatchUpLimits:
+class TestCatchUpLimits:
     @pytest.mark.asyncio
     async def test_old_style_full_override_is_still_accepted_and_reports_what_did_not_run(
         self, professional_user, db_session
@@ -451,10 +439,10 @@ class TestSprint826CatchUpLimits:
 
 
 # ---------------------------------------------------------------------------
-# Sprint 838 — every caller-supplied cell in the W-2 CSV is formula-safe
+# Every caller-supplied cell in the W-2 CSV is formula-safe
 # ---------------------------------------------------------------------------
 @pytest.mark.usefixtures("bypass_csrf")
-class TestSprint838CsvFormulaInjection:
+class TestCsvFormulaInjection:
     @pytest.mark.asyncio
     async def test_discrepancy_rows_neutralise_employee_id_and_name(self, professional_user, db_session):
         import csv as _csv
@@ -492,7 +480,7 @@ class TestSprint838CsvFormulaInjection:
 
 
 # ---------------------------------------------------------------------------
-# Sprint 855 — W-3 vs 941 (W4), no-draft W-3 (W8), 941 quarter coverage (W9)
+# W-3 vs 941, no-draft W-3, 941 quarter coverage
 # ---------------------------------------------------------------------------
 
 
@@ -525,7 +513,7 @@ def _quarter(n: int) -> dict:
 
 
 @pytest.mark.usefixtures("bypass_csrf")
-class TestSprint846Form941AndW3:
+class TestForm941AndW3:
     @pytest.mark.asyncio
     async def test_w3_compared_and_omitted_941_field_not_compared(self, professional_user, db_session):
         _override(professional_user, db_session)
@@ -570,9 +558,8 @@ class TestSprint846Form941AndW3:
             app.dependency_overrides.clear()
 
 
-class TestSprint856TaxFiguresBanner:
-    """Sprint 856 (793b): the export is what gets filed, so its first line is
-    the same tax-figures banner the page shows."""
+class TestTaxFiguresBanner:
+    """The export is what gets filed, so its first line is the same tax-figures banner the page shows."""
 
     @pytest.mark.asyncio
     async def test_csv_first_line_is_tax_figures_banner(self, professional_user, db_session):
@@ -595,7 +582,7 @@ class TestSprint856TaxFiguresBanner:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("path", ["/audit/w2-reconciliation", "/audit/w2-reconciliation/export.csv"])
     async def test_refused_after_grace_when_not_signed_off(self, professional_user, db_session, monkeypatch, path):
-        """Sprint 860: an unsigned year runs through 2026-12-15, and is refused after it."""
+        """An unsigned year runs through 2026-12-15, and is refused after it."""
         from datetime import timedelta
 
         import tax_figures_status as tfs

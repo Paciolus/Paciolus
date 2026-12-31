@@ -1,6 +1,5 @@
 # =============================================================================
 # Paciolus Frontend Dockerfile
-# Sprint 24: Production Deployment Prep
 # =============================================================================
 # Multi-stage build for optimized production image
 # Final image contains only static assets and minimal Node runtime

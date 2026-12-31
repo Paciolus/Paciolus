@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Domain package relocation lint (Sprint 756 — advisory).
+"""Domain package relocation lint (advisory).
 
 Per ADR-018 (`docs/03-engineering/adr-018-domain-package-relocation.md`),
 top-level `backend/*_engine.py` modules should incrementally migrate to
-the per-tool layout `backend/services/audit/<tool>/{analysis,schemas,export}.py`.
-Sprint 753 shipped the pattern + the recon pilot; this lint surfaces the
+the per-tool layout `backend/services/audit/<tool>/{analysis,schemas,export}.py`. This lint surfaces the
 remaining migration backlog.
 
 Phase 1 (this script): emit findings to stdout, **exit 0**. Wired into
@@ -12,9 +11,8 @@ CI as advisory output so the noise lands in the build log without
 blocking PRs. Mirrors `scripts/lint_engine_base_adoption.py`'s
 discipline.
 
-Phase 2 (future sprint): once a critical mass of engines have migrated,
-the exit code flips to 1 and the lint becomes a hard gate. Each sub-
-sprint ships one engine relocation per ADR-018.
+Phase 2: once a critical mass of engines have migrated,
+the exit code flips to 1 and the lint becomes a hard gate. Engines are relocated one at a time per ADR-018.
 
 A module qualifies as "migrated" when its body is just a re-export shim
 pointing at the new home — i.e., it imports from `services.audit.<tool>`.

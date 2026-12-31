@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * User Profile Settings Page - Sprint 48
+ * User Profile Settings Page
  *
  * Personal account settings: display name, email, password.
  * Separate from Practice Settings (materiality, weighted config).
@@ -139,7 +139,7 @@ export default function ProfileSettingsPage() {
       {/* Main Content */}
       <div className="pt-10 pb-16 px-5 sm:px-10">
         <div className="max-w-2xl mx-auto">
-          {/* Header — Sprint 973 (E2): masthead */}
+          {/* Header: masthead */}
           <PageMasthead
             className="mb-8"
             eyebrow={
@@ -163,7 +163,7 @@ export default function ProfileSettingsPage() {
               Update your display name and email address.
             </p>
 
-            {/* Sprint 203: Pending Email Change Banner */}
+            {/* Pending Email Change Banner */}
             {user?.pending_email && (
               <div className="mb-4 bg-oatmeal-100 border-l-2 border-clay-700 px-3 py-2.5">
                 <p className="text-content-primary text-sm font-sans font-medium mb-1">
@@ -224,7 +224,7 @@ export default function ProfileSettingsPage() {
               />
             </div>
 
-            {/* Current password — required to change the email address (Sprint 847) */}
+            {/* Current password — required to change the email address */}
             {emailChanged && (
               <div className="mb-6">
                 <label htmlFor="profile-email-password" className="block text-content-secondary font-sans font-medium mb-2">
@@ -369,7 +369,7 @@ export default function ProfileSettingsPage() {
             </div>
           </Reveal>
 
-          {/* Your data — Sprint 844 */}
+          {/* Your data */}
           <Reveal delay={0.2}>
             <h2 id="your-data" className="text-xl font-serif font-bold text-content-primary border-b-4 border-obsidian-800 pb-2.5 mb-4">
               Your Data

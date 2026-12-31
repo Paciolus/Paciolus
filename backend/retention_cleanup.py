@@ -1,6 +1,5 @@
 """
-Retention cleanup for persisted aggregate metadata — Packet 8
-Phase XLVI: converted from hard-delete to soft-delete (Sprint 346).
+Retention cleanup for persisted aggregate metadata. Uses soft-delete, not hard-delete.
 
 Deterministic, idempotent cleanup of time-bounded metadata tables.
 Runs at app startup via lifespan. Archives rows older than the
@@ -90,15 +89,12 @@ def cleanup_expired_diagnostic_summaries(db: Session, *, cutoff: datetime | None
 
 
 def cleanup_legacy_passcode_shares(db: Session) -> int:
-    """Revoke pre-Sprint-696 SHA-256 passcode shares that are still live.
+    """Revoke live shares whose passcode is a SHA-256 hash.
 
-    Sprint 700: after Sprint 696's bcrypt → Argon2id passcode upgrade,
-    any ``export_shares`` row whose ``passcode_hash`` is still a 64-char
-    hex SHA-256 cannot be verified at runtime and silently 403s any
-    recipient.  Shares have ≤48h TTL so the population naturally drains
-    within one weekend post-deploy — but having the nightly job revoke
-    the stragglers means owners see "revoked" rather than recipients
-    seeing a silent "invalid passcode" wall.
+    An ``export_shares`` row whose ``passcode_hash`` is a 64-char hex SHA-256 cannot be verified at runtime
+    and silently 403s any recipient. Shares have ≤48h TTL so such rows drain by themselves, but having the
+    nightly job revoke them means owners see "revoked" rather than recipients seeing a silent "invalid
+    passcode" wall.
 
     Best-effort: swallows unexpected exceptions rather than blocking the
     rest of the retention cleanup.  Returns the count of rows revoked.
@@ -116,7 +112,7 @@ def cleanup_legacy_passcode_shares(db: Session) -> int:
 
 
 def purge_old_security_events(db: Session, *, cutoff: datetime | None = None) -> int:
-    """Hard-delete security events older than the retention window (Sprint 840).
+    """Hard-delete security events older than the retention window.
 
     ``security_events`` is an operational security log, not an audit-trail
     table, so rows past retention are deleted rather than archived.

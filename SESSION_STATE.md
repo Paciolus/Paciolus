@@ -54,7 +54,7 @@ and a full local backend run before each push (all passed, 8 skipped).
   `monkeypatch.setenv`. `conftest.py` seeds the billing-mode cache so `/health/ready` never calls Stripe in tests.
 - The pre-commit secret scan matches Stripe key prefixes; tests that need them live in `tests/test_stripe_*.py`
   (excluded), and code builds the prefix from fragments.
-- Snapshot suites: `SPRINT819_UPDATE_SNAPSHOTS=1` / `MEMO_SNAPSHOT_UPDATE=1` re-record; diff old vs new word by word
+- Snapshot suites: `UPDATE_OUTPUT_SNAPSHOTS=1` / `MEMO_SNAPSHOT_UPDATE=1` re-record; diff old vs new word by word
   and restore memos you did not change (pypdf spacing churn, e.g. accrual completeness).
 - An export-schema change needs `python scripts/generate_openapi_snapshot.py` (CI: OpenAPI Schema Drift Check).
 - `D:\Dev\Paciolus\backend\venv` is what the nightly uses — re-sync it (`pip install -r requirements-dev.txt`)

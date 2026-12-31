@@ -1,5 +1,5 @@
 """
-Payroll Testing Engine Tests — Sprint 491 (Council Remediation)
+Payroll Testing Engine Tests
 
 Stub tests verifying core public API contract for run_payroll_testing().
 Exercises: pipeline with valid/empty data, result structure,

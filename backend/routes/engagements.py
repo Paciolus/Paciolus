@@ -1,8 +1,8 @@
 """
 Paciolus API — Engagement Routes
-Phase X: Engagement Layer (metadata-only, Zero-Storage compliant)
+Engagement Layer (metadata-only, Zero-Storage compliant)
 
-Sprint 539: Decomposed into focused sub-modules:
+Decomposed into focused sub-modules:
   - engagements.py (this file) — CRUD operations + sub-router composition
   - engagements_analytics.py — convergence, trends, workpaper index, materiality
   - engagements_exports.py — anomaly summary PDF, package ZIP, convergence CSV

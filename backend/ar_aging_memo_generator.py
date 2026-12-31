@@ -1,5 +1,5 @@
 """
-AR Aging Analysis Memo PDF Generator (Sprint 108, simplified Sprint 157)
+AR Aging Analysis Memo PDF Generator
 
 Config-driven wrapper around shared memo template.
 Domain: ISA 500 / ISA 540 / PCAOB AS 2501.
@@ -70,7 +70,7 @@ _AR_CONFIG = TestingMemoConfig(
         f"the auditor may perform. {applicability_note('AS 2310').rstrip('.')}"
     ),
     tool_domain="ar_aging_testing",
-    tool="ar_aging",  # Sprint 887 (OUT-17): procedure library key
+    tool="ar_aging",  # Procedure library key
 )
 
 
@@ -106,7 +106,7 @@ def _build_ar_scope_section(
 
     scope_lines.append(create_leader_dots("Tests Applied", str(tests_run)))
     if tests_skipped > 0:
-        # Sprint 1032: tests skip for a missing sub-ledger and for missing run
+        # Tests skip for a missing sub-ledger and for missing run
         # inputs (prior-period DSO, roll-forward figures); Section II gives each reason.
         scope_lines.append(create_leader_dots("Tests Not Executed", f"{tests_skipped} (Section II; not in the score)"))
 
@@ -315,7 +315,7 @@ def generate_ar_aging_memo(
     include_signoff: bool = False,
 ) -> bytes:
     """Generate a PDF testing memo for AR aging analysis results."""
-    # Sprint 886 (OUT-15): AR carries two column detections (TB and sub-ledger),
+    # AR carries two column detections (TB and sub-ledger),
     # not ``column_detection``; the Proof Summary shows their mean, as the screen does.
     proof = dataclasses.replace(
         standard_proof_figures(ar_result),
@@ -340,6 +340,6 @@ def generate_ar_aging_memo(
         build_scope=_build_ar_scope_section,
         build_extra_sections=_build_ar_extra_sections,
         proof_figures=proof,
-        resolved_framework=resolved_framework,  # Sprint 886 (OUT-18)
+        resolved_framework=resolved_framework,
         include_signoff=include_signoff,
     )

@@ -69,15 +69,14 @@ logger = logging.getLogger(__name__)
 
 MAX_FILE_SIZE_BYTES = 100 * 1024 * 1024
 MAX_FILE_SIZE_MB = 100
-# Row limits are per tool and live in shared/row_limits.py (pre-launch order 20).
+# Row limits are per tool and live in shared/row_limits.py.
 MAX_COL_COUNT = 1_000
 MAX_CELL_LENGTH = 100_000
 
 # Archive bomb detection limits (XLSX, ODS and DOCX are ZIP containers)
 MAX_ZIP_ENTRIES = 10_000
-# Sprint 840 (S7): the first limits were 1 GB uncompressed at 100:1, so a 10 MB
-# upload could expand to 1 GB of XML before parsing began. Measured on a
-# 50,000-row, 6-column ledger (2026-10-24): openpyxl peaks at ~6x the XLSX's
+# Without a tight cap a 10 MB upload could expand to 1 GB of XML before parsing begins. Measured on a
+# 50,000-row, 6-column ledger: openpyxl peaks at ~6x the XLSX's
 # XML size (15 MB -> 98 MB) and real XLSX compresses 10-13:1; odfpy builds a
 # full DOM and peaks at ~19x (37 MB -> 706 MB), and real ODS compresses ~37:1.
 # The caps keep the worst-case parse near 1-1.3 GB on either path.
@@ -211,7 +210,7 @@ XLS_CONTAINER_INVALID_MESSAGE = (
 def _validate_xls_container(file_bytes: bytes) -> None:
     """Open a legacy .xls's container and workbook globals, as the .xlsx ZIP check does for .xlsx.
 
-    Pre-launch order 24 (11D): a truncated file or an OLE container with no Workbook stream
+    A truncated file or an OLE container with no Workbook stream
     is refused at upload, like a broken .xlsx archive, instead of with a different message on
     each route. Only the container and workbook globals are parsed (no sheet is loaded). A
     missing reader is not caught: it is a server error, never an invalid-file message.
@@ -244,7 +243,7 @@ def _sniff_text_format(file_bytes: bytes, declared_extension: str) -> bool:
     ext = declared_extension.lower()
 
     if ext in (".csv", ".tsv", ".txt"):
-        # Sprint 925 (QE-6): UTF-16/32 text has NUL bytes by design; check the decoded text instead.
+        # UTF-16/32 text has NUL bytes by design; check the decoded text instead.
         codec = bom_encoding(header)
         if codec:
             return "\x00" not in header.decode(codec, errors="ignore")
@@ -319,27 +318,26 @@ async def validate_file_size(file: UploadFile) -> bytes:
     """Read uploaded file with size, content-type, and extension validation."""
     filename, ext = _check_upload_headers(file)
 
-    # Sprint 1013: one bounded read straight into bytes. The multipart parser has already
-    # buffered the part in memory; the old loop copied it again into a bytearray and then a
-    # third time into bytes. Reading one byte past the limit shows an oversized file without
+    # One bounded read straight into bytes. The multipart parser has already buffered the part in memory, so
+    # it is not copied again piece by piece. Reading one byte past the limit shows an oversized file without
     # reading the rest of it.
     if isinstance(file.size, int):
         _refuse_oversize(file, file.size)
     file_bytes = await file.read(MAX_FILE_SIZE_BYTES + 1)
     _refuse_oversize(file, len(file_bytes))
 
-    # Sprint 890 (15E step 3): reading needs the event loop; validating does not. The checks
+    # Reading needs the event loop; validating does not. The checks
     # below open ZIP entries and decompress XML, so they run in the thread pool.
     await asyncio.to_thread(validate_upload_bytes, file_bytes, ext, filename, file.filename)
     return file_bytes
 
 
 async def validate_upload_contents(file: UploadFile, file_bytes: bytes) -> bytes:
-    """``validate_file_size`` for bytes the route has already read (Sprint 892, 17A step 3).
+    """``validate_file_size`` for bytes the route has already read.
 
-    The trial balance route reads the whole upload to hash it for de-duplication; it used to
-    rewind and have ``validate_file_size`` read it again. The checks and their order are the same:
-    headers, size, then the content checks in the thread pool.
+    The trial balance route has already read the whole upload to hash it for de-duplication, so it is not
+    read again here. The checks and their order match ``validate_file_size``: headers, size, then the
+    content checks in the thread pool.
     """
     filename, ext = _check_upload_headers(file)
     _refuse_oversize(file, len(file_bytes))
@@ -348,7 +346,7 @@ async def validate_upload_contents(file: UploadFile, file_bytes: bytes) -> bytes
 
 
 def validate_upload_bytes(file_bytes: bytes, ext: str, filename: str, original_filename: str | None) -> None:
-    """Synchronous content checks for an upload already read into memory (Sprint 890, 15E step 3).
+    """Synchronous content checks for an upload already read into memory.
 
     Empty file, file signature against the extension, text-format sniffing, and the ZIP / XML bomb
     scan for ZIP-based formats. Raises HTTPException exactly as ``validate_file_size`` always did.
@@ -454,7 +452,7 @@ def _row_cap(max_rows: int | None) -> int | None:
 
 
 def _refuse_rows_past_limit(df: pd.DataFrame, max_rows: int | None, tool: str | None = None) -> None:
-    """Refuse a file on its actual row count, read bounded (Sprint 993, pre-launch order 20).
+    """Refuse a file on its actual row count, read bounded.
 
     The read stops at ``max_rows + 1`` rows, so the full count of an oversized file is
     never known; the message says "more than" instead of an estimate. The message is
@@ -464,7 +462,7 @@ def _refuse_rows_past_limit(df: pd.DataFrame, max_rows: int | None, tool: str | 
 
 
 def _parse_csv(file_bytes: bytes, filename: str, max_rows: int | None = None, tool: str | None = None) -> pd.DataFrame:
-    """Parse CSV bytes: a UTF-16/32 byte-order mark decides, else UTF-8 → Latin-1 (Sprint 925)."""
+    """Parse CSV bytes: a UTF-16/32 byte-order mark decides, else UTF-8 → Latin-1."""
     df = None
     for encoding in text_encodings(file_bytes):
         try:
@@ -492,7 +490,7 @@ def _parse_csv(file_bytes: bytes, filename: str, max_rows: int | None = None, to
 
 
 def _parse_tsv(file_bytes: bytes, filename: str, max_rows: int | None = None, tool: str | None = None) -> pd.DataFrame:
-    """Parse TSV bytes: a UTF-16/32 byte-order mark decides, else UTF-8 → Latin-1 (Sprint 925)."""
+    """Parse TSV bytes: a UTF-16/32 byte-order mark decides, else UTF-8 → Latin-1."""
     df = None
     for encoding in text_encodings(file_bytes):
         try:
@@ -631,8 +629,8 @@ def _refuse_recorded_rows_past_limit(
 ) -> None:
     """The pre-parse row check on a sheet's recorded dimensions (data rows, header excluded).
 
-    Pre-launch order 20 (13C): the same message as the bounded read's check, so a file over
-    the limit gets one answer whichever check refuses it first.
+    The same message as the bounded read's check, so a file over the limit gets one answer whichever check
+    refuses it first.
     """
     if max_rows is not None and recorded_rows > max_rows:
         log_secure_operation(
@@ -643,7 +641,7 @@ def _refuse_recorded_rows_past_limit(
 
 
 def _parse_xls(file_bytes: bytes, filename: str, max_rows: int | None, tool: str | None = None) -> pd.DataFrame:
-    """Read the first sheet of a legacy .xls, bounded (pre-launch order 24, 11B).
+    """Read the first sheet of a legacy .xls, bounded.
 
     The sheet's data-row count comes from the reader's sheet dimensions before any row
     becomes a DataFrame; over ``max_rows`` is refused with the row-limit message.
@@ -685,7 +683,7 @@ def _parse_excel(
     cell returns the value cached in the file. The sheet's row count is checked from
     its dimensions before any row is read, and the read is bounded to max_rows + 1.
 
-    Pre-launch order 20 (13C): the .xlsx read is bounded too. An unsized sheet (no recorded
+    The .xlsx read is bounded too. An unsized sheet (no recorded
     dimension) or one whose dimension understates it yields at most max_rows + 1 data rows,
     and the file is refused on that count before the DataFrame's rows become dictionaries.
     """
@@ -714,7 +712,7 @@ def _parse_excel(
         )
         try:
             ws = wb.active
-            # Sprint 941: a Paciolus input template saved with its Instructions or Example
+            # A Paciolus input template saved with its Instructions or Example
             # tab open makes that tab the active sheet; read the data sheet instead.
             from shared.template_marker import GUIDE_SHEETS_ONLY_MESSAGE, guide_sheet_names
 
@@ -722,13 +720,12 @@ def _parse_excel(
             if guides and (ws is None or ws.title in guides):
                 data_sheets = [sheet for sheet in wb.worksheets if sheet.title not in guides]
                 if not data_sheets:
-                    # Codex #436: never read the Example tab's fictional rows as the upload.
+                    # Never read the Example tab's fictional rows as the upload.
                     raise HTTPException(status_code=400, detail=GUIDE_SHEETS_ONLY_MESSAGE)
                 ws = data_sheets[0]
-            # Sprint 892 (17A): the row-limit check on the sheet's recorded dimensions, made on
-            # this open of the workbook — it used to open it a second time just for this.
-            # Unsized sheets report None, as before; the post-parse check covers them.
-            # Sprint 993: the recorded dimension includes the header row; compare data rows.
+            # The row-limit check on the sheet's recorded dimensions, made on this open of the workbook.
+            # Unsized sheets report None; the post-parse check covers them. The recorded dimension includes
+            # the header row; compare data rows.
             if max_rows is not None:
                 _refuse_recorded_rows_past_limit(max((ws.max_row or 0) - 1, 0), max_rows, filename, tool)
             data = ws.values
@@ -792,9 +789,9 @@ def _validate_and_convert_df(
             "Please upload a file with at least one row of data.",
         )
 
-    # Cell content length protection (prevent OOM from oversized string operations).
-    # pandas 3.0 uses pd.StringDtype() ("str") for string columns instead of object;
-    # is_string_dtype() covers both the legacy object dtype and the new str dtype.
+    # Cell content length protection (prevent OOM from oversized string operations). pandas 3.0 uses
+    # pd.StringDtype() ("str") for string columns instead of object; is_string_dtype() covers both the
+    # object dtype and the str dtype.
     for col in df.columns:
         if pd.api.types.is_string_dtype(df[col]):
             max_len = df[col].astype(str).str.len().max()
@@ -812,7 +809,7 @@ def _validate_and_convert_df(
         col_lower = str(col).lower().strip()
         if any(hint in col_lower for hint in _IDENTIFIER_HINTS):
             if pd.api.types.is_numeric_dtype(df[col]):
-                # Sprint 814: guard on isfinite — int(inf) raised OverflowError,
+                # Guard on isfinite — int(inf) raised OverflowError,
                 # 500ing any upload with "Infinity" or "1e999999" in an ID column.
                 df[col] = df[col].apply(
                     lambda x: (
@@ -833,7 +830,7 @@ def _validate_and_convert_df(
 # ---------------------------------------------------------------------------
 
 
-@limit_parse_concurrency  # Sprint 897 (O-2): bounded concurrent parses per process
+@limit_parse_concurrency  # Bounded concurrent parses per process
 def parse_uploaded_file_by_format(
     file_bytes: bytes,
     filename: str,
@@ -844,7 +841,7 @@ def parse_uploaded_file_by_format(
 ) -> tuple[list[str], list[dict]]:
     """Parse file bytes using ``detect_format()`` to dispatch to the correct parser.
 
-    Pre-launch order 20: ``tool`` (a ``tools_registry`` slug) sets the row limit and names
+    ``tool`` (a ``tools_registry`` slug) sets the row limit and names
     the tool in the refusal; every route passes it. ``max_rows`` alone is for tests and
     internal callers; with neither, the ledger default applies.
     """
@@ -869,10 +866,9 @@ def parse_uploaded_file_by_format(
 
     parse_total.labels(format=fmt_label, stage="detect").inc()
 
-    # Sprint 993: delimited text (CSV, TSV, TXT) is no longer refused on a sampled row
-    # estimate. Its parser reads at most max_rows + 1 records with the production encoding,
-    # delimiter and quoting rules and refuses on the actual count. The byte-size guard in
-    # validate_file_size still applies first.
+    # Delimited text (CSV, TSV, TXT) is not refused on a sampled row estimate. Its parser reads at most
+    # max_rows + 1 records with the production encoding, delimiter and quoting rules and refuses on the
+    # actual count. The byte-size guard in validate_file_size still applies first.
 
     active_parses.labels(format=fmt_label).inc()
     try:
@@ -897,7 +893,7 @@ def parse_uploaded_file_by_format(
                 df = _parse_docx(file_bytes, filename)
             elif detected.format == FileFormat.UNKNOWN:
                 # A name ending .xlsx or .xls never arrives here: detect_format resolves
-                # those extensions first, whatever the bytes (pre-launch order 24, 11E).
+                # those extensions first, whatever the bytes.
                 # Guard: reject binary files that slipped through format detection.
                 # Prevents binary-as-CSV parsing which produces garbage data.
                 if file_bytes[:4] in (XLSX_MAGIC, XLS_MAGIC) or file_bytes.startswith(b"%PDF"):
@@ -949,10 +945,10 @@ def _resolve_row_limit(max_rows: int | None, tool: str | None) -> tuple[int, str
 
 
 def enforce_tb_row_cap(rows_read: int) -> None:
-    """Refuse a trial balance past its row limit, counted across the selected sheets (Sprint 974).
+    """Refuse a trial balance past its row limit, counted across the selected sheets.
 
     Raised before classification and the anomaly rules run, which is where the time and
-    memory go. The limit and the message are ``row_limits``' (pre-launch order 20), the same
+    memory go. The limit and the message are ``row_limits``', the same
     ones the preflight and the other trial-balance analyses use.
     """
     refuse_rows_over(rows_read, max_rows_for(TRIAL_BALANCE), TRIAL_BALANCE)

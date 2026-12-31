@@ -1,4 +1,4 @@
-"""Run the scheduled deletion of terminated accounts once (Sprint 1062).
+"""Run the scheduled deletion of terminated accounts once.
 
 The hourly scheduler job (``cleanup_scheduler._job_account_deletion``) erases
 every account terminated at least 29.5 days ago through

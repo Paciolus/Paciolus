@@ -1,7 +1,7 @@
 import type { SplitSearchDisclosure } from '@/types/bankRec'
 
 /**
- * Sprint 833: the split-match search (one bank item to 2–4 ledger items) is
+ * The split-match search (one bank item to 2–4 ledger items) is
  * bounded — a Paciolus convention, not an auditing-standard requirement.
  * Always shown so the bound is visible; emphasised when open bank items were
  * not searched exhaustively. Those items remain open reconciling items.

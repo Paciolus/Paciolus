@@ -1,5 +1,5 @@
 /**
- * Journal Entry Testing Types (Sprint 66)
+ * Journal Entry Testing Types
  *
  * TypeScript interfaces matching the backend JETestingResult.to_dict() shape.
  */
@@ -44,7 +44,7 @@ export type JournalEntryData = {
 
 export interface FlaggedJournalEntry extends BaseFlaggedEntry<JournalEntryData> {}
 
-/** Sprint 1003: one row of a reciprocal pair group. */
+/** One row of a reciprocal pair group. */
 export interface JEPairGroupMember {
   row_number: number
   side: 'debit' | 'credit' | 'both'
@@ -54,7 +54,7 @@ export interface JEPairGroupMember {
 }
 
 /**
- * Sprint 1003: rows of one amount that pair with one another, listed once.
+ * Rows of one amount that pair with one another, listed once.
  * Every pair follows from `members` and `rule`; each flagged row names its
  * group in `details.pair_group` and carries `details.partner_count`.
  */
@@ -69,7 +69,7 @@ export interface JEPairGroup {
 }
 
 export interface JETestResult extends BaseTestResult<FlaggedJournalEntry> {
-  /** Sprint 1003: present on the reciprocal entries test. */
+  /** Present on the reciprocal entries test. */
   pair_groups?: JEPairGroup[] | null
 }
 
@@ -158,7 +158,7 @@ export const SAMPLING_CRITERIA_LABELS: Record<SamplingCriterion, string> = {
 }
 
 /**
- * Sprint 831: the auditor's holiday calendar for this client, sent with a run.
+ * The auditor's holiday calendar for this client, sent with a run.
  * `exclude` names statutory holidays the client works; `closed_dates` adds
  * client-specific closure days (YYYY-MM-DD).
  */
@@ -170,7 +170,7 @@ export interface HolidayCalendar {
 /**
  * US federal holidays (5 U.S.C. 6103), in calendar order. Must match
  * `shared/holiday_calendar.us_federal_holiday_names()` in the backend
- * (`tests/test_sprint_831_methodology.py` checks).
+ * (`tests/test_je_severity_floors_and_holidays.py` checks).
  */
 export const US_FEDERAL_HOLIDAYS = [
   "New Year's Day",
@@ -197,7 +197,7 @@ export interface JETestingResult extends SavedSettingsDisclosure {
   column_detection: GLColumnDetection
   benford_result: BenfordResult | null
   sampling_result?: SamplingResult | null
-  /** Sprint 1088: what this run applied; sent back with each export. */
+  /** What this run applied; sent back with each export. */
   methodology?: MethodologyRecord | null
 }
 

@@ -15,7 +15,7 @@ import { useThreeWayMatch } from '@/hooks/useThreeWayMatch'
 import { registryStandards } from '@/content/tool-ledger'
 
 /**
- * Three-Way Match Validator — Tool 7 (Sprint 93)
+ * Three-Way Match Validator — Tool 7
  *
  * Upload PO, Invoice, and Receipt files for automated matching.
  * Validates AP completeness and detects procurement variances.
@@ -31,12 +31,12 @@ import { registryStandards } from '@/content/tool-ledger'
 
 export default function ThreeWayMatchPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
-  // Sprint 839: per-run tolerances, prefilled from saved settings (Sprint 836).
+  // Per-run tolerances, prefilled from saved settings.
   const { practiceSettings, isLoading: settingsLoading, error: settingsError, fetchPracticeSettings } = useSettings()
   const savedTwm = practiceSettings?.three_way_match_config ?? null
   const baseline = useMemo(() => twmBaseline(savedTwm), [savedTwm])
   const [runEdits, setRunEdits] = useState<TWMRunEdits>({})
-  // PR #230 review: until saved settings load, the panel would show defaults
+  // Until saved settings load, the panel would show defaults
   // while the backend applied saved values. Wait for them; if they cannot be
   // loaded, send every displayed value so the panel and the run agree.
   const settingsFailed = Boolean(settingsError) && practiceSettings === null
@@ -84,7 +84,7 @@ export default function ThreeWayMatchPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Sprint 965 (E2): shared tool masthead */}
+        {/* Shared tool masthead */}
         <ToolMasthead
           toolKey="three_way_match"
           eyebrow={<>References ISA 500 · AS 1105</>}
@@ -107,7 +107,7 @@ export default function ThreeWayMatchPage() {
           }
         />
 
-        {/* Sprint 956: step cards + reference guide link */}
+        {/* Step cards + reference guide link */}
         <ToolGuidance toolKey="three_way_match" status={status} showGuideLink={false} />
 
         {/* Guest CTA */}
@@ -257,7 +257,7 @@ export default function ThreeWayMatchPage() {
                       >
                         {exporting === 'csv' ? 'Exporting...' : 'Export CSV'}
                       </button>
-{/* Sprint 1038: Professional and Enterprise only (hidden for other plans). */}
+{/* Professional and Enterprise only (hidden for other plans). */}
 <ShareLinkControl
   toolName="three_way_match"
   options={[
@@ -281,7 +281,7 @@ export default function ThreeWayMatchPage() {
                   </div>
                 </div>
 
-                {/* Sprint 836: saved settings that changed a threshold, or were not applied; Sprint 839: values set for this run */}
+                {/* Saved settings that changed a threshold, or were not applied; values set for this run */}
                 <SavedSettingsNotice tool="three_way_match" applied={result.settings_applied} ignored={result.settings_ignored} runOverrides={result.settings_run_overrides} />
 
                 {/* Evidence Summary */}

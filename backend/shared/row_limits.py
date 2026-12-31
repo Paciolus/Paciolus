@@ -1,14 +1,13 @@
-"""Row limits per tool: the one source (pre-launch order 20, 13A).
+"""Row limits per tool: the one source.
 
 Every upload parser, the trial-balance ingestion, the preflight and the upload-capabilities
 endpoint read the limits from here, and the frontend reads them from that endpoint (its
 defaults file is the endpoint's own response). Nothing else holds a copy.
 
-The numbers come from the 2 GiB load test (pre-launch orders 19 and 39,
-``tasks/prelaunch/reports/39-p38-response-phase-fixes-and-re-measure.md``): each measured tool
-sits one step below the largest size that passed with two analyses at once. Tools that load
-test did not measure take ``DEFAULT_MAX_ROWS`` until a later one covers them. Owner approval
-2026-12-24.
+The numbers come from the 2 GiB load test
+(``tasks/prelaunch/reports/39-p38-response-phase-fixes-and-re-measure.md``): each measured tool sits one
+step below the largest size that passed with two analyses at once. Tools that load test did not measure take
+``DEFAULT_MAX_ROWS`` until a later one covers them.
 
 A limit is counted on the file's data rows (the header row excluded). Each file of a
 two- or three-file tool (bank reconciliation, three-way match, AR aging) has the limit on its

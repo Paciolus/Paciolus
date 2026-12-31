@@ -1,6 +1,6 @@
 """
-Workpaper Index Generator — Sprint 100
-Phase X: Engagement Layer
+Workpaper Index Generator
+Engagement Layer
 
 Generates a document register, file manifest, and cross-reference matrix
 for an engagement. Auditor sign-off fields are BLANK by design.
@@ -36,7 +36,7 @@ TOOL_LABELS = {
     ToolName.INVENTORY_TESTING: "Inventory Testing",
     ToolName.STATISTICAL_SAMPLING: "Statistical Sampling",
     ToolName.FLUX_ANALYSIS: "Flux Analysis",
-    # Sprint 787 — the Sprint 689 tools
+    # Access-control, consolidation, tax-form and forecast tools
     ToolName.SOD_CHECKER: "Segregation of Duties",
     ToolName.INTERCOMPANY_ELIMINATION: "Intercompany Elimination",
     ToolName.W2_RECONCILIATION: "W-2 / W-3 Reconciliation",
@@ -59,7 +59,7 @@ TOOL_LEAD_SHEET_REFS = {
     ToolName.INVENTORY_TESTING: ["IN-1 through IN-10", "C (Inventory)"],
     ToolName.STATISTICAL_SAMPLING: ["SSM (Sampling Design & Evaluation)"],
     ToolName.FLUX_ANALYSIS: ["Flux (Period-over-Period)", "A-Z (all lead sheets)"],
-    # Sprint 787 — the Sprint 689 tools
+    # Access-control, consolidation, tax-form and forecast tools
     ToolName.SOD_CHECKER: ["SOD (Role/Permission Matrix)", "A-Z (access-control scope)"],
     ToolName.INTERCOMPANY_ELIMINATION: ["ICE (Elimination Worksheet)", "A-Z (consolidation scope)"],
     ToolName.W2_RECONCILIATION: ["W23 (Payroll YTD to W-2/W-3)", "N (Payroll Expenses)"],
@@ -81,7 +81,7 @@ class WorkpaperIndexGenerator:
         self.db = db
 
     def _verify_engagement_access(self, user_id: int, engagement_id: int) -> Optional[Engagement]:
-        """Same rule as every engagement route (Sprint 853): the firm's members
+        """Same rule as every engagement route: the firm's members
         reach a firm engagement, the creator reaches a personal one."""
         from engagement_manager import EngagementManager
 

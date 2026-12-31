@@ -167,7 +167,7 @@ class TestGetClientIpMiddleware:
         assert ip == "127.0.0.1"
 
     # -----------------------------------------------------------------------
-    # Sprint 851 (security review M2): the proxy appends, so read right to left
+    # The proxy appends, so read right to left
     # -----------------------------------------------------------------------
 
     def _ip(self, peer: str, xff: str, trusted: frozenset[str]) -> str:

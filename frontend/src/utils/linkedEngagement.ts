@@ -1,5 +1,5 @@
 /**
- * Sprint 886 (review OUT-18): a memo export names the engagement its run belongs
+ * A memo export names the engagement its run belongs
  * to, so the server resolves the client's reporting framework (FASB or GASB) and
  * the memo says which it used. With no engagement linked the server uses FASB and
  * labels it the default.

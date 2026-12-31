@@ -93,14 +93,11 @@ def render_ratios(story: list, styles: dict, statements: Any) -> bool:
         ebitda_margin = ebitda / statements.total_revenue
         ratio_lines.append(("EBITDA Margin", f"{ebitda_margin:.1%}", None))
 
-    # 6. Debt-to-Equity Ratio
-    # Sprint 832: on effective equity — the equity accounts (lead sheet K) plus
-    # current-period net income not yet closed to retained earnings — using
-    # the ratio engine's own rule, so this PDF and the diagnostic ratios agree.
-    # Closing entries move net income into retained earnings; a balance sheet
-    # presents equity including the period's result (ASC 505 / IAS 1).
-    # The adjusted equity is an amount (the note below prints the adjustment), so it stays
-    # Decimal; only the ratio is a float.
+    # 6. Debt-to-Equity Ratio. On effective equity — the equity accounts (lead sheet K) plus current-period
+    # net income not yet closed to retained earnings — using the ratio engine's own rule, so this PDF and
+    # the diagnostic ratios agree. Closing entries move net income into retained earnings; a balance sheet
+    # presents equity including the period's result (ASC 505 / IAS 1). The adjusted equity is an amount (the
+    # note below prints the adjustment), so it stays Decimal; only the ratio is a float.
     _unclosed = unclosed_earnings_adjustment(
         statements.total_assets or 0,
         statements.total_liabilities or 0,
@@ -196,7 +193,7 @@ def render_quality_of_earnings(story: list, styles: dict, statements: Any, has_r
     story.append(LedgerRule(color=ClassicalColors.OBSIDIAN_DEEP, thickness=0.5))
     story.append(Spacer(1, 4))
 
-    # Sprint 1129: without a prior period the working capital changes are missing, so net income
+    # Without a prior period the working capital changes are missing, so net income
     # plus depreciation is not operating cash flow and the ratio would always look favourable.
     if not statements.cash_flow_statement.has_prior_period:
         line = create_leader_dots("      Cash Conversion Ratio (OCF / Net Income)", "Not computed")
@@ -242,7 +239,7 @@ def render_quality_of_earnings(story: list, styles: dict, statements: Any, has_r
     story.append(Paragraph(interpretation, styles["DocumentRef"]))
     story.append(Spacer(1, 4))
 
-    # Benchmark context (Sprint 488)
+    # Benchmark context
     benchmark_text = (
         "A Cash Conversion Ratio consistently above 1.0x over multiple periods is generally considered "
         "a positive indicator of earnings quality. Ratios below 0.8x may indicate aggressive accrual "

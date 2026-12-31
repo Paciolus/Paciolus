@@ -1,6 +1,5 @@
 /**
  * Paciolus Client Types
- * Sprint 16: Client Core Infrastructure
  *
  * TypeScript interfaces for client management.
  *
@@ -87,7 +86,7 @@ export interface Client {
 }
 
 /**
- * Lightweight engagement summary per client (Sprint 580).
+ * Lightweight engagement summary per client.
  */
 export interface ClientEngagementSummary {
   active_count: number;
@@ -125,7 +124,7 @@ export interface ClientUpdateInput {
 
 /**
  * Paginated client list response.
- * Sprint 544: Unified to PaginatedResponse shape (items key).
+ * Unified to PaginatedResponse shape (items key).
  */
 export interface ClientListResponse {
   items: Client[];

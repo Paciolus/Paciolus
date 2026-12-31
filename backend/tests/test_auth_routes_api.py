@@ -1,5 +1,5 @@
 """
-Tests for Auth Routes API Endpoints — Sprint 285
+Tests for Auth Routes API Endpoints
 
 Tests cover:
 - POST /auth/register — success, duplicate email, disposable email
@@ -187,7 +187,7 @@ class TestLogin:
     @pytest.mark.asyncio
     async def test_register_then_login_case_insensitive(self, override_db):
         """
-        Regression test for 2026-04-09 lockout incident.
+        Regression test for account lockout.
 
         A user registered with a mixed-case email, and /auth/login with a
         lower-case email returned 401 because the DB lookup was case-sensitive.
@@ -279,7 +279,7 @@ class TestLogout:
                 headers={"X-Requested-With": "XMLHttpRequest"},
             )
 
-            # Sprint 653: /auth/logout is a custom-header CSRF path — either
+            # /auth/logout is a custom-header CSRF path — either
             # X-CSRF-Token or X-Requested-With must be present.
             response = await client.post(
                 "/auth/logout",
@@ -384,7 +384,7 @@ class TestAuthRouteRegistration:
 
 
 # =============================================================================
-# Auth Responses Include CSRF Token (Security Sprint)
+# Auth Responses Include CSRF Token
 # =============================================================================
 
 
@@ -568,7 +568,7 @@ class TestRefreshXRequestedWith:
 
 
 # =============================================================================
-# Bearer token opt-in for non-browser API clients (security remediation)
+# Bearer token opt-in for non-browser API clients
 # =============================================================================
 
 

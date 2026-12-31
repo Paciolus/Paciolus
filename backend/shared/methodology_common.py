@@ -1,4 +1,4 @@
-"""Units and scoring rules several tools' methodology specs share (Sprint 1091)."""
+"""Units and scoring rules several tools' methodology specs share."""
 
 from __future__ import annotations
 

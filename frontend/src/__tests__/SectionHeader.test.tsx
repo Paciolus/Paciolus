@@ -1,5 +1,5 @@
 /**
- * Sprint 277: SectionHeader component tests
+ * SectionHeader component tests
  *
  * Tests the shared section header component used across analytics sections.
  * Covers: title, subtitle, icon, badge, className.

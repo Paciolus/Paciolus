@@ -19,7 +19,7 @@ import { formatCurrencyWhole, parseCurrency } from '@/utils';
  * - Sage Green border on focus
  * - Clay Red for validation errors
  *
- * Sprint 22: Live Sensitivity Tuning & UI Hardening
+ * Live Sensitivity Tuning & UI Hardening
  * See: skills/theme-factory/themes/oat-and-obsidian.md
  */
 

@@ -1,14 +1,10 @@
 """
-Sprint 805 (finding A-9) — a single source of truth for *published figures*, with
-provenance attached.
+A single source of truth for *published figures*, with provenance attached.
 
-`standards_registry.py` and `tools_registry.py` already do this for citations and
-the tool catalog, and `test_citation_consistency.py` enforces them. Numbers had no
-equivalent: published figures lived as bare literals next to a prose citation, with
-nothing tying them to the authority they named. Where that pattern exists, **a
-free-floating literal is indistinguishable from a verified one, and both read as
-cited.** The 2026-10-22 full-spectrum review found four instances of it (A-1, A-2,
-A-7, A-8); the DEC review had found a fifth shape in the monetary-precision guard.
+`standards_registry.py` and `tools_registry.py` do this for citations and the tool
+catalog, and `test_citation_consistency.py` enforces them. This module does it for
+numbers. A published figure typed as a bare literal next to a prose citation cannot
+be told apart from a verified one: **both read as cited.**
 
 Two principles this module exists to enforce:
 
@@ -18,9 +14,8 @@ Two principles this module exists to enforce:
 2. **Derive, don't tabulate.** Where one published series is arithmetically
    determined by another, the derived one is computed, never typed in. The
    Stringer incremental allowances *are* the first differences of the Poisson
-   reliability factors, so they are computed from them here. Finding A-1 existed
-   precisely because they had been typed in separately and did not agree with any
-   published series.
+   reliability factors, so they are computed from them here. Typed in separately,
+   they could disagree with every published series.
 
 References
 ----------
@@ -98,11 +93,9 @@ POISSON_RELIABILITY_FACTORS: dict[float, FigureSet] = {
         verified_by=_RF_VERIFICATION,
         verified_on="2026-10-23",
     ),
-    # Sprint 898 (council 2026-11-25, A-F7): the guide has no 3% column (1, 5, 10, 15, 20, …),
-    # and the row that stood here was low from rank 1 (8.39 against an exact 8.51 at three
-    # overstatements), understating the upper error limit. These are computed: the exact
+    # The guide has no 3% column (1, 5, 10, 15, 20, …), so these are computed: the exact
     # Poisson upper limit (P(X <= k; λ) = 0.03), rounded UP to cents — the same computation
-    # reproduces the guide's 5% and 10% rows exactly (test_sprint898_methodology.py).
+    # reproduces the guide's 5% and 10% rows exactly (test_poisson_factor_and_covenant_sign.py).
     0.03: FigureSet(
         values=(3.51, 5.36, 6.99, 8.51, 9.97, 11.38, 12.75, 14.10, 15.43, 16.74, 18.03),
         source="Computed (not from the AICPA guide): exact Poisson upper limits at 3% risk, rounded up",
@@ -146,11 +139,8 @@ POISSON_RELIABILITY_FACTORS: dict[float, FigureSet] = {
 # Expansion factor for expected misstatement
 # ═══════════════════════════════════════════════════════════════
 #
-# Sprint 805 (finding A-2). The published expansion factor depends on **risk of
-# incorrect acceptance alone** — it is one-dimensional. Sprint 684 had tabulated
-# it two-dimensionally by (confidence level, expected/tolerable) rising to 3.00,
-# and applied it to the reliability factor. It belongs in the denominator,
-# scaling expected misstatement:
+# The published expansion factor depends on **risk of incorrect acceptance alone** — it is one-dimensional.
+# It belongs in the denominator, scaling expected misstatement:
 #
 #     n = BV × RF / (TM − EM × EF)
 #
@@ -193,10 +183,9 @@ def _risk_for(confidence_level: float) -> float:
     """
     Map a confidence level to its tabulated risk of incorrect acceptance.
 
-    Refuses rather than substituting. Finding A-1's third compounding defect was
-    `_get_incremental_factors` returning the 95% table for *any* confidence level
-    at or above 95%, so a 99% engagement silently used 95% factors — the
-    published 99% rank-1 increment is 2.03 against 95%'s 1.75.
+    Refuses rather than substituting: using the 95% table for every confidence
+    level at or above 95% would understate a 99% engagement (the published 99%
+    rank-1 increment is 2.03 against 95%'s 1.75).
     """
     risk = round(1.0 - confidence_level, 10)
     for candidate in POISSON_RELIABILITY_FACTORS:
@@ -239,13 +228,10 @@ def stringer_increments(confidence_level: float) -> tuple[float, ...]:
 
         incremental_allowance = Σ tainting_i × interval × increment_i
 
-    Finding A-1 existed because these were typed in as free-floating literals
-    that matched neither published series, and were then applied as
-    `max(factor − 1.0, 0.0)` — which, because every literal from rank 5 onward
-    was ≤ 1.00, meant **the 5th and every subsequent misstatement contributed
-    exactly zero incremental allowance**. Deriving them makes that class of
-    disagreement impossible: there is only one series, and the increments are
-    its differences.
+    The increments are derived, not typed in, so they cannot disagree with the
+    published series: there is only one series, and the increments are its
+    differences. Applying `max(factor − 1.0, 0.0)` instead would make every
+    factor at or below 1.00 contribute exactly zero incremental allowance.
     """
     series = POISSON_RELIABILITY_FACTORS[_risk_for(confidence_level)].values
     return tuple(round(series[i + 1] - series[i], 10) for i in range(len(series) - 1))

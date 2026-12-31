@@ -1,5 +1,5 @@
 /**
- * Sprint 96.5: Bank Reconciliation page tests (10 tests)
+ * Bank Reconciliation page tests (10 tests)
  */
 import BankRecPage from '@/app/tools/bank-rec/page'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
@@ -114,7 +114,7 @@ describe('BankRecPage', () => {
     expect(screen.getByTestId('rec-bridge')).toBeInTheDocument()
   })
 
-  it('shows the split-search disclosure when the API returns one (Sprint 833)', () => {
+  it('shows the split-search disclosure when the API returns one', () => {
     mockUseBankRec.mockReturnValue({
       status: 'success', error: null, reconcile: mockRunReconciliation, reset: mockReset,
       result: {
@@ -144,7 +144,7 @@ describe('BankRecPage', () => {
     expect(screen.getByText('CSV Export')).toBeInTheDocument()
   })
 
-  // Sprint 886 (OUT-10): both exports carry every result of the run.
+  // Both exports carry every result of the run.
   describe('export bodies', () => {
     const result = {
       summary: { matched_count: 1, matched_amount: 5, bank_only_count: 1, bank_only_amount: 10, ledger_only_count: 0, ledger_only_amount: 0, reconciling_difference: 10, total_bank: 15, total_ledger: 5, matches: [{ match_type: 'bank_only' }] },
@@ -168,7 +168,7 @@ describe('BankRecPage', () => {
       await waitFor(() => expect(apiDownload).toHaveBeenCalled())
       const [path, , opts] = (apiDownload as jest.Mock).mock.calls[0]
       expect(path).toBe('/export/bank-rec-memo')
-      // Sprint 1012: the request is serialized once, size-checked, and sent as that text.
+      // The request is serialized once, size-checked, and sent as that text.
       const body = JSON.parse(opts.jsonBody)
       for (const key of resultKeys) expect(body[key]).toEqual(result[key])
       expect(body.summary.matches).toBeUndefined()
@@ -182,7 +182,7 @@ describe('BankRecPage', () => {
       expect(path).toBe('/export/csv/bank-rec')
       const body = JSON.parse(opts.jsonBody)
       for (const key of resultKeys) expect(body[key]).toEqual(result[key])
-      // Sprint 1011: the match list travels once, as a compact table; the summary carries the totals.
+      // The match list travels once, as a compact table; the summary carries the totals.
       expect(body.$compact).toBe(1)
       expect(body.matches).toEqual({ n: 1, k: { match_type: 'bank_only' } })
       expect(body.summary.matches).toBeUndefined()
@@ -190,7 +190,7 @@ describe('BankRecPage', () => {
     })
   })
 
-  // Sprint 839: per-run materiality
+  // Per-run materiality
   describe('run settings', () => {
     const openPanel = () => fireEvent.click(screen.getByRole('button', { name: /Run settings/ }))
 

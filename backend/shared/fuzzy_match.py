@@ -1,5 +1,5 @@
 """
-Threshold-gated string similarity (Sprint 815).
+Threshold-gated string similarity.
 
 The fuzzy loops in AP vendor-variation, payroll address matching and the
 three-way-match fallback compare every pair of names — quadratic — and only
@@ -33,7 +33,7 @@ def similarity_at_least(a: str, b: str, threshold: float) -> Optional[float]:
 
 
 # ---------------------------------------------------------------------------
-# Lossless candidate index (pre-launch order 15)
+# Lossless candidate index
 # ---------------------------------------------------------------------------
 #
 # ``similarity_at_least(a, b, t)`` returns None unless BOTH of its guards pass:
@@ -283,7 +283,7 @@ def pairs_that_flag(values: list[str], threshold: float) -> Iterator[tuple[int, 
     every hit that flags a row; a caller running the same flag loop on these
     produces the same flags, issues and order as the full walk.
 
-    Pre-launch order 15 (item 15D). Lossless rules:
+    Lossless rules:
     - candidates come from ``SimilarityCandidateIndex``: a value it leaves out
       fails one of ``similarity_at_least``'s guards, so the pair is no hit;
     - equal values are grouped and the directional ratio is computed once per

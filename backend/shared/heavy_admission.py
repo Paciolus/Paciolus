@@ -1,4 +1,4 @@
-"""One heavy operation per worker, admitted before the request body is read (Sprint 1013).
+"""One heavy operation per worker, admitted before the request body is read.
 
 A heavy request (a file analysis, a multi-file or multi-period comparison, or a PDF/CSV export)
 holds an admission slot from before its body is read until its response has been sent. The
@@ -34,7 +34,7 @@ is still uploading, which the browser reports as a network error instead of the 
 Memory return: when the last slot in a process is released, ``release_memory`` (garbage
 collection and ``malloc_trim``) runs in a worker thread. By then the response has been sent
 and the request's large objects are unreachable. While a slot is held, the parse slot skips
-its own release, which used to run while the engine still held the parsed rows (see
+its own release, which would run while the engine still holds the parsed rows (see
 ``parse_concurrency.admission_held``).
 """
 

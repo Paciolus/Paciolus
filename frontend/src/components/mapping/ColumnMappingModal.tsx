@@ -4,7 +4,7 @@
  * Paciolus Column Mapping Modal
  * Triggered when backend column detection confidence is below 80%.
  * Allows users to manually select which CSV columns represent the account (code or name),
- * an optional separate account-name column (Sprint 918), Debit, and Credit.
+ * an optional separate account-name column, Debit, and Credit.
  *
  * data-handling rules:
  * - Column mappings stored in React state only
@@ -15,7 +15,7 @@
  * - Uses obsidian-*, oatmeal-*, sage-*, clay-* tokens only
  * - Headers use font-serif, body uses font-sans
  *
- * Sprint 969 (council D-11/D-12): E2 look — ModalShell frame (dialog role, focus
+ * E2 look — ModalShell frame (dialog role, focus
  * trap, Escape), 2px corners, sage-700 / clay-700 text (≥ 4.5:1 on white),
  * btn-primary / btn-secondary.
  */
@@ -27,7 +27,7 @@ export interface ColumnMapping {
   account_column: string;
   debit_column: string;
   credit_column: string;
-  /** Sprint 918: optional second identifier — the name when account_column holds the code. */
+  /** Optional second identifier — the name when account_column holds the code. */
   account_name_column?: string;
 }
 
@@ -184,7 +184,7 @@ export function ColumnMappingModal({
             </select>
           </div>
 
-          {/* Account Name Column (optional) — Sprint 918 */}
+          {/* Account Name Column (optional) */}
           <div>
             <label htmlFor="account-name-column" className="block text-sm font-sans font-medium text-content-primary mb-2">
               Account Name Column

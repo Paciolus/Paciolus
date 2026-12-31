@@ -1,5 +1,5 @@
 """
-Tests for legacy column detector adapter — Sprint 416
+Tests for the column detector adapter
 
 Verifies that the adapter (column_detector.py) delegating to shared.column_detector
 produces correct results for all TB column detection scenarios. This is a parity
@@ -17,7 +17,7 @@ class TestStandardDetection:
     """Standard TB headers should be detected with full confidence."""
 
     def test_standard_tb_columns(self):
-        """Account Name / Debit / Credit — name as key 0.88 (Sprint 916), debit/credit 1.0."""
+        """Account Name / Debit / Credit — name as key 0.88, debit/credit 1.0."""
         result = detect_columns(["Account Name", "Debit", "Credit"])
         assert result.account_column == "Account Name"
         assert result.debit_column == "Debit"
@@ -181,7 +181,7 @@ class TestToDict:
             "requires_mapping",
             "all_columns",
             "detection_notes",
-            # Sprint 669: layout metadata
+            # Layout metadata
             "layout",
             "requires_confirmation",
             "supplementary_balance_pairs",
@@ -322,7 +322,7 @@ class TestEdgeCases:
     def test_many_extra_columns(self):
         """Extra columns should not interfere with detection."""
         result = detect_columns(["ID", "Account Name", "Code", "Debit", "Credit", "Notes"])
-        # Sprint 916: a code column is the key when one is present; the name is carried.
+        # A code column is the key when one is present; the name is carried.
         assert result.account_column == "Code"
         assert result.account_name_column == "Account Name"
         assert result.debit_column == "Debit"

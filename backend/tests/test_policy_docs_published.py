@@ -1,4 +1,4 @@
-"""Sprint 862: the website shows the compliance documents exactly as written.
+"""The website shows the compliance documents exactly as written.
 
 `docs/04-compliance/` is the single source. `scripts/sync_policy_docs.py`
 copies the Security Policy, Subprocessor List and Data Handling Architecture

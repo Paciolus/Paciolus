@@ -22,7 +22,7 @@ import {
 } from '@/utils/transport'
 import { markResultsExported } from '@/lib/unexportedResults'
 
-/** Sprint 1038: the signed header the server puts on every export it builds for a signed-in user. */
+/** The signed header the server puts on every export it builds for a signed-in user. */
 export const EXPORT_TOKEN_HEADER = 'X-Paciolus-Export-Token'
 
 export interface ApiDownloadResult {
@@ -31,7 +31,7 @@ export interface ApiDownloadResult {
   error?: string
   ok: boolean
   /**
-   * Sprint 1038 (pre-launch order 36A): the export token from the response, when present.
+   * The export token from the response, when present.
    * Share creation needs it to prove the bytes are this export. Kept in memory only:
    * never written to browser storage, a log line or a URL.
    */
@@ -95,7 +95,7 @@ export async function apiDownload(
 
       clearTimeout(timeoutId);
 
-      // Sprint 919: an expired access cookie (15 minutes) renews the session
+      // An expired access cookie (15 minutes) renews the session
       // once and repeats this attempt, as apiFetch does.
       if (response.status === 401 && !renewed) {
         renewed = true;
@@ -107,7 +107,7 @@ export async function apiDownload(
         }
       }
 
-      // Sprint 1013: the worker is finishing another large analysis or export. Wait the
+      // The worker is finishing another large analysis or export. Wait the
       // stated delay and send the same request again; it doesn't count as a failed attempt.
       if (response.status === 503 && busyRetries < MAX_BUSY_RETRIES) {
         const busyBody = await readBusyBody(response);
@@ -120,7 +120,7 @@ export async function apiDownload(
       }
 
       if (!response.ok) {
-        // Sprint 860: a coded refusal (e.g. TAX_YEAR_NOT_SIGNED_OFF) keeps its
+        // A coded refusal (e.g. TAX_YEAR_NOT_SIGNED_OFF) keeps its
         // mapped message; anything else stays the generic status text.
         let coded: string | null = null;
         try {
@@ -133,7 +133,7 @@ export async function apiDownload(
         }
         lastError = coded ?? getStatusMessage(response.status);
 
-        // Sprint 903 (A8): a Free user's export reads as the plan limit it is.
+        // A Free user's export reads as the plan limit it is.
         if (response.status === 403) {
           const body = await response.json().catch(() => null);
           const tierLimit = tierLimitFromBody(body);
@@ -185,7 +185,7 @@ export async function apiDownload(
 
 /**
  * Trigger a browser download for a blob.
- * Also clears the unexported-results guard (Sprint 910): what is on screen has been saved.
+ * Also clears the unexported-results guard: what is on screen has been saved.
  */
 export function downloadBlob(blob: Blob, filename: string): void {
   markResultsExported();

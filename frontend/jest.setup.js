@@ -1,6 +1,5 @@
 /**
  * Jest Setup File
- * Sprint 55: Frontend Test Foundation
  *
  * This file runs before each test file.
  */
@@ -8,8 +7,8 @@
 // Extend Jest matchers with React Testing Library
 import '@testing-library/jest-dom'
 
-// Browser-only mocks. A test file that declares `@jest-environment node` (Sprint 1053: the server
-// Sentry instrumentation test) has no window, so they are skipped there.
+// Browser-only mocks. A test file that declares `@jest-environment node` (the server Sentry
+// instrumentation test) has no window, so they are skipped there.
 if (typeof window !== 'undefined') {
   // Mock window.matchMedia (required for some components)
   Object.defineProperty(window, 'matchMedia', {

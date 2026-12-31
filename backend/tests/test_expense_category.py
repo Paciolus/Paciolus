@@ -1,5 +1,5 @@
 """
-Tests for Expense Category Analytical Procedures — Sprint 289
+Tests for Expense Category Analytical Procedures
 """
 
 from decimal import Decimal

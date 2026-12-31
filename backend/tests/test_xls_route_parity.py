@@ -1,6 +1,6 @@
 """.xls gets the same results, checks and messages as .xlsx, route by route.
 
-Pre-launch order 24, Sprint 1025 (11D). Every case from ``scripts/generate_xls_fixtures.py``
+Every case from ``scripts/generate_xls_fixtures.py``
 is posted as .xls and as the same data saved as .xlsx, to POST /audit/inspect-workbook,
 POST /audit/trial-balance and a ledger tool (journal entry testing). Normal files must
 give the same response; refusals the same status and wording, apart from the extension.

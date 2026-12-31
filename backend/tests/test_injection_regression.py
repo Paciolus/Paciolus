@@ -1,7 +1,7 @@
 """
 Security Regression Tests — Injection Vectors
 
-Sprint 496: Comprehensive regression coverage for injection attack vectors
+Comprehensive regression coverage for injection attack vectors
 against a FastAPI + SQLAlchemy ORM + ReportLab PDF backend.
 
 Categories covered:

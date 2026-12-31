@@ -40,7 +40,7 @@ def draw_diagnostic_watermark(canvas: Any, _doc: Any = None) -> None:
 # ---------------------------------------------------------------------------
 
 
-# Sprint 885 (OUT-27): bands for the Enterprise header and footer text (baselines).
+# Bands for the Enterprise header and footer text (baselines).
 # Header: below the double gold rule (0.5in / 0.55in from the top), above the
 # 1.0in content margin. Footer: between the page number (baseline 0.5in) and the
 # disclaimer, which moves to 12pt when a custom footer is present.
@@ -77,7 +77,7 @@ def draw_fs_decorations(
     *page_counter* is a mutable single-element list so the caller can track
     the current page number across calls.
 
-    Sprint 679: ``custom_header`` / ``custom_footer`` — when an Enterprise
+    ``custom_header`` / ``custom_footer`` — when an Enterprise
     firm has supplied branding text, render it alongside the existing FS
     chrome. The custom header sits just under the top gold rule; the
     custom footer sits above the standard FS disclaimer (disclaimer is
@@ -105,11 +105,11 @@ def draw_fs_decorations(
     canvas.setLineWidth(0.5)
     canvas.line(0.75 * inch, page_height - 0.55 * inch, page_width - 0.75 * inch, page_height - 0.55 * inch)
 
-    # Sprint 679: custom header — only on pages after the cover (page 1
+    # Custom header — only on pages after the cover (page 1
     # already carries firm identity via the branded cover logo).
     if custom_header and page_counter[0] > 1:
         canvas.setFillColor(ClassicalColors.OBSIDIAN_500)
-        # Sprint 885 (OUT-27): long text wraps / shrinks inside its band.
+        # Long text wraps / shrinks inside its band.
         draw_fitted_text(canvas, custom_header[:200], "Times-Roman", FS_HEADER_BAND)
 
     # Bottom rule
@@ -122,7 +122,7 @@ def draw_fs_decorations(
     canvas.setFillColor(ClassicalColors.OBSIDIAN_500)
     canvas.drawCentredString(page_width / 2, 0.5 * inch, f"\u2014 {page_counter[0]} \u2014")
 
-    # Sprint 679: custom footer — sits between the page number and the
+    # Custom footer — sits between the page number and the
     # standard FS disclaimer. Shifts the disclaimer one line down to keep
     # both visible without overlap.
     disclaimer_y = 0.35 * inch

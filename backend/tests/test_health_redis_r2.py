@@ -1,4 +1,4 @@
-"""Sprint 730 — /health/redis and /health/r2 probe tests.
+"""/health/redis and /health/r2 probe tests.
 
 Covers the "not configured" happy paths (most environments) and the
 unhealthy-on-failure paths via mocked clients. Does NOT spin up a real Redis
@@ -25,7 +25,7 @@ from main import app
 class TestHealthRedis:
     @pytest.mark.asyncio
     async def test_returns_healthy_when_redis_url_unset(self, monkeypatch: pytest.MonkeyPatch):
-        monkeypatch.setattr("config.REDIS_URL", "")  # Sprint 819: the probe reads resolved config
+        monkeypatch.setattr("config.REDIS_URL", "")  # The probe reads resolved config
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
             r = await client.get("/health/redis")
         assert r.status_code == 200
@@ -87,7 +87,7 @@ class TestHealthR2:
 
     @pytest.mark.asyncio
     async def test_unhealthy_when_vars_set_but_boto3_missing(self):
-        """2026-12-01: production logged "boto3 not installed" for months while this said healthy."""
+        """Health must report a missing boto3; otherwise R2 storage is unavailable while this says healthy."""
         from shared import export_share_storage
 
         with (

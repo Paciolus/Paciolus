@@ -109,7 +109,7 @@ describe('UpgradeGate', () => {
     expect(screen.getByText('Upgrade Required')).toBeInTheDocument()
   })
 
-  it('Sprint 601: shows upgrade CTA for free tier on statistical_sampling', () => {
+  it('shows upgrade CTA for free tier on statistical_sampling', () => {
     mockUser = { tier: 'free' }
     render(
       <UpgradeGate toolName="statistical_sampling">

@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Branding Settings Page — Sprint 545b
+ * Branding Settings Page
  *
  * PDF branding configuration: header text, footer text, logo upload.
  * Enterprise tier only (gated by FeatureGate).

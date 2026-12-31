@@ -1,14 +1,13 @@
 """
-Shared Testing Enums — Sprint 90
+Shared Testing Enums
 
-Extracted from JE/AP/Payroll testing engines.
-All three engines had identical enum definitions; this is the single source of truth.
+The single source of truth for the enums the testing engines share.
 
 Used by:
 - je_testing_engine.py
 - ap_testing_engine.py
 - payroll_testing_engine.py
-- three_way_match_engine.py (Sprint 91+)
+- three_way_match_engine.py
 """
 
 import statistics
@@ -51,7 +50,7 @@ SEVERITY_WEIGHTS: dict[Severity, float] = {
 }
 
 
-# Sprint 999 (pre-launch prompt 8, CHG-37): the one definition of the tier bands.
+# The one definition of the tier bands.
 # Each band runs from above the previous upper bound through its own upper bound,
 # so every score on the 0-100 scale falls in exactly one band. The tier lookup, the
 # memo legend (shared.memo_base) and the frontend (frontend/src/content/
@@ -98,16 +97,16 @@ def score_to_risk_tier(score: float) -> RiskTier:
 
 
 # ---------------------------------------------------------------------------
-# Tier taxonomy normalization (DASH-01 remediation, 2026-04-20)
+# Tier taxonomy normalization
 # ---------------------------------------------------------------------------
 #
-# Historical tension: different report producers emit different tier
+# Different report producers emit different tier
 # vocabularies.  Tool-level ``MatchRiskLevel`` (three-way match) uses a
 # 3-tier scale (low / medium / high) while the canonical dashboard scale
-# ``RiskTier`` is 4-tier (low / moderate / elevated / high).  The engagement
-# dashboard was silently mis-aligning — ``medium`` never matched any of the
-# 4-tier branches, so three-way-match findings with ``medium`` tier never
-# surfaced in the priority action list.
+# ``RiskTier`` is 4-tier (low / moderate / elevated / high).  Without a
+# translation ``medium`` matches none of the 4-tier branches, and three-way-match
+# findings with that tier would not surface in the engagement dashboard's
+# priority action list.
 #
 # ``normalize_risk_tier`` is the single consumer-side translation point.
 # It should be called by any aggregator that ingests tier strings from
@@ -115,9 +114,8 @@ def score_to_risk_tier(score: float) -> RiskTier:
 
 _CANONICAL_TIERS: frozenset[str] = frozenset({"low", "moderate", "elevated", "high"})
 
-# Aliases from other producer taxonomies → canonical dashboard tier.
-# "medium" is the three-way-match aliasing bug; other entries cover legacy
-# spellings that have appeared in older report fixtures.
+# Aliases from other producer taxonomies → canonical dashboard tier. "medium" is the three-way match scale;
+# the other entries cover spellings found in older reports.
 _TIER_ALIASES: dict[str, str] = {
     "medium": "moderate",
     "med": "moderate",
@@ -154,10 +152,9 @@ def normalize_risk_tier(tier: object, *, default: str = "low") -> str:
 def leave_one_out_zscores(amounts: list[Decimal]) -> list[tuple[float, float, float]]:
     """(z, mean, stdev) for each amount against the *other* amounts in its group.
 
-    Sprint 829: with the candidate inside its own mean and stdev, the largest
-    z any item can reach in a group of n is (n−1)/√n — under 3.0 for n ≤ 10.
-    Nine $101–$109 payments and one $1,000,000 payment to the same vendor were
-    not flagged. Measuring each item against the rest removes that ceiling.
+    With the candidate inside its own mean and stdev, the largest z any item can reach in a group of n is
+    (n−1)/√n — under 3.0 for n ≤ 10. One $1,000,000 payment beside nine $101–$109 payments to the same
+    vendor would not be flagged. Measuring each item against the rest removes that ceiling.
 
     Falls back to the inclusive statistics when the others have no spread (or
     there are fewer than three items): a zero leave-one-out stdev would make
@@ -184,7 +181,7 @@ def leave_one_out_zscores(amounts: list[Decimal]) -> list[tuple[float, float, fl
     return out
 
 
-# Sprint 1088: named so the methodology record reads the values this function applies.
+# Named so the methodology record reads the values this function applies.
 ZSCORE_HIGH_ABOVE = 5
 ZSCORE_MEDIUM_ABOVE = 4
 
@@ -206,9 +203,7 @@ def zscore_to_severity(z: float) -> Severity:
     these thresholds may suppress audit-relevant outliers and supplement
     z-score analysis with manual review of the top N items by absolute value.
 
-    Source: Paciolus convention (Sprint 837). No authority sets these
-    z-score bands; an earlier attribution to Nigrini (2012) ch. 7 could not
-    be confirmed and was removed.
+    Source: Paciolus convention. No authority sets these z-score bands.
     """
     if z > ZSCORE_HIGH_ABOVE:
         return Severity.HIGH

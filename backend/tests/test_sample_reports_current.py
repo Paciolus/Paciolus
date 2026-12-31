@@ -1,4 +1,4 @@
-"""The published sample reports are what the product prints today (pre-launch order 27).
+"""The published sample reports are what the product prints today.
 
 ``generate_sample_reports.py`` builds each sample from a synthetic file through the product's own
 route, export request and memo generator. These tests rebuild the samples and compare them with the

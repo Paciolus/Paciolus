@@ -1,16 +1,15 @@
 'use client'
 
 /**
- * PrimaryActionButton — the one main action on a tool screen (Sprint 940).
+ * PrimaryActionButton — the one main action on a tool screen.
  *
- * CEO 2026-12-12: the button that produces results must never blend in with
- * optional controls. It is solid sage when ready, and stays recognisably sage
- * (tinted, outlined) while not ready, with a short hint saying what is missing
- * — a grey disabled pill read as just another optional control.
+ * The button that produces results must never blend in with optional controls. It is solid sage
+ * when ready, and stays recognisably sage (tinted, outlined) while not ready, with a short hint
+ * saying what is missing. A grey disabled pill would read as just another optional control.
  *
  * Optional actions beside it use `.btn-secondary` or text links.
  *
- * Sprint 962 (E2 "Annual Report" look): sage-700 fill, 2px corners, no shadow;
+ * Sage-700 fill, 2px corners, no shadow;
  * hover darkens to obsidian. The not-ready state keeps its dashed sage outline.
  */
 

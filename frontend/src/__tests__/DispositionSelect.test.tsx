@@ -1,5 +1,5 @@
 /**
- * DispositionSelect component tests — Sprint 277
+ * DispositionSelect component tests
  *
  * Tests: select rendering, option count, selected value,
  * onChange callback, disabled state.

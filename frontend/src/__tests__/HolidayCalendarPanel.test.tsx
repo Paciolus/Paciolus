@@ -1,5 +1,5 @@
 /**
- * Sprint 831: the auditor's holiday calendar for a JE run.
+ * The auditor's holiday calendar for a JE run.
  */
 import { HolidayCalendarPanel, parseClosureDates } from '@/components/jeTesting/HolidayCalendarPanel'
 import { US_FEDERAL_HOLIDAYS } from '@/types/jeTesting'

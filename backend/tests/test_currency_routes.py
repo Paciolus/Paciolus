@@ -1,6 +1,6 @@
 """
-Tests for Currency Routes — Sprint 258
-Sprint 262: Updated for DB-backed sessions (ToolSession).
+Tests for Currency Routes
+Sessions are DB-backed (ToolSession).
 
 Validates route registration, DB session storage, and response models.
 """
@@ -28,7 +28,7 @@ from routes.currency import (
 )
 
 # =============================================================================
-# DB-Backed Session Storage (Sprint 262)
+# DB-Backed Session Storage
 # =============================================================================
 
 

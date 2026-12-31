@@ -10,8 +10,7 @@ Exit codes:
     1 — drift detected (snapshot is stale; run generate_openapi_snapshot.py)
     2 — snapshot file missing (never generated)
 
-Sprint 518 (DEC F-020): Schema drift detection between backend
-OpenAPI spec and frontend TypeScript types.
+Schema drift detection between backend OpenAPI spec and frontend TypeScript types.
 """
 
 from __future__ import annotations

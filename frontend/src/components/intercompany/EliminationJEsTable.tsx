@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Proposed elimination JEs — Sprint 689c.
+ * Proposed elimination JEs.
  */
 
 import type { EliminationJE } from '@/types/intercompany'

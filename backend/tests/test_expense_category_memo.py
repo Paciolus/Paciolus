@@ -1,5 +1,5 @@
 """
-Tests for Expense Category Analytical Procedures Memo Generator — Sprint 512
+Tests for Expense Category Analytical Procedures Memo Generator
 """
 
 from expense_category_engine import change_band
@@ -104,7 +104,7 @@ class TestPctChange:
 
 
 class TestPctChangeStr:
-    """Sprint 887: the engine's % change, signed, as the screen shows it (no arrows)."""
+    """The engine's % change, signed, as the screen shows it (no arrows)."""
 
     def test_positive(self):
         assert _pct_change_str(20.4) == "+20.40%"
@@ -120,7 +120,7 @@ class TestPctChangeStr:
 
 
 # ═══════════════════════════════════════════════════════════════
-# Test change_band (Sprint 887: was _assign_risk's HIGH / MODERATE / LOW, PDF only)
+# Test change_band
 # ═══════════════════════════════════════════════════════════════
 
 

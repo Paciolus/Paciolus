@@ -1,6 +1,6 @@
 """
-Tests for Sampling Routes — Sprint 271
-Phase XXXVI: Tool 12
+Tests for Sampling Routes
+Tool 12
 
 Validates route registration, response models, and memo generator.
 """
@@ -122,7 +122,7 @@ class TestResponseModels:
         assert resp.method == "mus"
         assert resp.confidence_level == 0.95
         assert resp.population_size == 1000
-        assert resp.sampling_interval == Decimal("16666.67")  # Sprint 894: exact amounts
+        assert resp.sampling_interval == Decimal("16666.67")  # Exact amounts
 
     def test_design_response_random_method(self):
         resp = SamplingDesignResponse(
@@ -471,11 +471,11 @@ class TestToolNameEnum:
 
 
 # =============================================================================
-# Sprint 995: monetary outputs round half-up where they leave the engine
+# Monetary outputs round half-up where they leave the engine
 # =============================================================================
 
 
-class TestSprint995HalfUpRoute:
+class TestHalfUpRoute:
     """round(2.125, 2) is 2.12 (half-to-even on an exact binary tie); the
     workpaper rule is half-up, 2.13. Positive and negative ties."""
 

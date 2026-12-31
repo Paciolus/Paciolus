@@ -2,7 +2,6 @@
 
 /**
  * useTrialBalanceExports — PDF/CSV export handlers for TB diagnostics
- * Sprint 519 Phase 2: Extracted from useTrialBalanceAudit
  */
 
 import { useCallback, useMemo } from 'react'
@@ -23,16 +22,16 @@ interface UseTrialBalanceExportsInput {
   preflightReport: PreFlightReport | null
   selectedFile: File | null
   token: string | null
-  /** Sprint 983: Engagement Details for the memo covers (client, FYE, period, prepared by, reviewer). */
+  /** Engagement Details for the memo covers (client, FYE, period, prepared by, reviewer). */
   engagementMetadata?: EngagementMetadata | null
 }
 
-/** Sprint 1038: the TB exports a Share link control can share. */
+/** The TB exports a Share link control can share. */
 export type TbShareKind = 'preflight' | 'population_profile' | 'expense_category' | 'accrual_completeness'
 
 export interface UseTrialBalanceExportsReturn {
   /**
-   * Sprint 1038 (pre-launch order 36A): runs one TB export (memo = pdf, table = csv)
+   * Runs one TB export (memo = pdf, table = csv)
    * with the same request as its download button and returns the bytes and export
    * token without downloading, for the Share link control.
    */
@@ -54,14 +53,14 @@ export function useTrialBalanceExports({
   token,
   engagementMetadata = null,
 }: UseTrialBalanceExportsInput): UseTrialBalanceExportsReturn {
-  // Sprint 886 (OUT-18): memos resolve the client's reporting framework from it.
+  // Memos resolve the client's reporting framework from it.
   const engagementId = useOptionalEngagementContext()?.engagementId ?? null
-  // Sprint 893: a failed export says so (apiDownload resolves ok: false; it does not throw).
+  // A failed export says so (apiDownload resolves ok: false; it does not throw).
   const toast = useToast()
-  // Sprint 983: memo covers print what the user entered in Engagement Details.
+  // Memo covers print what the user entered in Engagement Details.
   const cover = useMemo(() => memoCoverFields(engagementMetadata), [engagementMetadata])
 
-  // Sprint 1038: one request builder for each export's download and its Share link.
+  // One request builder for each export's download and its Share link.
   const buildRequest = useCallback((kind: TbShareKind, format: ShareFormat): { endpoint: string; body: Record<string, unknown>; fallback: string; label: string } | null => {
     const stem = selectedFile?.name
     const memo = format === 'pdf'

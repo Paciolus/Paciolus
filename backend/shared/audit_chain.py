@@ -1,6 +1,6 @@
 """Cryptographic audit log chaining for tamper-resistant evidence (SOC 2 CC7.4).
 
-Sprint 461: HMAC-SHA512 hash chain on ActivityLog records.
+HMAC-SHA512 hash chain on ActivityLog records.
 Each new record's chain_hash = HMAC(key, previous_chain_hash | serialized_record).
 Verification traverses the chain and recomputes each hash to detect tampering.
 
@@ -67,12 +67,9 @@ def compute_chain_hash(previous_hash: str, record: Any) -> str:
 def previous_chain_hash(db: Any, record: Any) -> str:
     """The hash a new record links to: the same user's latest chained record.
 
-    Sprint 845 (claims review Part 6): the chain used to link to the latest
-    chained record of *any* user while verification walked one user's records,
-    so the first time two users' activity interleaved, verification reported a
-    break. It also skipped archived rows on both sides, so archiving a record
-    after it was linked broke the chain. Both sides now use the same rule:
-    per user, archived rows included.
+    Verification walks one user's records, archived rows included, so linking
+    follows the same rule. Linking to another user's record, or skipping an
+    archived one, would make verification report a break.
     """
     from models import ActivityLog  # Avoid circular import
 
@@ -90,11 +87,11 @@ def previous_chain_hash(db: Any, record: Any) -> str:
 
 
 def _legacy_previous_hash(db: Any, record: Any) -> str:
-    """Predecessor under the pre-Sprint-845 rule (any user, non-archived).
+    """Predecessor under the older linking rule (any user, non-archived).
 
-    Rows written before Sprint 845 were linked this way. Verification accepts
-    either link so those rows still verify; both are keyed HMACs, so accepting
-    two predecessors does not let anyone without the key forge a record.
+    Some stored rows are linked this way. Verification accepts either link so
+    those rows still verify; both are keyed HMACs, so accepting two
+    predecessors does not let anyone without the key forge a record.
     """
     from models import ActivityLog  # Avoid circular import
 
@@ -119,8 +116,8 @@ class ChainVerificationResult:
     records_checked: int
     first_broken_id: Optional[int] = None
     error_message: Optional[str] = None
-    # Sprint 845: rows in range with no chain hash (pre-Sprint-461) are reported,
-    # not silently skipped.
+    # Rows in range with no chain hash (written before the chain existed) are reported, not silently
+    # skipped.
     unchained_records: int = 0
 
 

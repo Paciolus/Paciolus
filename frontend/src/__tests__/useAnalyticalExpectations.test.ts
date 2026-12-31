@@ -1,5 +1,5 @@
 /**
- * Sprint 728b — useAnalyticalExpectations hook tests.
+ * useAnalyticalExpectations hook tests.
  */
 import { renderHook, act } from '@testing-library/react';
 import { useAuthSession } from '@/contexts/AuthSessionContext';

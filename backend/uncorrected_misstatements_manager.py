@@ -1,5 +1,5 @@
 """
-Uncorrected Misstatements management — Sprint 729a (ISA 450).
+Uncorrected Misstatements management (ISA 450).
 
 CRUD + aggregation logic for the SUM schedule. Mirrors the
 AnalyticalExpectationsManager shape: engagement-scoped multi-tenant
@@ -85,7 +85,7 @@ def compute_materiality_bucket(
 ) -> MaterialityBucket:
     """Compute the SUM bucket from |aggregate| against the materiality cascade.
 
-    Boundaries (per the Sprint 728/729 plan):
+    Boundaries:
       - |agg| <= trivial_threshold      → CLEARLY_TRIVIAL
       - |agg| <= performance_materiality → IMMATERIAL
       - |agg| <= overall_materiality     → APPROACHING_MATERIAL

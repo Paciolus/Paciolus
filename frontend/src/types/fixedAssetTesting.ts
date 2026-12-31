@@ -1,5 +1,5 @@
 /**
- * Fixed Asset Testing Types (Sprint 116)
+ * Fixed Asset Testing Types
  *
  * TypeScript interfaces matching the backend FATestingResult.to_dict() shape.
  * IAS 16: Property, Plant and Equipment / ISA 540: Accounting Estimates.

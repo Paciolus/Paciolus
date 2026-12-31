@@ -1,7 +1,7 @@
 import { TOOL_LEDGER, type LedgerEntry } from '@/content/tool-ledger'
 
 /**
- * The home page's tool groups — Sprint 951 (Product Stage).
+ * The home page's tool groups.
  *
  * The 18 tools are shown in five groups instead of an 18-row table. Membership
  * is by tool id; names, test counts and Beta flags come from `TOOL_LEDGER`.

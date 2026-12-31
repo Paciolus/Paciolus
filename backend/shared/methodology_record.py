@@ -1,7 +1,6 @@
-"""The methodology record: what an analysis applied, in one immutable object (Sprint 1088, CHG-19).
+"""The methodology record: what an analysis applied, in one immutable object.
 
-A workpaper has to say how its result was produced. The memo used to state only the settings that
-differed from the Paciolus defaults, and the CSV stated none. The engine now builds one
+A workpaper has to say how its result was produced. The engine builds one
 ``MethodologyRecord`` when it runs, from the config object and constants its tests just read. The
 record travels in the analysis response and back in the export request, like the rest of the
 result, and every output prints that record. **Nothing here is called at export time to look a
@@ -10,7 +9,7 @@ Nothing is stored on the server.
 
 Each tool declares a ``MethodologySpec``: its settings (one ``setting`` per config field its tests
 read), its fixed rules (``fixed``: cut-offs no setting changes) and the standards it cites, as
-``standards_registry`` codes. ``tests/test_sprint1088_methodology_record.py`` fails when a config
+``standards_registry`` codes. ``tests/test_methodology_record.py`` fails when a config
 field is neither declared nor excluded with a reason.
 
 The version identifier
@@ -132,7 +131,7 @@ class FixedRuleSpec:
     unit: str
     read: Callable[[], Any]  # reads the constant the engine reads, at run time
     # What the record shows in place of the value, for a list a tested party could use to avoid
-    # detection (owner 2026-12-26). Receives the version identifier, which follows the full value.
+    # detection. Receives the version identifier, which follows the full value.
     shown: Optional[Callable[[str], str]] = None
 
 

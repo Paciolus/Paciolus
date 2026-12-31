@@ -1,7 +1,7 @@
-"""Sprint 1138: CI tests the Python version that production runs.
+"""CI tests the Python version that production runs.
 
-Dependabot #497 moved the Dockerfile's base image alone. The site-packages COPY still named the
-old version, so the image did not build, and CI would have gone on testing the old version.
+Dependabot can move the Dockerfile's base image alone. The site-packages COPY would then name the
+old version, so the image would not build, and CI would go on testing the old version.
 """
 
 from __future__ import annotations
@@ -52,8 +52,8 @@ def test_the_required_check_keeps_its_name_and_only_one_job_has_it():
 def test_the_required_check_job_has_no_matrix():
     """GitHub appends the matrix value to a job name that does not use it.
 
-    With a matrix the check reported as "Backend Tests (Python 3.12) (3.15)" and the
-    required check never arrived (PR #511).
+    With a matrix the check would report as "Backend Tests (Python 3.12) (3.15)" and the required check
+    would never arrive.
     """
     text = (_WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
     job = text.split("\n  backend-tests:\n", 1)[1].split("\n  backend-tests-postgres:", 1)[0]

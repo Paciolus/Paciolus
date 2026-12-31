@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * InsightMicrocopy — Sprint 408: Phase LVII
+ * InsightMicrocopy
  *
  * Renders intelligence-flavored contextual messages in the InsightRail.
  * Deterministic: derived from existing workspace data, no AI inference.

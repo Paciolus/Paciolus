@@ -1,5 +1,5 @@
 """
-Shared Test Aggregator — Sprint 152
+Shared Test Aggregator
 
 Parameterized composite score calculation used by all testing engines.
 Replaces ~70-80 lines of near-identical scoring logic in each engine.
@@ -12,11 +12,10 @@ Supports two normalization modes:
 
 NOT used by: Three-Way Match (no composite score function)
 
-Sprint 831 — severity floors. The flag-rate average let a population full of
-HIGH-severity flags rate LOW, because a handful of HIGH rows is a tiny rate once
-averaged across every test. The CEO approved the conservative position (decision
-2, 2026-10-24): the score may never read lower than the most serious flags
-support. After the base score, these floors apply:
+Severity floors. The flag-rate average alone would let a population full of HIGH-severity flags rate LOW,
+because a handful of HIGH rows is a tiny rate once averaged across every test. The conservative position
+applies: the score may never read lower than the most serious flags support. After the base score, these
+floors apply:
 
 - any row carrying a HIGH-severity flag            → at least 11 (Moderate)
 - HIGH rows ≥ 1% of the population (and ≥ 2 rows)  → at least 26 (Elevated)
@@ -57,9 +56,9 @@ class CompositeScoreResult:
     flag_rate: float
     flags_by_severity: dict[str, int] = field(default_factory=dict)
     top_findings: list[str] = field(default_factory=list)
-    # Sprint 887 (OUT-17): the same flags with their test identifier, in the same order.
+    # The same flags with their test identifier, in the same order.
     top_flags: list[dict] = field(default_factory=list)
-    # Sprint 831: plain-language reasons a floor raised the score (empty when
+    # Plain-language reasons a floor raised the score (empty when
     # the base score stood on its own).
     score_basis: list[str] = field(default_factory=list)
 
@@ -78,7 +77,7 @@ class CompositeScoreResult:
         }
 
 
-# Sprint 831 severity floors (Paciolus convention — see module docstring).
+# Severity floors (Paciolus convention — see module docstring).
 FLOOR_MODERATE = 11.0
 FLOOR_ELEVATED = 26.0
 FLOOR_HIGH = 51.0
@@ -86,13 +85,13 @@ _ELEVATED_HIGH_SHARE = 0.01
 _ELEVATED_MIN_ROWS = 2
 _HIGH_HIGH_SHARE = 0.05
 _HIGH_MIN_ROWS = 5
-# Sprint 1088: the multi-flag multiplier's two figures, named for the methodology record.
+# The multi-flag multiplier's two figures, named for the methodology record.
 MULTI_FLAG_MIN_FLAGS = 3
 MULTI_FLAG_UPLIFT = 0.25
 
 
 def _pair_flags_by_severity(fe: Any) -> Optional[dict[str, int]]:
-    """The pair flags a grouped flagged entry stands for (Sprint 1003), else None."""
+    """The pair flags a grouped flagged entry stands for, else None."""
     details = getattr(fe, "details", None)
     if isinstance(details, dict):
         value = details.get("pair_flags_by_severity")
@@ -153,7 +152,7 @@ def calculate_composite_score(
     """Calculate composite diagnostic score from test results.
 
     Algorithm (canonical — used identically by 7 engines):
-    0. Leave out results marked ``skipped`` (Sprint 1032): a test that did not
+    0. Leave out results marked ``skipped``: a test that did not
        run is not in the score, its multi-flag counts or the top findings
     1. Collect flagged entries, count by severity
     2. Track row→test count mapping for multi-flag detection
@@ -172,7 +171,7 @@ def calculate_composite_score(
         normalization: "max_possible" or "total_entries"
         top_n: Max number of top findings to include
         entity_label: Label for entries in top_findings (e.g., "entries", "payments")
-        severity_floors: Apply the Sprint 831 HIGH-severity floors (default on;
+        severity_floors: Apply the HIGH-severity floors (default on;
             off only to inspect the base arithmetic)
 
     Returns:
@@ -187,14 +186,11 @@ def calculate_composite_score(
     if test_severity_accessor is None:
         test_severity_accessor = lambda tr: tr.severity.value
 
-    # Sprint 998: ``tests_run`` counts the tests that ran. A result marked
-    # ``skipped`` (disabled, a needed column absent, population below the
-    # test's minimum) is listed but not counted.
-    # Sprint 1032 (owner decision 2026-12-23): it is not in the score either. A
-    # test that did not run is no evidence of "no exceptions", so it is left
-    # out of the base score's denominator, the multi-flag counts and the top
-    # findings, as AR Aging already did. With no test that ran the score is 0
-    # and the tier LOW, as for an empty population; the memo says no test ran.
+    # ``tests_run`` counts the tests that ran. A result marked ``skipped`` (disabled, a needed column
+    # absent, population below the test's minimum) is listed but not counted. It is not in the score either.
+    # A test that did not run is no evidence of "no exceptions", so it is left out of the base score's
+    # denominator, the multi-flag counts and the top findings. With no test that ran the score is 0 and the
+    # tier LOW, as for an empty population; the memo says no test ran.
     test_results = [tr for tr in test_results if not getattr(tr, "skipped", False)]
     tests_run = len(test_results)
 
@@ -225,7 +221,7 @@ def calculate_composite_score(
     flags_by_severity: dict[str, int] = {"high": 0, "medium": 0, "low": 0}
 
     for tr in test_results:
-        # Sprint 1015 (10B): a list cut at its cap keeps a record of every flag
+        # A list cut at its cap keeps a record of every flag
         # (``uncapped_flags``, never serialized). The distinct total, the flag
         # rate and the severity counts read those records, so they count the
         # whole flagged population. The score still reads the kept list: the
@@ -236,10 +232,9 @@ def calculate_composite_score(
             row = row_accessor(fe)
             if uncapped is None:
                 all_flagged_rows.add(row)
-            # Sprint 1003: a pair test reports a row once with the flags its
+            # A pair test reports a row once with the flags its
             # pairs stand for (two per pair, one on each row), by severity.
-            # Those are counted as the separate flags they were before, so the
-            # severity counts and the multi-flag multiplier do not change.
+            # Those are counted as separate flags in the severity counts and the multi-flag multiplier.
             pair_flags = _pair_flags_by_severity(fe)
             if pair_flags is None:
                 pair_flags = {severity_accessor(fe): 1}

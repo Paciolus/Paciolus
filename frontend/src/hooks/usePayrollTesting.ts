@@ -1,5 +1,5 @@
 /**
- * usePayrollTesting Hook (Sprint 87, factory Sprint 161)
+ * usePayrollTesting Hook
  *
  * Thin wrapper around createTestingHook for Payroll & Employee Testing.
  * data-handling: file processed on backend, results ephemeral.

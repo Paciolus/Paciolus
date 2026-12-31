@@ -1,15 +1,13 @@
-"""Sprint 718 — Cookie / Bearer auth parity tests.
+"""Cookie / Bearer auth parity tests.
 
 Production browser clients send the access token via HttpOnly cookie;
 non-browser API clients use the ``Authorization: Bearer …`` header.
 Every auth-extracting helper must work for *both* sources, otherwise we
 silently degrade security guarantees on one path.
 
-The 2026-04-24 security review (H-01) found that
-``CSRFMiddleware._extract_user_id_from_auth`` only read Bearer headers,
-so the CSRF user-binding check short-circuited to ``expected_user_id=None``
-on every browser POST/PUT/DELETE/PATCH. This test prevents that class
-of regression.
+If ``CSRFMiddleware._extract_user_id_from_auth`` only read Bearer headers, the CSRF user-binding check would
+short-circuit to ``expected_user_id=None`` on every browser POST/PUT/DELETE/PATCH. This test prevents that
+class of regression.
 
 Coverage:
     - ``security_middleware.CSRFMiddleware._extract_user_id_from_auth``:
@@ -66,10 +64,9 @@ def test_csrf_extract_user_id_via_bearer_header(access_token_for_user_42: str):
 
 
 def test_csrf_extract_user_id_via_cookie(access_token_for_user_42: str):
-    """Sprint 718: production browser path uses HttpOnly cookies. The
+    """Production browser path uses HttpOnly cookies. The
     middleware must read the cookie when the Authorization header is
-    absent. Pre-Sprint-718 this returned None for every browser POST,
-    silently disabling CSRF user-binding."""
+    absent. Returning None for a browser POST would silently disable CSRF user-binding."""
     from config import ACCESS_COOKIE_NAME
     from security_middleware import CSRFMiddleware
 

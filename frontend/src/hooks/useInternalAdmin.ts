@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Internal Admin Console Hook — Sprint 590
+ * Internal Admin Console Hook
  *
  * Data fetching and admin actions for the superadmin customer console.
  */
@@ -88,9 +88,9 @@ export function useInternalAdmin() {
     throw new Error(error ?? 'Failed to cancel in Paciolus')
   }, [token])
 
-  // Sprint 840: the route ID is an org ID, or a user ID for a solo customer,
+  // The route ID is an org ID, or a user ID for a solo customer,
   // so the target user is named explicitly and the server refuses a mismatch.
-  // Sprint 848: every action below names it the same way.
+  // Every action below names it the same way.
   const impersonate = useCallback(async (orgId: number, targetUserId: number) => {
     const { data, ok, error } = await apiPost<ImpersonationResponse>(`/internal/admin/customers/${orgId}/impersonate`, token, { target_user_id: targetUserId })
     if (ok && data) return data

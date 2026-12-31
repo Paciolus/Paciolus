@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Sprint 862 — publish the compliance documents on the website.
+Publish the compliance documents on the website.
 
 `docs/04-compliance/` is the single source for the Security Policy, the
 Subprocessor List and the Data Handling Architecture. The frontend cannot read

@@ -51,7 +51,7 @@ from shared.safe_paragraph import Paragraph, escape_markup, user_text
 
 
 def _append_methodology(story: list, doc_width: float, record: Optional[dict[str, Any]]) -> None:
-    """The analysis's methodology record as the last appendix (Sprint 1107)."""
+    """The analysis's methodology record as the last appendix."""
     from shared.memo_base import create_memo_styles  # both import pdf
     from shared.methodology_render import build_methodology_appendix
 
@@ -73,12 +73,10 @@ def generate_audit_report(
     """
     Generate a PDF diagnostic report from audit results.
 
-    Sprint 53: Added workpaper fields for professional documentation.
-    Sprint 7: Signoff deprecated -- gated by include_signoff (default False).
-    Sprint 679 (completion): reads the active ``PDFBrandingContext`` via
-    ``current_pdf_branding()`` — Enterprise firms receive their logo on
-    the cover and their header/footer on every non-cover page. Route
-    handlers wrap the call in ``apply_pdf_branding(...)``.
+    Workpaper fields for professional documentation. Signoff is deprecated -- gated by include_signoff
+    (default False). Reads the active ``PDFBrandingContext`` via ``current_pdf_branding()`` — Enterprise
+    firms receive their logo on the cover and their header/footer on every non-cover page. Route handlers
+    wrap the call in ``apply_pdf_branding(...)``.
     """
     log_secure_operation("pdf_generator_init", f"Initializing Classical PDF generator for: {filename}")
 
@@ -117,7 +115,7 @@ def generate_audit_report(
         subtitle=f"Analysis Report for {user_text(filename)}",
         source_document=filename,
         reference=reference_number,
-        # Sprint 983: the Engagement Details the user entered ("—" when blank).
+        # The Engagement Details the user entered ("—" when blank).
         client_name=client_name or "",
         fiscal_year_end=fiscal_year_end or "",
         engagement_period=engagement_period or "",
@@ -150,7 +148,7 @@ def generate_audit_report(
         styles,
         prepared_by,
         reviewed_by,
-        workpaper_date=workpaper_date,  # Sprint 887 (OUT-29): never today's date by default
+        workpaper_date=workpaper_date,  # Never today's date by default
         include_signoff=include_signoff,
     )
 
@@ -159,7 +157,7 @@ def generate_audit_report(
     render_classical_footer(story, styles)
     _append_methodology(story, doc.width, methodology)
 
-    # Page decorations — Sprint 679: swap in the branded footer factory when
+    # Page decorations: swap in the branded footer factory when
     # an Enterprise user has supplied header_text / footer_text. Factory
     # returns the default footer callback when both are absent, so unbranded
     # flows are unaffected.
@@ -204,12 +202,10 @@ def generate_financial_statements_pdf(
     Generate a PDF with Balance Sheet, Income Statement, Cash Flow, Ratios,
     Notes, and Account Mapping Trace.
 
-    Sprint 71: Financial Statements PDF using Renaissance Ledger aesthetic.
-    Sprint 679 (completion): reads the active ``PDFBrandingContext`` via
-    ``current_pdf_branding()`` — Enterprise firms receive their logo on
-    the cover and their header/footer on every non-cover page. Custom
-    footer layers above the standard FS disclaimer so Paciolus attribution
-    is always preserved.
+    Financial Statements PDF using Renaissance Ledger aesthetic. Reads the active ``PDFBrandingContext`` via
+    ``current_pdf_branding()`` — Enterprise firms receive their logo on the cover and their header/footer on
+    every non-cover page. Custom footer layers above the standard FS disclaimer so Paciolus attribution is
+    always preserved.
     """
     buffer = io.BytesIO()
     styles = create_classical_styles()
@@ -241,11 +237,11 @@ def generate_financial_statements_pdf(
     fs_metadata = ReportMetadata(
         title="FINANCIAL STATEMENTS",
         subtitle=user_text(entity_name),
-        # Sprint 983: "—" when no client was entered, not the "Financial Statements" fallback.
+        # "—" when no client was entered, not the "Financial Statements" fallback.
         client_name=statements.entity_name or "",
         engagement_period=statements.period_end or "",
         fiscal_year_end=statements.period_end or "",
-        # Sprint 983: the Engagement Details the user entered ("—" when blank).
+        # The Engagement Details the user entered ("—" when blank).
         prepared_by=prepared_by or "",
         reviewed_by=reviewed_by or "",
         report_status=report_status or "Draft",
@@ -301,11 +297,11 @@ def generate_financial_statements_pdf(
             styles["Footer"],
         )
     )
-    # Sprint 1107: the record of the analysis whose lead sheets these statements add up.
+    # The record of the analysis whose lead sheets these statements add up.
     _append_methodology(story, doc.width, methodology)
 
-    # Build with page decorations — Sprint 679 passes custom header/footer
-    # through to draw_fs_decorations so branding layers onto every page.
+    # Build with page decorations — the custom header/footer goes through to draw_fs_decorations so branding
+    # layers onto every page.
     def _fs_deco(canvas: Any, doc: Any) -> None:
         draw_fs_decorations(
             canvas,

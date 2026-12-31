@@ -3,9 +3,9 @@ import { PolicyDocument } from '@/components/marketing/legal'
 import { SECURITY_POLICY_MD } from '@/content/policies.generated'
 
 /**
- * Security Policy — Sprint 862. Rendered from docs/04-compliance/ via
+ * Security Policy. Rendered from docs/04-compliance/ via
  * scripts/sync_policy_docs.py; edit the markdown, not this page.
- * Sprint 954: shown in the shared legal layout (components/marketing/legal).
+ * Shown in the shared legal layout (components/marketing/legal).
  */
 export const metadata: Metadata = {
   title: 'Security Policy — Paciolus',

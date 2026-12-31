@@ -1,18 +1,14 @@
-"""Tax year 2026 — Sprint 860, read from primary sources on 2026-11-24.
+"""Tax year 2026 — read from primary sources on 2026-11-24.
 
 Every figure was read from an IRS page or document. The excerpt is the sentence
 it came from. ssa.gov refused automated reads (HTTP 403), so the Social Security
 wage base was first quoted from IRS Tax Topic 751; a reviewer may also check it
 at https://www.ssa.gov/oact/cola/cbb.html.
 
-Re-cited 2026-12-16 (Sprint 971, council O-10): Tax Topic 751 is
-a live page and now states the 2027 base ($192,300), so the 2026 base
-($184,500, unchanged) cites the archived IRS Publication 15 (2026), which
-cannot move on to another year. The rates and the $200,000 threshold still cite
-Tax Topic 751: they are fixed by statute, so next year's page states them too.
-Only the citation moved: the figure is the one signed off below, and
-``--check-built-in`` read the same $184,500 from Publication 15 (2026) on
-2026-12-16.
+Tax Topic 751 is a live page and states the 2027 base ($192,300), so the 2026 base ($184,500, unchanged)
+cites the archived IRS Publication 15 (2026), which cannot move on to another year. The rates and the
+$200,000 threshold still cite Tax Topic 751: they are fixed by statute, so next year's page states them too.
+``--check-built-in`` read the same $184,500 from Publication 15 (2026) on 2026-12-16.
 
 Signed off by Collin McGee on 2026-12-05. The sources are final documents.
 Every figure was read again from its cited URL on 2026-12-05

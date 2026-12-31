@@ -51,7 +51,7 @@ from shared.upload_pipeline import enforce_tb_row_cap
 
 @dataclasses.dataclass(frozen=True)
 class TBSettings:
-    """What one trial balance analysis was run with, as its methodology record states it (Sprint 1107)."""
+    """What one trial balance analysis was run with, as its methodology record states it."""
 
     materiality_threshold: float = 0.0
     materiality_origin: str = "None set"
@@ -119,9 +119,8 @@ def _out_of_balance_entry(balanced: Any, difference: Any) -> tuple[Optional[dict
             f"diagnostic results are unreliable until this is corrected."
         ),
         "amount": float(amount),
-        # Every field AbnormalBalanceResponse requires. Without them every
-        # out-of-balance trial balance failed response validation and
-        # /audit/trial-balance answered 500 (Sprint 667 → 2026-11-25).
+        # Every field AbnormalBalanceResponse requires. Without them an out-of-balance trial balance fails
+        # response validation.
         "debit": 0.0,
         "credit": 0.0,
         "category": "unknown",
@@ -135,7 +134,7 @@ def _out_of_balance_entry(balanced: Any, difference: Any) -> tuple[Optional[dict
     }, amount
 
 
-@limit_parse_concurrency  # Sprint 897 (O-2): bounded concurrent parses per process
+@limit_parse_concurrency  # Bounded concurrent parses per process
 def audit_trial_balance_streaming(
     file_bytes: bytes,
     filename: str,
@@ -175,25 +174,19 @@ def audit_trial_balance_streaming(
         rows_read = 0
         for chunk, rows_processed in process_tb_chunked(file_bytes, filename, chunk_size):
             rows_read += len(chunk)
-            enforce_tb_row_cap(rows_read)  # Sprint 974
+            enforce_tb_row_cap(rows_read)
             auditor.process_chunk(chunk, rows_processed)
             del chunk
-        # Sprint 883: decide the totals row now the whole file is known.
+        # Decide the totals row now that the whole file is known.
         auditor.finish_ingestion()
 
-        # ── Sprint 666 Issue 5 (BLOCKING): Block silent success ──
-        # Fail the pipeline explicitly when ingestion produced no rows OR
-        # when the required debit/credit columns were never identified.
-        # Without this guard, process_chunk's early-return on missing
-        # columns silently produced a "balanced / low risk / no exceptions"
-        # report on files like tb_no_headers.csv where row 1 was inferred
-        # as the header and column detection then failed. That is the
-        # exact failure mode the CEO remediation brief classified as
-        # BLOCKING. A downstream consumer can key off `analysis_failed`
-        # or `failure_reason` to display the failure notice.
-        # Sprint 917 (MP-14): every amount read as zero — almost always a number
-        # format the reader does not understand (e.g. 1.234,50) — is refused, not
-        # reported as a "balanced" trial balance of zeros.
+        # ── Block silent success: fail the pipeline explicitly when ingestion produced no rows OR when
+        # the required debit/credit columns were never identified. Without this guard, process_chunk's
+        # early-return on missing columns would silently produce a "balanced / low risk / no exceptions"
+        # report on files like tb_no_headers.csv, where row 1 is inferred as the header and column detection
+        # then fails. A downstream consumer can key off `analysis_failed` or `failure_reason` to display the
+        # failure notice. Every amount read as zero — almost always a number format the reader does not
+        # understand (e.g. 1.234,50) — is refused, not reported as a "balanced" trial balance of zeros.
         all_amounts_zero = (
             auditor.total_rows > 0
             and auditor.debit_col is not None
@@ -209,10 +202,9 @@ def audit_trial_balance_streaming(
                 "file, then resubmit."
             )
         if all_amounts_zero or auditor.total_rows == 0 or auditor.debit_col is None or auditor.credit_col is None:
-            # Sprint 829: process_chunk returns before counting rows when the
-            # columns are not found, so total_rows is 0 then too — a file of
-            # rows with a single Net column was told it contained no data.
-            # Rows were read but the columns were missing: say that.
+            # process_chunk returns before counting rows when the columns are not found, so total_rows is 0
+            # then too, and a file of rows with a single Net column would be told it contained no data. Rows
+            # were read but the columns were missing: say that.
             if all_amounts_zero:
                 pass  # reason and message set above
             elif auditor.total_rows == 0 and not (
@@ -328,7 +320,7 @@ def audit_trial_balance_streaming(
             expense_concentration=expense_concentration,
         )
 
-        # ── Sprint 667 Issue 3: TB Out-of-Balance as P1 Exception ────
+        # ── TB Out-of-Balance as P1 Exception ────
         # The entry goes first so it renders as the first material exception; the companion
         # flag passed to compute_tb_diagnostic_score below produces a dominant +60 risk
         # factor, so the composite score always lands in the High tier.
@@ -340,14 +332,12 @@ def audit_trial_balance_streaming(
         # ── Stage 4: Risk Summary ────────────────────────────────────
         result["abnormal_balances"] = abnormal_balances
         result["materiality_threshold"] = materiality_threshold
-        # Sprint 668 Issue 1: coverage_analysis findings (concentration risk)
-        # are informational context, not structural anomalies. They are kept
-        # in abnormal_balances so the report can render them in a dedicated
-        # "Materiality Coverage Analysis" section, but they are excluded
-        # from material_count, has_risk_alerts, and every scoring input
-        # below. Without this split a perfectly clean TB scored elevated(42)
-        # purely because four large-but-normal accounts (Sales, COGS, PP&E,
-        # Long-Term Debt) tripped the concentration-risk thresholds.
+        # coverage_analysis findings (concentration risk) are informational context, not structural
+        # anomalies. They are kept in abnormal_balances so the report can render them in a dedicated
+        # "Materiality Coverage Analysis" section, but they are excluded from material_count,
+        # has_risk_alerts, and every scoring input below. Without this split a perfectly clean TB would
+        # score elevated purely because large-but-normal accounts (Sales, COGS, PP&E, Long-Term Debt) trip
+        # the concentration-risk thresholds.
         result["material_count"] = sum(
             1 for ab in abnormal_balances if ab.get("materiality") == "material" and not ab.get("coverage_analysis")
         )
@@ -366,7 +356,7 @@ def audit_trial_balance_streaming(
         result["classification_summary"] = auditor.get_classification_summary()
         result["risk_summary"] = build_risk_summary(abnormal_balances)
 
-        # Sprint 526 Fix 5: Compute diagnostic score at analysis time
+        # Compute diagnostic score at analysis time
         from shared.tb_diagnostic_constants import compute_tb_diagnostic_score, get_diagnostic_tier
 
         anomaly_types = result["risk_summary"].get("anomaly_types", {})
@@ -377,13 +367,10 @@ def audit_trial_balance_streaming(
             for ab in abnormal_balances
         )
         _total_debits = Decimal(str(result.get("total_debits", 0)))
-        # Coverage uses real structural material items only. The injected
-        # tb_out_of_balance entry (Sprint 667) would saturate coverage and
-        # skew the denominator. Coverage-analysis (concentration) entries
-        # are excluded too — Sprint 668 Issue 1 — because flagging the
-        # single largest revenue/expense/asset account on a balanced TB
-        # is not a coverage signal, it's an arithmetic certainty.
-        # Sprint 927: shared with the PDF so the two cannot disagree.
+        # Coverage uses real structural material items only. The injected tb_out_of_balance entry would
+        # saturate coverage and skew the denominator. Coverage-analysis (concentration) entries are excluded
+        # too, because flagging the single largest revenue/expense/asset account on a balanced TB is not a
+        # coverage signal, it's an arithmetic certainty. Shared with the PDF so the two cannot disagree.
         _flagged_value, _coverage_pct = material_exception_coverage(abnormal_balances, _total_debits)
 
         # Same exclusion criteria for the scoring count and the abnormal_balances
@@ -429,10 +416,9 @@ def audit_trial_balance_streaming(
             if resolve_csv_type(auditor.provided_account_types.get(acct_key, ""))[0] is not None:
                 type_supplied.add(display)
 
-        # Classification Validator — Sprint 921: on the '{code} — {name}' labels, as
-        # every other name-reading engine since Sprint 916. On an Account Number +
-        # Account Name file the bare codes left CV-5 (inconsistent naming) with no
-        # names to compare; one-column files are unchanged (label == key).
+        # Classification Validator — on the '{code} — {name}' labels, as every other name-reading engine.
+        # Bare codes would leave CV-5 (inconsistent naming) with no names to compare on an Account Number +
+        # Account Name file; for one-column files label == key.
         cv_result = run_classification_validation(display_balances, display_classifications)
         result["classification_quality"] = cv_result.to_dict()
 
@@ -447,40 +433,36 @@ def audit_trial_balance_streaming(
         )
         result["population_profile"] = pop_profile.to_dict()
 
-        # Surface population profile data quality to top-level (BUG-006)
+        # Surface population profile data quality to top-level
         if "data_quality" in result["population_profile"]:
             result["data_quality"] = result["population_profile"]["data_quality"]
 
-        # Sprint 670 Issue 10: Populate the Unrecognized Account Types
-        # counter in data_quality from the classification validator output.
-        # The PDF Data Intake Summary used to read `unrecognized_types`
-        # from data_quality with a default of 0 — and nothing populated
-        # it, so the counter always read 0 and contradicted the actual
-        # detection results. Now we derive it from cv_result, which has
-        # already classified every account.
+        # Populate the Unrecognized Account Types counter in data_quality from the classification validator
+        # output, which has already classified every account. The PDF Data Intake Summary reads
+        # `unrecognized_types` from data_quality with a default of 0.
         cv_dict = result.get("classification_quality") or {}
         unrecognized_count = sum(1 for issue in cv_dict.get("issues", []) if issue.get("issue_type") == "unclassified")
         if isinstance(result.get("data_quality"), dict):
             result["data_quality"]["unrecognized_types"] = unrecognized_count
-            # Sprint 917 (MP-11): a summary totals row left out of the analysis is reported
+            # A summary totals row left out of the analysis is reported
             # (the top-level counter is not part of the response model).
             result["data_quality"]["totals_rows_excluded"] = auditor.totals_rows_excluded
             result["data_quality"]["totals_row_labels"] = list(auditor.totals_row_labels)
-            # Sprint 943 (evaluation c21): subtotal rows equal to the detail rows above them,
-            # left out of every total; named with their amounts.
+            # Subtotal rows equal to the detail rows above them, left out of every total; named with their
+            # amounts.
             result["data_quality"]["subtotal_rows_excluded"] = auditor.subtotal_rows_excluded
             result["data_quality"]["subtotal_rows"] = list(auditor.subtotal_rows)
-            # Sprint 927: rows whose account cell is blank (BUG-006 count), for the
-            # PDF Data Intake Summary, which printed a default 0 for every file.
+            # Rows whose account cell is blank, for the PDF Data Intake Summary, which prints a default 0
+            # without it.
             result["data_quality"]["null_account_codes"] = auditor.missing_names_count
-            # Sprint 937 (evaluation P2-12): one number used for accounts of different names.
+            # One number used for accounts of different names.
             # They are analysed as separate accounts ("1000 (2)"); counted only when names exist.
             if auditor.account_name_col:
                 duplicates = auditor.duplicate_account_codes
                 result["data_quality"]["duplicate_accounts"] = len(duplicates)
                 result["data_quality"]["duplicate_account_codes"] = duplicates
 
-        # Sprint 916: the four name-keyword engines below (expense sub-category,
+        # The four name-keyword engines below (expense sub-category,
         # liability type, lease, cut-off) read the account label. With a code
         # column the auditor keys on the bare code, so they get the
         # "{code} — {name}" display-keyed structures built above (identical to
@@ -531,17 +513,17 @@ def audit_trial_balance_streaming(
         from going_concern_engine import compute_going_concern_profile
 
         gc_totals = category_totals_pre
-        # Sprint 931 (P1-1): the totals leave out unclassified accounts; the
+        # The totals leave out unclassified accounts; the
         # engine withholds the indicators when those exceed materiality.
         excluded_accounts = summarize_unclassified(auditor.account_balances, account_classifications)
-        # Sprint 933 (CEO decision 2026-12-11): debt with no term in its name is non-current; say so —
-        # in the ratios (below) and in the going-concern working-capital indicator (Sprint 936).
+        # Debt with no term in its name is non-current; say so — in the ratios (below) and in the
+        # going-concern working-capital indicator.
         unlabeled_debt = auditor.get_unlabeled_debt(account_classifications)
         debt_basis_note = debt_basis_disclosure(unlabeled_debt)
         gc_report = compute_going_concern_profile(
             total_assets=gc_totals.total_assets,
             total_liabilities=gc_totals.total_liabilities,
-            # Sprint 832: the leverage and net-liability indicators use the same
+            # The leverage and net-liability indicators use the same
             # effective equity (equity accounts + unclosed current-period
             # earnings) as the ratio engine's debt-to-equity.
             total_equity=effective_equity(gc_totals),
@@ -600,7 +582,7 @@ def audit_trial_balance_streaming(
         ]
         result["all_accounts"] = all_accounts_list
         result["account_balances"] = display_balances
-        # Sprint 890 (15D): currency codes per account, when the file has a currency column.
+        # Currency codes per account, when the file has a currency column.
         if auditor.provided_account_currencies:
             result["account_currencies"] = {
                 auditor._display_name(k): sorted(v) for k, v in auditor.provided_account_currencies.items()
@@ -612,7 +594,7 @@ def audit_trial_balance_streaming(
         from lead_sheet_mapping import group_by_lead_sheet, lead_sheet_grouping_to_dict
 
         lead_sheet_result = group_by_lead_sheet(
-            # Sprint 938 (evaluation P2-9): the statements follow this analysis's classification.
+            # The statements follow this analysis's classification.
             all_accounts_list,
             follow_classifier=True,
             subtypes=display_subtypes,
@@ -643,7 +625,7 @@ def audit_trial_balance_streaming(
 def _multi_sheet_duplicate_codes(
     keys: AccountKeyState, key_sheets: dict[str, list[str]], names: dict[str, str]
 ) -> dict[str, Any]:
-    """Sprint 944: Sprint 937's duplicate-number report for a multi-sheet audit, with sheet names.
+    """The duplicate-number report for a multi-sheet audit, with sheet names.
 
     One number with one name on several sheets is the same account consolidated — not reported.
     One number with different names, on one sheet or across sheets, is reported; each name is
@@ -664,7 +646,7 @@ def _multi_sheet_duplicate_codes(
     }
 
 
-@limit_parse_concurrency  # Sprint 897 (O-2)
+@limit_parse_concurrency
 def audit_trial_balance_multi_sheet(
     file_bytes: bytes,
     filename: str,
@@ -677,7 +659,7 @@ def audit_trial_balance_multi_sheet(
     materiality_origin: Optional[str] = None,
 ) -> dict[str, Any]:
     """Perform a multi-sheet consolidated audit, aggregating totals across selected sheets."""
-    # Sprint 941: a Paciolus input template's Instructions and Example tabs are never
+    # A Paciolus input template's Instructions and Example tabs are never
     # analysed, even if a client sends them as selected sheets.
     from shared.template_marker import drop_guide_sheets
 
@@ -711,28 +693,28 @@ def audit_trial_balance_multi_sheet(
     consolidated_excluded: dict[str, Any] = {"count": 0, "total_abs_balance": 0.0}
     consolidated_unlabeled_debt: dict[str, Any] = {"count": 0, "total_balance": 0.0}
     consolidated_account_balances: dict[str, dict[str, Any]] = {}
-    # Sprint 921: account names from each sheet's name column (code-keyed), so the
+    # Account names from each sheet's name column (code-keyed), so the
     # consolidated list, lead sheets and population profile read '{code} — {name}'.
     consolidated_account_names: dict[str, str] = {}
     consolidated_account_types: dict[str, str] = {}
-    # Codex #430: supplied subtypes (else types), as each sheet's totals used them.
+    # Supplied subtypes (else types), as each sheet's totals used them.
     consolidated_account_subtypes: dict[str, str] = {}
     consolidated_missing_names = 0
     consolidated_missing_balances = 0
-    # Sprint 944: one key state for every sheet (same number + same name consolidates; another
+    # One key state for every sheet (same number + same name consolidates; another
     # name under a number gets its own suffixed account), the sheets each key is on, and whether
     # any sheet had an Account Name column (without one, duplicates cannot be told apart).
     account_keys = AccountKeyState()
     key_sheets: dict[str, list[str]] = {}
     names_checked = False
-    # Sprint 943: totals and subtotal rows left out of each sheet, for the Data Intake Summary.
+    # Totals and subtotal rows left out of each sheet, for the Data Intake Summary.
     consolidated_totals_rows_excluded = 0
     consolidated_subtotal_rows_excluded = 0
     consolidated_subtotal_rows: list[dict[str, str]] = []
 
-    rows_read = 0  # Sprint 974: the cap counts every selected sheet
-    # Pre-launch order 24 (11B): a legacy .xls is refused from its selected sheets' dimensions,
-    # summed, before any of their rows is read; each sheet is then read bounded.
+    rows_read = 0  # The cap counts every selected sheet
+    # A legacy .xls is refused from its selected sheets' dimensions, summed, before any of their rows is
+    # read; each sheet is then read bounded.
     tb_max_rows = max_rows_for(TRIAL_BALANCE)
     if filename.lower().endswith(".xls"):
         from shared.xls_reader import data_row_counts
@@ -751,9 +733,8 @@ def audit_trial_balance_multi_sheet(
                 account_keys=account_keys,
             )
 
-            # Pre-launch order 20 (13C): each sheet is read with at most the rows the limit has
-            # left + 1, and refused on that count (with the earlier sheets' rows) before any of
-            # its rows is processed.
+            # Each sheet is read with at most the rows the limit has left + 1, and refused on that count
+            # (with the earlier sheets' rows) before any of its rows is processed.
             rows_before_sheet = rows_read
 
             def _refuse_sheet(sheet_rows: int, before: int = rows_before_sheet) -> None:
@@ -770,12 +751,12 @@ def audit_trial_balance_multi_sheet(
                 enforce_tb_row_cap(rows_read)
                 auditor.process_chunk(chunk, rows_processed)
                 del chunk
-            auditor.finish_ingestion()  # Sprint 883: decide the sheet's totals row
+            auditor.finish_ingestion()  # Decide the sheet's totals row
 
             sheet_balance = auditor.get_balance_result()
             sheet_abnormals = auditor.get_abnormal_balances()
-            # Sprint 890: TrialBalanceResponse requires classification_summary; the consolidated
-            # result never had one, so every multi-sheet analysis failed response validation (500).
+            # TrialBalanceResponse requires classification_summary; without it a multi-sheet analysis fails
+            # response validation (500).
             for level, count in auditor.get_classification_summary().items():
                 consolidated_classification_summary[level] = consolidated_classification_summary.get(level, 0) + count
             sheet_suspense = auditor.detect_suspense_accounts()
@@ -844,7 +825,7 @@ def audit_trial_balance_multi_sheet(
             sheet_debt = auditor.get_unlabeled_debt(sheet_classifications)
             consolidated_unlabeled_debt["count"] += sheet_debt["count"]
             consolidated_unlabeled_debt["total_balance"] += sheet_debt["total_balance"]
-            # Sprint 930: every total, by field — the hand-written list omitted
+            # Every total, by field — the hand-written list omitted
             # accounts_receivable and accounts_payable, so a multi-sheet workbook
             # reported AR and AP as $0 and DSO / DPO as "no receivables".
             for total_field in dataclasses.fields(consolidated_category_totals):
@@ -884,8 +865,8 @@ def audit_trial_balance_multi_sheet(
         if ms_oob_entry is not None:
             all_abnormal_balances = [ms_oob_entry, *all_abnormal_balances]
 
-        # Sprint 927: the single-sheet split (Sprint 668) — coverage rows are not
-        # anomalies and are left out of every count and the score.
+        # The same split as the single-sheet path — coverage rows are not anomalies and are left out of
+        # every count and the score.
         ms_findings = structural_findings(all_abnormal_balances)
         material_count = sum(1 for ab in ms_findings if ab.get("materiality") == "material")
         ms_informational_count = sum(1 for ab in ms_findings if ab.get("severity") == "informational")
@@ -981,11 +962,10 @@ def audit_trial_balance_multi_sheet(
                 bs_risk["low_severity"] += 1
             bs_risk["total_anomalies"] += 1
 
-        # Sprint 921: consolidate on the account code (as before), label and classify
-        # on '{code} — {name}' — the single-sheet path's display keys. Bare codes
-        # classified "1000" instead of "1000 — Cash" and showed no names.
-        # A supplied Account Type column wins over the name heuristic, as on each sheet
-        # (resolve_category) — otherwise the profile could disagree with the category totals.
+        # Consolidate on the account code, label and classify on '{code} — {name}' — the single-sheet path's
+        # display keys. Bare codes would classify "1000" instead of "1000 — Cash" and show no names. A
+        # supplied Account Type column wins over the name heuristic, as on each sheet (resolve_category) —
+        # otherwise the profile could disagree with the category totals.
         classifier_instance = create_classifier(account_type_overrides)
         consolidated_display_balances: dict[str, dict[str, Decimal]] = {}
         consolidated_classifications: dict[str, str] = {}
@@ -1011,10 +991,10 @@ def audit_trial_balance_multi_sheet(
         )
         result["population_profile"] = pop_profile.to_dict()
 
-        # Surface population profile data quality to top-level (BUG-006)
+        # Surface population profile data quality to top-level
         if "data_quality" in result["population_profile"]:
             result["data_quality"] = result["population_profile"]["data_quality"]
-        # Sprint 944: duplicate account numbers, as single-sheet (Sprint 937), with sheet names.
+        # Duplicate account numbers, as single-sheet, with sheet names.
         ms_data_quality = result.get("data_quality")
         if names_checked and isinstance(ms_data_quality, dict):
             ms_data_quality.update(_multi_sheet_duplicate_codes(account_keys, key_sheets, consolidated_account_names))
@@ -1028,7 +1008,7 @@ def audit_trial_balance_multi_sheet(
 
         result["classification_quality"] = _classification_not_run(COMBINED_SHEETS)
 
-        # Full parsed account list (Sprint 921: display labels + classifications above)
+        # Full parsed account list (display labels + classifications above)
         all_accounts_list = []
         for acct_name, bals in consolidated_display_balances.items():
             all_accounts_list.append(
@@ -1041,12 +1021,12 @@ def audit_trial_balance_multi_sheet(
             )
         result["all_accounts"] = all_accounts_list
 
-        # Sprint 890 (15D): lead sheets are grouped here, as in the single-sheet engine; the
-        # route's post-processor no longer groups them a second time.
+        # Lead sheets are grouped here, as in the single-sheet engine; the route's post-processor does not
+        # group them again.
         from lead_sheet_mapping import group_by_lead_sheet, lead_sheet_grouping_to_dict
 
         result["lead_sheet_grouping"] = lead_sheet_grouping_to_dict(
-            group_by_lead_sheet(  # Sprint 938; Codex #430: the supplied subtypes too
+            group_by_lead_sheet(  # The supplied subtypes too
                 all_accounts_list,
                 follow_classifier=True,
                 subtypes={

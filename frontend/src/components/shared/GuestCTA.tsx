@@ -14,12 +14,10 @@ interface GuestCTAProps {
  *
  * Displayed on tool pages when the user is not logged in.
  * Standardizes the "Sign in to get started" block across all 18 tools.
- *
- * Sprint 239: Extracted from duplicated inline blocks.
- */
+ * */
 export function GuestCTA({ description }: GuestCTAProps) {
-  // Sprint 918: on a reload the page renders before the silent /auth/refresh settles,
-  // so a signed-in user saw "Sign in to get started" flash first. Hold a quiet
+  // On a reload the page renders before the silent /auth/refresh settles,
+  // so a signed-in user would see "Sign in to get started" flash first. Hold a quiet
   // placeholder until the session is known. Namespace access tolerates test doubles
   // of the auth module that omit this hook (same pattern as SessionEndNoticeBanner).
   const isLoading = AuthSession.useAuthSessionOptional?.()?.isLoading ?? false
@@ -48,7 +46,7 @@ export function GuestCTA({ description }: GuestCTAProps) {
         <Link
           href="/login"
           className="btn-primary"
-          // Sprint 906 (UX-2): come back to this tool after signing in.
+          // Come back to this tool after signing in.
           onClick={() => sessionStorage.setItem('paciolus_redirect', window.location.pathname)}
         >
           Sign In

@@ -1,5 +1,5 @@
 /**
- * Sprint 729b — useUncorrectedMisstatements hook (ISA 450).
+ * useUncorrectedMisstatements hook (ISA 450).
  *
  * Provides CRUD + the SUM-schedule aggregation endpoint.
  */

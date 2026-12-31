@@ -1,24 +1,23 @@
 #!/usr/bin/env python3
-"""AuditEngineBase adoption lint (Sprint 726 Phase 1 — warning only).
+"""AuditEngineBase adoption lint (warning only).
 
 Scans ``backend/*_engine.py`` and ``backend/*_testing_engine.py`` and reports
 any testing-engine module that does not contain a class subclassing
 ``AuditEngineBase``. The reference is the 10-step pipeline ABC in
-``backend/engine_framework.py`` (Sprint 519); subclassing it gives every
+``backend/engine_framework.py``; subclassing it gives every
 engine a uniform pipeline signature and makes drift mechanically visible.
 
 Phase 1 (this script): emit findings to stdout, **exit 0**. Wired into CI
 as advisory output so the noise lands in the build log without blocking PRs.
 
-Phase 2 (Sprint 727+): once the migration backfill lands, this script gets
-its exit-code switched to 1 on findings, becoming a hard gate. The migration
-schedule is sprint-by-sprint per ADR-013 (one engine per sub-sprint).
+Once the migration is complete, this script's exit code can be switched to 1 on findings, making it a hard
+gate. The migration goes one engine at a time (ADR-013).
 
 Usage:
     python scripts/lint_engine_base_adoption.py [--strict]
 
 ``--strict`` flips exit code to non-zero on findings (used to manually verify
-the gate is working before Sprint 727 promotes it).
+the gate is working before it is promoted).
 """
 
 from __future__ import annotations
@@ -36,11 +35,9 @@ BACKEND_ROOT = REPO_ROOT / "backend"
 # → quality → tests → score → result" — the testing-tool shape). Excluded
 # from the lint by name.
 #
-# Sprint 727 added the calculator/aggregator/indicator engines to this set
-# after per-engine triage. Each entry has a one-line rationale; misclassi-
-# fications are recoverable in a future PR.
+# Includes the calculator/aggregator/indicator engines. Each entry has a one-line rationale.
 NON_TESTING_ENGINES: frozenset[str] = frozenset({
-    # --- Sprint 726 initial blocklist ---
+    # --- Not testing engines ---
     "audit_engine.py",                  # Top-level orchestrator, not a tool
     "engine_framework.py",              # The base class itself
     "benchmark_engine.py",              # Reference data, not a test battery
@@ -63,7 +60,7 @@ NON_TESTING_ENGINES: frozenset[str] = frozenset({
     "bank_reconciliation_engine.py",    # Different pipeline (matching, not test battery)
     "multi_period_engine.py",           # Comparison, not a test battery
 
-    # --- Sprint 727 triage additions (per-engine rationale below) ---
+    # --- Calculators, aggregators and indicators (per-engine rationale below) ---
     "accrual_completeness_engine.py",   # Descriptive metrics + run-rate comparison; no test battery, no composite_score
     "cash_flow_projector_engine.py",    # 30/60/90-day deterministic forecast (calculator); no flagging
     "expense_category_engine.py",       # ISA 520 expense decomposition into ratios; analytical, not a test battery
@@ -73,22 +70,20 @@ NON_TESTING_ENGINES: frozenset[str] = frozenset({
     "population_profile_engine.py",     # Descriptive stats (mean/median/Gini/Benford); aggregator, not a test battery
 })
 
-# Sprint 727 borderline list — engines that produce some testing-shaped output
-# but don't cleanly fit the 10-step pipeline. Surface as findings (NOT in the
-# blocklist) so a future migration sprint can decide per-engine whether to
-# adapt them or move them to the blocklist. Listed here as documentation for
-# the human picking up Sprint 727's actual migrations.
+# Borderline engines: they produce some testing-shaped output but don't cleanly fit the 10-step pipeline.
+# They surface as findings (NOT in the blocklist) so it can be decided per engine whether to adapt them or
+# move them to the blocklist.
 #
 #   ratio_engine.py             — Financial ratios with threshold bands (warning/adequate/strong)
 #                                 Could adapt: treat each band as a pass/fail "test"; needs design decision
 #                                 on whether to emit flagged_entries.
 #   sampling_engine.py          — ISA 530 statistical-sampling orchestrator (MUS + Stringer)
 #                                 Different pipeline shape (design → select → evaluate → UEL conclusion)
-#                                 Possibly its own framework or a future Sprint epic.
+#                                 Possibly its own framework .
 #   three_way_match_engine.py   — PO/invoice/receipt matcher with variance flags
 #                                 Hybrid: deterministic matching but flagged-entry-shaped output.
 #                                 Could fit with adaptation; needs alignment on what counts as a "test".
-#   w2_reconciliation_engine.py — Tax-form reconciliation; classification deferred to migration sprint.
+#   w2_reconciliation_engine.py — Tax-form reconciliation; classification not decided.
 BORDERLINE_ENGINES: frozenset[str] = frozenset({
     "ratio_engine.py",
     "sampling_engine.py",
@@ -136,7 +131,7 @@ def _resolve_shim_canonical(source: str) -> Path | None:
 
     - Dynamic namespace copy (testing-engine batch fae3e3e9):
       ``from services.audit.<tool> import analysis as _impl``
-    - Static re-export (Sprint 753 pattern, e.g. ``recon_engine.py``):
+    - Static re-export (e.g. ``recon_engine.py``):
       ``from services.audit.<tool>.analysis import *``
     """
     try:

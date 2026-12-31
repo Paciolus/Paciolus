@@ -1,5 +1,5 @@
 """
-Static Holiday Calendar — Sprint 356
+Static Holiday Calendar
 
 Generates US federal holiday dates for any year. Used by JE testing engine
 (JT-19: Holiday Posting Detection) to flag entries posted on public holidays
@@ -9,12 +9,10 @@ Source: the list of US federal holidays is set by statute, 5 U.S.C. §6103,
 including its Saturday/Sunday observance rule. Paciolus applies that list; it
 does not decide which days a particular client was closed.
 
-Sprint 831 (CEO decision 3, 2026-10-24): Columbus Day and Veterans Day are on
-the statutory list, but most private businesses stay open on them. Postings on
-those days are still flagged — at LOW severity — rather than dropped, so a
-client that does close (banks, government contractors) is still covered. The
-auditor can exclude a holiday the client works, or add a client-specific
-closure day, per run. Treating those two days as LOW is a Paciolus convention.
+Columbus Day and Veterans Day are on the statutory list, but most private businesses stay open on them.
+Postings on those days are flagged at LOW severity rather than dropped, so a client that does close (banks,
+government contractors) is covered. The auditor can exclude a holiday the client works, or add a
+client-specific closure day, per run. Treating those two days as LOW is a Paciolus convention.
 
 Pure computation — no external API calls, no persistent storage.
 """

@@ -53,10 +53,9 @@ describe('MegaDropdown', () => {
   })
 
   it('offers every tool in the ledger', () => {
-    // The ledger is tied to backend/tools_registry.py by
-    // backend/tests/test_catalog_consistency.py, so this closes the chain
-    // registry -> ledger -> navigation. Six tools (Sprint 689b-g) were missing
-    // from the toolbar for six months while every count check passed.
+    // The ledger is tied to backend/tools_registry.py by backend/tests/test_catalog_consistency.py,
+    // so this closes the chain registry -> ledger -> navigation. A count check alone would not
+    // notice a tool missing from the toolbar.
     const navHrefs = new Set(TOOL_COLUMNS.flatMap(col => col.items.map(i => i.href)))
     const missing = TOOL_LEDGER.filter(entry => !navHrefs.has(entry.href)).map(e => e.name)
     expect(missing).toEqual([])
@@ -79,8 +78,8 @@ describe('MegaDropdown', () => {
   })
 
   it('uses registry slugs as tool keys', () => {
-    // The toolKey comment promises these match backend entitlement names. Two did
-    // not ('journal_entry', 'fixed_assets') until Sprint 788.
+    // The toolKey comment promises these match backend entitlement names, so the values are
+    // compared.
     const ledgerIds = new Set(TOOL_LEDGER.map(e => e.id))
     const ledgerHrefs = new Map(TOOL_LEDGER.map(e => [e.href, e.id]))
     const mismatched = TOOL_COLUMNS.flatMap(col => col.items)

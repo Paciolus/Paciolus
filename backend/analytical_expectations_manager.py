@@ -1,5 +1,5 @@
 """
-Analytical Expectations management — Sprint 728a (ISA 520).
+Analytical Expectations management (ISA 520).
 
 CRUD operations for AnalyticalExpectation entities with engagement-scoped
 multi-tenant isolation. Mirrors the FollowUpItemsManager pattern: ownership
@@ -295,7 +295,7 @@ class AnalyticalExpectationsManager:
 
         ``result_actual_value`` triggers a status recompute via
         ``evaluate_status``; ``clear_result=True`` resets the row to
-        NOT_EVALUATED. A captured actual records its source (Sprint 879b):
+        NOT_EVALUATED. A captured actual records its source:
         ``"manual"`` by default, or the proposing tool and run when it comes
         from ``shared.expectation_capture``. Other fields are simple overwrites; XOR rules are
         re-validated when the affected fields change.

@@ -9,8 +9,8 @@ Tests cover:
 - Entitlement enforcement (403 for non-Enterprise)
 - Auth enforcement (401)
 
-NOTE: AUDIT-08 fixed the arg-order mismatch — route now calls
-check_custom_branding_access(user, db) matching the function signature.
+NOTE: the route must call check_custom_branding_access(user, db), matching
+the function signature.
 """
 
 import struct
@@ -32,7 +32,7 @@ from main import app
 from models import User, UserTier
 from organization_model import Organization, OrganizationMember, OrgRole
 
-# Sprint 812: exercise these routes with the rate limiter ON (see conftest.limiter_enabled).
+# Exercise these routes with the rate limiter ON (see conftest.limiter_enabled).
 pytestmark = pytest.mark.usefixtures("limiter_enabled")
 
 # =============================================================================
@@ -287,7 +287,7 @@ class TestDeleteLogo:
 
 
 # =============================================================================
-# Sprint 852 (security review L9): logo dimensions
+# Logo dimensions
 # =============================================================================
 
 

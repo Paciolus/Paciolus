@@ -22,9 +22,8 @@ interface SectionHeaderProps {
   className?: string
 }
 
-// Color mappings for icon backgrounds
-// Sprint 965 (E2 "Annual Report" look): the icon sits plain, without a tinted
-// tile; the accent survives only as clay for a clay header.
+// Colors for the section icon: the icon sits plain, without a tinted tile; the accent shows only as
+// clay for a clay header.
 const ACCENT_BG_CLASSES: Record<AccentColor, string> = {
   sage: '',
   clay: '',
@@ -50,7 +49,7 @@ const ACCENT_TEXT_CLASSES: Record<AccentColor, string> = {
  * - Subtitle uses font-sans (Lato)
  * - Icon container with accent color background
  *
- * Sprint 41: Performance Quick Wins - Shared Component Extraction
+ * Performance Quick Wins - Shared Component Extraction
  */
 export const SectionHeader = memo(function SectionHeader({
   title,

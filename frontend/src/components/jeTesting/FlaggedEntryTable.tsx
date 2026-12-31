@@ -48,7 +48,7 @@ const columns: ColumnDef<JournalEntryData>[] = [
     sortValue: (fe) => Math.abs(fe.entry.debit || fe.entry.credit || 0),
   },
   {
-    // Sprint 1003: a reciprocal row's partner count and the pair group that lists them.
+    // A reciprocal row's partner count and the pair group that lists them.
     field: 'partners',
     label: 'Partners',
     render: (fe) => {

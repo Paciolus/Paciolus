@@ -8,18 +8,14 @@ interface UploadHandlingNoticeProps {
 /**
  * UploadHandlingNotice — Lock icon + the approved storage statement.
  *
- * Sprint 861: renamed from DataHandlingNotice (the retired term kept being
- * copied forward) and now shows both halves of the CEO-approved wording.
+ * Shows both halves of the approved upload-handling wording.
  *
- * Sprint 841: says only what is true of uploads and links to the Trust page's
- * list of what is kept (the old wording read as a promise about
- * all data).
+ * Says only what is true of uploads and links to the Trust page's
+ * list of what is kept. It must not read as a promise about all data.
  *
  * Displayed below upload zones on all tool pages.
  * Standardizes the icon color to the semantic success token.
- *
- * Sprint 239: Extracted from 11 duplicated inline blocks.
- */
+ * */
 export function UploadHandlingNotice({ className = '' }: UploadHandlingNoticeProps) {
   return (
     <div className={`flex items-center justify-center gap-2 ${className}`}>

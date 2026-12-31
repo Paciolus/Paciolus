@@ -1,5 +1,5 @@
 """
-Paciolus API — AR Aging Routes (Sprint 107)
+Paciolus API — AR Aging Routes
 
 Dual-file upload: TB (required) + optional AR sub-ledger.
 Without a sub-ledger, the sub-ledger tests return skipped results; the test list
@@ -57,7 +57,7 @@ async def audit_ar_aging(
     ISA 540: Auditing Accounting Estimates (allowance for doubtful accounts).
     ISA 500: Audit Evidence.
     """
-    # Sprint 986 (council C-04): the tier/quota gate and the run recording run in the thread
+    # The tier/quota gate and the run recording run in the thread
     # pool, each in a session of its own (``database.get_session_scope``).
     from shared.entitlement_checks import check_upload_limit
     from shared.testing_route import enforce_tool_access
@@ -67,7 +67,7 @@ async def audit_ar_aging(
     def _gate() -> None:
         with session_scope() as db:
             enforce_tool_access(current_user, "ar_aging", db)
-            # Sprint 678: count AR-aging uploads toward the monthly quota.
+            # Count AR-aging uploads toward the monthly quota.
             check_upload_limit(current_user, db)
 
     await asyncio.to_thread(_gate)
@@ -75,11 +75,9 @@ async def audit_ar_aging(
     tb_mapping_dict = parse_json_mapping(tb_column_mapping, "ar_aging_tb", field="tb_column_mapping")
     sl_mapping_dict = parse_json_mapping(sl_column_mapping, "ar_aging_sl", field="sl_column_mapping")
 
-    # RPT-07 remediation (2026-04-20): aging requires a deterministic
-    # reference date when sub-ledger detail is provided, otherwise bucket
-    # assignments depend on the server clock and are not reproducible.
-    # TB-only analyses (4 tests) do not use aging days so they remain
-    # permissive.
+    # Aging requires a deterministic reference date when sub-ledger detail is provided, otherwise bucket
+    # assignments depend on the server clock and are not reproducible. TB-only analyses (4 tests) do not use
+    # aging days, so they do not need one.
     if subledger_file is not None and subledger_file.filename and not as_of_date:
         raise HTTPException(
             status_code=400,
@@ -140,7 +138,7 @@ async def audit_ar_aging(
                     else None
                 )
                 flagged = extract_ar_aging_accounts(result_dict)
-                # Sprint 1044: recorded when the response is sent (shared/metered_delivery.py).
+                # Recorded when the response is sent (shared/metered_delivery.py).
                 record_run_on_delivery(
                     session_scope,
                     engagement_id,
@@ -148,7 +146,7 @@ async def audit_ar_aging(
                     "ar_aging",
                     score,
                     flagged,
-                    # Sprint 887 (OUT-20): distinct items the run flagged.
+                    # Distinct items the run flagged.
                     flag_count=(result_dict.get("composite_score") or {}).get("total_flagged"),
                 )
                 return result_dict

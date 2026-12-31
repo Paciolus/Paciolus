@@ -1,11 +1,10 @@
 """
 Paciolus — Observability Metrics (Prometheus)
 
-Sprint 435: Dedicated CollectorRegistry for parser metrics.
-Sprint F (Phase LIX): Billing checkout counter.
-Phase LX: Billing lifecycle counters for post-launch decision metrics.
-Sprint 516: HTTP RED metrics (Request rate, Error rate, Duration).
-Sprint 850: PDF sandbox abort counter.
+Dedicated CollectorRegistry for parser metrics.
+Billing checkout counter and lifecycle counters.
+HTTP RED metrics (Request rate, Error rate, Duration).
+PDF sandbox abort counter.
 Instrumentation helpers for parse_uploaded_file_by_format().
 
 Metrics:
@@ -59,7 +58,7 @@ active_parses = Gauge(
     registry=PARSER_REGISTRY,
 )
 
-# Sprint 850: PDF parses the sandbox child gave up on. reason is one of
+# PDF parses the sandbox child gave up on. reason is one of
 # "memory" (hit RLIMIT_AS), "killed" (child exited without a result) or
 # "timeout" (parent deadline passed and the child was killed).
 pdf_parse_aborted_total = Counter(
@@ -70,7 +69,7 @@ pdf_parse_aborted_total = Counter(
 )
 
 # ---------------------------------------------------------------------------
-# Billing metrics (Phase LIX Sprint F)
+# Billing metrics
 # ---------------------------------------------------------------------------
 
 pricing_v2_checkouts_total = Counter(
@@ -81,7 +80,7 @@ pricing_v2_checkouts_total = Counter(
 )
 
 # ---------------------------------------------------------------------------
-# Billing lifecycle metrics (Phase LX — post-launch control)
+# Billing lifecycle metrics
 # ---------------------------------------------------------------------------
 
 billing_events_total = Counter(
@@ -116,7 +115,7 @@ billing_redirect_injection_attempt_total = Counter(
 )
 
 # ---------------------------------------------------------------------------
-# HTTP RED metrics (Sprint 516: F-008)
+# HTTP RED metrics
 # ---------------------------------------------------------------------------
 
 http_requests_total = Counter(
@@ -135,7 +134,7 @@ http_request_duration_seconds = Histogram(
 )
 
 # ---------------------------------------------------------------------------
-# Shared-link retention (Sprint 880: DH-08)
+# Shared-link retention
 # ---------------------------------------------------------------------------
 
 # Seconds since the oldest dead share link (expired or revoked) stopped working
@@ -148,17 +147,16 @@ export_share_oldest_undeleted_seconds = Gauge(
     registry=PARSER_REGISTRY,
 )
 
-# Sprint 1062 (pre-launch order 37C): set by every run of the scheduled account
-# deletion job. Seconds since the oldest terminated account still present was
-# terminated; 0 when none is left. Terms §12.3 promises deletion within 30
-# days, so a value past 2592000 means the promise is broken.
+# Set by every run of the scheduled account deletion job. Seconds since the oldest terminated account still
+# present was terminated; 0 when none is left. Terms §12.3 promises deletion within 30 days, so a value past
+# 2592000 means the promise is broken.
 terminated_account_oldest_seconds = Gauge(
     "paciolus_terminated_account_oldest_seconds",
     "Age of the oldest terminated account not yet erased, measured from its termination",
     registry=PARSER_REGISTRY,
 )
 
-# Accounts whose email was never verified (Sprint 1077): "reminded" at day 23,
+# Accounts whose email was never verified: "reminded" at day 23,
 # "erased" at day 30, by the same job.
 unverified_accounts_total = Counter(
     "paciolus_unverified_accounts_total",

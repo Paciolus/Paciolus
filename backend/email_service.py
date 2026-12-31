@@ -1,9 +1,7 @@
 """
 Paciolus Email Service
-Sprint 57: Verified-Account-Only Model
 
-Transactional email through Resend's HTTP API (Sprint 915 — replaced SendGrid,
-whose trial ended on 2026-12-04 and left the production key returning 401).
+Transactional email through Resend's HTTP API.
 Covers verification, password reset, contact form, email-change notices,
 dunning and trial-ending notices.
 
@@ -34,10 +32,9 @@ logger = logging.getLogger(__name__)
 # CONFIGURATION
 # =============================================================================
 
-# Sprint 819: resolved through the same chain config.py validates with
-# (environment, then Docker secrets, then the cloud provider). Reading
-# os.getenv here meant a key supplied as a secrets file passed the production
-# startup check in config.py and then sent no email at all.
+# Resolved through the same chain config.py validates with (environment, then Docker secrets, then the cloud
+# provider). With os.getenv here, a key supplied as a secrets file would pass the production startup check
+# in config.py and then send no email at all.
 RESEND_API_KEY = get_secret("RESEND_API_KEY")
 EMAIL_FROM_ADDRESS: str = get_secret("EMAIL_FROM_ADDRESS") or "noreply@paciolus.com"
 EMAIL_FROM_NAME: str = get_secret("EMAIL_FROM_NAME") or "Paciolus"
@@ -257,9 +254,9 @@ def send_verification_email(to_email: str, token: str, user_name: Optional[str] 
         return EmailResult(success=True, message="Verification email sent", message_id=message_id)
 
     except EmailProviderError as e:
-        # Sprint 713: provider 4xx/5xx (bad key, unverified sending domain,
+        # Provider 4xx/5xx (bad key, unverified sending domain,
         # rate limit). Surface as success=False; safe_background_email logs it
-        # at ERROR (Sprint 905, A7: a signup whose verification email never
+        # at ERROR (a signup whose verification email never
         # leaves must reach Sentry).
         log_secure_operation("email_error", f"Resend HTTP error status={e.status_code}")
         return EmailResult(success=False, message=f"Email delivery failed (Resend {e.status_code}).")
@@ -270,7 +267,7 @@ def send_verification_email(to_email: str, token: str, user_name: Optional[str] 
 
 
 # =============================================================================
-# UNVERIFIED ACCOUNT REMINDER (Sprint 1077)
+# UNVERIFIED ACCOUNT REMINDER
 # =============================================================================
 
 
@@ -362,7 +359,7 @@ def send_password_reset_email(to_email: str, token: str, user_name: Optional[str
         return EmailResult(success=True, message="Password reset email sent", message_id=message_id)
 
     except EmailProviderError as e:
-        # Sprint 713: see send_verification_email for rationale.
+        # See send_verification_email for rationale.
         log_secure_operation("email_error", f"Resend HTTP error (password reset) status={e.status_code}")
         return EmailResult(success=False, message=f"Email delivery failed (Resend {e.status_code}).")
     except (OSError, ValueError, RuntimeError) as e:
@@ -423,7 +420,7 @@ def send_contact_form_email(
         return EmailResult(success=True, message="Contact form email sent", message_id=message_id)
 
     except EmailProviderError as e:
-        # Sprint 713: see send_verification_email for rationale.
+        # See send_verification_email for rationale.
         log_secure_operation("contact_email_error", f"Resend HTTP error (contact) status={e.status_code}")
         return EmailResult(success=False, message=f"Email delivery failed (Resend {e.status_code}).")
     except (OSError, ValueError, RuntimeError) as e:
@@ -432,7 +429,7 @@ def send_contact_form_email(
         return EmailResult(success=False, message="Email delivery failed. Please try again later.")
 
 
-# Sprint 939: the only inquiry types the acknowledgment will name. The route's
+# The only inquiry types the acknowledgment will name. The route's
 # Literal already restricts them; this keeps the email from ever echoing
 # visitor-typed text if a caller passes something else.
 _ACK_INQUIRY_TYPES = frozenset({"General", "Walkthrough Request", "Support", "Enterprise"})
@@ -440,7 +437,7 @@ CONTACT_ACK_SUBJECT = "We received your message"
 
 
 def send_contact_acknowledgment_email(to_email: str, inquiry_type: str) -> EmailResult:
-    """Tell a contact-form visitor their message arrived (Sprint 939).
+    """Tell a contact-form visitor their message arrived.
 
     Fixed wording only: anyone can type any address into the public form, so
     nothing the visitor typed (name, company, message) is echoed back. That
@@ -497,7 +494,7 @@ def send_contact_form_and_acknowledgment(
 
 
 # =============================================================================
-# EMAIL CHANGE NOTIFICATION (Sprint 203)
+# EMAIL CHANGE NOTIFICATION
 # =============================================================================
 
 
@@ -549,7 +546,7 @@ def send_email_change_notification(
         return EmailResult(success=True, message="Email change notification sent", message_id=message_id)
 
     except EmailProviderError as e:
-        # Sprint 713: see send_verification_email for rationale.
+        # See send_verification_email for rationale.
         log_secure_operation("email_change_notification_error", f"Resend HTTP error status={e.status_code}")
         return EmailResult(
             success=False,
@@ -577,7 +574,7 @@ def is_email_service_configured() -> bool:
 
 
 # =============================================================================
-# DUNNING EMAILS (Sprint 591)
+# DUNNING EMAILS
 # =============================================================================
 
 
@@ -637,9 +634,9 @@ _RECORDS_READABLE = "Your client list, analysis summaries and engagement entries
 
 
 def send_dunning_first_failure(to_email: str, amount: str | None, plan_name: str, portal_url: str) -> EmailResult:
-    """First payment failure. QP-1 (2026-12-01): paid features stay on while the card is retried.
+    """First payment failure. Paid features stay on while the card is retried.
 
-    ``amount`` is the failed invoice's amount; None leaves it out (Sprint 997, 6C).
+    ``amount`` is the failed invoice's amount; None leaves it out.
     """
     amount_html = f" of <strong>{amount}</strong>" if amount else ""
     amount_plain = f" of {amount}" if amount else ""
@@ -747,7 +744,7 @@ def send_trial_ending_email(
     plan_name: str,
     portal_url: str,
 ) -> EmailResult:
-    """Sprint 690: 3-day trial-ending notice.
+    """3-day trial-ending notice.
 
     Fired by the ``customer.subscription.trial_will_end`` Stripe webhook
     (which delivers 3 days before the trial converts). Reuses the dunning
@@ -780,7 +777,7 @@ def send_trial_ending_email(
     )
 
 
-# Sprint 926 (QP-9): wording taken from the Terms (§8.2, §8.3) and the checkout page's trial,
+# Wording taken from the Terms (§8.2, §8.3) and the checkout page's trial,
 # renewal and refund disclosure; it adds no promise those pages do not make.
 SUBSCRIPTION_REFUND_LINE = (
     "First-time paid subscribers are covered by a 30-day money-back guarantee — email support@paciolus.com."
@@ -798,7 +795,7 @@ def send_subscription_confirmation_email(
     billing_url: str,
     terms_url: str,
 ) -> EmailResult:
-    """Sprint 926 (QP-9): confirmation after checkout — plan, price, trial end and first charge,
+    """Confirmation after checkout — plan, price, trial end and first charge,
     renewal, how to cancel and the 30-day money-back guarantee as the Terms state it.
 
     Sent once per subscription from the ``checkout.session.completed`` webhook, after the
@@ -818,7 +815,7 @@ def send_subscription_confirmation_email(
     else:
         rows.append(("First charge", f"{price}{less_promo}, at checkout"))
         if renewal_date:
-            # Codex #416 (P2): a promo can last past the first charge (MONTHLY20 is three months),
+            # A promo can last past the first charge (MONTHLY20 is three months),
             # so the next charge is qualified rather than shown as the list price.
             promo_note = " less your promo discount while it applies," if discounted else ""
             rows.append(("Next charge", f"{price}{promo_note} on {renewal_date}"))

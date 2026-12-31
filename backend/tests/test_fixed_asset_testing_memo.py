@@ -1,5 +1,5 @@
 """
-Sprint 115/502: Tests for Fixed Asset Testing Memo Generator + Export Routes.
+Tests for Fixed Asset Testing Memo Generator + Export Routes.
 
 Validates:
 - PDF memo generation (structure, content, ISA references)
@@ -7,7 +7,7 @@ Validates:
 - Export route registration (PDF + CSV endpoints)
 - CSV export structure
 - FixedAssetExportInput model
-- Sprint 502: PP&E ampersand rendering, high severity detail, roll-forward,
+- PP&E ampersand rendering, high severity detail, roll-forward,
   depreciation rate, category summary, lease indicator, 10 descriptions
 """
 
@@ -40,8 +40,7 @@ def _make_fa_result(
 ) -> dict:
     """Build a minimal FATestingResult.to_dict() shape.
 
-    Sprint 682: default num_tests bumped 10 → 11 to include FA-T11
-    (depreciation_recalc).
+    Default num_tests is 11, FA-T11 (depreciation_recalc) included.
     """
     test_keys = [
         "fully_depreciated",
@@ -54,7 +53,7 @@ def _make_fa_result(
         "duplicate_assets",
         "residual_value_anomalies",
         "lease_indicators",
-        "depreciation_recalc",  # Sprint 682: FA-T11
+        "depreciation_recalc",  # FA-T11
     ]
     test_names = [
         "Fully Depreciated Assets",
@@ -67,7 +66,7 @@ def _make_fa_result(
         "Duplicate Assets",
         "Residual Value Anomalies",
         "Lease Asset Indicators",
-        "Depreciation Recalculation",  # Sprint 682
+        "Depreciation Recalculation",
     ]
     tiers = [
         "structural",
@@ -80,7 +79,7 @@ def _make_fa_result(
         "advanced",
         "advanced",
         "advanced",
-        "statistical",  # Sprint 682: depreciation_recalc lives in Tier 2
+        "statistical",  # depreciation_recalc lives in Tier 2
     ]
 
     test_results = []
@@ -239,7 +238,7 @@ class TestFixedAssetMemoGeneration:
         assert isinstance(pdf, bytes)
 
     def test_all_eleven_tests(self):
-        # Sprint 682: bumped to 11 with FA-T11 depreciation_recalc.
+        # 11 with FA-T11 depreciation_recalc.
         result = _make_fa_result(num_tests=11)
         assert len(result["test_results"]) == 11
         pdf = generate_fixed_asset_testing_memo(result)
@@ -247,7 +246,7 @@ class TestFixedAssetMemoGeneration:
         assert len(pdf) > 100
 
     def test_with_enrichments(self):
-        """Sprint 502: Generates PDF with roll-forward, depr rate, category summary."""
+        """Generates PDF with roll-forward, depr rate, category summary."""
         result = _make_fa_result()
         pdf = generate_fixed_asset_testing_memo(result, period_tested="FY 2025")
         assert isinstance(pdf, bytes)
@@ -255,7 +254,7 @@ class TestFixedAssetMemoGeneration:
 
 
 # =============================================================================
-# SPRINT 502: HIGH SEVERITY DETAIL TESTS
+# HIGH SEVERITY DETAIL TESTS
 # =============================================================================
 
 
@@ -357,7 +356,7 @@ class TestHighSeverityDetail:
 
 
 # =============================================================================
-# SPRINT 502: ROLL-FORWARD AND ENRICHMENT TESTS
+# ROLL-FORWARD AND ENRICHMENT TESTS
 # =============================================================================
 
 
@@ -400,38 +399,37 @@ class TestFATestDescriptions:
             assert len(desc) > 20, f"Description too short for {key}"
 
     def test_exactly_10_descriptions(self):
-        assert len(FA_TEST_DESCRIPTIONS) == 11  # Sprint 682: FA-T11 depreciation recalc added
+        assert len(FA_TEST_DESCRIPTIONS) == 11  # includes FA-T11 depreciation recalc
 
     def test_cost_zscore_description_substantive(self):
-        """Sprint 502 BUG-02: Cost Z-Score Outliers must have a real description."""
+        """Cost Z-Score Outliers must have a real description."""
         desc = FA_TEST_DESCRIPTIONS["cost_zscore_outliers"]
         assert "z-score" in desc.lower()
         assert len(desc) > 80
 
     def test_residual_value_description_substantive(self):
-        """Sprint 502 BUG-02: Residual Value Anomalies must have a real description."""
+        """Residual Value Anomalies must have a real description."""
         desc = FA_TEST_DESCRIPTIONS["residual_value_anomalies"]
         assert "residual" in desc.lower()
         assert len(desc) > 80
 
     def test_lease_indicators_description(self):
-        """Sprint 502 BUG-04: Lease indicators test must have description."""
+        """Lease indicators test must have description."""
         desc = FA_TEST_DESCRIPTIONS["lease_indicators"]
         assert "lease" in desc.lower()
         assert "ASC 842" in desc or "IFRS 16" in desc
 
 
 # =============================================================================
-# SPRINT 502: PP&E AMPERSAND TESTS
+# PP&E AMPERSAND TESTS
 # =============================================================================
 
 
 class TestPPEAmpersandRendering:
-    """Sprint 502 BUG-01: PP&E must render correctly in ReportLab."""
+    """PP&E must render correctly in ReportLab."""
 
     def test_no_markup_escape_shows_in_the_memo(self):
-        """Sprint 887: the per-tier texts that carried "PP&amp;E" are gone (OUT-13); the
-        rendered memo must still never show an escape sequence as text."""
+        """The rendered memo must never show an escape sequence ("PP&amp;E") as text."""
         import io
 
         from pypdf import PdfReader
@@ -730,6 +728,6 @@ class TestLeaseIndicatorEngine:
             ),
         ]
         results = run_fa_test_battery(entries)
-        assert len(results) == 11  # Sprint 682: FA-T11 depreciation recalc added
+        assert len(results) == 11  # includes FA-T11 depreciation recalc
         lease_test = [r for r in results if r.test_key == "lease_indicators"]
         assert len(lease_test) == 1

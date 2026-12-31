@@ -1,5 +1,5 @@
 """
-Sprint 118: Tests for Inventory Testing Memo Generator + Export Routes.
+Tests for Inventory Testing Memo Generator + Export Routes.
 
 Validates:
 - PDF memo generation (structure, content, ISA references)
@@ -296,8 +296,7 @@ class TestInventoryGuardrails:
             assert "valuation testing" not in lower, f"GUARDRAIL VIOLATION: '{key}' uses 'valuation testing'"
 
     def test_memo_no_longer_directs_a_count(self):
-        """Sprint 887 (OUT-13): ISA 501 was cited only in the High-tier text directing
-        "physical inventory counting"; the summary no longer directs procedures."""
+        """The summary directs no procedures, so ISA 501 (physical inventory counting) is not cited."""
         import inspect
 
         source = inspect.getsource(inspect.getmodule(generate_inventory_testing_memo))

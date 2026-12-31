@@ -1,8 +1,8 @@
-# Off-provider Postgres backup — Sprint 778b (ceo-actions §4.4, free GitHub Actions option)
+# Off-provider Postgres backup
 #
 # Daily: pg_dump of the Neon production database -> Cloudflare R2 `paciolus-backups`,
 # with a manifest (row counts per table, schema fingerprint, alembic revision,
-# size, sha256) and retention (default 30 daily + 3 monthly; CEO 2026-11-30).
+# size, sha256) and retention (default 30 daily + 3 monthly).
 #
 # Required secrets (none exist yet — the CEO adds them; docs/runbooks/backup-restore.md §2):
 #   NEON_BACKUP_DATABASE_URL     — Neon DIRECT connection string (host WITHOUT `-pooler`).
@@ -22,19 +22,15 @@
 name: Backup — pg_dump to R2 (Daily)
 
 on:
-  # Sprint 911: four slots, one backup a day. GitHub starts scheduled runs late
-  # under load and sometimes not at all: the single 07:15 slot ran 10-11 h late
-  # through late November, the 2026-12-01 slot started 2026-12-02 04:33, and the
-  # 2026-12-02 slot had not started by 2026-12-03 00:29, leaving ~32 h between
-  # backups. Each slot runs `pg_backup.py due`; the first one that finds the
-  # newest backup 20 h old or more takes it, the rest exit after the check
-  # (~1 minute). A failed backup is retried by the next slot. Off the hour and
-  # quarter-hour on purpose: GitHub's queue is busiest there.
+  # Four slots, one backup a day. GitHub starts scheduled runs late under load and sometimes not at all, so
+  # a single slot can leave more than a day between backups. Each slot runs `pg_backup.py due`; the first
+  # one that finds the newest backup 20 h old or more takes it, the rest exit after the check (~1 minute). A
+  # failed backup is retried by the next slot. Off the hour and quarter-hour on purpose: GitHub's queue is
+  # busiest there.
   #
-  # Sprint 913: GitHub then started none of the four slots on 2026-12-03, so the
-  # primary trigger is now a Render cron job (`paciolus-backup-trigger`) running
-  # scripts/dispatch_backup.py, which dispatches this workflow with gate=true.
-  # The GitHub slots stay as a second trigger; the gate makes either one safe.
+  # GitHub can miss every slot in a day, so the primary trigger is a Render cron job
+  # (`paciolus-backup-trigger`) running scripts/dispatch_backup.py, which dispatches this workflow with
+  # gate=true. The GitHub slots stay as a second trigger; the gate makes either one safe.
   schedule:
     - cron: "41 1,7,13,19 * * *"
   workflow_dispatch:
@@ -56,7 +52,7 @@ on:
 
 permissions:
   contents: read
-  issues: write  # Sprint 897 (O-8): the failure step files a dr-failure issue
+  issues: write  # The failure step files a dr-failure issue
 
 concurrency:
   group: backup-pg-dump
@@ -77,7 +73,7 @@ jobs:
       - name: Install backup tooling
         run: pip install -q -r scripts/requirements-backup.txt
 
-      # Scheduled runs and gated dispatches (the Render trigger, Sprint 913):
+      # Scheduled runs and gated dispatches (the Render trigger):
       # skip when a backup under 20 h old exists. A plain manual run always
       # takes a backup. When the gate cannot list R2 it says "due", so the
       # backup step runs and reports the real problem.
@@ -106,21 +102,15 @@ jobs:
         # Exit code: 0 PASS, 1 FAIL, 2 UNVERIFIED (missing secret) — all non-zero fail the job.
         run: python scripts/pg_backup.py backup --pg-dump-mode docker --workdir "$RUNNER_TEMP/pgdump" $DRY_RUN_RETENTION
 
-      # Dead-man's switch outside GitHub. GitHub disables every scheduled
-      # workflow after 60 days without repository activity — that is how the
-      # old checks sat disabled until 2026-10-19 — and a disabled workflow
-      # cannot report that it stopped. Each run checks in to a Sentry cron
-      # monitor (created by the first check-in from `monitor_config`); a day
-      # with no check-in, or one reporting `error`, raises a Sentry issue.
-      # Without the secret the step warns and does nothing.
-      # Sprint 905 (GU-2): checkin_margin 720 min. GitHub starts the 07:15 cron
-      # hours late (16:13–20:18 UTC on five days in a row, Nov 2026), which made
-      # a 120-min margin raise a false "missed" every day. The real freshness gate
-      # is the 26-hour check in scripts/verify_backup_integrity.py.
-      # Sprint 911: a run that skips because a backup under 20 h old exists also
-      # checks in `ok` — the monitor means "a fresh backup exists", and the skip
-      # verified exactly that by listing R2. Expected once a day by 07:41 UTC,
-      # with 12 h of margin; four slots a day now feed it.
+      # Dead-man's switch outside GitHub. GitHub disables every scheduled workflow after 60 days without
+      # repository activity, and a disabled workflow cannot report that it stopped. Each run checks in to a
+      # Sentry cron monitor (created by the first check-in from `monitor_config`); a day with no check-in,
+      # or one reporting `error`, raises a Sentry issue. Without the secret the step warns and does nothing.
+      # checkin_margin 720 min. GitHub can start the 07:15 cron many hours late, so a short margin would
+      # raise a false "missed". The real freshness gate is the 26-hour check in
+      # scripts/verify_backup_integrity.py. A run that skips because a backup under 20 h old exists also
+      # checks in `ok` — the monitor means "a fresh backup exists", and the skip verified exactly that by
+      # listing R2. Expected once a day by 07:41 UTC, with 12 h of margin; four slots a day now feed it.
       - name: Check in to the Sentry cron monitor
         if: always()
         env:
@@ -142,10 +132,9 @@ jobs:
             || echo "::warning::Sentry cron check-in failed"
           echo "Sentry cron check-in: $status"
 
-      # Sprint 897 (O-8): a failed daily backup used to alert nobody until the
-      # Monday integrity check — up to six days without a backup unnoticed. A
-      # failure now opens a `dr-failure` issue (GitHub emails the repo owner),
-      # or comments on the one already open, as the weekly check does.
+      # A failure opens a `dr-failure` issue (GitHub emails the repo owner), or comments on the one already
+      # open, as the weekly check does. Otherwise a failed daily backup would go unnoticed until the weekly
+      # integrity check.
       - name: Open or update the dr-failure issue
         if: failure()
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3  # pin: v9.0.0

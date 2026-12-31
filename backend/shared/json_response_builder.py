@@ -1,4 +1,4 @@
-"""Large analysis responses built in the worker thread (Sprint 1009, review PERF B-01).
+"""Large analysis responses built in the worker thread.
 
 When a route returns a dict, FastAPI validates it against the response model and encodes it on
 the event loop: the model is dumped to JSON-ready Python data (``dump_python(mode="json")``),
@@ -12,28 +12,25 @@ old path produced:
 
 - **Validation** is the call FastAPI makes (``TypeAdapter.validate_python(..., from_attributes=True)``).
   A failure raises FastAPI's ``ResponseValidationError``, so it is still a 500.
-- **Encoding.** Pydantic's ``dump_json`` writes the validated model straight to bytes, without
-  the intermediate copy of the whole result. Its text equals ``json.dumps`` of the JSON-mode dump
-  except for some floats: below 1e-4 it writes ``0.00001`` where ``json.dumps`` writes ``1e-05``,
-  and it does not pad exponents (``1e-7`` against ``1e-07``). Every float it writes differently
-  contains ``<digit>e-`` or ``0.0000``. Sprint 1046 (pre-launch order 39C): those float tokens,
-  and only those, are rewritten in place to ``json.dumps``'s text (``_with_json_dumps_floats``),
-  so the bytes never change and the body is encoded once. It used to be thrown away and encoded
-  again the old way whenever either sequence appeared anywhere, which on a large result is
-  almost always, doubling the encode time and holding the model, a JSON-ready copy of the whole
-  result and the string at once.
+- **Encoding.** Pydantic's ``dump_json`` writes the validated model straight to bytes, without the
+  intermediate copy of the whole result. Its text equals ``json.dumps`` of the JSON-mode dump except for
+  some floats: below 1e-4 it writes ``0.00001`` where ``json.dumps`` writes ``1e-05``, and it does not pad
+  exponents (``1e-7`` against ``1e-07``). Every float it writes differently contains ``<digit>e-`` or
+  ``0.0000``. Those float tokens, and only those, are rewritten in place to ``json.dumps``'s text
+  (``_with_json_dumps_floats``), so the bytes never change and the body is encoded once. Encoding the whole
+  result a second time instead would double the encode time and hold the model, a JSON-ready copy of the
+  whole result and the string at once.
 - **Exact numbers.** The markers are rewritten here (``restore_exact_numbers``); the middleware
   then finds none and passes the body through.
-- **Errors while encoding** (an amount above the supported limit, text that is not valid UTF-8)
-  used to surface after the route returned, as a 500. They are raised as ``ResponseBuildError``,
-  which is not a ``ValueError``, so a route's ``except ValueError`` cannot turn them into a 400.
+- **Errors while encoding** (an amount above the supported limit, text that is not valid UTF-8) are raised
+  as ``ResponseBuildError``, which is not a ``ValueError``, so a route's ``except ValueError`` cannot turn
+  them into a 400.
 
-- **In pieces.** Sprint 1074 (pre-launch order 40A): a result of more than a few thousand values is
-  validated and encoded a part at a time (``shared/json_pieces.py``), because one call over a
-  whole large result holds the GIL for over a second and two at once stopped the worker
-  answering anything. The parts join to the same bytes. If any part fails, the parts are thrown
-  away and the whole result goes through the single calls, so a malformed result raises exactly
-  the error it did.
+- **In pieces.** A result of more than a few thousand values is validated and encoded a part at a time
+  (``shared/json_pieces.py``), because one call over a whole large result holds the GIL for over a second
+  and two at once stop the worker answering anything. The parts join to the same bytes. If any part fails,
+  the parts are thrown away and the whole result goes through the single calls, so a malformed result raises
+  exactly the error the single calls raise.
 
 Compression is unchanged: ``GZipMiddleware`` compresses the body as before.
 
@@ -184,7 +181,7 @@ def _body_in_pieces(model: Any, content: Any) -> list[bytes] | None:
 def prebuilt_json_response(model: Any, produce_content: Callable[[], Any]) -> Response:
     """Validate and encode a route's result into a finished JSON response. Call it in the worker thread.
 
-    ``produce_content`` returns the dict the route used to return. It is called here, so the
+    ``produce_content`` returns the result dict. It is called here, so the
     dict's only reference is dropped before the body is joined (a large result, built in pieces)
     or before it is written (a small one).
     """

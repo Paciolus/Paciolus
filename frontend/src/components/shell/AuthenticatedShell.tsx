@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * AuthenticatedShell — Sprint 475
+ * AuthenticatedShell
  *
  * Unified wrapper for all authenticated pages. Renders the
  * UnifiedToolbar (fixed top) and applies content offset so

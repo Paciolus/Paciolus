@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Book-to-Tax results — Sprint 689f.
+ * Book-to-Tax results.
  */
 
 import type {

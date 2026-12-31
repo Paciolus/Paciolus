@@ -51,13 +51,13 @@ export interface MappingConfig {
 
 import type { Severity } from './shared';
 
-// Anomaly types for Risk Dashboard (Day 10)
+// Anomaly types for Risk Dashboard
 export type AnomalyType = 'natural_balance_violation';
 
-// Re-export canonical Severity (Sprint 225: was incorrectly 'high' | 'low')
+// Re-export canonical Severity
 export type { Severity } from './shared';
 
-// Sprint 31: Classification suggestion for low-confidence accounts
+// Classification suggestion for low-confidence accounts
 export interface ClassificationSuggestion {
   category: AccountType;
   confidence: number;
@@ -65,7 +65,7 @@ export interface ClassificationSuggestion {
   matched_keywords: string[];
 }
 
-// Extended AbnormalBalance with Day 9 classification fields + Day 10 anomaly fields
+// Extended AbnormalBalance with classification fields + anomaly fields
 export interface AbnormalBalanceExtended {
   // Original fields
   account: string;
@@ -75,29 +75,27 @@ export interface AbnormalBalanceExtended {
   debit: number;
   credit: number;
   materiality: 'material' | 'immaterial';
-  // Day 9 new fields
+  // Classification fields
   category?: AccountType;
   confidence?: number;
   matched_keywords?: string[];
   requires_review?: boolean;
-  // Day 10: Anomaly categorization for Risk Dashboard
+  // Anomaly categorization for Risk Dashboard
   anomaly_type?: AnomalyType;
   expected_balance?: 'debit' | 'credit';
   actual_balance?: 'debit' | 'credit';
   severity?: Severity;
-  // Sprint 31: Classification Intelligence suggestions
+  // Classification Intelligence suggestions
   suggestions?: ClassificationSuggestion[];
   /**
-   * Sprint 873: concentration rows (`audit/rules/concentration.py`) are materiality
+   * Concentration rows (`audit/rules/concentration.py`) are materiality
    * coverage context — "coverage observation, not an anomaly" — and are excluded
    * from risk scoring by the backend.
    */
   coverage_analysis?: boolean;
 }
 
-// Risk summary from API (Day 10, fixed Sprint 225: added medium_severity)
-// Sprint 537: added informational_count
-// Sprint 573: added risk_score, risk_tier, risk_factors, coverage_pct
+// Risk summary from the API
 export interface RiskSummary {
   total_anomalies: number;
   high_severity: number;
@@ -154,7 +152,7 @@ export interface ConsolidatedAuditResult {
   };
 }
 
-// Sprint 19: Analytics Types for Ratio Intelligence
+// Analytics Types for Ratio Intelligence
 
 export type ThresholdStatus = 'above_threshold' | 'at_threshold' | 'below_threshold' | 'neutral';
 export type VarianceDirection = 'positive' | 'negative' | 'neutral';
@@ -197,9 +195,9 @@ export interface Analytics {
     return_on_assets?: RatioData;
     return_on_equity?: RatioData;
   };
-  /** Sprint 832: unclosed current-period earnings added to equity for equity-based ratios (0 when closed). */
+  /** Unclosed current-period earnings added to equity for equity-based ratios (0 when closed). */
   equity_includes_current_earnings?: number;
-  /** Sprint 832: equity accounts + equity_includes_current_earnings. */
+  /** Equity accounts + equity_includes_current_earnings. */
   effective_equity?: number;
   variances: Record<string, VarianceData>;
   has_previous_data: boolean;

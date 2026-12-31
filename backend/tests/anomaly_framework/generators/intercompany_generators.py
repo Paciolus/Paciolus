@@ -1,4 +1,4 @@
-"""Intercompany elimination generators (Sprint 823 item 3) — 4 generators."""
+"""Intercompany elimination generators — 4 generators."""
 
 from decimal import Decimal
 
@@ -66,7 +66,7 @@ class IntercompanyDirectionMismatchGenerator(ConfigGenerator):
 
 
 class IntercompanyEliminationDirectionGenerator(ConfigGenerator):
-    """I1 (Sprint 827): the fee elimination must debit revenue, credit expense.
+    """The fee elimination must debit revenue, credit expense.
 
     The baseline already has the pair; the injection doubles the fee on both
     sides so the check reads a fresh, known amount. Revenue/expense was

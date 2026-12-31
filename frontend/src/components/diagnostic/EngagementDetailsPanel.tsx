@@ -29,7 +29,7 @@ interface EngagementDetailsPanelProps {
 /**
  * EngagementDetailsPanel — Optional collapsible section for engagement metadata.
  *
- * Sprint 525: Provides UI entry for cover page metadata fields (entity, FYE,
+ * Provides UI entry for cover page metadata fields (entity, FYE,
  * prepared by, reviewed by, report status). Values populate PDF report cover pages.
  */
 export function EngagementDetailsPanel({ value, onChange }: EngagementDetailsPanelProps) {
@@ -131,7 +131,7 @@ export function EngagementDetailsPanel({ value, onChange }: EngagementDetailsPan
               </select>
             </div>
 
-            {/* Engagement Practitioner (formerly Prepared By) */}
+            {/* Engagement Practitioner */}
             <div>
               <label htmlFor="eng-practitioner" className="block text-xs font-sans font-medium text-content-secondary mb-1">
                 Prepared by (shown on the memo cover)
@@ -147,7 +147,7 @@ export function EngagementDetailsPanel({ value, onChange }: EngagementDetailsPan
               />
             </div>
 
-            {/* Engagement Reviewer (formerly Reviewed By) */}
+            {/* Engagement Reviewer */}
             <div>
               <label htmlFor="eng-reviewer" className="block text-xs font-sans font-medium text-content-secondary mb-1">
                 Reviewer (shown on the memo cover)

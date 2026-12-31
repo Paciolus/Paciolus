@@ -1,5 +1,5 @@
 """
-Inventory Testing Memo PDF Generator (Sprint 118, simplified Sprint 157)
+Inventory Testing Memo PDF Generator
 
 Config-driven wrapper around shared memo template.
 Domain: IAS 2 / ISA 500 / ISA 540 / PCAOB AS 2501.
@@ -54,7 +54,7 @@ _INV_CONFIG = TestingMemoConfig(
         f"{standard_label('ISA 500')} ({standard_from_registry('ISA 500').title}) and {standard_label('ISA 540')}"
     ),
     tool_domain="inventory_testing",
-    tool="inventory_testing",  # Sprint 887 (OUT-17): procedure library key
+    tool="inventory_testing",  # Procedure library key
 )
 
 
@@ -182,7 +182,7 @@ def _build_risk_score_note(
     score = composite.get("score", 0)
 
     if tests_clear == 0 and score < 30 and len(test_results) > 0:
-        # Sprint 1020 (10F): the counts, not a description of them the data may not support.
+        # The counts, not a description of them the data may not support.
         sev = composite.get("flags_by_severity") or {}
         high, medium, low = (int(sev.get(k) or 0) for k in ("high", "medium", "low"))
         story.append(
@@ -227,6 +227,6 @@ def generate_inventory_testing_memo(
         fiscal_year_end=fiscal_year_end,
         build_extra_sections=_build_inventory_extra_sections,
         build_post_results=_build_risk_score_note,
-        resolved_framework=resolved_framework,  # Sprint 886 (OUT-18)
+        resolved_framework=resolved_framework,
         include_signoff=include_signoff,
     )

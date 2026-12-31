@@ -1,4 +1,4 @@
-"""Sprint 883 (review ST-02): preflight and analysis exclude the same totals row.
+"""Preflight and analysis exclude the same totals row.
 
 Preflight excluded a totals row only in the file's last three rows, and only
 when every account-identifier column was blank. The streaming auditor zeroed
@@ -100,7 +100,7 @@ def test_preflight_and_streaming_agree(name, lines, excluded, debits, credits, c
 
     # Account aggregation: the same accepted rows, grouped by account. Rows
     # with a blank account value are left out on both sides — the streaming
-    # auditor does not aggregate them (pre-existing; see Sprint 883 notes).
+    # auditor does not aggregate them.
     _, rows = parse_uploaded_file(data, "tb.csv")
     expected: dict[str, list[Decimal]] = {}
     for row in rows:

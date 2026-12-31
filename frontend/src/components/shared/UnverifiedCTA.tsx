@@ -10,10 +10,8 @@ import { motion } from 'framer-motion'
  * verified their email address. Parallel to `GuestCTA` (which handles
  * the unauthenticated case).
  *
- * Sprint 595: Created after the 2026-04-09 incident exposed that all
- * 11 tool pages silently hid their entire UI behind `isVerified` with
- * no explanation — users saw a blank page below the title and assumed
- * the app was broken.
+ * Says why a tool is unavailable. Hiding the tool UI behind `isVerified` with no explanation would
+ * leave a blank page below the title, which reads as a broken app.
  */
 export function UnverifiedCTA() {
   return (

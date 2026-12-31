@@ -1,5 +1,5 @@
 """
-Tests for Internal Admin Console — Sprint 590.
+Tests for Internal Admin Console.
 
 Tests cover:
 - Route registration (10 endpoints)
@@ -410,7 +410,7 @@ class TestForceCancel:
             )
             assert response.status_code == 200
             data = response.json()
-            # Sprint 1001: local only, and the message says so.
+            # Local only, and the message says so.
             assert data["message"] == (
                 "Access revoked in Paciolus. Billing continues until the subscription is cancelled in Stripe."
             )
@@ -478,7 +478,7 @@ class TestImpersonation:
 
     @pytest.mark.asyncio
     async def test_impersonation_writes_a_security_event(self, override_superadmin, customer_with_org, db_session):
-        """Sprint 972 (L-22): the persisted impersonation event reaches security_events."""
+        """The persisted impersonation event reaches security_events."""
         from security_event_model import SecurityEvent
 
         org_id = customer_with_org["org"].id
@@ -501,7 +501,7 @@ class TestImpersonation:
 
     @pytest.mark.asyncio
     async def test_impersonation_refuses_a_mismatched_target(self, override_superadmin, customer_with_org):
-        """Sprint 840: the route ID must resolve to the user the admin named."""
+        """The route ID must resolve to the user the admin named."""
         org_id = customer_with_org["org"].id
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
@@ -700,8 +700,8 @@ class TestCustomerServiceLayer:
         assert customer_with_org["sub"].status == SubscriptionStatus.TRIALING
         assert customer_with_org["sub"].current_period_end is not None
 
-    def test_sprint_607_uses_proxy_aware_ip_helper(self):
-        """Sprint 607: audit log IP extraction must use the TRUSTED_PROXY_IPS-aware helper.
+    def test_uses_proxy_aware_ip_helper(self):
+        """Audit log IP extraction must use the TRUSTED_PROXY_IPS-aware helper.
 
         Regression: a local helper that blindly trusted X-Forwarded-For would let an attacker
         with superadmin credentials forge the source IP in every admin audit entry.
@@ -711,7 +711,7 @@ class TestCustomerServiceLayer:
 
         # The canonical proxy-aware helper is the one imported from security_middleware
         assert internal_admin.get_client_ip is shared_get_client_ip
-        # The old local helper must not exist
+        # The engine has no local helper of its own
         assert not hasattr(internal_admin, "_get_client_ip"), (
             "Local _get_client_ip is gone — all call-sites use the shared proxy-aware helper."
         )
@@ -799,14 +799,14 @@ class TestRequireSuperadmin:
 
 
 # =============================================================================
-# Sprint 838: admin views show the window-aware upload count
+# Admin views show the window-aware upload count
 # =============================================================================
 
 
 @pytest.mark.usefixtures("bypass_csrf")
 class TestUploadCountIsWindowAware:
-    """Since Sprint 790 a count from a closed monthly window reads as 0 for the
-    quota; the admin list and detail showed the raw counter instead."""
+    """A count from a closed monthly window reads as 0 for the quota; the admin list and detail must show
+    the same, not the raw counter."""
 
     async def _fetch(self, org_id: int, email: str) -> tuple[int, int]:
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:

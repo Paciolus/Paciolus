@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * JSON Analysis Hook Factory — Sprint 820.
+ * JSON Analysis Hook Factory.
  *
  * The six promoted tools (SoD, Form 1099, W-2/W-3, Book-to-Tax, Intercompany,
  * Cash Flow Projector) post a JSON body and get a JSON result back, plus a CSV
@@ -9,7 +9,7 @@
  * per-tool hooks pass endpoint config and add their own extras (rules lists,
  * method names) on top. The upload-based testing tools use `createTestingHook`.
  *
- * Sprint 791: the engagement link is injected here, not declared on the
+ * The engagement link is injected here, not declared on the
  * request type — the page supplies the analysis inputs and the hook owns the
  * workspace link. Same split as useAuditUpload (which appends engagement_id to
  * FormData) and useStatisticalSampling.
@@ -78,7 +78,7 @@ export function createJsonAnalysisHook<
       if (response.ok && response.data) {
         setResult(response.data)
         setStatus('success')
-        // Sprint 791: mirror useAuditUpload's follow-through so the
+        // Mirror useAuditUpload's follow-through so the
         // workspace reflects the new workpaper entry instead of going stale.
         if (engagement && engagementId) {
           engagement.refreshToolRuns()
@@ -92,7 +92,7 @@ export function createJsonAnalysisHook<
     }, [token, engagement, engagementId])
 
     const exportCsv = useCallback(async (payload: TRequest): Promise<boolean> => {
-      // Sprint 1101: the file prints what the analysis on the page applied.
+      // The file prints what the analysis on the page applied.
       const analysis: { methodology?: MethodologyRecord | null } | null = result
       const response = await apiDownload(exportEndpoint, token, {
         method: 'POST',

@@ -1,5 +1,5 @@
 /**
- * Insight Microcopy Pure Function Tests — Sprint 408: Phase LVII
+ * Insight Microcopy Pure Function Tests
  */
 
 import type { FollowUpSummary, ToolRunTrend } from '@/types/engagement'

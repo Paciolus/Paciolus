@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Peak memory and time of building one analysis response, old encoding against new (pre-launch order 39C).
+"""Peak memory and time of building one analysis response, encoding twice against encoding once.
 
-``prebuilt_json_response`` used to encode a body twice whenever it held a float Pydantic writes
-differently (``shared/json_response_builder.py`` before Sprint 1046). This script builds the same
-response both ways, each in a fresh subprocess, and reports the resident-memory rise over the
-moment just before the build (sampled every 2 ms) and the wall time. Measurement only; nothing is
-asserted.
+A float Pydantic writes differently can make ``prebuilt_json_response`` encode a body twice. This script
+builds the same response with two encodings and with one, each in a fresh subprocess, and reports the
+resident-memory rise over the moment just before the build (sampled every 2 ms) and the wall time.
+Measurement only; nothing is asserted.
 
     backend/venv/Scripts/python.exe scripts/loadtest/measure_encode.py --tool ap --rows 100000
 
@@ -28,7 +27,7 @@ REPO = Path(__file__).resolve().parents[2]
 BACKEND = REPO / "backend"
 
 
-def _old_prebuilt(model, produce):  # the Sprint 1009 version, before Sprint 1046
+def _old_prebuilt(model, produce):  # the version that encodes twice
     from shared.exact_json import restore_exact_numbers
     from shared.json_response_builder import (
         _FLOAT_TEXT_MAY_DIFFER,

@@ -1,5 +1,5 @@
 /**
- * useInventoryTesting Hook (Sprint 119, factory Sprint 161)
+ * useInventoryTesting Hook
  *
  * Thin wrapper around createTestingHook for Inventory Testing.
  * data-handling: file processed on backend, results ephemeral.

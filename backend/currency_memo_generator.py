@@ -1,10 +1,10 @@
 """
-Currency Conversion Memo PDF Generator — Sprint 259 / Sprint 509
+Currency Conversion Memo PDF Generator
 
 Documents multi-currency conversion methodology, rates applied,
 unconverted items, and includes mandatory Zero-Storage disclaimer.
 
-Sprint 509 restructure:
+Structure:
 - Roman numeral section headers (I–VII)
 - MCY- reference prefix (unique, non-colliding)
 - Conversion Output table (currency exposure summary)
@@ -56,10 +56,9 @@ SEVERITY_COLORS = {
 def _format_currency_amount(amount: Any, currency: str = "USD") -> str:
     """Format a currency amount with appropriate symbol.
 
-    Sprint 884 (TQ-13): rounded half-up to cents through ``quantize_monetary``
-    and always shown to the cent. Float ``:,.2f`` rounded 1.005 down, and
-    ``:,.0f`` above a million dropped the cents, so a totals row no longer
-    matched the rows printed above it.
+    Rounded half-up to cents through ``quantize_monetary`` and always shown to the cent. Float ``:,.2f``
+    would round 1.005 down, and ``:,.0f`` would drop the cents, so a totals row would not match the rows
+    printed above it.
     """
     symbols = {"USD": "$", "EUR": "\u20ac", "GBP": "\u00a3", "JPY": "\u00a5", "CAD": "C$"}
     symbol = symbols.get(currency, "")
@@ -110,7 +109,7 @@ def generate_currency_conversion_memo(
         currencies_found = conversion_result.get("currencies_found", [])
         currency_exposure = conversion_result.get("currency_exposure", [])
 
-        # BUG-01 fix: separate truly unconverted from stale-rate warnings
+        # Separate truly unconverted from stale-rate warnings
         truly_unconverted = [
             item
             for item in unconverted_items
@@ -258,7 +257,7 @@ def generate_currency_conversion_memo(
 
             _build_unconverted_items_table(story, styles, truly_unconverted)
 
-            # IMP-04: HIGH severity intercompany note
+            # HIGH severity intercompany note
             high_items = [i for i in truly_unconverted if i.get("severity") == "high"]
             intercompany_high = [i for i in high_items if "intercompany" in i.get("account_name", "").lower()]
             if intercompany_high:
@@ -334,7 +333,7 @@ def generate_currency_conversion_memo(
             )
         )
 
-        # IMP-02: Non-monetary account identification
+        # Non-monetary account identification
         story.append(Spacer(1, 8))
         story.append(
             Paragraph(
@@ -352,7 +351,7 @@ def generate_currency_conversion_memo(
             )
         )
 
-        # IMP-03: CTA note
+        # CTA note
         story.append(Spacer(1, 8))
         story.append(
             Paragraph(
@@ -492,7 +491,7 @@ def _build_conversion_output_table(
     headers = ["Currency", "Accounts", "Foreign Total", "Rate", f"{pres_currency} Equivalent", "% of Total"]
     data = [headers]
 
-    # Sprint 884: the totals row is the sum of the rows as printed.
+    # The totals row is the sum of the rows as printed.
     total_usd = Decimal("0")
     total_pct = Decimal("0")
     total_accounts = 0
@@ -569,7 +568,7 @@ def _build_unconverted_items_table(
         severity_text = str(item.get("severity", "")).title()
         currency = str(item.get("original_currency", ""))
 
-        # IMP-04: Suggested rate source
+        # Suggested rate source
         rate_source = f"Federal Reserve H.10 or Reuters for {currency}/USD" if currency else "N/A"
 
         data.append(

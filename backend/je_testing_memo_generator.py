@@ -1,5 +1,5 @@
 """
-JE Testing Memo PDF Generator (Sprint 67, refactored Sprint 90, simplified Sprint 157)
+JE Testing Memo PDF Generator
 
 Config-driven wrapper around shared memo template.
 Domain: PCAOB AS 2401 / ISA 240.
@@ -47,7 +47,7 @@ TEST_DESCRIPTIONS = {
         "Flags entries posted on Saturdays or Sundays, weighted by amount. "
         "A Paciolus convention, not a test named by ISA 240."
     ),
-    # Sprint 831: month_end_clustering and holiday_postings are deliberately absent.
+    # month_end_clustering and holiday_postings are deliberately absent.
     # Their descriptions depend on the run (the auditor's holiday calendar, whether
     # the client-baseline comparison ran), so the memo prints the result's own
     # description instead of a fixed one.
@@ -56,9 +56,9 @@ TEST_DESCRIPTIONS = {
 _JE_CONFIG = TestingMemoConfig(
     title="Journal Entry Testing Memo",
     ref_prefix="JET",
-    # Sprint 869: the engine counts GL lines (one per row), not journal entries —
-    # a 204-entry file of 408 lines printed "Total Journal Entries Tested 408".
-    # Sprint 886: the flagged total counts each line once.
+    # The engine counts GL lines (one per row), not journal entries —
+    # a 204-entry file has 408 lines.
+    # The flagged total counts each line once.
     entry_label="Total GL Lines Tested",
     flagged_label="GL Lines Flagged (distinct lines)",
     flag_unit="GL line",
@@ -68,13 +68,13 @@ _JE_CONFIG = TestingMemoConfig(
     methodology_intro=(
         "The following automated tests were applied to the General Ledger extract "
         "with reference to professional auditing standards "
-        # Sprint 1088: standards are named from backend/standards_registry.py only.
+        # Standards are named from backend/standards_registry.py only.
         f"({standard_citation('AS 2401')}, {standard_citation('ISA 240')}):"
     ),
     isa_reference=f"{standard_label('AS 2401')} and {standard_label('ISA 240')}",
     standards_note=f"{standard_label('ISA 240')}: {standard_from_registry('ISA 240').applicability}",
     tool_domain="journal_entry_testing",
-    tool="journal_entry_testing",  # Sprint 887 (OUT-17): procedure library key
+    tool="journal_entry_testing",  # Procedure library key
 )
 
 
@@ -184,7 +184,7 @@ def _build_high_severity_detail(
     """Build detail tables for high-severity flagged entries (DRILL-01).
 
     Shows entry-level detail for unbalanced entries, holiday postings, and
-    other tests where drill-down aids investigation. Sprint 1018 (10D): each
+    other tests where drill-down aids investigation. Each
     entry's own severity decides; a test's table holds its HIGH entries and
     its heading says how many of how many it flagged.
     """
@@ -305,11 +305,10 @@ def _build_high_severity_detail(
 
 
 def pair_flag_count(fe: dict) -> int:
-    """Flags a flagged entry stands for: its pair flags (Sprint 1003), else 1.
+    """Flags a flagged entry stands for: its pair flags, else 1.
 
-    Before Sprint 1003 the reciprocal test carried two flags per pair, one on
-    each row. It now reports each row once with ``pair_flags_by_severity``;
-    figures that counted flags read this so they keep the same value.
+    The reciprocal test reports each row once with ``pair_flags_by_severity``. Figures that count flags read
+    this, one flag per pair and row.
     """
     pair_flags = (fe.get("details") or {}).get("pair_flags_by_severity")
     if isinstance(pair_flags, dict):
@@ -337,11 +336,11 @@ def compress_rows(rows: list[int], limit_chars: int = 240) -> str:
 def _build_reciprocal_detail(
     story: list, styles: dict, doc_width: float, tr: dict[str, Any], *, high_rows: list[dict]
 ) -> None:
-    """Reciprocal entries (Sprint 1003): each HIGH row once, then the pair groups it belongs to.
+    """Reciprocal entries: each HIGH row once, then the pair groups it belongs to.
 
     Partners are not listed pair by pair: each row names its group and partner
     count, and each group lists its rows once with the rule that pairs them.
-    Sprint 1018 (10D): a row is listed when its own severity (its most severe
+    A row is listed when its own severity (its most severe
     pair) is HIGH; the groups shown are the ones those rows are in.
     """
     flagged = high_rows
@@ -452,7 +451,7 @@ def _build_preparer_analysis(
 
     for tr in test_results:
         for fe in tr.get("flagged_entries", []):
-            # Sprint 1003: a reciprocal row counts as the pair flags it stands for.
+            # A reciprocal row counts as the pair flags it stands for.
             weight = pair_flag_count(fe)
             total_flagged_count += weight
             posted_by = (fe.get("entry") or {}).get("posted_by")
@@ -547,6 +546,6 @@ def generate_je_testing_memo(
         source_context_note=source_context_note,
         fiscal_year_end=fiscal_year_end,
         build_extra_sections=_build_je_extra_sections,
-        resolved_framework=resolved_framework,  # Sprint 886 (OUT-18)
+        resolved_framework=resolved_framework,
         include_signoff=include_signoff,
     )

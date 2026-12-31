@@ -16,7 +16,7 @@ import { useUploadFileCheck } from '@/hooks/useUploadFileCheck'
 import { batteryFor, registryStandards, testCountFor } from '@/content/tool-ledger'
 
 /**
- * AR Aging Analysis — Tool 9 (Sprint 109)
+ * AR Aging Analysis — Tool 9
  *
  * ISA 500/540: Audit Evidence + Auditing Accounting Estimates.
  * Upload a trial balance (required) and optional AR sub-ledger for
@@ -36,7 +36,7 @@ export default function ARAgingPage() {
   const [slFile, setSlFile] = useState<File | null>(null)
   const [tbDragging, setTbDragging] = useState(false)
   const [slDragging, setSlDragging] = useState(false)
-  // Sprint 961: a sub-ledger run must be aged to a fixed date (the API refuses one without it).
+  // A sub-ledger run must be aged to a fixed date (the API refuses one without it).
   const [asOfDate, setAsOfDate] = useState('')
   const [priorDso, setPriorDso] = useState('')
   const [beginningAr, setBeginningAr] = useState('')
@@ -56,9 +56,9 @@ export default function ARAgingPage() {
     tb_column_detection: result.tb_column_detection,
     sl_column_detection: result.sl_column_detection,
     ar_summary: result.ar_summary,
-    // Sprint 886 (OUT-12): the sub-ledger aging schedule.
+    // The sub-ledger aging schedule.
     aging_schedule: result.aging_schedule ?? null,
-    // Sprint 1094: the run's methodology record, printed by the memo and the CSV.
+    // The run's methodology record, printed by the memo and the CSV.
     methodology: result.methodology ?? null,
     filename: tbFile?.name.replace(/\.[^.]+$/, '') || 'ar_aging',
   } : null
@@ -107,7 +107,7 @@ export default function ARAgingPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Sprint 965 (E2): shared tool masthead */}
+        {/* Shared tool masthead */}
         <ToolMasthead
           toolKey="ar_aging"
           eyebrow={<>References ISA 540 · AS 2501 · ISA 500</>}
@@ -115,7 +115,7 @@ export default function ARAgingPage() {
           subtitle={<>Upload a trial balance and optional AR sub-ledger for automated receivables testing &mdash; {testCountFor('ar_aging')}-test battery for aging, allowance, and concentration anomaly indicators.</>}
         />
 
-        {/* Sprint 956: step cards + reference guide link */}
+        {/* Step cards + reference guide link */}
         <ToolGuidance toolKey="ar_aging" status={status} showGuideLink={false} />
 
         {/* Guest CTA */}
@@ -242,7 +242,7 @@ export default function ARAgingPage() {
                   </div>
                 </div>
 
-                {/* Sprint 961: as-of date (required with a sub-ledger) and optional prior-period figures */}
+                {/* As-of date (required with a sub-ledger) and optional prior-period figures */}
                 {hasFiles && (
                   <fieldset className="mb-6 p-5 rounded-xs ledger-panel" data-testid="ar-run-inputs">
                     <legend className="px-1 font-serif text-base text-content-primary">Run details</legend>
@@ -359,7 +359,7 @@ export default function ARAgingPage() {
                     >
                       {exporting === 'csv' ? 'Exporting...' : 'Export Flagged CSV'}
                     </button>
-{/* Sprint 1038: Professional and Enterprise only (hidden for other plans). */}
+{/* Professional and Enterprise only (hidden for other plans). */}
 <ShareLinkControl
   toolName="ar_aging"
   options={[

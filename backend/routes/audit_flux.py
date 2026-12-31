@@ -48,22 +48,21 @@ async def flux_analysis(
     session_scope: SessionScope = Depends(get_session_scope),
 ) -> dict[str, Any]:
     """Perform a Flux (Period-over-Period) Analysis."""
-    # Sprint 986 (council C-04): the gates + materiality lookup, the run recording with the
+    # The gates + materiality lookup, the run recording with the
     # expectation proposals, and the failure recording run in the thread pool, each in a session
     # of its own (``database.get_session_scope``).
     user_id = current_user.id
 
     def _gate_and_resolve() -> tuple[float, str]:
         with session_scope() as db:
-            # Sprint 814: flux is the one Free-tier upload route that ran none of the
-            # gates. Free may use the tool, but within its monthly quota and its
-            # formats — without these a Free user could analyse PDF/OFX/QBO here.
+            # Free may use this tool, but within its monthly quota and its formats — without these gates a
+            # Free user could analyse PDF/OFX/QBO here.
             enforce_tool_access(current_user, "flux_analysis", db)
             check_upload_limit(current_user, db)
             enforce_format_access(current_user, db, current_file.filename)
             enforce_format_access(current_user, db, prior_file.filename)
 
-            # Sprint 310: Resolve materiality from engagement cascade if not explicitly set
+            # Resolve materiality from engagement cascade if not explicitly set
             return resolve_materiality(
                 materiality,
                 engagement_id,
@@ -95,8 +94,8 @@ async def flux_analysis(
             flux_dict = flux_result.to_dict()
             flagged = extract_flux_accounts({"items": flux_dict.get("items", [])})
 
-            # Sprint 1044: the upload is counted when the response is sent (shared/metered_delivery.py).
-            # The tool run itself is still written here: each proposed actual's capture token names it,
+            # The upload is counted when the response is sent (shared/metered_delivery.py).
+            # The tool run itself is written here: each proposed actual's capture token names it,
             # so it must exist before the response is built. A cancelled flux run therefore leaves its
             # workpaper-trail row but costs no upload.
             consume_upload_on_delivery(session_scope, user_id, "flux_analysis")
@@ -113,7 +112,7 @@ async def flux_analysis(
                         flagged,
                     )
 
-                    # Sprint 879b (DH-04): propose actuals for open ISA 520
+                    # Propose actuals for open ISA 520
                     # expectations; nothing is saved until the auditor captures them.
                     if engagement_id is None:
                         return []

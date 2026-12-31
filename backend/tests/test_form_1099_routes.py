@@ -1,5 +1,5 @@
 """
-Form 1099 route tier-gate tests — Sprint 689e.
+Form 1099 route tier-gate tests.
 """
 
 import sys
@@ -122,8 +122,8 @@ class TestForm1099TierGate:
             app.dependency_overrides.clear()
 
 
-class TestSprint837ThresholdTransparency:
-    """Sprint 837: the API and the CSV carry the year's thresholds, notices and
+class TestThresholdTransparency:
+    """The API and the CSV carry the year's thresholds, notices and
     the payees below the year's threshold."""
 
     @pytest.mark.asyncio
@@ -154,9 +154,8 @@ class TestSprint837ThresholdTransparency:
             app.dependency_overrides.clear()
 
 
-class TestSprint856TaxFiguresBanner:
-    """Sprint 856 (793b): the export is what gets filed, so its first line is
-    the same tax-figures banner the page shows."""
+class TestTaxFiguresBanner:
+    """The export is what gets filed, so its first line is the same tax-figures banner the page shows."""
 
     @pytest.mark.asyncio
     async def test_csv_first_line_is_tax_figures_banner(self, professional_user, db_session):
@@ -179,7 +178,7 @@ class TestSprint856TaxFiguresBanner:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("path", ["/audit/form-1099", "/audit/form-1099/export.csv"])
     async def test_refused_after_grace_when_not_signed_off(self, professional_user, db_session, monkeypatch, path):
-        """Sprint 860: an unsigned year runs through 2026-12-15, and is refused after it."""
+        """An unsigned year runs through 2026-12-15, and is refused after it."""
         from datetime import timedelta
 
         import tax_figures_status as tfs
@@ -215,7 +214,7 @@ class TestSprint856TaxFiguresBanner:
 
     @pytest.mark.asyncio
     async def test_a_year_after_the_latest_table_is_refused(self, professional_user, db_session):
-        """Sprint 860: a year with no table is refused, not run on the latest one."""
+        """A year with no table is refused, not run on the latest one."""
         payload = _valid_payload()
         payload["tax_year"] = 2028
         _override(professional_user, db_session)

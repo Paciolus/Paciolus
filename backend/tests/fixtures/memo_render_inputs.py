@@ -415,7 +415,7 @@ def _test(
 def gen_je_testing() -> None:
     from je_testing_memo_generator import generate_je_testing_memo
 
-    # Sample flagged entries for high-severity tests (BUG-02 fix)
+    # Sample flagged entries for high-severity tests
     unbalanced_flagged = [
         {
             "entry": {
@@ -567,7 +567,7 @@ def gen_je_testing() -> None:
         tests=tests,
         score=18.4,
         risk_tier="moderate",
-        top_findings=[  # Sprint 887: explicit tool/test identifiers (OUT-17)
+        top_findings=[  # Explicit tool/test identifiers
             {
                 "tool": "journal_entry_testing",
                 "test_key": "unbalanced_entries",
@@ -844,7 +844,7 @@ def gen_ap_testing() -> None:
         tests=tests,
         score=24.7,
         risk_tier="moderate",
-        top_findings=[  # Sprint 887: explicit tool/test identifiers (OUT-17)
+        top_findings=[  # Explicit tool/test identifiers
             {
                 "tool": "ap_testing",
                 "test_key": "exact_duplicate_payments",
@@ -898,7 +898,7 @@ def gen_payroll_testing() -> None:
     from payroll_testing_memo_generator import generate_payroll_testing_memo
     from services.audit.payroll_testing.analysis import SHARED_ACCOUNT_RULE
 
-    # Flagged entries for HIGH severity tests (BUG-02: detail tables)
+    # Flagged entries for HIGH severity tests (detail tables)
     pr_t1_flagged = [
         {
             "entry": {
@@ -1023,7 +1023,7 @@ def gen_payroll_testing() -> None:
         _test("Ghost Employee Indicators", "PR-T9", "advanced", 1, 0.002, "high", flagged_entries=pr_t9_flagged),
         {
             **_test("Duplicate Bank Accounts", "PR-T10", "advanced", 2, 0.004, "high", flagged_entries=pr_t10_flagged),
-            # Sprint 1037: the shared account is listed once; each flag names its group.
+            # The shared account is listed once; each flag names its group.
             "shared_account_groups": [
                 {
                     "group_id": "B1",
@@ -1499,7 +1499,7 @@ def gen_revenue_testing() -> None:
         tests=tests,
         score=22.1,
         risk_tier="moderate",
-        top_findings=[  # Sprint 887: explicit tool/test identifiers (OUT-17)
+        top_findings=[  # Explicit tool/test identifiers
             {
                 "tool": "revenue_testing",
                 "test_key": "cutoff_risk",
@@ -1537,7 +1537,7 @@ def gen_revenue_testing() -> None:
 
     # Revenue enrichment data (IMPROVEMENT-03, IMPROVEMENT-04)
     result["total_revenue"] = 6_850_000.00
-    # Sprint 884: |amount| of every entry tested — the base for the shares of flagged amounts
+    # |amount| of every entry tested — the base for the shares of flagged amounts
     result["amount_tested"] = 10_412_500.00
     result["contra_revenue_total"] = 89_050.00
 
@@ -1580,7 +1580,7 @@ def gen_ar_aging() -> None:
         tests=tests,
         score=19.8,
         risk_tier="moderate",
-        top_findings=[  # Sprint 887: explicit tool/test identifiers (OUT-17)
+        top_findings=[  # Explicit tool/test identifiers
             {
                 "tool": "ar_aging",
                 "test_key": "allowance_adequacy",
@@ -1632,7 +1632,7 @@ def gen_ar_aging() -> None:
 def gen_fixed_asset_testing() -> None:
     from fixed_asset_testing_memo_generator import generate_fixed_asset_testing_memo
 
-    # Flagged entries for high-severity tests (BUG-03: detail tables)
+    # Flagged entries for high-severity tests (detail tables)
     over_depr_flagged = [
         {
             "entry": {
@@ -1786,7 +1786,7 @@ def gen_fixed_asset_testing() -> None:
         _test("Lease Asset Indicators", "lease_indicators", "advanced", 0, 0.000, "low"),
     ]
 
-    # IMP-03: Aggregate cost of fully depreciated assets
+    # Aggregate cost of fully depreciated assets
     fully_depr_aggregate_cost = 187_500.00  # Sum of 12 fully depreciated assets' original costs
 
     result = _make_testing_result(
@@ -1794,7 +1794,7 @@ def gen_fixed_asset_testing() -> None:
         tests=tests,
         score=21.5,
         risk_tier="moderate",
-        top_findings=[  # Sprint 887: explicit tool/test identifiers (OUT-17)
+        top_findings=[  # Explicit tool/test identifiers
             {
                 "tool": "fixed_asset_testing",
                 "test_key": "over_depreciation",
@@ -1825,8 +1825,8 @@ def gen_fixed_asset_testing() -> None:
         amount_parse_errors=1,
     )
 
-    # Sprint 886: no roll-forward, depreciation-rate or category data — the engine
-    # computes none of it, so the sample memo no longer shows sections a real run cannot.
+    # No roll-forward, depreciation-rate or category data — the engine
+    # computes none of it, so the sample memo must not show sections a real run cannot.
 
     # Column detection with category
     result["column_detection"] = {
@@ -1874,7 +1874,7 @@ def gen_inventory_testing() -> None:
         tests=tests,
         score=15.2,
         risk_tier="moderate",
-        top_findings=[  # Sprint 887: explicit tool/test identifiers (OUT-17)
+        top_findings=[  # Explicit tool/test identifiers
             {
                 "tool": "inventory_testing",
                 "test_key": "slow_moving",
@@ -2138,9 +2138,7 @@ def gen_bank_rec() -> None:
         ],
     }
 
-    # Sprint 886 (OUT-10): the engine's own aging shape (``outstanding_aging``)
-    # and the thresholds it applied — the memo no longer reads the old
-    # ``aging_summary`` / ``outstanding_deposits`` lists, which no run produces.
+    # The engine's own aging shape (``outstanding_aging``) and the thresholds it applied.
     outstanding_aging = [
         {
             "category": "bank_only",
@@ -2180,7 +2178,7 @@ def gen_bank_rec() -> None:
             "matched_amount": 4_782_340.00,
             "bank_only_amount": 45_670.00,
             "ledger_only_amount": 38_920.00,
-            # Sprint 969 (A-01): signed, as the engine computes them — the 12
+            # Signed, as the engine computes them — the 12
             # outstanding checks are payments (negative), so ledger activity is
             # 4,782,340 - 38,920 and the difference is 45,670 + 38,920.
             "reconciling_difference": 84_590.00,
@@ -2533,14 +2531,14 @@ def gen_multi_period() -> None:
     from multi_period_memo_generator import compute_apc_risk_score, generate_multi_period_memo
     from shared.testing_enums import score_to_risk_tier
 
-    # All movements — full TB population for ratio computation (BUG-01 fix)
+    # All movements — full TB population for ratio computation
     # Only accounts relevant for ratio trends are listed; minor accounts omitted
     all_movements = [
         # Revenue accounts (total: $5,800,000 / $6,850,000)
         {
             "account_name": "Revenue — Consulting Services",
             "account_type": "revenue",
-            "lead_sheet": "L",  # Sprint 945: as the comparison places it
+            "lead_sheet": "L",  # As the comparison places it
             "prior_balance": 3_600_000,
             "current_balance": 4_250_000,
             "change_amount": 650_000,
@@ -2551,7 +2549,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Revenue — Software Licensing",
             "account_type": "revenue",
-            "lead_sheet": "L",  # Sprint 945: as the comparison places it
+            "lead_sheet": "L",  # As the comparison places it
             "prior_balance": 1_450_000,
             "current_balance": 1_720_000,
             "change_amount": 270_000,
@@ -2562,7 +2560,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Revenue — Support & Maintenance",
             "account_type": "revenue",
-            "lead_sheet": "L",  # Sprint 945: as the comparison places it
+            "lead_sheet": "L",  # As the comparison places it
             "prior_balance": 750_000,
             "current_balance": 880_000,
             "change_amount": 130_000,
@@ -2574,7 +2572,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Cost of Goods Sold",
             "account_type": "expense",
-            "lead_sheet": "M",  # Sprint 945: as the comparison places it
+            "lead_sheet": "M",  # As the comparison places it
             "prior_balance": 2_400_000,
             "current_balance": 2_890_000,
             "change_amount": 490_000,
@@ -2586,7 +2584,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Salaries & Wages",
             "account_type": "expense",
-            "lead_sheet": "N",  # Sprint 945: as the comparison places it
+            "lead_sheet": "N",  # As the comparison places it
             "prior_balance": 1_180_000,
             "current_balance": 1_420_000,
             "change_amount": 240_000,
@@ -2597,7 +2595,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Marketing & Advertising",
             "account_type": "expense",
-            "lead_sheet": "N",  # Sprint 945: as the comparison places it
+            "lead_sheet": "N",  # As the comparison places it
             "prior_balance": 120_000,
             "current_balance": 195_000,
             "change_amount": 75_000,
@@ -2609,7 +2607,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Cash and Cash Equivalents",
             "account_type": "asset",
-            "lead_sheet": "A",  # Sprint 945: as the comparison places it
+            "lead_sheet": "A",  # As the comparison places it
             "prior_balance": 776_750,
             "current_balance": 1_245_000,
             "change_amount": 468_250,
@@ -2620,7 +2618,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Accounts Receivable — Trade",
             "account_type": "asset",
-            "lead_sheet": "B",  # Sprint 945: as the comparison places it
+            "lead_sheet": "B",  # As the comparison places it
             "prior_balance": 750_000,
             "current_balance": 892_000,
             "change_amount": 142_000,
@@ -2631,7 +2629,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Inventory",
             "account_type": "asset",
-            "lead_sheet": "C",  # Sprint 945: as the comparison places it
+            "lead_sheet": "C",  # As the comparison places it
             "prior_balance": 494_000,
             "current_balance": 456_000,
             "change_amount": -38_000,
@@ -2642,7 +2640,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Property, Plant & Equipment",
             "account_type": "asset",
-            "lead_sheet": "E",  # Sprint 945: as the comparison places it
+            "lead_sheet": "E",  # As the comparison places it
             "prior_balance": 2_100_000,
             "current_balance": 2_240_000,
             "change_amount": 140_000,
@@ -2653,7 +2651,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Prepaid Insurance",
             "account_type": "asset",
-            "lead_sheet": "D",  # Sprint 945: as the comparison places it
+            "lead_sheet": "D",  # As the comparison places it
             "prior_balance": 45_000,
             "current_balance": 52_000,
             "change_amount": 7_000,
@@ -2665,7 +2663,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Long-Term Debt",
             "account_type": "liability",
-            "lead_sheet": "I",  # Sprint 945: as the comparison places it
+            "lead_sheet": "I",  # As the comparison places it
             "prior_balance": 1_620_000,
             "current_balance": 1_500_000,
             "change_amount": -120_000,
@@ -2676,7 +2674,7 @@ def gen_multi_period() -> None:
         {
             "account_name": "Accounts Payable",
             "account_type": "liability",
-            "lead_sheet": "G",  # Sprint 945: as the comparison places it
+            "lead_sheet": "G",  # As the comparison places it
             "prior_balance": 567_000,
             "current_balance": 634_000,
             "change_amount": 67_000,
@@ -2684,11 +2682,11 @@ def gen_multi_period() -> None:
             "movement_type": "increase",
             "significance": "significant",
         },
-        # Sign change account (BUG-03)
+        # Sign change account
         {
             "account_name": "Deferred Revenue — Project Alpha",
             "account_type": "liability",
-            "lead_sheet": "H",  # Sprint 945: as the comparison places it
+            "lead_sheet": "H",  # As the comparison places it
             "prior_balance": -85_000,
             "current_balance": 42_000,
             "change_amount": 127_000,
@@ -2714,14 +2712,14 @@ def gen_multi_period() -> None:
     )
     risk_tier = score_to_risk_tier(risk_score).value
 
-    # Dormant accounts with prior balances (BUG-04)
+    # Dormant accounts with prior balances
     dormant_accounts = [
         {"account_name": "Note Payable — Equipment Lease", "prior_balance": 28_500},
         {"account_name": "Deferred Tax Liability — State", "prior_balance": 12_200},
         {"account_name": "Accrued Interest — Line of Credit", "prior_balance": 3_850},
     ]
 
-    # New accounts with current balances (IMP-05)
+    # New accounts with current balances
     new_accounts_detail = [
         {"account_name": "Cloud Infrastructure Services", "current_balance": 185_000, "account_type": "expense"},
         {"account_name": "Revenue — API Subscriptions", "current_balance": 320_000, "account_type": "revenue"},
@@ -2729,7 +2727,7 @@ def gen_multi_period() -> None:
         {"account_name": "Intangible Assets — Customer Lists", "current_balance": 450_000, "account_type": "asset"},
     ]
 
-    # Closed accounts with prior balances (IMP-05)
+    # Closed accounts with prior balances
     closed_accounts_detail = [
         {"account_name": "Legacy Software Licenses", "prior_balance": 67_000, "account_type": "asset"},
         {"account_name": "Lease Obligation — Office Suite B", "prior_balance": 142_000, "account_type": "liability"},
@@ -2741,7 +2739,7 @@ def gen_multi_period() -> None:
         "budget_label": None,
         "total_accounts": 247,
         "dormant_account_count": 3,
-        # Sprint 887: the thresholds the engine reports (engine defaults + a materiality figure).
+        # The thresholds the engine reports (engine defaults + a materiality figure).
         "active_thresholds": {
             "significant_variance_percent": 10.0,
             "significant_variance_amount": 10000.0,
@@ -3110,8 +3108,8 @@ def gen_sampling_evaluation() -> None:
 def gen_currency_conversion() -> None:
     from currency_memo_generator import generate_currency_conversion_memo
 
-    # Sprint 509: Fixed unconverted_count (was 12, only 4 items — now 4),
-    # added currency_exposure, fixed source_context_note (user-provided rates, not Reuters)
+    # unconverted_count matches the 4 items listed; includes currency_exposure; source_context_note says the
+    # rates are user-provided
     conversion_result = {
         "presentation_currency": "USD",
         "total_accounts": 247,
@@ -3341,7 +3339,7 @@ def gen_preflight() -> None:
 def gen_population_profile() -> None:
     from population_profile_memo import generate_population_profile_memo
 
-    # Sprint 511: Self-consistent sample data.
+    # Self-consistent sample data.
     # Total = sum of all bucket sums = $12,847,392.50
     # Bucket sums: 17,750 + 387,250 + 2,245,000 + 3,047,392.50 + 7,150,000 = 12,847,392.50
     # Account counts: 36 + 78 + 95 + 35 + 3 = 247
@@ -3357,7 +3355,7 @@ def gen_population_profile() -> None:
         "max_abs_balance": 4_250_000.00,
         "p25": 4_200.00,
         "p75": 67_500.00,
-        # Sprint 887 (OUT-22): the shape statistics the engine reports (P75 + 1.5 x IQR = 162,450).
+        # The shape statistics the engine reports (P75 + 1.5 x IQR = 162,450).
         "skewness": 14.82,
         "upper_fence": 162_450.00,
         "accounts_above_upper_fence": 19,
@@ -3451,7 +3449,7 @@ def gen_population_profile() -> None:
                 "percent_of_total": 1.7,
             },
         ],
-        # Sprint 511: Account type stratification
+        # Account type stratification
         "account_type_stratification": [
             {
                 "account_type": "Asset",
@@ -3489,7 +3487,7 @@ def gen_population_profile() -> None:
                 "pct_of_population": 12.4,
             },
         ],
-        # Sprint 511: Benford's Law analysis (shared.benford output format)
+        # Benford's Law analysis (shared.benford output format)
         "benford_analysis": {
             "passed_prechecks": True,
             "precheck_message": None,
@@ -3544,7 +3542,7 @@ def gen_population_profile() -> None:
             "conformity_level": "conforming",
             "most_deviated_digits": [2, 8],
         },
-        # Sprint 511: Exception flags
+        # Exception flags
         "exception_flags": {
             "normal_balance_violations": [
                 {
@@ -3635,7 +3633,7 @@ def gen_population_profile() -> None:
                 },
             ],
         },
-        # Sprint 511: Suggested procedures (dynamically generated from findings)
+        # Suggested procedures (dynamically generated from findings)
         "suggested_procedures": [
             {
                 "priority": "High",
@@ -3663,7 +3661,7 @@ def gen_population_profile() -> None:
                 "procedure": "2 near-zero account(s) (balance ≤ $100) identified. Evaluate whether these represent stale or orphaned accounts.",
             },
         ],
-        # Sprint 511: Data quality score (computed, not hardcoded placeholder)
+        # Data quality score (computed, not hardcoded placeholder)
         "data_quality": {
             "overall_score": 94.8,
             "completeness_score": 100.0,
@@ -3756,7 +3754,7 @@ def gen_expense_category() -> None:
         "prior_total_expenses": 4_880_000.00,
         "change_thresholds": {"pct_both": 20.0, "pct_either": 10.0, "materiality": 50_000.00},
     }
-    # Sprint 887: % change and change band as the engine computes them.
+    # % change and change band as the engine computes them.
     for cat in cast(list[dict], report_result["categories"]):
         pct = round((cat["amount"] - cat["prior_amount"]) / cat["prior_amount"] * 100, 2)
         cat["pct_change"] = pct
@@ -3837,7 +3835,7 @@ def gen_accrual_completeness() -> None:
         "monthly_run_rate": round(monthly_rr, 2),
         "accrual_to_run_rate_pct": round(ratio, 2),
         "threshold_pct": 50.0,
-        "threshold_source": "default",  # Sprint 887: as the engine reports it
+        "threshold_source": "default",  # As the engine reports it
         "meets_threshold": ratio >= 50.0,
         "below_threshold": ratio < 50.0,
         "prior_available": True,
@@ -4242,12 +4240,9 @@ def gen_flux_expectations() -> None:
 def gen_anomaly_summary() -> None:
     """Render the anomaly summary through the production generator.
 
-    Sprint 813: this used to rebuild the PDF by hand (~230 lines) because the
-    real ``AnomalySummaryGenerator`` loads its inputs from the database. The
-    copy drifted — its disclaimer no longer matched production, and it
-    ignored Enterprise branding. ``render_anomaly_summary_pdf`` is the
-    database-free half of the real generator, so the sample now shows exactly
-    what a customer receives.
+    ``render_anomaly_summary_pdf`` is the database-free half of the real ``AnomalySummaryGenerator``, which
+    loads its inputs from the database, so the sample shows exactly what a customer receives. A hand-built
+    copy of the PDF would drift from production.
     """
     from datetime import date, datetime
     from types import SimpleNamespace
@@ -4268,7 +4263,7 @@ def gen_anomaly_summary() -> None:
         (ToolName.FIXED_ASSET_TESTING, ["2026-02-12 16:20", "2026-02-13 09:40", "2026-02-13 14:05"]),
         (ToolName.BANK_RECONCILIATION, ["2026-02-13 16:55", "2026-02-14 09:00"]),
     ]
-    # Sprint 887 (OUT-20): each run's status and flag count, as the recorder stores them.
+    # Each run's status and flag count, as the recorder stores them.
     # Payroll flagged nothing; the first bank rec run failed and the rerun flagged 2 items
     # that were not captured as follow-up items.
     flag_counts = {

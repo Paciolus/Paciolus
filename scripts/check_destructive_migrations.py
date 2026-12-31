@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
-"""Fail on destructive Alembic migrations that do not follow expand/contract (Sprint 897, O-9).
+"""Fail on destructive Alembic migrations that do not follow expand/contract.
 
-Render runs ``alembic upgrade head`` while the previous release is still
-serving traffic. A migration that drops, renames or retypes something the old
-code still reads breaks that old code for the length of the deploy — and for
-good if the new image then fails to start, because Render keeps serving the
-old one (the Sprint 768 pattern). The rule, written up in
-``docs/runbooks/database-migrations.md``:
+Render runs ``alembic upgrade head`` while the previous release is still serving traffic. A migration that
+drops, renames or retypes something the old code still reads breaks that old code for the length of the
+deploy — and for good if the new image then fails to start, because Render keeps serving the old one. The
+rule, written up in ``docs/runbooks/database-migrations.md``:
 
   * expand first — add the new column/table, ship code that uses it;
   * contract later — drop or rename only in a later release, once no
@@ -48,9 +46,8 @@ DESTRUCTIVE_SQL = re.compile(
     re.IGNORECASE,
 )
 
-# Empty since Sprint 901: the five pre-Sprint-897 files that were listed here
-# moved to ``versions/_archive/`` with the rest of the old chain, which neither
-# Alembic nor this check reads. Frozen: do not add to it.
+# Files exempt from the check. Frozen at empty: do not add to it. The archived chain in
+# ``versions/_archive/`` is read by neither Alembic nor this check.
 GRANDFATHERED: frozenset[str] = frozenset()
 
 

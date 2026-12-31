@@ -1,4 +1,4 @@
-"""The composite score of the analytical procedures memo (Sprint 640, 917; moved here in Sprint 1099).
+"""The composite score of the analytical procedures memo.
 
 Every number below is a Paciolus convention. The methodology record lists them; changing one
 changes the methodology version.
@@ -88,7 +88,7 @@ def derive_score_inputs(
     material_count: int,
     dormant_count: int,
 ) -> dict[str, Any]:
-    """The composite score's inputs (Sprint 917, MP-13 — CEO 2026-12-05).
+    """The composite score's inputs.
 
     * A movement whose absolute change is under the de minimis floor (the
       clearly-trivial amount the comparison applied, ``active_thresholds``)

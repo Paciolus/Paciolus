@@ -6,7 +6,7 @@ import type { FollowUpSummary, ToolRunTrend, TrendDirection } from '@/types/enga
 import { apiGet } from '@/utils';
 
 /**
- * useWorkspaceInsights — Sprint 387: Phase LII
+ * useWorkspaceInsights
  *
  * Fetches engagement-scoped insight data when an active engagement changes:
  * - Follow-up summary (disposition breakdown)

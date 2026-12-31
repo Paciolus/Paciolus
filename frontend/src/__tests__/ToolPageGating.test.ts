@@ -1,5 +1,5 @@
 /**
- * Tool Page Gating — Sprint 814.
+ * Tool Page Gating.
  *
  * Every catalog tool the Free tier cannot use must render inside an
  * `<UpgradeGate toolName="<ledger id>">`. AP Testing, Journal Entry Testing
@@ -25,7 +25,7 @@ function freeTools(): Set<string> {
 
 function gatedToolNames(href: string): string[] {
   const source = fs.readFileSync(path.join(SRC, 'app', ...href.split('/').filter(Boolean), 'page.tsx'), 'utf-8')
-  // Sprint 892 (17C): pages on the shared testing shell pass toolName to it; the shell wraps them
+  // Pages on the shared testing shell pass toolName to it; the shell wraps them
   // in <UpgradeGate toolName={toolName}> (checked below).
   return [...source.matchAll(/<(?:UpgradeGate|SingleFileTestingPage)\s+toolName="([a-z0-9_]+)"/g)].map(m => m[1]!)
 }

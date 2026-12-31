@@ -1,6 +1,6 @@
 """
 Paciolus Lead Sheet Generator
-Sprint 25: Automated Lead Sheet / Working Paper Generator
+Lead Sheet / Working Paper Generator
 
 Generates standardized account-level working papers (Lead Sheets) using
 Flux and Recon data.

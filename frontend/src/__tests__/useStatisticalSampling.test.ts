@@ -1,5 +1,5 @@
 /**
- * Sprint 271: useStatisticalSampling hook tests
+ * useStatisticalSampling hook tests
  */
 import { renderHook, act } from '@testing-library/react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'

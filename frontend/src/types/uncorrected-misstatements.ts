@@ -1,5 +1,5 @@
 /**
- * Sprint 729b — Uncorrected Misstatements (ISA 450) types.
+ * Uncorrected Misstatements (ISA 450) types.
  *
  * Frontend mirror of backend/schemas/uncorrected_misstatement_schemas.py.
  */

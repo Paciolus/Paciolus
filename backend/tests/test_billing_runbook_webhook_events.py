@@ -1,4 +1,4 @@
-"""Sprint 1139: the launch runbook lists every webhook event the code handles.
+"""The launch runbook lists every webhook event the code handles.
 
 The runbook listed 6 of the 11. An endpoint set up from it would not receive the
 dispute events, so a customer who disputed a charge would keep access.

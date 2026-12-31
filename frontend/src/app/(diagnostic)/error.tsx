@@ -5,7 +5,7 @@ import Link from 'next/link'
 /**
  * Diagnostic Route Group Error Boundary
  *
- * Sprint 281: Phase XXXVIII — catches errors in /flux, /recon pages.
+ * Catches errors in /flux, /recon pages.
  *
  * Renders on the light theme (diagnostic pages are vault interior).
  */

@@ -13,7 +13,7 @@
  * - Refresh tokens stored as HttpOnly Secure SameSite=Lax server-set cookies
  * - User metadata in-memory only (React state) — rehydrated via /auth/refresh on reload
  * - No financial/trial balance data ever touches storage
- * - Sprint 872 (DH-01): the signed-in account id scopes the API cache
+ * - The signed-in account id scopes the API cache
  *   (`utils/sessionScope`); ending a signed-in session empties the private
  *   cache and remounts everything under `SessionBoundary`, so contexts and
  *   hooks holding the previous account's data start empty.
@@ -61,7 +61,7 @@ import { clearSessionMarker, markRefreshed, markSignedIn, recordSessionEnded } f
 const COOKIE_AUTH_SENTINEL = 'cookie'
 
 /**
- * Sprint 976: how long to wait before the one retry after a 429 from /auth/refresh — the
+ * How long to wait before the one retry after a 429 from /auth/refresh — the
  * server's Retry-After (seconds) when present, else 2 s; never more than 10 s.
  */
 export function refreshRetryDelayMs(response: Pick<Response, 'headers'>): number {
@@ -145,7 +145,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }): Reac
         }
         let response = await postRefresh()
 
-        // Sprint 976: a 429 means "too many refreshes for now", not "session over". Wait as the
+        // A 429 means "too many refreshes for now", not "session over". Wait as the
         // server asks (Retry-After, capped) and try once more before treating it as signed out.
         // Concurrent callers share this one promise, so they wait too instead of retrying.
         if (response.status === 429) {
@@ -156,7 +156,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }): Reac
         // Still rate-limited: the refresh cookie may well be valid, so do not end the session. A
         // signed-in user keeps their state (this one request fails); on a page load the user is not
         // signed in yet, so stop loading without the "session ended" notice or clearing anything.
-        // (PR #471 review: Retry-After is not readable cross-origin, and the auth window is a minute.)
+        // (Retry-After is not readable cross-origin, and the auth window is a minute.)
         if (response.status === 429) {
           if (tokenRef.current) return false
           setState(prev => ({ ...prev, isLoading: false }))
@@ -164,8 +164,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }): Reac
         }
 
         if (!response.ok) {
-          // Refresh failed — cookie expired or revoked
-          // Sprint 906 (UX-2 / A1): if a session was active, say so once.
+          // Refresh failed — cookie expired or revoked.\nIf a session was active, say so once.
           recordSessionEnded()
           clearAuthSessionData()
           tokenRef.current = null
@@ -188,7 +187,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }): Reac
         const resolvedToken = data.access_token ?? COOKIE_AUTH_SENTINEL
         tokenRef.current = resolvedToken
 
-        // Security Sprint: Read user-bound CSRF token from auth response
+        // Read user-bound CSRF token from auth response
         if (data.csrf_token) setCsrfToken(data.csrf_token)
 
         startAuthSession(data.user)
@@ -205,7 +204,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }): Reac
         // Network error during refresh (offline, proxy, CORS failure). The
         // session cannot be confirmed, so treat it as signed out — otherwise
         // isLoading stays true and every authenticated page spins forever
-        // instead of redirecting to /login (found 2026-11-15).
+        // instead of redirecting to /login.
         clearAuthSessionData()
         tokenRef.current = null
         setState({
@@ -270,7 +269,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }): Reac
       const resolvedToken = data.access_token ?? COOKIE_AUTH_SENTINEL
       tokenRef.current = resolvedToken
 
-      // Security Sprint: Read user-bound CSRF token from login response
+      // Read user-bound CSRF token from login response
       if (data.csrf_token) setCsrfToken(data.csrf_token)
 
       startAuthSession(data.user)
@@ -301,7 +300,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }): Reac
       const resolvedToken = data.access_token ?? COOKIE_AUTH_SENTINEL
       tokenRef.current = resolvedToken
 
-      // Security Sprint: Read user-bound CSRF token from register response
+      // Read user-bound CSRF token from register response
       if (data.csrf_token) setCsrfToken(data.csrf_token)
 
       startAuthSession(data.user)
@@ -329,7 +328,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }): Reac
         credentials: 'include',  // Sends HttpOnly cookie for server-side revocation
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'XMLHttpRequest',  // Sprint 653: custom-header CSRF fallback
+          'X-Requested-With': 'XMLHttpRequest',  // Custom-header CSRF fallback
           ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
         },
         // No body — cookie is sent automatically
@@ -405,7 +404,7 @@ export function SessionBoundary({ children }: { children: ReactNode }): ReactEle
 }
 
 /**
- * The auth session, or undefined outside an AuthSessionProvider (Sprint 906):
+ * The auth session, or undefined outside an AuthSessionProvider:
  * for small shared components that must also render without one.
  */
 export function useAuthSessionOptional(): AuthSessionContextType | undefined {

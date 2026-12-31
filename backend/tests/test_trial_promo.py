@@ -1,5 +1,5 @@
 """
-Trial & promo tests — Phase LIX Sprint C.
+Trial & promo tests.
 
 Covers:
 1. TRIAL_PERIOD_DAYS constant and TRIAL_ELIGIBLE_TIERS
@@ -297,7 +297,7 @@ class TestTrialWillEndWebhook:
             "customer.subscription.trial_will_end",
             "invoice.payment_failed",
             "invoice.paid",
-            # AUDIT-08: New handlers
+            # Trial, dispute and refund handlers
             "customer.subscription.created",
             "invoice.payment_succeeded",
             "charge.dispute.created",

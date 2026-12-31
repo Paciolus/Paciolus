@@ -1,5 +1,5 @@
 /**
- * Sprint 548: Billing Settings page tests.
+ * Billing Settings page tests.
  */
 import BillingSettingsPage from '@/app/settings/billing/page'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
@@ -59,7 +59,7 @@ jest.mock('@/components/ui/Reveal', () => ({
 const mockUseAuthSession = useAuthSession as jest.Mock
 
 /**
- * Sprint 888 (13D): a `/billing/usage` body exactly as `UsageResponse`
+ * A `/billing/usage` body exactly as `UsageResponse`
  * (backend/schemas/billing_schemas.py) sends it. Limits are the ones in
  * backend/shared/entitlements.py: Free 10 uploads / 3 clients, Solo 100 /
  * unlimited (0), Professional 500 / unlimited.
@@ -134,7 +134,7 @@ describe('BillingSettingsPage', () => {
     expect(screen.getByText('1 / 3')).toBeInTheDocument()
   })
 
-  // ── Sprint 997 (6A): trial button follows the server ──────────
+  // ── Trial button follows the server ──────────
 
   it('a free account that used its trial is not offered a free trial', () => {
     mockUseAuthSession.mockReturnValue({ user: { is_verified: true, tier: 'free' }, isAuthenticated: true, isLoading: false })
@@ -147,7 +147,7 @@ describe('BillingSettingsPage', () => {
     expect(screen.getByRole('button', { name: 'Choose a Plan' })).toBeInTheDocument()
   })
 
-  // ── Sprint 997 (6B): the payment recovery action ──────────────
+  // ── The payment recovery action ──────────────
 
   it('a past-due owner sees Manage Payment Details and the failed-payment notice', () => {
     mockUseBilling.mockReturnValue({
@@ -190,7 +190,7 @@ describe('BillingSettingsPage', () => {
     expect(screen.queryByRole('button', { name: 'Manage Payment Details' })).not.toBeInTheDocument()
   })
 
-  it('a Professional subscription gets Contact us, not Add Seat, while team tiers are sales-only (Sprint 858)', () => {
+  it('a Professional subscription gets Contact us, not Add Seat, while team tiers are sales-only', () => {
     mockUseAuthSession.mockReturnValue({
       user: { is_verified: true, tier: 'professional' },
       isAuthenticated: true,

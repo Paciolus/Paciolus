@@ -1,4 +1,4 @@
-"""Account erasure and data export (Sprint 844 — claims review Part 5).
+"""Account erasure and data export.
 
 The Privacy Policy promised self-service account deletion and the Terms
 promised deletion on termination; neither existed. Every "delete" in the app
@@ -8,20 +8,19 @@ physically removes a user's data, and the one place that exports it.
 WHY THIS MAY HARD-DELETE PROTECTED TABLES
 ----------------------------------------
 ``activity_logs``, ``diagnostic_summaries``, ``tool_runs``,
-``follow_up_items`` and ``follow_up_item_comments`` are under the Phase XLVI
+``follow_up_items`` and ``follow_up_item_comments`` are under the
 audit-immutability invariant: ordinary code paths must soft-delete them.
 Erasure is the exception, in two approved cases:
 
 * the user's own records, on the user's own request (GDPR Art. 17, CCPA
-  §1798.105), approved by the CEO on 2026-10-24;
+  §1798.105);
 * a recorded termination (``users.terminated_at``), including one the user did
-  not ask for (Terms violation, nonpayment), approved by the owner on
-  2026-12-23/24. The Terms promise deletion within 30 days of any termination,
+  not ask for (Terms violation, nonpayment). The Terms promise deletion within 30 days of any termination,
   and the HMAC chain is per user, so erasing one user's rows does not break
   another user's chain.
 
-The owner also approved, on 2026-12-24, erasing an account whose email is still
-unverified 30 days after sign-up (Sprint 1077). The tools need a verified email,
+The tools also erase an account whose email is still
+unverified 30 days after sign-up. The product needs a verified email,
 so such an account normally has no rows in these tables.
 
 The exemption is narrow: this file is listed in
@@ -46,12 +45,10 @@ WHAT IS REFUSED (``ErasureBlocked``)
   client): deleting them would delete a colleague's records, and the columns
   are NOT NULL so they cannot be anonymised. Handled by privacy@ by hand.
 
-Order matters: R2 share objects are removed (each share row with it, durably),
-then the firm logo in S3 (Sprint 893: the row used to go and the object stay),
-and then Stripe is cancelled, **before** any other row is deleted. A provider
-failure therefore leaves the account in place, and the error says exactly what
-was already removed. A late Stripe webhook for the erased account is ignored by
-``billing.webhook_handler._resolve_user_id``.
+Order matters: R2 share objects are removed (each share row with it, durably), then the firm logo in S3, and
+then Stripe is cancelled, **before** any other row is deleted. A provider failure therefore leaves the
+account in place, and the error says exactly what was already removed. A late Stripe webhook for the erased
+account is ignored by ``billing.webhook_handler._resolve_user_id``.
 """
 
 from __future__ import annotations
@@ -74,7 +71,7 @@ logger = logging.getLogger(__name__)
 class _CodedErasureError(Exception):
     """An erasure failure with a stable ``code`` the frontend maps to safe text.
 
-    PR #254 review: the transport never shows raw backend strings (its
+    The transport never shows raw backend strings (its
     allowlist cannot match messages carrying counts), so the route sends
     ``{"code", "message"}`` and the UI explains the case from the code.
     """
@@ -119,7 +116,7 @@ _NULLABLE_USER_REFS: tuple[tuple[str, str], ...] = (
     ("organization_members", "invited_by_user_id"),
     ("analytical_expectations", "archived_by"),
     ("analytical_expectations", "updated_by"),
-    # Sprint 896 (council C-03): added by Sprint 879 (who captured the actual).
+    # The user who captured the actual.
     ("analytical_expectations", "actual_captured_by"),
     ("tool_runs", "archived_by"),
     ("uncorrected_misstatements", "updated_by"),
@@ -139,15 +136,12 @@ def _owned_org_ids(db: Session, user_id: int) -> list[int]:
 def _owned_scope(db: Session, user_id: int) -> dict[str, list[int]]:
     """What erasure deletes: the user's personal clients and every client of a firm they own.
 
-    Sprint 896 (council C-01): a firm client belongs to the firm (Sprint 853),
-    whoever created it. Scoping by ``clients.user_id`` alone made a plain
-    member's account deletion delete firm clients they had created — with the
-    colleagues' engagements and work under them. Firm clients in a firm the
-    user does not own stay; ``erase_account`` hands their ``user_id`` (a
-    non-null "created by" column) to the firm owner. A firm the user owns is
-    dissolved with the account (``check_erasable`` refuses while it has other
-    members), so all its clients go — including those a removed member created,
-    which would otherwise block the firm's delete (C-02, RESTRICT key).
+    A firm client belongs to the firm, whoever created it. Scoping by ``clients.user_id`` alone would let a
+    plain member's account deletion delete firm clients they created, with the colleagues' engagements and
+    work under them. Firm clients in a firm the user does not own stay; ``erase_account`` hands their
+    ``user_id`` (a non-null "created by" column) to the firm owner. A firm the user owns is dissolved with
+    the account (``check_erasable`` refuses while it has other members), so all its clients go — including
+    those a removed member created, which would otherwise block the firm's delete (C-02, RESTRICT key).
     """
     import_all_models()
     clients = _t("clients")
@@ -165,11 +159,9 @@ def _owned_scope(db: Session, user_id: int) -> dict[str, list[int]]:
 def _export_scope(db: Session, user_id: int) -> dict[str, list[int]]:
     """What the data export covers in full: clients the user created that they can still reach.
 
-    Sprint 969 (council 2026-12-15, G-05): a firm client belongs to the firm
-    (Sprint 853). Scoping by ``clients.user_id`` alone let a removed member keep
-    downloading every engagement, misstatement, follow-up and tool run on firm
-    clients they had once created — colleagues' later work included. A whole
-    client tree is exported only for
+    A firm client belongs to the firm. Scoping by ``clients.user_id`` alone would let a removed member keep
+    downloading every engagement, misstatement, follow-up and tool run on firm clients they once created —
+    colleagues' later work included. A whole client tree is exported only for
 
       * the user's personal clients (no firm), archived or not — theirs alone;
       * firm clients they created in the firm they belong to *now*, while the
@@ -252,7 +244,7 @@ def _cancel_stripe(db: Session, user_id: int) -> None:
     from billing.stripe_client import get_stripe, is_stripe_enabled
 
     if not is_stripe_enabled():
-        # PR #236 review: a live subscription with Stripe unconfigured is not a
+        # A live subscription with Stripe unconfigured is not a
         # cancellation. Deleting the local rows here would leave Stripe billing
         # a customer who can no longer reach their billing settings.
         logger.error("Account erasure: live Stripe subscription but Stripe is not configured")
@@ -267,7 +259,7 @@ def _cancel_stripe(db: Session, user_id: int) -> None:
 def _delete_share_objects(db: Session, user_id: int, org_ids: list[int]) -> int:
     """Remove shared-report objects from R2, one share at a time. Returns the count.
 
-    PR #237 review: R2 deletions cannot be rolled back, so the provider phase is
+    R2 deletions cannot be rolled back, so the provider phase is
     not all-or-nothing. Each share's row is deleted (and committed) as soon as
     its object is gone, so a failure part-way leaves no rows pointing at missing
     reports, and a retry resumes where it stopped.
@@ -296,10 +288,9 @@ def _delete_share_objects(db: Session, user_id: int, org_ids: list[int]) -> int:
 def _delete_logo_objects(db: Session, org_ids: list[int], shares_removed: int) -> int:
     """Remove the firm logos of the orgs being erased from S3. Returns the count.
 
-    Sprint 893: erasure deleted the ``firm_branding`` row and left the logo object
-    in the bucket. Like shared reports, each logo's key is cleared (and committed)
-    as soon as its object is gone; if S3 cannot be reached the account is kept and
-    the error says what was already removed.
+    Deleting only the ``firm_branding`` row would leave the logo object in the bucket. Like shared reports,
+    each logo's key is cleared (and committed) as soon as its object is gone; if S3 cannot be reached the
+    account is kept and the error says what was already removed.
     """
     if not org_ids:
         return 0
@@ -344,7 +335,7 @@ def _delete_logo_objects(db: Session, org_ids: list[int], shares_removed: int) -
 def _confirm_still_scheduled(db: Session, user_id: int, scheduled_termination_at: datetime) -> None:
     """Lock the user's row and refuse unless it still carries the termination the run selected.
 
-    PR #508 review (Codex P1). The lock is taken in the deletion's own transaction and held
+    The lock is taken in the deletion's own transaction and held
     until its commit, and ``reinstate_account`` takes the same lock, so a reinstatement either
     lands first (and this refuses) or waits until the account is gone (and finds no row). A
     termination recorded again later has a new date and is not due yet, so it refuses too.
@@ -372,15 +363,15 @@ def erase_account(
     committed.
 
     Covers the user's own request and a recorded termination, whether or not the
-    user asked for it (owner approval 2026-12-23/24): the Terms promise deletion
+    user asked for it: the Terms promise deletion
     within 30 days of any termination, and the HMAC chain is per user, so one
     user's erasure does not break another's. See the module docstring.
 
     ``scheduled_termination_at`` is passed only by the scheduled deletion of a
-    terminated account (Sprint 1062). The ``account_erased`` security event then
+    terminated account. The ``account_erased`` security event then
     records the source, the erased user ID and the termination date, and
     nothing else. ``never_verified`` is passed only by the scheduled deletion of
-    accounts whose email was never verified (Sprint 1077), and is recorded as
+    accounts whose email was never verified, and is recorded as
     the source.
     """
     import_all_models()
@@ -453,7 +444,7 @@ def erase_account(
             _del(table, _t(table).c.user_id == user_id)
         if c_ids:
             _del("clients", _t("clients").c.id.in_(c_ids))
-        # Sprint 896 (C-01): firm clients this user created in a firm they do
+        # Firm clients this user created in a firm they do
         # not own stay with the firm; "created by" passes to the firm's owner.
         clients_t = _t("clients")
         orgs_t = _t("organizations")
@@ -486,7 +477,7 @@ def erase_account(
         raise
 
     db.expunge_all()
-    # Sprint 879d (DH-07): the user's previewed files leave memory too.
+    # The user's previewed files leave memory too.
     from shared.preflight_purge import request_purge
 
     request_purge(db, user_id)
@@ -548,8 +539,8 @@ def export_account(db: Session, user: Any) -> dict[str, Any]:
     """Everything Paciolus stores about ``user``, as JSON-safe dicts (GDPR Art. 15/20)."""
     import_all_models()
     user_id = int(user.id)
-    # PR #338 review: the member's own work on firm clients stays in their
-    # download. Sprint 969 (G-05): whole engagements only while the user can
+    # The member's own work on firm clients stays in their
+    # download. Whole engagements only while the user can
     # still reach the client; elsewhere only the records they authored.
     scope = _export_scope(db, user_id)
     e_ids = scope["engagements"] or [-1]
@@ -589,10 +580,10 @@ def export_account(db: Session, user: Any) -> dict[str, Any]:
         "upload_usage": _rows(db, "upload_usage_events", _t("upload_usage_events").c.user_id == user_id),
         "export_shares": _rows(db, "export_shares", _t("export_shares").c.user_id == user_id),
         "sessions": _rows(db, "refresh_tokens", _t("refresh_tokens").c.user_id == user_id),
-        # PR #236 review: saved adjusting-entry and currency-rate sessions are
+        # Saved adjusting-entry and currency-rate sessions are
         # stored data too, and erasure deletes them.
         "tool_sessions": _rows(db, "tool_sessions", _t("tool_sessions").c.user_id == user_id),
-        # Council 2026-11-25 L-2: the Privacy Policy calls this export everything we hold, so the
+        # The Privacy Policy calls this export everything we hold, so the
         # billing, security and firm records about this user are in it too. Firm-wide rows are
         # limited to the user's own (their membership, their activity, invitations they sent or
         # received); a firm's branding is included for the firm the user owns.

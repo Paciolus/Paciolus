@@ -1,5 +1,5 @@
 /**
- * Sprint 234: useFormValidation + commonValidators tests
+ * useFormValidation + commonValidators tests
  */
 import { renderHook, act } from '@testing-library/react'
 import { useFormValidation, commonValidators } from '@/hooks/useFormValidation'

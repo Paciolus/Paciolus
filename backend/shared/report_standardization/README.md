@@ -26,14 +26,14 @@ Single source of truth for all PDF color constants. Replaces `ClassicalColors` i
 
 ```python
 # Proposed exports
-OBSIDIAN_DEEP: Color    # #1A1A1A — primary text
-OBSIDIAN_600: Color     # #424242 — subsection headers
-OBSIDIAN_500: Color     # #616161 — secondary text, footers
+OBSIDIAN_DEEP: Color  # #1A1A1A — primary text
+OBSIDIAN_600: Color  # #424242 — subsection headers
+OBSIDIAN_500: Color  # #616161 — secondary text, footers
 GOLD_INSTITUTIONAL: Color  # #B8934C — decorative rules
-SAGE: Color             # #4A7C59 — positive indicators
-CLAY: Color             # #BC4749 — negative indicators, banners
-OATMEAL_PAPER: Color    # #F5F4F0 — banner backgrounds, row tint
-LEDGER_RULE: Color      # #D5D0C8 — table row separators
+SAGE: Color  # #4A7C59 — positive indicators
+CLAY: Color  # #BC4749 — negative indicators, banners
+OATMEAL_PAPER: Color  # #F5F4F0 — banner backgrounds, row tint
+LEDGER_RULE: Color  # #D5D0C8 — table row separators
 ```
 
 #### `styles.py`

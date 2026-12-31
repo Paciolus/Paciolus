@@ -1,5 +1,5 @@
 """
-As-of date resolution for tests that measure elapsed time (Sprint 816).
+As-of date resolution for tests that measure elapsed time.
 
 Fixed-asset depreciation recalculation (FA-T11) and slow-moving inventory
 (IN-06) compare dates in the upload against a reference date. Both used the

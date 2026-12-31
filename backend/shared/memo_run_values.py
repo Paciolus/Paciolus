@@ -1,4 +1,4 @@
-"""The settings a run used, as words for memo text (Sprint 1113).
+"""The settings a run used, as words for memo text.
 
 Memo text names a setting as ``{field}``, the key the tool's methodology record gives it. The value
 comes from the record the memo prints, so the text and the record cannot disagree. A default is

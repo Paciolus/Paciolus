@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Loan Amortization Generator (Sprint 625)
+ * Loan Amortization Generator
  *
  * Form-input only — nothing is uploaded. Generates a period-by-period
  * amortization schedule with annual roll-ups and book journal entry templates.
@@ -436,7 +436,7 @@ export default function LoanAmortizationPage() {
             </RuledSection>
           </Reveal>
         )}
-        {/* Sprint 843 (claims review M8): the standard tax-tool disclaimer */}
+        {/* The standard tax-tool disclaimer */}
         <DisclaimerBox sourcesFor="loan_amortization" tax />
       </div>
     </main>

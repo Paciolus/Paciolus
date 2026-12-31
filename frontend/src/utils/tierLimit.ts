@@ -1,9 +1,9 @@
 /**
- * Paywall copy for TIER_LIMIT_EXCEEDED (Sprint 903, A8).
+ * Paywall copy for TIER_LIMIT_EXCEEDED.
  *
  * The backend answers a plan limit with 403 and
  * `{ code: 'TIER_LIMIT_EXCEEDED', resource, current_tier, resets_on? }`.
- * Before this module every caller read it as "Access denied". The copy here is
+ * Without this module a caller would read it as "Access denied". The copy here is
  * frontend-owned and keyed by `resource`; prices and allowances come from the
  * plan file so they cannot drift from the pricing page.
  */

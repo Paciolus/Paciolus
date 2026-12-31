@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Show, check or record each tool's methodology version (Sprint 1088).
+"""Show, check or record each tool's methodology version.
 
 A methodology version is ``<prefix>-r<revision>-<digest>`` (backend/shared/methodology_record.py).
 The digest follows the defaults, fixed rules and battery by itself. The revision counts changes in

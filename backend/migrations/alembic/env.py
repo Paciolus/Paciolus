@@ -17,10 +17,8 @@ from model_registry import import_all_models
 
 # Import every ORM model module so Base.metadata knows about them.
 #
-# Sprint 797: this was a hand-written list of 15 imports, while the equivalent
-# list in `database.init_db()` held 11 and the one in the parity test held 15.
-# Three copies, two of them disagreeing. The set is now derived — see
-# `backend/model_registry.py`.
+# The set of model modules is derived, not listed by hand, so this file, `database.init_db()` and the parity
+# test cannot disagree — see `backend/model_registry.py`.
 import_all_models()
 
 # Alembic Config object
@@ -28,7 +26,7 @@ config = context.config
 
 # Override the ini-file DB URL with the canonical one from config.py
 # so Alembic always points at the same database as the application.
-# config.py already normalizes DATABASE_URL (Sprint 786b: driverless
+# config.py already normalizes DATABASE_URL (driverless
 # postgresql:// -> postgresql+psycopg2://, since SQLAlchemy 2.1 defaults to
 # psycopg 3). Normalizing again here is idempotent and covers callers that
 # monkeypatch ``config.DATABASE_URL`` before invoking Alembic.

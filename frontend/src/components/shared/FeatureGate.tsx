@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * FeatureGate — Phase LXIX Pricing v3.
+ * FeatureGate
  *
  * Gates feature-level access (not tool access — use UpgradeGate for tools).
  * Checks whether the user's tier meets the minimum required for a feature.
@@ -13,11 +13,8 @@
  *   bulk_upload       — Enterprise
  *   custom_branding   — Enterprise
  *
- * Sprint 789 removed 'sod_checker' from this list. Segregation of Duties is a
- * tool, not a feature, so it belongs to UpgradeGate — and the Enterprise-only
- * minimum it carried here contradicted the Terms of Service tier table, the
- * pricing page and the backend entitlements table, all of which sell all 18
- * tools to every paid tier.
+ * 'sod_checker' is not in this list. Segregation of Duties is a tool, not a feature, so it belongs
+ * to UpgradeGate: every paid tier has all 18 tools.
  */
 
 import { useEffect } from 'react'
@@ -92,8 +89,8 @@ export function FeatureGate({ feature, children, message, hidden }: FeatureGateP
   }
 
   const requiredTier = FEATURE_MIN_TIER[feature]
-  // Sprint 858: every gated feature needs Professional or Enterprise, which are
-  // sales-only until Sprint 853 — point at the contact form, not the plans page.
+  // Every gated feature needs Professional or Enterprise, which are
+  // sales-only — point at the contact form, not the plans page.
   const salesOnly = !isSelfServePlan(requiredTier)
 
   return (

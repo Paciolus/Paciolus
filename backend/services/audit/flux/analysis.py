@@ -1,6 +1,5 @@
 """
-Paciolus Flux Engine
-Sprint 25: Automated Flux & Variance Intelligence
+Paciolus Flux Engine: Automated Flux & Variance Intelligence
 
 Compares two trial balances (current period vs prior period) to identify
 significant changes and assigns risk flags.
@@ -59,11 +58,11 @@ class FluxItem:
     risk_level: FluxRisk = FluxRisk.NONE
     variance_indicators: list[str] = field(default_factory=list)
 
-    # Sprint 294: Reclassification detection
+    # Reclassification detection
     has_reclassification: bool = False
     prior_type: str = ""
 
-    # Sprint 1129: the name column's text when the account key is a number.
+    # The name column's text when the account key is a number.
     name: str = ""
 
     @property
@@ -119,7 +118,7 @@ class FluxResult:
     # Metadata
     materiality_threshold: float
 
-    # Sprint 294: Reclassification detection
+    # Reclassification detection
     reclassification_count: int = 0
 
     def to_dict(self) -> dict[str, Any]:
@@ -211,7 +210,7 @@ class FluxEngine:
             if prior_data and "net" not in prior_data:
                 prior_bal = Decimal(str(prior_data.get("debit", 0))) - Decimal(str(prior_data.get("credit", 0)))
 
-            # Sprint 294: Capture prior type for reclassification detection
+            # Capture prior type for reclassification detection
             prior_type_str = prior_data.get("type", "Unknown") if prior_data else "Unknown"
 
             # If account removed, use prior type for display
@@ -235,7 +234,7 @@ class FluxEngine:
                 if (curr_bal > 0 and prior_bal < 0) or (curr_bal < 0 and prior_bal > 0):
                     sign_flip = True
 
-            # Sprint 294: Reclassification detection
+            # Reclassification detection
             has_reclass = False
             if (
                 curr_data is not None
@@ -271,7 +270,7 @@ class FluxEngine:
             else:
                 risk = FluxRisk.LOW
 
-            # Sprint 294: Add reclassification indicator and escalate
+            # Add reclassification indicator and escalate
             if has_reclass:
                 indicators.append(f"Account Type Reclassification: {prior_type_str} → {curr_type}")
                 # Escalate to at least MEDIUM

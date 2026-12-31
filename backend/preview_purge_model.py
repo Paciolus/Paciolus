@@ -1,4 +1,4 @@
-"""Cross-worker preview purge requests (Sprint 879d, review DH-07).
+"""Cross-worker preview purge requests.
 
 The preview cache (``shared/preflight_cache.py``) lives in each worker's memory.
 Logout or account deletion handled by one worker purges that worker at once and

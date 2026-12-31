@@ -555,15 +555,15 @@ class TestBattery:
         assert "benford_law" in keys
         assert "weekend_postings" in keys
         assert "month_end_clustering" in keys
-        # Tier 2 (Sprint 68)
+        # Tier 2
         assert "single_user_high_volume" in keys
         assert "after_hours_postings" in keys
         assert "numbering_gaps" in keys
         assert "backdated_entries" in keys
         assert "suspicious_keywords" in keys
-        # T19: Holiday Postings (Sprint 356)
+        # T19: Holiday Postings
         assert "holiday_postings" in keys
-        # Tier 3 (Sprint 69)
+        # Tier 3
         assert "reciprocal_entries" in keys
         assert "just_below_threshold" in keys
         assert "account_frequency_anomaly" in keys
@@ -600,7 +600,7 @@ class TestRunJETesting:
         assert isinstance(result, JETestingResult)
         assert result.composite_score is not None
         assert len(result.test_results) == 19
-        assert result.composite_score.tests_run == sum(1 for t in result.test_results if not t.skipped)  # Sprint 998
+        assert result.composite_score.tests_run == sum(1 for t in result.test_results if not t.skipped)
         assert result.data_quality is not None
         assert result.column_detection is not None
 
@@ -610,7 +610,7 @@ class TestRunJETesting:
         config = JETestingConfig(balance_tolerance=0.001)
         result = run_je_testing(rows, cols, config=config)
         assert len(result.test_results) == 19
-        assert result.composite_score.tests_run == sum(1 for t in result.test_results if not t.skipped)  # Sprint 998
+        assert result.composite_score.tests_run == sum(1 for t in result.test_results if not t.skipped)
 
     def test_full_pipeline_with_column_mapping(self):
         rows = [
@@ -627,8 +627,7 @@ class TestRunJETesting:
         assert result.column_detection.overall_confidence == 1.0
 
     def test_hand_mapped_entry_and_posting_dates_report_dual_dates(self):
-        """Sprint 816: auto-detection reported has_dual_dates; a hand mapping
-        of the same two columns did not."""
+        """A hand mapping of two date columns must report has_dual_dates, as auto-detection does."""
         rows = [
             {"ed": "2025-01-14", "pd": "2025-01-15", "a": "Cash", "dr": 100, "cr": 0},
             {"ed": "2025-01-14", "pd": "2025-01-15", "a": "Revenue", "dr": 0, "cr": 100},
@@ -755,7 +754,7 @@ class TestSerialization:
 
 
 # =============================================================================
-# HELPER FUNCTIONS (Sprint 65)
+# HELPER FUNCTIONS
 # =============================================================================
 
 

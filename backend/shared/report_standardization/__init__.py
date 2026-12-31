@@ -1,7 +1,7 @@
 """
 Report Standardization — Public API
 
-Sprint 2: Re-exports from report_chrome.py and report_styles.py.
+Re-exports from report_chrome.py and report_styles.py.
 Import from here for the cleanest API:
 
     from shared.report_standardization import (

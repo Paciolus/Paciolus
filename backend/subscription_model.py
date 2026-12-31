@@ -1,9 +1,7 @@
 """
 Subscription model for billing lifecycle management.
 
-Sprint 363: Phase L — Pricing Strategy & Billing Infrastructure.
-Phase LIX Sprint B: seat_count + additional_seats columns.
-Phase LX: BillingEvent append-only event log for post-launch analytics.
+Subscription and billing models, with the BillingEvent append-only event log for analytics.
 
 ZERO-STORAGE EXCEPTION: This module stores ONLY:
 - Subscription metadata (tier, status, billing interval, period dates, seat counts)
@@ -30,7 +28,7 @@ class SubscriptionStatus(str, PyEnum):
     """Stripe-aligned subscription lifecycle status.
 
     All 8 Stripe-documented subscription statuses mapped 1:1.
-    AUDIT-08-F1: extended from 4 to 8 statuses; unknown defaults to PAUSED (fail closed).
+    Unknown defaults to PAUSED (fail closed).
     """
 
     ACTIVE = "active"
@@ -43,11 +41,10 @@ class SubscriptionStatus(str, PyEnum):
     PAUSED = "paused"
 
 
-# QP-1 (CEO decision 2026-12-01): statuses that keep the plan's paid access.
+# Statuses that keep the plan's paid access.
 # PAST_DUE is included — a failed renewal keeps access while Stripe retries the
 # card; the dunning engine cancels (and drops to Free) 7 days after the third
 # failure (``billing.dunning_engine.process_grace_period_expirations``).
-# Before, AUDIT-08-F2 dropped the user to Free at the first failure.
 PAID_ACCESS_STATUSES: frozenset[SubscriptionStatus] = frozenset(
     {SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING, SubscriptionStatus.PAST_DUE}
 )
@@ -64,7 +61,7 @@ class BillingEventType(str, PyEnum):
     """Billing lifecycle event taxonomy.
 
     11 event types covering the complete subscription lifecycle.
-    Used for post-launch decision metrics (Phase LX).
+    Used for decision metrics.
     """
 
     # Trial lifecycle
@@ -85,10 +82,10 @@ class BillingEventType(str, PyEnum):
     PAYMENT_RECOVERED = "payment_recovered"
     PAYMENT_SUCCEEDED = "payment_succeeded"
 
-    # Invoice lifecycle (AUDIT-08-F6)
+    # Invoice lifecycle
     INVOICE_CREATED = "invoice_created"
 
-    # Dispute lifecycle (AUDIT-08-F5)
+    # Dispute lifecycle
     DISPUTE_CREATED = "dispute_created"
     DISPUTE_RESOLVED_WON = "dispute_resolved_won"
     DISPUTE_RESOLVED_LOST = "dispute_resolved_lost"
@@ -137,32 +134,31 @@ class Subscription(Base):
     current_period_start: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     current_period_end: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
-    # Seat management (Phase LIX Sprint B)
+    # Seat management
     seat_count: Mapped[int] = mapped_column(Integer, default=1, nullable=False)  # Base seats from plan
     additional_seats: Mapped[int] = mapped_column(Integer, default=0, nullable=False)  # Add-on seats purchased
 
-    # Upload quota tracking (Phase LXIX — billing-cycle-aligned)
+    # Upload quota tracking (billing-cycle-aligned)
     uploads_used_current_period: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    # Start of the monthly allowance window the counter belongs to (Sprint 790,
-    # PR #227 review). The allowance is monthly on every billing interval, so an
-    # annual plan rolls its window over each month rather than each renewal.
-    # NULL, or older than the current window (shared.entitlement_checks.
-    # upload_window_start), means the stored count is stale and reads as 0.
+    # Start of the monthly allowance window the counter belongs to. The allowance is monthly on every
+    # billing interval, so an annual plan rolls its window over each month rather than each renewal. NULL,
+    # or older than the current window (shared.entitlement_checks. upload_window_start), means the stored
+    # count is stale and reads as 0.
     uploads_window_start: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
-    # Seat mutation versioning (AUDIT-06 FIX 1 — optimistic concurrency + idempotency)
+    # Seat mutation versioning (optimistic concurrency + idempotency)
     seat_version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
     # Cancellation
     cancel_at_period_end: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
-    # Sprint 881 (AZ-09): a Stripe subscription for this user whose ID differs from
+    # A Stripe subscription for this user whose ID differs from
     # the one stored here while the stored one is still live. Sync never overwrites
     # the stored ID in that case; it records the other ID here for an operator.
     conflicting_stripe_subscription_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     conflict_detected_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
-    # DPA acceptance (Sprint 459 — PI1.3 / C2.1)
+    # DPA acceptance (SOC 2 PI1.3 / C2.1)
     # Timestamps when the customer accepted the Data Processing Addendum, and which version.
     dpa_accepted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     dpa_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
@@ -221,7 +217,7 @@ class CheckoutAttemptStatus(str, PyEnum):
 
 
 class CheckoutAttempt(Base):
-    """Durable identity of every Checkout Session opened for a new subscription (Sprint 881, AZ-09).
+    """Durable identity of every Checkout Session opened for a new subscription.
 
     Purchase admission locks the user row, then expires every earlier session
     still payable before opening a new one, so at most one checkout per account
@@ -257,7 +253,7 @@ class CheckoutAttempt(Base):
 
 
 class PromoRedemption(Base):
-    """A promo code Stripe confirmed on one of this account's subscriptions (Sprint 881, AZ-16).
+    """A promo code Stripe confirmed on one of this account's subscriptions.
 
     Each code works once per account: checkout refuses a code with a row here.
     Recorded from the subscription's metadata when Stripe confirms it with a
@@ -268,7 +264,7 @@ class PromoRedemption(Base):
     __table_args__ = (UniqueConstraint("user_id", "promo_code", name="uq_promo_redemptions_user_code"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    # Sprint 987: no index=True: uq_promo_redemptions_user_code (user_id, promo_code) serves it.
+    # No index=True: uq_promo_redemptions_user_code (user_id, promo_code) serves it.
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     promo_code: Mapped[str] = mapped_column(String(32), nullable=False)
     stripe_subscription_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
@@ -301,7 +297,7 @@ class ProcessedWebhookEvent(Base):
 
 class BillingEvent(Base):
     """
-    Append-only billing lifecycle event log — Phase LX.
+    Append-only billing lifecycle event log.
 
     Records key decision metrics for founder weekly review:
     - Trial starts / conversions / expirations

@@ -1,5 +1,5 @@
 """
-Billing analytics tests — Phase LX post-launch control.
+Billing analytics tests.
 
 Tests:
 - BillingEvent model creation and constraints
@@ -85,7 +85,7 @@ class TestBillingEventModel:
         assert "SUBSCRIPTION_CREATED" in repr(event)
 
     def test_all_event_types_valid(self):
-        """All 17 event types are accessible (AUDIT-08: +6 new types)."""
+        """All 17 event types are accessible."""
         assert len(BillingEventType) == 17
         expected = {
             "trial_started",
@@ -99,7 +99,6 @@ class TestBillingEventModel:
             "subscription_churned",
             "payment_failed",
             "payment_recovered",
-            # AUDIT-08 additions
             "payment_succeeded",
             "invoice_created",
             "dispute_created",
@@ -711,10 +710,9 @@ class TestWebhookEventRecording:
         assert len(expired_events) == 0
 
     def test_trial_will_end_sends_trial_ending_email(self, db_session, make_user, monkeypatch):
-        """Sprint 690: handle_subscription_trial_will_end must dispatch the
+        """handle_subscription_trial_will_end must dispatch the
         trial-ending email in addition to recording the billing event.
-        Previously email dispatch was deferred; this test prevents a
-        regression back to logging-only."""
+        This test prevents a regression to logging-only."""
         from billing import webhook_handler as wh
 
         user = make_user(email="trial_email@example.com")
@@ -764,7 +762,7 @@ class TestWebhookEventRecording:
         assert call["portal_url"] == "https://billing.example/portal"
 
     def test_trial_will_end_missing_trial_end_defaults_to_3_days(self, db_session, make_user, monkeypatch):
-        """Sprint 690: when Stripe omits trial_end, the email still fires
+        """When Stripe omits trial_end, the email still fires
         with the 3-day default (the standard Stripe notice window)."""
         from billing import webhook_handler as wh
 

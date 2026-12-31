@@ -34,7 +34,7 @@ class ARGeneratorBase:
 class ARSignAnomaliesGenerator(ARGeneratorBase):
     """AR-01b: Inject negative amounts in sub-ledger (credit-memo pattern).
 
-    Sprint 702: retargeted from ``ar_sign_anomalies`` (TB-level) to
+    Retargeted from ``ar_sign_anomalies`` (TB-level) to
     ``ar_sl_negative_invoice`` (SL-level). The generator's injection
     shape — a negative-amount invoice in the sub-ledger with the TB AR
     balance adjusted to stay positive — matches AR-01b's assertion, not
@@ -45,7 +45,7 @@ class ARSignAnomaliesGenerator(ARGeneratorBase):
     name = "ar_sign_anomalies"  # keep generator name stable for test param IDs
     target_test_key = "ar_sl_negative_invoice"
 
-    # Sprint 700: contract evidence.
+    # Contract evidence.
     from shared.engine_contract import GeneratorEvidence as _GE
 
     PRODUCES_EVIDENCE = _GE(

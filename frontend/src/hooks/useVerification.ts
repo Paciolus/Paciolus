@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useVerificationContext } from '@/contexts/VerificationContext'
 
 /**
- * useVerification — Sprint 58
+ * useVerification
  *
  * Reusable hook for resend verification + countdown timer logic.
  * Used by VerificationBanner and verification-pending page.

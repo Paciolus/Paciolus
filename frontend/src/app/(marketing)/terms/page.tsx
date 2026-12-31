@@ -5,11 +5,10 @@ import { scrollRegion } from '@/utils/scrollRegion'
 import { TERMS_SECTIONS } from './sections'
 
 /**
- * Terms of Service. Sprint 954 put them in the shared legal layout: the markup
- * was restructured and restyled, the text was not touched (legal pages change
- * only through counsel). The title, the effective-date line and the opening
- * notice are the document's own lines, passed to the layout. The Terms have no
- * summary lines, so there is no "In brief" box, and no version number to show.
+ * Terms of Service. They are shown in the shared legal layout. Their text changes only through
+ * counsel. The title, the effective-date line and the opening notice are the document's own lines,
+ * passed to the layout. The Terms have no summary lines, so there is no "In brief" box, and no
+ * version number to show.
  */
 
 export default function TermsPage() {
@@ -285,7 +284,7 @@ export default function TermsPage() {
         </ul>
       </section>
 
-      {/* Section 5: How We Handle Your Data (Sprint 841: facts corrected; counsel reviews the wording) */}
+      {/* Section 5: How We Handle Your Data (counsel reviews the wording) */}
       <section id="section-5" className="ps-legal-section">
         <h2>
           5. How We Handle Your Data

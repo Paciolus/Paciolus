@@ -50,7 +50,7 @@ from shared.saved_testing_config import (
 
 router = APIRouter(tags=["settings"])
 
-# Sprint 994: the testing threshold sections the settings screen saves, and
+# The testing threshold sections the settings screen saves, and
 # the name each refusal message uses.
 _TESTING_SECTIONS: tuple[tuple[SavedConfigSpec, str], ...] = (
     (JE_SPEC, "Journal entry testing"),
@@ -140,7 +140,7 @@ def update_practice_settings(
 
     current_settings = PracticeSettings.from_json(current_user.settings or "{}")
 
-    # Sprint 994: validate every methodology section before changing anything,
+    # Validate every methodology section before changing anything,
     # so a refused request stores nothing.
     weighted = (
         _validated_weighted_materiality(settings_input.weighted_materiality)

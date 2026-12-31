@@ -1,5 +1,5 @@
 /**
- * Sprint 890 (CEO brief 15B): accepted types, labels and limits are derived from the
+ * Accepted types, labels and limits are derived from the
  * backend's GET /upload/capabilities response; DEFAULT_UPLOAD_CAPABILITIES mirrors the
  * backend defaults (100 MiB, per-tool row limits, 5 bulk files, ODS off).
  */
@@ -34,7 +34,6 @@ describe('defaults mirror the backend', () => {
   it('100 MB, per-tool row limits, 5 bulk files', () => {
     expect(DEFAULT_UPLOAD_CAPABILITIES.max_file_size_bytes).toBe(100 * 1024 * 1024)
     expect(sizeLimitLabel(DEFAULT_UPLOAD_CAPABILITIES)).toBe('100 MB')
-    // Pre-launch order 20 (owner, 2026-12-24)
     expect(DEFAULT_UPLOAD_CAPABILITIES.default_max_rows).toBe(25_000)
     expect(DEFAULT_UPLOAD_CAPABILITIES.trial_balance_max_rows).toBe(50_000)
     expect(maxRowsFor('journal_entry_testing', DEFAULT_UPLOAD_CAPABILITIES)).toBe(50_000)

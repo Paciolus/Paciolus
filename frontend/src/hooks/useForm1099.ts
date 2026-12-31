@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * 1099 Vendor Threshold Review hook — Sprint 689e.
+ * 1099 Vendor Threshold Review hook.
  */
 
 import type { Form1099Request, Form1099Response } from '@/types/form1099'

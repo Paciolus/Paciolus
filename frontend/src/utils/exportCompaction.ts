@@ -1,12 +1,11 @@
 /**
- * Compact export requests — Sprint 1010 (pre-launch prompt 14, PERF A-02 / B-02).
+ * Compact export requests.
  *
- * The browser holds the analysis result and used to post all of it back for every
- * export, so a large analysis could not be exported. Each export now sends only the
- * fields its generator reads (the spec for its route, generated from
- * backend/shared/export_compact.py), with each list of records sent column by column
- * and each flagged transaction sent once. The export route expands the request to the
- * shape it has always read, so the PDF and CSV are unchanged.
+ * The browser holds the analysis result. Posting all of it back for every export would make a large
+ * analysis impossible to export, so each export sends only the fields its generator reads (the spec
+ * for its route, generated from backend/shared/export_compact.py), with each list of records sent
+ * column by column and each flagged transaction sent once. The export route expands the request to
+ * the full shape before it builds the PDF or CSV.
  *
  * This mirrors `compact_request` in backend/shared/export_compact.py; the golden cases in
  * src/__tests__/fixtures/exportCompaction.golden.json keep the two identical.

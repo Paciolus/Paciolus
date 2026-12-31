@@ -1,5 +1,5 @@
 """
-Tests for Settings API Endpoints — Sprint 242
+Tests for Settings API Endpoints
 
 Tests cover:
 - GET /settings/practice — returns practice settings

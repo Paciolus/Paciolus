@@ -1,5 +1,5 @@
 """
-Cash Flow Projector route tier-gate tests — Sprint 689g.
+Cash Flow Projector route tier-gate tests.
 """
 
 import sys
@@ -125,10 +125,10 @@ class TestCashFlowProjectorTierGate:
 
 
 @pytest.mark.usefixtures("bypass_csrf")
-class TestCashFlowProjectorSprint846Inputs:
+class TestCashFlowProjectorInputs:
     @pytest.mark.asyncio
     async def test_overdrawn_opening_balance_is_projected(self, professional_user, db_session):
-        """C6: an overdrawn opening balance was a 400."""
+        """An overdrawn opening balance is projected, not refused with a 400."""
         _override(professional_user, db_session)
         payload = {**_valid_payload(), "opening_balance": "-2500.00"}
         try:
@@ -143,7 +143,7 @@ class TestCashFlowProjectorSprint846Inputs:
 
     @pytest.mark.asyncio
     async def test_negative_aging_bucket_is_a_400_on_both_routes(self, professional_user, db_session):
-        """C5: a negative bucket was netted into ar_total but ignored by the projection."""
+        """A negative bucket would be netted into ar_total but ignored by the projection."""
         _override(professional_user, db_session)
         payload = _valid_payload()
         payload["ar_aging"]["days_31_60"] = "-500"

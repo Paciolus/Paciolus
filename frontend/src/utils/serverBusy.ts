@@ -1,5 +1,5 @@
 /**
- * Busy-server handling (Sprint 1013).
+ * Busy-server handling.
  *
  * Each API worker runs one large analysis or export at a time. A request that arrives while
  * it is busy gets 503 with code SERVER_BUSY and a delay (the `Retry-After` header, and

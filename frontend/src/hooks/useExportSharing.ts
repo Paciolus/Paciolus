@@ -1,13 +1,11 @@
 /**
- * Export Sharing Hook — Sprint 545c
+ * Export Sharing Hook
  *
  * Manage share links for exports (Professional+ tier).
  *
- * Sprint 1038 (pre-launch order 36A): createShare sends the backend's field
- * names (tool_name, export_format, export_data_b64, export_token) and returns
- * the share with its share_token. The token, blob and passcode live only in
- * memory for the length of the call: nothing here writes browser storage.
- * Sprint 1040 (36C): revoke by share ID.
+ * createShare sends the backend's field names (tool_name, export_format, export_data_b64,
+ * export_token) and returns the share with its share_token. The token, blob and passcode live only
+ * in memory for the length of the call: nothing here writes browser storage. Revoke by share ID.
  */
 
 'use client'
@@ -113,9 +111,8 @@ export function useExportSharing() {
     return null
   }, [token])
 
-  // Sprint 1040 (pre-launch order 36C): revoke by share ID, the only handle the
-  // list returns (the server keeps just the token's hash). The row leaves the
-  // list only when the server confirms the revoke.
+  // Revoke by share ID, the only handle the list returns (the server keeps just the token's hash).
+  // The row leaves the list only when the server confirms the revoke.
   const revokeShare = useCallback(async (shareId: number): Promise<boolean> => {
     setState(prev => ({ ...prev, error: null }))
     const { ok, error: apiError } = await apiDelete(`/export-sharing/shares/${shareId}`, token)

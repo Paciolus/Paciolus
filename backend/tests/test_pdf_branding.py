@@ -1,4 +1,4 @@
-"""Sprint 679: unit tests for PDF branding context + scope manager.
+"""Unit tests for PDF branding context + scope manager.
 
 Covers:
   * ``PDFBrandingContext`` immutable dataclass invariants.
@@ -150,9 +150,8 @@ class TestLoadPdfBrandingContext:
 
 
 class TestMemoTemplateReadsContextVar:
-    """Sprint 679 integration: memo template picks up branding from the
-    ContextVar set by ``apply_pdf_branding``. No memo-generator
-    signature changes required.
+    """The memo template picks up branding from the ContextVar set by ``apply_pdf_branding``. No
+    memo-generator signature changes required.
     """
 
     def test_blank_branding_does_not_fail(self):
@@ -164,7 +163,7 @@ class TestMemoTemplateReadsContextVar:
 
 
 class TestReportGeneratorsReadContextVar:
-    """Sprint 679 (completion): the three report PDFs that don't flow through
+    """The three report PDFs that don't flow through
     ``generate_testing_memo`` — the combined audit report, the financial
     statements PDF, and the anomaly summary — each read the active
     ``PDFBrandingContext`` via ``current_pdf_branding()`` at their entry
@@ -306,7 +305,7 @@ class TestReportGeneratorsReadContextVar:
         def _capture_cover(story, styles, metadata, doc_width, logo_path, **kwargs):
             cover_calls.append(kwargs)
 
-        # Sprint 813: page setup and the footer live in ``shared.memo_base.render_memo``,
+        # Page setup and the footer live in ``shared.memo_base.render_memo``,
         # which imports them at call time — patch them where they are defined.
         with (
             patch("shared.report_chrome.make_branded_page_footer") as mock_footer,

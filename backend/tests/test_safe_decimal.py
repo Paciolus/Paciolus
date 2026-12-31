@@ -2,9 +2,8 @@
 Monetary parsing in ``shared.parsing_helpers`` — every engine reads amounts
 through these two functions.
 
-Sprint 824 (from Sprint 823 discovery): "$(2,000.00)" parsed as +2,000 because
-the parenthetical check ran before the "$" was stripped, and "Infinity" parsed
-as a non-finite Decimal because the guard only knew "inf".
+"$(2,000.00)" is negative, so the "$" is stripped before the parenthetical check; "Infinity" is refused, not
+only "inf".
 """
 
 import sys

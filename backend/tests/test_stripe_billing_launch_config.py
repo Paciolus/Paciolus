@@ -1,9 +1,8 @@
-"""Sprint 903 (A5) — the live Stripe cutover must not be able to exit at boot.
+"""The live Stripe cutover must not be able to exit at boot.
 
-Launch sells Solo only, yet production `validate_billing_config()` used to
-require price IDs for all three paid tiers and `sys.exit(1)` without them; on a
-failed boot Render keeps serving the old (test-key) image, so the cutover would
-have failed silently. These tests pin:
+Launch sells Solo only, so production `validate_billing_config()` must not require price IDs for all three
+paid tiers: `sys.exit(1)` on boot makes Render keep serving the old image, and a cutover would fail
+silently. These tests pin:
 
 - production with only Solo prices + webhook secret validates clean (no exit)
 - a missing Solo price still exits in production
@@ -159,7 +158,7 @@ class TestReadinessBillingDependency:
 
 
 class TestBillingModeProbeIsBounded:
-    """PR #365 review: a slow Stripe must not hold /health/ready open."""
+    """A slow Stripe must not hold /health/ready open."""
 
     def test_slow_stripe_returns_still_running_quickly(self, clean_price_env):
         import threading

@@ -1,5 +1,5 @@
 """
-Tests for Cryptographic Audit Log Chaining — Sprint 461
+Tests for Cryptographic Audit Log Chaining
 
 Tests cover:
 - HMAC-SHA512 chain hash computation (deterministic, unique)
@@ -464,7 +464,7 @@ class TestSecretDomainSeparation:
 
 
 # =============================================================================
-# Sprint 845 (claims review Part 6): one chaining rule for writes and verification
+# One chaining rule for writes and verification
 # =============================================================================
 
 
@@ -497,13 +497,13 @@ class TestPerUserChain:
         assert result.is_valid and result.records_checked == 3
 
     def test_legacy_cross_user_links_still_verify(self, db_session, make_user):
-        """Rows written before Sprint 845 linked to any user's latest record."""
+        """Older rows can be linked to any user's latest record."""
         alice = make_user(email="chain_legacy_a@example.com")
         bob = make_user(email="chain_legacy_b@example.com")
         a1 = _make_activity_log(db_session, alice)
         a1.chain_hash = compute_chain_hash(GENESIS_HASH, a1)
         b1 = _make_activity_log(db_session, bob)
-        b1.chain_hash = compute_chain_hash(a1.chain_hash, b1)  # legacy: linked to Alice's row
+        b1.chain_hash = compute_chain_hash(a1.chain_hash, b1)  # older rule: linked to Alice's row
         db_session.flush()
         assert verify_audit_chain(db_session, b1.id, b1.id, user_id=bob.id).is_valid
 
@@ -518,7 +518,7 @@ class TestPerUserChain:
 
     def test_unchained_rows_are_reported_not_skipped_silently(self, db_session, make_user):
         user = make_user(email="chain_unchained@example.com")
-        old = _make_activity_log(db_session, user)  # no chain_hash, like pre-Sprint-461 rows
+        old = _make_activity_log(db_session, user)  # no chain_hash, like rows from before the chain
         r1 = _chain(db_session, _make_activity_log(db_session, user))
         result = verify_audit_chain(db_session, old.id, r1.id, user_id=user.id)
         assert result.is_valid and result.unchained_records == 1

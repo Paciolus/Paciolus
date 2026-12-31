@@ -1,5 +1,5 @@
 /**
- * Sprint 1013: a busy-server 503 is retried after the stated delay with the same request,
+ * A busy-server 503 is retried after the stated delay with the same request,
  * so an upload completes without the user choosing the file again, and the user is told why.
  */
 import { renderHook, act } from '@testing-library/react'

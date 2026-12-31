@@ -1,8 +1,8 @@
 """
-Admin Dashboard Routes — Phase LXIX: Pricing v3 (Phase 7).
+Admin Dashboard Routes.
 
 Team overview and member usage. Team activity history (list and CSV export) is
-parked: both routes answer 501 (owner decision, 2026-12-23).
+parked: both routes answer 501.
 Gated to Professional+ tiers with admin_dashboard entitlement.
 
 Route group prefix: /admin
@@ -49,7 +49,7 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 
 def _get_admin_org(db: Session, user: User) -> Organization:
     """Get the user's org and verify admin_dashboard access."""
-    # AUDIT-08: pass db so subscription status is checked (not sessionless fallback)
+    # Pass db so subscription status is checked (not sessionless fallback)
     check_admin_dashboard_access(user, db)
 
     member = db.query(OrganizationMember).filter(OrganizationMember.user_id == user.id).first()
@@ -95,8 +95,8 @@ def get_overview(
     # Seat count
     total_members = len(member_ids)
 
-    # The firm has one upload counter, on its owner's subscription. Sprint 1080 (owner decision
-    # 2026-12-24): show that number, the one billing enforces, not browser-written ActivityLog rows.
+    # The firm has one upload counter, on its owner's subscription. Show that number, the one billing
+    # enforces, not browser-written ActivityLog rows.
     owner = db.query(User).filter(User.id == org.owner_user_id).one()
 
     now = datetime.now(UTC)
@@ -135,9 +135,8 @@ def get_overview(
     }
 
 
-# Team activity history is parked (owner decision, 2026-12-23): nothing records a
-# TeamActivityLog row yet, so these two routes answer 501 after the access checks
-# (401 / 403 / 422 still come first). The query code stays in the helpers below.
+# Team activity history is parked: nothing records a TeamActivityLog row, so these two routes answer 501
+# after the access checks (401 / 403 / 422 still come first). The query code stays in the helpers below.
 TEAM_ACTIVITY_NOT_AVAILABLE = "Team activity history is not available yet."
 
 
@@ -160,7 +159,7 @@ def get_team_activity(
     raise HTTPException(status_code=501, detail=TEAM_ACTIVITY_NOT_AVAILABLE)
 
 
-# Parked, not offered at launch: no route or screen uses this (owner decision, 2026-12-23). Kept on purpose; don't delete as unused.
+# Parked, not offered at launch: no route or screen uses this. Kept on purpose; don't delete as unused.
 def _team_activity_rows(
     db: Session, org: Organization, days: int, tool_name: str | None, member_id: int | None
 ) -> list[dict[str, Any]]:
@@ -200,9 +199,9 @@ def get_usage_by_member(
 ) -> list[dict[str, Any]]:
     """Per-member analysis runs in the firm's current allowance period.
 
-    Sprint 1080 (owner decision 2026-12-24): counted from ToolActivity, which the server writes
+    Counted from ToolActivity, which the server writes
     for each tool run, failed ones included; the metered count is not split by member.
-    Every member has a row, with 0 for no runs; most runs first, then by name (Sprint 1081).
+    Every member has a row, with 0 for no runs; most runs first, then by name.
     """
     org = _get_admin_org(db, user)
     member_ids = _org_member_ids(db, org.id)
@@ -263,7 +262,7 @@ def export_activity_csv(
     raise HTTPException(status_code=501, detail=TEAM_ACTIVITY_NOT_AVAILABLE)
 
 
-# Parked, not offered at launch: no route or screen uses this (owner decision, 2026-12-23). Kept on purpose; don't delete as unused.
+# Parked, not offered at launch: no route or screen uses this. Kept on purpose; don't delete as unused.
 def _team_activity_csv(db: Session, org: Organization, days: int) -> Response:
     """Team activity as CSV (the body of GET /admin/export-activity-csv before it was parked)."""
     activities = (

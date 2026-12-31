@@ -30,7 +30,7 @@ async def audit_payroll_testing(
     session_scope: SessionScope = Depends(get_session_scope),
 ) -> Response:
     """Run automated payroll & employee testing on a payroll register."""
-    # Sprint 836: the user's saved thresholds, reported back on the result.
+    # The user's saved thresholds, reported back on the result.
     saved = load_saved_testing_config(current_user, PAYROLL_SPEC)
     return await run_single_file_testing(
         file=file,

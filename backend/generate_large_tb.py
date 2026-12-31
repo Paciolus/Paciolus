@@ -109,11 +109,11 @@ def generate_trial_balance(num_rows: int, output_file: str) -> None:
 
     # Combine all accounts
     all_accounts = (
-        [(acc, "asset") for acc in ASSET_ACCOUNTS] +
-        [(acc, "liability") for acc in LIABILITY_ACCOUNTS] +
-        [(acc, "equity") for acc in EQUITY_ACCOUNTS] +
-        [(acc, "revenue") for acc in REVENUE_ACCOUNTS] +
-        [(acc, "expense") for acc in EXPENSE_ACCOUNTS]
+        [(acc, "asset") for acc in ASSET_ACCOUNTS]
+        + [(acc, "liability") for acc in LIABILITY_ACCOUNTS]
+        + [(acc, "equity") for acc in EQUITY_ACCOUNTS]
+        + [(acc, "revenue") for acc in REVENUE_ACCOUNTS]
+        + [(acc, "expense") for acc in EXPENSE_ACCOUNTS]
     )
 
     # Generate rows
@@ -165,12 +165,14 @@ def generate_trial_balance(num_rows: int, output_file: str) -> None:
         total_debits += debit
         total_credits += credit
 
-        rows.append({
-            "Account Number": account_number,
-            "Account Name": full_account_name,
-            "Debit": debit if debit > 0 else "",
-            "Credit": credit if credit > 0 else "",
-        })
+        rows.append(
+            {
+                "Account Number": account_number,
+                "Account Name": full_account_name,
+                "Debit": debit if debit > 0 else "",
+                "Credit": credit if credit > 0 else "",
+            }
+        )
 
         if (i + 1) % 10000 == 0:
             print(f"  Generated {i + 1:,} rows...")
@@ -180,30 +182,36 @@ def generate_trial_balance(num_rows: int, output_file: str) -> None:
     if abs(difference) > 0.01:
         if difference > 0:
             # Need more credits
-            rows.append({
-                "Account Number": "9999-999",
-                "Account Name": "Suspense Account",
-                "Debit": "",
-                "Credit": round(difference, 2),
-            })
+            rows.append(
+                {
+                    "Account Number": "9999-999",
+                    "Account Name": "Suspense Account",
+                    "Debit": "",
+                    "Credit": round(difference, 2),
+                }
+            )
             total_credits += difference
         else:
             # Need more debits
-            rows.append({
-                "Account Number": "9999-999",
-                "Account Name": "Suspense Account",
-                "Debit": round(abs(difference), 2),
-                "Credit": "",
-            })
+            rows.append(
+                {
+                    "Account Number": "9999-999",
+                    "Account Name": "Suspense Account",
+                    "Debit": round(abs(difference), 2),
+                    "Credit": "",
+                }
+            )
             total_debits += abs(difference)
     else:
         # Add a zero-balance placeholder
-        rows.append({
-            "Account Number": "9999-999",
-            "Account Name": "Suspense Account",
-            "Debit": "",
-            "Credit": "",
-        })
+        rows.append(
+            {
+                "Account Number": "9999-999",
+                "Account Name": "Suspense Account",
+                "Debit": "",
+                "Credit": "",
+            }
+        )
 
     # Write to CSV
     print(f"Writing to {output_file}...")

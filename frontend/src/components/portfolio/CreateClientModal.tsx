@@ -9,7 +9,7 @@ import { getInputClasses, getSelectClasses } from '@/utils';
 import { fadeScale } from '@/lib/motion';
 
 /**
- * CreateClientModal - Sprint 17 Portfolio Dashboard Component
+ * CreateClientModal - Portfolio Dashboard Component
  *
  * Design: "Obsidian Vault" modal aesthetic with Tier 2 Form Validation
  * - Sage Green border shift for active/focused inputs

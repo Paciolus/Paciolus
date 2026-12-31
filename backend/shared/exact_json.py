@@ -1,4 +1,4 @@
-"""Exact JSON numbers for monetary Decimals — Sprint 884 (TQ-12 / OUT-19).
+"""Exact JSON numbers for monetary Decimals.
 
 Pydantic writes a Decimal into JSON as a string and a float with at most 17
 significant digits, so an amount such as 90,071,992,547,409.93 either changed
@@ -129,10 +129,9 @@ class ExactNumberMiddleware:
 class DecimalJSONRequest(Request):
     """A request whose JSON body reads decimal numbers as ``Decimal``, not float.
 
-    Sprint 884 (TQ-12): an export that receives amounts back from the client
-    (the financial statements export takes the lead-sheet grouping) lost
-    digits when the body was parsed: 90071992547409.93 became ...409.94 before
-    the builder saw it.
+    An export that receives amounts back from the client (the financial statements export takes the
+    lead-sheet grouping) must not lose digits when the body is parsed: a float would turn 90071992547409.93
+    into ...409.94.
     """
 
     async def json(self) -> Any:

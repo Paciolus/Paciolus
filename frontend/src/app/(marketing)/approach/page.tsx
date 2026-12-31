@@ -5,8 +5,7 @@ import { MARKETING_IMAGES } from '@/content/marketing-images'
 import { RETENTION_STATEMENT, SHARE_RETENTION, STORAGE_STATEMENT, WE_DONT_KEEP, WE_KEEP } from '@/content/storage-statement'
 import './approach.css'
 
-// Sprint 861: the "Traditional SaaS vs Paciolus" comparison was unsourced.
-// This table says only what happens to each kind of data. Sprint 952: the
+// This table says only what happens to each kind of data. The
 // parenthetical in two rows is shown as a small note under the name.
 const dataRows: { what: string; note?: string; where: string; howLong: string }[] = [
   { what: 'Uploaded file', where: 'Server memory', howLong: 'For the request. A previewed PDF or workbook: up to 10 minutes' },
@@ -18,7 +17,7 @@ const dataRows: { what: string; note?: string; where: string; howLong: string }[
 ]
 
 /**
- * Sprint 952: the store list (one source with the rest of the site,
+ * The store list (one source with the rest of the site,
  * content/storage-statement.ts) grouped under sub-headings. Groups pick items
  * by their text so a reworded item fails `ApproachPage.test.tsx` (every item
  * must appear exactly once) instead of silently vanishing.
@@ -119,12 +118,12 @@ export default function ApproachPage() {
         </div>
       </section>
 
-      {/* 2. The two flows (Sprint 862 diagram, redrawn in Sprint 952) */}
+      {/* 2. The two flows */}
       <StageSection id="flows" eyebrow="Two flows" title="What happens to a file, step by step." alt bordered>
         <DataFlowDiagram />
       </StageSection>
 
-      {/* 3. Data table (Sprint 861) */}
+      {/* 3. Data table */}
       <StageSection id="retention" eyebrow="Retention" title="What happens to each kind of data.">
         <div className="ps-card ps-approach-table-card">
           <table className="ps-table">

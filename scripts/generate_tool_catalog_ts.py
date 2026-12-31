@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """Write frontend/src/content/tool-catalog.generated.ts from backend/tools_registry.py.
 
-Sprint 891 (CEO brief 16A, review ST-07): the registry lists the tools, but the dashboard, the
-activity feed and the engagement workspace each kept their own table, and the six most recently
-promoted tools were missing from some. The frontend tables now derive from this generated file.
+The registry lists the tools. The dashboard, the activity feed and the engagement workspace derive their
+tables from this generated file, so a promoted tool cannot be missing from one of them.
 
     python scripts/generate_tool_catalog_ts.py          # write
     python scripts/generate_tool_catalog_ts.py --check  # exit 1 if out of date
 
-``backend/tests/test_sprint_891_tool_catalog.py`` runs the check.
+``backend/tests/test_tool_catalog.py`` runs the check.
 """
 
 from __future__ import annotations

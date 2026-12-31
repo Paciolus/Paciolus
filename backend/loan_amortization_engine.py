@@ -1,5 +1,5 @@
 """
-Loan Amortization Engine (Sprint 625).
+Loan Amortization Engine.
 
 Generates period-by-period amortization schedules for fixed and variable-rate
 loans. Supports standard level-payment amortization, interest-only loans,
@@ -8,18 +8,16 @@ principal payments. Form-input only — zero-storage compliant.
 
 All monetary math uses Decimal with HALF_UP rounding.
 
-**The loan amortizes on cent-quantized balances** (Sprint 796), which is both
+**The loan amortizes on cent-quantized balances**, which is both
 what a servicer does and the only arrangement under which the printed schedule
 reconciles. Two quantities are rounded per period — the interest accrual and
 the scheduled payment — and principal and the ending balance are *derived*
 from them, so every row foots across and the balance column reconciles down
 the page.
 
-Until 2026-10-22 the running balance was carried at full precision and each
-column was rounded independently at output. That compares ``_q(a) + _q(b)``
-against ``_q(a + b)``: 21.5% of rows did not foot, and 10% of loans produced a
-suggested journal entry whose debits did not equal its credits. See
-``tests/test_loan_amortization_engine.py::TestScheduleIntegrity``.
+Carrying the running balance at full precision and rounding each column independently at output would
+compare ``_q(a) + _q(b)`` against ``_q(a + b)``: rows would not foot, and a suggested journal entry's debits
+might not equal its credits. See ``tests/test_loan_amortization_engine.py::TestScheduleIntegrity``.
 """
 
 from __future__ import annotations
@@ -217,7 +215,7 @@ class AmortizationResult:
     journal_entry_templates: list[JournalEntryTemplate]
 
     def column_totals(self) -> dict[str, Decimal]:
-        """Sprint 884 (OUT-06): each summable schedule column, totalled from its rows.
+        """Each summable schedule column, totalled from its rows.
 
         Exports put each figure under the column it totals; balances are not
         summed — the final ending balance is shown on its own.
@@ -331,23 +329,18 @@ def generate_amortization_schedule(config: LoanConfig) -> AmortizationResult:
     else:  # INTEREST_ONLY
         scheduled_payment = config.principal * period_rate
 
-    # ROUNDING COMPOSITION — the schedule must foot (Sprint 796)
+    # ROUNDING COMPOSITION — the schedule must foot
     # ----------------------------------------------------------
-    # The loan is amortized on **cent-quantized balances**, which is both what
-    # a loan servicer actually does and the only way the printed schedule
-    # reconciles. Previously the running balance was carried at full Decimal
-    # precision and each column was rounded independently at output, which
-    # compares ``_q(a) + _q(b)`` against ``_q(a + b)``. Those differ by a cent
-    # whenever both halves round the same way.
+    # The loan is amortized on **cent-quantized balances**, which is both what a loan servicer actually does
+    # and the only way the printed schedule reconciles. Carrying it at full Decimal precision and rounding
+    # each column independently at output compares ``_q(a) + _q(b)`` against ``_q(a + b)``. Those differ by
+    # a cent whenever both halves round the same way.
     #
-    # Measured before this change, over 48 standard loans / 6,912 rows:
-    #   * 1,487 rows (21.51%) where ``interest + principal != payment``
-    #   * 1,721 rows (24.90%) where ``begin - principal - extra != ending``
-    #   * and, across 420 loan configurations, 42 (10.0%) whose period-1
-    #     suggested journal entry did not balance — built from those same
-    #     columns, so an out-of-balance JE was handed to the practitioner.
+    # Without this, some rows have ``interest + principal != payment`` or
+    # ``begin - principal - extra != ending``, and the period-1 suggested journal
+    # entry built from those same columns may not balance.
     #
-    # Two quantities are now rounded, and the rest are derived from them:
+    # Two quantities are rounded, and the rest are derived from them:
     #   interest  = _q(balance x periodic rate)   -- what the note specifies
     #   payment   = _q(scheduled payment)         -- what the borrower remits
     #   principal = payment - interest            -- definitionally the residual

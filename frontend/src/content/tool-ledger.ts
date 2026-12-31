@@ -1,17 +1,13 @@
 /**
- * Tool Ledger data — Sprint 717 (expanded from Sprint 706's 12 to canonical 18).
+ * Tool Ledger data.
  *
  * Canonical catalog of the 18 auditor-focused Paciolus tools, rendered
  * by `<ToolLedger>` as a bound-ledger grid on the homepage.
  *
  * Tool count history:
- *   - Sprint 706: 12 entries (original audit-tool catalog)
- *   - Sprint 689b–g: backend promoted 6 tools (SOD, Intercompany, W-2, 1099,
- *     Book-to-Tax, Cash Flow Projector) but the frontend ledger was not updated.
- *   - Sprint 717: ledger expanded 12 → 18 to match `backend/tools_registry.py`
- *     (the canonical SSOT for the catalog). Multi-Currency (689a) is a
- *     side-car panel promoted to its own page, NOT a new audit tool, and is
- *     intentionally excluded from this 18-tool ledger.
+ *   - Matches `backend/tools_registry.py` (the canonical SSOT for the catalog). Multi-Currency is a
+ *     side-car panel with its own page, NOT an audit tool, and is intentionally excluded from this
+ *     18-tool ledger.
  *
  * SOURCE OF TRUTH: `backend/tools_registry.py` `MARKETING_AUDIT_TOOL_COUNT`.
  * CI test `tests/test_catalog_consistency.py` enforces equivalence — if
@@ -41,7 +37,7 @@ export interface LedgerEntry {
   summary: string
   href: string
   /**
-   * Sprint 904 (AE-3): the tool exports CSV only — no PDF memo. Labelled
+   * The tool exports CSV only — no PDF memo. Labelled
    * `BETA_TOOL_LABEL` wherever it is listed, and kept out of lead marketing.
    */
   beta?: true
@@ -257,14 +253,14 @@ export const TOOL_LEDGER: LedgerEntry[] = [
 export const CANONICAL_TOOL_COUNT = 18
 
 /**
- * Total automated tests across the tools that run a test battery (Sprint 842).
+ * Total automated tests across the tools that run a test battery.
  * Derived, so marketing copy cannot drift from the ledger — it said "140+"
  * while the ledger summed to 97. Tied to the backend registry by
  * `tests/test_pricing_copy_consistency.py`.
  */
 export const TOTAL_AUTOMATED_TESTS = TOOL_LEDGER.reduce((sum, t) => sum + (t.testCount ?? 0), 0)
 
-/** Test count for one tool, from the ledger (Sprint 843 — pages had drifted). */
+/** Test count for one tool, from the ledger, so pages cannot drift. */
 export function testCountFor(id: string): number {
   const n = TOOL_LEDGER.find(t => t.id === id)?.testCount
   if (n == null) throw new Error(`tool-ledger: ${id} has no testCount`)
@@ -280,7 +276,7 @@ if (TOOL_LEDGER.length !== CANONICAL_TOOL_COUNT) {
   )
 }
 
-/** Whether a tool is labelled Beta (Sprint 904, AE-3). */
+/** Whether a tool is labelled Beta. */
 export function isBetaTool(id: string): boolean {
   return TOOL_LEDGER.some(t => t.id === id && t.beta === true)
 }

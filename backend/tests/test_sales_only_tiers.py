@@ -1,8 +1,7 @@
 """
-Sprint 858 — Solo-only checkout gating.
+Solo-only checkout gating.
 
-Launch sells Solo only. Until Sprint 853 makes clients firm-owned,
-``billing.price_config.SELF_SERVE_TEAM_TIERS_ENABLED`` is off and every
+Launch sells Solo only. While ``billing.price_config.SELF_SERVE_TEAM_TIERS_ENABLED`` is off and every
 self-serve path onto Professional/Enterprise is refused:
 
 - POST /billing/create-checkout-session (new purchase or upgrade) → 403
@@ -59,9 +58,8 @@ def overrides(db_session, user):
 def stripe_mocks():
     """Stub every Stripe touchpoint the orchestrator reaches.
 
-    Sprint 881 added checkout admission (existing subscriptions, open sessions),
-    which reads Stripe through ``billing.stripe_client.get_stripe``: an empty
-    ``FakeStripe`` answers "nothing open" without a key.
+    Checkout admission (existing subscriptions, open sessions) reads Stripe through
+    ``billing.stripe_client.get_stripe``: an empty ``FakeStripe`` answers "nothing open" without a key.
     """
     fake = FakeStripe(price_intervals={})
     with (
@@ -86,7 +84,7 @@ async def _post_checkout(tier: str, **extra):
 
 
 def test_flag_defaults_off():
-    """Sprint 853 flips this; until then it must ship off."""
+    """It must ship off."""
     assert price_config.SELF_SERVE_TEAM_TIERS_ENABLED is False
     assert price_config.is_self_serve_purchasable("solo")
     assert not price_config.is_self_serve_purchasable("professional")

@@ -1,4 +1,4 @@
-"""Backward-compatibility shim for the recon engine (Sprint 753, ADR-018).
+"""Backward-compatibility shim for the recon engine.
 
 The implementation moved to `services.audit.flux.recon` as the pilot
 relocation under ADR-018's per-tool domain package layout. This module

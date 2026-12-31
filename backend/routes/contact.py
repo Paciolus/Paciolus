@@ -1,7 +1,6 @@
 """
-Paciolus API — Contact Form
-Sprint 132: Public contact form endpoint
-Sprint 939: the visitor gets a fixed-wording acknowledgment once the team copy is sent
+Paciolus API — Public contact form endpoint. The visitor gets a fixed-wording acknowledgment once the team
+copy is sent.
 
 POST /contact/submit — rate limited, honeypot-protected
 """

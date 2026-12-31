@@ -2,7 +2,7 @@ import { formatCurrency } from '@/utils'
 import type { CashFlowStatement } from './types'
 
 export function CashFlowTable({ cashFlow }: { cashFlow: CashFlowStatement }) {
-  // Sprint 1129: every total needs the changes since a prior period, so without one none is stated.
+  // Every total needs the changes since a prior period, so without one none is stated.
   const total = (amount: number) => (cashFlow.hasPriorPeriod ? formatCurrency(amount) : 'Not computed')
   const totalColor = (amount: number) =>
     cashFlow.hasPriorPeriod && amount < 0 ? 'text-theme-error-text' : 'text-content-primary'

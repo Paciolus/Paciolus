@@ -1,4 +1,4 @@
-"""What trial balance diagnostics records about its methodology (Sprint 1107)."""
+"""What trial balance diagnostics records about its methodology."""
 
 from __future__ import annotations
 
@@ -266,7 +266,7 @@ def _material_rule() -> str:
 
 
 def _lists() -> tuple[FixedRuleSpec, ...]:
-    """Word and pattern lists. Outputs state each list's size and version only (owner 2026-12-26)."""
+    """Word and pattern lists. Outputs state each list's size and version only."""
     entries: tuple[tuple[str, str, str, str, Callable[[], list[str]]], ...] = (
         ("classifier_words", CLASSIFYING, "Account type from the name", "keywords with weights", _classifier_words),
         ("contra_words", CLASSIFYING, "Contra accounts", "name patterns", _contra_words),

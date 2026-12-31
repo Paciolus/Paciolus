@@ -1,6 +1,5 @@
 /**
  * Paciolus useFollowUpItems Hook
- * Sprint 100: Follow-Up Items UI
  *
  * CRUD hook for follow-up items, following useEngagement pattern.
  *

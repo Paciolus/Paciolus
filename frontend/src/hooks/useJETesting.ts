@@ -1,7 +1,7 @@
 /**
- * useJETesting Hook (Sprint 66, refactored Sprint 82, factory Sprint 161)
+ * useJETesting Hook
  *
- * Journal Entry Testing upload hook. Sprint 831: sends the auditor's holiday
+ * Journal Entry Testing upload hook. Sends the auditor's holiday
  * calendar for the client with each run when one is set.
  * data-handling: file processed on backend, results ephemeral.
  */

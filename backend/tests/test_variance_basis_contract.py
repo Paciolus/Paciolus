@@ -1,5 +1,5 @@
 """
-Sprint 765 — Variance basis declaration contract tests.
+Variance basis declaration contract tests.
 
 Asserts that every variance-emitting response surfaces ``variance_basis``
 + ``variance_formula`` and that the declared basis matches the actual
@@ -182,8 +182,7 @@ async def test_compare_periods_route_emits_variance_basis_on_wire() -> None:
     """The Pydantic response model must surface variance_basis on the wire.
 
     Without this, the response_model would silently strip the field and
-    the engine's emission would never reach consumers.  Sprint 765/767
-    contract guarantee.
+    the engine's emission would never reach consumers.
     """
     from auth import require_current_user
     from shared import entitlement_checks

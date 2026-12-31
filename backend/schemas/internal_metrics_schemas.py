@@ -1,7 +1,7 @@
 """
 Pydantic response schemas for internal metrics endpoints.
 
-Sprint 589: Founder Ops dashboard — MRR, ARR, churn, trial funnel.
+Founder Ops dashboard — MRR, ARR, churn, trial funnel.
 All monetary values in USD as floats with 2-decimal precision.
 """
 

@@ -4,7 +4,7 @@
  * Renders stacked row items with optional avatar circle,
  * title/subtitle lines, and trailing element.
  *
- * Sprint 209: Phase XXVII — Shared Skeleton Components
+ * Shared Skeleton Components
  */
 
 interface ListSkeletonProps {

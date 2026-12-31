@@ -1,6 +1,6 @@
-"""Convenience currency conversion for a trial balance — Sprint 890 (CEO brief 15D, review ST-11).
+"""Convenience currency conversion for a trial balance.
 
-CEO decision 2026-11-20: every account is converted at one closing rate per currency — the latest
+Every account is converted at one closing rate per currency — the latest
 rate in the user's saved rate table — and the result is labelled a **convenience conversion**. It
 is not translation under ASC 830 or IAS 21 (which would use average rates for income and expenses
 and historical rates for equity). Every converted figure carries the rate, the rate's date and its

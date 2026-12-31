@@ -1,5 +1,5 @@
 /**
- * PolicyMarkdown (Sprint 862) — the renderer for the published compliance documents.
+ * PolicyMarkdown — the renderer for the published compliance documents.
  */
 import { PolicyMarkdown, parseBlocks } from '@/components/policy/PolicyMarkdown'
 import { DATA_HANDLING_ARCHITECTURE_MD, SECURITY_POLICY_MD, SUBPROCESSOR_LIST_MD } from '@/content/policies.generated'

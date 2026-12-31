@@ -1,5 +1,5 @@
 """
-Tests for Sprint 199: Token Revocation on Password Change.
+Tests for token revocation on password change.
 
 Covers:
 - password_changed_at column on User model

@@ -1,6 +1,6 @@
 /**
  * Paciolus Theme Utilities
- * Phase 2 Refactor: Oat & Obsidian Design System
+ * Oat & Obsidian Design System
  *
  * Centralizes theme-related class mappings and color logic.
  * Based on: skills/theme-factory/themes/oat-and-obsidian.md
@@ -218,7 +218,6 @@ export function getRiskLevelClasses(level: ThresholdRiskLevel): string {
 
 /**
  * Standardized spring transition presets.
- * Consolidates 10+ inline spring configs down to 4 named presets.
  */
 export const SPRING = {
   /** Gentle entrances — login, register, page containers */

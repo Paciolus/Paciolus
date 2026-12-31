@@ -1,5 +1,5 @@
 /**
- * Sprint 873: materiality coverage rows are not risks.
+ * Materiality coverage rows are not risks.
  *
  * `audit/rules/concentration.py` emits "Represents 42.0% of total revenues —
  * coverage observation, not an anomaly" rows with `coverage_analysis: true`

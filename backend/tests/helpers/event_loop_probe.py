@@ -1,4 +1,4 @@
-"""Probe: does a route keep the event loop free while its blocking work runs? (Sprint 890, CEO brief 15E)
+"""Probe: does a route keep the event loop free while its blocking work runs?
 
 ``blocking_stand_in()`` returns a function to patch over a blocking dependency (a Stripe call, an S3
 put, a ZIP inspection, a database check). It signals when it is entered, then waits until the test

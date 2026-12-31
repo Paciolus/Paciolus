@@ -1,10 +1,10 @@
 /**
- * Next.js server instrumentation — Sprint 1053.
+ * Next.js server instrumentation.
  *
  * Next.js calls register() once when a server instance starts. It loads the Sentry server
  * configuration (sentry.server.config.ts, which initializes only when NEXT_PUBLIC_SENTRY_DSN is set)
  * in the Node.js runtime. onRequestError reports errors thrown in Server Components, route handlers
- * and the proxy; before this file existed nothing loaded the server configuration.
+ * and the proxy. Nothing else loads the server configuration.
  */
 import * as Sentry from "@sentry/nextjs";
 

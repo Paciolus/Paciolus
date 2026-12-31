@@ -1,5 +1,5 @@
 /**
- * Sprint 994: when the API refuses a settings save, the screen says so.
+ * When the API refuses a settings save, the screen says so.
  *
  * Uses the real useSettings hook; only the API call is mocked, returning the
  * 422 the backend now sends for a value the engines would ignore.

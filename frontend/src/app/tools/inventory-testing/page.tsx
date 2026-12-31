@@ -9,13 +9,13 @@ import { useInventoryTesting } from '@/hooks/useInventoryTesting'
 import { registryStandards, testCountFor } from '@/content/tool-ledger'
 
 /**
- * Inventory Testing — Tool 11 (Sprint 119)
+ * Inventory Testing — Tool 11
  *
  * IAS 2 / ISA 500 / ISA 540: inventory register anomaly indicators (no count attendance — ISA 501 not cited).
  * Upload an inventory register for automated testing — the battery declared in the registry
  * for inventory anomaly indicators across structural, statistical, and advanced tiers.
  *
- * Sprint 892 (17C): the page shell is shared (SingleFileTestingPage); this file holds what is
+ * The page shell is shared (SingleFileTestingPage); this file holds what is
  * specific to the tool.
  */
 export default function InventoryTestingPage() {
@@ -52,7 +52,7 @@ export default function InventoryTestingPage() {
         defaultStem: 'inventory_testing',
       }}
       extraExportFields={result => ({
-        // Sprint 1096: the run's methodology record, printed by the memo and the CSV.
+        // The run's methodology record, printed by the memo and the CSV.
         methodology: result.methodology ?? null,
       })}
       renderResult={result => (

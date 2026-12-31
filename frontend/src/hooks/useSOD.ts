@@ -1,12 +1,11 @@
 'use client'
 
 /**
- * Segregation of Duties hook — Sprint 689b.
+ * Segregation of Duties hook.
  *
- * Wraps the three SoD endpoints: GET /audit/sod/rules, POST /audit/sod/analyze,
- * POST /audit/sod/analyze.csv. Available on every paid tier as of Sprint 789
- * (previously Enterprise-only, which contradicted the pricing page and Terms);
- * Free tier still gets a 403 from the standard entitlement check.
+ * Wraps the three SoD endpoints: GET /audit/sod/rules, POST /audit/sod/analyze, POST
+ * /audit/sod/analyze.csv. Available on every paid tier; Free tier gets a 403 from the standard
+ * entitlement check.
  */
 
 import { useCallback, useState } from 'react'

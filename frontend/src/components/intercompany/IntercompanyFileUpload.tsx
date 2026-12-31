@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Intercompany long-format CSV upload surface — Sprint 689c.
+ * Intercompany long-format CSV upload surface.
  *
  * One file drop. Rows are parsed client-side and pivoted into a
  * grouped-entity JSON payload matching /audit/intercompany-elimination.

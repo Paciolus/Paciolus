@@ -1,4 +1,4 @@
-"""Sprint 872 (AZ-14): every error response has one shape.
+"""Every error response has one shape.
 
 Through the real middleware stack (``main.app``), the errors produced by
 route handlers *and* by middleware — 401, CSRF 403, impersonation 403, 400/413

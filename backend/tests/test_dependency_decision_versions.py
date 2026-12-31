@@ -1,29 +1,23 @@
-"""The accepted-risk register must name the version we actually pin — Sprint 786b.
+"""The accepted-risk register must name the version we actually pin.
 
 `docs/compliance/DEPENDENCY_DECISIONS.md` records formal risk acceptances. Each
 entry carries a structured `- **Version:** X` field, and the whole document is
 only meaningful if that field names the version the project really ships.
 
-It did not. Raising `slowapi` from 0.1.9 to 0.1.10 left the register saying
-"Version: 0.1.9 — Decision: Accept risk. Keep slowapi 0.1.9", i.e. a signed-off
-risk acceptance for a version no longer in use. Nothing caught it; the pin and
-the register were connected only by whoever remembered.
+Raising a pin without editing the register would leave a signed-off risk
+acceptance for a version that is not in use, and nothing else connects the two.
 
-WHY THIS GUARD IS THIS NARROW, AND THE MEASUREMENT BEHIND IT
+WHY THIS GUARD IS THIS NARROW
 The obvious bigger guard — "every version mentioned in prose must match its
-pin" — was measured before being written, and the numbers killed it. Across
-938 files and the 13 exact-pinned packages there were **54 disagreements, and
-the ones inspected were all false positives**: a section heading (`### 18.4
+pin" — produces false positives: a section heading (`### 18.4
 Stripe Webhook Re-Registration`), a CVSS score (`CVSS >= 7.0`), another
 package's floor (`limits >= 3.0.0`). Version-shaped strings are simply common
 in prose. A guard over that would need an exclusion per false positive, which
-is how a check gets tuned until it no longer checks anything (Sprint 794b).
+is how a check gets tuned until it no longer checks anything.
 
 So this reads the one place the version is *structured data* rather than
 prose. Zero ambiguity, zero exclusions, and it covers the claim that actually
-carries compliance weight. The four prose mentions were corrected by hand and
-are deliberately left unguarded — stated plainly here so the next reader knows
-it was a decision, not an oversight.
+carries compliance weight. Prose mentions are deliberately left unguarded.
 """
 
 from __future__ import annotations
@@ -68,7 +62,7 @@ def _register_entries() -> dict[str, tuple[str, int]]:
 
 
 def test_the_register_and_the_requirements_file_are_both_readable():
-    """A parse that finds nothing proves nothing (Sprint 792)."""
+    """A parse that finds nothing proves nothing."""
     assert REGISTER.is_file(), f"missing {REGISTER}"
     assert REQUIREMENTS.is_file(), f"missing {REQUIREMENTS}"
     assert _pins(), "no `==` pins parsed from requirements.txt — this check covers nothing"
@@ -90,8 +84,7 @@ def test_every_accepted_risk_names_the_version_we_pin():
         pinned = pins.get(package)
         if pinned is None:
             # Floor-pinned or transitive: the register may legitimately track
-            # something without an `==` pin, and Sprint 777's rule means a
-            # floor has no single version to compare against.
+            # something without an `==` pin, and a floor has no single version to compare against.
             continue
         if declared != pinned:
             mismatches.append(

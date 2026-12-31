@@ -1,5 +1,5 @@
 /**
- * useFeatureFlag — Sprint 406: Phase LVII
+ * useFeatureFlag
  *
  * Thin React hook wrapper around the static feature flag registry.
  */

@@ -34,13 +34,13 @@ export interface TestResultBase<TFlagged extends FlaggedEntryBase = FlaggedEntry
   severity: TestingSeverity
   description: string
   flagged_entries: TFlagged[]
-  /** Whether this test did not run (Sprint 998: every testing tool sends it) */
+  /** Whether this test did not run (every testing tool sends it) */
   skipped?: boolean
   /** Why the test did not run */
   skip_reason?: string | null
-  /** Sprint 1015: present when the flagged list was cut at its cap */
+  /** Present when the flagged list was cut at its cap */
   listing?: FlagListing | null
-  /** Sprint 1019: groups of which only the largest few entries are flagged */
+  /** Groups of which only the largest few entries are flagged */
   representative?: RepresentativeGroup[] | null
 }
 
@@ -63,9 +63,8 @@ export interface TestResultGridProps<TFlagged extends FlaggedEntryBase, TResult 
 
 // ─── Row Component ───────────────────────────────────────────────────────────
 //
-// Sprint 964 (E2 "Annual Report" look): each tier is a ruled ledger table, one
-// row per test. The test name is the button that opens the first flagged
-// entries in a full-width row underneath (behaviour unchanged).
+// Each tier is a ruled ledger table, one row per test. The test name is the button that opens the
+// first flagged entries in a full-width row underneath.
 
 function TestResultRow<TFlagged extends FlaggedEntryBase>({
   result,
@@ -81,7 +80,7 @@ function TestResultRow<TFlagged extends FlaggedEntryBase>({
   const [expanded, setExpanded] = useState(false)
   const hasFlags = result.entries_flagged > 0
   const isSkipped = result.skipped === true
-  // Sprint 1015 (10A): a list cut at its cap says how many it shows of how many.
+  // A list cut at its cap says how many it shows of how many.
   const listing = cutListing(result)
   const listedTotal = listing ? listing.flagged : result.flagged_entries.length
 

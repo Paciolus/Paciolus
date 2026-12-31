@@ -1,4 +1,4 @@
-"""What bank reconciliation records about its methodology (Sprint 1098)."""
+"""What bank reconciliation records about its methodology."""
 
 from __future__ import annotations
 

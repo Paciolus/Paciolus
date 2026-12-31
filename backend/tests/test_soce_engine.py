@@ -1,4 +1,4 @@
-"""Sprint 638 — Statement of Changes in Equity tests."""
+"""Statement of Changes in Equity tests."""
 
 from financial_statement_builder import (
     EquityActivity,

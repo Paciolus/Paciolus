@@ -9,7 +9,7 @@ import { getInputClasses, getSelectClasses } from '@/utils';
 import { fadeScale } from '@/lib/motion';
 
 /**
- * EditClientModal - Sprint 56 Portfolio Enhancement
+ * EditClientModal - Portfolio Component
  *
  * Design: "Obsidian Vault" modal aesthetic with Tier 2 Form Validation
  * - Pre-populated with existing client data

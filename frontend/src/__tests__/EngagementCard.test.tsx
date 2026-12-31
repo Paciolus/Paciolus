@@ -1,5 +1,5 @@
 /**
- * EngagementCard component tests — Sprint 277
+ * EngagementCard component tests
  *
  * Tests: client name rendering, fallback to Client #ID, status badge,
  * period dates, materiality display, tool run count, click handler.

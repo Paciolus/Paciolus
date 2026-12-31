@@ -1,5 +1,5 @@
 /**
- * Sprint 872 (DH-01): the browser cache never crosses an account boundary.
+ * The browser cache never crosses an account boundary.
  *
  * Drives the real AuthProvider and the real apiClient against a fake server
  * that answers as whichever account's cookie the browser currently holds.

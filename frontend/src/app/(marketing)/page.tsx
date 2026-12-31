@@ -31,18 +31,18 @@ import { trackEvent } from '@/utils/telemetry'
 import './home.css'
 
 /**
- * Platform Homepage — Sprint 951 (Product Stage).
+ * Platform Homepage
  *
  * Hero with the results screen staged and two finding cards floating in front;
  * How it works (3 steps, each with a real frame); the 18 tools in five groups;
  * one proof band; one "Your data" block; closing call to action.
  *
- * Copy is the live home page's (Sprint 861/865), word for word, except the
+ * Copy is the live home page's, word for word, except the
  * section headings approved in the d2 mockup. Counts come from the catalog
  * (`content/tool-ledger.ts`), storage wording from `content/storage-statement.ts`.
  * Screenshots are real frames on a sample trial balance (`MARKETING_IMAGES`).
  *
- * Sprint 475: signed-in users go to /dashboard.
+ * Signed-in users go to /dashboard.
  */
 
 const SAMPLE_MEMO_HREF = '/samples/paciolus-sample-je-testing-memo.pdf'

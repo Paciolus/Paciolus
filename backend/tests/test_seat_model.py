@@ -1,5 +1,5 @@
 """
-Seat model and pricing tests — Phase LIX Sprint B, updated Phase LXIX Pricing v3.
+Seat model and pricing tests.
 
 Covers:
 1. Subscription seat columns (seat_count, additional_seats, total_seats)
@@ -335,7 +335,7 @@ class TestExtractBillingInterval:
 
 
 class TestIncludedSeatsForTier:
-    """Sprint 881 (AZ-07): included seats come from the plan, never from Stripe's base-item quantity."""
+    """Included seats come from the plan, never from Stripe's base-item quantity."""
 
     @pytest.mark.parametrize(
         ("tier", "expected"),

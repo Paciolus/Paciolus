@@ -1,5 +1,5 @@
 /**
- * Sprint 886 (review OUT-10): the bank rec screen shows the run's tests, score
+ * The bank rec screen shows the run's tests, score
  * and aging — the figures the memo and CSV carry — with the same labels and a
  * one-decimal score. A block the response did not carry says "Not available".
  */
@@ -62,7 +62,7 @@ describe('BankRecTestsPanel', () => {
   })
 })
 
-describe('BankRecTestsPanel — same-day transfer pair groups (Sprint 1004)', () => {
+describe('BankRecTestsPanel — same-day transfer pair groups', () => {
   const withGroups: BankRecResult = {
     ...full,
     rec_tests: [

@@ -1,4 +1,4 @@
-"""Response models for ``GET /audit/<tool>/sources`` and ``/supported-years`` (W-2 and Form 1099) — Sprint 860.
+"""Response models for ``GET /audit/<tool>/sources`` and ``/supported-years`` (W-2 and Form 1099).
 
 Where each built-in statutory figure was read: its value, the authority, the
 URL of the IRS document and the sentence that states it, plus the table year's
@@ -30,7 +30,7 @@ class TaxFigureSourceResponse(_Strict):
 
 
 class TaxYearOptionsResponse(_Strict):
-    """The tax years a page offers for one tool (Sprint 1133; W-2 since Sprint 839)."""
+    """The tax years a page offers for one tool (e.g. W-2)."""
 
     tax_years: list[int] = Field(description="Tax years that can be run today.")
     awaiting_sign_off: list[int] = Field(description="Built-in years refused until a practitioner signs them off.")

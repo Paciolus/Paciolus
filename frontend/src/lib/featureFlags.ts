@@ -18,8 +18,7 @@ const FLAG_REGISTRY: Record<FeatureFlag, boolean> = {
   SONIFICATION: true,
   /** AI-style contextual messages in InsightRail */
   INSIGHT_MICROCOPY: true,
-  // Sprint 891 (16D): INTELLIGENCE_WATERMARK (nothing read it) and FORMAT_ODS (enabled formats now come
-  // from the backend's GET /upload/capabilities) were removed.
+  // Enabled file formats are not a flag: they come from the backend's GET /upload/capabilities.
 }
 
 /**

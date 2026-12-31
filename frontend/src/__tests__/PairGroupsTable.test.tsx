@@ -1,7 +1,7 @@
 /**
- * Sprint 1003 (pre-launch prompt 9A): the reciprocal test lists each pair group
- * once — amount, dates, debit and credit rows, pair count and the rule — and the
- * flagged entries table shows each row once with its partner count and group.
+ * The reciprocal test lists each pair group once — amount, dates, debit and credit rows, pair count
+ * and the rule — and the flagged entries table shows each row once with its partner count and
+ * group.
  */
 import { FlaggedEntryTable } from '@/components/jeTesting/FlaggedEntryTable'
 import { PairGroupsTable, compressRows } from '@/components/jeTesting/PairGroupsTable'

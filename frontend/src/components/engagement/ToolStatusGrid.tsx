@@ -82,7 +82,7 @@ function ToolIcon({ tool }: { tool: ToolName }) {
   }
 }
 
-/** Sprint 311: Trend direction arrow indicator. */
+/** Trend direction arrow indicator. */
 function TrendIndicator({ trend }: { trend: ToolRunTrend | undefined }) {
   if (!trend || trend.direction === null) return null;
 
@@ -125,7 +125,7 @@ export function ToolStatusGrid({ toolRuns, trends }: ToolStatusGridProps) {
     }
   }
 
-  // Sprint 311: Build trend lookup by tool_name
+  // Build trend lookup by tool_name
   const trendByTool = new Map<string, ToolRunTrend>();
   if (trends) {
     for (const t of trends) {
@@ -134,7 +134,7 @@ export function ToolStatusGrid({ toolRuns, trends }: ToolStatusGridProps) {
   }
 
   return (
-    // Sprint 973 (E2): ruled section + ruled entries, no boxed tiles.
+    // Ruled section + ruled entries, no boxed tiles.
     <RuledSection title="Diagnostic Status">
       <motion.div
         variants={staggerContainerTight}

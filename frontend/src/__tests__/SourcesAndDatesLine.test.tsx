@@ -1,5 +1,5 @@
 /**
- * Sprint 975 — the "Sources and dates" line (wording CEO-approved 2026-12-17).
+ * The "Sources and dates" line (approved wording).
  */
 import { DisclaimerBox, SourcesAndDatesLine } from '@/components/shared/DisclaimerBox'
 import { SOURCE_DATE_BODIES } from '@/content/source-dates.generated'

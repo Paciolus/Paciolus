@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Cash Flow Projector results — Sprint 689g.
+ * Cash Flow Projector results.
  *
  * Renders a per-scenario summary grid (base / stress / best) with
  * 30 / 60 / 90 horizon summaries. Daily detail lives in the CSV export.

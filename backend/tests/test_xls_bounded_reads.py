@@ -1,10 +1,9 @@
 """An oversized .xls is refused from its sheet dimensions, before its rows are built.
 
-Pre-launch order 24, Sprint 1024 (11B). The ledger upload uses the row-limit message
-(``row_limits.row_limit_message``, one for every format since pre-launch order 20); the trial
-balance uses ``enforce_tb_row_cap``'s message, counted across every selected sheet. Limits are
-made small here (``max_rows`` passed in, or the trial-balance limit patched in
-``row_limits.MAX_ROWS_BY_TOOL``) so the files stay small, as order 3's tests do.
+The ledger upload uses the row-limit message (``row_limits.row_limit_message``, one for every format); the
+trial balance uses ``enforce_tb_row_cap``'s message, counted across every selected sheet. Limits are made
+small here (``max_rows`` passed in, or the trial-balance limit patched in ``row_limits.MAX_ROWS_BY_TOOL``)
+so the files stay small.
 """
 
 from __future__ import annotations
@@ -143,7 +142,7 @@ class TestTrialBalance:
         monkeypatch.setattr(xls_reader, "read_sheet", spy)
         # "Notes" alone is over the limit; it is not selected, so it is neither counted nor read.
         result = audit_trial_balance_multi_sheet(tb_xls({"Jan": 10, "Feb": 10, "Notes": 50}), "tb.xls", ["Jan", "Feb"])
-        # Pre-launch order 20: each sheet is read with at most the rows the limit has left + 1.
+        # Each sheet is read with at most the rows the limit has left + 1.
         assert read == [("Jan", 21), ("Feb", 11)]
         assert result["row_count"] == 20
 

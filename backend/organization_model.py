@@ -1,7 +1,7 @@
 """
 Organization model for team/firm management.
 
-Phase LXIX: Pricing Restructure v3 — Organization entity model.
+Pricing Restructure v3 — Organization entity model.
 
 Supports Professional (7 seats) and Enterprise (20 seats) tiers.
 Organization owns a single subscription; members inherit the org's tier.

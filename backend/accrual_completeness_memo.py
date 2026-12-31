@@ -1,6 +1,5 @@
 """
 Paciolus — Accrual Completeness Estimator PDF Memo Generator
-Sprint 290 / Sprint 513
 
 Custom memo using memo_base.py primitives. Pattern B (custom sections).
 Sections: Cover → Header → I. Scope → II. Accrual Accounts & Reasonableness →
@@ -46,7 +45,7 @@ from shared.scope_methodology import (
     build_scope_statement,
 )
 
-# _standard_table_style consolidated into shared.memo_base.standard_table_style (Sprint 527)
+# _standard_table_style is shared.memo_base.standard_table_style
 _standard_table_style = standard_table_style
 
 
@@ -56,7 +55,7 @@ def _money(value: object) -> str:
     return f"${amount:,.2f}"
 
 
-# Sprint 887 (OUT-08): the threshold's origin as the memo states it.
+# The threshold's origin as the memo states it.
 _THRESHOLD_SOURCE_TEXT = {
     "default": "Paciolus default (a software setting, not a professional standard)",
     "entered": "entered for this run",
@@ -116,7 +115,7 @@ def generate_accrual_completeness_memo(
         ratio = report_result.get("accrual_to_run_rate_pct")
         threshold = report_result.get("threshold_pct", 50)
         meets_threshold = report_result.get("meets_threshold", False)
-        # Sprint 887 (OUT-08): where the threshold came from, said wherever it is shown.
+        # Where the threshold came from, said wherever it is shown.
         threshold_source = _THRESHOLD_SOURCE_TEXT.get(report_result.get("threshold_source") or "", "Not available")
         at_or_above_label = f"At or Above Threshold (\u2265{threshold:g}%)"
         prior_available = report_result.get("prior_available", False)
@@ -129,7 +128,7 @@ def generate_accrual_completeness_memo(
         findings = report_result.get("findings", [])
         procedures = report_result.get("suggested_procedures", [])
 
-        # Sprint 884 (OUT-05): every amount is shown half-up to the cent, and
+        # Every amount is shown half-up to the cent, and
         # the total is the sum of the account rows as shown — not a separately
         # rounded figure from the payload, which a client can send unaligned.
         account_rows = [a for a in accrual_accounts if isinstance(a, dict)]
@@ -351,7 +350,7 @@ def generate_accrual_completeness_memo(
             story.append(analysis_table)
             story.append(Spacer(1, 8))
 
-            # Sprint 887 (OUT-08): the comparison and the threshold's origin only. The ratio
+            # The comparison and the threshold's origin only. The ratio
             # compares the accrued balance with one month of prior-period operating expenses;
             # whether balances are reasonable or complete is for the auditor to evaluate.
             if ratio is not None:
@@ -609,7 +608,7 @@ def generate_accrual_completeness_memo(
             "source_document_title": source_document_title or "",
             "source_context_note": source_context_note or "",
             "fiscal_year_end": fiscal_year_end or "",
-            # Sprint 983: printed on the cover, as the testing memos do.
+            # Printed on the cover, as the testing memos do.
             "prepared_by": prepared_by or "",
             "reviewed_by": reviewed_by or "",
         },

@@ -123,7 +123,7 @@ def _inspect_xlsx(buffer: io.BytesIO, filename: str) -> list[SheetInfo]:
     wb = load_workbook(buffer, read_only=True, data_only=True)
 
     try:
-        # Sprint 941: a Paciolus input template's Instructions and Example tabs are not
+        # A Paciolus input template's Instructions and Example tabs are not
         # data — they are not offered for selection (a filled template is one sheet).
         from shared.template_marker import guide_sheet_names
 
@@ -168,7 +168,7 @@ def _inspect_xlsx(buffer: io.BytesIO, filename: str) -> list[SheetInfo]:
 def _inspect_xls(buffer: io.BytesIO, filename: str) -> list[SheetInfo]:
     """Inspect an .xls file from the reader's sheet dimensions (no DataFrame materialization).
 
-    Pre-launch order 24 (11B): the workbook is opened on demand and one sheet is loaded
+    The workbook is opened on demand and one sheet is loaded
     at a time, instead of every sheet at once.
     """
     from shared import xls_reader

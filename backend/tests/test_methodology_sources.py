@@ -157,7 +157,7 @@ def test_testing_tools_cover_every_test():
     assert not short, short
 
 
-# ───────────────────────── Sprint 835: authorities ─────────────────────────
+# ───────────────────────── Authorities ─────────────────────────
 
 AUTHORITIES_PATH = REPO_ROOT / "frontend" / "src" / "content" / "authorities.ts"
 _PREFIXES = re.compile(r"^\s*prefixes:\s*\[([^\]]*)\]", re.MULTILINE)
@@ -181,7 +181,7 @@ def test_every_cited_source_has_an_authority_on_the_sources_page():
     assert not orphans, f"cited codes with no authority in authorities.ts: {orphans}"
 
 
-# ───────────────────────── Sprint 998: published minimums ─────────────────────────
+# ───────────────────────── Published minimums ─────────────────────────
 
 _RULE = re.compile(r"^\s*rule:\s*'((?:[^'\\]|\\.)*)'", re.MULTILINE)
 _NOTE = re.compile(r"^\s*note:\s*'((?:[^'\\]|\\.)*)'", re.MULTILINE)
@@ -197,8 +197,8 @@ def _je_rule(test_prefix: str) -> str:
 
 
 def test_t18_published_minimum_is_the_engine_minimum():
-    """The sources page said 20 entry IDs while the engine needs 300; a ledger in
-    between met the published rule, was not tested, and was counted clear."""
+    """If the sources page published a lower minimum than the engine needs, a ledger
+    in between would meet the published rule, go untested and be counted clear."""
     from services.audit.je_testing.analysis import JETestingConfig
 
     minimum = JETestingConfig().unusual_combo_min_total_entries

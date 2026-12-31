@@ -1,8 +1,8 @@
-"""The exchange-rate upload reads at most the rate ceiling plus one row (pre-launch order 25, 27A).
+"""The exchange-rate upload reads at most the rate ceiling plus one row.
 
-The rate-table route used to read the whole file into a DataFrame and turn every row into a
-dictionary before ``parse_rate_table`` refused a table over ``MAX_RATE_TABLE_ROWS``. A file of
-several hundred thousand rows was built in memory in full before it was refused.
+The rate-table route must refuse a table over ``MAX_RATE_TABLE_ROWS`` without first reading the whole file
+into a DataFrame and turning every row into a dictionary, so a file of several hundred thousand rows is
+never built in memory in full.
 """
 
 from __future__ import annotations

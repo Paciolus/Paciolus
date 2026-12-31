@@ -1,5 +1,5 @@
 """
-Tests for ImpersonationMiddleware — Sprint 598 hardening.
+Tests for ImpersonationMiddleware.
 
 Covers:
 1. Non-mutation methods (GET/HEAD/OPTIONS) pass through without any JWT check.
@@ -8,7 +8,7 @@ Covers:
 4. Valid impersonation token (imp: true) on mutation → 403 with IMPERSONATION_READ_ONLY code.
 5. Malformed JWT on mutation → pass through to downstream (auth dependency handles it).
 6. Expired impersonation token still blocks mutations (verify_exp=False in middleware).
-7. Sprint 840: revoked tokens, any-case "bearer" and the access cookie are all blocked.
+7. Revoked tokens, any-case "bearer" and the access cookie are all blocked.
 """
 
 import os
@@ -160,11 +160,10 @@ class TestImpersonationMiddleware:
 
     @pytest.mark.asyncio
     async def test_malformed_jwt_falls_through_to_downstream(self):
-        """Sprint 598: PyJWTError → pass through (downstream auth returns 401).
+        """PyJWTError → pass through (downstream auth returns 401).
 
-        Previously used bare `except Exception: pass`. Now narrowed to
-        jwt.PyJWTError — unexpected exception types surface instead of being
-        silently swallowed.
+        Only jwt.PyJWTError is caught — unexpected exception types surface
+        instead of being silently swallowed.
         """
         middleware = _build_middleware()
         async with httpx.AsyncClient(
@@ -187,11 +186,10 @@ class TestImpersonationMiddleware:
 
     @pytest.mark.asyncio
     async def test_revoked_imp_token_still_blocks_mutations(self):
-        """Sprint 840 (S3): revoking a session must never grant it write access.
+        """Revoking a session must never grant it write access.
 
-        Sprint 661 released the block on revocation — "end the session" became
-        "the session can now write". A revoked token is now rejected outright by
-        the auth dependency; the middleware keeps blocking it regardless.
+        Revoking the token must not turn "end the session" into "the session can now write". A revoked token
+        is rejected outright by the auth dependency; the middleware keeps blocking it regardless.
         """
         from shared.impersonation_revocation import _reset_for_tests, revoke
 
@@ -221,7 +219,7 @@ class TestImpersonationMiddleware:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("scheme", ["bearer", "BEARER", "Bearer  "])
     async def test_any_case_bearer_scheme_is_blocked(self, scheme):
-        """Sprint 840 (S3): the auth layer accepts any-case "bearer"; so must the block."""
+        """The auth layer accepts any-case "bearer"; so must the block."""
         token = _encode({"sub": "42", "imp": True, "jti": "j", "exp": int(time.time()) + 3600})
         middleware = _build_middleware()
         async with httpx.AsyncClient(
@@ -233,7 +231,7 @@ class TestImpersonationMiddleware:
 
     @pytest.mark.asyncio
     async def test_imp_token_in_access_cookie_is_blocked(self):
-        """Sprint 840 (S3): the browser path sends the token as a cookie, not a header."""
+        """The browser path sends the token as a cookie, not a header."""
         from config import ACCESS_COOKIE_NAME
 
         token = _encode({"sub": "42", "imp": True, "jti": "j", "exp": int(time.time()) + 3600})

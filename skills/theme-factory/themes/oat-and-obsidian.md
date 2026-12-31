@@ -155,6 +155,8 @@ charts and the app keep the four core colors.
 - **3D and depth of field** are allowed in brand imagery, never in product footage.
 - **One ambient background video**, in the homepage hero only (`HeroVideo`). It can be paused, stays out of the
   text area, never delays content, and is a still for reduced motion (with a play button) or data saving. Phones held upright get their own framing.
+- **Product videos** are separate from the background video: the overview at the top of `/demo` and the walkthrough in
+  each tool's header. They start only when someone presses play. Source and renders live outside the repository.
 - **Made-up ledger figures** may appear as background texture. They must foot, and must never look like a
   customer's data or a product result.
 - Clay keeps its meaning (flagged, expense, error). Imagery does not use it as decoration.

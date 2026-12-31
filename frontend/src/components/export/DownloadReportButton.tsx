@@ -15,17 +15,17 @@ interface DownloadReportButtonProps {
   filename: string
   disabled?: boolean
   token?: string | null
-  /** Sprint 649: tool identifier used in the dynamic download filename. */
+  /** Tool identifier used in the dynamic download filename. */
   toolName?: string
-  /** Sprint 649: optional client name appended to the filename. */
+  /** Optional client name appended to the filename. */
   clientName?: string | null
-  /** Sprint 983: Engagement Details printed on the PDF cover (blank → "—"). */
+  /** Engagement Details printed on the PDF cover (blank → "—"). */
   engagementMetadata?: EngagementMetadata | null
 }
 
 
 /**
- * DownloadReportButton - Sprint 18 Export Component
+ * DownloadReportButton - Export Component
  *
  * Premium "Export Diagnostic Summary" button with animated loading state.
  * Follows Oat & Obsidian design system.
@@ -35,7 +35,7 @@ interface DownloadReportButtonProps {
  * - Framer-motion transitions
  * - Triggers browser download on completion
  *
- * Sprint 18 Terminology: "Download Report" → "Export Diagnostic Summary"
+ * Terminology: "Export Diagnostic Summary", not "Download Report"
  */
 export function DownloadReportButton({
   auditResult,
@@ -60,7 +60,7 @@ export function DownloadReportButton({
     }, 1500)
   }, [])
 
-  // Sprint 1038: one request for the download and the Share link control.
+  // One request for the download and the Share link control.
   const requestReport = () =>
     apiDownload('/export/pdf', token ?? null, {
       method: 'POST',
@@ -235,7 +235,7 @@ export function DownloadReportButton({
           )}
         </AnimatePresence>
       </motion.button>
-      {/* Sprint 1038: Professional and Enterprise only (hidden for other plans). */}
+      {/* Professional and Enterprise only (hidden for other plans). */}
       <ShareLinkControl
         toolName={toolName}
         options={[{ format: 'pdf', label: 'Diagnostic summary (PDF)' }]}

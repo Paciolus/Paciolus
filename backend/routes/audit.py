@@ -17,7 +17,7 @@ from routes.audit_diagnostics import router as diagnostics_router
 from routes.audit_flux import router as flux_router
 from routes.audit_pipeline import router as pipeline_router
 
-# Re-export models for backward compatibility (used by tests)
+# Re-export models (used by tests)
 from routes.audit_preview import PdfPreviewResponse  # noqa: F401
 from routes.audit_preview import router as preview_router
 from routes.audit_upload import SheetInfo, WorkbookInspectResponse  # noqa: F401

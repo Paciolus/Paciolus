@@ -2,9 +2,7 @@
 #
 # Production runs Python 3.15 (backend/Dockerfile), and CI's required backend
 # jobs run 3.15 (SQLite, with coverage) and 3.15 + PostgreSQL 15. This job runs
-# 3.12, the documented minimum (README, scripts/init.sh) and the version
-# production ran until Sprint 1138, so going back to it stays possible.
-# Until Sprint 1138 it tested 3.11, which nothing uses any more.
+# 3.12, the documented minimum (README, scripts/init.sh), so going back to it stays possible.
 #
 # A failure here is not a merge gate. Fix it, or raise the documented minimum
 # (README, scripts/init.sh, backend/ruff.toml) — don't let it stay red.

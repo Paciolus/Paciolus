@@ -1,9 +1,8 @@
-"""Sprint 852 (security review L2): ENV_MODE fails closed.
+"""ENV_MODE fails closed.
 
-Every production guard in config.py is ``ENV_MODE == "production"``, so an
-unrecognised value ("prod", "Production", a typo) used to silently run the
-service with all of them off. config.py now accepts only an allow-list and
-refuses to start on a Render host unless ENV_MODE is exactly "production".
+Every production guard in config.py is ``ENV_MODE == "production"``, so an unrecognised value ("prod",
+"Production", a typo) would silently run the service with all of them off. config.py accepts only an
+allow-list and refuses to start on a Render host unless ENV_MODE is exactly "production".
 
 Subprocess: config is evaluated at import time, and the SecretsManager
 singleton caches env reads, so in-process monkeypatching cannot re-run it.
@@ -19,7 +18,7 @@ import pytest
 _BACKEND_ROOT = Path(__file__).resolve().parent.parent
 
 # The Render-run production values; mirrors _prod_env in
-# test_security_hardening_2026_04_20.py so production mode loads cleanly.
+# test_passcode_kdf_and_token_transport.py so production mode loads cleanly.
 _PROD_EXTRA = {
     "CORS_ORIGINS": "https://paciolus.com",
     "AUDIT_CHAIN_SECRET_KEY": "z" * 64,

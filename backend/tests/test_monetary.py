@@ -1,5 +1,5 @@
 """
-Shared Monetary Utility Tests — Sprint 340
+Shared Monetary Utility Tests
 
 Unit tests for quantize_monetary, monetary_equal, and BALANCE_TOLERANCE.
 """

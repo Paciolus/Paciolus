@@ -1,5 +1,5 @@
 /**
- * useRegisterCommands — Sprint 396: Phase LV
+ * useRegisterCommands
  *
  * Registration hook for scoped commands. Registers on mount,
  * unregisters on unmount. Commands update when the array reference changes.

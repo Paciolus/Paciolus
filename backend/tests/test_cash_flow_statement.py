@@ -1,6 +1,6 @@
 """
 Tests for Cash Flow Statement Builder (Indirect Method).
-Sprint 83: Cash Flow Statement — Backend Engine
+Cash Flow Statement — Backend Engine
 
 Tests cover:
 - Single period (no prior): net income only, no WC changes
@@ -356,9 +356,8 @@ def grouping_with_depreciation():
     Salaries 30K, Depreciation Expense 15K, Rent 15K Dr.
     Debits 210K = credits 210K. Net income 40K (not yet closed).
 
-    Sprint 882 (TQ-02/TQ-03): this fixture used to add back 15K of
-    depreciation with no fixed asset to depreciate (debits 110K vs credits
-    150K), so the statement it fed could never reconcile.
+    The fixture includes the fixed asset its depreciation belongs to, so debits equal credits and the
+    statement it feeds can reconcile.
     """
     summaries = [
         _summary("A", [_acct("Cash", debit=65000.0)]),
@@ -774,7 +773,7 @@ class TestSerialization:
         assert isinstance(d["operating"]["items"], list)
         assert isinstance(d["investing"]["items"], list)
         assert isinstance(d["financing"]["items"], list)
-        assert isinstance(d["net_change"], Decimal)  # Sprint 884: amounts are exact Decimals
+        assert isinstance(d["net_change"], Decimal)  # Amounts are exact Decimals
         assert isinstance(d["notes"], list)
         assert isinstance(d["is_reconciled"], bool)
 

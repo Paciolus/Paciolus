@@ -1,9 +1,7 @@
 """
-Sprint 915 — transactional email goes through Resend's HTTP API.
+Transactional email goes through Resend's HTTP API.
 
-SendGrid's trial ended on 2026-12-04 and the production key returned 401, so
-no verification, password-reset or contact-form email left the server. These
-tests pin the request ``email_service`` sends to Resend and how it reads the
+These tests pin the request ``email_service`` sends to Resend and how it reads the
 answer, with ``urllib.request.urlopen`` replaced so nothing leaves the machine.
 """
 
@@ -110,7 +108,7 @@ class TestResendFailures:
         return urllib.error.HTTPError("https://api.resend.com/emails", status, "err", Message(), None)
 
     def test_401_bad_key_is_reported_with_its_status(self):
-        """The failure that started Sprint 915, now against Resend."""
+        """The provider refusing the key."""
         with (
             patch("email_service.RESEND_API_KEY", "re_revoked"),
             patch("email_service.urllib.request.urlopen", side_effect=self._http_error(401)),
@@ -120,7 +118,7 @@ class TestResendFailures:
         assert result.message == "Email delivery failed (Resend 401)."
 
     def test_dunning_http_error_is_caught(self):
-        """Before Sprint 915 a provider HTTP error escaped the dunning helper."""
+        """A provider HTTP error must not escape the dunning helper."""
         with (
             patch("email_service.RESEND_API_KEY", "re_test_key"),
             patch("email_service.urllib.request.urlopen", side_effect=self._http_error(429)),

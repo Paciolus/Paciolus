@@ -1,4 +1,4 @@
-"""Sprint 890 (CEO brief 15C, review ST-10): response models for the five promoted JSON tools; amounts stay exact decimal strings by design.
+"""Response models for the five promoted JSON tools; amounts stay exact decimal strings by design.
 
 Each model tree mirrors one engine's ``to_dict()`` output field for field:
 
@@ -12,7 +12,7 @@ Monetary amounts, rates and probabilities are ``str``: the engines emit
 ``str(Decimal)`` so a figure reaches the client exactly as computed, with no
 binary-float rounding. Every model forbids extra keys and validates strictly
 (no str <-> number coercion), so an engine change that adds, drops or retypes
-a field fails ``tests/test_sprint_890_promoted_tool_response_models.py``
+a field fails ``tests/test_promoted_tool_response_models.py``
 instead of reaching the client unannounced.
 """
 
@@ -201,7 +201,7 @@ class BookToTaxDeferredTaxResponse(_Strict):
 
 
 class BookToTaxProvisionResponse(_Strict):
-    """``TaxProvision.to_dict`` (Sprint 889: ``is_complete`` + ``limitations``)."""
+    """``TaxProvision.to_dict`` (with ``is_complete`` + ``limitations``)."""
 
     taxable_income: str
     current_federal_tax: str

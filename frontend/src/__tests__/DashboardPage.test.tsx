@@ -1,14 +1,11 @@
 /**
- * DashboardPage smoke test (Sprint 743 — Phase 0.2 gap-fill).
+ * DashboardPage smoke test.
  *
- * Pins the basic render contract before Sprint 751's structural decomposition.
- * Sprint 751 plans to extract: tool catalog registry, useDashboardStats /
- * useActivityFeed / usePreferences hooks. Without this test the refactor
- * could ship regressions silently.
+ * Pins the basic render contract across the tool catalog registry and the useDashboardStats /
+ * useActivityFeed / usePreferences hooks.
  *
- * Scope: smoke-level only. Detailed interaction tests (favorite toggle,
- * activity-item navigation, etc.) are deferred to Sprint 751 once the
- * decomposed surfaces have stable hook boundaries to test against.
+ * Scope: smoke-level only. Detailed interaction tests (favorite toggle, activity-item navigation,
+ * etc.) are not covered here.
  */
 import DashboardPage from '@/app/dashboard/page'
 import { MARKETING_AUDIT_TOOL_COUNT, TOOL_CATALOG } from '@/content/tool-catalog.generated'
@@ -195,7 +192,7 @@ describe('DashboardPage', () => {
     expect(mockPush).not.toHaveBeenCalled()
   })
 
-  // Sprint 922: each stat box is a link to the page behind its number.
+  // Each stat box is a link to the page behind its number.
   it('makes each stat box a link to the page behind its number', async () => {
     render(<DashboardPage />)
 

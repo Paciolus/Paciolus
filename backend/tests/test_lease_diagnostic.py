@@ -1,5 +1,5 @@
 """
-Tests for Lease Account Diagnostic Engine — Sprint 357
+Tests for Lease Account Diagnostic Engine
 
 IFRS 16 / ASC 842 lease account detection and consistency checking.
 

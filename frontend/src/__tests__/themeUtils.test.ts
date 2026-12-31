@@ -1,5 +1,5 @@
 /**
- * Sprint 232: themeUtils.ts utility tests
+ * themeUtils.ts utility tests
  */
 import {
   getThresholdClasses,

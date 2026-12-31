@@ -47,7 +47,7 @@ async def preflight_check(
         from shared.intake_utils import count_raw_data_rows
 
         column_names, rows = parse_uploaded_file(file_bytes, filename, tool=TRIAL_BALANCE)
-        # Sprint 666: pass raw data-row count so the PreFlight intake summary
+        # Pass raw data-row count so the PreFlight intake summary
         # can reconcile submitted vs accepted and surface any rows silently
         # consumed by pandas header inference on header-less files.
         raw_count = count_raw_data_rows(file_bytes, filename)
@@ -103,7 +103,7 @@ async def population_profile_check(
     )
 
 
-# --- Expense Category Analytical Procedures (Sprint 289) ---
+# --- Expense Category Analytical Procedures ---
 
 
 @router.post("/audit/expense-category-analytics", response_model=ExpenseCategoryReportResponse)
@@ -122,7 +122,7 @@ async def expense_category_analytics(
     session_scope: SessionScope = Depends(get_session_scope),
 ) -> ExpenseCategoryReportResponse:
     """Compute expense category analytical procedures for a trial balance file."""
-    # Sprint 310: Resolve materiality from engagement cascade if not explicitly set
+    # Resolve materiality from engagement cascade if not explicitly set
     materiality_threshold, _exp_mat_source = await asyncio.to_thread(
         call_in_session, session_scope, resolve_materiality, materiality_threshold, engagement_id, current_user.id
     )
@@ -158,7 +158,7 @@ async def expense_category_analytics(
     )
 
 
-# --- Accrual Completeness Estimator (Sprint 290) ---
+# --- Accrual Completeness Estimator ---
 
 
 @router.post("/audit/accrual-completeness", response_model=AccrualCompletenessReportResponse)
@@ -168,7 +168,7 @@ async def accrual_completeness_check(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     prior_operating_expenses: Optional[float] = Form(default=None),
-    # Sprint 887 (OUT-08): None = the Paciolus default; the memo says which.
+    # None = the Paciolus default; the memo says which.
     threshold_pct: Optional[float] = Form(default=None, ge=0),
     total_revenue: Optional[float] = Form(default=None),
     engagement_id: Optional[int] = Form(default=None),

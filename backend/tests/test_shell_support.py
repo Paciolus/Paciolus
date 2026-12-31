@@ -1,4 +1,4 @@
-r"""The bash probe — Sprint 786b.
+r"""The bash probe.
 
 `tests/helpers/shell_support.py` exists because `shutil.which("bash")` answers
 the wrong question. It reports that *a* bash is on PATH; the gate suites need
@@ -7,12 +7,9 @@ one that *runs*. On this Windows host both are present:
     C:\Program Files\Git\usr\bin\bash.exe                        works
     C:\Users\...\Local\Microsoft\WindowsApps\bash.exe            exits 1
 
-The second is the Store/WSL launcher, inert with no WSL distribution. Which
-one `which` returns depends on PATH order, which differs between an
-interactive session and the nightly cron. On 2026-10-22 the nightly picked the
-inert one and **all 14 tests that spawn bash failed**, while every test that
-does not spawn bash passed — including the one asserting the gate scripts
-exist. The nightly went RED with nothing wrong in the code under test.
+The second is the Store/WSL launcher, inert with no WSL distribution. Which one `which` returns depends on
+PATH order, which differs between an interactive session and the nightly cron. With the inert one, every
+test that spawns bash fails with nothing wrong in the code under test.
 
 The probe is now the thing those suites depend on, so it needs its own tests:
 a helper that silently stops discriminating would restore the original bug

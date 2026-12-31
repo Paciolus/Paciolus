@@ -1,9 +1,9 @@
 """
-Stripe checkout session creation — Sprint 365 + Phase LIX Sprint C + Self-Serve Checkout.
+Stripe checkout session creation.
 
 Creates Stripe Checkout Sessions for new subscriptions.
-Sprint C adds: 7-day trial period + promotional coupon support.
-Self-Serve Checkout: Base Plan + Seat Add-On dual line items.
+Supports a 7-day trial period, promotional coupons, and Base Plan + Seat Add-On
+dual line items.
 Redirect URLs are always derived server-side from FRONTEND_URL — never user-supplied.
 """
 
@@ -14,7 +14,7 @@ from billing.stripe_client import get_stripe
 
 logger = logging.getLogger(__name__)
 
-# Sprint 903 (CO-3): shown above Stripe Checkout's pay button. Worded from the
+# Shown above Stripe Checkout's pay button. Worded from the
 # live Terms (§8.2 auto-renewal and cancellation, §8.3 refund policy).
 CHECKOUT_TERMS_MESSAGE = (
     "By subscribing you agree to the Paciolus Terms of Service (paciolus.com/terms). "
@@ -75,17 +75,17 @@ def open_checkout_session(
         customer_id: Stripe Customer ID
         plan_price_id: Stripe Price ID for the base plan
         user_id: Internal user ID for metadata
-        trial_period_days: Free trial period (0 = no trial). Phase LIX Sprint C.
-        stripe_coupon_id: Stripe Coupon ID for promotional discount. Phase LIX Sprint C.
+        trial_period_days: Free trial period (0 = no trial).
+        stripe_coupon_id: Stripe Coupon ID for promotional discount.
         seat_price_id: Stripe Price ID for the seat add-on (graduated pricing).
         additional_seats: Number of add-on seats beyond plan base.
-        dpa_accepted_at: ISO timestamp of DPA acceptance (Sprint 459 — PI1.3 / C2.1).
+        dpa_accepted_at: ISO timestamp of DPA acceptance (SOC 2 PI1.3 / C2.1).
         dpa_version: Version string of accepted DPA (e.g. "1.0").
         idempotency_key: Sent to Stripe so a retried create returns the same session.
-        checkout_attempt_id: Sprint 881 — the ``checkout_attempts`` row this session belongs
+        checkout_attempt_id: The ``checkout_attempts`` row this session belongs
             to; sent as ``client_reference_id`` and in both metadata blocks.
-        expires_at: Sprint 881 — Unix time after which Stripe expires the session unpaid.
-        promo_code: Sprint 881 — the user-facing code behind ``stripe_coupon_id``, carried in the
+        expires_at: Unix time after which Stripe expires the session unpaid.
+        promo_code: The user-facing code behind ``stripe_coupon_id``, carried in the
             subscription metadata so the webhook can record the redemption once Stripe confirms it.
 
     Returns:
@@ -105,7 +105,7 @@ def open_checkout_session(
         "paciolus_user_id": str(user_id),
         "paciolus_additional_seats": str(additional_seats),
     }
-    # Sprint 459: Carry DPA acceptance into subscription metadata for webhook pickup
+    # Carry DPA acceptance into subscription metadata for webhook pickup
     if dpa_accepted_at:
         sub_metadata["dpa_accepted_at"] = dpa_accepted_at
     if dpa_version:
@@ -120,7 +120,7 @@ def open_checkout_session(
 
     subscription_data: dict = {"metadata": sub_metadata}
 
-    # Add trial period for new subscriptions (Phase LIX Sprint C)
+    # Add trial period for new subscriptions
     if trial_period_days > 0:
         subscription_data["trial_period_days"] = trial_period_days
 
@@ -131,11 +131,9 @@ def open_checkout_session(
 
     session_params: dict = {
         "customer": customer_id,
-        # Sprint 786b: API 2026-09-30.endive and later rejects
-        # `payment_method_types` on Checkout Session create with a 400. The
-        # replacement `allowed_payment_method_types` keeps the card-only intent
-        # in code rather than handing it to the Dashboard's dynamic payment
-        # method settings.
+        # API 2026-09-30.endive and later rejects `payment_method_types` on Checkout Session create with a
+        # 400. The replacement `allowed_payment_method_types` keeps the card-only intent in code rather than
+        # handing it to the Dashboard's dynamic payment method settings.
         "allowed_payment_method_types": ["card"],
         "line_items": line_items,
         "mode": "subscription",
@@ -144,7 +142,7 @@ def open_checkout_session(
         "metadata": session_metadata,
         "subscription_data": subscription_data,
     }
-    # Sprint 903 (CO-3): state the Terms, auto-renewal and the refund guarantee
+    # State the Terms, auto-renewal and the refund guarantee
     # on Stripe's own page, next to the pay button. Always sent (no Stripe
     # prerequisite). The required Terms checkbox, which Stripe records on the
     # session, is behind STRIPE_TERMS_CONSENT_REQUIRED (see config.py).
@@ -159,12 +157,10 @@ def open_checkout_session(
     if expires_at is not None:
         session_params["expires_at"] = expires_at
 
-    # Apply promotional coupon (Phase LIX Sprint C)
-    # Stripe allows only one coupon per checkout — no stacking by design.
+    # Apply promotional coupon Stripe allows only one coupon per checkout — no stacking by design.
     if stripe_coupon_id:
         session_params["discounts"] = [{"coupon": stripe_coupon_id}]
 
-    # The idempotency key was accepted but never sent before Sprint 881.
     if idempotency_key:
         session = stripe.checkout.Session.create(**session_params, idempotency_key=idempotency_key)
     else:

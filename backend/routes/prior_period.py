@@ -58,7 +58,7 @@ class PeriodSaveRequest(BaseModel):
     operating_margin: Optional[float] = None
     return_on_assets: Optional[float] = None
     return_on_equity: Optional[float] = None
-    # Sprint 492: Cash-cycle ratios for trend tracking
+    # Cash-cycle ratios for trend tracking
     dso: Optional[float] = None
     dpo: Optional[float] = None
     dio: Optional[float] = None
@@ -106,7 +106,7 @@ class CompareRequest(BaseModel):
     operating_margin: Optional[float] = None
     return_on_assets: Optional[float] = None
     return_on_equity: Optional[float] = None
-    # Sprint 492: Cash-cycle ratios for comparison
+    # Cash-cycle ratios for comparison
     dso: Optional[float] = None
     dpo: Optional[float] = None
     dio: Optional[float] = None

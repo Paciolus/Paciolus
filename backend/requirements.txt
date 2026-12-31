@@ -1,5 +1,5 @@
 # =============================================================================
-# PINNING RULE (Sprint 777, 2026-10-19) — read before changing any pin
+# PINNING RULE — read before changing any pin
 # =============================================================================
 # Two pin styles are used deliberately. Pick the right one for a new dep.
 #
@@ -14,23 +14,15 @@
 #       `pip install -r requirements.txt` (CI and the production Docker
 #       build) resolves these to latest, so they self-heal.
 #
-# THE TRADEOFF, AND WHY IT BIT US (2026-10-19):
-# Exact pins do not self-heal. They rot silently — a CVE published against
-# the pinned version just sits there. When the repo went dormant from
-# 2026-05-01 to 2026-10-19, `pip-audit` flagged exactly two packages:
-# PyJWT and python-multipart. Those were the ONLY two CVE-carrying
-# dependencies pinned with `==`. Every floor-pinned package self-healed on
-# each fresh resolve. Two red blocking CI gates, and the entire 13-PR
-# backlog sat at mergeStateStatus=BLOCKED behind them.
+# THE TRADEOFF: Exact pins do not self-heal. They rot silently — a CVE published against the pinned version
+# just sits there, while a floor-pinned package picks up the fix on the next fresh resolve. Because the
+# audit gates block merging, one stale exact pin can block every open pull request.
 #
-# THEREFORE: exact pins are only safe while dependency auditing stays
-# ENABLED and GREEN. Pull-request CI also audits dependencies (the
-# `pip-audit-blocking` job in ci.yml), and the weekly
-# `.github/workflows/dependency-compliance.yml` pip-audit catches new CVEs
-# between pull requests. It had been failing for months and was then auto-disabled by
-# GitHub after 60 days of repo inactivity, which is precisely how the rot
-# went unnoticed. If that job is ever red or disabled, this file is
-# unmaintained regardless of what the pins say.
+# THEREFORE: exact pins are only safe while dependency auditing stays ENABLED and GREEN. Pull-request CI
+# also audits dependencies (the `pip-audit-blocking` job in ci.yml), and the weekly
+# `.github/workflows/dependency-compliance.yml` pip-audit catches new CVEs between pull requests. GitHub
+# disables a scheduled workflow after 60 days of repo inactivity. If that job is ever red or disabled, this
+# file is unmaintained regardless of what the pins say.
 #
 # NOT DONE DELIBERATELY: `starlette` carries no constraint here even though
 # it is the HTTP core beneath FastAPI. `fastapi`'s own range governs it, and
@@ -40,67 +32,55 @@
 # =============================================================================
 
 fastapi==0.168.5
-# 2026-12-04: opentelemetry-api 1.46.0 changed get_logger(); fastapi 0.162.0's native telemetry
+# opentelemetry-api 1.46.0 changed get_logger(); fastapi 0.162.0's native telemetry
 # calls the old signature, so every request raises TypeError (500). Remove when fastapi is fixed.
 opentelemetry-api>=1.45.3,<1.46.0
 uvicorn[standard]==0.58.0
-# Sprint 897 (O-7): the production process manager. It used to be installed
-# ad hoc in the Dockerfile (`gunicorn==21.2.0`), invisible to pip-audit and
-# Dependabot while 21.2.0 carried CVE-2024-1135 and CVE-2024-6827 (request
-# smuggling). Exact pin: runtime surface. Linux-only (imports fcntl), so the
-# marker keeps Windows dev installs clean.
+# The production process manager. Listed here, not installed ad hoc in the Dockerfile, so pip-audit and
+# Dependabot see it: 21.2.0 carried CVE-2024-1135 and CVE-2024-6827 (request smuggling). Exact pin: runtime
+# surface. Linux-only (imports fcntl), so the marker keeps Windows dev installs clean.
 gunicorn==27.0.1; sys_platform != "win32"
 pydantic[email]==2.14.4
 pandas==3.1.2
 openpyxl==3.1.5
-# Pre-launch order 24 (11A): the legacy Excel (.xls) reader. It was never listed, so no
-# .xls upload could be read in production (every route answered 500). Exact pin: it parses
-# uploaded files (runtime surface). Chosen over python-calamine on peak memory; see
+# The legacy Excel (.xls) reader. Without it no .xls upload can be read (every route would answer 500).
+# Exact pin: it parses uploaded files (runtime surface). Chosen over python-calamine on peak memory; see
 # docs/compliance/DEPENDENCY_DECISIONS.md. Application code names engine="xlrd" explicitly
 # (shared/xls_reader.XLS_ENGINE) and never relies on pandas' automatic engine choice.
 xlrd==2.0.2
-# Sprint-774-era CVE sweep (2026-10-19): 0.0.26 carried 4 advisories --
-# PYSEC-2026-3039 (unbounded multipart part-header count/size -> CPU DoS),
-# PYSEC-2026-3040 (parse_form did not validate Content-Length; a negative
-# value turned the bounded chunked read into read-until-EOF, loading the
-# whole body into memory at once), PYSEC-2026-3036/3037 (QuerystringParser
-# ";" separator differential + quadratic rescan). All four land by 0.0.31.
-# 2026-12-21: 0.0.34 -> 0.0.37 for the 2026-12-17 advisories GHSA-qj86-fwff-p8c8
-# (CPU exhaustion parsing multipart bodies; reachable -- every upload route
-# parses before our validation), GHSA-2mhv-3mch-9wvq (header parameter
-# smuggling) and GHSA-v2qr-c7qm-5hwr (Windows path traversal). pip-audit was
-# still green on 0.0.34 when found: the feeds lagged the advisories.
+# Do not go below 0.0.37. 0.0.26 carried 4 advisories: PYSEC-2026-3039 (unbounded multipart part-header
+# count/size -> CPU DoS), PYSEC-2026-3040 (parse_form did not validate Content-Length; a negative value
+# turned the bounded chunked read into read-until-EOF, loading the whole body into memory at once),
+# PYSEC-2026-3036/3037 (QuerystringParser ";" separator differential + quadratic rescan). 0.0.34 is affected
+# by GHSA-qj86-fwff-p8c8 (CPU exhaustion parsing multipart bodies; reachable -- every upload route parses
+# before our validation), GHSA-2mhv-3mch-9wvq (header parameter smuggling) and GHSA-v2qr-c7qm-5hwr (Windows
+# path traversal). pip-audit can lag the advisories, so a green audit alone does not clear a lower version.
 python-multipart==0.0.37
 python-dotenv==1.2.5
 
 # PDF Generation (Day 12)
 reportlab==5.2.0
 
-# Authentication (Day 13)
-# Sprint-774-era CVE sweep (2026-10-19): 2.12.1 carried 5 advisories
-# (PYSEC-2026-175..179), all fixed in 2.13.0. Paciolus was not exploitable
-# -- decode() always passes algorithms=["HS256"] (a single symmetric alg,
-# so the asymmetric/HMAC confusion in PYSEC-2026-179 cannot trigger) and
-# PyJWKClient/jku are unused (PYSEC-2026-175 SSRF) -- but pip-audit gates
+# Authentication
+# 2.12.1 carried 5 advisories (PYSEC-2026-175..179), all fixed in 2.13.0. Paciolus is not exploitable --
+# decode() always passes algorithms=["HS256"] (a single symmetric alg, so the asymmetric/HMAC confusion in
+# PYSEC-2026-179 cannot trigger) and PyJWKClient/jku are unused (PYSEC-2026-175 SSRF) -- but pip-audit gates
 # the dependency-compliance CI job on them.
 PyJWT[crypto]==2.15.1
 bcrypt>=5.1.0
-# Sprint 697: export-share passcode hashing upgraded from bcrypt → Argon2id
-# (OWASP 2024 recommendation). bcrypt retained for legacy-hash verification
-# during the ≤48h share-TTL transition window; argon2-cffi is the required
-# dep for new passcode hashes.
+# Export-share passcode hashing uses Argon2id (OWASP 2024 recommendation); argon2-cffi is required for it.
+# bcrypt stays for verifying bcrypt hashes.
 argon2-cffi>=23.1.0
 sqlalchemy==2.1.10
 psycopg2-binary==2.9.13
 alembic==1.20.1
 
-# Billing (Sprint 362)
+# Billing
 stripe==17.2.0
 
-# Email Service (Sprint 57)
+# Email Service
 
-# Rate Limiting (Sprint 25)
-# See docs/compliance/DEPENDENCY_DECISIONS.md for maintenance status
+# Rate Limiting. See docs/compliance/DEPENDENCY_DECISIONS.md for maintenance status
 slowapi==0.1.10
 limits>=5.8.0
 
@@ -108,35 +88,34 @@ limits>=5.8.0
 # Required only when REDIS_URL is set; in-memory fallback otherwise.
 redis>=8.2.0
 
-# APM / Error Tracking (Sprint 275). Sprint 989: 3.x has no per-integration extras
+# APM / Error Tracking. 3.x has no per-integration extras
 # (FastAPI/Starlette are auto-enabled from the base package).
 sentry-sdk==3.1.0
 
-# ODS (OpenDocument Spreadsheet) support (Sprint 432)
+# ODS (OpenDocument Spreadsheet) support
 odfpy>=1.4.1
 
-# PDF Table Extraction (Sprint 427)
+# PDF Table Extraction
 pdfplumber>=0.11.11
 
-# DOCX (Word Document) table extraction (Sprint 597)
+# DOCX (Word Document) table extraction
 python-docx>=1.1.0
 
-# Safe XML parsing — defuses XXE / billion laughs (Sprint 470)
+# Safe XML parsing — defuses XXE / billion laughs
 defusedxml>=0.7.1
 
-# Prometheus Metrics (Sprint 435)
+# Prometheus Metrics
 prometheus_client>=0.27.0
 
-# Background Scheduler (Sprint 307)
+# Background Scheduler
 APScheduler==3.11.4
 
-# Process RSS probe for memo memory budget (Sprint 722)
+# Process RSS probe for memo memory budget
 psutil>=7.0.0
 
-# R2 (S3 API) client for export-share storage (Sprint 611). Missing from this
-# file until 2026-12-01: production logged "boto3 not installed" on every boot,
-# so sharing never reached R2 although the R2_EXPORTS_* vars were set. Floor:
-# a leaf consumed through put/get/head/delete only.
+# R2 (S3 API) client for export-share storage. Without it production logs "boto3 not installed" on boot and
+# sharing never reaches R2, even with the R2_EXPORTS_* vars set. Floor: a leaf consumed through
+# put/get/head/delete only.
 boto3>=1.35.0
 
 # NOTE: numpy arrives through pandas and is also imported directly by the

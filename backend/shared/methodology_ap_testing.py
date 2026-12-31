@@ -1,4 +1,4 @@
-"""What AP payment testing records about its methodology (Sprint 1091)."""
+"""What AP payment testing records about its methodology."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Weekly Security Digest — Sprint 455 (CC4.2 / C1.3)
+Weekly Security Digest
 
 Queries the Paciolus /metrics endpoint and extracts the security-relevant
 Prometheus counters needed for the weekly security event review.

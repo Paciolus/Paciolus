@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Write frontend/src/content/engine-wording.generated.ts from the engines' own definitions.
 
-Sprint 999 (pre-launch prompt 8, review CHG-37 / CHG-08): the risk-tier bands and the bank
-transfer pair threshold were typed out again in the methodology catalog and the tool guides,
-and the memo legend left gaps between bands ("0-10 | 11-25") that a one-decimal score could
-fall into. The frontend reads them from this generated module instead:
+The risk-tier bands and the bank transfer pair threshold are defined once, in the engines. Typing them again
+in the methodology catalog, the tool guides or the memo legend would let them drift, or leave gaps between
+bands ("0-10 | 11-25") that a one-decimal score could fall into. The frontend reads them from this generated
+module instead:
 
 - the tier bands from ``shared.testing_enums.RISK_TIER_BANDS`` (the same definition
   ``score_to_risk_tier`` and the memo legend use);
@@ -14,7 +14,7 @@ fall into. The frontend reads them from this generated module instead:
     python scripts/generate_engine_wording_ts.py          # write
     python scripts/generate_engine_wording_ts.py --check  # exit 1 if out of date
 
-``backend/tests/test_sprint999_engine_wording.py`` runs the check.
+``backend/tests/test_engine_wording.py`` runs the check.
 """
 
 from __future__ import annotations

@@ -1,5 +1,5 @@
 """
-Segregation of Duties (SoD) Engine (Sprint 630).
+Segregation of Duties (SoD) Engine.
 
 Analyzes a user-role and role-permission matrix against a hardcoded library of
 known SoD conflict rules. Per-user risk ranking with mitigating control
@@ -183,7 +183,7 @@ DEFAULT_SOD_RULES: tuple[SodRule, ...] = (
 )
 
 
-# Sprint 1101 (pre-launch order 22): the score, named so the engine and the methodology record read
+# The score, named so the engine and the methodology record read
 # the same value. All are Paciolus conventions. Changing one changes the methodology version.
 SEVERITY_POINTS = {SodSeverity.HIGH: 3.0, SodSeverity.MEDIUM: 2.0, SodSeverity.LOW: 1.0}
 HIGH_TIER_SCORE = 6
@@ -251,7 +251,7 @@ class UserSodSummary:
     low_severity_count: int
     risk_score: float  # high*3 + med*2 + low*1
     risk_tier: str  # "high" | "moderate" | "low"
-    # Sprint 833: why the tier differs from what the score alone would give.
+    # Why the tier differs from what the score alone would give.
     # None when the tier is simply the score band.
     risk_tier_reason: Optional[str] = None
 
@@ -277,11 +277,11 @@ class SodResult:
     users_evaluated: int
     users_with_conflicts: int
     high_risk_users: int
-    # Sprint 827 (D2): permissions in the matrix that no rule mentions. A
-    # matrix written "AP-INVOICE-CREATE" or "ap.invoice.create" matched nothing
-    # and produced a clean result indistinguishable from a genuinely clean one.
+    # Permissions in the matrix that no rule mentions. A matrix written "AP-INVOICE-CREATE" or
+    # "ap.invoice.create" matches nothing and would produce a clean result indistinguishable from a
+    # genuinely clean one.
     unmatched_permissions: list[str] = field(default_factory=list)
-    methodology: Optional[MethodologyRecord] = None  # Sprint 1101: what this run applied
+    methodology: Optional[MethodologyRecord] = None  # What this run applied
 
     def to_dict(self) -> dict:
         return {
@@ -306,9 +306,8 @@ def _normalize(value: str) -> str:
 
 
 def _build_role_map(role_permissions: Iterable[RolePermission]) -> dict[str, frozenset[str]]:
-    # Sprint 827 (D1): union, not overwrite. A long-format matrix lists one
-    # role per row per permission; overwriting kept only the last row, so a
-    # role holding both halves of a conflict across two rows showed none.
+    # Union, not overwrite. A long-format matrix lists one role per row per permission; overwriting would
+    # keep only the last row, so a role holding both halves of a conflict across two rows would show none.
     result: dict[str, set[str]] = {}
     for rp in role_permissions:
         result.setdefault(_normalize(rp.role_code), set()).update(_normalize(p) for p in rp.permissions if p.strip())
@@ -316,7 +315,7 @@ def _build_role_map(role_permissions: Iterable[RolePermission]) -> dict[str, fro
 
 
 def _merge_users(user_assignments: Iterable[UserRoleAssignment]) -> list[UserRoleAssignment]:
-    """One assignment per user (Sprint 827, D1).
+    """One assignment per user.
 
     A user listed on several rows — one role each — is one person holding all
     of those roles. Evaluated row by row, AP_CLERK on one row and AP_MANAGER on
@@ -368,10 +367,9 @@ _TIER_RANK = {"high": 2, "moderate": 1, "low": 0}
 def _tier_user(score: float, high_count: int) -> tuple[str, Optional[str]]:
     """Resolve a user's risk tier and, when it is not the plain score band, why.
 
-    Sprint 833 (CEO decision, Sprint 827 item D2): any HIGH-severity conflict
-    tiers the user "high" regardless of total score. Under the score bands
-    alone a user with a single HIGH conflict scored 3 and read "moderate",
-    understating a combination such as create-and-post journal entries.
+    Any HIGH-severity conflict tiers the user "high" regardless of total score. Under the score bands alone
+    a user with a single HIGH conflict scores 3 and would read "moderate", understating a combination such
+    as create-and-post journal entries.
 
     Basis: COSO 2013 Internal Control -- Integrated Framework, Control
     Activities component (Principle 10), treats segregation of incompatible

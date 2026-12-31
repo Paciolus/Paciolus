@@ -1,5 +1,5 @@
 """
-Tests for Engagement Risk Dashboard Memo Generator — Sprint 517
+Tests for Engagement Risk Dashboard Memo Generator
 
 Covers:
 - PDF generation (basic, with options, edge cases)

@@ -1,5 +1,5 @@
 """
-Intercompany Elimination route tier-gate tests — Sprint 689c.
+Intercompany Elimination route tier-gate tests.
 
 The engine has its own exhaustive tests in
 `test_intercompany_elimination_engine.py`; this file covers the
@@ -166,10 +166,10 @@ def _payload_with_payable(debit: str, credit: str) -> dict:
 
 @pytest.mark.usefixtures("bypass_csrf")
 class TestIntercompanyAmountFormats:
-    """Sprint 855 (I5): accounting-format amounts parse; garbage is still a 400.
+    """Accounting-format amounts parse; garbage is still a 400.
 
     The upload page strips ``,`` and ``$`` but passes parentheses through, so a
-    trial balance exported with ``(1,000.00)`` negatives used to fail the whole run.
+    trial balance exported with ``(1,000.00)`` negatives must not fail the whole run.
     """
 
     async def _post(self, user, db_session, payload: dict) -> httpx.Response:

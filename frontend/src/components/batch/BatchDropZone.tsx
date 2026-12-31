@@ -1,5 +1,5 @@
 /**
- * BatchDropZone Component - Sprint 39
+ * BatchDropZone Component
  *
  * Multi-file drop zone for batch uploads.
  * Supports drag-and-drop with file type validation.

@@ -1,10 +1,9 @@
 """
-Sprint 275: Sentry APM Integration Tests
+Sentry APM Integration Tests
 
 Validates:
 - Sentry is not initialized when DSN is empty
 - before_send strips request bodies, frame locals, exception text and breadcrumbs
-  (Sprint 840 — claims review S2)
 - Config loads SENTRY_DSN and SENTRY_TRACES_SAMPLE_RATE correctly
 """
 
@@ -26,7 +25,7 @@ class TestSentryNotInitWithoutDSN:
         assert client.dsn is None or str(client.dsn) == ""
 
 
-# Sprint 840: test the real scrubber, not a hand-copied mirror of it.
+# Test the real scrubber, not a hand-copied mirror of it.
 from shared.sentry_scrubber import (  # noqa: E402
     REDACTED,
     SENTRY_INIT_OPTIONS,
@@ -88,11 +87,11 @@ class TestBeforeSendStripsBody:
         assert set(result["contexts"].keys()) == {"runtime", "os"}
 
 
-class TestSprint840Scrubbing:
-    """Sprint 840 (S2): nothing from a customer's file reaches Sentry."""
+class TestScrubbing:
+    """Nothing from a customer's file reaches Sentry."""
 
     def test_sdk_options_turn_off_locals_and_breadcrumbs(self):
-        # Sprint 989 (sentry-sdk 3.x): include_local_variables / send_default_pii became data_collection.
+        # sentry-sdk 3.x: data_collection covers include_local_variables / send_default_pii.
         assert SENTRY_INIT_OPTIONS["data_collection"]["stack_frame_variables"] is False
         assert SENTRY_INIT_OPTIONS["data_collection"]["user_info"] is False
         assert SENTRY_INIT_OPTIONS["max_breadcrumbs"] == 0
@@ -110,10 +109,10 @@ class TestSprint840Scrubbing:
         source = (Path(__file__).parent.parent / "main.py").read_text(encoding="utf-8")
         assert "**SENTRY_INIT_OPTIONS" in source
         assert "before_send=before_send" in source
-        # Sprint 989: spans are scrubbed, and ERROR logs still become events.
+        # Spans are scrubbed, and ERROR logs still become events.
         assert "before_send_span=before_send_span" in source
         assert "integrations=sentry_integrations()" in source
-        # Sprint 905 (QP-2): events carry the deploy commit as the release.
+        # Events carry the deploy commit as the release.
         assert 'release=os.environ.get("RENDER_GIT_COMMIT") or None' in source
 
     def test_drops_frame_locals_and_source(self):
@@ -179,7 +178,7 @@ class TestSprint840Scrubbing:
         assert result["request"]["headers"] == {"User-Agent": "ua"}
 
     def test_span_strips_query_ip_user_and_unsafe_headers(self):
-        """Sprint 989: before_send_span replaces before_send_transaction (3.x sends spans)."""
+        """before_send_span, not before_send_transaction (3.x sends spans)."""
         span = {
             "name": "/audit/x?client=acme",
             "attributes": {

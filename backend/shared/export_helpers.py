@@ -1,18 +1,16 @@
 """
 Shared export response builders for Paciolus API routes.
-Sprint 96.5: Extract common StreamingResponse patterns.
+Extract common StreamingResponse patterns.
 
-Sprint 819 item 7: every file-download endpoint builds its response here
+Every file-download endpoint builds its response here
 (``attachment_response`` and the three per-format wrappers). Exports are
-generated fully in memory, so the body goes out as one chunk — the PDF
-builders' 8 KB chunking bought nothing. ``Cache-Control: no-store`` is added to
-every attachment by ``SecurityHeadersMiddleware`` (decided 2026-10-24), not here.
+generated fully in memory, so the body goes out as one chunk. ``Cache-Control: no-store`` is added to
+every attachment by ``SecurityHeadersMiddleware``, not here.
 
 Why still a ``StreamingResponse`` and not a plain ``Response``: GZipMiddleware
 (``minimum_size=500``) cannot see a streamed body's size, so it gzips every
 download today, small ones included. A plain ``Response`` would stop
-compressing downloads under 500 bytes — a change on the wire the Sprint 819
-"output must not change" rule does not allow a refactor to make. Callers are
+compressing downloads under 500 bytes, a change on the wire. Callers are
 typed against ``Response`` (the base class), so that switch, if wanted, is a
 one-line change here.
 """
@@ -55,7 +53,7 @@ def attachment_response(
         "Content-Disposition": disposition,
         "Content-Length": str(len(body)),
     }
-    # Sprint 880 (OUT-03): record what the server produced, so a share can prove
+    # Record what the server produced, so a share can prove
     # its bytes are this export. SecurityHeadersMiddleware swaps this internal
     # header for a signed token bound to the signed-in user (or drops it).
     export_format = format_for_media_type(media_type)
@@ -79,7 +77,7 @@ def csv_response(csv_bytes: bytes, filename: str) -> Response:
     return attachment_response(csv_bytes, filename, MEDIA_CSV)
 
 
-# Sprint 1015 (10B): the flags-raised label when a list above was cut at its cap.
+# The flags-raised label when a list above was cut at its cap.
 CUT_FLAGS_LABEL = "Flags Raised (every flag counted; a list cut at its cap lists only the flags shown above)"
 
 
@@ -96,7 +94,7 @@ def write_testing_csv_summary(
     Used by 6 of 8 testing CSV endpoints (JE, AP, Payroll, Revenue, FA, Inventory).
     TWM and AR Aging have custom summary layouts.
 
-    ``listing_cut`` (Sprint 1015, 10B): a list above was cut at its cap, so the
+    ``listing_cut``: a list above was cut at its cap, so the
     flag count includes flags with no row above; the label says so.
     """
     if listing_cut:
@@ -106,7 +104,7 @@ def write_testing_csv_summary(
     writer.writerow(["Composite Score", number_cell(composite_score.get("score", 0), ".1f")])
     writer.writerow(["Diagnostic Tier", composite_score.get("risk_tier", "")])
     writer.writerow([f"Total {entry_label}", composite_score.get("total_entries", 0)])
-    # Sprint 886: each count names its unit — distinct items vs one row above per flag.
+    # Each count names its unit — distinct items vs one row above per flag.
     writer.writerow(
         [f"{entry_label} Flagged (distinct {entry_label.lower()})", composite_score.get("total_flagged", 0)]
     )

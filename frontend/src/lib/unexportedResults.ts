@@ -1,5 +1,5 @@
 /**
- * Unexported-results guard — Sprint 910 (Sprint 906 UX-2, the optional part).
+ * Unexported-results guard.
  *
  * Paciolus keeps neither the uploaded file nor the full results (see
  * `content/storage-statement.ts`), so a reload or a closed tab loses whatever
@@ -44,7 +44,7 @@ export function useUnexportedResultsGuard(result: unknown): void {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       if (exportSequence !== armedAt) return
       event.preventDefault()
-      // Chrome < 119 and Safari still need returnValue set to show the prompt.
+      // Older Chrome and Safari versions require returnValue to display the navigation warning.
       event.returnValue = ''
     }
 

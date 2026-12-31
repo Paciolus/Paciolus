@@ -57,8 +57,6 @@ function makeFullGrouping(overrides?: Partial<Record<string, number>>): LeadShee
   // Default balanced, pre-closing trial balance (natural sign convention):
   //   debits 255,000 = credits 255,000. Net income of 15,000 is still on L-O,
   //   so the equity accounts (K) hold 80,000 and total equity is 95,000.
-  //   (Sprint 882, TQ-01: K used to be -95,000 — credits 270,000 against
-  //   debits 255,000 — and the tests still called it balanced.)
   //   Assets (A-F): positive net_balance (debit balances)
   //   Liabilities (G-J), Equity (K): negative net_balance (credit balances)
   //   Revenue (L): negative net_balance (credit balance)
@@ -430,7 +428,7 @@ describe('useStatementBuilder', () => {
     // ====================================================================
     // 6. isBalanced = false when they don't match
     // ====================================================================
-    // Sprint 867: these two use a post-closing TB (POST_CLOSING). With
+    // These two use a post-closing TB (POST_CLOSING). With
     // revenue and expenses still open, a gap is first explained by the period's
     // unclosed earnings — see the 'pre-closing trial balance' block below.
 
@@ -454,7 +452,7 @@ describe('useStatementBuilder', () => {
   })
 
   // ========================================================================
-  // Sprint 867: pre-closing trial balance
+  // Pre-closing trial balance
   // ========================================================================
   describe('pre-closing trial balance', () => {
     // Default fixture with equity at its pre-closing amount: the period's
@@ -600,7 +598,7 @@ describe('useStatementBuilder', () => {
 
     it('excludes retained earnings from equity financing change', () => {
       // Financing equity = change in total equity (each side including its own
-      // unclosed earnings) - net income (Sprint 882, TQ-02).
+      // unclosed earnings) - net income.
       const current = makeFullGrouping()
       // Current total equity = K 80,000 + unclosed 15,000 = 95,000.
       // Prior: K 65,000 + its own open 15,000 = 80,000.

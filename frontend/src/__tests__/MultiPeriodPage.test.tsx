@@ -1,7 +1,7 @@
 /**
- * Sprint 129: Multi-Period Comparison page tests (10 tests)
+ * Multi-Period Comparison page tests (10 tests)
  *
- * Sprint 750: page is now a composition root over usePeriodUploads +
+ * The page is a composition root over usePeriodUploads +
  * useMultiPeriodComparison + useMultiPeriodMemoExport. Tests mock all
  * three hooks to keep this suite fast and focused on render/interaction.
  */

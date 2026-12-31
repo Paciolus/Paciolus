@@ -5,8 +5,7 @@ import Link from 'next/link'
 /**
  * Engagements Error Boundary — catches errors in engagement pages.
  *
- * Sprint 208: Phase XXVII — Route Boundary Files
- * Sprint 385: Moved to (workspace) route group
+ * Route Boundary Files
  */
 export default function EngagementsError({
   error,

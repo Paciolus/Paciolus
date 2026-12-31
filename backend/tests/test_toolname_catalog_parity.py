@@ -1,10 +1,7 @@
-"""Sprint 787 — tie `ToolName` to the tool registry so the two cannot drift again.
+"""Tie `ToolName` to the tool registry so the two cannot drift again.
 
-Sprint 689 expanded the catalog 12 → 18 and Sprint 717 reconciled the frontend ledger,
-but `engagement_model.ToolName` was missed and nothing noticed for six months. The
-visible symptom was an Anomaly Summary PDF telling practitioners there were 13
-available tools; the invisible one was that a run of any of the six newer tools could
-not be recorded against an engagement at all.
+`engagement_model.ToolName` must match the catalog. A tool with no enum member cannot be recorded against an
+engagement at all, and the Anomaly Summary PDF would state the wrong number of available tools.
 
 `tests/test_catalog_consistency.py` already ties the registry to the frontend ledger.
 This file closes the third edge of that triangle: registry ↔ `ToolName`.
@@ -30,8 +27,8 @@ def _catalog_slugs() -> set[str]:
 
 
 def test_every_catalog_tool_is_trackable_on_an_engagement():
-    """The failure Sprint 787 fixed: six sold tools had no enum member, so
-    `ToolName(slug)` raised in tool_run_recorder and no run could be recorded."""
+    """A sold tool with no enum member makes `ToolName(slug)` raise in tool_run_recorder, so no run can be
+    recorded."""
     enum_values = {t.value for t in ToolName}
     missing = sorted(_catalog_slugs() - enum_values)
     assert not missing, (
@@ -58,9 +55,8 @@ def test_toolname_covers_the_catalog_exactly_plus_declared_extras():
 
 
 def test_len_toolname_is_not_used_as_the_catalog_size():
-    """`len(ToolName)` counts trackable run types, which includes flux_analysis — so
-    it is not the number of tools a customer is sold, and never was. Three customer-
-    facing strings in the anomaly summary used it as the denominator until Sprint 787."""
+    """`len(ToolName)` counts trackable run types, which includes flux_analysis — so it is not the number of
+    tools a customer is sold and must not be a denominator in customer-facing text."""
     assert len(ToolName) != tools_registry.MARKETING_AUDIT_TOOL_COUNT
     assert len(ToolName) == tools_registry.MARKETING_AUDIT_TOOL_COUNT + len(NON_CATALOG_TOOLNAMES)
 
@@ -98,26 +94,17 @@ def test_workpaper_references_are_unique():
     assert not duplicates, f"Duplicate workpaper references: {duplicates}"
 
 
-# Sprint 308 added `flux_analysis` to the Postgres `toolname` type in lowercase
-# (migration f8a3d1c09b72) while the ORM binds `FLUX_ANALYSIS`. On a database carrying
-# that label a flux-analysis tool run cannot be inserted. Recorded here rather than
-# tolerated silently; Sprint 741c repairs it and empties this set.
-# Empty: Sprint 787's migration now adds FLUX_ANALYSIS and STATISTICAL_SAMPLING as member
-# names, so every ToolName member has a label on a chain-built database. The stale
-# lowercase 'flux_analysis' label from Sprint 308 remains in the type, unused — dropping it
-# means recreating the type, which is Sprint 741c.
+# Labels the ORM binds that a chain-built database lacks. Empty: every ToolName member has a label. A stale
+# lowercase 'flux_analysis' label can remain in the type, unused — dropping it means recreating the type.
 KNOWN_LABEL_DRIFT: frozenset[str] = frozenset()
 
 
 def test_migration_adds_the_labels_sqlalchemy_actually_binds():
     """Enum migrations must add member NAMES, not slugs.
 
-    `Enum(ToolName)` has no `values_callable`, so SQLAlchemy binds `.name` — it sends
-    `SOD_CHECKER`, never `sod_checker`. The baseline migration gets this right
-    (`sa.Enum('TRIAL_BALANCE', ...)`); Sprint 787's first draft got it wrong by copying the
-    slug list from `tools_registry`, and this test passed anyway because it searched for
-    the slugs. A Python enum member whose label was never added — or added in the wrong
-    case — inserts fine on SQLite and fails on PostgreSQL.
+    `Enum(ToolName)` has no `values_callable`, so SQLAlchemy binds `.name` — it sends `SOD_CHECKER`, never
+    `sod_checker`. The check therefore searches for member names, not slugs. A Python enum member whose
+    label was never added — or added in the wrong case — inserts fine on SQLite and fails on PostgreSQL.
     """
     versions = BACKEND_DIR / "migrations" / "alembic" / "versions"
     migration_text = "\n".join(
@@ -158,9 +145,8 @@ def test_known_label_drift_is_empty():
 def test_every_toolname_member_appears_in_some_migration_or_the_baseline():
     """Nothing may rely on `create_all` to exist in production.
 
-    Production's schema was built by `create_all` and stamped (see Sprint 741b/741c), which
-    is exactly why this check matters: a member present only via `create_all` works there
-    and is absent from any database rebuilt from the chain.
+    Production's schema was built by `create_all` and stamped, which is why this check matters: a member
+    present only via `create_all` works there and is absent from any database rebuilt from the chain.
     """
     versions = BACKEND_DIR / "migrations" / "alembic" / "versions"
     all_migration_text = "\n".join(path.read_text(encoding="utf-8") for path in versions.glob("*.py"))

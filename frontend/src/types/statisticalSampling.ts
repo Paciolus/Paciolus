@@ -1,6 +1,5 @@
 /**
- * Statistical Sampling Types (Sprint 270)
- * Phase XXXVI: Tool 12
+ * Statistical Sampling Types
  *
  * ISA 530 / PCAOB AS 2315: Two-phase workflow types.
  * Phase 1 (Design): population upload → sample selection
@@ -89,7 +88,7 @@ export interface SamplingDesignResult {
   selected_items: SelectedSampleItem[]
   random_start: number | null
   strata_summary: StratumSummary[]
-  /** Sprint 898: credit balances MUS could not select (disclosed in the memo). */
+  /** Credit balances MUS could not select (disclosed in the memo). */
   mus_negative_excluded_count?: number
   mus_negative_excluded_value?: number
   /** Order 22: what this run applied. */
@@ -129,7 +128,7 @@ export interface SamplingEvaluationResult {
   sample_value: number
   errors_found: number
   total_misstatement: number
-  // Sprint 825 (S6): projected_misstatement, incremental_allowance,
+  // projected_misstatement, incremental_allowance,
   // upper_error_limit and taintings_ranked are the OVERSTATEMENT side.
   // Overstatements and understatements are bounded separately and never
   // netted (AICPA Audit Sampling Guide); `conclusion` fails if either side's

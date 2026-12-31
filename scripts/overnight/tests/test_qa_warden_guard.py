@@ -1,8 +1,7 @@
-"""Sprint 712: tests for QA Warden's false-green guard.
+"""Tests for QA Warden's false-green guard.
 
 The guard must escalate to a populated ``collection_error`` whenever pytest
-exits non-zero AND produced no parseable test counts — the exact shape that
-caused the 2026-04-22 false-green incident.
+exits non-zero AND produced no parseable test counts, or the run would read as green.
 
 Run from project root:  ``python -m pytest scripts/overnight/tests/``
 """

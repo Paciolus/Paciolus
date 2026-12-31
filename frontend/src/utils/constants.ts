@@ -15,7 +15,7 @@ export const DEFAULT_REQUEST_TIMEOUT = 30_000
 export const DOWNLOAD_TIMEOUT = 60_000
 
 /**
- * Sprint 1012: upload speed assumed when sizing an export's timeout (1 Mbit/s). An export
+ * Upload speed assumed when sizing an export's timeout (1 Mbit/s). An export
  * waits DOWNLOAD_TIMEOUT plus the time its request body takes to upload at this speed,
  * so the largest request the server accepts (110 MB) gets about 16 minutes, not 60 seconds.
  */
@@ -54,8 +54,8 @@ export const ANALYSIS_MAX_SECONDS = 5
 /** Row count ceiling for the performance claim */
 export const ANALYSIS_MAX_ROWS = 10_000
 
-// Sprint 842: the 3-second figure is a p95 *alert threshold*, not a measured
-// average, so the copy below no longer quotes it as one.
+// The 3-second figure is a p95 *alert threshold*, not a measured average, so the copy below does
+// not quote it as one.
 
 /** Short stat-badge label (e.g., evidence bands, hero speed indicators) */
 export const ANALYSIS_LABEL_SHORT = 'Seconds'

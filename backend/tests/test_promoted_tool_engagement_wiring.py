@@ -1,47 +1,36 @@
 """
-Engagement wiring for the six Sprint-689 promoted tools — Sprint 787b.
+Engagement wiring for the six promoted tools.
 
-Sprint 787 made these six tools *representable*: it added their members to
-`ToolName` and the Postgres enum, classified them in the convergence taxonomy,
-and fixed the "Tools Executed: n of 13" denominator. It did not wire them up,
-and the PR #174 review caught that overclaim. None of the six routes called
-`maybe_record_tool_run`, and none accepted an `engagement_id`, so a run of any
-of them was invisible to the workpaper index, the Anomaly Summary and the
-completion gate.
+Being a member of `ToolName` and the Postgres enum makes a tool *representable*, not wired. Unless its route
+accepts an `engagement_id` and calls `maybe_record_tool_run`, a run is invisible to the workpaper index, the
+Anomaly Summary and the completion gate.
 
-This file is the verification bar from the Sprint 787b filing, stated as a test:
-*a run of each tool against an engagement produces a ToolRun row.*
+The property tested: *a run of each tool against an engagement produces a ToolRun row.*
 
 Two deliberate design decisions are pinned here rather than left implicit:
 
 1. **`composite_score` is None for all six.** None of the six engines computes
-   one. The sprint filing said explicitly not to invent a score to fill the
-   parameter, so a test asserts it stays None — otherwise a later change could
+   one, and a score must not be invented to fill the parameter,
+   so a test asserts it stays None — otherwise a later change could
    quietly start writing a fabricated number into a workpaper.
 2. **`flagged_accounts` is None for all six.** `shared/account_extractors.py`
-   has no extractor for any of them, which is not an oversight — Sprint 787's
-   convergence classification established that `CONVERGENCE_TOOLS` is exactly
+   has no extractor for any of them, which is not an oversight: `CONVERGENCE_TOOLS` is exactly
    the key set of `ACCOUNT_EXTRACTORS`, because a tool can only contribute to
    the Convergence Index if something can pull GL accounts from its result.
    A role-permission matrix and a 90-day cash projection do not produce
    GL-account-level output.
 
 **On the session passed into the background task.** The success path records via
-`background_tasks.add_task(maybe_record_tool_run, db, ...)`, handing a
-request-scoped `Session` to a callable that runs after the handler returns. That
-is the house pattern across all seven previously-wired routes, but it is only
-safe if the task runs *before* `get_db`'s `finally: db.close()`. These tests
-cannot settle it — `_override` installs `get_db` as `lambda: db_session`, a plain
-callable rather than a generator, so no teardown happens at all.
+`background_tasks.add_task(maybe_record_tool_run, db, ...)`, handing a request-scoped `Session` to a
+callable that runs after the handler returns. That is the house pattern across the file-upload routes, but
+it is only safe if the task runs *before* `get_db`'s `finally: db.close()`. These tests cannot settle it —
+`_override` installs `get_db` as `lambda: db_session`, a plain callable rather than a generator, so no
+teardown happens at all.
 
-It was settled separately, against the installed FastAPI, and the answer is that
-the ordering is favourable: background tasks run **before** `yield`-dependency
-teardown, so the session is still open. `TestBackgroundTaskOrderingContract`
-below pins that as a contract test rather than leaving it as a verified-once
-fact, because **Sprint 786b plans to bump FastAPI 0.136 → 0.150**. If a release
-in that range flips the ordering, 13 routes stop recording tool runs on their
-success path and every test in this file still passes, since they all override
-`get_db` with a non-generator.
+Background tasks run **before** `yield`-dependency teardown in FastAPI, so the session is still open.
+`TestBackgroundTaskOrderingContract` below pins that as a contract test: if a FastAPI release flips the
+ordering, routes stop recording tool runs on their success path and every test in this file still passes,
+since they all override `get_db` with a non-generator.
 """
 
 import json
@@ -137,10 +126,9 @@ def _book_to_tax_payload() -> dict:
 
 
 def _cash_flow_payload() -> dict:
-    # Relative to nothing — the engine has no wall-clock dependency (verified:
-    # no date.today()/datetime.now() anywhere in cash_flow_projector_engine.py),
-    # so these literals cannot become a time bomb the way the Sprint 785-era
-    # inventory fixture did.
+    # Relative to nothing — the engine has no wall-clock dependency (verified: no
+    # date.today()/datetime.now() anywhere in cash_flow_projector_engine.py), so these literals cannot go
+    # stale.
     return {
         "opening_balance": "100000.00",
         "start_date": "2026-05-01",
@@ -200,7 +188,7 @@ class TestPromotedToolsRecordAgainstEngagement:
     async def test_run_against_engagement_creates_tool_run(
         self, db_session, make_user, make_engagement, endpoint, payload_fn, tool
     ):
-        """The Sprint 787b verification bar, one case per tool."""
+        """One case per tool."""
         user = make_user(email=f"wire_{tool.value}@example.com")
         engagement = make_engagement(user=user)
         _override(user, db_session)
@@ -298,14 +286,11 @@ class TestPromotedToolsRecordAgainstEngagement:
 class TestEveryPromotedToolIsCovered:
     """Guard against this file going stale.
 
-    Sprint 787 added six members to `ToolName`; Sprint 787b wires exactly those
-    six. If a seventh tool is promoted and wired without being added here, the
-    sprint's verification bar silently stops covering it — which is the same
-    failure mode that let the original six sit unwired for six months behind a
-    sprint marked complete.
+    The six promoted tools. If a seventh tool is promoted and wired without being added here, this check
+    silently stops covering it.
     """
 
-    def test_all_six_sprint_689_tools_are_exercised(self):
+    def test_all_six_promoted_tools_are_exercised(self):
         expected = {
             ToolName.SOD_CHECKER,
             ToolName.INTERCOMPANY_ELIMINATION,
@@ -353,7 +338,7 @@ class TestEveryPromotedToolIsCovered:
 
         # Helpers that take engagement_id and record on the caller's behalf.
         # test_recording_helpers_actually_record keeps this honest.
-        # Sprint 819 item 6: the six promoted JSON tools record via run_json_tool.
+        # The six promoted JSON tools record via run_json_tool.
         DELEGATES = ("run_single_file_testing", "execute_file_tool", "run_json_tool")
 
         offenders: list[str] = []
@@ -367,7 +352,7 @@ class TestEveryPromotedToolIsCovered:
                 continue
 
             # (2) records directly, or calls a helper that does?
-            # Sprint 1044: a metered success is queued with record_run_on_delivery, which calls
+            # A metered success is queued with record_run_on_delivery, which calls
             # maybe_record_tool_run when the response is sent (shared/metered_delivery.py).
             if "maybe_record_tool_run" in src or "record_run_on_delivery(" in src:
                 continue
@@ -409,11 +394,9 @@ class TestEveryPromotedToolIsCovered:
 class TestFailurePathRecording:
     """A failed run must be filed as FAILED, not omitted.
 
-    An engagement whose workpaper trail silently drops failures reads as though
-    the tool was never run, which is exactly the state Sprint 787b was fixing.
-    SoD is the interesting case: unlike 689c–g it had no try/except at all,
-    because its engine does not raise on bad input — `_build_extra_rule` does,
-    as a 400 for an unrecognised severity.
+    An engagement whose workpaper trail silently drops failures reads as though the tool was never run. SoD
+    is the interesting case: its engine does not raise on bad input — `_build_extra_rule` does, as a 400 for
+    an unrecognised severity.
     """
 
     @pytest.mark.asyncio
@@ -475,10 +458,9 @@ class TestFailurePathRecording:
 
 
 class TestToolActivityFeed:
-    """`maybe_record_tool_run` has two surfaces: the engagement-linked ToolRun
-    and the always-written cross-engagement `ToolActivity` feed that powers the
-    multi-tool dashboard. Before Sprint 787b these six tools appeared in
-    neither, so a customer who ran only promoted tools saw an empty dashboard.
+    """`maybe_record_tool_run` has two surfaces: the engagement-linked ToolRun and the always-written
+    cross-engagement `ToolActivity` feed that powers the multi-tool dashboard. If these six tools recorded
+    in neither, a customer who ran only promoted tools would see an empty dashboard.
 
     These cases prove the recorder is *called*, not that the row is durable —
     `_override` reuses one session whose autoflush makes a pending insert
@@ -522,20 +504,19 @@ def test_flagged_accounts_is_json_when_present_sanity():
 
 
 class TestRecorderDurabilityAndForeignKeys:
-    """Two defects the PR #182 review found in `shared/tool_run_recorder.py`.
+    """Recording rules in `shared/tool_run_recorder.py`.
 
-    Both were pre-existing and shared by all thirteen wired routes, and both
-    made claims elsewhere in this file untrue. Exercised here through the real
-    `get_db` generator where durability is the point, so the session actually
-    closes.
+    They are shared by all thirteen wired routes. Exercised here through the
+    real `get_db` generator where durability is the point, so the session
+    actually closes.
     """
 
     def test_activity_row_survives_the_session_closing(self, make_user):
-        """Review finding: the pending ToolActivity row was discarded.
+        """The recorder commits the ToolActivity row itself.
 
-        `get_db` ends in a bare `db.close()` and not one of the thirteen callers
-        committed, so for a run with no `engagement_id` the row never reached
-        the database. Measured at zero rows surviving before the fix.
+        `get_db` ends in a bare `db.close()` and none of the thirteen callers
+        commits, so a pending row would be discarded for a run with no
+        `engagement_id`.
         """
         from database import SessionLocal, get_db
         from models import ToolActivity, User, UserTier
@@ -592,13 +573,11 @@ class TestRecorderDurabilityAndForeignKeys:
     @pytest.mark.usefixtures("bypass_csrf")
     @pytest.mark.parametrize(("endpoint", "payload_fn", "tool"), PROMOTED_TOOLS, ids=IDS)
     async def test_nonexistent_engagement_id_does_not_500(self, db_session, make_user, endpoint, payload_fn, tool):
-        """Review finding: a stale engagement id produced an IntegrityError.
+        """A stale engagement id does not raise an IntegrityError.
 
-        The recorder wrote `ToolActivity` carrying the caller-supplied id first
-        and then queried for the engagement; that query's autoflush pushed the
-        insert and violated the foreign key. Confirmed to raise on both the
-        success and the failure path of every wired route, so any client holding
-        a stale engagement id got a 500.
+        Writing `ToolActivity` with the caller-supplied id and then querying for
+        the engagement would autoflush the insert and violate the foreign key, on
+        both the success and the failure path of every wired route.
 
         The analysis itself is not privileged, so the correct behaviour is 200
         with nothing filed — matching the foreign-engagement case above.
@@ -676,15 +655,13 @@ class TestBackgroundTaskOrderingContract:
     `get_db`'s `finally: db.close()` has already fired and the recorder writes
     through a closed session.
 
-    Scope note (PR #183 review): the six routes in this file no longer use a
-    background task at all. They record synchronously, because the task also
-    runs *after* the response body is sent, which raced the UI's refresh — see
-    `TestRecordingIsSynchronousOnTheSuccessPath`. So this contract now protects
-    the seven previously-wired routes (ar_aging, audit_flux, audit_pipeline,
-    bank_reconciliation, multi_period, sampling, three_way_match) plus the two
-    shared helpers, not thirteen.
+    Scope note: the six routes in this file do not use a background task. They record synchronously, because
+    the task also runs *after* the response body is sent, which would race the UI's refresh — see
+    `TestRecordingIsSynchronousOnTheSuccessPath`. So this contract protects the other wired routes
+    (ar_aging, audit_flux, audit_pipeline, bank_reconciliation, multi_period, sampling, three_way_match)
+    plus the two shared helpers.
 
-    Verified on FastAPI 0.136.1 and again on 0.162.0 (Sprint 786b): the task
+    Verified on FastAPI 0.136.1 and again on 0.162.0: the task
     runs first. This test keeps it verified. If a future release flips the
     ordering, those routes silently stop recording while
     every other test here still passes — they all override `get_db` with a
@@ -730,15 +707,13 @@ class TestBackgroundTaskOrderingContract:
 
 
 class TestRecordingIsSynchronousOnTheSuccessPath:
-    """PR #183 review: the UI refresh raced the recording.
+    """The UI refresh raced the recording.
 
-    Sprint 791's hooks call `refreshToolRuns()` as soon as the POST resolves.
-    While the six routes recorded via `background_tasks.add_task`, that was a
-    race the client lost more often than not: Starlette sends the response body
-    (`responses.py:167`) *before* awaiting the background task (`:170`), so the
-    GET could return a workpaper list that predated the row, replace the context
-    state with it, and never refresh again — leaving the new entry invisible
-    until a manual reload.
+    The frontend hooks call `refreshToolRuns()` as soon as the POST resolves. Recording via
+    `background_tasks.add_task` would be a race the client can lose: Starlette sends the response body
+    *before* awaiting the background task, so the GET could return a workpaper list that predates the row,
+    replace the context state with it, and never refresh again — leaving the new entry invisible until a
+    manual reload.
 
     Recording is now synchronous on the success path. These tests pin that,
     because the symptom is invisible from the server side: the row does appear,

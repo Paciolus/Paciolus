@@ -1,7 +1,7 @@
 """
-Parked, not offered at launch: no route or screen uses this (owner decision, 2026-12-23). Kept on purpose; don't delete as unused.
+Parked, not offered at launch: no route or screen uses this. Kept on purpose; don't delete as unused.
 
-TeamActivityLog model — Phase LXIX: Pricing v3 (Phase 7).
+TeamActivityLog model.
 
 Lightweight activity log for team-level visibility.
 90-day auto-purge via cleanup scheduler.
@@ -36,7 +36,7 @@ class TeamActivityLog(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
-    # Sprint 987: no index=True: ix_team_activity_org_created (organization_id, created_at) serves it.
+    # No index=True: ix_team_activity_org_created (organization_id, created_at) serves it.
     organization_id: Mapped[int] = mapped_column(Integer, ForeignKey("organizations.id"), nullable=False)
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False, index=True)
 

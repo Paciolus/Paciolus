@@ -1,22 +1,16 @@
 /**
- * Sprint 791: the six promoted tools' hooks must send `engagement_id`.
+ * The six promoted tools' hooks must send `engagement_id`.
  *
- * Sprint 787b wired the six backends to accept `engagement_id` in the request
- * body, and nothing in the product put it there — none of these hooks contained
- * the string `engagement` at all. So a practitioner working inside an active
- * engagement produced runs that were filed nowhere, and the workpaper index,
- * the Anomaly Summary coverage fraction and the completion gate were counting a
- * population the UI could not populate.
+ * If a hook leaves it out, a practitioner working inside an active engagement produces runs that
+ * are filed nowhere, and the workpaper index, the Anomaly Summary coverage fraction and the
+ * completion gate count a population the UI cannot populate.
  *
  * These tests assert the property **through the hook**, by inspecting what
- * reached `fetch`. That matters more than it sounds: the tell that Sprint 787b
- * was incomplete is that its backend tests constructed `engagement_id` in the
- * payload themselves. A test that supplies the thing the product is supposed to
+ * reached `fetch`. A test that supplies the thing the product is supposed to
  * supply proves nothing about the product.
  *
- * Scope note: the nine testing tools behind `createTestingHook` were *not*
- * affected. They delegate to `useAuditUpload`, which has auto-injected the
- * field since Sprint 103. `createTestingHook.ts` having no engagement
+ * Scope note: the nine testing tools behind `createTestingHook` are not covered here. They delegate
+ * to `useAuditUpload`, which injects the field. `createTestingHook.ts` having no engagement
  * references is evidence of delegation, not of a defect.
  */
 import { renderHook, act } from '@testing-library/react'
@@ -127,7 +121,7 @@ function postedUrl(): string {
   return url as string
 }
 
-describe('Sprint 791: promoted-tool hooks carry the engagement link', () => {
+describe('promoted-tool hooks carry the engagement link', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     // jest.clearAllMocks() does not reset mockReturnValue — re-set every time.
@@ -203,11 +197,9 @@ describe('Sprint 791: promoted-tool hooks carry the engagement link', () => {
     })
   })
 
-  it('covers every tool Sprint 787b wired', () => {
-    // Sprint 787b wired exactly six routes. If a seventh is wired without a
-    // hook case here, the sprint's acceptance bar silently stops covering it —
-    // the same failure that left the original six unwired behind a sprint
-    // marked complete.
+  it('covers every promoted tool', () => {
+    // Six routes accept the field this way. If a seventh is wired without a hook case here, these
+    // tests silently stop covering it.
     expect(TOOLS.map((t) => t.endpoint).sort()).toEqual(
       [
         '/audit/book-to-tax',

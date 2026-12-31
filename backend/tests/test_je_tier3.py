@@ -2,14 +2,14 @@
 Tests for Journal Entry Testing Engine — Tier 3 Advanced Tests (T14-T18)
 
 Covers:
-- T14: Reciprocal Entries (Sprint 69)
-- T15: Just-Below-Threshold (Sprint 69)
-- T16: Account Frequency Anomaly (Sprint 69)
-- T17: Description Length Anomaly (Sprint 69)
-- T18: Unusual Account Combinations (Sprint 69)
-- Helper: _amount_range_label (Sprint 69)
-- Stratified Sampling: preview + run (Sprint 69)
-- Full Test Battery with Tier 3 verification (Sprint 69)
+- T14: Reciprocal Entries
+- T15: Just-Below-Threshold
+- T16: Account Frequency Anomaly
+- T17: Description Length Anomaly
+- T18: Unusual Account Combinations
+- Helper: _amount_range_label
+- Stratified Sampling: preview + run
+- Full Test Battery with Tier 3 verification
 """
 
 from je_testing_engine import (
@@ -19,7 +19,7 @@ from je_testing_engine import (
     # Enums & types
     Severity,
     TestTier,
-    # Stratified Sampling (Sprint 69)
+    # Stratified Sampling
     _amount_range_label,
     preview_sampling_strata,
     run_stratified_sampling,
@@ -44,7 +44,7 @@ from je_testing_engine import (
 )
 
 # =============================================================================
-# T14: RECIPROCAL ENTRIES (Sprint 69)
+# T14: RECIPROCAL ENTRIES
 # =============================================================================
 
 
@@ -78,9 +78,9 @@ class TestReciprocalEntries:
         assert result.flagged_entries[0].details["cross_account"] is True
 
     def test_row_matched_to_several_partners_counts_once(self):
-        """Sprint 816: 3 debits x 3 credits of one amount form 9 pairs. The count
+        """3 debits x 3 credits of one amount form 9 pairs. The count
         and rate are of rows — it reported 18 of 6 entries, a 300% flag rate.
-        Sprint 1003: each row is reported once with its 3 partners (the pairs
+        Each row is reported once with its 3 partners (the pairs
         are rebuilt from the row's pair group, not listed one flag each)."""
         entries = [
             JournalEntry(account="Expense", debit=5000, credit=0, posting_date="2025-06-10", row_number=n)
@@ -255,7 +255,7 @@ class TestReciprocalEntries:
 
 
 # =============================================================================
-# T15: JUST-BELOW-THRESHOLD (Sprint 69)
+# T15: JUST-BELOW-THRESHOLD
 # =============================================================================
 
 
@@ -374,7 +374,7 @@ class TestJustBelowThreshold:
 
 
 # =============================================================================
-# T16: ACCOUNT FREQUENCY ANOMALY (Sprint 69)
+# T16: ACCOUNT FREQUENCY ANOMALY
 # =============================================================================
 
 
@@ -466,7 +466,7 @@ class TestAccountFrequencyAnomaly:
 
 
 # =============================================================================
-# T17: DESCRIPTION LENGTH ANOMALY (Sprint 69)
+# T17: DESCRIPTION LENGTH ANOMALY
 # =============================================================================
 
 
@@ -595,13 +595,13 @@ class TestDescriptionLengthAnomaly:
             )
         entries.append(JournalEntry(account="Cash", debit=100, row_number=11, description=""))
         result = run_desc_length_test(entries, JETestingConfig())
-        # Sprint 889 (14C): the empty description (row 11) must be flagged.
+        # The empty description (row 11) must be flagged.
         assert result.entries_flagged >= 1
         assert "mean_length" in result.flagged_entries[0].details
 
 
 # =============================================================================
-# T18: UNUSUAL ACCOUNT COMBINATIONS (Sprint 69)
+# T18: UNUSUAL ACCOUNT COMBINATIONS
 # =============================================================================
 
 
@@ -661,10 +661,11 @@ class TestUnusualAccountCombinations:
         assert result.entries_flagged == 0
 
     def test_min_total_entries_threshold(self):
-        """Below min_total_entries (300, Sprint 869), analysis is skipped and says why."""
+        """Below min_total_entries (300), analysis is skipped and says why."""
         entries = []
         row = 1
-        # 58 entry groups, every pairing rare: the small ledger that flagged 52 of 58 before Sprint 869
+        # 58 entry groups, every pairing rare: a small ledger in which "rare" must not flag nearly every
+        # entry
         for i in range(58):
             eid = f"JE{i + 1:04d}"
             entries.extend(self._make_je_group(eid, f"Expense {i}", "Cash", 100, row))
@@ -675,7 +676,7 @@ class TestUnusualAccountCombinations:
         assert result.entries_flagged == 0
         assert "population too small" in result.description.lower()
         assert "found 58" in result.description
-        assert result.skipped is True  # Sprint 998: not run, so not counted as run and clear
+        assert result.skipped is True  # Not run, so not counted as run and clear
         assert result.skip_reason == result.description
 
     def test_disabled_config(self):
@@ -711,7 +712,7 @@ class TestUnusualAccountCombinations:
         assert len(high_sev) >= 1
 
     def test_large_rare_combo_in_small_population_is_medium(self):
-        """Sprint 831: below 100 entries every pairing is rare, so a large one stays MEDIUM."""
+        """Below 100 entries every pairing is rare, so a large one stays MEDIUM."""
         config = JETestingConfig(unusual_combo_min_total_entries=10)
         result = run_unusual_combo_test(self._rare_large_combo(25), config)
         rare = [f for f in result.flagged_entries if f.entry.account == "Suspense"]
@@ -725,7 +726,7 @@ class TestUnusualAccountCombinations:
 
 
 # =============================================================================
-# HELPER: _amount_range_label (Sprint 69)
+# HELPER: _amount_range_label
 # =============================================================================
 
 
@@ -758,7 +759,7 @@ class TestAmountRangeLabel:
 
 
 # =============================================================================
-# STRATIFIED SAMPLING: PREVIEW (Sprint 69)
+# STRATIFIED SAMPLING: PREVIEW
 # =============================================================================
 
 
@@ -839,7 +840,7 @@ class TestPreviewSamplingStrata:
 
 
 # =============================================================================
-# STRATIFIED SAMPLING: RUN (Sprint 69)
+# STRATIFIED SAMPLING: RUN
 # =============================================================================
 
 
@@ -941,7 +942,7 @@ class TestRunStratifiedSampling:
 
 
 # =============================================================================
-# FULL TEST BATTERY WITH TIER 3 (Sprint 69)
+# FULL TEST BATTERY WITH TIER 3
 # =============================================================================
 
 
@@ -976,7 +977,7 @@ class TestRunTestBatteryTier3:
         assert keys[11] == "backdated_entries"
         assert keys[12] == "suspicious_keywords"
 
-        # T19: Holiday Postings (Sprint 356)
+        # T19: Holiday Postings
         assert keys[13] == "holiday_postings"
 
         # Tier 3 (T14-T18)

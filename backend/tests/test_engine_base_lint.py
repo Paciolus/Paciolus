@@ -1,4 +1,4 @@
-"""Sprint 726 — AuditEngineBase adoption lint script tests.
+"""AuditEngineBase adoption lint script tests.
 
 Covers the AST detection (subclass + alias forms), the testing-engine filter
 (includes the right files, excludes the right ones), and the CLI flow
@@ -86,9 +86,7 @@ class TestTestingEngineFilter:
 class TestKnownMigrated:
     """Engines that already subclass AuditEngineBase MUST NOT appear in findings.
 
-    Sprint 519: JE / AP / Payroll.
-    Sprint 727a: Inventory (first sub-sprint migration).
-    Sprint 819 item 5: Fixed Assets, Revenue.
+    JE / AP / Payroll, Inventory, Fixed Assets, Revenue.
 
     A regression here means either the AST detection broke or the subclass
     declaration was inadvertently removed from one of the migrated engines.
@@ -101,9 +99,9 @@ class TestKnownMigrated:
             "je_testing_engine.py",
             "ap_testing_engine.py",
             "payroll_testing_engine.py",
-            "inventory_testing_engine.py",  # Sprint 727a
-            "fixed_asset_testing_engine.py",  # Sprint 819 item 5
-            "revenue_testing_engine.py",  # Sprint 819 item 5
+            "inventory_testing_engine.py",
+            "fixed_asset_testing_engine.py",
+            "revenue_testing_engine.py",
         ):
             assert migrated not in finding_names, (
                 f"{migrated} appeared in off-pattern findings but should be on-pattern"
@@ -111,20 +109,18 @@ class TestKnownMigrated:
 
 
 # ---------------------------------------------------------------------------
-# Sprint 727 triage outcome — blocklist & borderline classification
+# Blocklist & borderline classification
 # ---------------------------------------------------------------------------
 
 
-class TestSprint727Triage:
-    """Sprint 727 triaged the 16 lint-flagged engines into migration targets,
-    blocklist additions (calculators / aggregators / indicators that don't
-    fit the testing-tool pipeline), and borderline cases that need design
-    decisions before migration. These tests pin the classification so a
-    future "rip out the blocklist to clean up the lint output" PR has to
-    explain why it's removing a per-engine triage decision."""
+class TestNonTestingEngineTriage:
+    """The lint-flagged engines fall into migration targets, blocklist entries (calculators / aggregators /
+    indicators that don't fit the testing-tool pipeline), and borderline cases that need design decisions
+    before migration. These tests pin the classification so a future "rip out the blocklist to clean up the
+    lint output" PR has to explain why it's removing a per-engine triage decision."""
 
-    def test_sprint_727_blocklist_additions(self):
-        # Each of these had a Sprint 727 rationale (descriptive stats /
+    def test_non_testing_engines_are_blocklisted(self):
+        # Each of these has a rationale (descriptive stats /
         # calculator / indicator-only). Removing one without re-classifying
         # the engine should fail this test as a forcing function.
         for name in (
@@ -138,18 +134,14 @@ class TestSprint727Triage:
         ):
             assert name in NON_TESTING_ENGINES, f"{name} should be in NON_TESTING_ENGINES (Sprint 727 triage)"
 
-    def test_sprint_727_migration_targets_still_in_findings(self):
-        # The A-classified engines are the migration backlog Sprint 727+
-        # actually picks up. Each remaining one MUST appear in findings —
-        # disappearing without a corresponding migration commit means the
-        # lint regressed or someone added it to the blocklist without
-        # rationale.
+    def test_migration_targets_still_in_findings(self):
+        # The A-classified engines are the migration backlog. Each remaining one MUST appear in findings —
+        # disappearing without a corresponding migration commit means the lint regressed or someone added it
+        # to the blocklist without rationale.
         #
-        # Sprint 727a migrated inventory_testing_engine, Sprint 819 item 5
-        # fixed_asset_testing_engine and revenue_testing_engine — all now
-        # on-pattern and asserted in TestKnownMigrated above. AR aging stays a
-        # target: it takes two files (TB + optional sub-ledger), which the
-        # single-input run_pipeline does not model.
+        # inventory_testing_engine, fixed_asset_testing_engine and revenue_testing_engine are on-pattern and
+        # asserted in TestKnownMigrated above. AR aging stays a target: it takes two files (TB + optional
+        # sub-ledger), which the single-input run_pipeline does not model.
         findings = find_off_pattern_engines()
         finding_names = {p.name for p in findings}
         for migration_target in (
@@ -175,13 +167,10 @@ class TestSprint727Triage:
             )
 
     def test_post_triage_finding_count(self):
-        # Sprint 727 brought the count from 16 → 9 (5 migration targets + 4
-        # borderline). A future migration sprint that lands one engine should
-        # bring this to 8; if a future PR adds another off-pattern engine
-        # without thinking, this test makes the count visible.
+        # A migration that lands one engine should lower the count; if a future PR adds another off-pattern
+        # engine without thinking, this test makes the count visible.
         findings = find_off_pattern_engines()
-        # Allow some flex for new engines added after Sprint 727 — assertion
-        # is a reasonable upper bound, not an exact count.
+        # Allow some flex for new engines — the assertion is a reasonable upper bound, not an exact count.
         assert 5 <= len(findings) <= 12, (
             f"Off-pattern engine count {len(findings)} outside expected post-Sprint-727 range. "
             "Either a migration landed (count down), a new engine was added (count up), "
@@ -206,13 +195,11 @@ class TestCli:
         assert ("on-pattern" in captured.out) or ("Phase 1" in captured.out)
 
     def test_strict_exits_nonzero_on_findings(self):
-        # --strict flips exit code so Sprint 727 can validate the gate before
-        # promoting it. As of Sprint 726 there are findings (16 off-pattern
-        # engines per the initial run), so --strict should exit 1.
+        # --strict flips the exit code so the gate can be validated before it is promoted. While there are
+        # findings, --strict exits 1.
         rc = main(["--strict"])
-        # If findings list is empty (after Sprint 727 migrations), this would
-        # be 0 — that's the success state. Either way, the rc matches strict
-        # expectation.
+        # If the findings list is empty, this is 0 — that's the success state. Either way, the rc matches
+        # strict expectation.
         findings = find_off_pattern_engines()
         if findings:
             assert rc == 1
@@ -221,21 +208,17 @@ class TestCli:
 
 
 # ---------------------------------------------------------------------------
-# Sprint 784c follow-on — the enumeration premise both engine linters rest on
+# The enumeration premise both engine linters rest on
 # ---------------------------------------------------------------------------
 #
-# `lint_engine_base_adoption.py` and `lint_domain_relocation.py` both enumerate
-# their targets as `BACKEND_ROOT.glob("*_engine.py")`. After ADR-018 relocated
-# engines to `services/audit/<tool>/analysis.py`, the real implementations moved
-# — and the linters still find them only because every relocated engine left a
-# root-level shim behind, which PR #126 taught the adoption lint to follow.
+# `lint_engine_base_adoption.py` and `lint_domain_relocation.py` both enumerate their targets as
+# `BACKEND_ROOT.glob("*_engine.py")`. Under ADR-018 the real implementations live at
+# `services/audit/<tool>/analysis.py`, and the linters find them only because every relocated engine leaves
+# a root-level shim behind, which the adoption lint follows.
 #
-# Nothing asserted that the shims exist. An engine created directly at
-# `services/audit/<tool>/analysis.py` with no root shim would be scanned by
-# neither linter, and both would report success. That is the same failure mode
-# that produced seven separate findings on 2026-10-21 — a gate whose *file list*
-# silently stops covering the thing it is named after. Caught here before it had
-# a chance to happen rather than after.
+# An engine created directly at `services/audit/<tool>/analysis.py` with no root shim would be scanned by
+# neither linter, and both would report success: a gate whose *file list* silently stops covering the thing
+# it is named after.
 
 
 def _relocated_engine_modules(backend_root):
@@ -271,16 +254,11 @@ def test_every_relocated_engine_has_a_root_shim():
     `BACKEND_ROOT.glob("*_engine.py")`. Without it the engine is unlinted and
     the linters say nothing, because there is nothing for them to enumerate.
 
-    PR #185 review: the first draft filtered for `analysis.py` only, which
-    excluded `services/audit/flux/recon.py` — the **ADR-018 pilot relocation**,
-    and the one module that does not follow the later naming convention.
-    Deleting `recon_engine.py` left the test green while
-    `lint_domain_relocation.py` lost the ability to enumerate that engine: the
-    exact regression this test exists to catch, missed by the test's own filter.
+    Filtering for `analysis.py` only would exclude `services/audit/flux/recon.py`, the one relocated module
+    that does not follow the naming convention. Deleting `recon_engine.py` would then leave this test green
+    while `lint_domain_relocation.py` lost the ability to enumerate that engine.
 
-    That is the same defect Sprint 792 is about — a scan whose scope silently
-    excludes the thing it was written for — reproduced inside the guard written
-    to prevent it. Enumeration is now by directory, not by filename.
+    So enumeration is by directory, not by filename.
     """
     backend_root = Path(__file__).resolve().parent.parent
     assert (backend_root / "services" / "audit").is_dir(), "services/audit is missing — the relocation target moved"

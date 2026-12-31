@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Intercompany mismatch list — Sprint 689c.
+ * Intercompany mismatch list.
  *
  * Renders the three mismatch kinds the engine emits:
  *  - no_reciprocal: only one side booked the intercompany balance

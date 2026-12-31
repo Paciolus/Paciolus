@@ -1,13 +1,12 @@
 """
-Auth service layer (Sprint 746 onward).
+Auth service layer.
 
-Hosts business-logic services extracted from `routes/auth_routes.py` so
+Hosts the business logic behind `routes/auth_routes.py` so
 route handlers stay thin (validate → call service → return typed response).
 
 Sub-modules:
-  - `recovery` — password reset lifecycle (Sprint 746a).
+  - `recovery` — password reset lifecycle.
 
-Future sub-modules (Sprint 746b/c/d, scoped per workflow):
   - `identity` — login/logout/refresh/me + token issuance.
   - `registration` — registration + email verification lifecycle.
   - `sessions` — session inventory + revocation.

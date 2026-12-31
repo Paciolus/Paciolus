@@ -8,7 +8,7 @@ import { AXIS } from '@/utils/marketingMotion';
 import { TIMING, EASE } from '@/utils/motionTokens';
 
 /**
- * InsightRail — Sprint 387: Phase LII
+ * InsightRail
  *
  * Adaptive right sidebar that shows contextual insights:
  * - Risk signals (derived from follow-up items + tool trends)

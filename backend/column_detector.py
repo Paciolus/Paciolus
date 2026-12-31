@@ -46,12 +46,12 @@ class ColumnDetectionResult:
     overall_confidence: float
     all_columns: list[str]
     detection_notes: list[str]
-    # Sprint 526: Additional column detection for classification pipeline
+    # Additional column detection for classification pipeline
     account_type_column: Optional[str] = None
     account_type_confidence: float = 0.0
     account_name_column: Optional[str] = None
     account_name_confidence: float = 0.0
-    # Sprint 669: TB layout (single_dr_cr / multi_column_adjusted /
+    # TB layout (single_dr_cr / multi_column_adjusted /
     # net_balance_with_indicator). Default is single_dr_cr — every
     # historic Paciolus file uses this layout. The other two modes
     # carry supplementary metadata so downstream consumers can react.
@@ -78,13 +78,13 @@ class ColumnDetectionResult:
             "requires_mapping": self.requires_mapping,
             "all_columns": self.all_columns,
             "detection_notes": self.detection_notes,
-            # Sprint 669: layout metadata
+            # Layout metadata
             "layout": self.layout,
             "requires_confirmation": self.requires_confirmation,
             "supplementary_balance_pairs": [{"debit": d, "credit": c} for d, c in self.supplementary_balance_pairs],
             "indicator_column": self.indicator_column,
         }
-        # Sprint 526: Include supplementary column detection
+        # Include supplementary column detection
         if self.account_type_column:
             result["account_type_column"] = self.account_type_column
             result["account_type_confidence"] = round(self.account_type_confidence, 2)
@@ -98,14 +98,11 @@ class ColumnDetectionResult:
 # Higher weight = more confident match
 # Format: (pattern, weight, is_exact_match)
 
-# Sprint 916: a code/number header outranks a name/description header for the
-# account (key) column. The account column is assigned before the account-name
-# column, so when a file has both — "Account Number" + "Account Name", the
-# commonest export layout — the code must win here and the name is left for
-# TB_ACCOUNT_NAME_CONFIG. Before, "Account Name" scored 1.0, took the key slot,
-# the number column was dropped, and two accounts sharing a name ("1450
-# Deposits" asset, "2450 Deposits" liability) were silently summed into one.
-# A file with only a name column still keys on it (0.88, above the 0.80
+# A code/number header outranks a name/description header for the account (key) column. The account column
+# is assigned before the account-name column, so when a file has both — "Account Number" + "Account Name",
+# the commonest export layout — the code must win here and the name is left for TB_ACCOUNT_NAME_CONFIG. With
+# the name as key, two accounts sharing a name ("1450 Deposits" asset, "2450 Deposits" liability) would be
+# silently summed into one. A file with only a name column still keys on it (0.88, above the 0.80
 # low-confidence line).
 NAME_AS_ACCOUNT_WEIGHT = 0.88
 
@@ -172,7 +169,7 @@ CREDIT_PATTERNS = [
     (r"cr.*amount", 0.65, False),
 ]
 
-# Sprint 526: Account Type column patterns (Fix 2 — classification pipeline)
+# Account Type column patterns (classification pipeline)
 ACCOUNT_TYPE_PATTERNS = [
     (r"^account[_\-\s]*type$", 1.0, True),
     (r"^acct[_\-\s]*type$", 0.95, True),
@@ -185,7 +182,7 @@ ACCOUNT_TYPE_PATTERNS = [
     (r"^class$", 0.55, True),
 ]
 
-# Sprint 526: Account Name column patterns (Fix 2 — separate from account code)
+# Account Name column patterns (separate from account code)
 ACCOUNT_NAME_PATTERNS = [
     (r"^account[_\-\s]*name$", 1.0, True),
     (r"^acct[_\-\s]*name$", 0.95, True),
@@ -197,9 +194,9 @@ ACCOUNT_NAME_PATTERNS = [
 ]
 
 
-# --- Shared detector configs wrapping the legacy patterns ---
+# --- Shared detector configs wrapping the patterns above ---
 
-# Sprint 526: Detect account_type and account_name BEFORE account (lower priority number = first)
+# Detect account_type and account_name BEFORE account (lower priority number = first)
 TB_ACCOUNT_TYPE_CONFIG = ColumnFieldConfig(
     field_name="account_type_column",
     patterns=ACCOUNT_TYPE_PATTERNS,
@@ -248,10 +245,10 @@ def detect_columns(column_names: list[str]) -> ColumnDetectionResult:
     back into the legacy ColumnDetectionResult shape with TB-specific logic
     (account fallback, low-confidence notes, overall confidence).
 
-    Sprint 526: Also detects account_type and account_name columns for
+    Also detects account_type and account_name columns for
     classification pipeline support.
 
-    Sprint 669: Calls detect_tb_layout() first. When a non-default layout
+    Calls detect_tb_layout() first. When a non-default layout
     is recognised, the canonical Debit/Credit assignments come from the
     layout detector rather than the generic pattern match — so a multi-
     column adjusted TB picks the Ending Balance pair as primary, and a
@@ -270,7 +267,7 @@ def detect_columns(column_names: list[str]) -> ColumnDetectionResult:
     credit_col = shared_result.get_column("credit_column")
     credit_conf = shared_result.get_confidence("credit_column")
 
-    # Sprint 669: Override the generic debit/credit assignments with the
+    # Override the generic debit/credit assignments with the
     # layout-aware result when a special layout is detected. The shared
     # pattern-based detector picks the first matching pair alphabetically,
     # which on a multi-column adjusted TB is "Adjustments Debit" /
@@ -284,7 +281,7 @@ def detect_columns(column_names: list[str]) -> ColumnDetectionResult:
             credit_col = layout.credit_column
             credit_conf = 0.95
 
-    # Sprint 526: Extract supplementary columns
+    # Extract supplementary columns
     account_type_col = shared_result.get_column("account_type_column")
     account_type_conf = shared_result.get_confidence("account_type_column")
     account_name_col = shared_result.get_column("account_name_column")
@@ -292,9 +289,9 @@ def detect_columns(column_names: list[str]) -> ColumnDetectionResult:
 
     notes = list(shared_result.detection_notes)
 
-    # Preserve legacy fallback: if no account found, use first column
+    # If no account found, use first column
     if account_col is None and shared_result.all_columns:
-        # Sprint 526: Skip columns already assigned to type/name roles
+        # Skip columns already assigned to type/name roles
         assigned = {account_type_col, account_name_col, debit_col, credit_col}
         for col in shared_result.all_columns:
             if col not in assigned:
@@ -303,7 +300,7 @@ def detect_columns(column_names: list[str]) -> ColumnDetectionResult:
                 notes.append(f"Using first unassigned column '{account_col}' as Account (fallback)")
                 break
 
-    # Preserve legacy low-confidence notes
+    # Low-confidence notes
     if account_col and account_conf < 0.80:
         notes.append(f"Account column '{account_col}' has low confidence ({account_conf:.0%})")
     if debit_col and debit_conf < 0.80:
@@ -311,7 +308,7 @@ def detect_columns(column_names: list[str]) -> ColumnDetectionResult:
     if credit_col and credit_conf < 0.80:
         notes.append(f"Credit column '{credit_col}' has low confidence ({credit_conf:.0%})")
 
-    # Sprint 526: Note detected supplementary columns
+    # Note detected supplementary columns
     if account_type_col:
         notes.append(f"Account type column detected: '{account_type_col}' ({account_type_conf:.0%})")
     if account_name_col:
@@ -327,7 +324,7 @@ def detect_columns(column_names: list[str]) -> ColumnDetectionResult:
     if not required:
         notes.append("Cannot process file: missing required Debit/Credit columns")
 
-    # Sprint 669: surface layout notes
+    # Surface layout notes
     if layout.mode != TBLayoutMode.SINGLE_DR_CR:
         notes.extend(layout.notes)
 
@@ -353,7 +350,7 @@ def detect_columns(column_names: list[str]) -> ColumnDetectionResult:
 
 
 # ─────────────────────────────────────────────────────────────────────
-# Sprint 916: account key + name for code-keyed files
+# Account key + name for code-keyed files
 # ─────────────────────────────────────────────────────────────────────
 # When a file has both a code column and a name column ("Account Number" +
 # "Account Name"), ``account_column`` is the code and ``account_name_column``
@@ -421,8 +418,8 @@ class ColumnMapping:
     account_column: str
     debit_column: str
     credit_column: str
-    # Sprint 918: optional second identifier column. A file whose headers say nothing
-    # ("Col A, Col B, ...") still has a code and a name; mapping only one lost the other.
+    # Optional second identifier column. A file whose headers say nothing
+    # ("Col A, Col B, ...") still has a code and a name; mapping only one would lose the other.
     account_name_column: str = ""
 
     @classmethod

@@ -136,7 +136,7 @@ class TestRuntimeTLSEnforcement:
 
 
 class TestPoolerHostnameSkip:
-    """Sprint 673: transparent poolers terminate TLS at the pool layer, so
+    """Transparent poolers terminate TLS at the pool layer, so
     pg_stat_ssl reports the pooler-to-backend hop and always returns ssl=false.
     Detect `-pooler` in the hostname and skip the assertion in that case.
     """
@@ -321,9 +321,9 @@ class TestDailyTLSVerificationJob:
             assert "tls=INACTIVE" in call_args[0][1]
             assert "sig=" in call_args[0][1]
 
-    # Sprint 859: Neon's pooled endpoint does not populate pg_stat_ssl for our
-    # hop, so the job signed "tls=INACTIVE — unencrypted" into its evidence
-    # daily on production. Pooled hosts now follow the startup check's rule.
+    # Neon's pooled endpoint does not populate pg_stat_ssl for our hop, so reading it would sign
+    # "tls=INACTIVE — unencrypted" into the job's evidence on production. Pooled hosts follow the startup
+    # check's rule.
     _POOLED_URL = "postgresql://ep-cool-name-123456-pooler.us-east-1.aws.neon.tech/db?sslmode={mode}"
 
     @staticmethod

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 /**
- * StageSection — Sprint 950 (Product Stage).
+ * StageSection
  *
  * A page section with the standard head: mono eyebrow, serif title and an
  * optional lede. `aside` sits to the right of the head (e.g. a "See the

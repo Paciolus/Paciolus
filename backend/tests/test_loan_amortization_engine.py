@@ -1,4 +1,4 @@
-"""Tests for loan_amortization_engine (Sprint 625)."""
+"""Tests for loan_amortization_engine."""
 
 from __future__ import annotations
 
@@ -318,7 +318,7 @@ class TestSerialization:
 
 
 # =============================================================================
-# Schedule integrity (Sprint 796)
+# Schedule integrity
 # =============================================================================
 
 
@@ -462,7 +462,7 @@ class TestScheduleIntegrity:
     def test_every_journal_entry_balances(self):
         """An unbalanced journal entry is unusable, not untidy.
 
-        10.0% of 420 loan configurations produced one before Sprint 796.
+        A suggested journal entry must balance for every loan configuration.
         """
         failures: list[str] = []
         for label, config in _loan_matrix():

@@ -1,8 +1,6 @@
 // Individual plan card for the pricing grid.
-// Sprint 818: the page renders this component; every price, seat count and
+// The page renders this component; every price, seat count and
 // feature comes from `@/domain/pricing` (which reads content/plans.generated.ts).
-// Sprint 953 (Product Stage): restyled on the stage. The CTA keeps its label,
-// href and click handler exactly as before.
 'use client'
 
 import Link from 'next/link'

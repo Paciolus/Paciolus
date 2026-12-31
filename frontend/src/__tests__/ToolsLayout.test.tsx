@@ -1,8 +1,8 @@
 /**
- * Sprint 231 / Sprint 482: ToolsLayout tests
+ * ToolsLayout tests
  *
- * Rewritten for Sprint 475 layout refactor: ToolsLayout now renders
- * AuthenticatedShell (UnifiedToolbar + VerificationBanner) + EngagementProvider.
+ * ToolsLayout renders AuthenticatedShell (UnifiedToolbar + VerificationBanner) +
+ * EngagementProvider.
  */
 import React from 'react'
 import ToolsLayout from '@/app/tools/layout'

@@ -1,6 +1,5 @@
 /**
- * Sprint 129 / Sprint 548: Inventory Testing page tests
- * Refactored to use shared toolPageScenarios harness.
+ * Inventory Testing page tests, on the shared toolPageScenarios harness.
  */
 import InventoryTestingPage from '@/app/tools/inventory-testing/page'
 import { useInventoryTesting } from '@/hooks/useInventoryTesting'

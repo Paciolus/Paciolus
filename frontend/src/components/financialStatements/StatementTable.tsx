@@ -1,7 +1,7 @@
 import { formatCurrency } from '@/utils'
 import type { StatementLineItem } from './types'
 
-/** One colour per amount cell (Sprint 981: a negative line item used to carry two). */
+/** One colour per amount cell. */
 function amountColor(item: StatementLineItem, isSectionHeader: boolean, isLineItem: boolean): string {
   if (isSectionHeader) return 'text-transparent'
   if (item.amount < 0) return 'text-theme-error-text'

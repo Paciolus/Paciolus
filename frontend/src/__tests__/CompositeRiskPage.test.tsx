@@ -1,5 +1,5 @@
 /**
- * Sprint 688: CompositeRiskPage happy-path render test.
+ * CompositeRiskPage happy-path render test.
  */
 import CompositeRiskPage from '@/app/tools/composite-risk/page'
 import { render, screen, fireEvent, waitFor } from '@/test-utils'

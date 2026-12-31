@@ -1,4 +1,4 @@
-"""What AR aging analysis records about its methodology (Sprint 1094)."""
+"""What AR aging analysis records about its methodology."""
 
 from __future__ import annotations
 

@@ -1,9 +1,8 @@
-"""Sprint 905 (A7): a failed background email reaches Sentry.
+"""A failed background email reaches Sentry.
 
-Sentry's logging integration records ERROR and above as events; a failed
-verification or trial-ending email used to be logged at WARNING, so a signup
-whose email never left was invisible. The record must not carry the address
-in its template (the Sentry scrubber drops parameters, not the template).
+Sentry's logging integration records ERROR and above as events; a failed verification or trial-ending email
+logged at WARNING would leave a signup whose email never left invisible. The record must not carry the
+address in its template (the Sentry scrubber drops parameters, not the template).
 """
 
 import logging

@@ -139,7 +139,7 @@ describe('FileDropZone', () => {
     expect(screen.getByTestId('custom-icon')).toBeInTheDocument()
   })
 
-  // Sprint 415: Keyboard accessibility regression tests
+  // Keyboard accessibility regression tests
   describe('keyboard accessibility regression', () => {
     it('does not trigger file input on non-activation keys', () => {
       const mockClick = jest.fn()

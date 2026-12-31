@@ -24,7 +24,7 @@ import type { ToolGuide } from './types'
 
 export type { ToolGuide, GuideBand, GuideReadingSection, GuideStandard, BandTone } from './types'
 
-/** One guide per marketing audit tool (Sprints 956–959), in catalog order. */
+/** One guide per marketing audit tool, in catalog order. */
 export const TOOL_GUIDES: readonly ToolGuide[] = [
   TRIAL_BALANCE_GUIDE,
   MULTI_PERIOD_GUIDE,

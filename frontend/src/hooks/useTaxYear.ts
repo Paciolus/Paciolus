@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * The tax year of a tool page: the years it offers and the one chosen (Sprint 1134).
+ * The tax year of a tool page: the years it offers and the one chosen.
  *
  * The page owns this state and passes it to `TaxYearSelect`, to the request and
  * to the figure-sources panel, so all three use one year. A year that is not

@@ -1,5 +1,5 @@
 /**
- * Sprint 234: AuthContext tests — provider rendering, useAuth hook contract
+ * AuthContext tests — provider rendering, useAuth hook contract
  */
 import { ReactNode } from 'react'
 import { renderHook, waitFor } from '@testing-library/react'
@@ -72,12 +72,11 @@ describe('useAuth', () => {
   })
 
   it('restores auth via silent refresh on mount', async () => {
-    // Phase LXIV: tokens are in-memory only (useRef) — no sessionStorage token key.
-    // Auth is restored on mount by calling /auth/refresh; the HttpOnly cookie is
-    // sent automatically by the browser (credentials: 'include').
-    // Security Sprint: X-Requested-With header is required by the refresh endpoint.
-    // Security remediation: browser refresh responses no longer include
-    // access_token in the JSON body — the cookie alone is the carrier.
+    // Tokens are in-memory only (useRef) — no sessionStorage token key. Auth is restored on mount
+    // by calling /auth/refresh; the HttpOnly cookie is sent automatically by the browser
+    // (credentials: 'include'). X-Requested-With header is required by the refresh endpoint.
+    // Browser refresh responses do not include access_token in the JSON body — the cookie alone is
+    // the carrier.
     const originalFetch = global.fetch
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
@@ -96,7 +95,7 @@ describe('useAuth', () => {
       expect(result.current.isAuthenticated).toBe(true)
     })
 
-    // Security remediation: browser cookie-auth uses a non-null sentinel
+    // Browser cookie-auth uses a non-null sentinel
     // so 56 hooks gating on `!token` and the apiClient 401-retry path
     // (which checks truthy `newToken`) keep working unchanged. The actual
     // JWT travels via the HttpOnly cookie. Treat the sentinel as opaque.
@@ -129,9 +128,8 @@ describe('useAuth', () => {
   })
 
   it('stops loading when the silent refresh hits a network error (no infinite spinner)', async () => {
-    // 2026-11-15: a refresh that failed at the network level (offline, proxy,
-    // CORS) left isLoading true, so every authenticated page spun forever
-    // instead of redirecting to /login.
+    // A refresh that fails at the network level (offline, proxy, CORS) must clear isLoading, or
+    // every authenticated page spins forever instead of redirecting to /login.
     const originalFetch = global.fetch
     global.fetch = jest.fn().mockRejectedValue(new TypeError('Failed to fetch'))
 

@@ -1,7 +1,6 @@
 /**
- * Sprint 1015 (pre-launch order 21, item 10A / decision 5): a round-amount list cut at its
- * cap says how many it shows of how many were flagged, on the test row and in the
- * flagged-entries table. A list that was not cut says nothing new.
+ * A round-amount list cut at its cap says how many it shows of how many were flagged, on the test
+ * row and in the flagged-entries table. A list that was not cut says nothing new.
  */
 import { fireEvent } from '@testing-library/react'
 import { FlaggedEntriesTable } from '@/components/shared/testing/FlaggedEntriesTable'
@@ -134,7 +133,7 @@ describe('FlaggedEntriesTable — cut list', () => {
   })
 })
 
-describe('Representative entries (Sprint 1019, 10E)', () => {
+describe('Representative entries', () => {
   const group = {
     group: "posted by user 'akim'",
     shown: 20,

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Sprint 729c — CaptureToSumButton.
+ * CaptureToSumButton.
  *
  * Renders a button that, when clicked, opens the SUM capture modal
  * pre-filled from an AJE or sampling-projection source. Avoids forcing

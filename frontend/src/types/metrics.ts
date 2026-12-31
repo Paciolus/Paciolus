@@ -1,6 +1,5 @@
 /**
- * Paciolus Metric Metadata
- * Sprint 41: Centralized metric definitions
+ * Paciolus Metric Metadata: centralized metric definitions
  *
  * Single source of truth for metric display names, formulas, and formatting.
  * Replaces scattered definitions in MetricCard, useTrends, and RollingWindowSection.
@@ -141,7 +140,7 @@ export const RATIO_METRICS: Record<string, MetricInfo> = {
     category: 'efficiency',
   },
 
-  // Sprint 492: Activity / Cash-Cycle Ratios
+  // Activity / Cash-Cycle Ratios
   dso: {
     key: 'dso',
     displayName: 'Days Sales Outstanding',
@@ -185,7 +184,7 @@ export const RATIO_METRICS: Record<string, MetricInfo> = {
     category: 'efficiency',
   },
 
-  // Sprint 492: Extended Solvency & Turnover Ratios
+  // Extended Solvency & Turnover Ratios
   equity_ratio: {
     key: 'equity_ratio',
     displayName: 'Equity Ratio',
@@ -388,7 +387,7 @@ export function isCurrencyMetric(key: string): boolean {
 }
 
 /**
- * Get formula info for tooltip display (matching old RATIO_FORMULAS format)
+ * Get formula info for tooltip display (RATIO_FORMULAS format)
  */
 export function getRatioFormulaInfo(displayName: string): { formula: string; description: string; standardNote?: string } | undefined {
   // Find by display name (for backward compatibility with MetricCard)

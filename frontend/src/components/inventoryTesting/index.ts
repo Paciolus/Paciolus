@@ -1,5 +1,5 @@
 /**
- * Inventory Testing Components (Sprint 119)
+ * Inventory Testing Components
  */
 
 export { InventoryScoreCard } from './InventoryScoreCard'

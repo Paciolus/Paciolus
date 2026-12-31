@@ -1,5 +1,5 @@
 /**
- * Sprint 951 — the home page in the Product Stage look.
+ * The home page in the Product Stage look.
  *
  * Hero copy and calls to action; the 18 tools listed once each in five groups
  * (membership by tool id, so a catalog change cannot drop a tool); Beta tags

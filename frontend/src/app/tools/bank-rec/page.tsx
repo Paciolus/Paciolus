@@ -19,7 +19,7 @@ import { withLinkedEngagement } from '@/utils/linkedEngagement'
 import { apiDownload } from '@/utils'
 
 /**
- * Bank Statement Reconciliation — Full Tool (Sprint 78)
+ * Bank Statement Reconciliation — Full Tool
  *
  * Dual-file upload (bank statement + GL cash detail),
  * reconciliation via backend API, results display with export.
@@ -69,9 +69,9 @@ function ColumnDetectionWarning({ label, detection }: {
 export default function BankRecPage() {
   const { user, isAuthenticated, isLoading: authLoading, token } = useAuthSession()
   const engagementId = useOptionalEngagementContext()?.engagementId ?? null
-  // Sprint 893: a failed export says so instead of resetting the button silently.
+  // A failed export says so instead of resetting the button silently.
   const toast = useToast()
-  // Sprint 839: optional per-run materiality / performance materiality.
+  // Optional per-run materiality / performance materiality.
   const [thresholdInputs, setThresholdInputs] = useState<BankRecThresholdInputs>({ materiality: '', performanceMateriality: '' })
   const validated = useMemo(() => validateBankRecThresholds(thresholdInputs), [thresholdInputs])
   const { status, result, error, reconcile, reset } = useBankReconciliation(validated.thresholds)
@@ -98,7 +98,7 @@ export default function BankRecPage() {
 
   const handleExportCSV = useCallback(async () => {
     if (!result || !token) return
-    // Sprint 1011: compact (the match list once). Sprint 1012: not sent when the server would refuse its size.
+    // Compact (the match list once). Not sent when the server would refuse its size.
     const request = prepareExportRequest(
       '/export/csv/bank-rec',
       bankRecExportBody(result, bankFile?.name.replace(/\.[^.]+$/, '') || 'bank_reconciliation', true),
@@ -124,7 +124,7 @@ export default function BankRecPage() {
 
   const handleExportMemo = useCallback(async () => {
     if (!result || !token) return
-    // Sprint 1010: only the fields the memo reads, in the compact form. Sprint 1012: size checked first.
+    // Only the fields the memo reads, in the compact form. Size checked first.
     const request = prepareExportRequest(
       '/export/bank-rec-memo',
       withLinkedEngagement(
@@ -154,7 +154,7 @@ export default function BankRecPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Sprint 965 (E2): shared tool masthead */}
+        {/* Shared tool masthead */}
         <ToolMasthead
           toolKey="bank_reconciliation"
           eyebrow={<>Bank-to-book matching</>}
@@ -162,7 +162,7 @@ export default function BankRecPage() {
           subtitle={<>Upload a bank statement (CSV, Excel, QBO, or OFX) and GL cash detail for automated matching &mdash; identify outstanding deposits, checks, and reconciling differences.</>}
         />
 
-        {/* Sprint 956: step cards + reference guide link */}
+        {/* Step cards + reference guide link */}
         <ToolGuidance toolKey="bank_reconciliation" status={status} showGuideLink={false} />
 
         {/* Guest CTA */}
@@ -296,10 +296,10 @@ export default function BankRecPage() {
                 {/* Reconciliation Bridge */}
                 <ReconciliationBridge summary={result.summary} />
 
-                {/* Sprint 839: which materiality figures this run used, and where each came from */}
+                {/* Which materiality figures this run used, and where each came from */}
                 {result.active_thresholds && <BankRecThresholdsApplied thresholds={result.active_thresholds} />}
 
-                {/* Sprint 886: the run's tests, score and aging — the same figures the memo and CSV carry */}
+                {/* The run's tests, score and aging — the same figures the memo and CSV carry */}
                 <BankRecTestsPanel result={result} />
 
                 {/* Column Detection Warnings */}

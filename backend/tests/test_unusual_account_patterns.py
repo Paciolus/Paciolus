@@ -1,9 +1,8 @@
-"""Sprint 670 Issue 10 — structural unusual-account pattern detection.
+"""Structural unusual-account pattern detection.
 
 Exercises ``audit.rules.suspense._detect_unusual_patterns`` directly so
 the contract is locked against future regressions, plus an end-to-end
-test that runs the streaming auditor against the six unusual accounts
-called out in the CEO remediation brief.
+test that runs the streaming auditor against six unusual accounts.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-/** Sprint 906: ?inquiry=Support and ?inquiry_type=organization both preselect the inquiry type. */
+/** ?inquiry=Support and ?inquiry_type=organization both preselect the inquiry type. */
 import { render, screen } from '@testing-library/react'
 import ContactPage from '@/app/(marketing)/contact/page'
 

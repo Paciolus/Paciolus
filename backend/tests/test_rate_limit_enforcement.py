@@ -57,7 +57,7 @@ def mock_current_user():
     user.is_active = True
     user.is_verified = True
     user.settings = "{}"
-    # Sprint 678: tier must be a real UserTier for entitlement gates
+    # Tier must be a real UserTier for entitlement gates
     user.tier = UserTier.PROFESSIONAL
     return user
 
@@ -72,7 +72,7 @@ def mock_verified_user():
     user.email = "ratelimit-verified@test.com"
     user.is_active = True
     user.is_verified = True
-    # Sprint 678: entitlement gates read user.tier.value
+    # Entitlement gates read user.tier.value
     user.tier = UserTier.PROFESSIONAL
     return user
 
@@ -89,7 +89,7 @@ def override_current_user(mock_current_user):
 def override_verified_user(mock_verified_user):
     """Override require_verified_user for rate limit tests."""
     app.dependency_overrides[require_verified_user] = lambda: mock_verified_user
-    # Sprint 678: export/tool gates pull require_current_user; fall back
+    # export/tool gates pull require_current_user; fall back
     # to the same mock so the test path isn't blocked by an extra 401.
     app.dependency_overrides[require_current_user] = lambda: mock_verified_user
     yield

@@ -1,8 +1,6 @@
 /**
  * Testing config field definitions for the practice settings page and the
- * per-tool settings drawer.
- * Sprint 519 Phase 4: Extracted from page.tsx to reduce page LOC.
- * Sprint 836: every key is the engine config field name the backend applies.
+ * per-tool settings drawer. Every key is the engine config field name the backend applies.
  */
 
 export const JE_THRESHOLDS = [
@@ -55,7 +53,7 @@ export const PAYROLL_TOGGLES = [
 ]
 
 /**
- * Sprint 839: Three-Way Match engine fields that are not in the saved-settings
+ * Three-Way Match engine fields that are not in the saved-settings
  * drawer but can be set per run on the tool page. Labels and display scaling
  * for the results notice.
  */

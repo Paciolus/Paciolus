@@ -1,6 +1,5 @@
 /**
- * Sprint 129 / Sprint 548: AR Aging page tests
- * Refactored to use shared toolPageScenarios harness.
+ * AR Aging page tests, on the shared toolPageScenarios harness.
  */
 import ARAgingPage from '@/app/tools/ar-aging/page'
 import { useARAging } from '@/hooks/useARAging'

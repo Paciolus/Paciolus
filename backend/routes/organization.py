@@ -1,5 +1,5 @@
 """
-Organization Routes — Phase LXIX: Pricing v3.
+Organization Routes.
 
 CRUD operations for organizations, member management, and invite flow.
 
@@ -198,7 +198,7 @@ def accept_invite(
 ) -> dict[str, str]:
     """Accept an organization invite. Links the current user to the org.
 
-    Sprint 872 (AZ-11): the account must be verified, and its address — which
+    The account must be verified, and its address — which
     only changes once a new address is verified (``pending_email`` holds an
     unverified change) — must match the invitation. Registration issues a
     session before verification, so without this anyone holding a leaked

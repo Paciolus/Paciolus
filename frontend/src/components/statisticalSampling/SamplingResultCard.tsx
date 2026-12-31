@@ -52,8 +52,8 @@ export function SamplingResultCard({ result, onExportMemo, exporting }: Sampling
           {result.incremental_allowance > 0 && (
             <MetricCard label="Incremental Allowance" value={`$${result.incremental_allowance.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
           )}
-          {/* Sprint 825 (S6): overstatement and understatement bounds are
-              evaluated separately and never netted; each is compared with TM. */}
+          {/* Overstatement and understatement bounds are evaluated separately and never netted;
+              each is compared with TM. */}
           <MetricCard
             label={hasUnderBound ? 'Upper Error Limit (Over)' : 'Upper Error Limit'}
             value={`$${result.upper_error_limit.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}

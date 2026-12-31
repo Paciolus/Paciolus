@@ -1,5 +1,5 @@
 /**
- * Sprint 1038 (pre-launch order 36A): the Share link control.
+ * The Share link control.
  *
  * Shown only to plans with export sharing; runs the export itself, sends the
  * backend's create body, shows the server's passcode message on refusal, and on

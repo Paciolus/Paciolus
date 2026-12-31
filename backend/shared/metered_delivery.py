@@ -1,10 +1,9 @@
-"""A successful analysis is recorded, and its upload counted, only when its response is sent (Sprint 1044).
+"""A successful analysis is recorded, and its upload counted, only when its response is sent.
 
-The metering rule (``shared.entitlement_checks.uploads_used_this_period``) is that a run that
-fails costs nothing. The routes used to record a successful run, and so advance the upload
-counter, inside the worker thread as soon as the engine finished, before the response was
-validated, encoded and sent. The 2 GB load test (pre-launch order 19, item 6.5) found what that
-costs a user:
+The metering rule (``shared.entitlement_checks.uploads_used_this_period``) is that a run that fails costs
+nothing. Recording a successful run, and so advancing the upload counter, inside the worker thread as soon
+as the engine finishes would come before the response is validated, encoded and sent, and would charge a
+user wrongly:
 
 - a cancelled request (the browser closed the connection) kept running in its thread and was
   counted, though no result reached anyone;
@@ -21,18 +20,18 @@ and runs it at the moment the response starts to go out:
 - only if the client is still connected, so a cancelled request records nothing. A result that
   finishes after its client has gone is discarded without recording;
 - before ``http.response.start`` is passed on, so the ToolActivity row and the ToolRun exist
-  when the browser receives the result (the Sprint 791 dashboard hooks refresh the moment it
-  arrives; PR #183 review);
+  when the browser receives the result (the dashboard hooks refresh the moment it
+  arrives);
 - after the whole body is built: the middleware sits outside ``ExactNumberMiddleware``, which
   sends ``http.response.start`` only once the complete JSON body is in hand.
 
 A worker that dies before the response starts records nothing. The queue only exists while a
 request is in the middleware, so recording early is impossible by construction:
-``tests/test_sprint1044_metered_delivery.py`` also checks that ``consumes_upload=True`` and
+``tests/test_metered_delivery.py`` also checks that ``consumes_upload=True`` and
 ``consume_upload(`` appear nowhere else.
 
 What is recorded for a delivered run is unchanged: the same ``maybe_record_tool_run`` call, with
-the same arguments, in a session from the route's own ``session_scope``. Admission (Sprint 1013)
+the same arguments, in a session from the route's own ``session_scope``. Admission
 is unchanged: a refused request never reaches the route, so it queues nothing.
 """
 
@@ -125,7 +124,7 @@ def record_run_on_delivery(
 
 
 def consume_upload_on_delivery(session_scope: SessionFactory, user_id: int, tool_name: str) -> None:
-    """Queue one upload's consumption, with no tool run, for when the response is sent (Sprint 878 JE sampling)."""
+    """Queue one upload's consumption, with no tool run, for when the response is sent (JE sampling)."""
 
     def unit() -> None:
         with session_scope() as db:

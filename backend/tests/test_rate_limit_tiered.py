@@ -1,5 +1,5 @@
 """
-Tests for Sprint 306 — User-Aware Rate Limiting with Tiered Policies.
+Tests for User-Aware Rate Limiting with Tiered Policies.
 
 Covers:
 1. TieredLimit backward compatibility (str operations)
@@ -79,12 +79,10 @@ class TestTieredLimitBackwardCompat:
 
     def test_resolves_a_limit_string_when_called(self):
         """
-        `TieredLimit.__call__` is what slowapi invokes per request to resolve a
-        dynamic limit, so being callable is a real requirement here — but
-        Sprint 810 (T-3) strengthened this from `assert callable(...)`, which
-        `lambda: None` would also satisfy, to actually calling it and checking
-        the result is a usable limit string. A dynamic limit that returns
-        nothing usable disables rate limiting on the auth endpoints silently.
+        `TieredLimit.__call__` is what slowapi invokes per request to resolve a dynamic limit, so this calls
+        it and checks the result is a usable limit string; `assert callable(...)` would also accept `lambda:
+        None`. A dynamic limit that returns nothing usable disables rate limiting on the auth endpoints
+        silently.
         """
         assert callable(RATE_LIMIT_AUTH)
 
@@ -247,7 +245,7 @@ class TestRateLimitKeyFunction:
 
         with patch("config.TRUSTED_PROXY_IPS", frozenset({"127.0.0.1"})):
             key = _get_rate_limit_key(request)
-        # Sprint 851: read right to left — 10.0.0.1 is not a trusted proxy, so it
+        # Read right to left — 10.0.0.1 is not a trusted proxy, so it
         # is the address the trusted proxy received the request from; the
         # leftmost entry is client-supplied.
         assert key == "10.0.0.1"
@@ -435,7 +433,7 @@ class TestRateLimitIdentityMiddleware:
             "sub": "99",
             "email": "old@example.com",
             "exp": int(time.time()) + 3600,
-            # No "tier" claim — simulates pre-Sprint-306 token
+            # No "tier" claim — simulates an older token
         }
         token = pyjwt.encode(payload, JWT_SECRET_KEY, algorithm=JWT_ALGORITHM)
 
@@ -468,7 +466,7 @@ class TestRateLimitIdentityMiddleware:
     @freeze_time("2026-03-19T10:00:00")
     @pytest.mark.asyncio
     async def test_non_int_sub_logs_and_falls_through(self, caplog):
-        """Sprint 598: non-integer 'sub' claim logs a warning and downgrades to anonymous."""
+        """Non-integer 'sub' claim logs a warning and downgrades to anonymous."""
         import logging as _logging
 
         from config import JWT_ALGORITHM, JWT_SECRET_KEY
@@ -513,7 +511,7 @@ class TestRateLimitIdentityMiddleware:
 
     @pytest.mark.asyncio
     async def test_malformed_jwt_does_not_log_warning(self, caplog):
-        """Sprint 598: genuine PyJWTError stays silent (expected failure mode)."""
+        """Genuine PyJWTError stays silent (expected failure mode)."""
         import logging as _logging
 
         captured_state = {}
@@ -602,7 +600,7 @@ class TestTierPolicies:
 
     @pytest.mark.parametrize("retired", ["starter", "team", "organization"])
     def test_retired_tier_names_get_anonymous_limits(self, retired):
-        """Sprint 888: the pre-v3 aliases are gone; no token can carry them (UserTier has
+        """The pre-v3 aliases are gone; no token can carry them (UserTier has
         only free/solo/professional/enterprise), and an unknown name gets the anonymous limits."""
         assert retired not in get_tier_policies()
         ctx = copy_context()

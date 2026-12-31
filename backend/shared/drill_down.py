@@ -53,9 +53,9 @@ def build_drill_down_table(
         suppress_empty: If True (default), render nothing when rows is empty.
             If False, render a labeled placeholder indicating no detail is available.
         total_label: What ``total_flagged`` counts, in the truncation message
-            (Sprint 1018: "HIGH entries" under a High Severity heading).
+            ("HIGH entries" under a High Severity heading).
         csv_note: What the CSV export holds, after the truncation message
-            (Sprint 1018/1020: not "complete" where a list was cut at its cap).
+            (not "complete" where a list was cut at its cap).
     """
     if not rows:
         if suppress_empty:
@@ -77,7 +77,7 @@ def build_drill_down_table(
 
     display_rows = rows[:max_rows]
 
-    # Auto-compute column widths proportional to header text length (BUG-003 fix)
+    # Auto-compute column widths proportional to header text length
     if col_widths is None:
         header_lengths = [max(len(str(h)), 4) for h in headers]
         total_length = sum(header_lengths)
@@ -127,7 +127,7 @@ def build_drill_down_table(
 
     # Truncation message
     actual_total = total_flagged if total_flagged is not None else len(rows)
-    # Sprint 1020 (10F): the rows actually shown (a table can hold fewer than max_rows).
+    # The rows actually shown (a table can hold fewer than max_rows).
     shown = min(max_rows, len(rows))
     if actual_total > max_rows:
         story.append(
@@ -149,7 +149,7 @@ ECONOMIC_BASIS_NOTE = (
 
 
 def format_balance(value: float) -> str:
-    """Sprint 917 (MP-4): a debit-positive balance as "$x Dr" / "$x Cr"."""
+    """A debit-positive balance as "$x Dr" / "$x Cr"."""
     if abs(value) < 0.005:
         return "$0.00"
     return f"${abs(value):,.2f} {'Dr' if value > 0 else 'Cr'}"

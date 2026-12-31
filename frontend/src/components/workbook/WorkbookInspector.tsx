@@ -26,7 +26,7 @@ interface WorkbookInspectorProps {
  *
  * See: skills/theme-factory/themes/oat-and-obsidian.md
  *
- * Sprint 969 (council D-11/D-12): E2 look in the shared ModalShell (dialog role,
+ * E2 look in the shared ModalShell (dialog role,
  * focus trap, Escape). Each sheet row is a real checkbox button, so the list can
  * be used from the keyboard inside the trap; sage-700 for the selected state and
  * links, 2px corners, btn-primary / btn-secondary.

@@ -22,7 +22,7 @@ const makeFile = (name = 'tb.csv'): File =>
   new File(['account,debit,credit\n'], name, { type: 'text/csv' })
 
 describe('buildTrialBalanceFormData', () => {
-  it('sends how the threshold was set (Sprint 886, OUT-16)', () => {
+  it('sends how the threshold was set', () => {
     const fd = buildTrialBalanceFormData({ file: makeFile(), materialityThreshold: 1500, materialityOrigin: 'engagement' })
     expect(fd.get('materiality_origin')).toBe('engagement')
     expect(buildTrialBalanceFormData({ file: makeFile(), materialityThreshold: 1 }).get('materiality_origin')).toBeNull()
@@ -121,7 +121,7 @@ describe('classifyTrialBalanceFailure', () => {
     if (r.kind === 'transport') expect(r.message).toContain('400')
   })
 
-  // Sprint 924 (QE-4): these used to read "Failed to analyze file (500)" or the raw server text.
+  // The user sees these messages, not "Failed to analyze file (500)" or the raw server text.
   it.each([
     [413, 'Request Entity Too Large', /File is too large\. Maximum upload size is 100 MB/],
     [415, 'Unsupported Media Type', /Unsupported file format\. Please upload a/],
@@ -196,7 +196,7 @@ describe('uploadTrialBalance', () => {
   })
 })
 
-// Sprint 872: a refused identical re-run is its own outcome, in plain English.
+// A refused identical re-run is its own outcome, in plain English.
 describe('duplicate submissions', () => {
   it('sends force_resubmit only when asked', () => {
     expect(buildTrialBalanceFormData({ file: makeFile(), materialityThreshold: 0 }).get('force_resubmit')).toBeNull()
@@ -219,7 +219,7 @@ describe('duplicate submissions', () => {
 })
 
 
-describe('column mapping required (2026-11-25)', () => {
+describe('column mapping required', () => {
   const detection = {
     account_column: 'Col A',
     debit_column: null,

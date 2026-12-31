@@ -1,5 +1,5 @@
 """
-Tests for Cutoff Period Risk Indicator Engine — Sprint 358
+Tests for Cutoff Period Risk Indicator Engine
 
 ISA 501 cutoff risk detection for accrual, prepaid, and deferred revenue accounts.
 
@@ -86,7 +86,7 @@ class TestRoundNumber:
         flag = _test_round_number("Accrued Expenses", 5000.0, 10000.0)
         assert flag is None
 
-    # Sprint 935 (evaluation P3): a round thousand is at most "medium".
+    # A round thousand is at most "medium".
     def test_medium_severity_for_double_materiality(self):
         flag = _test_round_number("Accrued Expenses", 100000.0, 25000.0)
         assert flag is not None

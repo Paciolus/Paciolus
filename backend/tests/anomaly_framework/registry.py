@@ -201,7 +201,7 @@ ANOMALY_REGISTRY_META: dict = {
 
 
 # =============================================================================
-# Per-tool generator registry (Sprint 823 item 3)
+# Per-tool generator registry
 # =============================================================================
 #
 # ``ANOMALY_REGISTRY`` above is the trial-balance set: every entry injects into a
@@ -213,7 +213,7 @@ ANOMALY_REGISTRY_META: dict = {
 # COVERAGE_MAP.md row — with a matching generator count — for every one of the
 # eighteen marketing tools.
 #
-# The six config-shaped tools (Sprint 689b–g) also need a harness — a clean
+# The six config-shaped tools also need a harness — a clean
 # baseline and an engine adapter — because their input is an engine dataclass
 # rather than rows; see ``generators/config_tool_base.py``.
 

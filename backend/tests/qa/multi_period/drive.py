@@ -1,4 +1,4 @@
-"""Sprint 823 multi-period discovery — drive the generated TBs through the real API.
+"""Multi-period discovery — drive the generated TBs through the real API.
 
 Runs the same path the Multi-Period page uses: each file goes through
 ``POST /audit/trial-balance``; the page's ``extractAccounts`` (all_accounts →

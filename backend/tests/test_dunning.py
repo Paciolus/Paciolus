@@ -1,5 +1,5 @@
 """
-Tests for Dunning & Failed Payment Workflow — Sprint 591.
+Tests for Dunning & Failed Payment Workflow.
 
 Tests cover:
 - Full dunning lifecycle: fail → fail → fail → grace → cancel
@@ -411,7 +411,7 @@ class TestEmailTriggers:
     def test_first_failure_email(self, mock_email, db_session, sub_user):
         """First failure triggers first failure email, quoting the failed invoice's amount.
 
-        Sprint 997 (6C): the amount comes from the invoice (here the launch promotion's
+        The amount comes from the invoice (here the launch promotion's
         $80.00), not the $100.00 list price.
         """
         from billing.dunning_engine import failed_invoice_amount_text, handle_payment_failed
@@ -496,7 +496,7 @@ class TestNewEpisodeAfterResolution:
 
 
 class TestDunningMetricsBatched:
-    """Sprint 821: episode MRR is resolved with one subscription query, not one per episode."""
+    """Episode MRR is resolved with one subscription query, not one per episode."""
 
     @patch("email_service.send_dunning_first_failure")
     def test_recovered_and_lost_mrr_and_query_count(self, mock_email, db_session, sub_user, pro_user_sub):

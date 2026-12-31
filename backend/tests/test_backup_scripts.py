@@ -1,10 +1,10 @@
-"""Sprint 778b: off-provider backup, restore drill and DR verdict logic.
+"""Off-provider backup, restore drill and DR verdict logic.
 
 Covers ``scripts/pg_backup.py`` and ``scripts/verify_backup_integrity.py``
 with in-memory fakes for R2 and the Neon API — no network, no database, no
 boto3. Also parses the four backup/DR workflows and pins the properties that
 matter: every secret they read is one the runbook tells the CEO to add, no
-step uses ``set -x``, nothing still points at the deleted Render Postgres,
+step uses ``set -x``, nothing points at a Render Postgres,
 and the verdict jobs run under ``always()``.
 """
 
@@ -475,12 +475,12 @@ def test_alembic_checker_reads_the_real_migration_history():
 
 
 def test_alembic_checker_knows_revisions_from_before_the_baseline():
-    """Sprint 901 (PR #356 review): backups taken before 2026-11-25 carry revisions
-    the baseline replaced. The drill must still recognise them — they restore, and
-    are upgraded with alembic_legacy.ini first."""
+    """Backups taken before the migration baseline carry revisions the baseline
+    replaced. The drill must still recognise them — they restore, and are upgraded
+    with alembic_legacy.ini first."""
     known = pb.alembic_revision_checker(REPO_ROOT / "backend" / "alembic.ini")
-    assert known("b9d3f6a2c418")  # production's revision on 2026-11-20 (archived chain)
-    assert known("e2f21cb79a61")  # the old chain's root
+    assert known("b9d3f6a2c418")  # a revision from the archived chain
+    assert known("e2f21cb79a61")  # the archived chain's root
     assert known("e901a4c7b2d8")  # the current chain
 
 
@@ -536,7 +536,7 @@ def test_locate_reports_newest_complete(monkeypatch, tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# due — Sprint 911: four cron slots, one backup a day
+# due — four cron slots, one backup a day
 # ---------------------------------------------------------------------------
 
 
@@ -607,7 +607,7 @@ def test_backup_workflow_gates_only_scheduled_runs():
     assert crons == ["41 1,7,13,19 * * *"]
     steps = {s.get("name"): s for s in wf["jobs"]["backup"]["steps"]}
     gate = steps["Is a backup due?"]
-    # Sprint 913: a dispatch with gate=true (the Render trigger) is gated like a scheduled run.
+    # A dispatch with gate=true (the Render trigger) is gated like a scheduled run.
     assert gate["if"] == "github.event_name == 'schedule' || inputs.gate"
     assert "pg_backup.py due" in gate["run"]
     gate_input = wf[True]["workflow_dispatch"]["inputs"]["gate"]
@@ -621,7 +621,7 @@ def test_backup_workflow_gates_only_scheduled_runs():
 
 
 # ---------------------------------------------------------------------------
-# dispatch_backup (Sprint 913: the Render cron trigger)
+# dispatch_backup (the Render cron trigger)
 # ---------------------------------------------------------------------------
 
 
@@ -956,7 +956,7 @@ def test_dr_combine_step(tmp_path, integrity, drill, expected):
         assert "UNVERIFIED — missing secret NEON_API_KEY" in report
 
 
-# Sprint 975: the Render trigger also starts the tax-figure check on its days.
+# The Render trigger also starts the tax-figure check on its days.
 
 
 @pytest.mark.parametrize(
@@ -1028,7 +1028,7 @@ def test_a_failed_tax_dispatch_fails_the_run():
 
 
 # ---------------------------------------------------------------------------
-# Sprint 1064 (pre-launch order 37E): how long a deleted record survives in R2
+# How long a deleted record survives in R2
 # ---------------------------------------------------------------------------
 
 # The figure the retention defaults produce, measured from the moment a record

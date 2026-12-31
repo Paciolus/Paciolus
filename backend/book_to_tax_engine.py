@@ -1,5 +1,5 @@
 """
-Book-to-Tax Adjustment Engine (Sprint 635).
+Book-to-Tax Adjustment Engine.
 
 Reconciles book income (per GAAP) to taxable income by classifying
 adjustments into permanent and temporary differences, produces an
@@ -30,9 +30,8 @@ ZERO = Decimal("0")
 
 M3_THRESHOLD_TOTAL_ASSETS = Decimal("10000000")  # IRS Schedule M-3 trigger
 
-# Sprint 889 (CEO decision 2026-11-20, brief 14F): NOL recognition is out of scope. A loss year
-# says so and is never presented as a complete provision; every run carries the scope note,
-# because the tool has no input for carryforwards from earlier years.
+# NOL recognition is out of scope. A loss year says so and is never presented as a complete provision; every
+# run carries the scope note, because the tool has no input for carryforwards from earlier years.
 LOSS_YEAR_LIMITATION = (
     "Taxable loss for the year: no net operating loss deferred tax asset or valuation allowance has been "
     "computed, so this tax provision is not complete."
@@ -198,7 +197,7 @@ class BookToTaxConfig:
 
 @dataclass(frozen=True)
 class BookToTaxSettings:
-    """What one run applied, for its methodology record (Sprint 1105). ``None``: not supplied."""
+    """What one run applied, for its methodology record. ``None``: not supplied."""
 
     tax_year: int | None = None
     federal_tax_rate: Decimal | None = None
@@ -334,7 +333,7 @@ class TaxProvision:
     deferred_tax_expense: Decimal  # Change in DTL less change in DTA
     total_tax_expense: Decimal
     effective_rate: Decimal  # total_tax_expense / book_pretax_income
-    # Sprint 889 (14F): False for a loss year (no NOL asset or valuation allowance computed).
+    # False for a loss year (no NOL asset or valuation allowance computed).
     is_complete: bool = True
     limitations: list[str] = field(default_factory=list)
 
@@ -359,7 +358,7 @@ class BookToTaxResult:
     schedule_m3: ScheduleM3
     deferred_tax: DeferredTaxRollforward
     tax_provision: TaxProvision
-    methodology: MethodologyRecord | None = None  # Sprint 1105: what this run applied
+    methodology: MethodologyRecord | None = None  # What this run applied
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -411,8 +410,7 @@ def calculate_book_to_tax(config: BookToTaxConfig) -> BookToTaxResult:
         raise BookToTaxInputError(f"Tax year must be 4-digit year between 2000 and 2099 ({config.tax_year})")
     if config.federal_tax_rate < ZERO or config.federal_tax_rate > Decimal("1"):
         raise BookToTaxInputError(f"Federal tax rate must be between 0 and 1 ({config.federal_tax_rate})")
-    # Sprint 826 (B3): the state rate had no check, so "5" (meaning 5%) produced
-    # 500% state tax and a 500% effective rate.
+    # A bound on the state rate: "5" (meaning 5%) would produce 500% state tax and a 500% effective rate.
     if config.state_tax_rate < ZERO or config.state_tax_rate > Decimal("1"):
         raise BookToTaxInputError(
             f"State tax rate must be a decimal between 0 and 1, e.g. 0.05 for 5% ({config.state_tax_rate})"
@@ -428,11 +426,10 @@ def calculate_book_to_tax(config: BookToTaxConfig) -> BookToTaxResult:
 
     catalog = {s.code: s for s in STANDARD_ADJUSTMENTS}
     for entry in config.adjustments:
-        # Sprint 826 (B5): a coded adjustment must keep its catalog nature.
-        # "fines_penalties" entered as temporary/subtract reduced taxable income
-        # and created a DTL. Difference type is a property of the item; direction
-        # is checked for permanent items only — temporary ones legitimately
-        # reverse, which is why the catalog calls it the *typical* direction.
+        # A coded adjustment must keep its catalog nature. "fines_penalties" entered as temporary/subtract
+        # would reduce taxable income and create a DTL. Difference type is a property of the item; direction
+        # is checked for permanent items only — temporary ones legitimately reverse, which is why the
+        # catalog calls it the *typical* direction.
         standard = catalog.get(entry.code) if entry.code else None
         if standard is not None:
             if entry.difference_type != standard.difference_type:
@@ -521,11 +518,10 @@ def calculate_book_to_tax(config: BookToTaxConfig) -> BookToTaxResult:
     ending_dta = config.rollforward.beginning_dta
     ending_dtl = config.rollforward.beginning_dtl
     if temporary_net >= ZERO:
-        # Sprint 826 (B4): a positive movement first reverses any DTL, then
-        # builds a DTA — the mirror of the branch below. Adding it straight to
-        # the DTA left a beginning $30,000 DTL untouched by a $50,000 reversal
-        # (DTA $10,500 / DTL $30,000 instead of DTL $19,500). Net was right;
-        # the gross balances were not.
+        # A positive movement first reverses any DTL, then builds a DTA — the mirror of the branch below.
+        # Adding it straight to the DTA would leave a beginning $30,000 DTL untouched by a $50,000 reversal
+        # (DTA $10,500 / DTL $30,000 instead of DTL $19,500): the net would be right and the gross balances
+        # wrong.
         if ending_dtl >= movement:
             ending_dtl = _quantise(ending_dtl - movement)
         else:

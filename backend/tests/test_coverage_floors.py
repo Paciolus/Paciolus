@@ -1,4 +1,4 @@
-"""Sprint 723 — coverage floor enforcement.
+"""Coverage floor enforcement.
 
 Tests ``scripts/check_coverage_floors.py``: TOML loading, path normalization,
 floor breach detection, missing-file behavior, and the CLI exit codes. The
@@ -273,7 +273,7 @@ class TestRepoFloorsParseCleanly:
     def test_repo_floors_load_without_error(self):
         floors_path = REPO_ROOT / "backend" / "coverage_floors.toml"
         floors = load_floors(floors_path)
-        # Sanity: at least one floor configured (Sprint 723 ships 9).
+        # Sanity: at least one floor configured.
         assert len(floors) >= 9
         # Every floor in 0..100.
         for path, pct in floors.items():

@@ -22,7 +22,7 @@ const BRAND_TOKENS = {
   obsidianElevated: '#303030',
   oatmealBase: '#EBE9E4',
   oatmealMuted: '#B5AD9F', // oatmeal-500: secondary body text on dark surface
-  oatmealDisabled: '#B5AD9F', // oatmeal-500 — oatmeal-700 measured 3.4:1 on this panel (Sprint 828)
+  oatmealDisabled: '#B5AD9F', // oatmeal-500 — oatmeal-700 measured 3.4:1 on this panel
   clayBase: '#BC4749',
   clayLight: '#E99A9B',
   sageBase: '#4A7C59',
@@ -39,16 +39,10 @@ export default function GlobalError({
   return (
     <html lang="en" data-theme="dark">
       {/*
-        Sprint 807 (findings C-1 / C-2): the `<link>` to
-        `fonts.googleapis.com` that used to sit here is gone.
+        No `<link>` to `fonts.googleapis.com` here: the app sends no visitor data to a font host.
+        `scripts/lint_subprocessors.py` scans TSX for third-party `<link href>`.
 
-        It was missed by the review and by the first pass of this sprint,
-        because both looked at `globals.css` and the CSP and this is neither —
-        a `<link>` tag inside a component. `scripts/lint_subprocessors.py` now
-        scans TSX for third-party `<link href>` as well, so the class is closed
-        rather than this instance.
-
-        No webfont replaces it, deliberately. This component renders when the
+        No webfont is loaded here, deliberately. This component renders when the
         root layout itself has thrown, which means it replaces that layout
         entirely and never receives the `next/font` CSS variables. Reaching for
         a remote stylesheet on the one page whose job is to render instantly —

@@ -1,21 +1,17 @@
-"""Sprint 718 — Per-IP failure tracker with Redis backend + in-memory fallback.
+"""Per-IP failure tracker with Redis backend + in-memory fallback.
 
 Records failed authentication attempts per source IP and exposes a
-sliding-window block check. Supersedes the process-local
-``_ip_failure_tracker`` dict that previously lived in
-``security_middleware.py``.
+sliding-window block check.
 
-Why this module exists:
-    The in-memory dict was per-worker and per-process. Under multi-worker
-    Render, an attacker could distribute attempts across workers to evade
-    the threshold. Every deploy reset the counters. The 2026-04-24
-    security review (M-03) flagged the gap; this module closes it.
+Why the count is shared:
+    With a per-worker count, an attacker could distribute attempts across
+    workers to evade the threshold, and every deploy would reset the counters.
 
 Storage strategy:
     - REDIS_URL set + reachable → Redis sorted-set per IP, score = epoch
       seconds, ZREMRANGEBYSCORE prunes per call. Cross-worker, survives
       deploys.
-    - Else → in-memory dict fallback (same shape as pre-718 behavior).
+    - Else → in-memory dict fallback.
       Acceptable for local dev / single-worker.
 
 The pattern mirrors ``shared/impersonation_revocation.py`` for consistency.
@@ -37,9 +33,8 @@ _MAX_IPS_IN_MEMORY: Final[int] = 10_000
 _redis_client: object | None = None
 _redis_checked = False
 _redis_lock = threading.Lock()
-# Sprint 897 (O-4): a failed probe is retried after this many seconds, as in
-# Sprint 877's impersonation store, instead of pinning the worker to its
-# private in-memory store for the life of the process after one Redis blip.
+# A failed probe is retried after this many seconds, as in the impersonation store, instead of pinning the
+# worker to its private in-memory store for the life of the process after one Redis blip.
 _REDIS_RETRY_SECONDS = 30.0
 _redis_retry_at = 0.0
 
@@ -171,7 +166,7 @@ def is_blocked(ip: str, *, window_seconds: int, threshold: int) -> bool:
             count = int(client.zcard(key))
             # Failures recorded in memory while Redis was down never reach
             # Redis, so they are added until they leave the window: a
-            # reconnect must not lift an active block (PR #341 review).
+            # reconnect must not lift an active block.
             return count + _memory_recent_count(ip, cutoff) >= threshold
         except Exception as exc:  # noqa: BLE001
             _logger.warning("IP failure tracker: Redis is_blocked failed (%s)", exc)
@@ -197,7 +192,7 @@ def reset(ip: str) -> None:
 def reset_all_for_admin_unlock() -> int:
     """Clear every IP's failure history.
 
-    Used by the admin lockout-recovery endpoint (Sprint 718). Returns the
+    Used by the admin lockout-recovery endpoint. Returns the
     number of IP entries cleared (Redis returns the count of deleted keys;
     memory returns the number of dict entries removed).
     """

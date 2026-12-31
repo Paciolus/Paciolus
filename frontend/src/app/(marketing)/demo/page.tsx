@@ -1,16 +1,15 @@
 import Link from 'next/link'
-import { DotGridHero, ProductFrame, StageSection, type Crop } from '@/components/marketing/stage'
+import { DotGridHero, OverviewVideo, ProductFrame, StageSection, type Crop } from '@/components/marketing/stage'
 import { MARKETING_IMAGES, type MarketingImage } from '@/content/marketing-images'
 import { BETA_TOOL_LABEL, CANONICAL_TOOL_COUNT, isBetaTool, TOOL_LEDGER } from '@/content/tool-ledger'
 import './demo.css'
 
 /**
- * Platform Demo Page — Sprint 953 (Product Stage).
+ * Platform Demo Page
  *
- * A three-screen tour of real product frames on the sample trial balance
+ * The overview video, then a three-screen tour of real product frames on the sample trial balance
  * (Upload → Flagged items → Memo), a free-trial block right under it, and the
- * full tool suite. No account required. Sprint 953 removed the mock tab
- * explorer (DemoTabExplorer).
+ * full tool suite. No account required.
  *
  * The tool cards are keyed by `TOOL_LEDGER` id: test counts and Beta tags come
  * from the ledger, and a tool missing here fails the build (see below), so the
@@ -67,9 +66,9 @@ interface TourStep {
   crop: Crop
 }
 
-// M-5 (Council 2026-12-15; CEO 2026-12-16): five headline memos to download, all made by
-// Paciolus from synthetic data for the fictional Example Company, Inc. (Sprint 972 L-11).
-// The page counts are checked against the files by backend/tests/test_demo_sample_memos.py.
+// Five headline memos to download, all made by Paciolus from synthetic data for the fictional
+// Example Company, Inc.. The page counts are checked against the files by
+// backend/tests/test_demo_sample_memos.py.
 interface SampleMemo {
   title: string
   href: string
@@ -84,8 +83,8 @@ const SAMPLE_MEMOS: SampleMemo[] = [
   { title: 'Bank Reconciliation', href: '/samples/paciolus-sample-bank-reconciliation.pdf', pages: 8 },
 ]
 
-// Crops: 397 x 300 viewports (d2-product/src/demo.html); the screenshot offsets were refit in Sprint 967
-// for the frames retaken in the E2 app look (scripts/capture-marketing-frames.mjs logs the block positions).
+// Crops: 397 x 300 viewports (d2-product/src/demo.html); the screenshot offsets fit the committed frames
+// (scripts/capture-marketing-frames.mjs logs the block positions).
 const TOUR: TourStep[] = [
   {
     title: 'Upload',
@@ -117,7 +116,7 @@ export default function DemoPage() {
       <DotGridHero className="ps-demo-hero" glow={{ width: 1200, height: 620, top: 520 }}>
         <div className="ps-wrap">
           <span className="ps-eyebrow ps-plain">Sample outputs on synthetic data</span>
-          <h1 className="ps-display ps-grad-text font-serif">See Paciolus on a sample trial balance.</h1>
+          <h1 className="ps-display ps-grad-text font-serif">See Paciolus at work.</h1>
           <p className="ps-lead ps-demo-lead">
             Explore all eighteen audit diagnostic tools using synthetic data.
             Every test names the rule it applies, or says when a threshold is our own convention.
@@ -128,11 +127,10 @@ export default function DemoPage() {
           </p>
         </div>
 
-        {/*
-          Tour slot. The product video is parked (CEO 2026-12-14, Sprint 949);
-          when it is recorded it replaces this <ol> — keep the free-trial block
-          below directly under it.
-        */}
+        <div className="ps-wrap">
+          <OverviewVideo />
+        </div>
+
         <ol className="ps-demo-tour" aria-label="Tour of the product on sample data">
           {TOUR.map((step, i) => (
             <li key={step.title} className="ps-demo-step">

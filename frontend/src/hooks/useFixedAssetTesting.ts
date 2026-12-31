@@ -1,5 +1,5 @@
 /**
- * useFixedAssetTesting Hook (Sprint 116, factory Sprint 161)
+ * useFixedAssetTesting Hook
  *
  * Thin wrapper around createTestingHook for Fixed Asset Testing.
  * data-handling: file processed on backend, results ephemeral.

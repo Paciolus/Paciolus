@@ -1,5 +1,5 @@
 """
-Book-to-Tax route tier-gate tests — Sprint 689f.
+Book-to-Tax route tier-gate tests.
 """
 
 import sys

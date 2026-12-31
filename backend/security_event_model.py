@@ -1,10 +1,7 @@
-"""Security event log (Sprint 840 — claims review S5).
+"""Security event log.
 
-Before this table, every security event went to ``log_secure_operation``,
-which appended to a 1,000-entry in-memory list per worker that nothing ever
-read. Failed logins, lockouts, refresh-token reuse and impersonation starts
-vanished on every restart, while the Audit Logging Policy described them as
-retained.
+Failed logins, lockouts, refresh-token reuse and impersonation starts are
+stored here so they survive restarts, as the Audit Logging Policy describes.
 
 Rows hold no customer financial data: an event type, the user it concerns, a
 SHA-256 of the client IP (never the raw address) and a short detail string

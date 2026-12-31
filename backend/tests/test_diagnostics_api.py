@@ -1,5 +1,5 @@
 """
-Tests for Diagnostics API Endpoints — Sprint 243
+Tests for Diagnostics API Endpoints
 
 Tests cover:
 - POST /diagnostics/summary — saves diagnostic summary

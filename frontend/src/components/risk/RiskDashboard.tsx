@@ -22,7 +22,7 @@ interface RiskDashboardProps {
 /**
  * RiskDashboard - Day 10 Component
  *
- * Sprint 537: Three-tier severity display (Material / Minor / Informational).
+ * Three-tier severity display (Material / Minor / Informational).
  * Display mode filtering: strict (material only), lenient (material + minor),
  * all (material + minor + informational).
  *
@@ -48,9 +48,9 @@ export function RiskDashboard({
     const info: AbnormalBalanceExtended[] = []
 
     anomalies.forEach((a) => {
-      // Sprint 873: coverage observations are context, not risks — the backend
-      // labels them "not an anomaly" and leaves them out of the risk score, but
-      // they carried a material severity and were listed under "Material Risks".
+      // Coverage observations are context, not risks — the backend labels them "not an anomaly" and
+      // leaves them out of the risk score, so they are not listed under "Material Risks" although
+      // they carry a material severity.
       if (a.severity === 'informational' || a.coverage_analysis === true) {
         info.push(a)
       } else if (a.severity === 'high' || a.materiality === 'material') {
@@ -79,8 +79,7 @@ export function RiskDashboard({
     return null
   }
 
-  // Compute badge counts
-  // Sprint 886: medium and low are separate severity counts (low was shown as "Medium").
+  // Compute badge counts: medium and low are separate severity counts.
   const mediumCount = riskSummary?.medium_severity ?? 0
   const lowCount = riskSummary?.low_severity ?? 0
   const notesCount = riskSummary?.informational_count ?? 0
@@ -120,7 +119,7 @@ export function RiskDashboard({
             </div>
           </div>
 
-          {/* Summary Stats — Sprint 537: three badges */}
+          {/* Summary Stats: three badges */}
           <div className="flex items-center gap-4 text-xs font-mono">
             {riskSummary.high_severity > 0 && (
               <div className="text-clay-700">

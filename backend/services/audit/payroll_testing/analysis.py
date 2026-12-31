@@ -1,14 +1,12 @@
 """
-Payroll & Employee Testing Engine - Sprint 85-86
+Payroll & Employee Testing Engine
 
 Provides automated payroll register testing for employee payment data.
 Parses payroll files (CSV/Excel), detects columns, runs structural tests,
 statistical analysis, and fraud indicator detection (ghost employees).
 
-Sprint 85: Payroll column detection, data model, data quality,
-  Tier 1 structural tests (PR-T1 to PR-T5)
-Sprint 86: Tier 2 statistical tests (PR-T6 to PR-T8),
-  Tier 3 fraud indicators (PR-T9 to PR-T11), API endpoint
+Payroll column detection, data model, data quality, Tier 1 structural tests (PR-T1 to PR-T5) Tier 2
+  statistical tests (PR-T6 to PR-T8), Tier 3 fraud indicators (PR-T9 to PR-T11), API endpoint
 
 ZERO-STORAGE COMPLIANCE:
 - All payroll files processed in-memory only
@@ -48,7 +46,7 @@ from shared.round_amounts import ROUND_AMOUNT_PATTERNS_4TIER, keep_most_severe, 
 from shared.test_aggregator import calculate_composite_score as _shared_calc_cs
 
 # =============================================================================
-# ENUMS (imported from shared — Sprint 90)
+# ENUMS (imported from shared)
 # =============================================================================
 from shared.testing_enums import (  # noqa: E402
     SEVERITY_WEIGHTS,
@@ -106,7 +104,7 @@ class PayrollTestingConfig:
     enable_tax_id_duplicates: bool = True
 
 
-# Sprint 1092 (pre-launch order 22): cut-offs no setting changes, named so the tests and the
+# Cut-offs no setting changes, named so the tests and the
 # methodology record read the same value. All are Paciolus conventions. Changing one changes the
 # methodology version.
 GROSS_TO_NET_TOLERANCE = Decimal("0.01")
@@ -498,7 +496,7 @@ class PayrollEntry:
             "employee_name": self.employee_name,
             "department": self.department,
             "pay_date": self.pay_date.isoformat() if self.pay_date else None,
-            # Sprint 884 (TQ-12, OUT-19): Decimals, not float(); the API sends them as exact numbers.
+            # Decimals, not float(); the API sends them as exact numbers.
             "gross_pay": quantize_monetary(self.gross_pay),
             "net_pay": quantize_monetary(self.net_pay),
             "deductions": quantize_monetary(self.deductions),
@@ -517,7 +515,7 @@ class PayrollEntry:
 
 @dataclass
 class HRMasterRecord:
-    """Single HR-master record — Sprint 642.
+    """Single HR-master record.
 
     Parsed from an optional second file/sheet uploaded alongside the payroll
     register. Keyed by `employee_id` (preferred) or `employee_name` fallback.
@@ -619,8 +617,7 @@ def _parse_hr_status(value: str) -> str:
 
 
 def parse_hr_master_rows(rows: list[dict]) -> dict[str, HRMasterRecord]:
-    """Build a lookup of HR-master records keyed by normalised employee id
-    (or name fallback). Sprint 642.
+    """Build a lookup of HR-master records keyed by normalised employee id (or name fallback).
 
     Column detection uses the same patterns as the payroll columns — callers
     may pass a CSV/Excel export in any common layout.
@@ -719,19 +716,18 @@ class PayrollTestResult:
     description: str = ""
     flagged_entries: list[FlaggedEmployee] = field(default_factory=list)
 
-    # Sprint 998: a test that did not run (disabled, a column it needs is
+    # A test that did not run (disabled, a column it needs is
     # absent, or the population is below its minimum) says so, so no count
     # reports it as run and clear. ``skip_reason`` defaults to the description.
     skipped: bool = False
     skip_reason: Optional[str] = None
-    # Sprint 1015 (10A/10B): a round-amount list cut at its cap says so, and keeps
+    # A round-amount list cut at its cap says so, and keeps
     # one record per flag for the composite counts. ``uncapped_flags`` is never
     # serialized: the cap bounds the response.
     listing: Optional[dict[str, Any]] = None
     uncapped_flags: Optional[list[FlagRecord]] = field(default=None, repr=False, compare=False)
-    # Sprint 1037 (pre-launch order 35, 35B): PR-T10 lists each shared bank account once
-    # (``SHARED_ACCOUNT_RULE``); each bank-account flag names its group in
-    # ``details.account_group``. Present only when PR-T10 found a shared account.
+    # PR-T10 lists each shared bank account once (``SHARED_ACCOUNT_RULE``); each bank-account flag names its
+    # group in ``details.account_group``. Present only when PR-T10 found a shared account.
     shared_account_groups: Optional[list[dict[str, Any]]] = None
 
     def __post_init__(self) -> None:
@@ -788,7 +784,7 @@ class PayrollCompositeScore:
     flag_rate: float = 0.0
     flags_by_severity: dict[str, int] = field(default_factory=dict)
     top_findings: list[dict] = field(default_factory=list)
-    score_basis: list[str] = field(default_factory=list)  # Sprint 831: floors applied
+    score_basis: list[str] = field(default_factory=list)  # Floors applied
 
     def to_dict(self) -> dict:
         return {
@@ -816,7 +812,7 @@ class PayrollTestingResult:
     payroll_register_total: float = 0.0
     department_summary: list[dict] = field(default_factory=list)
     headcount_rollforward: Optional[dict] = None
-    methodology: Optional[MethodologyRecord] = None  # Sprint 1092: what this run applied
+    methodology: Optional[MethodologyRecord] = None  # What this run applied
 
     def to_dict(self) -> dict:
         result = {
@@ -900,7 +896,7 @@ def assess_payroll_data_quality(
 ) -> PayrollDataQuality:
     """Assess data quality of parsed payroll entries.
 
-    Delegates to shared data quality engine (Sprint 152).
+    Delegates to shared data quality engine.
     Payroll uses 0-1 scale (shared returns 0-100, we divide by 100).
     """
     if not entries:
@@ -949,7 +945,7 @@ def assess_payroll_data_quality(
             issues.append(f"{counted(zero_pay, 'entry')} with zero gross pay")
 
     return PayrollDataQuality(
-        # Sprint 886 (OUT-14): 0–100 like every other tool (was / 100, so complete data showed as 1%).
+        # 0–100 like every other tool.
         completeness_score=result.completeness_score,
         field_fill_rates=result.field_fill_rates,
         detected_issues=issues,
@@ -1020,11 +1016,9 @@ def _test_duplicate_employee_names(
 ) -> PayrollTestResult:
     """PR-T12: Duplicate Employee Names (ghost-employee scheme indicator).
 
-    Sprint 701: flags distinct ``employee_id`` records that share the same
-    employee name (exact match after case/whitespace normalisation). The
-    fuzzy-match sibling test is PR-T12b (reserved; not yet implemented —
-    exact-match is the higher-confidence signal and the canonical ACFE
-    ghost-employee indicator).
+    Flags distinct ``employee_id`` records that share the same
+    employee name. This test uses exact normalized employee names. Fuzzy
+    matching is outside its current scope.
 
     Why this matters: paired with PR-T1 (one ID, multiple names) this
     completes the four-quadrant employee-identity check:
@@ -1034,11 +1028,10 @@ def _test_duplicate_employee_names(
       * PR-T11: same tax_id across IDs → identity reuse / duplicate SSN
 
     The test is tight — only the first three identified above are
-    traditional "duplicate employee" fraud indicators; without PR-T12
-    the payroll engine had a gap an auditor would have spotted. The ACFE
+    traditional "duplicate employee" fraud indicators. The ACFE
     Report to the Nations discusses ghost-employee schemes as a recurring
     payroll-fraud pattern; detecting shared names across IDs is a common
-    first screen. (Sprint 837: an unverified percentage was removed.)
+    first screen.
     """
     flagged: list[FlaggedEmployee] = []
 
@@ -1105,12 +1098,10 @@ def _test_gross_to_net_reconciliation(
 ) -> PayrollTestResult:
     """PR-T13: Gross-to-Net Reconciliation.
 
-    Sprint 682: flags payroll rows where gross_pay − deductions ≠ net_pay.
+    Flags payroll rows where gross_pay − deductions ≠ net_pay.
     An arithmetic integrity check (Paciolus convention) — if the three
     columns don't reconcile, at least one is wrong (data-entry error,
-    misallocated withholding, or fabricated net pay). Sprint 837 removed a
-    citation to the AICPA Employee Benefit Plan guide, which addresses
-    benefit-plan audits, not an employer's payroll register.
+    misallocated withholding, or fabricated net pay).
 
     Skips rows where any of the three values is zero (can't reconcile
     what isn't reported) and uses a $0.01 tolerance for float rounding.
@@ -1166,7 +1157,7 @@ def _test_gross_to_net_reconciliation(
             "An arithmetic integrity check (Paciolus convention)."
         ),
         flagged_entries=flagged,
-        # Sprint 998: with no row carrying all three amounts nothing was reconciled.
+        # With no row carrying all three amounts nothing was reconciled.
         skipped=reconcilable == 0,
         skip_reason=(
             "No row has gross pay, deductions and net pay all reported, so nothing could be reconciled."
@@ -1256,10 +1247,8 @@ def _test_round_salary_amounts(
             )
         )
 
-    # Sprint 831: count every round amount, keep the most severe then the
-    # largest (shared helper since Sprint 819 item 3). The sort is stable, so
-    # equal flags stay in file order, which is what the old pre-sort by
-    # amount also produced.
+    # Count every round amount, keep the most severe then the largest. The sort is stable, so equal flags
+    # stay in file order.
     all_flags = flagged
     flagged, total_flagged = keep_most_severe(
         all_flags,
@@ -1267,7 +1256,7 @@ def _test_round_salary_amounts(
         amount_of=lambda f: abs(f.entry.gross_pay),
         cap=config.round_amount_max_flags,
     )
-    # Sprint 1015 (10A/10B): a cut list says how many it shows of how many, and
+    # A cut list says how many it shows of how many, and
     # keeps a record of every flag for the composite counts.
     uncapped = (
         flag_records(
@@ -1570,9 +1559,9 @@ def _test_pay_frequency_anomalies(
         if len(dated) < FREQUENCY_MIN_PAY_DATES:
             continue
 
-        # Sprint 829: an employee with a regular cadence of their own (monthly
-        # staff in a biweekly population) is measured against it — every one
-        # of their intervals was flagged against the population's 14 days.
+        # An employee with a regular cadence of their own (monthly staff in a biweekly population) is
+        # measured against it; against the population's 14 days every one of their intervals would be
+        # flagged.
         own = [
             (dated[k].pay_date - dated[k - 1].pay_date).days  # type: ignore[operator]
             for k in range(1, len(dated))
@@ -1639,7 +1628,7 @@ def _test_pay_frequency_anomalies(
     )
 
 
-# Re-export for backward compatibility with test files (Sprint 153)
+# Re-export for backward compatibility with test files
 _get_first_digit = get_first_digit
 
 
@@ -1808,7 +1797,7 @@ def _hr_master_ghost_indicators(
     has_address: bool,
     executive_addresses: set[str],
 ) -> list[str]:
-    """PR-T9 indicators 4-6, against the HR master (Sprint 642)."""
+    """PR-T9 indicators 4-6, against the HR master."""
     if hr_rec is None:
         return ["Absent from HR master (no matching employee record)"]
     indicators: list[str] = []
@@ -1836,7 +1825,7 @@ def _test_ghost_employee_indicators(
     2. Pay entries only in first/last month of period (boundary-only employees)
     3. Single pay entry (one-time payroll fraud pattern)
 
-    Indicators (cross-file against HR master, Sprint 642 — only when
+    Indicators (cross-file against HR master — only when
     ``hr_master`` lookup is supplied):
     4. Payroll employee absent from HR master (ghost)
     5. Pay entries after termination date recorded in HR master
@@ -1884,8 +1873,8 @@ def _test_ghost_employee_indicators(
 
     flagged_rows: set[int] = set()
 
-    # Sprint 829: in a single-period register every employee has exactly one
-    # entry, so "single pay entry" flagged the whole payroll. It is an outlier
+    # In a single-period register every employee has exactly one
+    # entry, so "single pay entry" would flag the whole payroll. It is an outlier
     # signal only when the register spans several pay dates and most employees
     # were paid more than once.
     single_entry_share = sum(1 for g in emp_groups.values() if len(g) == 1) / max(len(emp_groups), 1)
@@ -1949,7 +1938,7 @@ def _test_ghost_employee_indicators(
     )
 
 
-# Sprint 1037 (pre-launch order 35, 35B): how PR-T10 forms a shared-account group.
+# How PR-T10 forms a shared-account group.
 SHARED_ACCOUNT_RULE = (
     "Rows whose bank account matches exactly, after trimming and lower-casing, "
     "where more than one employee name uses the account."
@@ -1994,8 +1983,7 @@ def _test_duplicate_bank_accounts(
                     emp_names.add(name)
 
             if len(emp_names) > 1:
-                # Sprint 1037: the account and its names are listed once, in the
-                # group; each flag points at it (the names used to ride on every flag).
+                # The account and its names are listed once, in the group; each flag points at it.
                 group_id = f"B{len(account_groups) + 1}"
                 # The last four, as a bank account is usually shown; a shorter number stays hidden.
                 masked = "****" + (acct[-4:] if len(acct) > 4 else "")
@@ -2053,7 +2041,7 @@ def _test_duplicate_bank_accounts(
         unique_emps = sorted(emp_addresses.keys())
         # Pairs (i, j) of employees in sorted name order whose addresses
         # (directional: employee i's against employee j's) clear the
-        # threshold, in (i, j) order. Pre-launch order 15: ``pairs_that_flag``
+        # threshold, in (i, j) order. ``pairs_that_flag``
         # leaves out only pairs that cannot flag an entry (no hit, or both
         # employees already flagged by an earlier hit), and compares each
         # distinct address pair once, so the flags, their issue text and their
@@ -2191,15 +2179,15 @@ def run_payroll_test_battery(
 ) -> list[PayrollTestResult]:
     """Run all payroll tests in sequence.
 
-    ``hr_master``: optional HR-master lookup (Sprint 642) — enables
+    ``hr_master``: optional HR-master lookup — enables
     cross-file ghost indicators in PR-T9 when supplied.
     """
     results: list[PayrollTestResult] = []
 
     # Tier 1 — Structural
     results.append(_test_duplicate_employee_ids(entries, config))
-    results.append(_test_duplicate_employee_names(entries, config))  # Sprint 701: PR-T12
-    results.append(_test_gross_to_net_reconciliation(entries, config))  # Sprint 682: PR-T13
+    results.append(_test_duplicate_employee_names(entries, config))  # PR-T12
+    results.append(_test_gross_to_net_reconciliation(entries, config))  # PR-T13
     results.append(_test_missing_critical_fields(entries, config))
     results.append(_test_round_salary_amounts(entries, config))
 
@@ -2236,7 +2224,7 @@ def calculate_payroll_composite_score(
 ) -> PayrollCompositeScore:
     """Calculate composite diagnostic score from test results.
 
-    Delegates core scoring to shared test aggregator (Sprint 152).
+    Delegates core scoring to shared test aggregator.
     Payroll-specific: total_entries normalization, _row_index accessor,
     string severities, and dict-based top_findings.
     """
@@ -2260,7 +2248,7 @@ def calculate_payroll_composite_score(
     all_flagged.sort(key=lambda f: SEVERITY_WEIGHTS.get(Severity(f.severity), 0), reverse=True)
     top_findings = [
         {
-            # Sprint 887 (OUT-17): explicit identifiers — the memo never guesses the test from text.
+            # Explicit identifiers — the memo never guesses the test from text.
             "tool": "payroll_testing",
             "test_key": f.test_key,
             "employee_id": f.entry.employee_id,
@@ -2287,7 +2275,7 @@ def calculate_payroll_composite_score(
 
 
 # =============================================================================
-# ENGINE CLASS (Sprint 519 Phase 3)
+# ENGINE CLASS
 # =============================================================================
 
 
@@ -2484,7 +2472,7 @@ def run_payroll_testing(
         hr_master_rows: Optional list of dicts from an HR-master extract.
             When supplied, PR-T9 runs additional cross-file ghost-employee
             indicators (absent from HR, post-termination pay,
-            executive-address match). Sprint 642.
+            executive-address match).
 
     Returns:
         PayrollTestingResult with composite score, test results, data quality
@@ -2496,7 +2484,7 @@ def run_payroll_testing(
 
 
 # =============================================================================
-# Sprint 700/703: Anomaly-framework contract registration
+# Anomaly-framework contract registration
 # =============================================================================
 from shared.engine_contract import DetectionPreconditions, EngineInputContract
 

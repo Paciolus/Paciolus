@@ -59,7 +59,7 @@ _MAX_CLOSURE_DATES = 60
 def _parse_holiday_calendar(raw: Optional[str]) -> Optional[JETestingConfig]:
     """Build a JE config from the auditor's holiday calendar for this client.
 
-    Sprint 831 (CEO decision 3). ``raw`` is JSON:
+    ``raw`` is JSON:
     ``{"exclude": ["Columbus Day"], "closed_dates": ["2025-12-24"]}``.
     ``exclude`` names statutory holidays the client works (5 U.S.C. 6103 list);
     ``closed_dates`` adds client-specific closure days. Anything malformed is a
@@ -113,7 +113,7 @@ async def audit_journal_entries(
     session_scope: SessionScope = Depends(get_session_scope),
 ) -> Response:
     """Run automated journal entry testing on a General Ledger extract."""
-    # Sprint 836: saved practice settings, with the per-run holiday calendar
+    # Saved practice settings, with the per-run holiday calendar
     # as the base (saved settings cannot touch the calendar fields).
     saved = load_saved_testing_config(current_user, JE_SPEC, _parse_holiday_calendar(holiday_calendar))
     config = saved.config
@@ -154,10 +154,9 @@ async def sample_journal_entries(
 ) -> dict[str, Any]:
     """Run stratified random sampling on a General Ledger extract.
 
-    Sprint 878 (review AZ-06): part of the journal-entry tool, so it carries
-    the same tool gate, and a run uses one upload of the allowance (CEO
-    decision) - checked here, consumed on success. Database work runs in a
-    worker thread with its own session (Sprint 890, 15E).
+    Part of the journal-entry tool, so it carries the same tool gate, and a run uses one upload of the
+    allowance - checked here, consumed on success. Database work runs in a worker thread with its own
+    session.
     """
 
     def _gate() -> None:
@@ -204,7 +203,7 @@ async def sample_journal_entries(
 
             sampling_result = await asyncio.to_thread(_sample)
 
-            # Sprint 1044: counted when the response is sent (shared/metered_delivery.py).
+            # Counted when the response is sent (shared/metered_delivery.py).
             consume_upload_on_delivery(session_scope, current_user.id, "journal_entry_testing")
             return sampling_result.to_dict()  # type: ignore[no-any-return]
 
@@ -225,7 +224,7 @@ async def preview_sampling(
 ) -> dict[str, Any]:
     """Preview stratum counts without running sampling.
 
-    Sprint 878 (review AZ-06): tool-gated like the run; uses no upload (CEO decision).
+    Tool-gated like the run; uses no upload.
     """
 
     def _gate() -> None:

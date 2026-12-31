@@ -56,7 +56,7 @@ async def audit_trial_balance(
     column_mapping: Optional[str] = Form(default=None),
     selected_sheets: Optional[str] = Form(default=None),
     engagement_id: Optional[int] = Form(default=None),
-    # Sprint 886 (OUT-16): how the page set a positive threshold — "default",
+    # How the page set a positive threshold — "default",
     # "engagement" or "entered". Checked server-side; see resolve_materiality_basis.
     materiality_origin: Optional[Literal["default", "engagement", "entered"]] = Form(default=None),
     preflight_token: Optional[str] = Form(default=None),
@@ -66,17 +66,17 @@ async def audit_trial_balance(
     session_scope: SessionScope = Depends(get_session_scope),
 ) -> Response:
     """Analyze a trial balance file for balance validation using streaming processing."""
-    # Sprint 986 (council C-04): the database work runs in the thread pool, in sessions of its own
-    # (``database.get_session_scope``), as Sprint 890 did for the testing tools: the format gate and
+    # The database work runs in the thread pool, in sessions of its own
+    # (``database.get_session_scope``), as for the testing tools: the format gate and
     # dedup reservation, the materiality lookup, the conversion + run recording, and the dedup release.
 
     # Check preflight cache — reuse file bytes from a prior preview/inspect call
     from shared.preflight_cache import preflight_cache
 
-    # Sprint 840: one-time, owner-bound consumption.
+    # One-time, owner-bound consumption.
     cached_entry = preflight_cache.take(preflight_token, current_user.id) if preflight_token else None
 
-    # AUDIT-06 FIX 4: Dedup check — prevent rapid double-submissions
+    # Dedup check — prevent rapid double-submissions
 
     # Read file bytes early for both dedup hash and analysis
     input_filename: str | None
@@ -84,22 +84,20 @@ async def audit_trial_balance(
         raw_bytes = cached_entry.file_bytes
         input_filename = cached_entry.filename
     else:
-        raw_bytes = await file.read()  # Sprint 892 (17A): read once; validated below without re-reading
+        raw_bytes = await file.read()  # Read once; validated below without re-reading
         input_filename = file.filename
 
-    # Sprint 678: tier-gate the upload by file format. Free tier is limited
+    # Tier-gate the upload by file format. Free tier is limited
     # to csv/xlsx/xls/tsv/txt; paid tiers accept ofx/qbo/iif/pdf/ods too.
-    # Sprint 878 (AZ-04): checked against the input that is analysed - with a
+    # Checked against the input that is analysed - with a
     # preflight token that is the cached file, not the (placeholder) upload -
     # and against the caller's plan now, not the plan they had at preview.
-    # Sprint 986: checked (and the dedup row reserved) in one synchronous unit below.
+    # Checked (and the dedup row reserved) in one synchronous unit below.
 
-    # Sprint 872: the key covers the request's settings as well as the bytes.
-    # The TB page re-posts the same file when the auditor changes materiality,
-    # confirms a column mapping or re-runs after account-type overrides; keyed
-    # on bytes alone, every such re-run within 5 minutes answered 409. Only an
-    # identical request is a duplicate. Same 16-hex digest, so the key's format
-    # and length are unchanged.
+    # The key covers the request's settings as well as the bytes. The TB page re-posts the same file when
+    # the auditor changes materiality, confirms a column mapping or re-runs after account-type overrides;
+    # keyed on bytes alone, every such re-run within 5 minutes would answer 409. Only an identical request
+    # is a duplicate.
     request_settings = json.dumps(
         [materiality_threshold, account_type_overrides, column_mapping, selected_sheets],
         separators=(",", ":"),
@@ -110,7 +108,7 @@ async def audit_trial_balance(
     expires_at = now + timedelta(minutes=5)
     submitted_filename = file.filename or (cached_entry.filename if cached_entry else "(unknown)")
 
-    # Sprint 671 Issue 15: When the client passes ``force_resubmit=true``
+    # When the client passes ``force_resubmit=true``
     # the dedup gate is bypassed entirely — the matched key is removed
     # before the insert so the gate cannot fire. The user-facing error
     # below also explicitly tells the client how to re-submit.
@@ -143,14 +141,10 @@ async def audit_trial_balance(
     reserved_rows = await asyncio.to_thread(_gate_and_reserve)
 
     if reserved_rows == 0:
-        # Sprint 671 Issue 15: Name the matched filename and explicitly
-        # tell the client how to override. The historic message ("please
-        # wait for the current analysis to complete") was misleading —
-        # it implied something was still in progress, which it usually
-        # wasn't. The 5-minute expiry simply blocks rapid re-submission
-        # of identical bytes. The override path is documented in the
-        # error detail so a user inspecting the network response can act
-        # on it without reading our docs.
+        # Name the matched filename and explicitly tell the client how to override. Nothing is still in
+        # progress in the usual case: the 5-minute expiry simply blocks rapid re-submission of identical
+        # bytes. The override path is documented in the error detail so a user inspecting the network
+        # response can act on it without reading our docs.
         raise HTTPException(
             status_code=409,
             detail={
@@ -168,7 +162,7 @@ async def audit_trial_balance(
             },
         )
 
-    # Council 2026-12-15 C-08: the dedup row marks a request that ran. If this run
+    # The dedup row marks a request that ran. If this run
     # fails (400, 403, 500 or a busy-server 503), remove it, so retrying the same
     # request is not answered "you ran this file in the last 5 minutes".
     async def _run() -> Response:
@@ -186,8 +180,8 @@ async def audit_trial_balance(
             selected_sheets, "audit_selected_sheets", field="selected_sheets", item_type=str
         )
 
-        # Sprint 310: Resolve materiality from engagement cascade if not explicitly set
-        # Sprint 886 (OUT-16): amount, purpose and real origin (was "manual" for any amount).
+        # Resolve materiality from engagement cascade if not explicitly set: amount, purpose and real
+        # origin.
         materiality_basis = await asyncio.to_thread(
             call_in_session,
             session_scope,
@@ -242,16 +236,16 @@ async def audit_trial_balance(
 
                     apply_section_density(result, materiality_threshold)
 
-                    # Sprint 986: the conversion's rate-table read, opened after the engine has finished.
+                    # The conversion's rate-table read, opened after the engine has finished.
                     with session_scope() as db:
-                        # Sprint 258: Auto-convert if user has rate table in session
+                        # Auto-convert if user has rate table in session
                         apply_currency_conversion(result, current_user.id, db)
 
-                        # Sprint 310: Include materiality source in response
+                        # Include materiality source in response
                         result["materiality_source"] = materiality_source
                         result["materiality_basis"] = materiality_basis.to_dict()
 
-                        # Sprint 884 (TQ-12): the lead-sheet grouping is a free-form dict in the
+                        # The lead-sheet grouping is a free-form dict in the
                         # response model, where a Decimal would go out as a string; send its
                         # amounts as exact JSON numbers instead.
                         if result.get("lead_sheet_grouping") is not None:
@@ -264,7 +258,7 @@ async def audit_trial_balance(
                             "was_balanced": result.get("was_balanced"),
                             "anomaly_count": result.get("anomaly_count", 0),
                         }
-                        # Sprint 1044: recorded when the response is sent (shared/metered_delivery.py).
+                        # Recorded when the response is sent (shared/metered_delivery.py).
                         record_run_on_delivery(
                             session_scope,
                             engagement_id,
@@ -275,21 +269,19 @@ async def audit_trial_balance(
                             tb_filename,
                             tb_record_count,
                             tb_summary,
-                            # Sprint 887 (OUT-20): the analysis's flagged-account count.
+                            # The analysis's flagged-account count.
                             flag_count=result.get("anomaly_count"),
                         )
 
                     return result
 
-                # Sprint 1045 (pre-launch order 39B): validated and encoded in the worker thread, not
-                # on the event loop, as Sprint 1009 did for the other large analyses. The bytes are
-                # unchanged. See shared/json_response_builder.py.
+                # Validated and encoded in the worker thread, not on the event loop. See
+                # shared/json_response_builder.py.
                 return await asyncio.to_thread(prebuilt_json_response, TrialBalanceResponse, _analyze)
 
             except (ValueError, KeyError, TypeError) as e:
-                # Sprint 713: these map to user-facing HTTP 400 (malformed upload),
-                # so WARNING, not an ERROR event. Sprint 879 (DH-03): the message
-                # quotes the upload, so only the type is logged.
+                # These map to user-facing HTTP 400 (malformed upload), so WARNING, not an ERROR event. The
+                # message quotes the upload, so only the type is logged.
                 logger.warning("Trial balance analysis rejected [%s]", type(e).__name__)
                 await asyncio.to_thread(
                     record_failed_run, session_scope, engagement_id, current_user.id, "trial_balance"
@@ -310,7 +302,7 @@ def _release_dedup_key(session_scope: SessionScope, dedup_key: str, *, reserved_
     timestamp. A ``force_resubmit=true`` request made while this run was going
     replaces the row, and that later run's reservation must stay.
 
-    Sprint 986: runs in the thread pool, in a session of its own. The rollback is kept for
+    Runs in the thread pool, in a session of its own. The rollback is kept for
     the test override of ``get_db``, where every unit shares one session that a failed
     statement may have left unusable; on a fresh session it does nothing.
     """

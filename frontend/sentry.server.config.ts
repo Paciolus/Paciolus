@@ -1,7 +1,6 @@
 /**
- * Sentry Server-side Configuration
- * Sprint 275: APM Integration (Zero-Storage compliant)
- * Loaded by register() in src/instrumentation.ts (Sprint 1053).
+ * Sentry Server-side Configuration: APM Integration (Zero-Storage compliant)
+ * Loaded by register() in src/instrumentation.ts.
  *
  * Initialized only when NEXT_PUBLIC_SENTRY_DSN is set.
  * No PII, no request bodies.

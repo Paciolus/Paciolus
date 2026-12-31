@@ -1,7 +1,7 @@
 /**
- * GlobalCommandPalette telemetry tests (Sprint 1035, pre-launch order 34, 34C).
+ * GlobalCommandPalette telemetry tests.
  *
- * Owner decision 2026-12-23: analytics beacons never carry text a user typed.
+ * Analytics beacons never carry text a user typed.
  * palette_select and palette_empty_search send the search length, not the search.
  */
 import { GlobalCommandPalette } from '@/components/shared/CommandPalette/GlobalCommandPalette'

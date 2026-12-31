@@ -1,5 +1,5 @@
 /**
- * Internal Admin Console Types — Sprint 590
+ * Internal Admin Console Types
  */
 
 export interface CustomerSummary {

@@ -56,12 +56,12 @@ router = APIRouter(tags=["three_way_match"])
 
 
 # ---------------------------------------------------------------------------
-# Config override bounds (RPT-11 remediation, 2026-04-20)
+# Config override bounds
 # ---------------------------------------------------------------------------
 # Accept validated tolerance overrides from request.  Bounds are defensive:
 # they reject nonsensical or weaponised inputs (e.g. negative tolerances,
 # >100% variance thresholds, or date windows measured in years) that would
-# otherwise silently produce degenerate match results.  Sprint 836: the same
+# otherwise silently produce degenerate match results.  The same
 # bounds govern saved practice settings, so they live with that helper.
 _TWM_CONFIG_BOUNDS: dict[str, tuple[float, float]] = TWM_CONFIG_BOUNDS
 
@@ -79,10 +79,8 @@ def _build_twm_config(
 ) -> ThreeWayMatchConfig:
     """Build a validated ThreeWayMatchConfig from optional override params.
 
-    Any ``None`` override falls back to ``base`` (Sprint 836: the user's saved
-    settings) or, without one, the dataclass default, so existing clients
-    (which supply no overrides) are bit-for-bit unchanged.
-    Out-of-bounds numeric overrides raise HTTP 400.
+    Any ``None`` override falls back to ``base`` (the user's saved settings) or, without one, the dataclass
+    default. Out-of-bounds numeric overrides raise HTTP 400.
     """
     overrides: dict[str, Any] = {
         "amount_tolerance": amount_tolerance,
@@ -111,11 +109,10 @@ def _build_twm_config(
 
 
 def _parse_column_mapping(raw: Optional[str], detection_cls: type, label: str) -> Optional[dict[str, str]]:
-    """Parse and check one manual column mapping (Sprint 839).
+    """Parse and check one manual column mapping.
 
-    Before Sprint 839 the three mappings were parsed and then ignored. They are
-    now applied to column detection; anything malformed is refused with a 400
-    rather than accepted and dropped.
+    The three mappings are applied to column detection; anything malformed is refused with a 400 rather than
+    accepted and dropped.
     """
     if raw is None or not raw.strip():
         return None
@@ -149,9 +146,8 @@ async def audit_three_way_match(
     invoice_column_mapping: Optional[str] = Form(default=None),
     receipt_column_mapping: Optional[str] = Form(default=None),
     engagement_id: Optional[int] = Form(default=None),
-    # RPT-11 remediation: optional config overrides.  All default to None so
-    # existing clients (which pass none) continue to use ThreeWayMatchConfig
-    # defaults.  Each override is bounds-checked in _build_twm_config.
+    # Optional config overrides. All default to None, so a client that passes
+    # none uses the ThreeWayMatchConfig defaults. Each override is bounds-checked in _build_twm_config.
     amount_tolerance: Optional[float] = Form(default=None),
     quantity_tolerance: Optional[float] = Form(default=None),
     date_window_days: Optional[int] = Form(default=None),
@@ -163,7 +159,7 @@ async def audit_three_way_match(
     session_scope: SessionScope = Depends(get_session_scope),
 ) -> Response:
     """Run three-way match validation across PO, Invoice, and Receipt files."""
-    # Sprint 986 (council C-04): the tier/quota gate and the run recording run in the thread
+    # The tier/quota gate and the run recording run in the thread
     # pool, each in a session of its own (``database.get_session_scope``).
     from shared.entitlement_checks import check_upload_limit
     from shared.testing_route import enforce_tool_access
@@ -173,19 +169,18 @@ async def audit_three_way_match(
     def _gate() -> None:
         with session_scope() as db:
             enforce_tool_access(current_user, "three_way_match", db)
-            # Sprint 678: count three-way-match uploads toward the monthly quota.
+            # Count three-way-match uploads toward the monthly quota.
             check_upload_limit(current_user, db)
 
     await asyncio.to_thread(_gate)
 
-    # Sprint 839: manual column mappings are applied to detection (they were
-    # parsed and then ignored before). Field names are checked here, before
+    # Manual column mappings are applied to detection. Field names are checked here, before
     # any file I/O; mapped column names are checked against each file.
     po_mapping = _parse_column_mapping(po_column_mapping, POColumnDetectionResult, "PO")
     inv_mapping = _parse_column_mapping(invoice_column_mapping, InvoiceColumnDetectionResult, "Invoice")
     rec_mapping = _parse_column_mapping(receipt_column_mapping, ReceiptColumnDetectionResult, "Receipt")
 
-    # Sprint 836: start from the user's saved settings; a value supplied for
+    # Start from the user's saved settings; a value supplied for
     # this run replaces the saved one (and the result says so).
     saved = load_saved_testing_config(current_user, TWM_SPEC)
     run_overrides = {
@@ -256,33 +251,32 @@ async def audit_three_way_match(
                     "receipt": rec_detection.to_dict(),
                 }
 
-                # Sprint 1044: recorded when the response is sent (shared/metered_delivery.py).
+                # Recorded when the response is sent (shared/metered_delivery.py).
                 record_run_on_delivery(session_scope, engagement_id, user_id, "three_way_match")
 
-                # Sprint 1009: the parsed rows and documents, then the engine's objects, are
+                # The parsed rows and documents, then the engine's objects, are
                 # released before the response is built.
                 del po_rows, inv_rows, rec_rows, pos, invoices, receipts
                 response: dict[str, Any] = result.to_dict()
                 del result
-                # Sprint 886: an unmatched document is a free-form dict in the response
-                # model, where a Decimal amount went out as a string ("1000.00") — the
-                # memo then 500'd on any unmatched PO or invoice. Send exact JSON numbers,
-                # as Sprint 884 did for the lead-sheet grouping.
+                # An unmatched document is a free-form dict in the response model, where a Decimal amount
+                # would go out as a string ("1000.00") that the memo cannot read. Send exact JSON numbers,
+                # as the lead-sheet grouping does.
                 for key in ("unmatched_pos", "unmatched_invoices", "unmatched_receipts"):
                     if response.get(key) is not None:
                         response[key] = exact_numbers(response[key])
                 response.update(saved.result_fields())
-                # Sprint 839: disclose every value supplied for this run, as
+                # Disclose every value supplied for this run, as
                 # applied (the saved value it replaced is in settings_ignored).
                 # settings_applied stays the saved settings that took effect, so
-                # each value's source is explicit (refines the PR #229 fix).
+                # each value's source is explicit.
                 response["settings_run_overrides"] = {
                     name: getattr(config, name) for name in sorted(supplied_run_overrides)
                 }
                 return response
 
-            # Sprint 1009 (PERF B-01): validated and encoded in the worker thread, not on the
-            # event loop. See shared/json_response_builder.py.
+            # Validated and encoded in the worker thread, not on the event loop. See
+            # shared/json_response_builder.py.
             return await asyncio.to_thread(prebuilt_json_response, ThreeWayMatchResponse, _analyze)
 
         except HTTPException:

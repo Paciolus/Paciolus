@@ -26,7 +26,7 @@ from models import User, UserTier
 from organization_model import Organization, OrganizationMember, OrgRole
 from routes.admin_dashboard import TEAM_ACTIVITY_NOT_AVAILABLE
 
-# Sprint 812: exercise these routes with the rate limiter ON (see conftest.limiter_enabled).
+# Exercise these routes with the rate limiter ON (see conftest.limiter_enabled).
 pytestmark = pytest.mark.usefixtures("limiter_enabled")
 
 # =============================================================================
@@ -227,7 +227,7 @@ class TestAdminTeamActivity:
 
     @pytest.mark.asyncio
     async def test_team_activity_not_available(self, override_admin):
-        """Team activity history is parked (owner decision 2026-12-23): an admin gets 501."""
+        """Team activity history is parked: an admin gets 501."""
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
             response = await client.get("/admin/team-activity")
             assert response.status_code == 501
@@ -286,7 +286,7 @@ class TestAdminExportActivityCsv:
 
     @pytest.mark.asyncio
     async def test_export_csv_not_available(self, override_admin):
-        """Team activity history is parked (owner decision 2026-12-23): no CSV, a 501."""
+        """Team activity history is parked: no CSV, a 501."""
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
             response = await client.get("/admin/export-activity-csv")
             assert response.status_code == 501
@@ -317,7 +317,7 @@ class TestAdminExportActivityCsv:
 
 
 # =============================================================================
-# Parked team activity history (order 32, owner decision 2026-12-23)
+# Parked team activity history
 # =============================================================================
 
 

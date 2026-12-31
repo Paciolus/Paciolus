@@ -1,5 +1,5 @@
 """
-Paciolus API — Uncorrected Misstatements Routes (Sprint 729a, ISA 450).
+Paciolus API — Uncorrected Misstatements Routes (ISA 450).
 
 CRUD + SUM-schedule aggregation endpoints. Mirrors the analytical-
 expectations route layout: engagement-scoped list/create, item-scoped

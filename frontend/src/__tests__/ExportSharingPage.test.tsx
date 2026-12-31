@@ -1,9 +1,9 @@
 /**
- * Sprint 1039 (pre-launch order 36B): the shares page renders the list API's real shape.
+ * The shares page renders the list API's real shape.
  *
- * The list route answers ExportShareResponse rows ({ id, tool_name, export_format, ... }).
- * The page used to read share.tool / share.format / share.token, which the API never sends.
- * Sprint 1040 (36C): Revoke calls DELETE /export-sharing/shares/{id}; the row leaves only on success.
+ * The list route answers ExportShareResponse rows ({ id, tool_name, export_format, ... }). It sends
+ * no `tool`, `format` or `token` field. Revoke calls DELETE /export-sharing/shares/{id}; the row
+ * leaves only on success.
  */
 import userEvent from '@testing-library/user-event'
 import ExportSharingPage from '@/app/settings/shares/page'

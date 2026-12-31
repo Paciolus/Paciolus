@@ -16,7 +16,7 @@ ExportAmount = Optional[int | float | Decimal]
 
 
 class _ExportItem(BaseModel):
-    """Base for nested export items (Sprint 885, OUT-02).
+    """Base for nested export items.
 
     The fields the exports read are typed; a nested object or list where text
     is expected is refused. Other keys the analysis response carries are kept
@@ -54,7 +54,7 @@ class TrialBalanceAccountInput(_ExportItem):
 
 
 class GoingConcernIndicatorInput(_ExportItem):
-    """One indicator of the analysis ``going_concern`` profile (Sprint 886, OUT-09)."""
+    """One indicator of the analysis ``going_concern`` profile."""
 
     indicator_name: str
     triggered: bool
@@ -64,7 +64,7 @@ class GoingConcernIndicatorInput(_ExportItem):
 
 
 class GoingConcernInput(_ExportItem):
-    """The analysis ``going_concern`` profile, as the screen showed it (Sprint 886, OUT-09).
+    """The analysis ``going_concern`` profile, as the screen showed it.
 
     Absent from an export request means "not evaluated", never "none triggered":
     the PDF says which. The counts must agree with the indicators, so a profile
@@ -77,9 +77,9 @@ class GoingConcernInput(_ExportItem):
     prior_period_available: bool = False
     narrative: str = ""
     disclaimer: str = ""
-    # Sprint 931 (P1-1): False when unclassified balances above materiality kept
+    # False when unclassified balances above materiality kept
     # the indicators from being computed; the note says why (or, when evaluated,
-    # what the totals leave out). Profiles made before 931 have neither.
+    # what the totals leave out). Older saved profiles have neither.
     evaluated: bool = True
     unclassified_note: str = ""
 
@@ -100,7 +100,7 @@ class GoingConcernInput(_ExportItem):
 
 
 class RatioInput(_ExportItem):
-    """One ratio of the analysis ``analytics.ratios`` (Sprint 886, OUT-09).
+    """One ratio of the analysis ``analytics.ratios``.
 
     ``unit`` says what ``value`` is ("percent": 40.0 means 40.0%). A ratio sent
     without one (an analysis made before units existed) is written as the
@@ -116,26 +116,26 @@ class RatioInput(_ExportItem):
 
 
 class ExcludedAccountsInput(_ExportItem):
-    """``analytics.excluded_accounts``: accounts left out of the category totals (Sprint 829)."""
+    """``analytics.excluded_accounts``: accounts left out of the category totals."""
 
     count: int = 0
     total_abs_balance: float = 0.0
 
 
 class AnalyticsInput(_ExportItem):
-    """The analysis ``analytics`` block the Excel ratios tab is built from (Sprint 886, OUT-09)."""
+    """The analysis ``analytics`` block the Excel ratios tab is built from."""
 
     ratios: dict[str, RatioInput] = {}
     category_totals: dict[str, Decimal] = {}
     equity_basis_note: Optional[str] = None
-    # Sprint 927 / 931 (P1-1): count and absolute balance of unclassified accounts (Sprint 829), left out
+    # Count and absolute balance of unclassified accounts, left out
     # of the balance-sheet totals and the ratios; the PDF, Excel and screen say so.
     excluded_accounts: Optional[ExcludedAccountsInput] = None
-    debt_basis_note: Optional[str] = None  # Sprint 933
+    debt_basis_note: Optional[str] = None
 
 
 class MaterialityBasisInput(BaseModel):
-    """The threshold's amount, purpose and origin, as the analysis reported it (Sprint 886, OUT-16)."""
+    """The threshold's amount, purpose and origin, as the analysis reported it."""
 
     amount: float
     purpose: Literal["overall_materiality", "performance_materiality", "test_threshold"]
@@ -186,33 +186,30 @@ class AuditResultInput(MethodologyCarrier):
     selected_sheets: Optional[list[str]] = None
     sheet_results: Optional[dict] = None
     lead_sheet_grouping: Optional[dict] = None
-    # Sprint 884 (OUT-04): every account from the analysis response. Required by
+    # Every account from the analysis response. Required by
     # the trial balance exports, which list each account once (not only the flagged).
     all_accounts: Optional[list[TrialBalanceAccountInput]] = None
-    # Sprint 886 (OUT-09): kept from the analysis response. Absent means "not
+    # Kept from the analysis response. Absent means "not
     # supplied", which every export prints as such — never as "none triggered"
     # or zero.
     going_concern: Optional[GoingConcernInput] = None
     analytics: Optional[AnalyticsInput] = None
-    # Sprint 927: both were dropped on the way to the PDF (undeclared fields are
-    # ignored), so the Data Intake Summary printed its defaults — "0 unrecognized",
-    # "100% complete", "no issues" — for every file, and a failed balance-sheet
-    # check was counted under Items Flagged but never shown.
+    # Declared so the PDF's Data Intake Summary prints the file's own figures: undeclared fields are
+    # ignored, and it would fall back to its defaults ("0 unrecognized", "100% complete", "no issues").
     data_quality: Optional[dict[str, Any]] = None
     balance_sheet_validation: Optional[dict[str, Any]] = None
     materiality_source: Optional[str] = None
     materiality_basis: Optional[MaterialityBasisInput] = None
-    # Sprint 983: the TB page's Engagement Details, printed on the PDF cover
-    # ("—" when blank). They were never sent or declared, so every cover read "—".
+    # The TB page's Engagement Details, printed on the PDF cover ("—" when blank).
     client_name: Optional[str] = Field(default=None, max_length=200)
     fiscal_year_end: Optional[str] = Field(default=None, max_length=200)
     engagement_period: Optional[str] = Field(default=None, max_length=200)
     report_status: Optional[Literal["Draft", "Final"]] = None
-    # The cover prints these too (Sprint 983); the signoff block still needs
-    # include_signoff=True (deprecated Sprint 7).
+    # The cover prints these too; the signoff block still needs
+    # include_signoff=True (deprecated).
     prepared_by: Optional[str] = Field(default=None, max_length=200)
     reviewed_by: Optional[str] = Field(default=None, max_length=200)
-    # Sprint 885 (OUT-02): a date (YYYY-MM-DD), never free text written into a cell.
+    # A date (YYYY-MM-DD), never free text written into a cell.
     workpaper_date: Optional[date] = None
     include_signoff: bool = False
 

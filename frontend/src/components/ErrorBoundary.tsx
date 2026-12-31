@@ -19,7 +19,7 @@ interface State {
  * Prevents the entire application from crashing when a component throws an error.
  * Displays a graceful fallback UI instead of a white screen of death.
  *
- * Sprint 25: Stability improvement per QualityGuardian recommendation.
+ * Stability improvement per QualityGuardian recommendation.
  */
 export class ErrorBoundary extends Component<Props, State> {
   constructor(props: Props) {

@@ -13,11 +13,9 @@ interface ActivityEntryProps {
 /**
  * ActivityEntry — one row of the history ledger.
  *
- * Sprint 963 (E2 "Annual Report" look): was a boxed timeline card with a
- * coloured left border; now a `<tr>` in the `LedgerTable` that
- * `HeritageTimeline` renders. Amounts stay `font-mono`; "Balanced" and
- * "No anomalies" are the only green text (sage-700), unbalanced and anomaly
- * counts are clay-700.
+ * A `<tr>` in the `LedgerTable` that `HeritageTimeline` renders. Amounts stay `font-mono`;
+ * "Balanced" and "No anomalies" are the only green text (sage-700), unbalanced and anomaly counts
+ * are clay-700.
  */
 export function ActivityEntry({ activity, index, onReRun }: ActivityEntryProps) {
   const isBalanced = activity.balanced

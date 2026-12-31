@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sprint 719 — Stripe live-mode preflight runner.
+# Stripe live-mode preflight runner.
 #
 # Mandatory checklist step before flipping the Stripe live-mode env vars
 # to production.  Triggers each event type the webhook handler claims

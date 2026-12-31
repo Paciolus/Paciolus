@@ -1,10 +1,10 @@
 /**
- * useAuditUpload — Generic Audit Upload Hook (Sprint 82)
+ * useAuditUpload — Generic Audit Upload Hook
  *
  * Extracts the duplicated status/result/error + auth error handling pattern
  * shared by useAPTesting, useJETesting, and useBankReconciliation.
  *
- * Sprint 585: Actionable error messages + toast notifications on success/error.
+ * Actionable error messages + toast notifications on success/error.
  */
 
 import { useState, useCallback } from 'react'
@@ -16,8 +16,7 @@ import { getActionableError } from '@/utils/uploadErrors'
 import { uploadFetch } from '@/utils/uploadTransport'
 import { useUnexportedResultsGuard } from '@/lib/unexportedResults'
 
-/** Discriminated union on status — Sprint 226
- *  When `status === 'success'`, `result` is guaranteed non-null `T`.
+/** Discriminated union on status When `status === 'success'`, `result` is guaranteed non-null `T`.
  *  All other states have `result: null`.
  */
 export type UseAuditUploadReturn<T> = {
@@ -64,7 +63,7 @@ export function useAuditUpload<T>(options: UseAuditUploadOptions<T>): UseAuditUp
     const formData = options.buildFormData(...files)
     const fileName = files[0]?.name ?? 'file'
 
-    // Sprint 103: Auto-inject engagement_id when linked to a workspace
+    // Auto-inject engagement_id when linked to a workspace
     if (engagementId) {
       formData.append('engagement_id', engagementId.toString())
     }
@@ -88,7 +87,7 @@ export function useAuditUpload<T>(options: UseAuditUploadOptions<T>): UseAuditUp
     try {
       parsed = options.parseResult(result.data)
     } catch (e) {
-      // Sprint 890 (15C): a response missing required fields is an error, not a broken page.
+      // A response missing required fields is an error, not a broken page.
       const msg = `${options.toolName} returned an incomplete result. Please try again.`
       setStatus('error')
       setError(msg)
@@ -99,7 +98,7 @@ export function useAuditUpload<T>(options: UseAuditUploadOptions<T>): UseAuditUp
     setStatus('success')
     setResult(parsed)
 
-    // Sprint 585: Toast notification on successful analysis
+    // Toast notification on successful analysis
     const recordCount = (parsed as Record<string, unknown>)?.record_count
       ?? (parsed as Record<string, unknown>)?.total_records
       ?? (parsed as Record<string, unknown>)?.row_count
@@ -108,7 +107,7 @@ export function useAuditUpload<T>(options: UseAuditUploadOptions<T>): UseAuditUp
       : `${fileName} processed successfully`
     toast.success(`${options.toolName} complete`, desc)
 
-    // Sprint 103: Refresh tool runs + show toast when linked to workspace
+    // Refresh tool runs + show toast when linked to workspace
     if (engagement && engagementId) {
       engagement.refreshToolRuns()
       engagement.triggerLinkToast(options.toolName)

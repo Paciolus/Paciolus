@@ -18,8 +18,9 @@ from ratio_engine import (
 )
 
 # =============================================================================
-# Sprint 33: TrendAnalyzer Tests
+# TrendAnalyzer Tests
 # =============================================================================
+
 
 class TestTrendAnalyzer:
     """Test cases for multi-period trend analysis."""
@@ -37,7 +38,7 @@ class TestTrendAnalyzer:
                     total_expenses=180000.0,
                     total_equity=400000.0,
                 ),
-                ratios={"current_ratio": 1.5, "gross_margin": 25.0}
+                ratios={"current_ratio": 1.5, "gross_margin": 25.0},
             ),
             PeriodSnapshot(
                 period_date=date(2025, 6, 30),
@@ -48,7 +49,7 @@ class TestTrendAnalyzer:
                     total_expenses=190000.0,
                     total_equity=450000.0,
                 ),
-                ratios={"current_ratio": 1.6, "gross_margin": 27.0}
+                ratios={"current_ratio": 1.6, "gross_margin": 27.0},
             ),
             PeriodSnapshot(
                 period_date=date(2025, 9, 30),
@@ -59,7 +60,7 @@ class TestTrendAnalyzer:
                     total_expenses=200000.0,
                     total_equity=500000.0,
                 ),
-                ratios={"current_ratio": 1.8, "gross_margin": 30.0}
+                ratios={"current_ratio": 1.8, "gross_margin": 30.0},
             ),
             PeriodSnapshot(
                 period_date=date(2025, 12, 31),
@@ -70,7 +71,7 @@ class TestTrendAnalyzer:
                     total_expenses=210000.0,
                     total_equity=550000.0,
                 ),
-                ratios={"current_ratio": 2.0, "gross_margin": 32.0}
+                ratios={"current_ratio": 2.0, "gross_margin": 32.0},
             ),
         ]
 
@@ -86,7 +87,7 @@ class TestTrendAnalyzer:
                     total_revenue=300000.0,
                     total_liabilities=400000.0,
                 ),
-                ratios={"current_ratio": 2.0, "net_profit_margin": 15.0}
+                ratios={"current_ratio": 2.0, "net_profit_margin": 15.0},
             ),
             PeriodSnapshot(
                 period_date=date(2025, 2, 28),
@@ -96,7 +97,7 @@ class TestTrendAnalyzer:
                     total_revenue=250000.0,
                     total_liabilities=450000.0,
                 ),
-                ratios={"current_ratio": 1.5, "net_profit_margin": 10.0}
+                ratios={"current_ratio": 1.5, "net_profit_margin": 10.0},
             ),
             PeriodSnapshot(
                 period_date=date(2025, 3, 31),
@@ -106,7 +107,7 @@ class TestTrendAnalyzer:
                     total_revenue=200000.0,
                     total_liabilities=500000.0,
                 ),
-                ratios={"current_ratio": 1.0, "net_profit_margin": 5.0}
+                ratios={"current_ratio": 1.0, "net_profit_margin": 5.0},
             ),
         ]
 
@@ -191,7 +192,7 @@ class TestTrendAnalyzer:
                 period_date=date(2025, 1, 31),
                 period_type="monthly",
                 category_totals=CategoryTotals(total_assets=100000.0),
-                ratios={}
+                ratios={},
             )
         ]
         analyzer = TrendAnalyzer(single_snapshot)
@@ -251,9 +252,7 @@ class TestTrendAnalyzer:
         )
 
         snapshot = create_period_snapshot(
-            period_date=date(2025, 3, 31),
-            period_type="quarterly",
-            category_totals=totals
+            period_date=date(2025, 3, 31), period_type="quarterly", category_totals=totals
         )
 
         # Should have auto-calculated ratios
@@ -291,19 +290,19 @@ class TestTrendAnalyzer:
                 period_date=date(2025, 1, 31),
                 period_type="monthly",
                 category_totals=CategoryTotals(total_assets=100000.0),
-                ratios={"current_ratio": 2.0}
+                ratios={"current_ratio": 2.0},
             ),
             PeriodSnapshot(
                 period_date=date(2025, 2, 28),
                 period_type="monthly",
                 category_totals=CategoryTotals(total_assets=110000.0),  # +10k
-                ratios={"current_ratio": 2.1}
+                ratios={"current_ratio": 2.1},
             ),
             PeriodSnapshot(
                 period_date=date(2025, 3, 31),
                 period_type="monthly",
                 category_totals=CategoryTotals(total_assets=100000.0),  # -10k back to original
-                ratios={"current_ratio": 2.0}
+                ratios={"current_ratio": 2.0},
             ),
         ]
         analyzer = TrendAnalyzer(snapshots)
@@ -320,25 +319,25 @@ class TestTrendAnalyzer:
                 period_date=date(2025, 1, 31),
                 period_type="monthly",
                 category_totals=CategoryTotals(total_assets=100000.0),
-                ratios={}
+                ratios={},
             ),
             PeriodSnapshot(
                 period_date=date(2025, 2, 28),
                 period_type="monthly",
                 category_totals=CategoryTotals(total_assets=120000.0),  # +20k
-                ratios={}
+                ratios={},
             ),
             PeriodSnapshot(
                 period_date=date(2025, 3, 31),
                 period_type="monthly",
                 category_totals=CategoryTotals(total_assets=110000.0),  # -10k
-                ratios={}
+                ratios={},
             ),
             PeriodSnapshot(
                 period_date=date(2025, 4, 30),
                 period_type="monthly",
                 category_totals=CategoryTotals(total_assets=130000.0),  # +20k
-                ratios={}
+                ratios={},
             ),
         ]
         analyzer = TrendAnalyzer(snapshots)
@@ -349,8 +348,9 @@ class TestTrendAnalyzer:
 
 
 # =============================================================================
-# Sprint 37: Rolling Window Analyzer Tests
+# Rolling Window Analyzer Tests
 # =============================================================================
+
 
 class TestRollingWindowAnalyzer:
     """Tests for RollingWindowAnalyzer class."""
@@ -370,20 +370,22 @@ class TestRollingWindowAnalyzer:
             assets = base_assets * (1 + i * 0.05)  # 5% monthly growth
             revenue = base_revenue * (1 + i * 0.03)  # 3% monthly growth
 
-            snapshots.append(PeriodSnapshot(
-                period_date=date(year, month, 28),
-                period_type="monthly",
-                category_totals=CategoryTotals(
-                    total_assets=assets,
-                    total_revenue=revenue,
-                    total_liabilities=assets * 0.4,
-                    total_equity=assets * 0.6,
-                ),
-                ratios={
-                    "current_ratio": 1.5 + i * 0.05,
-                    "gross_margin": 30 + i * 0.5,
-                }
-            ))
+            snapshots.append(
+                PeriodSnapshot(
+                    period_date=date(year, month, 28),
+                    period_type="monthly",
+                    category_totals=CategoryTotals(
+                        total_assets=assets,
+                        total_revenue=revenue,
+                        total_liabilities=assets * 0.4,
+                        total_equity=assets * 0.6,
+                    ),
+                    ratios={
+                        "current_ratio": 1.5 + i * 0.05,
+                        "gross_margin": 30 + i * 0.5,
+                    },
+                )
+            )
 
         return snapshots
 
@@ -396,15 +398,17 @@ class TestRollingWindowAnalyzer:
         for i in range(6):
             assets = base_assets * (1 - i * 0.08)  # 8% monthly decline
 
-            snapshots.append(PeriodSnapshot(
-                period_date=date(2025, i + 1, 28),
-                period_type="monthly",
-                category_totals=CategoryTotals(
-                    total_assets=assets,
-                    total_revenue=50000,
-                ),
-                ratios={}
-            ))
+            snapshots.append(
+                PeriodSnapshot(
+                    period_date=date(2025, i + 1, 28),
+                    period_type="monthly",
+                    category_totals=CategoryTotals(
+                        total_assets=assets,
+                        total_revenue=50000,
+                    ),
+                    ratios={},
+                )
+            )
 
         return snapshots
 
@@ -475,12 +479,14 @@ class TestRollingWindowAnalyzer:
     def test_insufficient_data(self):
         """Test handling of insufficient data."""
         # Only 1 snapshot - not enough for analysis
-        snapshots = [PeriodSnapshot(
-            period_date=date(2025, 1, 31),
-            period_type="monthly",
-            category_totals=CategoryTotals(total_assets=100000),
-            ratios={}
-        )]
+        snapshots = [
+            PeriodSnapshot(
+                period_date=date(2025, 1, 31),
+                period_type="monthly",
+                category_totals=CategoryTotals(total_assets=100000),
+                ratios={},
+            )
+        ]
 
         analyzer = RollingWindowAnalyzer(snapshots)
         results = analyzer.analyze_category_totals()

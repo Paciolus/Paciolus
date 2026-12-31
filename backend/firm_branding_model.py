@@ -1,5 +1,5 @@
 """
-FirmBranding model — Phase LXIX: Pricing v3 (Phase 8).
+FirmBranding model.
 
 Custom PDF branding for Enterprise tier.
 Logo stored as S3 key reference (not in database).

@@ -1,5 +1,5 @@
 """
-Tests for Sprint 32: Weighted Materiality by Account Type
+Tests for Weighted Materiality by Account Type
 
 Tests the WeightedMaterialityConfig and MaterialityCalculator.calculate_weighted
 functionality for applying different materiality thresholds to different
@@ -84,18 +84,15 @@ class TestWeightedMaterialityConfig:
     def test_custom_weights(self):
         """Test with custom weight configuration."""
         custom_weights = {
-            "asset": 2.0,      # Very high scrutiny
+            "asset": 2.0,  # Very high scrutiny
             "liability": 1.0,
             "equity": 1.0,
             "revenue": 1.0,
-            "expense": 0.5,    # Low scrutiny
+            "expense": 0.5,  # Low scrutiny
             "unknown": 1.0,
         }
         config = WeightedMaterialityConfig(
-            account_weights=custom_weights,
-            enabled=True,
-            balance_sheet_weight=1.0,
-            income_statement_weight=1.0
+            account_weights=custom_weights, enabled=True, balance_sheet_weight=1.0, income_statement_weight=1.0
         )
 
         # Asset: 2.0 -> 500 / 2.0 = 250 (more items flagged)
@@ -106,11 +103,7 @@ class TestWeightedMaterialityConfig:
 
     def test_to_dict_from_dict(self):
         """Test serialization and deserialization."""
-        config = WeightedMaterialityConfig(
-            enabled=True,
-            balance_sheet_weight=1.2,
-            income_statement_weight=0.8
-        )
+        config = WeightedMaterialityConfig(enabled=True, balance_sheet_weight=1.2, income_statement_weight=0.8)
 
         data = config.to_dict()
         restored = WeightedMaterialityConfig.from_dict(data)
@@ -184,16 +177,14 @@ class TestMaterialityCalculatorWeighted:
         """Test weighted calculation with percentage-based formula."""
         formula = MaterialityFormula(
             type=MaterialityFormulaType.PERCENTAGE_OF_REVENUE,
-            value=1.0  # 1% of revenue
+            value=1.0,  # 1% of revenue
         )
         weighted = WeightedMaterialityConfig(enabled=True)
         config = MaterialityConfig(formula=formula, weighted_config=weighted)
 
         # 1% of $100,000 = $1,000 base
         # Equity: 1000 / 1.5 = 666.67
-        result = MaterialityCalculator.calculate_weighted(
-            config, "equity", total_revenue=100000.0
-        )
+        result = MaterialityCalculator.calculate_weighted(config, "equity", total_revenue=100000.0)
         assert result == pytest.approx(666.67, rel=0.01)
 
     def test_preview_weighted(self):
@@ -221,16 +212,14 @@ class TestPracticeSettingsIntegration:
         """Test that PracticeSettings includes weighted materiality config."""
         settings = PracticeSettings()
 
-        assert hasattr(settings, 'weighted_materiality')
+        assert hasattr(settings, "weighted_materiality")
         assert isinstance(settings.weighted_materiality, WeightedMaterialityConfig)
 
     def test_practice_settings_json_roundtrip(self):
         """Test JSON serialization/deserialization with weighted config."""
         settings = PracticeSettings(
             weighted_materiality=WeightedMaterialityConfig(
-                enabled=True,
-                balance_sheet_weight=1.1,
-                income_statement_weight=0.9
+                enabled=True, balance_sheet_weight=1.1, income_statement_weight=0.9
             )
         )
 
@@ -243,9 +232,7 @@ class TestPracticeSettingsIntegration:
 
     def test_resolve_materiality_config_includes_weighted(self):
         """Test that resolve_materiality_config includes weighted config."""
-        practice_settings = PracticeSettings(
-            weighted_materiality=WeightedMaterialityConfig(enabled=True)
-        )
+        practice_settings = PracticeSettings(weighted_materiality=WeightedMaterialityConfig(enabled=True))
 
         config = resolve_materiality_config(practice_settings=practice_settings)
 
@@ -291,7 +278,7 @@ class TestEdgeCases:
         config = MaterialityConfig(
             formula=formula,
             weighted_config=weighted,
-            session_override=250.0  # Direct override
+            session_override=250.0,  # Direct override
         )
 
         # Session override should be returned directly (base calculation)

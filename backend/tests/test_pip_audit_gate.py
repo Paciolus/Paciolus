@@ -1,9 +1,7 @@
-"""The pip-audit gate — Sprint 794b.
+"""The pip-audit gate.
 
 The Python counterpart to `test_npm_audit_gate.py`. `pip-audit` exits 1 when
-it finds a vulnerability **and** when it cannot reach the service it needs —
-the same conflation that made PR #189's npm CVE gate report a 503 as a
-high-severity finding.
+it finds a vulnerability **and** when it cannot reach the service it needs.
 
 Captured from pip-audit 2.10.1 rather than assumed:
 
@@ -124,8 +122,7 @@ def test_anything_unreadable_is_unverified_never_clean(payload):
     """An answer we cannot read is not a clean bill of health.
 
     Defaulting the other way would let a change in pip-audit's output format
-    silently disarm the gate — the Sprint 792 defect class through a different
-    door.
+    silently disarm the gate.
 
     `{"name": "x", "version": "1"}` with no `vulns` **and** no `skip_reason`
     is genuinely malformed: the formatter always emits one or the other. A
@@ -231,7 +228,7 @@ def test_the_invocation_detector_distinguishes_commands_from_prose(line, expecte
 
 
 def test_the_workflow_scan_actually_scans_something():
-    """A glob that matches nothing proves nothing (Sprint 792)."""
+    """A glob that matches nothing proves nothing."""
     files = _workflow_files()
     assert files, f"no workflow files under {WORKFLOWS_DIR} — the check above covers nothing"
     assert any("pip_audit_gate.sh" in p.read_text(encoding="utf-8") for p in files), (
@@ -266,12 +263,9 @@ def test_both_audit_gates_use_the_same_verdict_vocabulary():
 # End-to-end: the gate's exit codes, with pip-audit stubbed
 # ---------------------------------------------------------------------------
 
-# Sprint 786b: a bash that EXISTS is not a bash that WORKS. `shutil.which`
-# finds the inert WindowsApps/WSL launcher on this host, which exits 1 on
-# `bash -c "exit 0"` — so the original `skipif(not shutil.which("bash"))`
-# passed and then every subprocess here returned garbage. That is how the
-# 2026-10-22 nightly went RED on 14 tests with nothing wrong in the code
-# under test. `usable_bash()` probes instead of asking.
+# A bash that EXISTS is not a bash that WORKS. `shutil.which` can find the inert WindowsApps/WSL launcher,
+# which exits 1 on `bash -c "exit 0"`, so `skipif(not shutil.which("bash"))` would pass and every subprocess
+# here would return garbage. `usable_bash()` probes instead of asking.
 BASH = usable_bash()
 
 
@@ -396,7 +390,7 @@ def test_gate_passes_caller_arguments_through(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# Skipped dependencies — added after the PR #193 review
+# Skipped dependencies
 #
 # pip-audit's JSON formatter emits `{"name", "skip_reason"}` with no `version`
 # and no `vulns` when it cannot resolve a package: an editable install, a URL
@@ -460,8 +454,8 @@ def test_a_report_where_everything_was_skipped_is_not_clean():
     """The narrow exception, and the one place this differs from pip-audit.
 
     Skips do not fail the gate. But a report in which *nothing* was audited
-    establishes nothing, and calling it CLEAN would be precisely the failure
-    this sprint exists to prevent — reporting safety that was never checked.
+    establishes nothing, and calling it CLEAN would report safety that was never
+    checked.
 
     This is not `--strict`: a single audited package is enough to restore the
     normal verdict, as the tests above show.
@@ -490,10 +484,9 @@ def test_the_skip_record_shape_matches_pip_audits_formatter():
 
 @pytest.mark.skipif(not BASH, reason=NEEDS_BASH)
 def test_gate_does_not_retry_or_block_on_a_skipped_dependency(tmp_path):
-    """End-to-end: the symptom the review described.
+    """End-to-end: a normal exit-0 audit with a skip runs once and passes.
 
-    Before the fix this run produced three attempts and exit 1 on a perfectly
-    normal exit-0 audit.
+    Treating the skip as a failure would produce three attempts and exit 1.
     """
     result = _run_gate(tmp_path, SKIP_AND_AUDIT, 0, "--mode", "blocking")
     assert result.returncode == 0, result.stdout + result.stderr

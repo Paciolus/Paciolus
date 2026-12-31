@@ -1,10 +1,8 @@
 'use client'
 
 /**
- * MaterialitySection — Materiality formula
- * Sprint 519 Phase 4: Extracted from practice settings page.
- * The weighted-materiality editor is not shown here: no analysis applies the
- * weights yet (owner decision, 2026-12-23).
+ * MaterialitySection — Materiality formula\nThe weighted-materiality editor is not shown here: no
+ * analysis applies the weights yet (owner decision).
  */
 
 import { Reveal } from '@/components/ui/Reveal'

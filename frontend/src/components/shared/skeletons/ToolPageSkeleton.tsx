@@ -4,7 +4,7 @@
  * Renders the common tool page structure: title + subtitle header,
  * upload zone placeholder, and a results section (cards or table rows).
  *
- * Phase LXVII: Visual Polish — B4 tool loading skeletons.
+ * Visual Polish — B4 tool loading skeletons.
  */
 
 import { CardGridSkeleton } from './CardGridSkeleton'

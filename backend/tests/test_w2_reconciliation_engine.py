@@ -1,18 +1,11 @@
 """
-Sprint 636 — W-2 / W-3 Reconciliation engine tests.
+W-2 / W-3 Reconciliation engine tests.
 
-Sprint 811 (finding A-7) changed every `tax_year=2025` below to `tax_year=2025`.
-That is not a cosmetic edit. These tests asserted against the statutory figures
-that shipped under a `# --- 2026 reference values ---` heading, and every one of
-those figures is the **2025** set (SS wage base 176,100; 401(k) 23,500; catch-up
-7,500; HSA 4,300/8,550; SIMPLE 16,500). The tests were green because the engine
-applied one fixed set of limits to every tax year — so passing 2026 and asserting
-2025 law agreed with itself.
+The statutory figures asserted here are the **2025** set (SS wage base 176,100; 401(k) 23,500; catch-up
+7,500; HSA 4,300/8,550; SIMPLE 16,500), so every run is for `tax_year=2025`.
 
-`tax_year` is now the key the limits are resolved by, and a year with no table is
-refused rather than answered with another year's law. The 2026 table needs a
-practitioner and stays with Sprint 793b; `TestSprint811StatutoryYearKeying` below
-covers the refusal and the override path that unblocks a 2026 engagement today.
+`tax_year` is the key the limits are resolved by, and a year with no table is refused rather than answered
+with another year's law. `TestStatutoryYearKeying` below covers the refusal and the override path.
 """
 
 from decimal import Decimal
@@ -88,9 +81,8 @@ class TestHappyPath:
 
 class TestSSWageBase:
     def test_correctly_capped_draft_is_not_flagged_for_uncapped_payroll(self):
-        """Sprint 826 (W6): payroll routinely reports uncapped SS wages. A draft
-        whose box 3 is correctly capped drew a HIGH "must be capped" finding —
-        this test used to assert exactly that."""
+        """Payroll routinely reports uncapped SS wages. A draft whose box 3 is correctly capped must not
+        draw a HIGH "must be capped" finding."""
         emp = _clean_employee(ss_wages="200000")
         cfg = W2ReconciliationConfig(
             tax_year=2025,
@@ -293,8 +285,7 @@ class TestForm941:
         assert result.form_941_mismatches == []
 
     def test_941_totals_diverging_flags_high_severity(self):
-        # Sprint 855 (W9): this used to supply Q1 alone, which only "diverged"
-        # because three returns were missing. Now four quarters, Q1 understated.
+        # Four quarters, Q1 understated. Q1 alone would "diverge" only because three returns are missing.
         emp = _clean_employee()
         q = Decimal("15000")
         quarters = [
@@ -382,13 +373,10 @@ class TestSerialisation:
         assert set(d).issuperset({"employee_discrepancies", "form_941_mismatches", "w3_totals", "summary"})
 
 
-class TestSprint811StatutoryYearKeying:
+class TestStatutoryYearKeying:
     """
-    Finding A-7, structural half. `tax_year` is a required input accepted for any
-    year 2000-2099, and no statutory constant was keyed by it: every tax year got
-    one fixed set of limits. A 2026 engagement was answered with 2025 law, and the
-    block holding those figures was headed "2026 reference values", so the comment
-    defeated the next reader's check.
+    `tax_year` is a required input accepted for any year 2000-2099, so every statutory constant must be
+    keyed by it: one fixed set of limits would answer a 2026 engagement with 2025 law.
     """
 
     def test_a_tabulated_year_resolves_its_own_limits_and_records_which(self):
@@ -424,9 +412,8 @@ class TestSprint811StatutoryYearKeying:
 
     def test_a_fully_overridden_run_needs_no_table(self):
         """
-        Sprint 793a's per-request overrides are the escape hatch, and they must
-        keep working for a year the engine has no table for — that is what
-        unblocks a 2026 engagement before Sprint 793b lands.
+        The per-request overrides are the escape hatch, and they must keep working for a year the engine has
+        no table for.
         """
         config = W2ReconciliationConfig(
             tax_year=2026,
@@ -489,11 +476,10 @@ class TestSprint811StatutoryYearKeying:
         assert limits.hsa_family == Decimal("8550")
         assert limits.limit_simple_ira == Decimal("16500")
 
-    def test_the_2026_row_comes_from_the_sprint_860_table_with_its_sources(self):
+    def test_the_2026_row_comes_from_the_tax_table_with_its_sources(self):
         """
-        Sprint 811 kept 2026 out until the figures could be confirmed. Sprint 860
-        added them from the IRS sources, each with the sentence it was read from,
-        and the routes refuse the year until a practitioner signs it off.
+        The 2026 figures come from the IRS sources, each with the sentence it was read from, and the routes
+        refuse the year until a practitioner signs it off.
         """
         from tax_tables import TABLES
 

@@ -1,4 +1,4 @@
-"""Sprint 819 item 3: the shared round-amount helpers used by JE, AP, Revenue and Payroll."""
+"""The shared round-amount helpers used by JE, AP, Revenue and Payroll."""
 
 from dataclasses import dataclass
 from decimal import Decimal

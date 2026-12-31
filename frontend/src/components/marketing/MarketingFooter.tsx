@@ -4,12 +4,12 @@ import { SITE_FOOTER_DISCLAIMER } from '@/content/disclaimers'
 import { DOCUMENTATION_STATEMENT, RESPONSIBILITY_STATEMENT, STORAGE_DETAIL_HREF, STORAGE_DETAIL_LABEL, UPLOAD_HANDLING } from '@/content/storage-statement'
 
 /**
- * MarketingFooter — Sprint 950 (Product Stage), from the Sprint 338 footer.
+ * MarketingFooter
  *
  * Four columns (brand · Solutions · Company · Legal), then a base row with the
  * Pacioli colophon, the copyright and the legal disclaimer in small print.
  *
- * Sprint 950: the long storage paragraph is one line — the approved upload
+ * The long storage paragraph is one line — the approved upload
  * sentence (`UPLOAD_HANDLING`) and the "See exactly what we keep" link. The
  * full statement lives on the pages it links to.
  */

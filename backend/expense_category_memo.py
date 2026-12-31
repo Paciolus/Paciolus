@@ -1,6 +1,5 @@
 """
 Paciolus — Expense Category Analytical Procedures PDF Memo Generator
-Sprint 289: Phase XXXIX / Sprint 512: Enrichment
 
 Custom memo using memo_base.py primitives. Pattern B (custom sections).
 Sections: Header → Scope → Category Breakdown → Period-over-Period →
@@ -63,7 +62,7 @@ _RATIO_KEYS = {
 }
 
 
-# _standard_table_style consolidated into shared.memo_base.standard_table_style (Sprint 527)
+# _standard_table_style is shared.memo_base.standard_table_style
 _standard_table_style = standard_table_style
 
 
@@ -85,7 +84,7 @@ def _pct_change(current: float, prior: float) -> Optional[float]:
 
 
 def _pct_change_str(pct: Optional[float]) -> str:
-    """Format the engine's percentage change, signed (Sprint 887: as the screen shows it)."""
+    """Format the engine's percentage change, signed (as the screen shows it)."""
     if pct is None:
         return "N/A"
     # Two decimals, as the engine and CSV carry it: 9.987% must not read "+10.0%" beside "< 10%".
@@ -289,14 +288,14 @@ def generate_expense_category_memo(
         category_count = report_result.get("category_count", 0)
         prior_revenue = report_result.get("prior_revenue")
 
-        # Sprint 884 (OUT-05): Total Expenses is the sum of the category rows as
+        # Total Expenses is the sum of the category rows as
         # shown, wherever it appears, not the payload's own figure.
         category_rows = [c for c in categories if isinstance(c, dict)]
         if category_rows:
             total_expenses = float(sum((quantize_monetary(c.get("amount")) for c in category_rows), Decimal("0")))
 
-        # Sprint 887: % change and change band are the engine's (screen and CSV show the same);
-        # the memo no longer computes its own.
+        # % change and change band are the engine's (screen and CSV show the same); the memo does not
+        # compute its own.
         for c in categories:
             if isinstance(c, dict):
                 c["_pct_change"] = c.get("pct_change")
@@ -359,7 +358,7 @@ def generate_expense_category_memo(
                 cat_headers = ["Category", "Amount", "% of Revenue"]
                 col_widths = [3.0 * inch, 2.0 * inch, 1.5 * inch]
 
-            # Sprint 884 (OUT-05): amounts and percentages are shown half-up, and
+            # Amounts and percentages are shown half-up, and
             # the TOTAL row is the sum of the rows as shown.
             cat_data = [cat_headers]
             shown_total = quantize_monetary(0)
@@ -382,8 +381,8 @@ def generate_expense_category_memo(
                         pct_chg = c.get("_pct_change")
                         pct_chg_str = _pct_change_str(pct_chg)
 
-                        # Sprint 887: no PDF-only marker (it flagged changes over 15%, a threshold
-                        # the screen and CSV never showed).
+                        # No PDF-only marker: a flag at a threshold the screen and CSV do not show would
+                        # contradict them.
                         pct_chg_display = pct_chg_str
                         exceeds_display = "Yes" if exceeds else "No"
 
@@ -766,7 +765,7 @@ def generate_expense_category_memo(
             "source_document_title": source_document_title or "",
             "source_context_note": source_context_note or "",
             "fiscal_year_end": fiscal_year_end or "",
-            # Sprint 983: printed on the cover, as the testing memos do.
+            # Printed on the cover, as the testing memos do.
             "prepared_by": prepared_by or "",
             "reviewed_by": reviewed_by or "",
         },

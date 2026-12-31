@@ -1,7 +1,6 @@
 """The committed .xls fixtures are genuine BIFF8 workbooks, reproducible from their generator.
 
-Sprint 1022 (pre-launch order 24, item 11C). The generator is
-``scripts/generate_xls_fixtures.py``; see ``tests/fixtures/xls/README.md``.
+The generator is ``scripts/generate_xls_fixtures.py``; see ``tests/fixtures/xls/README.md``.
 """
 
 from __future__ import annotations

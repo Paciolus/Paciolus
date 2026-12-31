@@ -1,10 +1,9 @@
-"""Sprint 853 (review AZ-01, DH-02, TQ-05): firm records belong to the firm.
+"""Firm records belong to the firm.
 
-Before this sprint a client was owned by the person who created it
-(``Client.user_id``) and firm sharing was derived from that person's
-*current* membership. Removing them from the firm took the firm's clients
-with them, and admitting them to another firm exposed those clients to the
-new firm.
+If a client were owned by the person who created it (``Client.user_id``) and
+firm sharing were derived from that person's *current* membership, removing
+them from the firm would take the firm's clients with them, and admitting them
+to another firm would expose those clients to the new firm.
 
 These tests run end-to-end through the real routes with real access tokens
 (only ``get_db`` is overridden, to share the test transaction):
@@ -423,7 +422,7 @@ class TestFirmOwnedRecords:
 
 
 class TestCachedAuthorizationDoesNotSurviveRemoval:
-    """TQ-05: the earlier removal tests only checked ``user.organization_id``.
+    """A cached result is not served to a removed member.
 
     The engagement analytics cache is keyed by engagement, not by user. Warm
     it as the creator, remove them, and ask again with the same token: the

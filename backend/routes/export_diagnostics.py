@@ -1,9 +1,6 @@
 """
 Paciolus API — Diagnostic Export Routes (PDF, Excel, CSV TB, CSV Anomalies, Lead Sheets, Financial Statements).
-Sprint 155: Extracted from routes/export.py.
-Sprint 725: 6 CSV endpoints collapsed onto shared.csv_export.diagnostic_csv_export.
-Sprint 748a: 6 CSV routes migrated to delegate to export.pipeline.
-Sprint 748b: PDF/Excel/Leadsheets/FinancialStatements routes migrated.
+The CSV endpoints use shared.csv_export.diagnostic_csv_export; the routes delegate to export.pipeline.
 """
 
 import logging
@@ -91,8 +88,8 @@ def export_pdf_report(
 ) -> Response:
     """Generate and stream a PDF audit report.
 
-    Sprint 679: Enterprise branding via ContextVar.
-    Sprint 748b: delegates to ``export.pipeline`` with branding plumbed through.
+    Enterprise branding via ContextVar.
+    Delegates to ``export.pipeline`` with branding plumbed through.
     """
     _reject_failed_analysis(audit_result)
     branding = load_pdf_branding_context(current_user, db)
@@ -109,7 +106,7 @@ def export_excel_workpaper(
 ) -> Response:
     """Generate and stream an Excel workpaper.
 
-    Sprint 748b: delegates to ``export.pipeline``. No branding —
+    Delegates to ``export.pipeline``. No branding —
     Excel exports don't apply Enterprise PDF branding.
     """
     _reject_failed_analysis(audit_result)
@@ -152,8 +149,7 @@ def export_leadsheets(
 ) -> Response:
     """Generate Excel Lead Sheets from analysis result.
 
-    Sprint 748b: delegates to ``export.pipeline``. The flux/recon
-    domain-object assembly previously inline here lives in
+    Delegates to ``export.pipeline``. The flux/recon domain objects are assembled in
     ``export.serializers.excel.serialize_leadsheets_excel``.
     """
     return pipeline_export_leadsheets(payload)
@@ -172,17 +168,16 @@ def export_financial_statements(
 ) -> Response:
     """Generate and download financial statements as PDF or Excel.
 
-    Sprint 679: PDF path applies Enterprise branding via ContextVar.
-    Sprint 748b: delegates to ``export.pipeline``. PDF path passes the
+    PDF path applies Enterprise branding via ContextVar.
+    Delegates to ``export.pipeline``. PDF path passes the
     branding context through; Excel path ignores it.
     """
     branding = load_pdf_branding_context(current_user, db) if format == "pdf" else None
     return pipeline_export_financial_statements(payload, fmt=format, branding=branding)
 
 
-# Sprint 884 (TQ-12): registered with DecimalBodyRoute so the posted lead-sheet
-# amounts are read as Decimals (a float parse turned 90071992547409.93 into
-# ...409.94 before the statements were built). Same path, method and position.
+# Registered with DecimalBodyRoute so the posted lead-sheet amounts are read as Decimals (a float parse
+# would turn 90071992547409.93 into ...409.94 before the statements are built).
 router.add_api_route(
     "/export/financial-statements",
     export_financial_statements,
@@ -192,7 +187,7 @@ router.add_api_route(
 )
 
 
-# --- Pre-Flight Issues CSV (Sprint 283) ---
+# --- Pre-Flight Issues CSV ---
 
 
 @router.post("/export/csv/preflight-issues", dependencies=[Depends(check_export_access)])
@@ -206,7 +201,7 @@ def export_csv_preflight_issues(
     return pipeline_export_csv_preflight_issues(pf_input)
 
 
-# --- Population Profile CSV (Sprint 287) ---
+# --- Population Profile CSV ---
 
 
 @router.post("/export/csv/population-profile", dependencies=[Depends(check_export_access)])
@@ -220,7 +215,7 @@ def export_csv_population_profile(
     return pipeline_export_csv_population_profile(pp_input)
 
 
-# --- Expense Category CSV (Sprint 289) ---
+# --- Expense Category CSV ---
 
 
 @router.post("/export/csv/expense-category-analytics", dependencies=[Depends(check_export_access)])
@@ -234,7 +229,7 @@ def export_csv_expense_category(
     return pipeline_export_csv_expense_category(ec_input)
 
 
-# --- Accrual Completeness CSV (Sprint 290) ---
+# --- Accrual Completeness CSV ---
 
 
 @router.post("/export/csv/accrual-completeness", dependencies=[Depends(check_export_access)])

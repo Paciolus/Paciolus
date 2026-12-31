@@ -223,7 +223,7 @@ class TestCategoryTotals:
         assert totals.total_revenue == 0.0
         assert totals.cost_of_goods_sold == 0.0
         assert totals.total_expenses == 0.0
-        assert totals.operating_expenses == 0.0  # Sprint 26
+        assert totals.operating_expenses == 0.0
 
     def test_to_dict_rounding(self):
         """Test that to_dict rounds values to 2 decimal places (returns strings)."""
@@ -236,7 +236,7 @@ class TestCategoryTotals:
 
         assert result["total_assets"] == "100000.12"
         assert result["current_assets"] == "50000.57"
-        assert result["operating_expenses"] == "25001.00"  # Sprint 26
+        assert result["operating_expenses"] == "25001.00"
 
     def test_from_dict_creation(self):
         """Test creating CategoryTotals from a dictionary."""
@@ -244,14 +244,14 @@ class TestCategoryTotals:
             "total_assets": 100000.0,
             "current_assets": 50000.0,
             "inventory": 10000.0,
-            "operating_expenses": 15000.0,  # Sprint 26
+            "operating_expenses": 15000.0,
         }
         totals = CategoryTotals.from_dict(data)
 
         assert totals.total_assets == 100000.0
         assert totals.current_assets == 50000.0
         assert totals.inventory == 10000.0
-        assert totals.operating_expenses == 15000.0  # Sprint 26
+        assert totals.operating_expenses == 15000.0
         assert totals.total_liabilities == 0.0  # Missing keys default to 0
 
     def test_from_dict_missing_keys(self):
@@ -261,7 +261,7 @@ class TestCategoryTotals:
 
         assert totals.total_assets == 0.0
         assert totals.total_revenue == 0.0
-        assert totals.operating_expenses == 0.0  # Sprint 26
+        assert totals.operating_expenses == 0.0
 
 
 # =============================================================================
@@ -326,7 +326,7 @@ class TestExtractCategoryTotals:
         assert totals.total_expenses == 50000.0  # COGS + Rent
 
     def test_extract_operating_expenses(self):
-        """Test extracting operating expenses separately (Sprint 26)."""
+        """Test extracting operating expenses separately."""
         account_balances = {
             "Sales Revenue": {"debit": 0.0, "credit": 200000.0},
             "Cost of Goods Sold": {"debit": 80000.0, "credit": 0.0},

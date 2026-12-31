@@ -1,7 +1,6 @@
 /**
- * Sprint 886 (review OUT-14): payroll completeness arrives on the 0–100 scale
- * every tool uses, and the badge and proof summary show exactly that figure
- * (the API used to send 0–1, so complete data showed as 1%).
+ * Payroll completeness arrives on the 0–100 scale
+ * every tool uses, and the badge and proof summary show exactly that figure.
  */
 import { PayrollDataQualityBadge } from '@/components/payrollTesting/PayrollDataQualityBadge'
 import { extractPayrollProof } from '@/components/shared/proof/proofAdapters'

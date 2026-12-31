@@ -1,10 +1,9 @@
-"""`scripts/sprint_verify.sh` (npm run sprint:verify) — pre-launch prompt 19, item 19D.
+"""`scripts/sprint_verify.sh` (npm run sprint:verify).
 
-The old script ran ``git log "origin/${BRANCH}..HEAD"`` with errors discarded and
-printed "All commits pushed - sprint is live" whenever the output was empty. The
-output is also empty on a detached HEAD, without an upstream branch, and when Git
-fails, and it was compared against a local remote-tracking reference that may be
-stale. It checked nothing about deployment.
+Empty output from ``git log "origin/${BRANCH}..HEAD"`` does not prove that every
+commit is pushed: it is also empty on a detached HEAD, without an upstream branch,
+and when Git fails, and the local remote-tracking reference may be stale. It says
+nothing about deployment.
 
 These tests run the real script with bash against throwaway repositories: a bare
 "origin" and a clone. Each failure case must exit non-zero with a clear message;

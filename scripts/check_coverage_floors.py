@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Per-file coverage floor enforcement (Sprint 723).
+"""Per-file coverage floor enforcement.
 
 Reads ``backend/coverage_floors.toml`` and a coverage report (the JSON output
 of ``pytest --cov --cov-report=json``) and asserts every floored file is at or

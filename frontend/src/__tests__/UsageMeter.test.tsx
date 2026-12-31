@@ -38,7 +38,7 @@ describe('UsageMeter', () => {
   it('shows warning color near limit (80%+)', () => {
     const { container } = render(<UsageMeter used={8} limit={10} label="Test" />)
     const counter = screen.getByText('8 / 10')
-    // Near limit: clay-700 text (Sprint 973 — clay-400 failed contrast)
+    // Near limit: clay-700 text (clay-400 fails contrast)
     expect(counter.className).toContain('text-clay-700')
     expect(counter.className).not.toContain('font-bold')
   })

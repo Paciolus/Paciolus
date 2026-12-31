@@ -1,8 +1,8 @@
-"""W-2 / W-3 reconciliation generators (Sprint 823 item 3) — 5 generators.
+"""W-2 / W-3 reconciliation generators — 5 generators.
 
 Injected amounts are chosen against the engine's own statutory table for the
 baseline year (``statutory_limits_for_year``), never against a figure typed
-here, so the generators stay valid when Sprint 793b changes a value.
+here, so the generators stay valid when a statutory value changes.
 """
 
 from decimal import Decimal

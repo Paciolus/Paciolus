@@ -30,7 +30,7 @@ interface AuditResultsPanelProps {
   isRecalculating: boolean
   filename: string
   token: string | null
-  /** Sprint 983: Engagement Details for the PDF covers. */
+  /** Engagement Details for the PDF covers. */
   engagementMetadata?: EngagementMetadata | null
   materialityThreshold: number
   setMaterialityThreshold: (v: number) => void
@@ -49,7 +49,7 @@ interface AuditResultsPanelProps {
   onExportExpenseCategoryCSV?: () => void
   onExportAccrualCompletenessPDF?: () => void
   onExportAccrualCompletenessCSV?: () => void
-  /** Sprint 1038: runs a TB export for the Share link controls (Professional+). */
+  /** Runs a TB export for the Share link controls (Professional+). */
   shareTbExport?: (kind: TbShareKind, format: ShareFormat) => Promise<ApiDownloadResult>
 }
 
@@ -79,7 +79,7 @@ export function AuditResultsPanel({
   shareTbExport,
 }: AuditResultsPanelProps) {
   const mappingContext = useMappings()
-  // Sprint 918: the pipeline drops a TOTAL row equal to the column sums (Sprint 917 MP-11)
+  // The pipeline drops a TOTAL row equal to the column sums
   // and reports it in data_quality; show it so the row count and totals reconcile.
   const totalsRowsExcluded = Number(result.data_quality?.totals_rows_excluded ?? 0) || 0
   const rawLabels = result.data_quality?.totals_row_labels
@@ -119,7 +119,7 @@ export function AuditResultsPanel({
       )}
 
       <div className={isRecalculating ? 'hidden' : ''}>
-        {/* Sprint 965 (E2 "Annual Report" look): the status over a ruled totals table —
+        {/* The status over a ruled totals table —
             Difference is the total line, with a single rule above and a double underline. */}
         <div className="border-t-4 border-obsidian-800 pt-4 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] gap-x-10 gap-y-4 items-start">
           <div className="flex items-center gap-3">
@@ -175,7 +175,7 @@ export function AuditResultsPanel({
           </div>
         </div>
 
-        {/* Sprint 924 (QE-2): the report download sits right under the totals, as on the testing
+        {/* The report download sits right under the totals, as on the testing
             tools, instead of below the lead sheets and the financial statements preview. */}
         <div className="mt-5 text-left" data-testid="tb-report-download">
           <DownloadReportButton

@@ -1,5 +1,5 @@
 """
-Sprint 729a — Engagement-completion gate integration with the ISA 450 SUM rules.
+Engagement-completion gate integration with the ISA 450 SUM rules.
 
 Pins:
   - Engagement with no misstatements: gate passes.

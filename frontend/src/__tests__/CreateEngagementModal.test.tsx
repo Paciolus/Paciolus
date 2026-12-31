@@ -177,7 +177,7 @@ describe('CreateEngagementModal', () => {
     expect(screen.getByText('Creating...')).toBeInTheDocument()
   })
 
-  // Sprint 922: the Portfolio page keeps the modal mounted while closed and
+  // The Portfolio page keeps the modal mounted while closed and
   // sets defaultClientId when "New Workspace" on a client card is clicked.
   it('preselects the client of the card it was opened from', () => {
     const { rerender } = render(<CreateEngagementModal {...defaultProps} isOpen={false} />)

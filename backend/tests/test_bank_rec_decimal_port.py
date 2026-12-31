@@ -1,5 +1,5 @@
 """
-Sprint 766 — bank_reconciliation.py Decimal port tests.
+bank_reconciliation.py Decimal port tests.
 
 Covers:
 - ``ReconciliationSummary``, ``RecFlaggedItem``, ``OutstandingItemsAging``,
@@ -46,8 +46,8 @@ class TestReconciliationSummaryDecimal:
         assert isinstance(s.total_ledger, Decimal)
 
     def test_float_kwargs_coerced_to_decimal(self) -> None:
-        # Legacy CSV-export route rebuilds summary from JSON body with
-        # float values — coercion must keep this path working.
+        # The CSV-export route rebuilds summary from a JSON body with float values — coercion must keep this
+        # path working.
         s = ReconciliationSummary(
             matched_amount=12345.67,
             reconciling_difference=89.01,
@@ -160,8 +160,7 @@ class TestCalculateSummaryEndToEnd:
 
     def test_summing_pennies_is_exact(self) -> None:
         # 100 × $0.01 should equal exactly $1.00 in Decimal.  In float
-        # this would be 0.9999999999999998.  The pre-Sprint-766 code path
-        # would float-roundtrip the aggregate, eroding precision.
+        # this would be 0.9999999999999998.  Float-roundtripping the aggregate would erode precision.
         matches = [
             ReconciliationMatch(
                 bank_txn=_bank("0.01"),
@@ -200,8 +199,7 @@ class TestMonetaryNearZeroConsolidation:
         from shared.monetary import MONETARY_NEAR_ZERO
         from three_way_match_engine import MONETARY_EPSILON
 
-        # Sprint 766: same object — three_way_match_engine no longer
-        # owns its own ``Decimal("0.005")``.
+        # Same object — three_way_match_engine does not own its own ``Decimal("0.005")``.
         assert MONETARY_EPSILON is MONETARY_NEAR_ZERO
         assert MONETARY_EPSILON == Decimal("0.005")
 

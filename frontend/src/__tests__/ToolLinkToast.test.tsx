@@ -1,5 +1,5 @@
 /**
- * ToolLinkToast component tests — Sprint 277
+ * ToolLinkToast component tests
  *
  * Tests: message rendering, null message, dismiss button,
  * auto-dismiss after 4000ms, dismiss callback.

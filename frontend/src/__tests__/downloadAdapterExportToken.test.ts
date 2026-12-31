@@ -1,5 +1,5 @@
 /**
- * Sprint 1038 (pre-launch order 36A): apiDownload returns the export token.
+ * apiDownload returns the export token.
  *
  * Every export the server builds carries a signed X-Paciolus-Export-Token header
  * for the signed-in user. Share creation accepts bytes only with that token, so

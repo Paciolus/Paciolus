@@ -320,7 +320,7 @@ class TestGrossMargin:
         assert "No revenue" in result.interpretation
 
     def test_gross_margin_no_cogs(self):
-        """No COGS identified: not a "100.0% - Strong gross margin" (Sprint 936, evaluation P3)."""
+        """No COGS identified: not a "100.0% - Strong gross margin"."""
         totals = CategoryTotals(
             total_revenue=100000.0,
             cost_of_goods_sold=0.0,
@@ -347,12 +347,12 @@ class TestGrossMargin:
 
 
 # =============================================================================
-# RatioEngine Tests - Net Profit Margin (Sprint 26)
+# RatioEngine Tests - Net Profit Margin
 # =============================================================================
 
 
 class TestNetProfitMargin:
-    """Test cases for Net Profit Margin calculation (Sprint 26)."""
+    """Test cases for Net Profit Margin calculation."""
 
     def test_net_profit_margin_profitable(self, healthy_company_totals):
         """Test net profit margin for a profitable company."""
@@ -428,12 +428,12 @@ class TestNetProfitMargin:
 
 
 # =============================================================================
-# RatioEngine Tests - Operating Margin (Sprint 26)
+# RatioEngine Tests - Operating Margin
 # =============================================================================
 
 
 class TestOperatingMargin:
-    """Test cases for Operating Margin calculation (Sprint 26)."""
+    """Test cases for Operating Margin calculation."""
 
     def test_operating_margin_with_explicit_opex(self):
         """Test operating margin when operating_expenses is explicitly set."""
@@ -521,12 +521,12 @@ class TestOperatingMargin:
 
 
 # =============================================================================
-# RatioEngine Tests - Interest Coverage (Sprint 624)
+# RatioEngine Tests - Interest Coverage
 # =============================================================================
 
 
 class TestInterestCoverage:
-    """Test cases for Interest Coverage Ratio (Sprint 624)."""
+    """Test cases for Interest Coverage Ratio."""
 
     def test_interest_coverage_adequate(self):
         """EBIT comfortably above 3.0x threshold."""
@@ -607,11 +607,9 @@ class TestInterestCoverage:
     def test_interest_coverage_derived_opex(self):
         """When operating_expenses is 0, derive from total_expenses - COGS.
 
-        Sprint 681: fix double-count. ``total_expenses`` captures ALL
-        expense-categorised accounts including interest, so the derived
-        operating_exp (total_expenses - COGS) also includes interest.
-        EBIT must subtract interest out — otherwise coverage is
-        systematically under-stated by a factor equal to the interest load.
+        No double-count. ``total_expenses`` captures ALL expense-categorised accounts including interest, so
+        the derived operating_exp (total_expenses) also includes interest. EBIT must subtract interest out —
+        otherwise coverage would be systematically under-stated by a factor equal to the interest load.
 
         Expected math:
           derived_opex = 400,000 - 200,000 = 200,000 (includes 40K interest)
@@ -630,7 +628,7 @@ class TestInterestCoverage:
         assert result.threshold_status == "above_threshold"
 
     def test_interest_coverage_direct_opex_not_double_subtracted(self):
-        """Sprint 681: when operating_expenses is explicitly populated
+        """When operating_expenses is explicitly populated
         (via extract_category_totals, which excludes interest by design),
         the ICR calculation must NOT subtract interest again. This test
         pins the "direct path" branch.
@@ -695,12 +693,12 @@ class TestInterestExpenseExtraction:
 
 
 # =============================================================================
-# RatioEngine Tests - Return on Assets (Sprint 27)
+# RatioEngine Tests - Return on Assets
 # =============================================================================
 
 
-class TestSprint681AverageBalance:
-    """Sprint 681: ROA / ROE with optional prior-period totals compute
+class TestAverageBalance:
+    """ROA / ROE with optional prior-period totals compute
     using the textbook (beginning + ending) / 2 average-balance formula.
 
     Falls back to ending-balance with a disclosure note when prior is
@@ -739,10 +737,9 @@ class TestSprint681AverageBalance:
         assert "prior-period" in result.interpretation
 
     def test_roe_uses_average_when_prior_supplied(self):
-        # Sprint 832: `total_assets` added so the totals read as closed books
-        # (A = L + E, the 150K already inside the 800K equity). Without it the
-        # equity-basis convention treats the 150K as unclosed earnings and adds
-        # it to equity; this test is about the averaging, not the equity basis.
+        # `total_assets` makes the totals read as closed books (A = L + E, the 150K already inside the 800K
+        # equity). Without it the equity-basis convention treats the 150K as unclosed earnings and adds it
+        # to equity; this test is about the averaging, not the equity basis.
         current = CategoryTotals(
             total_revenue=500000.0,
             total_expenses=350000.0,
@@ -759,7 +756,7 @@ class TestSprint681AverageBalance:
     def test_roe_partial_prior_falls_back(self):
         """If prior_totals is supplied but prior equity is 0 / missing,
         fall back to ending equity (matches the 'no prior' path)."""
-        # Sprint 832: closed-books fixture (total_assets added) — see above.
+        # Closed-books fixture (with total_assets) — see above.
         current = CategoryTotals(
             total_revenue=500000.0,
             total_expenses=350000.0,
@@ -774,15 +771,13 @@ class TestSprint681AverageBalance:
         assert "ending equity" in result.interpretation
 
     def test_dupont_verification_matches_with_isclose(self):
-        """Sprint 681: DuPont verification_matches must use math.isclose.
+        """DuPont verification_matches must use math.isclose.
 
-        **This fixture cannot prove the claim its docstring used to make.**
-        Revenue 1M / expenses 800K / assets 1.5M / equity 500K gives ROE of
-        exactly 40.0% and a decomposition of exactly 0.4, so it verified under
-        the broken comparison too — which was true on 0.15% of real trial
-        balances. The load-bearing assertion now lives in
-        ``TestDupontVerificationFlagIsMeaningful``, which sweeps 500 randomly
-        generated trial balances. This one is kept as a readable smoke case.
+        **This fixture cannot prove that the check is meaningful.** Revenue 1M / expenses 800K / assets 1.5M
+        / equity 500K gives ROE of exactly 40.0% and a decomposition of exactly 0.4, so it would verify
+        under a rounded comparison too. The load-bearing assertion lives in
+        ``TestDupontVerificationFlagIsMeaningful``, which sweeps 500 randomly generated trial balances. This
+        one is kept as a readable smoke case.
         """
         current = CategoryTotals(
             total_revenue=1_000_000.0,
@@ -792,14 +787,13 @@ class TestSprint681AverageBalance:
         )
         result = RatioEngine(current).calculate_dupont()
         assert result is not None
-        # Under the old absolute-tolerance check, large ROE values could
-        # produce false negatives due to float noise. With math.isclose
-        # (rel_tol=1e-6), legitimate decompositions always verify.
+        # With an absolute tolerance, large ROE values could produce false negatives due to float noise.
+        # With math.isclose (rel_tol=1e-6), legitimate decompositions always verify.
         assert result.verification_matches is True
 
 
 class TestReturnOnAssets:
-    """Test cases for Return on Assets (ROA) calculation (Sprint 27)."""
+    """Test cases for Return on Assets (ROA) calculation."""
 
     def test_roa_excellent(self, healthy_company_totals):
         """Test ROA for a company with excellent asset utilization."""
@@ -889,12 +883,12 @@ class TestReturnOnAssets:
 
 
 # =============================================================================
-# RatioEngine Tests - Return on Equity (Sprint 27)
+# RatioEngine Tests - Return on Equity
 # =============================================================================
 
 
 class TestReturnOnEquity:
-    """Test cases for Return on Equity (ROE) calculation (Sprint 27)."""
+    """Test cases for Return on Equity (ROE) calculation."""
 
     def test_roe_excellent(self, healthy_company_totals):
         """Test ROE for a company with excellent shareholder returns."""
@@ -911,7 +905,7 @@ class TestReturnOnEquity:
 
     def test_roe_strong(self):
         """Test ROE at strong threshold."""
-        # Sprint 832: total_assets = total_equity makes these closed books
+        # total_assets = total_equity makes these closed books
         # (earnings already in equity), so the threshold under test is reached
         # on the stated equity. The ladder tests below do the same.
         totals = CategoryTotals(
@@ -931,7 +925,7 @@ class TestReturnOnEquity:
     def test_roe_adequate(self):
         """Test ROE at adequate threshold."""
         totals = CategoryTotals(
-            total_assets=500000.0,  # Sprint 832: closed books, see test_roe_strong
+            total_assets=500000.0,  # Closed books, see test_roe_strong
             total_equity=500000.0,
             total_revenue=400000.0,
             total_expenses=350000.0,  # Net Income = 50,000 -> 10% ROE
@@ -946,7 +940,7 @@ class TestReturnOnEquity:
     def test_roe_below_average(self):
         """Test ROE when returns are below average."""
         totals = CategoryTotals(
-            total_assets=500000.0,  # Sprint 832: closed books, see test_roe_strong
+            total_assets=500000.0,  # Closed books, see test_roe_strong
             total_equity=500000.0,
             total_revenue=400000.0,
             total_expenses=380000.0,  # Net Income = 20,000 -> 4% ROE
@@ -961,7 +955,7 @@ class TestReturnOnEquity:
     def test_roe_negative(self):
         """Test ROE when company is generating losses."""
         totals = CategoryTotals(
-            total_assets=500000.0,  # Sprint 832: closed books, see test_roe_strong
+            total_assets=500000.0,  # Closed books, see test_roe_strong
             total_equity=500000.0,
             total_revenue=400000.0,
             total_expenses=500000.0,  # Net Loss = -100,000 -> -20% ROE
@@ -995,7 +989,7 @@ class TestReturnOnEquity:
 
 
 # =============================================================================
-# RatioEngine Tests - Days Sales Outstanding (DSO) - Sprint 53
+# RatioEngine Tests - Days Sales Outstanding (DSO)
 # =============================================================================
 
 
@@ -1101,7 +1095,7 @@ class TestCalculateAllRatios:
     """Test cases for the combined ratio calculation method."""
 
     def test_calculate_all_returns_all_ratios(self, healthy_company_totals):
-        """Test that calculate_all_ratios returns all eight ratios (Sprint 27)."""
+        """Test that calculate_all_ratios returns all eight ratios."""
         engine = RatioEngine(healthy_company_totals)
         ratios = engine.calculate_all_ratios()
 
@@ -1109,21 +1103,21 @@ class TestCalculateAllRatios:
         assert "quick_ratio" in ratios
         assert "debt_to_equity" in ratios
         assert "gross_margin" in ratios
-        assert "net_profit_margin" in ratios  # Sprint 26
-        assert "operating_margin" in ratios  # Sprint 26
-        assert "interest_coverage" in ratios  # Sprint 624
-        assert "return_on_assets" in ratios  # Sprint 27
-        assert "return_on_equity" in ratios  # Sprint 27
-        assert "dso" in ratios  # Sprint 53
-        assert "dpo" in ratios  # Sprint 293
-        assert "dio" in ratios  # Sprint 293
-        assert "ccc" in ratios  # Sprint 293
-        assert "equity_ratio" in ratios  # Sprint 449
-        assert "long_term_debt_ratio" in ratios  # Sprint 449
-        assert "asset_turnover" in ratios  # Sprint 449
-        assert "inventory_turnover" in ratios  # Sprint 449
-        assert "receivables_turnover" in ratios  # Sprint 449
-        assert len(ratios) == 18  # Sprint 624: 18 ratios (added interest_coverage)
+        assert "net_profit_margin" in ratios
+        assert "operating_margin" in ratios
+        assert "interest_coverage" in ratios
+        assert "return_on_assets" in ratios
+        assert "return_on_equity" in ratios
+        assert "dso" in ratios
+        assert "dpo" in ratios
+        assert "dio" in ratios
+        assert "ccc" in ratios
+        assert "equity_ratio" in ratios
+        assert "long_term_debt_ratio" in ratios
+        assert "asset_turnover" in ratios
+        assert "inventory_turnover" in ratios
+        assert "receivables_turnover" in ratios
+        assert len(ratios) == 18  # 18 ratios, interest_coverage included
 
     def test_calculate_all_returns_ratio_results(self, healthy_company_totals):
         """Test that each ratio is a RatioResult instance."""
@@ -1139,7 +1133,7 @@ class TestCalculateAllRatios:
         result = engine.to_dict()
 
         assert isinstance(result, dict)
-        assert len(result) == 18  # Sprint 624: 18 ratios (added interest_coverage)
+        assert len(result) == 18  # 18 ratios, interest_coverage included
         for key, ratio_dict in result.items():
             assert isinstance(ratio_dict, dict)
             assert "name" in ratio_dict
@@ -1172,7 +1166,7 @@ class TestEdgeCases:
             inventory=50_000_000_000.0,
             accounts_receivable=30_000_000_000.0,
             accounts_payable=20_000_000_000.0,
-            interest_expense=10_000_000_000.0,  # Sprint 624
+            interest_expense=10_000_000_000.0,
         )
         engine = RatioEngine(totals)
         ratios = engine.calculate_all_ratios()
@@ -1184,18 +1178,18 @@ class TestEdgeCases:
     def test_very_small_numbers(self):
         """Test ratios with very small numbers."""
         totals = CategoryTotals(
-            total_assets=1.00,  # Sprint 27: needed for ROA
+            total_assets=1.00,  # Needed for ROA
             current_assets=0.50,
             current_liabilities=0.25,
             total_liabilities=0.30,
             total_equity=0.20,
             total_revenue=1.00,
             cost_of_goods_sold=0.40,
-            total_expenses=0.60,  # Sprint 27: needed for ROA/ROE
+            total_expenses=0.60,  # Needed for ROA/ROE
             inventory=0.10,
             accounts_receivable=0.05,
             accounts_payable=0.03,
-            interest_expense=0.02,  # Sprint 624
+            interest_expense=0.02,
         )
         engine = RatioEngine(totals)
         ratios = engine.calculate_all_ratios()
@@ -1238,12 +1232,12 @@ class TestEdgeCases:
 
 
 # =============================================================================
-# Sprint 241: Financial Calculation Edge Cases
+# Financial Calculation Edge Cases
 # =============================================================================
 
 
 class TestFinancialEdgeCases:
-    """Sprint 241: Targeted edge case tests for financial calculations."""
+    """Targeted edge case tests for financial calculations."""
 
     def test_extreme_debt_to_equity_trillion_over_one_dollar(self):
         """1T liabilities / $1 equity — verify concern status, no overflow."""
@@ -1276,8 +1270,8 @@ class TestFinancialEdgeCases:
     def test_operating_margin_negative_derived_opex(self):
         """COGS > total_expenses in malformed TB — should be not calculable.
 
-        Sprint 492: Negative derived opex (total_expenses < COGS) produces
-        economically invalid margins. Now returns N/A instead.
+        Negative derived opex (total_expenses < COGS) produces
+        economically invalid margins. Returns N/A.
         """
         totals = CategoryTotals(
             total_revenue=500_000.0,
@@ -1319,12 +1313,12 @@ class TestFinancialEdgeCases:
 
 
 # =============================================================================
-# Sprint 492: Formula Consistency & Efficiency Tests
+# Formula Consistency & Efficiency Tests
 # =============================================================================
 
 
 class TestOperatingMarginMalformedInputs:
-    """Sprint 492: Edge cases for operating margin derivation."""
+    """Edge cases for operating margin derivation."""
 
     def test_zero_total_expenses_with_revenue_and_cogs(self):
         """total_expenses=0 with COGS > 0: can't derive opex → N/A."""
@@ -1381,7 +1375,7 @@ class TestOperatingMarginMalformedInputs:
 
 
 class TestCCCNonRedundantComputation:
-    """Sprint 492: Verify calculate_all_ratios doesn't double-compute DSO/DPO/DIO."""
+    """Verify calculate_all_ratios doesn't double-compute DSO/DPO/DIO."""
 
     def test_ccc_uses_precomputed_components(self):
         """CCC in calculate_all_ratios matches standalone CCC calculation."""
@@ -1426,7 +1420,7 @@ class TestCCCNonRedundantComputation:
 
 
 class TestReciprocalMetricZeroCases:
-    """Sprint 492: Verify consistent zero-denominator semantics for reciprocal pairs."""
+    """Verify consistent zero-denominator semantics for reciprocal pairs."""
 
     def test_dso_zero_ar_is_calculable(self):
         """DSO with AR=0: calculable, value=0 (no receivables to collect)."""
@@ -1494,17 +1488,15 @@ class TestReciprocalMetricZeroCases:
 
 
 # =============================================================================
-# Sprint 806 — finding A-6: negative equity across every ratio
+# Negative equity across every ratio
 # =============================================================================
 
 
 @pytest.fixture
 def insolvent_company_totals():
     """
-    The entity measured by the full-spectrum review of 2026-10-22: assets
-    $500k, liabilities $700k, equity −$200k, current ratio 0.25, operating at
-    a loss. Liabilities exceeding assets is balance-sheet insolvency and a
-    going-concern indicator under ISA 570.
+    An entity with assets $500k, liabilities $700k, equity −$200k, current ratio 0.25, operating at a loss.
+    Liabilities exceeding assets is balance-sheet insolvency and a going-concern indicator under ISA 570.
     """
     return CategoryTotals(
         total_assets=500000.0,
@@ -1523,14 +1515,13 @@ def insolvent_company_totals():
     )
 
 
-class TestSprint806NegativeEquity:
+class TestNegativeEquity:
     """
-    A-6: `debt_to_equity` tested `ratio <= DTE_CONSERVATIVE` with no sign guard.
-    A negative ratio satisfies that trivially, so an insolvent entity was
-    reported as "Conservative leverage position" with
+    Every equity-based ratio needs a sign guard. A negative ratio satisfies
+    `ratio <= DTE_CONSERVATIVE` trivially, so without one an insolvent entity
+    would be reported as "Conservative leverage position" with
     `threshold_status: "above_threshold"` — which the frontend renders in sage,
-    the positive colour. `return_on_equity` and `interest_coverage` carried the
-    guard; `debt_to_equity` and `equity_ratio` did not.
+    the positive colour.
     """
 
     # Every ratio whose meaning depends on the sign of equity.
@@ -1611,19 +1602,15 @@ class TestSprint806NegativeEquity:
         assert "negative equity" not in result.interpretation.lower()
 
 
-# DuPont decomposition — Sprint 798
+# DuPont decomposition
 # =============================================================================
 
 
 class TestDupontIsReachable:
     """The decomposition has to appear in a payload a customer can receive.
 
-    Before Sprint 798 the engine was correct and unreachable: `calculate_dupont`
-    had exactly one caller in the repository — a unit test. No route, no PDF
-    section, no frontend reference, and no occurrence in the OpenAPI snapshot.
-    `USER_GUIDE.md` nonetheless told customers it "is available", and
-    `features/status.json` marked it complete with a verification step that
-    could not be performed through any surface.
+    `calculate_dupont` must be reachable through a real surface, not only a unit test: `USER_GUIDE.md` tells
+    customers the decomposition is available.
 
     Asserting against the engine would reproduce exactly that mistake, so
     these go through `calculate_analytics` — the function every analytics
@@ -1661,10 +1648,9 @@ class TestDupontIsReachable:
         for field in ("total_revenue", "total_assets"):
             payload = calculate_analytics(self._totals(**{field: 0.0}))
             assert payload["dupont"] is None, f"{field}=0 should suppress the decomposition"
-        # Sprint 832: the equity denominator is effective equity (equity
-        # accounts + unclosed current-period earnings), so "equity is zero"
-        # means *that* is zero. Zeroing the equity accounts alone no longer
-        # does it — the 637,500 of unclosed earnings is still equity.
+        # The equity denominator is effective equity (equity accounts + unclosed current-period earnings),
+        # so "equity is zero" means *that* is zero. Zeroing the equity accounts alone does not do it — the
+        # 637,500 of unclosed earnings is still equity.
         payload = calculate_analytics(self._totals(total_equity=-(4_250_000.0 - 3_612_500.0)))
         assert payload["effective_equity"] == 0.0
         assert payload["dupont"] is None, "effective equity = 0 should suppress the decomposition"
@@ -1686,11 +1672,8 @@ class TestDupontIsReachable:
 class TestDupontVerificationFlagIsMeaningful:
     """`verification_matches` was true 0.15% of the time.
 
-    Measured over 2,000 randomly generated realistic trial balances before
-    Sprint 798: 3 True, 1,997 False. Two independent causes — it compared
-    full-precision output against `round(roe, 1)` of a *percentage*, and
-    Sprint 681 had moved ROE to an average-equity denominator while the
-    equity multiplier still used ending equity.
+    The flag would be false for almost every real trial balance if it compared full-precision output against
+    `round(roe, 1)` of a *percentage*, or an average-equity ROE against an ending-equity multiplier.
 
     The test that pinned it used revenue 1M / expenses 800K / assets 1.5M /
     equity 500K — ROE exactly 40.0%, decomposed exactly 0.4 — and asserted in

@@ -1,8 +1,7 @@
 /**
- * Standard disclaimer set — Sprint 843 (claims review Part 4).
+ * Standard disclaimer set.
  *
- * Adopted verbatim from `reports/claims-review-2026-10-24.md` ("Standard
- * disclaimer set"); the CEO may edit, and counsel reviews at website-final.
+ * The wording is approved: only the CEO edits it, and counsel reviews it.
  * One source, so the footer, tool pages and tax tools cannot drift apart.
  * The memo cover and footer equivalents live in the backend
  * (`shared/report_chrome.py`, `shared/memo_base.py`).
@@ -34,7 +33,7 @@ export const INDEPENDENCE_NOTE =
   'check your independence rules first.'
 
 /**
- * Empty-result message for every flagged-items table (Sprint 861). Never
+ * Empty-result message for every flagged-items table. Never
  * "clean", "passed" or "verified" — a run with nothing flagged has no
  * exceptions flagged, nothing more.
  */

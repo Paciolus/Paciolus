@@ -1,7 +1,7 @@
 /**
  * Diagnostic Components
  *
- * Sprint 25: Components for the diagnostic intelligence zone.
+ * Components for the diagnostic intelligence zone.
  */
 
 export { EngagementDetailsPanel } from './EngagementDetailsPanel';

@@ -1,5 +1,5 @@
 /**
- * Payroll & Employee Testing Types (Sprint 87)
+ * Payroll & Employee Testing Types
  *
  * TypeScript interfaces matching the backend PayrollTestingResult.to_dict() shape.
  */
@@ -49,7 +49,7 @@ export type PayrollEntryData = {
 export interface FlaggedPayrollEntry extends BaseFlaggedEntry<PayrollEntryData> {}
 
 /**
- * Sprint 1037: one bank account used by more than one employee name (PR-T10), listed
+ * One bank account used by more than one employee name (PR-T10), listed
  * once. Each PR-T10 bank-account flag names its group in `details.account_group`.
  */
 export interface PayrollSharedAccountGroup {
@@ -111,9 +111,9 @@ export interface PayrollTestingResult extends SavedSettingsDisclosure {
   data_quality: PayrollDataQuality
   column_detection: PayrollColumnDetection
   filename: string
-  /** Sprint 1092: what this run applied. */
+  /** What this run applied. */
   methodology?: MethodologyRecord | null
-  /** Sprint 886 (OUT-12): supplemental schedules the memo prints. */
+  /** Supplemental schedules the memo prints. */
   payroll_register_total?: number | null
   department_summary?: Array<{ department: string; employee_count: number; total_gross_pay: number; pct_of_total: number }> | null
   headcount_rollforward?: {

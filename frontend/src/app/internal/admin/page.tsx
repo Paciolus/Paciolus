@@ -2,7 +2,6 @@
 
 /**
  * Internal Admin Console — Customer List Page
- * Sprint 590: Superadmin CRM
  *
  * Paginated, searchable, filterable customer list.
  */

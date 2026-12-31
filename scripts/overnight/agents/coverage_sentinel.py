@@ -1,9 +1,7 @@
 """Coverage Sentinel — runs pytest --cov against the backend suite and reports deltas.
 
-Sprint 599: replaces the LLM-introspected "coverage gap" analysis (which was
-hallucination-prone) with a deterministic pytest --cov --cov-report=json run.
-Tracks a 7-day rolling percent_covered in baseline.json so the daily brief can
-show coverage drift.
+A deterministic pytest --cov --cov-report=json run. Tracks a 7-day rolling percent_covered in baseline.json
+so the daily brief can show coverage drift.
 
 Output: reports/nightly/.coverage_sentinel_<DATE>.json — conforms to the same
 dict shape as the other agents (agent, status, summary, + metrics).
@@ -46,7 +44,7 @@ ROLLING_WINDOW_DAYS = 7
 
 PYTEST_TIMEOUT_S = 1500         # 25 min ceiling for pytest run w/ coverage
 
-# Sprint 694: files that are technically "backend code" but are not part of
+# Files that are technically "backend code" but are not part of
 # the production runtime surface.  These persistently topped the "worst
 # coverage" list every night even though covering them would be noise:
 #
@@ -76,7 +74,7 @@ NON_PRODUCTION_BASELINE_MARKERS: tuple[str, ...] = ("baseline",)
 
 
 def _is_non_production_path(path: str) -> bool:
-    """Sprint 694: return True if ``path`` should be excluded from the
+    """Return True if ``path`` should be excluded from the
     coverage-sentinel top-uncovered list.  Case-insensitive, slash-agnostic.
     """
     lower = path.replace("\\", "/").lower()
@@ -97,11 +95,9 @@ def _run_pytest_with_coverage() -> tuple[dict | None, str]:
     if cov_report.exists():
         cov_report.unlink()
 
-    # Sprint 712: venv is the source of truth for backend deps (installed from
-    # requirements.txt). System Python is a degraded fallback for fresh-checkout
-    # environments where the venv hasn't been provisioned. The older SYSTEM_PYTHON
-    # path missed deps added after Sprint 675 (argon2-cffi per Sprint 697), which
-    # caused 38 collection errors on the 2026-04-22 nightly.
+    # Venv is the source of truth for backend deps (installed from requirements.txt). System Python is a
+    # degraded fallback for fresh-checkout environments where the venv hasn't been provisioned; missing deps
+    # there cause collection errors.
     python_bin = PYTHON_BIN if PYTHON_BIN.exists() else SYSTEM_PYTHON
 
     cmd = [
@@ -179,7 +175,7 @@ def _save_history(history: list[dict]) -> None:
 def _top_uncovered_files(files: dict, limit: int = 10) -> tuple[list[dict], int]:
     """Rank files by uncovered line count, descending.
 
-    Sprint 694: non-production files (sample-data generators, one-off
+    Non-production files (sample-data generators, one-off
     structural validators, baseline migrations) are excluded so the
     top-uncovered list is actionable signal rather than persistent noise.
     Returns ``(ranked, excluded_count)`` so the caller can surface the

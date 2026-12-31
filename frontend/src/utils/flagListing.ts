@@ -1,6 +1,5 @@
 /**
- * Capped flag lists say how many they show of how many were flagged (Sprint 1015,
- * pre-launch order 21, item 10A / decision 5).
+ * Capped flag lists say how many they show of how many were flagged.
  *
  * The round-amount tests count every round amount but list only the most severe
  * (50 by default; a firm can change the cap). A test whose list was cut carries a

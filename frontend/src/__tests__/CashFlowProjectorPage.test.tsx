@@ -1,5 +1,5 @@
 /**
- * Sprint 689g: CashFlowProjectorPage gating + happy-path render tests.
+ * CashFlowProjectorPage gating + happy-path render tests.
  */
 import CashFlowProjectorPage from '@/app/tools/cash-flow-projector/page'
 import { useAuthSession } from '@/contexts/AuthSessionContext'

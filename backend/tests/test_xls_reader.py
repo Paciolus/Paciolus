@@ -1,8 +1,7 @@
 """Legacy Excel (.xls) uploads have an installed, pinned reader, named explicitly everywhere.
 
-Pre-launch order 24. Sprint 1023 (11A): before it, no .xls reader was listed in
-requirements.txt, so every .xls upload answered 500 on every route. The fixtures are
-genuine BIFF8 workbooks from ``scripts/generate_xls_fixtures.py``.
+Without an .xls reader listed in requirements.txt every .xls upload would answer 500 on every route. The
+fixtures are genuine BIFF8 workbooks from ``scripts/generate_xls_fixtures.py``.
 """
 
 from __future__ import annotations
@@ -218,7 +217,7 @@ class TestEveryPathReadsARealXls:
 
 
 class TestNoUnknownExcelBranch:
-    """Pre-launch order 24, Sprint 1026 (11E): names ending .xlsx/.xls resolve by extension."""
+    """Names ending .xlsx/.xls resolve by extension."""
 
     @pytest.mark.parametrize("name", ["upload.xls", "UPLOAD.XLS", "upload.xlsx", "Upload.XlsX"])
     @pytest.mark.parametrize("content", [b"", b"not a workbook", b"\x00" * 16, b"%PDF-1.4"])

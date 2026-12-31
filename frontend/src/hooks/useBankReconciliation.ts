@@ -1,7 +1,7 @@
 /**
- * useBankReconciliation Hook (Sprint 78, refactored Sprint 82, factory Sprint 161)
+ * useBankReconciliation Hook
  *
- * Bank Statement Reconciliation upload hook. Sprint 839: sends per-run
+ * Bank Statement Reconciliation upload hook. Sends per-run
  * materiality and performance materiality when the user enters them; an
  * empty field sends nothing and the Paciolus default applies (the result's
  * `active_thresholds` says which).

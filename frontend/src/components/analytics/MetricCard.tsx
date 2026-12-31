@@ -27,7 +27,7 @@ interface MetricCardProps {
 }
 
 /**
- * MetricCard - Sprint 28 Enhanced Analytics Component
+ * MetricCard - Enhanced Analytics Component
  *
  * Displays a single financial metric with Tier 2 semantic colors.
  * Sage (#4A7C59) for positive/healthy, Clay (#BC4749) for negative/concern.
@@ -36,9 +36,9 @@ interface MetricCardProps {
  * - Tier 1 staggered entrance animation (40ms delay)
  * - Health status indicator with semantic colors
  * - Variance display with trend direction
- * - Formula tooltip on hover (Sprint 28)
- * - Compact mode for advanced ratios section (Sprint 28)
- * - Animated value changes (Sprint 28)
+ * - Formula tooltip on hover
+ * - Compact mode for advanced ratios section
+ * - Animated value changes
  *
  * See: skills/theme-factory/themes/oat-and-obsidian.md
  */
@@ -63,7 +63,7 @@ export const MetricCard = memo(function MetricCard({
   // Get formula info for tooltip
   const formulaInfo = RATIO_FORMULAS[name]
 
-  // Trend indicator icons - Sprint 28
+  // Trend indicator icons
   const getTrendIcon = (direction: VarianceDirection) => {
     switch (direction) {
       case 'positive':
@@ -136,7 +136,7 @@ export const MetricCard = memo(function MetricCard({
       onMouseEnter={() => setShowTooltip(true)}
       onMouseLeave={() => setShowTooltip(false)}
     >
-      {/* Formula Tooltip - Sprint 28 + Sprint 30 IFRS/GAAP notes */}
+      {/* Formula Tooltip - with IFRS/GAAP notes */}
       <AnimatePresence>
         {showTooltip && formulaInfo && (
           <motion.div
@@ -155,7 +155,7 @@ export const MetricCard = memo(function MetricCard({
               <p className="text-oatmeal-500 leading-relaxed mb-2">
                 {formulaInfo.description}
               </p>
-              {/* Sprint 30: IFRS/GAAP Standards Note */}
+              {/* IFRS/GAAP Standards Note */}
               {formulaInfo.standardNote && (
                 <div className="pt-2 border-t border-obsidian-700">
                   <p className="text-oatmeal-600 text-[10px] leading-relaxed italic">
@@ -195,7 +195,7 @@ export const MetricCard = memo(function MetricCard({
           </svg>
         </div>
         <div className="flex items-center gap-2">
-          {/* Trend indicator - Sprint 28 */}
+          {/* Trend indicator */}
           {variance && (
             <span className="text-sm font-mono">
               {getTrendIcon(variance.direction)}

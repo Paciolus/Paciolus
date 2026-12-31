@@ -1,5 +1,5 @@
 /**
- * Sprint 903 (A8): a plan limit (403 TIER_LIMIT_EXCEEDED) reads as what it is,
+ * A plan limit (403 TIER_LIMIT_EXCEEDED) reads as what it is,
  * with frontend-owned copy keyed by resource — never "Access denied".
  */
 import { tierLimitFromBody, tierLimitNotice } from '@/utils/tierLimit'

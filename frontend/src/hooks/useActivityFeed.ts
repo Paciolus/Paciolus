@@ -1,5 +1,5 @@
 /**
- * Activity feed hook (Sprint 751).
+ * Activity feed hook.
  *
  * Fetches `/activity/tool-feed?limit=N` once on mount, exposes `retry`,
  * tracks `loading` / `error` for the dashboard's "Recent Activity"

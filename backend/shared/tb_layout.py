@@ -1,4 +1,4 @@
-"""Trial Balance Layout Detection — Sprint 669
+"""Trial Balance Layout Detection
 
 Distinguishes the three TB column layouts Paciolus needs to handle:
 

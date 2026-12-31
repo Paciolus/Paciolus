@@ -1,4 +1,4 @@
-"""Sprint 640 — Budget vs Actual favorable / unfavorable classification."""
+"""Budget vs Actual favorable / unfavorable classification."""
 
 from multi_period_comparison import (
     BudgetVariance,

@@ -55,7 +55,7 @@ function ContractEvidenceBadge({ evidence }: { evidence: ContractEvidenceLevel }
 }
 
 /**
- * Revenue Testing — Tool 8 (Sprint 106)
+ * Revenue Testing — Tool 8
  *
  * ISA 240: Presumed fraud risk in revenue recognition.
  * Upload a revenue GL extract for automated testing — the battery declared in the registry
@@ -67,7 +67,7 @@ export default function RevenueTestingPage() {
   const { status, result, error, runTests, reset } = useRevenueTesting()
   useCanvasAccentSync(status)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  // Sprint 977: optional run details the route accepts (RT-07 trend; cut-off period dates).
+  // Optional run details the route accepts (RT-07 trend; cut-off period dates).
   const [priorTotal, setPriorTotal] = useState('')
   const [periodStart, setPeriodStart] = useState('')
   const [periodEnd, setPeriodEnd] = useState('')
@@ -83,7 +83,7 @@ export default function RevenueTestingPage() {
     column_detection: result.column_detection,
     total_revenue: result.total_revenue ?? null,
     amount_tested: result.amount_tested ?? null,
-    // Sprint 1093: the run's methodology record, printed by the memo and the CSV.
+    // The run's methodology record, printed by the memo and the CSV.
     methodology: result.methodology ?? null,
     filename: selectedFile?.name.replace(/\.[^.]+$/, '') || 'revenue_testing',
   } : null
@@ -114,7 +114,7 @@ export default function RevenueTestingPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Sprint 965 (E2): shared tool masthead */}
+        {/* Shared tool masthead */}
         <ToolMasthead
           toolKey="revenue_testing"
           eyebrow={<>References ISA 240 · ASC 606</>}
@@ -122,7 +122,7 @@ export default function RevenueTestingPage() {
           subtitle={<>Upload a revenue GL extract for automated testing &mdash; up to {testCountFor('revenue_testing')}-test battery for revenue recognition anomaly indicators per ISA 240 and ASC 606 / IFRS 15.</>}
         />
 
-        {/* Sprint 956: step cards + reference guide link */}
+        {/* Step cards + reference guide link */}
         <ToolGuidance toolKey="revenue_testing" status={status} showGuideLink={false} />
 
         {/* Guest CTA */}
@@ -141,7 +141,7 @@ export default function RevenueTestingPage() {
             {/* Upload Zone */}
             {status === 'idle' && (
               <div>
-                {/* Sprint 977: optional run details, set before the file is dropped */}
+                {/* Optional run details, set before the file is dropped */}
                 <fieldset className="mb-6 p-5 rounded-xs ledger-panel" data-testid="revenue-run-inputs">
                   <legend className="px-1 font-serif text-base text-content-primary">Run details (optional)</legend>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -259,7 +259,7 @@ export default function RevenueTestingPage() {
                     >
                       {exporting === 'csv' ? 'Exporting...' : 'Export Flagged CSV'}
                     </Button>
-{/* Sprint 1038: Professional and Enterprise only (hidden for other plans). */}
+{/* Professional and Enterprise only (hidden for other plans). */}
 <ShareLinkControl
   toolName="revenue_testing"
   options={[

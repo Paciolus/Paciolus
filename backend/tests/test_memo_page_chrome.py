@@ -1,5 +1,5 @@
 """
-Sprint 813 — every PDF the product ships carries its page chrome on every page.
+Every PDF the product ships carries its page chrome on every page.
 
 Two defects shipped in customer PDFs because 14 of the 20 memo modules build
 their page setup by hand rather than through ``generate_testing_memo``:

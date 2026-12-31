@@ -1,7 +1,6 @@
 /**
- * Sprint 860 (CEO decision 2026-12-05): the Sources panel shows each statutory
- * figure with its value, the IRS document (a link, new tab) and the quoted
- * sentence, plus the sign-off line, for the selected tax year.
+ * The Sources panel shows each statutory figure with its value, the IRS document (a link, new tab)
+ * and the quoted sentence, plus the sign-off line, for the selected tax year.
  */
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { TaxFigureSources } from '@/components/shared/TaxFigureSources'

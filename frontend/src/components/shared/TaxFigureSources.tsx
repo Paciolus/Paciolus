@@ -1,13 +1,13 @@
 'use client'
 
 /**
- * TaxFigureSources — where each built-in statutory figure came from (Sprint 860).
+ * TaxFigureSources — where each built-in statutory figure came from.
  *
- * CEO decision 2026-12-05: every figure the W-2 and 1099 tools apply is shown
+ * Every figure the W-2 and 1099 tools apply is shown
  * with its value, the IRS document it was read from (a link) and the sentence
  * that states it, with the year's sign-off. Collapsed by default; a native
  * <details> element, so it opens with the keyboard. Follows the tax year chosen
- * on the page (Sprint 1134).
+ * on the page.
  */
 
 import { useTaxFigureSources } from '@/hooks/useTaxFigureSources'

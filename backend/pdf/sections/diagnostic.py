@@ -20,7 +20,7 @@ from shared.materiality_resolver import materiality_basis_label
 from shared.methodology_record import applicability_note, standard_label
 from shared.safe_paragraph import Paragraph, template_markup, user_text
 
-# Sprint 927: printed for an intake value the analysis did not supply.
+# Printed for an intake value the analysis did not supply.
 NOT_REPORTED = "Not reported"
 # Printed for a check the trial balance analysis does not run.
 NOT_CHECKED = "Not checked"
@@ -117,7 +117,7 @@ def _gc_metric_line(indicator_name: str, metric: Any, threshold: Any) -> str:
 
 
 def _render_balance_sheet_check(story: list, styles: dict, audit_result: dict) -> None:
-    """Sprint 927: a failed balance-sheet equation check, as the analysis found it.
+    """A failed balance-sheet equation check, as the analysis found it.
 
     The pipeline counts a failed check under Items Flagged (risk_summary), but no
     surface showed it, so the count had an item no reader could find. Shown only
@@ -129,7 +129,7 @@ def _render_balance_sheet_check(story: list, styles: dict, audit_result: dict) -
         return
     earnings = Decimal(str(bsv.get("current_period_earnings", 0) or 0))
     rhs_label = "Liabilities + Equity + Current-Period Earnings" if earnings else "Liabilities + Equity"
-    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # evaluation P3: no heading alone at a page foot
+    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # no heading alone at a page foot
     story.append(Paragraph("Balance Sheet Equation Check", styles["SubsectionHeader"]))
     for label, value in (
         ("Total Assets", bsv.get("total_assets")),
@@ -167,8 +167,8 @@ def _rows_analyzed(audit_result: dict, row_count: int) -> int:
     return row_count - excluded if isinstance(excluded, int) else row_count
 
 
-# Codex #437: the disclosure sits in one table cell that cannot split across pages, so
-# every list in it is capped — an uncapped one raised LayoutError and the PDF failed.
+# The disclosure sits in one table cell that cannot split across pages, so
+# every list in it is capped — an uncapped one raises LayoutError and the PDF fails.
 _MAX_NAMES_PER_CODE = 3
 _MAX_SHEETS_PER_NAME = 3
 _MAX_NAME_CHARS = 60
@@ -180,7 +180,7 @@ def _capped(items: list[str], limit: int) -> str:
 
 
 def _code_with_sheets(code: str, count: Any, entries: Any) -> str:
-    """Sprint 944: '1000 (2 names: "Cash" [sheets A, B], "Rent Expense" [sheet B])'."""
+    """'1000 (2 names: "Cash" [sheets A, B], "Rent Expense" [sheet B])'."""
     if not isinstance(entries, list) or not entries:
         return f"{code} ({count} names)"
     parts = []
@@ -197,7 +197,7 @@ def _code_with_sheets(code: str, count: Any, entries: Any) -> str:
 
 
 def _rows_left_out(data_quality: dict) -> int | None:
-    """Totals row plus subtotal rows (Sprint 943) left out of the analysis; None if not reported."""
+    """Totals row plus subtotal rows left out of the analysis; None if not reported."""
     excluded = data_quality.get("totals_rows_excluded")
     if not isinstance(excluded, int):
         return None
@@ -217,7 +217,7 @@ def _subtotal_amount(entry: dict) -> str:
 
 
 def _subtotal_rows_text(data_quality: dict) -> str | None:
-    """Sprint 943 (evaluation c21): name the subtotal rows left out of the totals."""
+    """Name the subtotal rows left out of the totals."""
     count = data_quality.get("subtotal_rows_excluded")
     if not isinstance(count, int) or count <= 0:
         return None
@@ -239,7 +239,7 @@ def _subtotal_rows_text(data_quality: dict) -> str | None:
 
 
 def _duplicate_codes_text(duplicates_detected: Any, data_quality: dict) -> str:
-    """Sprint 937 (evaluation P2-12): name the reused numbers and say what was done with them."""
+    """Name the reused numbers and say what was done with them."""
     if duplicates_detected is None:
         return NOT_CHECKED
     if not duplicates_detected:
@@ -249,7 +249,7 @@ def _duplicate_codes_text(duplicates_detected: Any, data_quality: dict) -> str:
         return "Yes"
     sheets = data_quality.get("duplicate_account_sheets")
     if isinstance(sheets, dict) and sheets:
-        # Sprint 944: a multi-sheet file says which sheet each name came from.
+        # A multi-sheet file says which sheet each name came from.
         listed = "; ".join(_code_with_sheets(code, count, sheets.get(code)) for code, count in list(codes.items())[:5])
     else:
         listed = ", ".join(f"{code} ({count} names)" for code, count in list(codes.items())[:5])
@@ -261,7 +261,7 @@ def _duplicate_codes_text(duplicates_detected: Any, data_quality: dict) -> str:
 
 def render_data_intake_summary(story: list, styles: dict, audit_result: dict, filename: str) -> None:
     """Fix 12: Data Intake Summary section."""
-    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # evaluation P3: no heading alone at a page foot
+    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # no heading alone at a page foot
     story.append(Paragraph("Data Intake Summary", styles["SectionHeader"]))
     story.append(LedgerRule(color=ClassicalColors.OBSIDIAN_DEEP, thickness=1))
     story.append(Spacer(1, 4))
@@ -270,10 +270,8 @@ def render_data_intake_summary(story: list, styles: dict, audit_result: dict, fi
     col_detection = audit_result.get("column_detection") or {}
     data_quality = audit_result.get("data_quality") or {}
 
-    # Sprint 927: a value the analysis did not report prints as such, never as a
-    # default. The export used to drop ``data_quality`` entirely, so every PDF
-    # said 0 rejected, 0 blank codes, no duplicates, 0 unrecognized, 100% complete.
-    # ``row_count`` counts every data row read, an excluded totals row included.
+    # A value the analysis did not report prints as such, never as a default (0 rejected, no duplicates,
+    # 100% complete). ``row_count`` counts every data row read, an excluded totals row included.
     if "rows_rejected" in data_quality:
         rows_skipped = data_quality["rows_rejected"]
         rows_submitted = row_count + rows_skipped
@@ -347,7 +345,7 @@ def render_data_intake_summary(story: list, styles: dict, audit_result: dict, fi
         story.append(Spacer(1, 4))
         story.append(Paragraph(f"<i>{subtotal_text}</i>", styles["BodyText"]))
 
-    # Sprint 927: "no issues" only when every count was reported and is clean.
+    # "no issues" only when every count was reported and is clean.
     # Duplicate codes are not checked by the TB analysis, so it is not a condition.
     if rows_skipped == 0 and null_accounts == 0 and unrecognized_types == 0 and not duplicates_detected:
         story.append(Spacer(1, 4))
@@ -381,7 +379,7 @@ def render_data_intake_summary(story: list, styles: dict, audit_result: dict, fi
 
 def render_executive_summary(story: list, styles: dict, audit_result: dict) -> None:
     """Build the executive summary with leader dots and status badge."""
-    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # evaluation P3: no heading alone at a page foot
+    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # no heading alone at a page foot
     story.append(Paragraph("Executive Summary", styles["SectionHeader"]))
     story.append(LedgerRule(color=ClassicalColors.OBSIDIAN_DEEP, thickness=1))
 
@@ -402,7 +400,7 @@ def render_executive_summary(story: list, styles: dict, audit_result: dict) -> N
 
     check_mark = "\u2713  " if is_balanced else ""
     badge_data = [
-        # Sprint 927: the check mark only on a balanced TB ("✓ OUT OF BALANCE" before).
+        # The check mark only on a balanced TB.
         [Paragraph(f"{check_mark}{user_text(status_label)}", styles[status_style])],
         [Paragraph(status_detail, styles["BodyText"])],
     ]
@@ -438,7 +436,7 @@ def render_executive_summary(story: list, styles: dict, audit_result: dict) -> N
         create_leader_dots("Variance", _money(difference)),
         create_leader_dots("Rows Analyzed", f"{_rows_analyzed(audit_result, row_count):,}"),
         create_leader_dots("Materiality Threshold", f"${threshold:,.2f}"),
-        # Sprint 886 (OUT-09): where the threshold came from, as the screen had it.
+        # Where the threshold came from, as the screen had it.
         create_leader_dots(
             "Materiality Source",
             materiality_basis_label(audit_result.get("materiality_basis"), audit_result.get("materiality_source")),
@@ -458,9 +456,8 @@ def render_executive_summary(story: list, styles: dict, audit_result: dict) -> N
 
     # Change 2: Risk-Weighted Coverage metric
     if total_debits > 0:
-        # Sprint 927: the pipeline's definition — material structural exceptions
-        # only. Summing the coverage rows too printed a flagged value larger than
-        # the whole TB and "100.0%" for a TB with one $50,000 exception.
+        # The pipeline's definition — material structural exceptions
+        # only. Summing the coverage rows too could print a flagged value larger than the whole TB.
         from audit.risk_summary import material_exception_coverage
 
         flagged_value, coverage_pct = material_exception_coverage(
@@ -536,8 +533,7 @@ def render_population_composition(story: list, styles: dict, audit_result: dict)
         elif "Cost" in label or "Expense" in label or "Other" in label:
             density_counts["Expense"] = density_counts.get("Expense", 0) + count
 
-    # The export payload has no population profile, so the counts above were always empty;
-    # every account's type is in ``all_accounts`` (Sprint 884).
+    # The export payload has no population profile; every account's type is in ``all_accounts``.
     all_accounts = audit_result.get("all_accounts") or []
     if not density_counts and all_accounts:
         type_names = {
@@ -565,7 +561,7 @@ def render_population_composition(story: list, styles: dict, audit_result: dict)
         type_rows.append((type_name, count, abs_balance, pct))
 
     if excluded.get("count"):
-        # The balance of unclassified accounts is known (Sprint 829); show it rather than $0.
+        # The balance of unclassified accounts is known; show it rather than $0.
         unclassified_count = int(excluded["count"])
         unclassified_balance = abs(float(excluded.get("total_abs_balance") or 0))
         grand_balance += unclassified_balance
@@ -584,7 +580,7 @@ def render_population_composition(story: list, styles: dict, audit_result: dict)
     if not any(r[2] > 0 for r in type_rows):
         return
 
-    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # evaluation P3: no heading alone at a page foot
+    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # no heading alone at a page foot
     story.append(Paragraph("Population Composition", styles["SectionHeader"]))
     story.append(LedgerRule(color=ClassicalColors.OBSIDIAN_DEEP, thickness=1))
     story.append(Spacer(1, 4))
@@ -681,8 +677,8 @@ def render_risk_summary(story: list, styles: dict, audit_result: dict) -> None:
     from shared.memo_base import RISK_SCALE_LEGEND, RISK_TIER_DISPLAY
     from shared.tb_diagnostic_constants import compute_tb_diagnostic_score, get_diagnostic_tier
 
-    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # evaluation P3: no heading alone at a page foot
-    story.append(Paragraph("Diagnostic Score", styles["SectionHeader"]))  # Sprint 843: not a risk assessment
+    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # no heading alone at a page foot
+    story.append(Paragraph("Diagnostic Score", styles["SectionHeader"]))  # Not a risk assessment
     story.append(LedgerRule(color=ClassicalColors.OBSIDIAN_DEEP, thickness=1))
     story.append(Spacer(1, 6))
 
@@ -708,7 +704,7 @@ def render_risk_summary(story: list, styles: dict, audit_result: dict) -> None:
     flagged_value = sum(abs(ab.get("amount", 0)) for ab in material_items)
     coverage_pct = flagged_value / total_debits * 100 if total_debits > 0 else 0
 
-    # Sprint 526 Fix 5: Use pre-computed score from API response when available
+    # Use the pre-computed score from the API response when available
     pre_computed_score = risk_summary.get("risk_score")
     pre_computed_factors = risk_summary.get("risk_factors")
     if pre_computed_score is not None and pre_computed_factors is not None:
@@ -729,7 +725,7 @@ def render_risk_summary(story: list, styles: dict, audit_result: dict) -> None:
     tier_label = f"{base_tier_label} ({risk_score:.1f}/100)"
 
     score_lines = [
-        create_leader_dots("Composite Diagnostic Score", f"{risk_score:.1f} / 100"),  # Sprint 886: one decimal
+        create_leader_dots("Composite Diagnostic Score", f"{risk_score:.1f} / 100"),  # One decimal
         create_leader_dots("Diagnostic Tier", tier_label),
     ]
     for line in score_lines:
@@ -759,7 +755,7 @@ def render_risk_summary(story: list, styles: dict, audit_result: dict) -> None:
 
     story.append(Spacer(1, 6))
 
-    # Severity counts (Sprint 886): high, medium and low are severity counts, not
+    # Severity counts: high, medium and low are severity counts, not
     # "above / below materiality" — labelled as severity, all three shown. Counts the
     # analysis did not carry print "Not available", never a guess from materiality.
     severity_keys = ("high_severity", "medium_severity", "low_severity")
@@ -807,11 +803,11 @@ def render_risk_summary(story: list, styles: dict, audit_result: dict) -> None:
 def render_anomaly_details(story: list, styles: dict, audit_result: dict) -> None:
     """Build the anomaly details with ledger-style tables.
 
-    Sprint 668 Issue 1: Concentration findings carry ``coverage_analysis=True``
+    Concentration findings carry ``coverage_analysis=True``
     and render in a dedicated "Materiality Coverage Analysis" section instead
     of being mixed into Material Exceptions. A trial balance with no
     structural anomalies but legitimate large account balances should not
-    say "Material Exceptions: 4" — that contradicts Issue 1's principle.
+    say "Material Exceptions: 4".
     The split is based on the ``coverage_analysis`` flag, NOT on
     ``anomaly_type``, because future coverage analyses may use different
     type labels.
@@ -822,9 +818,9 @@ def render_anomaly_details(story: list, styles: dict, audit_result: dict) -> Non
         story.append(Paragraph("No items exceeded the configured thresholds.", styles["BodyText"]))
         return
 
-    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # evaluation P3: no heading alone at a page foot
+    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # no heading alone at a page foot
     # The section heading travels with the first table below it (each table is kept
-    # together, so a heading appended alone was left at the foot of the page).
+    # together, so a heading appended alone would be left at the foot of the page).
     pending: list = [
         Paragraph("Exception Details", styles["SectionHeader"]),
         LedgerRule(color=ClassicalColors.OBSIDIAN_DEEP, thickness=1),
@@ -839,9 +835,8 @@ def render_anomaly_details(story: list, styles: dict, audit_result: dict) -> Non
         story.append(KeepTogether(items))
         pending.clear()
 
-    # Sprint 668: split coverage-analysis entries out of the structural
-    # anomaly buckets. Structural buckets follow the historic three-tier
-    # split (material / immaterial / informational).
+    # Split coverage-analysis entries out of the structural anomaly buckets. Structural buckets follow the
+    # three-tier split (material / immaterial / informational).
     coverage_findings = [ab for ab in abnormal_balances if ab.get("coverage_analysis")]
     structural = [ab for ab in abnormal_balances if not ab.get("coverage_analysis")]
 
@@ -851,10 +846,9 @@ def render_anomaly_details(story: list, styles: dict, audit_result: dict) -> Non
         ab for ab in structural if ab.get("materiality") == "immaterial" and ab.get("severity") != "informational"
     ]
 
-    # Sprint 667 Issue 3: Trial-balance-out-of-balance is a structural
-    # exception that must render as P1 regardless of per-account amount.
-    # The sort key is a tuple — tb_out_of_balance sorts first (False < True),
-    # then by absolute amount descending within each group.
+    # Trial-balance-out-of-balance is a structural exception that must render as P1 regardless of
+    # per-account amount. The sort key is a tuple — tb_out_of_balance sorts first (False < True), then by
+    # absolute amount descending within each group.
     material.sort(
         key=lambda ab: (
             ab.get("anomaly_type") != "tb_out_of_balance",
@@ -893,7 +887,7 @@ def render_anomaly_details(story: list, styles: dict, audit_result: dict) -> Non
         )
         story.append(Spacer(1, 10))
 
-    # Sprint 668 Issue 1: When no structural exceptions remain, state that
+    # When no structural exceptions remain, state that
     # explicitly so the reader is not left wondering whether the section
     # was suppressed or empty by accident. Coverage findings on the same
     # file render below, in their own clearly-labelled section.
@@ -958,7 +952,7 @@ def _create_ledger_table(styles: dict, anomalies: list, is_material: bool, ref_p
         ]
     ]
 
-    # Sprint 927: coverage rows get their own prefix (TB-C) — they shared TB-I with
+    # Coverage rows get their own prefix (TB-C) — they shared TB-I with
     # the items below materiality, so one report could have two "TB-I001" rows.
     ref_prefix = ref_prefix or ("TB-M" if is_material else "TB-I")
 
@@ -1083,7 +1077,7 @@ def _create_ledger_table(styles: dict, anomalies: list, is_material: bool, ref_p
 
 
 def _create_informational_table(styles: dict, anomalies: list) -> list:
-    """Sprint 537: Compact table for informational notes."""
+    """Compact table for informational notes."""
     cell_style = styles["TableCell"]
     header_style = styles["TableHeader"]
 
@@ -1150,12 +1144,12 @@ def render_going_concern_indicators(story: list, styles: dict, audit_result: dic
     """
     gc_data = audit_result.get("going_concern")
 
-    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # evaluation P3: no heading alone at a page foot
+    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # no heading alone at a page foot
     story.append(Paragraph("Going Concern Indicators", styles["SectionHeader"]))
     story.append(LedgerRule(color=ClassicalColors.OBSIDIAN_DEEP, thickness=1))
     story.append(Spacer(1, 4))
 
-    # ── Not supplied: never read as "nothing triggered" (Sprint 886, OUT-09) ──
+    # ── Not supplied: never read as "nothing triggered" ──
     if not gc_data:
         story.append(
             Paragraph(
@@ -1171,7 +1165,7 @@ def render_going_concern_indicators(story: list, styles: dict, audit_result: dic
     indicators = gc_data.get("indicators", [])
     unclassified_note = gc_data.get("unclassified_note", "")
 
-    # ── Not evaluated: unclassified balances above materiality (Sprint 931, P1-1) ──
+    # ── Not evaluated: unclassified balances above materiality ──
     if gc_data.get("evaluated") is False:
         story.append(
             Paragraph(
@@ -1281,7 +1275,7 @@ def _render_gc_disclaimer(story: list, styles: dict, gc_data: dict) -> None:
 
 
 def render_methodology(story: list, styles: dict, record: dict[str, Any] | None) -> None:
-    """Which methodology ran (Sprint 1107). The full record is the report's appendix."""
+    """Which methodology ran. The full record is the report's appendix."""
     if not record:
         return
     from shared.memo_base import create_memo_styles  # both import pdf
@@ -1298,7 +1292,7 @@ def render_methodology(story: list, styles: dict, record: dict[str, Any] | None)
 def render_limitations(story: list, styles: dict) -> None:
     """Fix 10: Build the formal Limitations section on the final page."""
     story.append(Spacer(1, 16))
-    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # evaluation P3: no heading alone at a page foot
+    story.append(CondPageBreak(_HEADING_MIN_SPACE))  # no heading alone at a page foot
     story.append(Paragraph("Limitations", styles["SectionHeader"]))
     story.append(LedgerRule(color=ClassicalColors.OBSIDIAN_DEEP, thickness=1))
     story.append(Spacer(1, 4))
@@ -1329,7 +1323,7 @@ def render_limitations(story: list, styles: dict) -> None:
     story.append(Paragraph(f"<i>{user_text(zero_storage)}</i>", styles["BodyText"]))
     story.append(Spacer(1, 6))
 
-    # Sprint 975: the register-driven "Sources and dates" line (industry reference values).
+    # The register-driven "Sources and dates" line (industry reference values).
     from source_currency import sources_line
 
     story.append(Paragraph(f"<i>{user_text(sources_line('trial_balance', memo=True))}</i>", styles["BodyText"]))

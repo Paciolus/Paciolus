@@ -1,7 +1,7 @@
 """
-Tests for Phase X Follow-Up Items: Model, Manager, Routes, Auto-Population, Zero-Storage.
+Tests for Follow-Up Items: Model, Manager, Routes, Auto-Population, Zero-Storage.
 
-Sprint 99: Follow-Up Items Tracker (Backend)
+Follow-Up Items Tracker (Backend)
 ~51 tests covering schema, CRUD, filtering, aggregation, auto-population, and zero-storage.
 """
 
@@ -933,7 +933,7 @@ class TestRouteRegistration:
 
 
 # ===========================================================================
-# TestAssignment — Sprint 113: assigned_to column, my_items, unassigned
+# TestAssignment — assigned_to column, my_items, unassigned
 # ===========================================================================
 
 

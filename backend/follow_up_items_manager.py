@@ -241,7 +241,7 @@ class FollowUpItemsManager:
         return True
 
     # ------------------------------------------------------------------
-    # Assignment queries (Sprint 113)
+    # Assignment queries
     # ------------------------------------------------------------------
 
     def get_my_items(
@@ -394,7 +394,7 @@ class FollowUpItemsManager:
         return created_items
 
     # ------------------------------------------------------------------
-    # Comment CRUD (Sprint 112)
+    # Comment CRUD
     # ------------------------------------------------------------------
 
     def _verify_comment_access(self, user_id: int, comment_id: int) -> Optional[FollowUpItemComment]:

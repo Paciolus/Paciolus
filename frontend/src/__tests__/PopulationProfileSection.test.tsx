@@ -1,5 +1,5 @@
 /**
- * Sprint 298: PopulationProfileSection component tests
+ * PopulationProfileSection component tests
  *
  * Tests the TB population profile display section.
  * Covers: expand/collapse, Gini badge, descriptive stats, magnitude bars,

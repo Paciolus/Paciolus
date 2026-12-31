@@ -1,7 +1,7 @@
 /**
- * Export requests checked before they are sent — Sprint 1012 (pre-launch prompt 14C).
+ * Export requests checked before they are sent.
  *
- * The export body is compacted (Sprint 1010/1011), serialized once and measured. A
+ * The export body is compacted, serialized once and measured. A
  * request over the server's limit (`max_request_body_bytes` from
  * GET /upload/capabilities, enforced by MaxBodySizeMiddleware) is not sent: the server
  * would refuse it after the whole body had been uploaded. The caller tells the user

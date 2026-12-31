@@ -1,5 +1,5 @@
 """
-Tests for Accrual Completeness Estimator — Sprint 290 / Sprint 513
+Tests for Accrual Completeness Estimator
 """
 
 from decimal import Decimal
@@ -27,7 +27,7 @@ from accrual_completeness_engine import (
 from tests.helpers.route_inventory import all_routes
 
 # ═══════════════════════════════════════════════════════════════
-# Test Account Classification (Sprint 513)
+# Test Account Classification
 # ═══════════════════════════════════════════════════════════════
 
 
@@ -124,7 +124,7 @@ class TestAccrualIdentification:
 
 
 # ═══════════════════════════════════════════════════════════════
-# Test Per-Account Reasonableness (Sprint 513)
+# Test Per-Account Reasonableness
 # ═══════════════════════════════════════════════════════════════
 
 
@@ -177,7 +177,7 @@ class TestReasonableness:
 
 
 # ═══════════════════════════════════════════════════════════════
-# Test Deferred Revenue Analysis (Sprint 513)
+# Test Deferred Revenue Analysis
 # ═══════════════════════════════════════════════════════════════
 
 
@@ -213,7 +213,7 @@ class TestDeferredRevenueAnalysis:
 
 
 # ═══════════════════════════════════════════════════════════════
-# Test Expected Accrual Checklist / Missing Accruals (Sprint 513)
+# Test Expected Accrual Checklist / Missing Accruals
 # ═══════════════════════════════════════════════════════════════
 
 
@@ -249,7 +249,7 @@ class TestExpectedAccrualChecklist:
         assert "recommended_action" in d
 
     def test_vacation_pto_in_checklist(self):
-        """Sprint 513: Vacation/PTO should be in the expected accrual checklist."""
+        """Vacation/PTO should be in the expected accrual checklist."""
         accounts = []
         checklist = _build_expected_accrual_checklist(accounts)
         pto_item = next((c for c in checklist if "PTO" in c.expected_name or "Vacation" in c.expected_name), None)
@@ -258,7 +258,7 @@ class TestExpectedAccrualChecklist:
 
 
 # ═══════════════════════════════════════════════════════════════
-# Test Findings Generation (Sprint 513)
+# Test Findings Generation
 # ═══════════════════════════════════════════════════════════════
 
 
@@ -329,7 +329,7 @@ class TestFindingsGeneration:
 
 
 # ═══════════════════════════════════════════════════════════════
-# Test Procedures Generation (Sprint 513)
+# Test Procedures Generation
 # ═══════════════════════════════════════════════════════════════
 
 
@@ -574,7 +574,7 @@ class TestComputeAccrualCompleteness:
         assert "accrual_to_run_rate_pct" in d
         assert "threshold_pct" in d
         assert "narrative" in d
-        # New Sprint 513 fields
+        # Data-quality and enrichment fields
         assert "deferred_revenue_accounts" in d
         assert "total_deferred_revenue" in d
         assert "meets_threshold" in d
@@ -727,7 +727,7 @@ class TestRouteRegistration:
 
 
 # ═══════════════════════════════════════════════════════════════
-# Test PDF Memo Generation (Sprint 513)
+# Test PDF Memo Generation
 # ═══════════════════════════════════════════════════════════════
 
 
@@ -921,12 +921,10 @@ class TestMemoGeneration:
 
 
 class TestPrepaidAccountsNotInScope:
-    """Sprint 817: the engine scopes to liability-classified accounts only.
+    """The engine scopes to liability-classified accounts only.
 
-    ``PREPAID_KEYWORDS`` was declared in Sprint 513 and never referenced; it
-    was deleted as dead code. Prepaid balances are assets and are filtered out
-    before keyword classification runs. This pins that output so the deletion
-    is provably output-neutral.
+    Prepaid balances are assets and are filtered out before keyword classification runs, so no prepaid
+    keyword list exists. This pins that output.
     """
 
     @staticmethod

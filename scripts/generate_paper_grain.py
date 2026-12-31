@@ -1,4 +1,4 @@
-"""Generate a seamless 256×256 aged-paper noise PNG for Sprint 703.
+"""Generate a seamless 256×256 aged-paper noise PNG.
 
 Produces `frontend/public/backgrounds/paper-grain.png` — a tileable
 grayscale noise texture applied at ~3% opacity via the `.paper-grain`
@@ -14,7 +14,7 @@ Usage:
     python scripts/generate_paper_grain.py
 
 Tunables:
-    SIZE         — output edge length (default 256 — sprint spec)
+    SIZE         — output edge length (default 256)
     ALPHA_FINE   — fine-grain falloff; higher = softer (default 1.1)
     ALPHA_COARSE — coarse-blotch falloff (default 2.4)
     MIX          — fine/coarse blend weight (default 0.65 fine, 0.35 coarse)
@@ -42,7 +42,7 @@ GAMMA = 1.2
 SEED = 42
 # Dynamic range (0..255 scale) — tighter range = better PNG compression.
 # At 3% overlay opacity the human eye can't distinguish 16 levels from 256;
-# we use 16 distinct values for sprint-budget compliance + aesthetic subtlety.
+# we use 16 distinct values for file size + aesthetic subtlety.
 RANGE_LO = 115
 RANGE_HI = 145
 POSTERIZE_LEVELS = 16

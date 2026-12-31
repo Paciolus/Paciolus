@@ -2,9 +2,8 @@
 
 Run from project root:  ``python -m pytest scripts/overnight/tests/``
 
-Lesson 674 called a nightly pytest subprocess timeout "a ticking clock, not a
-background concern". The clock is real but not yet close — measured
-2026-10-22:
+The nightly pytest run has a subprocess timeout, and the suite must finish well inside it. Measured at 9,126
+collected tests:
 
 ===========================  =======  ===========  =========
 Budget                       Seconds  Observed     Headroom
@@ -85,12 +84,10 @@ def test_every_agent_with_a_long_inner_budget_has_an_override():
 def test_a_timed_out_backend_run_reports_did_not_run_not_a_pass(monkeypatch):
     """Three outcomes, not two.
 
-    Before Sprint 802 the inner `subprocess.run(..., timeout=1200)` had no
-    handler, so a timeout propagated and the agent crashed. The brief was
-    still honest — `briefing_compiler` renders a missing agent as RED with
-    `DID_NOT_RUN` — but it could not say *why*. The important property is the
-    one asserted here: a timeout must never be summarised as 0 failed, which
-    the status classifier would read as green.
+    Without a handler for a timeout of the inner `subprocess.run(..., timeout=1200)` the agent would crash.
+    `briefing_compiler` would still render the missing agent as RED with `DID_NOT_RUN`, but it could not say
+    *why*. The important property is the one asserted here: a timeout must never be summarised as 0 failed,
+    which the status classifier would read as green.
     """
     def _boom(*args, **kwargs):
         raise subprocess.TimeoutExpired(cmd="pytest", timeout=qa_warden.PYTEST_TIMEOUT_S)

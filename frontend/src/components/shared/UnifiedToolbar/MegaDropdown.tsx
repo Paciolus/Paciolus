@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * MegaDropdown — Sprint 475
+ * MegaDropdown
  *
  * 4-column click-triggered dropdown for the UnifiedToolbar.
  * Columns: Core Analysis | Testing Suite | Advanced | Account
@@ -165,7 +165,7 @@ export function MegaDropdown({ isOpen, onClose }: MegaDropdownProps) {
           className="fixed left-1/2 -translate-x-1/2 w-[min(calc(100vw-2rem),76rem)] bg-surface-card border border-obsidian-800 rounded-xs shadow-theme-elevated z-50 overflow-hidden"
           style={{ transformOrigin: 'top center', top: 'calc(var(--toolbar-height, 56px) + 4px)' }}
         >
-          {/* Sprint 788: one column per tool group plus Account. Derived rather than
+          {/* One column per tool group plus Account. Derived rather than
               hardcoded so adding a tool column cannot silently overflow the grid. */}
           <div className="grid gap-0 p-5" style={{ gridTemplateColumns: `repeat(${TOOL_COLUMNS.length + 1}, minmax(0, 1fr))` }}>
             {/* Tool columns */}

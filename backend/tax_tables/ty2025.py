@@ -1,15 +1,11 @@
-"""Tax year 2025 — Sprint 860, re-read from primary sources on 2026-12-05.
+"""Tax year 2025 — re-read from primary sources on 2026-12-05.
 
-W-2 figures: formerly ``w2_reconciliation_engine.STATUTORY_LIMITS_BY_YEAR[2025]``
-(Sprint 811 labelled them 2025; Sprint 826 added the catch-ups). 1099 figures:
-formerly ``form_1099_engine._PRE_2026_ITEMS`` (Sprint 837). The 1099 table also
-serves every tax year before 2025 — the $600 rules applied for decades.
+The W-2 figures include the catch-ups. The 1099 table also serves every tax year before 2025 — the $600
+rules applied for decades.
 
-Sprint 860 moved these figures here unchanged, then (2026-12-05) read every one
-again from the IRS document for 2025 and recorded the URL and the sentence that
-states it. Every value matched; none changed. The documents are the 2025
-editions, pinned to their archive URLs (``irs.gov/pub/irs-prior/...``), so the
-link keeps showing the 2025 text after the IRS publishes the next year's:
+Every figure was read from the IRS document for 2025, and the URL and the sentence that states it are
+recorded. The documents are the 2025 editions, pinned to their archive URLs (``irs.gov/pub/irs-prior/...``),
+so the link keeps showing the 2025 text after the IRS publishes the next year's:
 
 * IRS Publication 15 (2025) — Social Security wage base, the three rates and
   the Additional Medicare threshold (ssa.gov refuses automated reads).

@@ -1,6 +1,6 @@
 """Account sequence gap detection — forensic signal for suppressed accounts.
 
-Sprint 632: Gaps in numeric account number sequences can reveal accounts
+Gaps in numeric account number sequences can reveal accounts
 that were renumbered or removed from the chart without explanation. A
 typical chart of accounts uses sequential or regularly-spaced numbers
 within a category block (e.g. 1000–1999 for Assets). Unexplained gaps
@@ -33,7 +33,7 @@ DEFAULT_CLUSTER_STEP = 10
 # Severity of a gap by its size.
 HIGH_GAP = 100
 MEDIUM_GAP = 50
-# Legacy alias retained for callers that imported the old name.
+# Alias for callers that import the older name.
 DEFAULT_BOUNDARY_PROXIMITY = DEFAULT_CLUSTER_STEP
 
 # Category block boundaries — standard US chart of accounts. Gaps that
@@ -140,8 +140,7 @@ def detect_account_number_gaps(
       * medium  — gap >= 50
       * low     — anything else meeting the firing criteria
     """
-    # Resolve the active proximity value, preferring the new name but
-    # accepting the legacy argument for backwards compatibility.
+    # Resolve the active proximity value, preferring the current name but accepting the older argument.
     resolved = cluster_step if cluster_step is not None else boundary_proximity
     if resolved is None:
         resolved = DEFAULT_CLUSTER_STEP

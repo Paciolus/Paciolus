@@ -1,6 +1,5 @@
 /**
- * One-time notice when a signed-in session ends without the user signing out
- * (Sprint 906 — launch review UX-2 and A1 interim).
+ * One-time notice when a signed-in session ends without the user signing out.
  *
  * Paciolus keeps no uploaded files or results, so a session that ends mid-task
  * silently loses the user's work. This module remembers *that* a session was
@@ -8,9 +7,8 @@
  * signed-out screen can say what happened:
  *
  * - `signed_out`: the session ended (expired or revoked).
- * - `cookie_blocked`: sign-in succeeded moments ago and the very first refresh
- *   failed — the browser is refusing our sign-in cookie (Safari/iOS blocks it
- *   while the API is on a different site; fixed by Phase 4.3, `api.paciolus.com`).
+ * - `cookie_blocked`: sign-in succeeded moments ago and the very first refresh failed — the browser
+ *   is refusing our sign-in cookie (Safari/iOS blocks it when the API is on a different site).
  *
  * An explicit sign-out clears the marker, so it never shows a notice.
  */

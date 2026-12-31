@@ -1,5 +1,5 @@
 """
-Tests for AR Aging Analysis Engine — Sprint 107
+Tests for AR Aging Analysis Engine
 
 Covers: column detection (TB + sub-ledger), account classification,
 11 test functions, composite scoring, data quality, pipeline, serialization,
@@ -974,7 +974,7 @@ class TestBattery:
         accounts = make_tb_accounts()
         config = ARAgingConfig()
         results = run_ar_test_battery(accounts, [], config, False)
-        assert len(results) == 12  # Sprint 702: AR-01b added as 12th test slot
+        assert len(results) == 12  # AR-01b is the 12th test slot
         active = [r for r in results if not r.skipped]
         # AR01, AR02, AR07, AR09 = 4 active (AR09 may also be skipped if no prior DSO)
         assert len(active) >= 3  # At minimum AR01, AR02, AR07
@@ -984,7 +984,7 @@ class TestBattery:
         entries = make_sl_entries()
         config = ARAgingConfig()
         results = run_ar_test_battery(accounts, entries, config, True)
-        assert len(results) == 12  # Sprint 702: AR-01b
+        assert len(results) == 12
         # At least 8 should be active (AR09, AR10, AR11 may be skipped without config)
         active = [r for r in results if not r.skipped]
         assert len(active) >= 8
@@ -1049,7 +1049,7 @@ class TestCompositeScoring:
         config = ARAgingConfig()
         results = run_ar_test_battery(accounts, [], config, False)
         composite = run_composite_score(results, False)
-        # Sprint 889 (14C): an AR balance of -50,000 must raise the sign flag.
+        # An AR balance of -50,000 must raise the sign flag.
         sign = next(r for r in results if r.test_key == "ar_sign_anomalies")
         assert sign.entries_flagged >= 1
         assert composite.total_flagged >= 1
@@ -1110,7 +1110,7 @@ class TestFullPipeline:
         tb_cols = list(tb_rows[0].keys())
         result = run_ar_aging(tb_rows, tb_cols)
         assert result.composite_score is not None
-        assert len(result.test_results) == 12  # Sprint 702: AR-01b
+        assert len(result.test_results) == 12
         assert result.data_quality is not None
         assert result.tb_column_detection is not None
         assert result.sl_column_detection is None
@@ -1147,7 +1147,7 @@ class TestFullPipeline:
     def test_empty_tb(self):
         result = run_ar_aging([], [])
         assert result.composite_score.tests_run >= 0
-        assert len(result.test_results) == 12  # Sprint 702: AR-01b
+        assert len(result.test_results) == 12
 
 
 # =============================================================================
@@ -1168,7 +1168,7 @@ class TestSerialization:
         assert "data_quality" in d
         assert "ar_summary" in d
         assert isinstance(d["test_results"], list)
-        assert len(d["test_results"]) == 12  # Sprint 702: AR-01b
+        assert len(d["test_results"]) == 12
 
     def test_test_result_serialization(self):
         result = ARTestResult(
@@ -1268,10 +1268,8 @@ class TestToolNameEnum:
     def test_enum_has_all_tools(self):
         """ToolName must cover the whole catalog, not a snapshot of it.
 
-        This previously asserted `len(ToolName) == 13`, which went stale when Sprint
-        689 took the catalog to 18 — and worse, it would have failed the correct fix,
-        so it defended the drift rather than catching it. Derived from the registry
-        now; the exhaustive checks are in tests/test_toolname_catalog_parity.py.
+        Derived from the registry: a literal count would go stale and fail a correct catalog change. The
+        exhaustive checks are in tests/test_toolname_catalog_parity.py.
         """
         import tools_registry
         from engagement_model import ToolName

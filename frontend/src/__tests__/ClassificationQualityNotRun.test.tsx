@@ -1,5 +1,5 @@
 /**
- * Sprint 1114 (pre-launch order 44, 44A): a chart-of-accounts check that did not run shows
+ * A chart-of-accounts check that did not run shows
  * "Not run" and its reason, never a score or "no issues".
  */
 import { ClassificationQualitySection } from '@/components/diagnostics/ClassificationQualitySection'

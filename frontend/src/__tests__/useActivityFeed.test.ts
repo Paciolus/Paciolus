@@ -1,5 +1,5 @@
 /**
- * Sprint 751: useActivityFeed hook tests.
+ * useActivityFeed hook tests.
  */
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { useActivityFeed } from '@/hooks/useActivityFeed'

@@ -1,5 +1,5 @@
 /**
- * Engagements page tests — Sprint 580
+ * Engagements page tests
  *
  * Engagements page now redirects to /portfolio (merged UX).
  * Tests verify the redirect behavior.

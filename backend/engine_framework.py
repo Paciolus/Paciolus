@@ -1,5 +1,5 @@
 """
-engine_framework.py — Shared audit testing engine pipeline (Sprint 519 Phase 3)
+engine_framework.py — Shared audit testing engine pipeline
 
 Defines AuditEngineBase with the common pipeline sequence:
   detect columns → apply overrides → parse → quality checks →
@@ -9,7 +9,7 @@ Each tool-specific engine (JE, AP, Payroll, Inventory, Fixed Assets,
 Revenue) extends this base class and implements only the abstract methods
 for its domain.
 
-Sprint 819 item 5: manual column overrides are data, not code. An engine lists
+Manual column overrides are data, not code. An engine lists
 its overridable detection attributes in ``OVERRIDABLE_COLUMNS`` and gets the
 default ``apply_column_overrides``; ``after_column_overrides`` is the hook for
 flags derived from the mapping (JE's debit/credit mode, AP's dual dates).
@@ -32,7 +32,7 @@ class AuditEngineBase(ABC):
     # name (e.g. "amount_column"). Applied in this order.
     OVERRIDABLE_COLUMNS: tuple[str, ...] = ()
 
-    # Sprint 1091: the tools_registry slug whose methodology spec this engine applies ("" = none).
+    # The tools_registry slug whose methodology spec this engine applies ("" = none).
     methodology_tool: str = ""
 
     def __init__(self, config: Any = None):
@@ -119,7 +119,7 @@ class AuditEngineBase(ABC):
         return None
 
     def methodology(self, test_results: list) -> Any:
-        """Sprint 1088: the run's ``MethodologyRecord``, from the config the tests just read.
+        """The run's ``MethodologyRecord``, from the config the tests just read.
 
         ``methodology_tool`` names the engine's spec in ``shared.methodology_specs``; an engine
         without one builds no record.
@@ -187,7 +187,7 @@ class AuditEngineBase(ABC):
             enrichment=enrichment,
         )
 
-        # 9b. The methodology record of this run (Sprint 1088)
+        # 9b. The methodology record of this run
         record = self.methodology(test_results)
         if record is not None:
             result.methodology = record

@@ -1,5 +1,5 @@
 """
-Expectation evaluation helper — Sprint 728c (ISA 520); proposals only since Sprint 879b.
+Expectation evaluation helper (ISA 520); proposals only.
 
 Bridges zero-storage tool engines (flux, ratio, multi-period TB) to the
 ``AnalyticalExpectation`` workpaper. The route layer calls this helper after
@@ -47,10 +47,9 @@ def propose_expectation_actuals(
 ) -> list[dict[str, Any]]:
     """Match measurements to open expectations and propose an actual for each.
 
-    **Writes nothing** (Sprint 879b, review DH-04). The previous helper saved
-    each match's value — an account's balance — into the workpaper during the
-    analysis request. Each proposal now carries a signed ``capture_token``; the
-    auditor saves it with ``POST .../analytical-expectations/capture-actuals``.
+    **Writes nothing**. A match's value is an account's balance, so it is not saved during the analysis
+    request. Each proposal now carries a signed ``capture_token``; the auditor saves it with ``POST
+    .../analytical-expectations/capture-actuals``.
 
     ``measurements`` is a flat list of ``(target_type, target_label, actual)``
     triples; first match wins per expectation. Only ``NOT_EVALUATED``
@@ -63,7 +62,7 @@ def propose_expectation_actuals(
     from shared.expectation_capture import sign_capture
 
     # Verify access before reading — the manager's rule, the same one every
-    # engagement route uses (Sprint 853).
+    # engagement route uses.
     if AnalyticalExpectationsManager(db)._verify_engagement_access(user_id, engagement_id) is None:
         return []
 

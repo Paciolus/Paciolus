@@ -1,5 +1,5 @@
 /**
- * Bank Reconciliation Components (Sprint 78-79)
+ * Bank Reconciliation Components
  */
 
 export { MatchSummaryCards } from './MatchSummaryCards'

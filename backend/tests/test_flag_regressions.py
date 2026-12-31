@@ -1,12 +1,9 @@
 """
-FLAG Scenario Regression Tests — AUDIT-06 Phase 2
+FLAG Scenario Regression Tests
 
-Tests only: no production code modified.
-
-Each test documents expected behavior for FLAG scenarios from the AUDIT-06
-edge-case matrix. A PASS means the behavior is confirmed correct. A FAIL
-means a live bug has been found. Failures are NOT suppressed — they are
-findings for follow-up remediation.
+Each test documents expected behavior for the FLAG scenarios of the edge-case
+matrix. A PASS means the behavior is confirmed correct. A FAIL means a live bug
+has been found. Failures are NOT suppressed.
 
 FLAG Groups:
   G1 — Single-Account Populations (14 diagnostics)
@@ -280,7 +277,7 @@ def _dashboard_report(rtype, score=50, flagged=3, high=1, tests=5):
 
 def _no_scientific_notation(obj: Any) -> bool:
     """Return True if JSON serialization of *obj* contains no scientific notation."""
-    if isinstance(obj, dict):  # the methodology version is hexadecimal text (Sprint 1091), not a number
+    if isinstance(obj, dict):  # the methodology version is hexadecimal text, not a number
         obj = {k: v for k, v in obj.items() if k != "methodology"}
     serialized = json.dumps(obj, default=str)
     # Scientific notation patterns: 1e+12, 1.5E-3, 2E12

@@ -1,5 +1,5 @@
 /**
- * Sprint 1010: the browser's export compaction gives exactly what the Python encoder
+ * The browser's export compaction gives exactly what the Python encoder
  * gives (golden cases written by scripts/generate_export_specs_ts.py), and leaves
  * routes without a spec alone.
  */

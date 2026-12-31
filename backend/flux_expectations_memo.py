@@ -1,6 +1,5 @@
 """
 Paciolus — ISA 520 Flux Expectations Memo Generator
-Sprint 297: Phase XL | Sprint 514: Report Enrichment
 
 Renders a PDF documenting auditor-authored expectations alongside observed
 flux variances. Pattern B (custom body on shared.memo_base.render_memo) following population_profile_memo.py.
@@ -451,8 +450,8 @@ def generate_flux_expectations_memo(
             )
             story.append(Spacer(1, 6))
 
-        # Sprint 887 (OUT-29): the signature table only when the firm asks for it, with only the
-        # names (and the date) it supplied. It printed always, with a Partner row and blank dates.
+        # The signature table only when the firm asks for it, with only the
+        # names (and the date) it supplied.
         if include_signoff and (prepared_by or reviewed_by):
             signoff_data = [["Role", "Name", "Signature", "Date"]]
             if prepared_by:

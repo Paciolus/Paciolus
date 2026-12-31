@@ -1,5 +1,5 @@
 """
-Tests for AP Testing Engine — Core functionality (Sprint 73-74)
+Tests for AP Testing Engine — Core functionality
 
 Covers: column detection, parsing, safe helpers, data quality,
 tier 1 tests (T1-T5), composite scoring, test battery,
@@ -619,7 +619,7 @@ class TestRoundDollarAmounts:
         payments = make_payments(rows, ["Vendor Name", "Amount", "Payment Date"])
         config = APTestingConfig(round_amount_max_flags=5)
         result = run_round_amounts_test(payments, config)
-        # Sprint 829: the cap bounds what is listed, not what is counted.
+        # The cap bounds what is listed, not what is counted.
         assert len(result.flagged_entries) == 5
         assert result.entries_flagged == 60
 
@@ -882,7 +882,7 @@ class TestAPBattery:
     """3 tests for the full test battery."""
 
     def test_all_fourteen_tests_run(self):
-        # Sprint 682: AP test count grew 13 -> 14 (AP-T14 Invoice Without PO).
+        # AP test count grew 13 -> 14 (AP-T14 Invoice Without PO).
         payments = make_payments(sample_ap_rows(), sample_ap_columns())
         results = run_ap_test_battery(payments)
         assert len(results) == 14
@@ -905,7 +905,7 @@ class TestAPBattery:
             "vendor_name_variations",
             "just_below_threshold",
             "suspicious_descriptions",
-            "invoice_without_po",  # Sprint 682: AP-T14
+            "invoice_without_po",  # AP-T14
         }
         assert keys == expected
 
@@ -926,7 +926,7 @@ class TestRunAPTesting:
         result = run_ap_testing(rows, cols)
         assert isinstance(result, APTestingResult)
         assert result.composite_score is not None
-        assert len(result.test_results) == 14  # Sprint 682: +AP-T14
+        assert len(result.test_results) == 14  # +AP-T14
         assert result.data_quality is not None
         assert result.column_detection is not None
 
@@ -965,8 +965,8 @@ class TestRunAPTesting:
         cols = sample_ap_columns()
         result = run_ap_testing(rows, cols)
         # Should work without explicit config
-        assert len(result.test_results) == 14  # Sprint 682: +AP-T14
-        assert result.composite_score.tests_run == sum(1 for t in result.test_results if not t.skipped)  # Sprint 998
+        assert len(result.test_results) == 14  # +AP-T14
+        assert result.composite_score.tests_run == sum(1 for t in result.test_results if not t.skipped)
 
 
 class TestAPSerialization:

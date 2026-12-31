@@ -1,5 +1,5 @@
 """
-Parked, not offered at launch: no route or screen uses this (owner decision, 2026-12-23). Kept on purpose; don't delete as unused.
+Parked, not offered at launch: no route or screen uses this. Kept on purpose; don't delete as unused.
 
 Engagement Risk Dashboard Engine
 
@@ -136,7 +136,7 @@ def _extract_report_summary(report: dict[str, Any]) -> Optional[ReportSummary]:
     """Extract a ReportSummary from a tool result dict."""
     composite = report.get("composite_score", {})
     if not composite:
-        # Fallback for reports that lack composite_score (legacy bank rec, three-way match)
+        # Fallback for reports that lack composite_score (bank rec, three-way match)
         summary = report.get("summary", {})
         if not summary:
             return None
@@ -241,7 +241,7 @@ def _evaluate_risk_threads(
 
 
 def _compute_overall_tier(score: float) -> str:
-    """Map overall diagnostic score to tier (the shared bands, Sprint 999)."""
+    """Map overall diagnostic score to tier (the shared bands)."""
     return score_to_risk_tier(score).value
 
 

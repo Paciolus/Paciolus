@@ -1,6 +1,6 @@
 """
-Sampling Memo PDF Generator — Sprint 269, enriched Sprint 506/508
-Phase XXXVI: Statistical Sampling (Tool 12)
+Sampling Memo PDF Generator
+Statistical Sampling (Tool 12)
 
 Custom PDF structure (NOT using testing_memo_template — different workflow):
   Design report ("STATISTICAL SAMPLING MEMO — DESIGN"):
@@ -11,7 +11,7 @@ Custom PDF structure (NOT using testing_memo_template — different workflow):
   Evaluation report ("STATISTICAL SAMPLING MEMO — EVALUATION"):
     I. Scope, II. Design Parameters, III. Stratification,
     IV. Evaluation Results (+ Error Details + Summary + UEL Derivation),
-    V. Methodology, VI. Evaluation Result (UEL vs TM visual — Sprint 843, was PASS/FAIL),
+    V. Methodology, VI. Evaluation Result (UEL vs TM visual),
     VII. Next Steps (evaluation-phase), Signoff, Disclaimer
 """
 
@@ -74,21 +74,17 @@ _FIGURE_SOURCE: str = (
     f"{_registry.POISSON_RELIABILITY_FACTORS[0.05].edition} edition"
 )
 
-# Sprint 805 (finding A-1): this module used to hold a third copy of the
-# incremental-factor table — hardcoded to 95% regardless of the engagement's
-# actual confidence level, and carrying the same mistabulated literals as the
-# engine. The memo is the artifact that reaches the workpaper, citing a Poisson
-# table to the practitioner, so a wrong factor here is a wrong figure under a
-# citation. Both the values and the confidence level now come from the engine's
-# own accessor, so the memo cannot disagree with the computation it documents.
+# The values and the confidence level come from the engine's own accessor, so the memo cannot disagree with
+# the computation it documents. The memo is the artifact that reaches the workpaper, citing a Poisson table
+# to the practitioner, so a wrong factor here would be a wrong figure under a citation.
 
 
 def _usd(value: Any) -> str:
     """An amount as the memo prints it: half-up to the cent, with separators.
 
-    Sprint 995: ``f"{x:,.2f}"`` rounds an exact binary tie half-to-even
+    ``f"{x:,.2f}"`` rounds an exact binary tie half-to-even
     (2.125 -> "2.12"); the workpaper rule is half-up ("2.13"). A non-finite
-    float (the export payload does not refuse one) prints as it did before.
+    float (the export payload does not refuse one) prints unrounded.
     """
     if isinstance(value, float) and not math.isfinite(value):
         return f"{value:,.2f}"
@@ -106,10 +102,10 @@ def _given(source: dict[str, Any], key: str, fmt: Callable[[Any], str]) -> str:
 
 
 def _has_understatement_bound(evaluation_result: dict[str, Any]) -> bool:
-    """Sprint 825 (S6): whether the result carries the separate understatement bound.
+    """Whether the result carries the separate understatement bound.
 
-    Results from before Sprint 825 (or an older client's export payload) do not,
-    and the memo then keeps its single-bound layout rather than printing $0.
+    An older client's export payload does not, and the memo then uses its single-bound layout rather than
+    printing $0.
     """
     return evaluation_result.get("understatement_upper_error_limit") is not None
 
@@ -163,7 +159,7 @@ _NEXT_STEPS_AR: list[dict[str, str]] = [
         "body": (
             "For each selected item, confirm: (a) the recorded amount agrees to the "
             "supporting invoice; (b) the transaction date falls within the period tested; "
-            # Sprint 976: "the period under examination" (attest language, L-12) -> "the period tested".
+            # "the period under examination" (attest language) -> "the period tested".
             "(c) goods or services were delivered prior to period end "
             "(cut-off assertion); (d) the customer has been billed and the receivable "
             "is valid (existence assertion); (e) the balance is collectible at the "
@@ -391,7 +387,7 @@ def _build_evaluation_next_steps(
 
     # Intro text (ISA 530-compliant — no "population accepted" language per §14)
     if _has_understatement_bound(evaluation_result):
-        # Sprint 825 (S6): two bounds, each compared with TM; never netted.
+        # Two bounds, each compared with TM; never netted.
         under_uel = evaluation_result.get("understatement_upper_error_limit") or 0
         sides = (
             f"The overstatement upper error limit of ${_usd(uel)} "
@@ -575,7 +571,7 @@ def _generate_sampling_memo(
 
     is_evaluation = evaluation_result is not None
 
-    # ─── BUG-01: Phase-specific title ─────────────────────────
+    # ─── Phase-specific title ─────────────────────────
     if is_evaluation:
         report_title = "STATISTICAL SAMPLING MEMO \u2014 EVALUATION"
     else:
@@ -620,7 +616,7 @@ def _generate_sampling_memo(
             for line in scope_lines:
                 story.append(Paragraph(line, styles["MemoLeader"]))
 
-            # ─── BUG-02: Population value clarifying note ──────────
+            # ─── Population value clarifying note ──────────
             pop_note = design_result.get("population_value_note")
             if pop_note:
                 story.append(
@@ -638,7 +634,7 @@ def _generate_sampling_memo(
             for line in confidence_lines:
                 story.append(Paragraph(line, styles["MemoLeader"]))
 
-            # ─── BUG-04: Confidence factor derivation note ──────────
+            # ─── Confidence factor derivation note ──────────
             conf_note = CONFIDENCE_FACTOR_NOTES.get(design_result.get("confidence_level") or 0)
             conf_factor = design_result.get("confidence_factor")
             if conf_note and conf_factor is not None:
@@ -677,7 +673,7 @@ def _generate_sampling_memo(
                 )
             )
 
-            # ─── BUG-03: Sample size gap explanation ───────────────
+            # ─── Sample size gap explanation ───────────────
             calc_size = design_result.get("calculated_sample_size") or 0
             actual_size = design_result.get("actual_sample_size") or 0
             if actual_size != calc_size and actual_size > 0 and calc_size > 0:
@@ -693,8 +689,8 @@ def _generate_sampling_memo(
                 if sample_size_note:
                     note_text = sample_size_note
                 elif hv_count > 0:
-                    # Sprint 904 (AE-4/AE-6): the direction follows the sign; this
-                    # printed "increased from 291 to 207 (+-84 items)".
+                    # The direction follows the sign, so a decrease from 291 to 207 never prints as an
+                    # increase.
                     direction = "increased" if diff > 0 else "decreased"
                     note_text = (
                         f"Actual sample size {direction} from calculated {calc_size} to {actual_size} "
@@ -731,7 +727,7 @@ def _generate_sampling_memo(
             )
             story.append(Spacer(1, 8))
 
-            # ─── IMP-01: Expected Misstatement Derivation ──────────
+            # ─── Expected Misstatement Derivation ──────────
             em_value = design_result.get("expected_misstatement") or 0
             if em_value > 0:
                 story.append(Paragraph("<b>Expected Misstatement Derivation</b>", styles["MemoBody"]))
@@ -762,7 +758,7 @@ def _generate_sampling_memo(
                 )
                 story.append(Spacer(1, 8))
 
-            # ─── Sprint 898 (A-F1): credit balances outside the MUS selection ───
+            # ─── Credit balances outside the MUS selection ───
             neg_count = design_result.get("mus_negative_excluded_count", 0) or 0
             if neg_count:
                 neg_value = float(design_result.get("mus_negative_excluded_value", 0) or 0)
@@ -827,9 +823,9 @@ def _generate_sampling_memo(
             story.append(Paragraph(f"{user_text(section_num)}. Evaluation Results", styles["MemoSection"]))
             story.append(LedgerRule(doc_width))
 
-            # Sprint 825 (S6): when the understatement bound is present, label the
-            # legacy fields as the overstatement side and print both. Absent (an
-            # older client), keep the legacy labels rather than printing a $0 bound.
+            # When the understatement bound is present, label the un-suffixed fields as the overstatement
+            # side and print both. Absent (an older client), keep the single-bound labels rather than
+            # printing a $0 bound.
             has_under = _has_understatement_bound(evaluation_result)
             side = " — Overstatements" if has_under else ""
 
@@ -898,7 +894,7 @@ def _generate_sampling_memo(
                 )
             story.append(Spacer(1, 8))
 
-            # ─── BUG-05: Error Details Table (with Nature + Direction) ──
+            # ─── Error Details Table (with Nature + Direction) ──
             errors = evaluation_result.get("errors", [])
             if errors:
                 story.append(Paragraph("Error Details", styles["MemoSection"]))
@@ -997,7 +993,7 @@ def _generate_sampling_memo(
                         )
                     )
                 else:
-                    # 6-column table (legacy — no nature/direction)
+                    # 6-column table (no nature/direction)
                     error_data = [["#", "Item ID", "Recorded", "Audited", "Misstatement", "Tainting"]]
                     total_misstatement_sum = 0.0
                     for i, err in enumerate(errors[:20], 1):
@@ -1065,10 +1061,10 @@ def _generate_sampling_memo(
                     )
                 story.append(Spacer(1, 8))
 
-                # ─── IMP-01: Error Summary Statistics ────────────────
+                # ─── Error Summary Statistics ────────────────
                 _build_error_summary(story, styles, doc_width, evaluation_result)
 
-            # ─── BUG-03: UEL Derivation ─────────────────────────────
+            # ─── UEL Derivation ─────────────────────────────
             _build_uel_derivation(story, styles, doc_width, evaluation_result, design_result)
 
         # ─── 5. Methodology ──────────────────────────────────────
@@ -1115,7 +1111,7 @@ def _generate_sampling_memo(
                 "misstatements found, are Paciolus conventions, not prescribed by the standard."
             )
 
-        # Sprint 1100: which methodology each step ran; the full records are the appendices.
+        # Which methodology each step ran; the full records are the appendices.
         records = [
             (step, result["methodology"])
             for step, result in (("Sample design", design_result), ("Sample evaluation", evaluation_result))
@@ -1149,7 +1145,7 @@ def _generate_sampling_memo(
             conf_level = evaluation_result.get("confidence_level", 0.95)
             errors_found = evaluation_result.get("errors_found", 0)
 
-            # ─── BUG-04: PASS/FAIL Visual Conclusion Block ──────────
+            # ─── PASS/FAIL Visual Conclusion Block ──────────
             is_pass = conclusion == "pass"
             under_uel = (
                 evaluation_result.get("understatement_upper_error_limit")
@@ -1177,7 +1173,7 @@ def _generate_sampling_memo(
             story.append(Paragraph(user_text(detail), styles["MemoBody"]))
             story.append(Spacer(1, 6))
 
-            # ─── BUG-06: Conditional correction status ───────────────
+            # ─── Conditional correction status ───────────────
             correction_status = evaluation_result.get("correction_status")
             if correction_status == "confirmed":
                 correction_note = evaluation_result.get("correction_note", "")
@@ -1282,7 +1278,7 @@ def _generate_sampling_memo(
         story.append(Paragraph(f"{user_text(next_steps_num)}. Next Steps", styles["MemoSection"]))
         story.append(LedgerRule(doc_width))
 
-        # ─── BUG-02: Evaluation-phase next steps ─────────────────
+        # ─── Evaluation-phase next steps ─────────────────
         if is_evaluation and evaluation_result is not None:
             eval_steps, intro_text = _build_evaluation_next_steps(evaluation_result, design_result)
             story.append(Paragraph(intro_text, styles["MemoBody"]))
@@ -1379,8 +1375,7 @@ def _generate_sampling_memo(
 # ═══════════════════════════════════════════════════════════════
 # Section Builders
 # ---------------------------------------------------------------------------
-# Sprint 892 (17D): sections moved out of _generate_sampling_memo one at a time,
-# each a builder over the same story; the final renderer is unchanged.
+# Sections built outside _generate_sampling_memo, each a builder over the same story.
 
 
 def _sampling_method_label(design_result: Optional[dict[str, Any]], evaluation_result: Optional[dict[str, Any]]) -> str:
@@ -1406,7 +1401,7 @@ def _build_scope_section(
     story.append(Paragraph("I. Scope", styles["MemoSection"]))
     story.append(LedgerRule(doc_width))
 
-    # Source document transparency (Sprint 6)
+    # Source document transparency
     source = source_line(source_document_title, filename)
     if source:
         story.append(Paragraph(source, styles["MemoLeader"]))
@@ -1446,9 +1441,9 @@ def _build_pass_fail_block(
     errors_found: int,
     under_uel: Optional[float] = None,
 ) -> None:
-    """BUG-04: Render a prominent PASS/FAIL visual conclusion block.
+    """Render a prominent PASS/FAIL visual conclusion block.
 
-    Sprint 825 (S6): with ``under_uel`` supplied, both directions' limits are
+    With ``under_uel`` supplied, both directions' limits are
     shown, each against TM. The comparison operator is computed per side
     (``<=`` passes, matching the engine) rather than inferred from the overall
     conclusion, which may be driven by the other side.
@@ -1528,7 +1523,7 @@ def _build_error_summary(
     doc_width: float,
     evaluation_result: dict[str, Any],
 ) -> None:
-    """IMP-01: Error summary statistics block below error detail table."""
+    """Error summary statistics block below error detail table."""
     errors = evaluation_result.get("errors", [])
     if not errors:
         return
@@ -1589,7 +1584,7 @@ def _build_error_summary(
 
     # Largest single error
     if largest_error:
-        # Sprint 825 (S6): share of the gross (absolute) misstatement, so an
+        # Share of the gross (absolute) misstatement, so an
         # understatement does not shrink the denominator by netting.
         gross_misstatement = sum(abs(e.get("misstatement", 0) or 0) for e in errors)
         largest_pct = largest_amount / gross_misstatement * 100 if gross_misstatement > 0 else 0
@@ -1627,7 +1622,7 @@ def _build_error_summary(
             )
         )
 
-    # UEL headroom. Sprint 825 (S6): measured against the larger of the two
+    # UEL headroom. Measured against the larger of the two
     # directions' limits — the one that governs the conclusion.
     if _has_understatement_bound(evaluation_result):
         uel = max(uel, evaluation_result.get("understatement_upper_error_limit") or 0)
@@ -1660,16 +1655,14 @@ def _build_uel_derivation(
     evaluation_result: dict[str, Any],
     design_result: Optional[dict[str, Any]],
 ) -> None:
-    """BUG-03: UEL derivation block showing the upper-error-limit computation.
+    """UEL derivation block showing the upper-error-limit computation.
 
-    Sprint 825: derives each direction's limit separately when the result
-    carries the understatement bound (S6), and shows the random method's basic
-    precision formula, which is non-zero for a sample with no misstatement found (S3).
+    Derives each direction's limit separately when the result
+    carries the understatement bound, and shows the random method's basic
+    precision formula, which is non-zero for a sample with no misstatement found.
     """
     errors = evaluation_result.get("errors", [])
-    # Sprint 805 (A-1): the engagement's own confidence level. This block used to
-    # print factors from a hardcoded 95% table no matter what the engagement had
-    # selected.
+    # The engagement's own confidence level, never a fixed 95%.
     confidence_level = evaluation_result.get("confidence_level", 0.95) or 0.95
     bp = evaluation_result.get("basic_precision", 0)
     tm = evaluation_result.get("tolerable_misstatement", 0)
@@ -1763,9 +1756,8 @@ def _build_uel_derivation(
         )
     story.append(Spacer(1, 6))
 
-    # One block per direction. A result without the understatement bound (from
-    # before Sprint 825) is derived as a single block over all errors, as it was
-    # computed.
+    # One block per direction. A result without the understatement bound (from an older client) is derived
+    # as a single block over all errors.
     if has_under:
         sides = [
             (
@@ -1829,8 +1821,7 @@ def _build_uel_derivation(
                 tainting = err.get("tainting", 0)
                 item_id = err.get("item_id", f"Error {i}")
                 if abs(err.get("recorded_amount", 0) or 0) >= si:
-                    # Sprint 824: examined with certainty, not sampled — its
-                    # actual misstatement enters as-is.
+                    # Examined with certainty, not sampled — its actual misstatement enters as-is.
                     proj_amount = abs(err.get("misstatement", 0) or 0)
                     story.append(
                         Paragraph(
@@ -1900,7 +1891,7 @@ def _build_uel_derivation(
                 sampled = [e for e in side_errors if abs(e.get("recorded_amount", 0) or 0) < si]
                 sorted_errors = sorted(sampled, key=lambda e: e.get("tainting", 0), reverse=True)
                 inc_sum = 0.0
-                # Sprint 805: the engagement's own confidence level, and the engine's
+                # The engagement's own confidence level, and the engine's
                 # own increments — not a hardcoded 95% table.
                 factors = _get_incremental_factors(confidence_level)
                 for i, err in enumerate(sorted_errors):

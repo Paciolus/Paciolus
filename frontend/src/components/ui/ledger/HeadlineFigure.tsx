@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 /**
- * HeadlineFigure — Sprint 962 (E2 "Annual Report" look).
+ * HeadlineFigure
  *
  * A large serif count with an eyebrow label under it. Large serif is allowed
  * only for the dashboard counts and the risk tier (E2 rules); amounts stay

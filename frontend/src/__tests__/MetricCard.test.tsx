@@ -1,6 +1,5 @@
 /**
  * MetricCard Component Tests
- * Sprint 55: Frontend Test Foundation
  *
  * Tests for the MetricCard component that displays financial ratios.
  */

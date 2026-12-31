@@ -1,7 +1,7 @@
 """
 Internal metrics engine — Founder Ops dashboard data layer.
 
-Sprint 589: Read-only aggregation of MRR, ARR, churn, and trial conversion
+Read-only aggregation of MRR, ARR, churn, and trial conversion
 KPIs from existing Subscription + BillingEvent tables.
 
 All functions are pure computation — no side effects, no caching.
@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 _ACTIVE_STATUSES = (SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING)
 
 
-# Bound on IN (...) lists when batching per-user look-ups (Sprint 881, ST-16).
+# Bound on IN (...) lists when batching per-user look-ups.
 _IN_CLAUSE_CHUNK = 500
 
 
@@ -324,7 +324,7 @@ def compute_churn_metrics(db: Session) -> dict:
         or 0
     )
 
-    # --- Dunning metrics (Sprint 591) ---
+    # --- Dunning metrics ---
     dunning_metrics = _compute_dunning_metrics(db, thirty_days_ago, now)
 
     return {
@@ -520,7 +520,7 @@ def _compute_median_conversion_time(db: Session, since: datetime, until: datetim
     if not converted_events:
         return None
 
-    # Sprint 881 (ST-16): one query for every trial start of the converting users,
+    # One query for every trial start of the converting users,
     # instead of one query per conversion. For each conversion the preceding
     # trial is the latest start strictly before it (bisect on the sorted starts).
     from bisect import bisect_left
@@ -602,15 +602,15 @@ def compute_revenue_history(
 
     # Generate date points based on granularity
     points = _generate_date_points(start_date, end_date, granularity)
-    # Sprint 821: the range was unbounded — a daily series from 2000 was ~9,000
-    # points, each running several queries plus one per cancelled user.
+    # Bounds the range: a daily series from 2000 would be ~9,000 points, each running several queries plus
+    # one per cancelled user.
     if len(points) > MAX_HISTORY_POINTS:
         raise ValueError(
             f"Range produces {len(points)} {granularity} points; the maximum is {MAX_HISTORY_POINTS}. "
             "Narrow the range or use a coarser granularity."
         )
 
-    # Sprint 821: load once, evaluate every point in memory (was per point).
+    # Load once, evaluate every point in memory.
     history = _load_revenue_history_inputs(db)
     return [_snapshot_from_inputs(history, point_date) for point_date in points]
 
@@ -689,8 +689,7 @@ def _snapshot_from_inputs(history: dict, point_date: datetime) -> dict:
 def _episodes_mrr(db: Session, episodes: list) -> float:
     """Summed MRR of the subscriptions behind ``episodes``, in one query.
 
-    Sprint 821: each episode used to look its subscription up separately.
-    An episode counts once per episode, as before — two episodes on one
+    One query for the subscriptions of all episodes. An episode counts once per episode: two episodes on one
     subscription count its MRR twice.
     """
     ids = {ep.subscription_id for ep in episodes if ep.subscription_id is not None}

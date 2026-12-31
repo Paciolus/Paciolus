@@ -272,7 +272,7 @@ class TestStartupIntegration:
 
     def test_run_retention_cleanup_contract(self):
         """
-        Sprint 810 (T-3): `main.py`'s lifespan calls this with a session, so the
+        `main.py`'s lifespan calls this with a session, so the
         parameter it is called with is the contract that matters — not whether
         the symbol happens to be callable.
         """

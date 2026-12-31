@@ -1,7 +1,7 @@
 """
 Engagement export routes — anomaly summary PDF, diagnostic package ZIP, convergence CSV.
 
-Split from engagements.py (Sprint 539).
+Engagement export routes.
 """
 
 import io
@@ -46,7 +46,7 @@ def export_anomaly_summary(
     current_user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Generate anomaly summary PDF for an engagement (Sprint 887: optional saved dispositions)."""
+    """Generate anomaly summary PDF for an engagement (with optional saved dispositions)."""
     log_secure_operation(
         "anomaly_summary_export",
         f"User {current_user.id} exporting anomaly summary for engagement {engagement_id}",
@@ -54,8 +54,7 @@ def export_anomaly_summary(
 
     generator = AnomalySummaryGenerator(db)
 
-    # Sprint 679 (completion): Enterprise branding on anomaly summary PDFs.
-    # apply_pdf_branding no-ops for non-Enterprise tiers.
+    # Enterprise branding on anomaly summary PDFs. apply_pdf_branding no-ops for non-Enterprise tiers.
     branding = load_pdf_branding_context(current_user, db)
     try:
         with apply_pdf_branding(branding):
@@ -85,7 +84,7 @@ def export_engagement_package(
 
     exporter = EngagementExporter(db)
 
-    # Sprint 813: the ZIP carries the same anomaly summary PDF the standalone
+    # The ZIP carries the same anomaly summary PDF the standalone
     # route brands, so it gets the same branding scope.
     branding = load_pdf_branding_context(current_user, db)
     try:
@@ -152,7 +151,7 @@ def export_analytical_expectations(
     current_user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Sprint 728a (ISA 520): export the analytical-expectations workpaper PDF."""
+    """Export the analytical-expectations workpaper PDF (ISA 520)."""
     log_secure_operation(
         "analytical_expectations_export",
         f"User {current_user.id} exporting ISA 520 workpaper for engagement {engagement_id}",
@@ -192,7 +191,7 @@ def export_sum_schedule(
     current_user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Sprint 729a (ISA 450): export the SUM-schedule workpaper PDF."""
+    """Export the SUM-schedule workpaper PDF (ISA 450)."""
     log_secure_operation(
         "sum_schedule_export",
         f"User {current_user.id} exporting ISA 450 SUM workpaper for engagement {engagement_id}",

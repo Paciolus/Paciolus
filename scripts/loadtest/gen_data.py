@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Synthetic input files for the 2 GB container load test (pre-launch order 19).
+"""Synthetic input files for the 2 GB container load test.
 
 Every file is generated at run time from a fixed seed. Nothing here reads a real
 client file, and no generated file belongs in the repository: the harness writes

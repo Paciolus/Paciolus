@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check a tax year's statutory figures against their IRS sources — Sprint 860.
+"""Check a tax year's statutory figures against their IRS sources.
 
 A checker, not a feeder (CEO-agreed design): it reads the published documents,
 extracts each figure with the sentence it came from, and compares the result
@@ -18,7 +18,7 @@ Two modes:
   figure from the very URL its table cites (the link users see) and compare.
   A mismatch or an unreadable figure fails the run. The weekly workflow runs it,
   so a closed year (2025) is checked as well as the newest. A figure that is set
-  anew each year must cite a versioned document (Sprint 971, council O-10): a
+  anew each year must cite a versioned document: a
   live web page such as Tax Topic 751 moves on to next year's figure, so a
   citation to one fails the run even while it still matches.
 

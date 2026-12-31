@@ -62,18 +62,16 @@ const config = {
           DEFAULT: '#4A7C59',
         },
 
-        // Sprint 708: scarcity-scoped accent — ONLY used on the
-        // "Most Popular" pricing badge + one hairline on the
-        // Professional card. The rarity is the design point; adding
-        // brass anywhere else dilutes it. See docs/04-compliance/
-        // brand-guidelines if/when that doc exists.
+        // Scarcity-scoped accent — ONLY used on the "Most Popular" pricing badge + one hairline on
+        // the Professional card. The rarity is the design point; adding brass anywhere else dilutes
+        // it. See docs/04-compliance/ brand-guidelines if/when that doc exists.
         brass: {
           400: '#B08D57',  // warm metallic accent
           DEFAULT: '#B08D57',
         },
 
-        // Sprint 962 (E2 "Annual Report" look): the warm white page ground of
-        // the light (app) theme. A ground only — never a text or accent colour.
+        // The warm white page ground of the light (app) theme. A ground only — never a text or
+        // accent colour.
         paper: {
           DEFAULT: '#FCFBF8',
         },
@@ -108,7 +106,7 @@ const config = {
       },
       fontFamily: {
         // Oat & Obsidian Typography.
-        // Sprint 807: the families come from `next/font/google` in the root
+        // The families come from `next/font/google` in the root
         // layout, which self-hosts them and sets these custom properties. The
         // literal names stay in the stack as a fallback for any surface that
         // renders outside the layout (e.g. an email preview).

@@ -1,10 +1,8 @@
-"""Sprint 840 (claims review S5): security events are logged and kept.
+"""Security events are logged and kept.
 
-``log_secure_operation`` used to append to an in-memory list nothing read.
-These tests pin the replacement: security events reach the ``paciolus.security``
-logger with redacted details, the critical ones are persisted to
-``security_events``, routine tracing never logs its (often filename-bearing)
-details, and a persistence failure never breaks the request.
+Security events reach the ``paciolus.security`` logger with redacted details, the critical ones are
+persisted to ``security_events``, routine tracing never logs its (often filename-bearing) details, and a
+persistence failure never breaks the request.
 """
 
 import logging
@@ -46,8 +44,8 @@ class TestPersistence:
         assert locked.user_id == user.id
 
     def test_impersonation_token_is_persisted(self, db_session, make_user):
-        # Sprint 972 (L-22): create_impersonation_token used to log without db,
-        # so this PERSISTED_EVENTS entry never reached security_events.
+        # create_impersonation_token must pass db, or this PERSISTED_EVENTS entry never reaches
+        # security_events.
         admin = make_user(email="sec_evt_imp_admin@example.com")
         target = make_user(email="sec_evt_imp_target@example.com")
         create_impersonation_token(target.id, target.email, admin.id, db=db_session, ip_address="198.51.100.7")
@@ -87,7 +85,7 @@ class TestLogging:
         assert "Failed attempt 2/5" in caplog.text
 
     def test_upload_event_details_are_never_logged(self, caplog):
-        """PR #232 review: some call sites put the filename unquoted."""
+        """Some call sites put the filename unquoted."""
         with caplog.at_level(logging.WARNING, logger="paciolus.security"):
             log_secure_operation("content_type_rejected", "Rejected content type: text/x for file: Acme TB 2025.xlsx")
         assert "security_event content_type_rejected" in caplog.text
@@ -125,7 +123,7 @@ class TestRetention:
 
 
 class TestAdminAuditLogIsAppendOnly:
-    """Sprint 845 (claims review Part 6): the admin audit log had no deletion guard."""
+    """The admin audit log has a deletion guard."""
 
     def test_deleting_an_admin_audit_row_is_refused(self, db_session, make_user):
         import pytest

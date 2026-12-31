@@ -4,8 +4,7 @@
 Used by .github/workflows/uptime-check.yml to detect deploy drift — a
 deploy that was merged but never actually landed. Render keeps the previous
 image serving when a new deploy fails at startup, so from outside nothing
-appears to change: that is how the Sprint 768 security fixes sat undeployed
-for ~5.5 months.
+appears to change.
 
 Reads from stdin the JSON body of:
     GET https://api.render.com/v1/services/{serviceId}/deploys?limit=N

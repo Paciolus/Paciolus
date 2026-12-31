@@ -1,9 +1,9 @@
-"""Bank reconciliation matching as it was before pre-launch order 15 (items 15B and 15C).
+"""Bank reconciliation matching: the reference implementation the optimised engine must agree with.
 
 Copied verbatim from ``bank_reconciliation.py`` at commit 92c21f23:
 ``match_transactions`` (renamed ``match_transactions_reference``),
 ``_find_split_subset`` and ``_split_match_pass``. The reference calls its own
-copy of the split pass, so it stays the old behavior after both items.
+copy of the split pass, so it stays independent of the engine.
 """
 
 import math
@@ -58,9 +58,8 @@ def match_transactions_reference(
         key=lambda x: abs(x[1].amount),
         reverse=True,
     )
-    # Sprint 995: keys are cents rounded half-up (quantize_monetary). round()
-    # was half-to-even, so 1250.005 and 1250.015 landed two cents apart and a
-    # pair exactly one cent apart fell outside a one-cent probe.
+    # Keys are cents rounded half-up (quantize_monetary). round() is half-to-even: 1250.005 and 1250.015
+    # would land two cents apart and a pair exactly one cent apart would fall outside a one-cent probe.
     for ledger_idx, ledger_txn in sorted_ledger:
         bucket_key = _cent_key(ledger_txn.amount)
         ledger_buckets.setdefault(bucket_key, []).append((ledger_idx, ledger_txn))
@@ -145,7 +144,7 @@ def match_transactions_reference(
                 )
             )
 
-    # Sprint 639: Split-match pass — one bank txn ↔ multiple ledger txns.
+    # Split-match pass — one bank txn ↔ multiple ledger txns.
     _split_match_pass(matches, config)
 
     return matches
@@ -159,8 +158,8 @@ def _find_split_subset(
 ) -> list[tuple[int, LedgerTransaction]] | None:
     """Find a subset of ``candidates`` summing to ``target_amount`` within tolerance.
 
-    ``candidates`` is at most ``split_match_max_candidates`` long (Sprint
-    830) -- the caller narrows and caps the pool -- so brute-force
+    ``candidates`` is at most ``split_match_max_candidates`` long
+    -- the caller narrows and caps the pool -- so brute-force
     combinations up to ``max_size`` stay bounded. Returns None when no
     subset reconciles.
     """
@@ -186,11 +185,9 @@ def _split_match_pass(
     when 2–4 LEDGER_ONLY entries sum to within ``amount_tolerance`` of
     the bank amount and fall within the bank's date window.
 
-    Sprint 833: the per-bank-item pool is capped at
-    ``config.split_match_max_candidates`` (a Paciolus convention). When the
-    cap bites and no split is found, the BANK_ONLY entry is flagged
-    ``split_search_limited`` -- it stays an open reconciling item, never
-    cleared, and the result discloses the count.
+    The per-bank-item pool is capped at ``config.split_match_max_candidates`` (a Paciolus convention). When
+    the cap bites and no split is found, the BANK_ONLY entry is flagged ``split_search_limited`` -- it stays
+    an open reconciling item, never cleared, and the result discloses the count.
     """
     tolerance = Decimal(str(config.amount_tolerance))
     bank_only: list[tuple[int, ReconciliationMatch]] = [
@@ -225,20 +222,19 @@ def _split_match_pass(
             ltx = ledger_match.ledger_txn
             if ltx is None:
                 continue
-            # Sprint 829: a split is one deposit (or one payment) recorded in
+            # A split is one deposit (or one payment) recorded in
             # pieces, so every piece has the bank amount's sign. Mixed signs let
             # a $1,000 deposit "reconcile" against +$1,500 and a −$500 cheque.
             if target == 0 or (ltx.amount > 0) != (target > 0) or ltx.amount == 0:
                 continue
-            # Sprint 829: a zero date tolerance means the same date, as in the
-            # one-to-one pass — it was skipping the date filter altogether, so
-            # splits paired rows from any day of the period.
+            # A zero date tolerance means the same date, as in the one-to-one pass; it must not skip the
+            # date filter, which would pair rows from any day of the period.
             if bank_date:
                 ldate = ledger_date_cache.get(id(ltx))
                 if ldate and abs((bank_date - ldate).days) > config.date_tolerance_days:
                     continue
-            # Sprint 833 (lossless): every piece has the bank amount's sign,
-            # so no single piece can exceed the bank amount plus tolerance.
+            # Every piece has the bank amount's sign, so no single piece can exceed the bank amount plus
+            # tolerance.
             if abs(ltx.amount) > abs(target) + tolerance:
                 continue
             candidates.append((ledger_match_idx, ltx))
@@ -269,7 +265,7 @@ def _split_match_pass(
         bank_match.match_type = MatchType.SPLIT
         bank_match.match_confidence = 0.85
         bank_match.ledger_txns = [pair[1] for pair in subset]
-        bank_match.ledger_txn = subset[0][1]  # keep first for legacy consumers
+        bank_match.ledger_txn = subset[0][1]  # keep first for consumers of the single field
         for ledger_match_idx, _ledger_txn in subset:
             consumed_ledger_indices.add(ledger_match_idx)
         consumed_bank_indices.add(match_idx)

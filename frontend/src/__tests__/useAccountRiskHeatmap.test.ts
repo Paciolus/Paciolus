@@ -1,5 +1,5 @@
 /**
- * Sprint 688: useAccountRiskHeatmap hook tests.
+ * useAccountRiskHeatmap hook tests.
  *
  * Pins the POST /audit/account-risk-heatmap contract and the CSV-export
  * side path (raw fetch → blob → anchor download).

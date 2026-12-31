@@ -1,8 +1,7 @@
-"""Sprint 861: claims we cannot prove stay off the website and out of the app.
+"""Claims we cannot prove stay off the website and out of the app.
 
-CEO decision 2026-11-14 (website review, `reports/website-review-2026-11-14.md`): a claim we
-cannot prove from the code or a published document is removed, not reworded.
-This guard fails the build if any of the removed claims come back.
+A claim we cannot prove from the code or a published document is removed, not reworded. This guard fails the
+build if any of the removed claims come back.
 
 Two scopes:
 
@@ -14,9 +13,8 @@ Two scopes:
    one allowed exception is the Trust page sentence that says which
    certifications we do *not* hold.
 
-The Privacy Policy and Terms are excluded until counsel signs off the Sprint
-863 corrections; `test_storage_claims.py` still scans them for the older
-retired absolutes.
+The Privacy Policy and Terms are excluded until counsel signs off their corrections;
+`test_storage_claims.py` scans them for the retired absolutes.
 """
 
 import re
@@ -38,7 +36,7 @@ MARKETING_PREFIXES = (
     "frontend/src/content/trust.ts",
     "frontend/src/content/storage-statement.ts",
 )
-# Sprint 863: legal pages are corrected through counsel, not here.
+# Legal pages are corrected through counsel, not here.
 LEGAL_PAGES = (
     "frontend/src/app/(marketing)/privacy/",
     "frontend/src/app/(marketing)/terms/",
@@ -94,10 +92,9 @@ BANNED_EVERYWHERE = (
 # Standard codes, as the citation registry writes them. Body names (IAASB,
 # PCAOB, FASB …) are organizations, not standards, and are allowed.
 STANDARD_CODE = re.compile(r"\b(ISA \d{3}|AS \d{4}|ASC \d{3}|IFRS \d{1,2}|IAS \d{1,2}|AU-C \d{3}|SOC [12]|ISO 27001)\b")
-# The only standard names allowed on marketing pages: the Trust page's statement
-# of certifications we do NOT hold, and the Trust FAQ answer the CEO brief
-# requires (AU-C 230 and PCAOB AS 1215, named only in answer to a direct
-# question, AU-C 230 first).
+# The only standard names allowed on marketing pages: the Trust page's statement of certifications we do NOT
+# hold, and the Trust FAQ answer (AU-C 230 and PCAOB AS 1215, named only in answer to a direct question,
+# AU-C 230 first).
 ALLOWED_STANDARD_LINES = (
     "holds no SOC 1, SOC 2, ISO 27001 or other third-party certification",
     "None held or claimed (no SOC 1, SOC 2 or ISO 27001).",
@@ -177,7 +174,7 @@ def test_status_page_shows_no_hard_coded_test_results():
     assert "passed: true" not in source
 
 
-# Sprint 903 (A6): a bare `/register` (no `?plan=`) lands on the Free plan, so a
+# A bare `/register` (no `?plan=`) lands on the Free plan, so a
 # link to it must not promise a trial. Trial CTAs carry `?plan=solo&…` (the
 # register page hands that to checkout). The label is the text between the
 # link's `href` and its closing `</Link>`.

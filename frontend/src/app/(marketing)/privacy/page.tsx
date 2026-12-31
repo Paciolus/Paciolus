@@ -4,11 +4,9 @@ import { scrollRegion } from '@/utils/scrollRegion'
 import { PRIVACY_COMMITMENTS, PRIVACY_SECTIONS } from './sections'
 
 /**
- * Privacy Policy. Sprint 954 put it in the shared legal layout: the markup was
- * restructured and restyled, the text was not touched (legal pages change only
- * through counsel). The page title, the effective-date line and the four
- * commitments at the top are the policy's own lines, passed to the layout.
- * The policy states no version number, so none is shown.
+ * Privacy Policy. It is shown in the shared legal layout. Its text changes only through counsel.
+ * The page title, the effective-date line and the four commitments at the top are the policy's own
+ * lines, passed to the layout. The policy states no version number, so none is shown.
  */
 
 export default function PrivacyPolicy() {
@@ -103,7 +101,7 @@ export default function PrivacyPolicy() {
         </table>
         </div>
 
-        {/* 1.3 What We Keep From Your Analyses (Sprint 841) */}
+        {/* 1.3 What We Keep From Your Analyses */}
         <h3>
           1.3 What We Keep From Your Analyses
         </h3>
@@ -279,7 +277,7 @@ export default function PrivacyPolicy() {
         </div>
       </section>
 
-      {/* Section 3: How We Handle Uploaded Files (Sprint 841) */}
+      {/* Section 3: How We Handle Uploaded Files */}
       <section className="ps-legal-section">
         <h2 id="section-3">
           3. How We Handle Uploaded Files
@@ -756,7 +754,7 @@ export default function PrivacyPolicy() {
         </table>
         </div>
 
-        {/* Privacy contact (Sprint 844: there is no appointed DPO) */}
+        {/* Privacy contact (there is no appointed DPO) */}
         <div className="ps-legal-box">
           <h4>Privacy Contact</h4>
           <p>

@@ -1,4 +1,4 @@
-"""What three-way match records about its methodology (Sprint 1097)."""
+"""What three-way match records about its methodology."""
 
 from __future__ import annotations
 

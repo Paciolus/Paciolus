@@ -1,4 +1,4 @@
-"""What inventory testing records about its methodology (Sprint 1096)."""
+"""What inventory testing records about its methodology."""
 
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
 """
-AP Testing Memo PDF Generator (Sprint 76, refactored Sprint 90, simplified Sprint 157)
+AP Testing Memo PDF Generator
 
 Config-driven wrapper around shared memo template.
 Domain: ISA 240 / ISA 500 / PCAOB AS 2401.
@@ -45,7 +45,6 @@ AP_TEST_DESCRIPTIONS = {
         "before drawing conclusions."
     ),
     "suspicious_descriptions": "Flags payments with descriptions containing fraud indicator keywords.",
-    # Sprint 838: AP-T14 (Sprint 682) shipped without a memo description.
     "invoice_without_po": (
         "Flags payments of {round_amount_threshold} or more (the AP-T04 round-amount setting) "
         "that carry no PO Number. Payments without PO linkage are a screen "
@@ -75,7 +74,7 @@ _AP_CONFIG = TestingMemoConfig(
     ),
     standards_note=applicability_note("ISA 240"),
     tool_domain="ap_payment_testing",
-    tool="ap_testing",  # Sprint 887 (OUT-17): procedure library key
+    tool="ap_testing",  # Procedure library key
 )
 
 
@@ -162,7 +161,7 @@ def _build_ap_extra_sections(
         "just_below_threshold",
         "invoice_number_reuse",
     }
-    # Sprint 1018 (10D): the detail tests' HIGH entries, each by its own severity.
+    # The detail tests' HIGH entries, each by its own severity.
     detail_tests = high_detail_tests(test_results, keys=detail_test_keys)
 
     if detail_tests:
@@ -294,7 +293,7 @@ def _build_ap_extra_sections(
                     right_align_cols=[4],
                 )
 
-            # Suggested procedure below each table (Sprint 887: by tool and test, not position)
+            # Suggested procedure below each table (by tool and test, not position)
             procedure = get_follow_up_procedure("ap_testing", test_key)
             if procedure:
                 story.append(Paragraph(f"<i>{user_text(procedure)}</i>", styles["MemoBodySmall"]))
@@ -369,7 +368,7 @@ def _build_ap_extra_sections(
     if has_detail:
         section_counter += 1
 
-    # DRILL-04: Duplicate Payment Summary (Sprint 643)
+    # DRILL-04: Duplicate Payment Summary
     dup_summary = result.get("duplicate_payment_summary") or {}
     has_any_dup_signal = bool(dup_summary) and (
         dup_summary.get("exact_duplicate_count", 0) > 0 or dup_summary.get("fuzzy_duplicate_count", 0) > 0
@@ -553,6 +552,6 @@ def generate_ap_testing_memo(
         fiscal_year_end=fiscal_year_end,
         build_scope=_scope_builder if dpo_data else None,
         build_extra_sections=_build_ap_extra_sections,
-        resolved_framework=resolved_framework,  # Sprint 886 (OUT-18)
+        resolved_framework=resolved_framework,
         include_signoff=include_signoff,
     )

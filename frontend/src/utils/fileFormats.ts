@@ -1,13 +1,10 @@
 /**
  * Upload limits and accepted file types — served by the backend.
  *
- * Sprint 890 (CEO brief 15B, review ST-05): the frontend kept its own extension
- * list, accept string, MIME list, label and a 50 MB limit, and always offered
- * ODS, while the backend enforces 100 MiB and turns ODS off by default. The
- * backend now serves its effective limits and enabled formats at
- * `GET /upload/capabilities` (backend/routes/upload_capabilities.py); file
- * pickers, client-side checks, labels and the too-large message are derived
- * from that response through `useUploadCapabilities()`.
+ * The backend serves its effective limits and enabled formats at `GET /upload/capabilities`
+ * (backend/routes/upload_capabilities.py); file pickers, client-side checks, labels and the
+ * too-large message are derived from that response through `useUploadCapabilities()`, so the
+ * frontend keeps no list of its own that could disagree.
  *
  * `DEFAULT_UPLOAD_CAPABILITIES` mirrors the backend's defaults and is used only
  * until the response arrives (or if it cannot be fetched).
@@ -21,7 +18,7 @@ export interface UploadFormat {
   mime_types: string[]
 }
 
-/** Pre-launch order 20: one tool's row limit, as `GET /upload/capabilities` serves it. */
+/** One tool's row limit, as `GET /upload/capabilities` serves it. */
 export interface ToolRowLimit {
   /** tools_registry slug, e.g. `journal_entry_testing` */
   tool: string
@@ -34,20 +31,20 @@ export interface ToolRowLimit {
 export interface UploadCapabilities {
   max_file_size_bytes: number
   max_file_size_mb: number
-  /** Pre-launch order 20: the row limit of every tool without its own entry in `row_limits`. */
+  /** The row limit of every tool without its own entry in `row_limits`. */
   default_max_rows: number
   /** The trial balance's row limit, counted across the selected sheets. */
   trial_balance_max_rows: number
   row_limits: ToolRowLimit[]
   bulk_max_files: number
-  /** Sprint 1012: the largest request body the server accepts; export requests are checked against it. */
+  /** The largest request body the server accepts; export requests are checked against it. */
   max_request_body_bytes: number
   formats: UploadFormat[]
 }
 
 /**
  * The backend's own default response, written from `upload_capabilities()`;
- * backend/tests/test_sprint_890_upload_capabilities.py fails if it drifts.
+ * backend/tests/test_upload_capabilities.py fails if it drifts.
  */
 export const DEFAULT_UPLOAD_CAPABILITIES: UploadCapabilities = defaultCapabilities
 
@@ -95,7 +92,7 @@ export function sizeLimitLabel(caps: UploadCapabilities = current): string {
   return `${caps.max_file_size_mb} MB`
 }
 
-/* ── row limits (pre-launch order 20): every statement of a limit is written from these ── */
+/* ── row limits: every statement of a limit is written from these ── */
 
 function formatCount(n: number): string {
   return n.toLocaleString('en-US')
@@ -149,7 +146,7 @@ export function isAcceptedFileType(file: File, caps: UploadCapabilities = curren
 }
 
 /**
- * Sprint 924 (QE-3): why a picked or dropped file cannot be uploaded, or null when it can.
+ * Why a picked or dropped file cannot be uploaded, or null when it can.
  * Checked before upload so a wrong type gets a message instead of being ignored, and a file
  * over the limit is refused before it is sent in full only to come back as a 413.
  */
@@ -161,7 +158,7 @@ export function uploadFileProblem(file: File, caps: UploadCapabilities = current
 
 /* ── kept for existing imports: the defaults, as constants ── */
 
-/** @deprecated Sprint 890 — use `useUploadCapabilities().accept`. */
+/** @deprecated Use `useUploadCapabilities().accept`. */
 export const ACCEPTED_FILE_EXTENSIONS_STRING = acceptString(DEFAULT_UPLOAD_CAPABILITIES)
-/** @deprecated Sprint 890 — use `useUploadCapabilities()`. */
+/** @deprecated Use `useUploadCapabilities()`. */
 export const ACCEPTED_MIME_TYPES = DEFAULT_UPLOAD_CAPABILITIES.formats.flatMap(f => f.mime_types)

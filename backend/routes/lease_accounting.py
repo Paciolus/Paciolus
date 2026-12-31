@@ -1,5 +1,5 @@
 """
-Lease Accounting Routes (Sprint 629).
+Lease Accounting Routes.
 
 Form-input only — zero-storage compliant. Runs the ASC 842 lessee workflow:
 classification, initial measurement, amortization schedules, and disclosure
@@ -115,7 +115,7 @@ def calculate_lease(
     amortization + disclosures.
 
     Nothing from this request is saved. Single-lease only — multi-lease bundling
-    is a future-sprint enhancement.
+    is not supported.
     """
     try:
         config = _build_config(payload)

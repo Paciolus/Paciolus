@@ -1,7 +1,6 @@
 /**
- * Sprint 1012 (pre-launch prompt 14C): an export request is measured before it is
- * sent; one over the server's limit is not sent and the user is told which export and
- * why; one within it gets a timeout long enough to upload.
+ * An export request is measured before it is sent; one over the server's limit is not sent and the
+ * user is told which export and why; one within it gets a timeout long enough to upload.
  */
 import { act, renderHook } from '@testing-library/react'
 import { useTestingExport } from '@/hooks/useTestingExport'
@@ -60,7 +59,7 @@ describe('exportTimeout', () => {
   it('adds the upload time at the assumed speed to the download timeout', () => {
     expect(exportTimeout(0)).toBe(DOWNLOAD_TIMEOUT)
     expect(exportTimeout(EXPORT_UPLOAD_BYTES_PER_SECOND * 10)).toBe(DOWNLOAD_TIMEOUT + 10_000)
-    // The largest request the server accepts waits well past the old 60 seconds.
+    // The largest request the server accepts waits well past 60 seconds.
     expect(exportTimeout(110 * 1024 * 1024)).toBeGreaterThan(15 * 60_000)
   })
 })

@@ -1,5 +1,5 @@
 """
-Inventory Testing Engine — Sprint 117
+Inventory Testing Engine
 
 Automated inventory register testing addressing IAS 2/ASC 330 inventory
 assertions. Parses inventory registers (CSV/Excel), detects columns,
@@ -62,7 +62,7 @@ class InventoryTestingConfig:
     # IN-03: Extended value mismatch
     value_mismatch_enabled: bool = True
     value_mismatch_tolerance_pct: float = 0.01  # 1% tolerance
-    # Sprint 829: a percentage alone hides large lines — $90,000 off on a $10M
+    # A percentage alone hides large lines — $90,000 off on a $10M
     # line is 0.9%. A difference over this amount is flagged regardless.
     value_mismatch_tolerance_abs: float = 1000.0
 
@@ -86,7 +86,7 @@ class InventoryTestingConfig:
     # IN-09: Zero-value items
     zero_value_enabled: bool = True
 
-    # Sprint 816: the as-of date ages are measured to — the period end, not the
+    # The as-of date ages are measured to — the period end, not the
     # day the file is processed. Last-movement dates are stated as of period
     # end, so measuring to "today" drifts the result as fieldwork moves past
     # year-end. None = processing date.
@@ -94,7 +94,7 @@ class InventoryTestingConfig:
     reference_date_source: str = "processing_date"  # "as_of_date" | "engagement_period_end"
 
 
-# Sprint 1096 (pre-launch order 22): cut-offs no setting changes, named so the tests and the
+# Cut-offs no setting changes, named so the tests and the
 # methodology record read the same value. All are Paciolus conventions. Changing one changes the
 # methodology version.
 MISSING_FIELDS_HIGH_COUNT = 2
@@ -174,7 +174,7 @@ INV_UNIT_COST_PATTERNS = [
     (r"avg.?cost", 0.60, False),
 ]
 
-# Sprint 682: IN-T10 — Selling price / NRV column for LCM test.
+# IN-T10 — Selling price / NRV column for LCM test.
 INV_SELLING_PRICE_PATTERNS = [
     (r"^selling\s*price$", 1.0, True),
     (r"^sales\s*price$", 0.95, True),
@@ -266,7 +266,7 @@ INV_COLUMN_CONFIGS: list[ColumnFieldConfig] = [
     ColumnFieldConfig("location_column", INV_LOCATION_PATTERNS, priority=40),
     ColumnFieldConfig("last_movement_date_column", INV_LAST_MOVEMENT_PATTERNS, priority=45),
     ColumnFieldConfig("category_column", INV_CATEGORY_PATTERNS, priority=50),
-    # Sprint 682: IN-T10 LCM/NRV — optional. Test emits a skipped result
+    # IN-T10 LCM/NRV — optional. Test emits a skipped result
     # when column not detected.
     ColumnFieldConfig("selling_price_column", INV_SELLING_PRICE_PATTERNS, priority=55),
 ]
@@ -284,7 +284,7 @@ class InvColumnDetection:
     location_column: Optional[str] = None
     last_movement_date_column: Optional[str] = None
     category_column: Optional[str] = None
-    selling_price_column: Optional[str] = None  # Sprint 682: IN-T10
+    selling_price_column: Optional[str] = None  # IN-T10
 
     overall_confidence: float = 0.0
     all_columns: list[str] = field(default_factory=list)
@@ -326,8 +326,7 @@ def detect_inv_columns(column_names: list[str]) -> InvColumnDetection:
         "location_column",
         "last_movement_date_column",
         "category_column",
-        # Sprint 829: without this, IN-T10 (LCM/NRV) could never run — a column
-        # literally named "Selling Price" was detected and then dropped here.
+        # Without this, IN-T10 (LCM/NRV) cannot run on a register with a "Selling Price" column.
         "selling_price_column",
     ]
     for field_name in field_names:
@@ -384,7 +383,7 @@ class InventoryEntry:
     location: Optional[str] = None
     last_movement_date: Optional[str] = None
     category: Optional[str] = None
-    selling_price: Optional[Decimal] = None  # Sprint 682: IN-T10
+    selling_price: Optional[Decimal] = None  # IN-T10
     row_number: int = 0
 
     def __post_init__(self) -> None:
@@ -400,7 +399,7 @@ class InventoryEntry:
             "item_id": self.item_id,
             "description": self.description,
             "quantity": self.quantity,
-            # Sprint 884 (TQ-12, OUT-19): Decimals, not float(); the API sends them as exact numbers.
+            # Decimals, not float(); the API sends them as exact numbers.
             "unit_cost": self.unit_cost,  # a unit cost is not rounded to cents
             "extended_value": quantize_monetary(self.extended_value),
             "location": self.location,
@@ -451,10 +450,9 @@ class InvTestResult:
     description: str
     flagged_entries: list[FlaggedInventoryItem] = field(default_factory=list)
 
-    # Sprint 1032: a test that did not run (disabled, a column it needs is
-    # absent, or no row it can test) says so, as JE, AP and payroll results do
-    # since Sprint 998, so no count reports it as run and clear and the
-    # composite score leaves it out. ``skip_reason`` defaults to the description.
+    # A test that did not run (disabled, a column it needs is absent, or no row it can test) says so, as JE,
+    # AP and payroll results do, so no count reports it as run and clear and the composite score leaves it
+    # out. ``skip_reason`` defaults to the description.
     skipped: bool = False
     skip_reason: Optional[str] = None
 
@@ -510,9 +508,9 @@ class InvCompositeScore:
     flag_rate: float
     flags_by_severity: dict[str, int] = field(default_factory=dict)
     top_findings: list[str] = field(default_factory=list)
-    # Sprint 887 (OUT-17): each flag with its tool and test identifiers.
+    # Each flag with its tool and test identifiers.
     top_flags: list[dict] = field(default_factory=list)
-    score_basis: list[str] = field(default_factory=list)  # Sprint 831: floors applied
+    score_basis: list[str] = field(default_factory=list)  # Floors applied
 
     def to_dict(self) -> dict:
         return {
@@ -537,7 +535,7 @@ class InvTestingResult:
     test_results: list[InvTestResult] = field(default_factory=list)
     data_quality: Optional[InvDataQuality] = None
     column_detection: Optional[InvColumnDetection] = None
-    methodology: Optional[MethodologyRecord] = None  # Sprint 1096: what this run applied
+    methodology: Optional[MethodologyRecord] = None  # What this run applied
 
     def to_dict(self) -> dict:
         return {
@@ -607,7 +605,7 @@ def assess_inv_data_quality(
 ) -> InvDataQuality:
     """Assess quality and completeness of inventory data.
 
-    Delegates to shared data quality engine (Sprint 152).
+    Delegates to shared data quality engine.
     """
     configs: list[FieldQualityConfig] = [
         FieldQualityConfig(
@@ -654,7 +652,7 @@ def assess_inv_data_quality(
     )
 
 
-# score_to_risk_tier is imported from shared.testing_enums (Sprint 152)
+# score_to_risk_tier is imported from shared.testing_enums
 
 
 # =============================================================================
@@ -817,14 +815,12 @@ def test_extended_value_mismatch(
         )
 
     flagged: list[FlaggedInventoryItem] = []
-    # Sprint 829: a zero extended value is a mismatch when the register carries
-    # extended values at all — qty 100 × $50 recorded at $0 was skipped here and
-    # not caught by IN-09 either (that needs a zero unit cost too). When no row
-    # has an extended value the column is absent and there is nothing to test.
+    # A zero extended value is a mismatch when the register carries extended values at all — qty 100 × $50
+    # recorded at $0, which IN-09 does not catch (that needs a zero unit cost too). When no row has an
+    # extended value the column is absent and there is nothing to test.
     has_extended = any(e.extended_value != 0 for e in entries)
-    # Sprint 1032: with no row to compare (no extended values, or no row with
-    # both a quantity and a unit cost) the test did not run; it used to report
-    # itself as run with nothing flagged.
+    # With no row to compare (no extended values, or no row with both a quantity and a unit cost) the test
+    # did not run.
     if not has_extended or not any(e.unit_cost != 0 and e.quantity != 0 for e in entries):
         return InvTestResult(
             test_name="Extended Value Mismatch",
@@ -1084,7 +1080,7 @@ def test_slow_moving_inventory(
             skipped=True,
         )
 
-    # Sprint 1032: when no movement date can be read there is nothing to age.
+    # When no movement date can be read there is nothing to age.
     if all(_days_since(e.last_movement_date, config.reference_date) is None for e in entries_with_dates):
         return InvTestResult(
             test_name="Slow-Moving Inventory",
@@ -1253,11 +1249,10 @@ def test_duplicate_items(
 ) -> InvTestResult:
     """IN-08: Duplicate Item Detection.
 
-    Flags (a) items with identical description + unit cost — one item entered
-    twice under different IDs — and (b) the same item ID recorded twice at one
-    location. Sprint 829: one SKU stocked at two locations is not a duplicate,
-    and rows are never grouped on cost alone (with no description column every
-    SKU priced $25 was one "duplicate ''").
+    Flags (a) items with identical description + unit cost — one item entered twice under different IDs —
+    and (b) the same item ID recorded twice at one location. One SKU stocked at two locations is not a
+    duplicate, and rows are never grouped on cost alone (with no description column every SKU priced $25
+    would be one "duplicate ''").
     """
     if not config.duplicate_enabled:
         return InvTestResult(
@@ -1417,7 +1412,7 @@ def test_lcm_nrv_indicator(
 ) -> InvTestResult:
     """IN-T10: Lower-of-Cost-or-Market / Net Realizable Value indicator.
 
-    Sprint 682 — IAS 2 ¶9 / ASC 330-10 require inventory carrying
+    IAS 2 ¶9 / ASC 330-10 require inventory carrying
     amounts to be no greater than the lower of cost and net realizable
     value (IAS 2) / market (ASC 330 for LIFO/retail, NRV for
     everything else as of ASU 2015-11). When a selling price or NRV
@@ -1453,7 +1448,7 @@ def test_lcm_nrv_indicator(
             skipped=True,
         )
 
-    # Sprint 1032: a selling-price column with no positive price beside a
+    # A selling-price column with no positive price beside a
     # positive unit cost leaves nothing to compare; the test did not run.
     if not any(e.selling_price is not None and e.selling_price > 0 and e.unit_cost > 0 for e in entries):
         return InvTestResult(
@@ -1561,7 +1556,7 @@ def run_inv_test_battery(
         # Tier 3 — Advanced
         test_duplicate_items(entries, config),
         test_zero_value_items(entries, config),
-        test_lcm_nrv_indicator(entries, config),  # Sprint 682: IN-T10
+        test_lcm_nrv_indicator(entries, config),  # IN-T10
     ]
 
 
@@ -1571,7 +1566,7 @@ def calculate_inv_composite_score(
 ) -> InvCompositeScore:
     """Calculate composite diagnostic score from inventory test results.
 
-    Delegates to shared test aggregator (Sprint 152).
+    Delegates to shared test aggregator.
     """
     result = _shared_calc_cs(test_results, total_entries)
 
@@ -1603,12 +1598,12 @@ _INV_OVERRIDABLE_COLUMNS: tuple[str, ...] = (
     "location_column",
     "last_movement_date_column",
     "category_column",
-    "selling_price_column",  # Sprint 829: IN-T10 was not overridable either
+    "selling_price_column",  # IN-T10 is overridable too
 )
 
 
 class InventoryTestingEngine(AuditEngineBase):
-    """Inventory testing engine — Sprint 727a migration onto AuditEngineBase.
+    """Inventory testing engine on AuditEngineBase.
 
     Behavioral parity with the pre-migration ``run_inventory_testing`` is
     guaranteed by the fact that each abstract method delegates to the same
@@ -1666,9 +1661,7 @@ def run_inventory_testing(
 ) -> InvTestingResult:
     """Run the complete inventory testing pipeline.
 
-    Sprint 727a: refactored to construct ``InventoryTestingEngine`` and call
-    ``run_pipeline()``. Caller-facing signature and behavior unchanged — the
-    procedural body became the engine's abstract-method delegations.
+    Constructs ``InventoryTestingEngine`` and calls ``run_pipeline()``.
     """
     engine = InventoryTestingEngine(config)
     result: InvTestingResult = engine.run_pipeline(rows, column_names, column_mapping)
@@ -1676,7 +1669,7 @@ def run_inventory_testing(
 
 
 # =============================================================================
-# Sprint 700/703: Anomaly-framework contract registration
+# Anomaly-framework contract registration
 # =============================================================================
 from shared.engine_contract import DetectionPreconditions, EngineInputContract
 

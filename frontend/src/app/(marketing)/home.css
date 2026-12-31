@@ -1,8 +1,8 @@
 /*
- * Home page — Sprint 951 (Product Stage). Page-only layout on top of the
- * shared `ps-` classes in components/marketing/stage/stage.css. Crop and
- * position numbers are the d2 mockup's (d2-product/src/home.html), turned into
- * percentages of the stage so they scale. Colours: stage.css palette only.
+ * Home page. Page-only layout on top of the shared `ps-` classes in
+ * components/marketing/stage/stage.css. Crop and position numbers are the d2 mockup's
+ * (d2-product/src/home.html), turned into percentages of the stage so they scale. Colours:
+ * stage.css palette only.
  */
 
 /* Decorative glows may extend past the viewport; never let them scroll the page. */

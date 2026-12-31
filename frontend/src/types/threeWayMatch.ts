@@ -1,5 +1,5 @@
 /**
- * Three-Way Match Validator Types (Sprint 93)
+ * Three-Way Match Validator Types
  *
  * Mirrors backend ThreeWayMatchResult.to_dict() shape exactly.
  */
@@ -197,10 +197,10 @@ export interface ThreeWayMatchResult extends SavedSettingsDisclosure {
   }
   config: Record<string, unknown>
   /**
-   * Sprint 839: tolerances supplied for this run only, as applied. They win
+   * Tolerances supplied for this run only, as applied. They win
    * over saved settings; the saved value each replaced is in settings_ignored.
    */
   settings_run_overrides?: Record<string, SavedSettingValue>
-  /** Sprint 1097: what this run applied. */
+  /** What this run applied. */
   methodology?: MethodologyRecord | null
 }

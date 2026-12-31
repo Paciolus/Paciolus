@@ -31,7 +31,7 @@ async def audit_ap_payments(
     session_scope: SessionScope = Depends(get_session_scope),
 ) -> Response:
     """Run automated AP payment testing on an accounts payable extract."""
-    # Sprint 836: the user's saved thresholds, reported back on the result.
+    # The user's saved thresholds, reported back on the result.
     saved = load_saved_testing_config(current_user, AP_SPEC)
     return await run_single_file_testing(
         file=file,

@@ -7,7 +7,7 @@ interface JEScoreCardProps {
   score: JECompositeScore
 }
 
-// Sprint 869: total_entries counts GL lines (one per row), not journal entries.
+// total_entries counts GL lines (one per row), not journal entries.
 export function JEScoreCard({ score }: JEScoreCardProps) {
   return (
     <TestingScoreCard

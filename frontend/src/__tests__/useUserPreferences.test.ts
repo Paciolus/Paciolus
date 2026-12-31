@@ -1,5 +1,5 @@
 /**
- * Sprint 751: useUserPreferences hook tests.
+ * useUserPreferences hook tests.
  *
  * Pins the optimistic-update-with-revert contract for `toggleFavorite`:
  * the favorite list flips immediately and reverts on PUT failure.

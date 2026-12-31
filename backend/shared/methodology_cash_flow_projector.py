@@ -1,4 +1,4 @@
-"""What the cash flow projector records about its methodology (Sprint 1106).
+"""What the cash flow projector records about its methodology.
 
 The catalog cites no standard for this tool, so its record cites none.
 """

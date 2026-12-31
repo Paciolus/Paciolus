@@ -1,10 +1,8 @@
 /**
- * Sprint 689b: SODPage gating + happy-path render tests.
+ * SODPage gating + happy-path render tests.
  *
- * Sprint 789 retargeted the gating cases. SoD is no longer Enterprise-only, so
- * the boundary moved from Enterprise/below to paid/Free — the same boundary
- * every other paid tool has. Professional and Solo now get the upload surface;
- * only Free sees the gate.
+ * SoD has the same boundary as every other paid tool: paid/Free. Professional and Solo get the
+ * upload surface; only Free sees the gate.
  */
 import SODPage from '@/app/tools/sod/page'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
@@ -86,11 +84,9 @@ describe('SODPage', () => {
     expect(screen.queryByText(/Upload Matrices/i)).not.toBeInTheDocument()
   })
 
-  // Sprint 789: the regression this sprint fixed. SoD 403'd Solo and
-  // Professional while the Terms of Service tier table, the pricing page and
-  // the entitlements table all sold it to both. Both tiers are asserted
-  // because the old gate was a single tier comparison — blocking either one
-  // again should fail here.
+  // SoD is sold to Solo and Professional in the Terms of Service tier table, the pricing page and
+  // the entitlements table. Both tiers are asserted because a single tier comparison could block
+  // either one.
   it.each(['solo', 'professional'])('renders the upload surface for %s tier', (tier) => {
     mockUseAuthSession.mockReturnValue({
       user: { is_verified: true, tier },

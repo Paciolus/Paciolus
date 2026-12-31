@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * BatchUploadContext - Sprint 38
+ * BatchUploadContext
  *
  * React Context for managing multi-file batch uploads.
  * Provides centralized state management for file queue operations.

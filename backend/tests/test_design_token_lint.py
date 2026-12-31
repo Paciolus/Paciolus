@@ -1,10 +1,6 @@
-"""Sprint 782a — the Oat & Obsidian palette as a CI gate.
+"""The Oat & Obsidian palette as a CI gate.
 
-The design system reached **zero** generic Tailwind colour classes across 777 frontend
-files, down from about 150, and nothing protected that zero. `CLAUDE.md` attaches an audit
-penalty to deviation, which is discipline, not enforcement — and the AS 1215 citation
-showed what discipline alone is worth: swept from every customer-facing surface in Sprint
-717, back in three internal docs within months.
+The frontend uses **zero** generic Tailwind colour classes, and this test protects that zero.
 
 Running the lint from a backend test rather than a new CI job is deliberate: the Backend
 Tests gate is already required on `main` for Python 3.11, 3.12 and PostgreSQL 15, so the
@@ -55,7 +51,7 @@ def _write(tmp_path: Path, name: str, content: str) -> Path:
 
 
 def test_frontend_has_no_generic_colour_classes():
-    """The property this sprint exists to protect."""
+    """The frontend uses theme tokens, never generic Tailwind colours."""
     findings = linter.scan()
     assert findings == [], linter.format_report(findings)
 
@@ -100,8 +96,8 @@ def test_allowlist_ships_empty():
         'className="shadow-lg shadow-indigo-500/50"',
         'className="placeholder-stone-400"',
         'className="fill-rose-600"',
-        # Directional and axis border/divide utilities — PR #176 review: the first
-        # pattern set listed only the base names, so every one of these slipped through.
+        # Directional and axis border/divide utilities; a pattern set listing only the base names would let
+        # every one of these slip through.
         'className="border-l-red-500"',
         'className="hover:border-t-blue-200"',
         'className="border-x-slate-700"',
@@ -230,7 +226,7 @@ def test_clean_report_states_the_zero():
 
 
 # ---------------------------------------------------------------------------
-# Sprint 809 — D-2: brand tokens that do not exist
+# Brand tokens that do not exist
 # ---------------------------------------------------------------------------
 #
 # `text-content-muted` had 36 live usages across checkout, billing, team,
@@ -295,13 +291,13 @@ def test_an_unknown_group_is_not_guessed_at(tmp_path: Path):
 
 
 def test_the_frontend_has_no_undefined_brand_tokens():
-    """The repo-level assertion. 36 usages existed before Sprint 809."""
+    """The repo-level assertion."""
     findings = [f for f in linter.scan() if f.kind == "undefined_token"]
     assert findings == [], f"{len(findings)} undefined brand tokens: {[f.match for f in findings]}"
 
 
 # ---------------------------------------------------------------------------
-# Sprint 809 — D-3: shades that cannot be legible on either surface
+# Shades that cannot be legible on either surface
 # ---------------------------------------------------------------------------
 
 
@@ -356,7 +352,7 @@ def test_an_illegible_text_shade_is_flagged(tmp_path: Path):
 def test_a_legible_shade_on_its_own_theme_is_not_flagged(tmp_path: Path):
     """
     `text-sage-700` is 8.18:1 on the light surface, where it is in fact used.
-    Flagging it would require knowing the route's theme — finding D-4.
+    Flagging it would require knowing the route's theme.
     """
     path = _write(tmp_path, "Card.tsx", '<p className="text-sage-700">x</p>')
     assert linter.scan_file(path, []) == []
@@ -397,14 +393,12 @@ def test_exemptions_are_printed_on_every_run():
 
 
 def test_oatmeal_700_is_no_longer_exempt():
-    """Sprint 828 migrated its 48 usages by surface once the route->theme map
-    existed. The exemption was always described as temporary; it is gone, so a
-    new oatmeal-700 text usage fails the repo-level check below."""
+    """oatmeal-700 text has no exemption: a new usage fails the repo-level check below."""
     assert "oatmeal-700" not in linter.CONTRAST_EXEMPT_SHADES
 
 
 def test_the_frontend_has_no_illegible_text_shades():
-    """The repo-level assertion. 61 unqualified usages existed before Sprint 809."""
+    """The repo-level assertion."""
     findings = [f for f in linter.scan() if f.kind == "illegible_shade"]
     assert findings == [], f"{len(findings)} illegible text shades: {[f.match for f in findings]}"
 
@@ -423,7 +417,7 @@ def test_the_report_distinguishes_the_three_kinds(tmp_path: Path):
 
 
 # ---------------------------------------------------------------------------
-# Sprint 969 (council 2026-12-15, D-17): route-aware light check, undefined shades
+# Route-aware light check, undefined shades
 # ---------------------------------------------------------------------------
 
 

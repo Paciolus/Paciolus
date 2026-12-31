@@ -1,5 +1,5 @@
 """
-Lease Accounting Engine (Sprint 629).
+Lease Accounting Engine.
 
 Implements the ASC 842 lease classification and initial-measurement workflow
 for a single lease. Form-input only — zero-storage compliant.

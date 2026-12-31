@@ -1,5 +1,5 @@
 """
-Tests for Password Reset Flow — Sprint 572
+Tests for Password Reset Flow
 
 Tests cover:
 - POST /auth/forgot-password — success, unknown email (no enumeration), inactive user
@@ -214,7 +214,7 @@ class TestResetPassword:
 
     @pytest.mark.asyncio
     async def test_reset_password_weak_password_rejected(self, db_session, reset_user, reset_token, client_with_db):
-        """Sprint 600: reset path must enforce the same complexity policy as registration."""
+        """Reset path must enforce the same complexity policy as registration."""
         raw_token, _ = reset_token
 
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
