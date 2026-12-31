@@ -3,7 +3,8 @@
 **Version:** 3.6 · **Effective:** 2026-12-31 · **Owner:** security@paciolus.com · **Classification:** Public
 
 *(v3.6, 2026-12-31: the IP address and browser string kept with each session named, with how long they are kept;
-failed sign-ins are counted by IP address and user ID. v3.5, 2026-12-24: the upload row limits stated per tool. v3.4, 2026-12-24: the currency rate table's
+failed sign-ins are counted by IP address and user ID; the tool activity summary stated as the fixed fields it
+holds, and completing or reopening an engagement recorded. v3.5, 2026-12-24: the upload row limits stated per tool. v3.4, 2026-12-24: the currency rate table's
 lifetime stated from the code — usable for 2 hours, then deleted within 30 minutes (it said "1–2 hours"). v3.3, 2026-12-07: "delete client" archives the client, its workspaces and their records, like "delete
 engagement". v3.2, 2026-11-20: checked against the code — flagged account names are saved with engagement tool runs,
 not every summary; adjusting entries are saved without their accounts and amounts; the currency tool's
@@ -118,7 +119,10 @@ Superadmin actions, including credit and refund amounts. Append-only.
 
 #### Tool Activities Table
 
-Per tool use: tool name, first characters of the filename, and a short caller-supplied summary (up to 2,000 characters).
+Per tool use: tool name, time, the start of the filename (up to 12 characters), number of records, the
+engagement if one was chosen, and a short summary limited to fixed fields (whether the trial balance
+balanced, number of items flagged, composite score). Also one row each time an engagement is completed or
+reopened: who did it, when, and which engagement.
 
 ### 2.3 What is not kept
 

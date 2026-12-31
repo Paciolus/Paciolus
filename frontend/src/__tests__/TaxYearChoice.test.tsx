@@ -5,6 +5,7 @@
  */
 import { readFileSync } from 'fs'
 import { join } from 'path'
+import { configure } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import BookToTaxPage from '@/app/tools/book-to-tax/page'
 import Form1099Page from '@/app/tools/form-1099/page'
@@ -13,6 +14,10 @@ import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { apiDownload, apiGet, apiPost, downloadBlob } from '@/utils/apiClient'
 import { builtInYearOptions, defaultTaxYear, recentYearOptions, type SupportedTaxYears } from '@/utils/taxYears'
 import { fireEvent, render, screen, waitFor, within } from '@/test-utils'
+
+// Each case renders a whole page with its real form, which takes seconds on a busy machine.
+jest.setTimeout(30_000)
+configure({ asyncUtilTimeout: 10_000 })
 
 jest.mock('@/contexts/AuthSessionContext', () => ({ useAuthSession: jest.fn() }))
 jest.mock('@/utils/telemetry', () => ({ trackEvent: jest.fn() }))
