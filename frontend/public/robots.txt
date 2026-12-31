@@ -21,5 +21,6 @@ Disallow: /billing
 Disallow: /export
 Disallow: /forgot-password
 Disallow: /verify-email
+Disallow: /cancel-email-change
 
 Sitemap: https://paciolus.com/sitemap.xml

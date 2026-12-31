@@ -574,6 +574,7 @@ class TestCsrfExemptionPolicy:
             "/auth/login",
             "/auth/register",
             "/auth/verify-email",
+            "/auth/cancel-email-change",  # the signed link is the credential; no session is used
             "/auth/forgot-password",
             "/auth/reset-password",
             "/auth/csrf",

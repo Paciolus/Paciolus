@@ -7901,6 +7901,22 @@
         "title": "BulkUploadStatusResponse",
         "type": "object"
       },
+      "CancelEmailChangeRequest": {
+        "description": "Request body for cancelling an email change from the current address.",
+        "properties": {
+          "token": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "CancelEmailChangeRequest",
+        "type": "object"
+      },
       "CancelRequest": {
         "description": "Optional cancellation reason for analytics.",
         "properties": {
@@ -37710,6 +37726,48 @@
           }
         ],
         "summary": "Export Account Data",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/cancel-email-change": {
+      "post": {
+        "description": "Cancel a pending email change with the link sent to the current address.",
+        "operationId": "cancel_pending_email_change_auth_cancel_email_change_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelEmailChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Pending Email Change",
         "tags": [
           "auth"
         ]

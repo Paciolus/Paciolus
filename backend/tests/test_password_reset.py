@@ -18,6 +18,7 @@ sys.path.insert(0, "..")
 
 from auth import UserCreate, create_user, hash_token
 from database import get_db
+from email_service import EmailResult
 from main import app
 from models import PasswordResetToken
 
@@ -116,6 +117,62 @@ class TestForgotPassword:
             response = await client.post("/auth/forgot-password", json={"email": ""})
 
         assert response.status_code == 422
+
+
+class TestResetEmailCooldown:
+    """One reset email per account every five minutes; the answer never says whether one was sent."""
+
+    @pytest.fixture
+    def sent(self, monkeypatch):
+        """Tokens of the reset emails handed to the mailer."""
+        import routes.auth_routes as routes
+
+        tokens: list[str] = []
+
+        def send(*, token: str, **_kwargs) -> EmailResult:
+            tokens.append(token)
+            return EmailResult(success=True, message="sent")
+
+        monkeypatch.setattr(routes, "send_password_reset_email", send)
+        return tokens
+
+    async def _ask(self, email: str) -> dict:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post("/auth/forgot-password", json={"email": email})
+        assert response.status_code == 200
+        return response.json()
+
+    @pytest.mark.asyncio
+    async def test_a_second_request_sends_nothing_and_the_first_link_still_works(
+        self, db_session, reset_user, client_with_db, sent
+    ):
+        first = await self._ask(reset_user.email)
+        second = await self._ask(reset_user.email.upper())
+        unknown = await self._ask("nobody@example.com")
+        assert len(sent) == 1
+        assert first == second == unknown
+
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            r = await client.post("/auth/reset-password", json={"token": sent[0], "new_password": NEW_PASSWORD})
+        assert r.status_code == 200
+
+    @pytest.mark.asyncio
+    async def test_a_new_link_is_sent_after_five_minutes(self, db_session, reset_user, client_with_db, sent):
+        await self._ask(reset_user.email)
+        token = db_session.query(PasswordResetToken).filter_by(user_id=reset_user.id).one()
+        for minutes_ago, emails in ((4, 1), (6, 2)):
+            token.created_at = datetime.now(UTC) - timedelta(minutes=minutes_ago)
+            db_session.commit()
+            await self._ask(reset_user.email)
+            assert len(sent) == emails
+
+    @pytest.mark.asyncio
+    async def test_a_used_link_does_not_hold_back_the_next_one(self, db_session, reset_user, client_with_db, sent):
+        await self._ask(reset_user.email)
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            await client.post("/auth/reset-password", json={"token": sent[0], "new_password": NEW_PASSWORD})
+        await self._ask(reset_user.email)
+        assert len(sent) == 2
 
 
 # =============================================================================

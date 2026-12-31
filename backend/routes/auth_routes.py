@@ -57,6 +57,7 @@ from services.auth.registration import (
     EmailVerificationError,
     RegistrationError,
     VerificationCooldownError,
+    cancel_email_change,
     complete_email_verification,
     register_user,
     resend_verification_email,
@@ -296,6 +297,25 @@ def verify_email(
         raise HTTPException(status_code=400, detail=str(e)) from e
 
     return {"message": "Email verified successfully", "user": UserResponse.model_validate(user)}
+
+
+class CancelEmailChangeRequest(BaseModel):
+    """Request body for cancelling an email change from the current address."""
+
+    token: str = Field(..., min_length=1, max_length=2000)
+
+
+@router.post("/auth/cancel-email-change", response_model=SuccessResponse)
+@limiter.limit(RATE_LIMIT_SIGN_IN, key_func=get_ip_rate_limit_key)
+def cancel_pending_email_change(
+    request: Request, body: CancelEmailChangeRequest, db: Session = Depends(get_db)
+) -> dict[str, object]:
+    """Cancel a pending email change with the link sent to the current address."""
+    try:
+        cancel_email_change(db, body.token)
+    except EmailVerificationError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    return {"success": True, "message": "The email change was cancelled."}
 
 
 # =============================================================================

@@ -321,7 +321,7 @@ CSRF_TOKEN_EXPIRY_MINUTES = 30
 #   2. Public forms with alternative protection (honeypot + rate limiting):
 #      /contact/submit, /waitlist
 #   3. Email-link triggered (no session context):
-#      /auth/verify-email
+#      /auth/verify-email, /auth/cancel-email-change
 #   4. Documentation/schema endpoints (read-only):
 #      /docs, /openapi.json, /redoc, /auth/csrf
 #
@@ -337,6 +337,7 @@ CSRF_EXEMPT_PATHS = {
     "/auth/login",
     "/auth/register",
     "/auth/verify-email",
+    "/auth/cancel-email-change",  # Token-authenticated via email link
     "/auth/forgot-password",  # Pre-auth, no CSRF token available
     "/auth/reset-password",  # Pre-auth, token-authenticated via email link
     "/auth/csrf",
