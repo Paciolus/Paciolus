@@ -23,6 +23,7 @@ from models import User
 from security_utils import log_secure_operation
 from shared.account_extractors import extract_tb_accounts
 from shared.diagnostic_response_schemas import TrialBalanceResponse
+from shared.engagement_lock import require_linkable_engagement
 from shared.entitlement_checks import check_diagnostic_limit, enforce_format_access
 from shared.error_messages import sanitize_error
 from shared.exact_json import exact_numbers
@@ -46,7 +47,9 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["audit"])
 
 
-@router.post("/audit/trial-balance", response_model=TrialBalanceResponse)
+@router.post(
+    "/audit/trial-balance", response_model=TrialBalanceResponse, dependencies=[Depends(require_linkable_engagement)]
+)
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def audit_trial_balance(
     request: Request,
@@ -167,14 +170,10 @@ async def audit_trial_balance(
     # request is not answered "you ran this file in the last 5 minutes".
     async def _run() -> Response:
         nonlocal materiality_threshold
-        overrides_dict: Optional[dict[str, str]] = None
-        if account_type_overrides:
-            try:
-                overrides_dict = json.loads(account_type_overrides)
-                log_secure_operation("audit_overrides", f"Received {len(overrides_dict)} account type overrides")
-            except json.JSONDecodeError:
-                log_secure_operation("audit_overrides_error", "Invalid JSON in overrides, ignoring")
-
+        # Refused when unreadable: running without them would report account types the user changed.
+        overrides_dict = parse_json_mapping(
+            account_type_overrides, "audit_overrides", field="account_type_overrides", log_keys=False
+        )
         column_mapping_dict = parse_json_mapping(column_mapping, "audit_column")
         selected_sheets_list = parse_json_list(
             selected_sheets, "audit_selected_sheets", field="selected_sheets", item_type=str

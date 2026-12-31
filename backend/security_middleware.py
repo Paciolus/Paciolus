@@ -28,6 +28,7 @@ from starlette.responses import Response
 from logging_config import request_id_var
 from security_utils import log_secure_operation
 from shared.error_responses import error_response, send_error
+from shared.utc_time import utc_iso
 
 logger = logging.getLogger(__name__)
 
@@ -875,7 +876,7 @@ def get_lockout_info(db: Session, user_id: int) -> dict:
 
     return {
         "is_locked": is_locked,
-        "locked_until": locked_until.isoformat() if locked_until else None,
+        "locked_until": utc_iso(locked_until),
         "remaining_attempts": remaining if not is_locked else 0,
         "max_attempts": MAX_FAILED_ATTEMPTS,
         "lockout_duration_minutes": LOCKOUT_DURATION_MINUTES,

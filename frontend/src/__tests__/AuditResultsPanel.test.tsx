@@ -10,7 +10,7 @@ import { AuditResultsPanel } from '@/components/trialBalance/AuditResultsPanel'
 import type { AuditResult } from '@/types/diagnostic'
 import type { LeadSheetGrouping } from '@/types/leadSheet'
 import type { Analytics } from '@/types/mapping'
-import { render, screen } from '@/test-utils'
+import { fireEvent, render, screen } from '@/test-utils'
 
 // Mock MappingContext
 jest.mock('@/contexts/MappingContext', () => ({
@@ -190,7 +190,16 @@ describe('AuditResultsPanel', () => {
 
   it('shows recalculating skeleton when isRecalculating is true', () => {
     render(<AuditResultsPanel {...defaultProps} isRecalculating={true} />)
-    expect(screen.getByText('Recalculating with new threshold...')).toBeInTheDocument()
+    expect(screen.getByText('Recalculating with the new settings...')).toBeInTheDocument()
+  })
+
+  it('says the results are out of date after an account type change and offers a re-run', () => {
+    const { rerender } = render(<AuditResultsPanel {...defaultProps} />)
+    expect(screen.queryByText(/changed account types after this run/)).not.toBeInTheDocument()
+    rerender(<AuditResultsPanel {...defaultProps} typeChangesPending />)
+    expect(screen.getByRole('status')).toHaveTextContent('The results and exports still use the earlier types.')
+    fireEvent.click(screen.getByRole('button', { name: 'Re-run with the new types' }))
+    expect(defaultProps.onRerunAudit).toHaveBeenCalledWith()
   })
 
   it('hides main content when recalculating', () => {

@@ -21,6 +21,7 @@ from sqlalchemy import DateTime, Enum, ForeignKey, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
+from shared.utc_time import utc_iso
 
 
 class OrgRole(str, PyEnum):
@@ -91,8 +92,8 @@ class Organization(Base):
             "slug": self.slug,
             "owner_user_id": self.owner_user_id,
             "subscription_id": self.subscription_id,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+            "created_at": utc_iso(self.created_at),
+            "updated_at": utc_iso(self.updated_at),
         }
 
 
@@ -129,7 +130,7 @@ class OrganizationMember(Base):
             "organization_id": self.organization_id,
             "user_id": self.user_id,
             "role": self.role.value if self.role else None,
-            "joined_at": self.joined_at.isoformat() if self.joined_at else None,
+            "joined_at": utc_iso(self.joined_at),
             "invited_by_user_id": self.invited_by_user_id,
         }
 
@@ -200,7 +201,7 @@ class OrganizationInvite(Base):
             "invitee_email": self.invitee_email,
             "role": self.role.value if self.role else None,
             "status": self.status.value if self.status else None,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "expires_at": self.expires_at.isoformat() if self.expires_at else None,
-            "accepted_at": self.accepted_at.isoformat() if self.accepted_at else None,
+            "created_at": utc_iso(self.created_at),
+            "expires_at": utc_iso(self.expires_at),
+            "accepted_at": utc_iso(self.accepted_at),
         }

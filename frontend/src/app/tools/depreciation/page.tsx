@@ -12,6 +12,7 @@ import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { DisclaimerBox } from '@/components/shared/DisclaimerBox'
 import { PrimaryActionButton } from '@/components/shared/PrimaryActionButton'
 import { Reveal } from '@/components/ui/Reveal'
+import { useResultInputs } from '@/hooks/useResultInputs'
 import { apiDownload, apiPost, downloadBlob } from '@/utils/apiClient'
 
 type BookMethod = 'straight_line' | 'declining_balance' | 'sum_of_years_digits' | 'units_of_production'
@@ -95,6 +96,7 @@ export default function DepreciationPage() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<DepreciationResponse | null>(null)
+  const { remember, forExport } = useResultInputs<ReturnType<typeof buildPayload>>()
 
   /**
    * Keep the three MACRS selects mutually consistent.
@@ -162,14 +164,13 @@ export default function DepreciationPage() {
       setSubmitting(true)
       setError(null)
       setResult(null)
+      remember(null)
+      const payload = buildPayload()
       try {
-        const response = await apiPost<DepreciationResponse>(
-          '/audit/depreciation',
-          token,
-          buildPayload()
-        )
+        const response = await apiPost<DepreciationResponse>('/audit/depreciation', token, payload)
         if (response.ok && response.data) {
           setResult(response.data)
+          remember(payload)
         } else {
           setError(response.error || 'Calculation failed')
         }
@@ -179,26 +180,27 @@ export default function DepreciationPage() {
         setSubmitting(false)
       }
     },
-    [buildPayload, token]
+    [buildPayload, remember, token]
   )
 
   const onDownloadCsv = useCallback(async () => {
     if (!token) return
+    const payload = forExport(buildPayload())
     try {
       const result = await apiDownload(
         '/audit/depreciation/export.csv',
         token,
-        { method: 'POST', body: buildPayload() },
+        { method: 'POST', body: payload },
       )
       if (!result.ok || !result.blob) {
         throw new Error(result.error ?? 'Failed to download CSV.')
       }
-      const filename = result.filename ?? `depreciation_${assetName.replace(/\W+/g, '_')}.csv`
+      const filename = result.filename ?? `depreciation_${payload.asset_name.replace(/\W+/g, '_')}.csv`
       downloadBlob(result.blob, filename)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to download CSV.')
     }
-  }, [assetName, buildPayload, token])
+  }, [buildPayload, forExport, token])
 
   const summaryCards = useMemo(() => {
     if (!result) return null

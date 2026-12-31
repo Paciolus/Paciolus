@@ -6,8 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthSession } from '@/contexts/AuthSessionContext';
 import type { Client, ClientEngagementSummary } from '@/types/client';
 import { INDUSTRY_LABELS, formatFiscalYearEnd } from '@/types/client';
-import type { Engagement } from '@/types/engagement';
-import { apiGet } from '@/utils/apiClient';
+import { ENGAGEMENT_STATUS_LABELS, type Engagement } from '@/types/engagement';
+import { fetchAllPages } from '@/utils/fetchAllPages';
 import { fadeUp } from '@/lib/motion';
 
 /**
@@ -32,15 +32,17 @@ interface ClientCardProps {
 
 function getFiscalYearStatus(fiscalYearEnd: string): { label: string; color: string } {
   const [month = 0, day = 1] = fiscalYearEnd.split('-').map(Number);
+  // Calendar days: on the year-end date itself it is 0 days away, not a year.
   const now = new Date();
-  const currentYear = now.getFullYear();
-  const fyeDate = new Date(currentYear, month - 1, day);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const fyeDate = new Date(today.getFullYear(), month - 1, day);
 
-  if (fyeDate < now) {
-    fyeDate.setFullYear(currentYear + 1);
+  if (fyeDate < today) {
+    fyeDate.setFullYear(today.getFullYear() + 1);
   }
 
-  const daysUntil = Math.floor((fyeDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+  // Rounded: a day is 23 or 25 hours long when the clocks change.
+  const daysUntil = Math.round((fyeDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 
   if (daysUntil <= 30) {
     return { label: 'FYE Soon', color: 'text-clay-700 font-bold' };
@@ -56,19 +58,13 @@ function formatPeriod(start: string, end: string): string {
   return `${s.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })} \u2013 ${e.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}`;
 }
 
-interface EngagementListResponse {
-  items: Engagement[];
-  total_count: number;
-  page: number;
-  page_size: number;
-}
-
 export function ClientCard({ client, index, engagementSummary, onEdit, onDelete, onCreateWorkspace }: ClientCardProps) {
   const { token } = useAuthSession();
   const fyeStatus = getFiscalYearStatus(client.fiscal_year_end);
   const [expanded, setExpanded] = useState(false);
   const [engagements, setEngagements] = useState<Engagement[]>([]);
   const [engagementsLoading, setEngagementsLoading] = useState(false);
+  const [engagementsFailed, setEngagementsFailed] = useState(false);
 
   const buttonVariants = {
     rest: { y: 0 },
@@ -83,12 +79,14 @@ export function ClientCard({ client, index, engagementSummary, onEdit, onDelete,
     if (!expanded || !token) return;
     let cancelled = false;
     setEngagementsLoading(true);
-    apiGet<EngagementListResponse>(`/engagements?client_id=${client.id}&page_size=20`, token)
+    fetchAllPages<Engagement>('/engagements', token, { client_id: String(client.id) })
       .then(({ data, ok }) => {
-        if (!cancelled && ok && data) setEngagements(data.items);
+        if (cancelled) return;
+        setEngagementsFailed(!ok);
+        if (ok && data) setEngagements(data.items);
       })
       .catch(() => {
-        // Silently fail — summary data still visible
+        if (!cancelled) setEngagementsFailed(true);
       })
       .finally(() => {
         if (!cancelled) setEngagementsLoading(false);
@@ -231,6 +229,10 @@ export function ClientCard({ client, index, engagementSummary, onEdit, onDelete,
                         <div key={i} className="h-10 bg-oatmeal-200/50 animate-pulse" />
                       ))}
                     </div>
+                  ) : engagementsFailed ? (
+                    <p role="alert" className="text-clay-700 text-xs font-sans text-center py-2">
+                      The workspaces could not be loaded. Close this list and open it again to retry.
+                    </p>
                   ) : engagements.length === 0 ? (
                     <p className="text-content-tertiary text-xs font-sans text-center py-2">
                       No workspaces created for this client yet.
@@ -255,7 +257,7 @@ export function ClientCard({ client, index, engagementSummary, onEdit, onDelete,
                                 ? 'text-obsidian-800 border-obsidian-800'
                                 : 'text-content-secondary border-oatmeal-400'
                             }`}>
-                              {eng.status === 'active' ? 'Active' : 'Archived'}
+                              {ENGAGEMENT_STATUS_LABELS[eng.status]}
                             </span>
                           </div>
                           <svg className="w-3.5 h-3.5 text-content-tertiary group-hover/row:text-obsidian-800 transition-colors flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -39984,6 +39984,27 @@
       "get": {
         "description": "Get dashboard statistics — includes multi-tool activity.",
         "operationId": "get_dashboard_stats_dashboard_stats_get",
+        "parameters": [
+          {
+            "description": "When the reader's own day began; the 'today' counts start here",
+            "in": "query",
+            "name": "day_start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "When the reader's own day began; the 'today' counts start here",
+              "title": "Day Start"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -39994,6 +40015,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "security": [
@@ -41479,6 +41510,54 @@
         "summary": "Get Materiality",
         "tags": [
           "engagements",
+          "engagements"
+        ]
+      }
+    },
+    "/engagements/{engagement_id}/reopen": {
+      "post": {
+        "description": "Reopen a completed engagement. Recorded in the activity trail.",
+        "operationId": "reopen_engagement_engagements__engagement_id__reopen_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "engagement_id",
+            "required": true,
+            "schema": {
+              "title": "Engagement Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Reopen Engagement",
+        "tags": [
           "engagements"
         ]
       }

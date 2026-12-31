@@ -22,6 +22,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
 from shared.soft_delete import SoftDeleteMixin
+from shared.utc_time import utc_iso
 
 if TYPE_CHECKING:
     from engagement_model import Engagement, ToolRun
@@ -143,9 +144,9 @@ class FollowUpItem(SoftDeleteMixin, Base):
             "disposition": self.disposition.value if self.disposition else None,
             "auditor_notes": self.auditor_notes,
             "assigned_to": self.assigned_to,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
-            "archived_at": self.archived_at.isoformat() if self.archived_at else None,
+            "created_at": utc_iso(self.created_at),
+            "updated_at": utc_iso(self.updated_at),
+            "archived_at": utc_iso(self.archived_at),
             "archived_by": self.archived_by,
             "archive_reason": self.archive_reason,
         }
@@ -225,9 +226,9 @@ class FollowUpItemComment(SoftDeleteMixin, Base):
             "author_name": self.author.name if self.author else None,
             "comment_text": self.comment_text,
             "parent_comment_id": self.parent_comment_id,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
-            "archived_at": self.archived_at.isoformat() if self.archived_at else None,
+            "created_at": utc_iso(self.created_at),
+            "updated_at": utc_iso(self.updated_at),
+            "archived_at": utc_iso(self.archived_at),
             "archived_by": self.archived_by,
             "archive_reason": self.archive_reason,
         }

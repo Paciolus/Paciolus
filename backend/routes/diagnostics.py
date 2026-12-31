@@ -24,6 +24,7 @@ from shared.filenames import (
 )
 from shared.monetary import quantize_monetary
 from shared.rate_limits import RATE_LIMIT_WRITE, limiter
+from shared.utc_time import utc_iso
 
 router = APIRouter(tags=["diagnostics"])
 
@@ -161,7 +162,7 @@ def _summary_to_response(summary: DiagnosticSummary) -> DiagnosticSummaryRespons
         id=summary.id,
         client_id=summary.client_id,
         user_id=summary.user_id,
-        timestamp=summary.timestamp.isoformat(),
+        timestamp=utc_iso(summary.timestamp),
         period_date=summary.period_date.isoformat() if summary.period_date else None,
         period_type=summary.period_type.value if summary.period_type else None,
         filename_hash=summary.filename_hash,

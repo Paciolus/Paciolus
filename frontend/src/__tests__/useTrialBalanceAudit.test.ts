@@ -27,6 +27,7 @@ jest.mock('@/contexts/MappingContext', () => ({
     setAccountType: jest.fn(),
     clearMapping: jest.fn(),
     clearAllMappings: jest.fn(),
+    resetMappings: jest.fn(),
     exportConfig: jest.fn(),
     importConfig: jest.fn(),
     downloadConfig: jest.fn(),

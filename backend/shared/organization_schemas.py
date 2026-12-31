@@ -7,9 +7,9 @@ Response models for the organization's JSON routes.
 
 from __future__ import annotations
 
-from datetime import datetime
-
 from pydantic import BaseModel, Field
+
+from shared.utc_time import UtcDatetime
 
 # ---------------------------------------------------------------------------
 # Organization
@@ -128,7 +128,7 @@ class UsageByMemberResponse(BaseModel):
     analyses_run: int
     # The display label (routes.activity.TOOL_LABELS) of the tool the member ran most.
     top_tool: str | None = None
-    last_active: datetime | None = None
+    last_active: UtcDatetime | None = None
 
 
 # ---------------------------------------------------------------------------

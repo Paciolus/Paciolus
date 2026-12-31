@@ -18,6 +18,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.schema import ForeignKey
 
 from database import Base
+from shared.utc_time import utc_iso
 
 
 class TeamActionType(str, PyEnum):
@@ -56,5 +57,5 @@ class TeamActivityLog(Base):
             "user_id": self.user_id,
             "action_type": self.action_type.value if self.action_type else None,
             "tool_name": self.tool_name,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "created_at": utc_iso(self.created_at),
         }

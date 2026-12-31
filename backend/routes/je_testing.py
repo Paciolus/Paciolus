@@ -26,6 +26,7 @@ from je_testing_engine import (
 from models import User
 from security_utils import log_secure_operation
 from shared.account_extractors import extract_je_accounts
+from shared.engagement_lock import require_linkable_engagement
 from shared.entitlement_checks import check_upload_limit
 from shared.error_messages import sanitize_error
 from shared.helpers import (
@@ -100,7 +101,9 @@ def _parse_holiday_calendar(raw: Optional[str]) -> Optional[JETestingConfig]:
     )
 
 
-@router.post("/audit/journal-entries", response_model=JETestingResponse)
+@router.post(
+    "/audit/journal-entries", response_model=JETestingResponse, dependencies=[Depends(require_linkable_engagement)]
+)
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def audit_journal_entries(
     request: Request,

@@ -16,6 +16,7 @@ from auth import require_verified_user
 from database import SessionScope, get_session_scope
 from models import User
 from security_utils import log_secure_operation
+from shared.engagement_lock import require_linkable_engagement
 from shared.error_messages import sanitize_error
 from shared.exact_json import exact_numbers
 from shared.json_response_builder import prebuilt_json_response
@@ -135,7 +136,9 @@ def _parse_column_mapping(raw: Optional[str], detection_cls: type, label: str) -
     return {str(k): str(v) for k, v in mapping.items()}
 
 
-@router.post("/audit/three-way-match", response_model=ThreeWayMatchResponse)
+@router.post(
+    "/audit/three-way-match", response_model=ThreeWayMatchResponse, dependencies=[Depends(require_linkable_engagement)]
+)
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def audit_three_way_match(
     request: Request,

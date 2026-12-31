@@ -15,6 +15,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.schema import ForeignKey
 
 from database import Base
+from shared.utc_time import utc_iso
 
 
 class FirmBranding(Base):
@@ -59,6 +60,6 @@ class FirmBranding(Base):
             "logo_size_bytes": self.logo_size_bytes,
             "header_text": self.header_text,
             "footer_text": self.footer_text,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+            "created_at": utc_iso(self.created_at),
+            "updated_at": utc_iso(self.updated_at),
         }

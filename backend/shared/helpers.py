@@ -88,11 +88,13 @@ def parse_json_mapping(
     log_label: str,
     *,
     field: str = "column_mapping",
+    log_keys: bool = True,
 ) -> Optional[dict[str, str]]:
     """Parse an optional JSON object form field whose keys and values are strings.
 
     Returns None when the field is not supplied; raises a 400 naming ``field``
-    for anything else that is not such an object.
+    for anything else that is not such an object. ``log_keys=False`` logs only the
+    count, for a mapping whose keys come from the file (account names).
     """
     if not raw_json:
         return None
@@ -103,7 +105,9 @@ def parse_json_mapping(
             status_code=400,
             detail=f"Invalid {field}: expected a JSON object whose keys and values are strings.",
         )
-    log_secure_operation(f"{log_label}_mapping", f"Received mapping: {list(mapping.keys())}")
+    log_secure_operation(
+        f"{log_label}_mapping", f"Received mapping: {list(mapping.keys()) if log_keys else f'{len(mapping)} entries'}"
+    )
     return dict(mapping)
 
 

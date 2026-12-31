@@ -11,6 +11,7 @@ from database import SessionScope, get_session_scope
 from models import User
 from revenue_testing_engine import RevenueTestingConfig, run_revenue_testing
 from shared.account_extractors import extract_revenue_accounts
+from shared.engagement_lock import require_linkable_engagement
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.testing_response_schemas import RevenueTestingResponse
 from shared.testing_route import run_single_file_testing
@@ -18,7 +19,9 @@ from shared.testing_route import run_single_file_testing
 router = APIRouter(tags=["revenue_testing"])
 
 
-@router.post("/audit/revenue-testing", response_model=RevenueTestingResponse)
+@router.post(
+    "/audit/revenue-testing", response_model=RevenueTestingResponse, dependencies=[Depends(require_linkable_engagement)]
+)
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def audit_revenue(
     request: Request,

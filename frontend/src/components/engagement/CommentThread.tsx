@@ -15,6 +15,8 @@ import type { FollowUpComment } from '@/types/engagement';
 
 interface CommentThreadProps {
   itemId: number;
+  /** The engagement is closed: comments can be read, not added or removed. */
+  readOnly?: boolean;
 }
 
 function formatTimestamp(iso: string): string {
@@ -28,12 +30,14 @@ function CommentBubble({
   onReply,
   onDelete,
   currentUserId,
+  readOnly,
 }: {
   comment: FollowUpComment;
   isReply?: boolean;
   onReply: (parentId: number) => void;
   onDelete: (commentId: number) => void;
   currentUserId: number | null;
+  readOnly: boolean;
 }) {
   return (
     <div className={`${isReply ? 'ml-6 border-l-2 border-theme pl-3' : ''}`}>
@@ -54,7 +58,7 @@ function CommentBubble({
             {comment.comment_text}
           </p>
           <div className="flex items-center gap-3 mt-1 opacity-0 group-hover:opacity-100 transition-opacity">
-            {!isReply && (
+            {!isReply && !readOnly && (
               <button
                 onClick={() => onReply(comment.id)}
                 className="text-xs font-sans text-content-tertiary hover:text-content-secondary transition-colors"
@@ -62,7 +66,7 @@ function CommentBubble({
                 Reply
               </button>
             )}
-            {currentUserId === comment.user_id && (
+            {currentUserId === comment.user_id && !readOnly && (
               <button
                 onClick={() => onDelete(comment.id)}
                 className="text-xs font-sans text-clay-700 hover:text-obsidian-800 transition-colors"
@@ -77,7 +81,7 @@ function CommentBubble({
   );
 }
 
-export function CommentThread({ itemId }: CommentThreadProps) {
+export function CommentThread({ itemId, readOnly = false }: CommentThreadProps) {
   const {
     comments,
     isLoading,
@@ -176,6 +180,7 @@ export function CommentThread({ itemId }: CommentThreadProps) {
               onReply={handleReply}
               onDelete={handleDelete}
               currentUserId={currentUserId}
+              readOnly={readOnly}
             />
             {/* Replies */}
             {repliesByParent[comment.id]?.map(reply => (
@@ -186,6 +191,7 @@ export function CommentThread({ itemId }: CommentThreadProps) {
                   onReply={handleReply}
                   onDelete={handleDelete}
                   currentUserId={currentUserId}
+                  readOnly={readOnly}
                 />
               </div>
             ))}
@@ -209,7 +215,7 @@ export function CommentThread({ itemId }: CommentThreadProps) {
       )}
 
       {/* New comment form */}
-      <div className="flex gap-2">
+      {!readOnly && <div className="flex gap-2">
         <input
           type="text"
           value={newText}
@@ -226,7 +232,7 @@ export function CommentThread({ itemId }: CommentThreadProps) {
         >
           {submitting ? '...' : 'Send'}
         </button>
-      </div>
+      </div>}
     </div>
   );
 }

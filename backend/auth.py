@@ -38,6 +38,7 @@ from database import get_db
 from models import EmailVerificationToken, RefreshToken, User
 from security_utils import log_secure_operation
 from shared.log_sanitizer import mask_email
+from shared.utc_time import UtcDatetime
 
 # Bcrypt cost factor — 12 rounds (2^12 iterations)
 BCRYPT_ROUNDS = 12
@@ -542,7 +543,7 @@ class UserResponse(BaseModel):
     is_active: bool
     is_verified: bool
     tier: str = "free"  # User subscription tier
-    created_at: datetime
+    created_at: UtcDatetime
 
 
 class UserProfileUpdate(BaseModel):

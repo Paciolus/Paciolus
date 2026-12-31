@@ -94,6 +94,8 @@ Rule 2 implements ISA 450 ¶11, under which the auditor determines whether uncor
 
 The gate runs **after** the existing follow-up-item disposition gate and the ISA 520 expectation gate, so the user sees the most-fundamental failure first.
 
+A completed engagement is read-only: misstatements cannot be added, changed or archived until it is reopened (`POST /engagements/{id}/reopen`, recorded in the activity trail). Completing it again runs the gate again. See `backend/shared/engagement_lock.py`.
+
 ---
 
 ## Memo / workpaper

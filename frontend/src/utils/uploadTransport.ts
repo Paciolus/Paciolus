@@ -110,7 +110,10 @@ export async function uploadFetch<T = unknown>(
     const errorMessage = parsed.message
       || (typeof parsed.detail === 'string' ? parsed.detail : '')
       || `Request failed (${response.status})`
-    return { ok: false, status: response.status, error: errorMessage, errorCode: parsed.code }
+    // A refusal's own code is in `detail.code`; the envelope's `code` only names the status.
+    const detailCode = (parsed.detail as { code?: unknown } | null | undefined)?.code
+    const errorCode = typeof detailCode === 'string' ? detailCode : parsed.code
+    return { ok: false, status: response.status, error: errorMessage, errorCode }
   } catch {
     return { ok: false, status: 0, error: 'Unable to connect to server. Please try again.' }
   }

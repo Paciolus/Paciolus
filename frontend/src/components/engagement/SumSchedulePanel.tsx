@@ -49,6 +49,8 @@ interface Props {
   ) => Promise<UncorrectedMisstatement | null>;
   onArchive: (misstatementId: number) => Promise<boolean>;
   onDownload: () => void;
+  /** The engagement is closed: misstatements can be read and downloaded, not changed. */
+  readOnly?: boolean;
 }
 
 const DISPOSITIONS: MisstatementDisposition[] = [
@@ -84,6 +86,7 @@ export function SumSchedulePanel({
   onUpdate,
   onArchive,
   onDownload,
+  readOnly = false,
 }: Props) {
   const [showCreate, setShowCreate] = useState(false);
   const [savingId, setSavingId] = useState<number | null>(null);
@@ -120,13 +123,15 @@ export function SumSchedulePanel({
           >
             Download workpaper
           </button>
-          <button
-            type="button"
-            onClick={() => setShowCreate(true)}
-            className="btn-primary inline-flex items-center gap-2 px-3 py-1.5 text-sm"
-          >
-            + Add Misstatement
-          </button>
+          {!readOnly && (
+            <button
+              type="button"
+              onClick={() => setShowCreate(true)}
+              className="btn-primary inline-flex items-center gap-2 px-3 py-1.5 text-sm"
+            >
+              + Add Misstatement
+            </button>
+          )}
         </div>
       </div>
 
@@ -249,14 +254,14 @@ export function SumSchedulePanel({
                       </div>
                     </div>
                   </div>
-                  <button
+                  {!readOnly && <button
                     type="button"
                     onClick={() => onArchive(item.id)}
                     className="text-xs font-sans text-content-secondary hover:text-clay-700 underline underline-offset-2 transition-colors rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700"
                     aria-label={`Remove misstatement ${item.id}`}
                   >
                     Remove
-                  </button>
+                  </button>}
                 </div>
 
                 <div className="mt-3 pt-3 border-t border-oatmeal-300 flex flex-wrap items-center gap-2">
@@ -269,7 +274,7 @@ export function SumSchedulePanel({
                   <select
                     id={`disposition-${item.id}`}
                     value={item.cpa_disposition}
-                    disabled={savingId === item.id}
+                    disabled={readOnly || savingId === item.id}
                     onChange={e =>
                       handleDispositionChange(
                         item.id,
@@ -297,7 +302,7 @@ export function SumSchedulePanel({
         </div>
       )}
 
-      {showCreate && (
+      {showCreate && !readOnly && (
         <CreateMisstatementModal
           engagementId={engagementId}
           onClose={() => setShowCreate(false)}

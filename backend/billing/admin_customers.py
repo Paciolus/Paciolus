@@ -22,6 +22,7 @@ from models import ActivityLog, DiagnosticSummary, RefreshToken, User
 from organization_model import Organization, OrganizationMember
 from shared.entitlement_checks import uploads_used_this_period
 from shared.filenames import escape_like_wildcards
+from shared.utc_time import utc_iso
 from subscription_model import (
     BillingEvent,
     Subscription,
@@ -207,8 +208,8 @@ def _build_customer_summary(db: Session, user: User) -> dict:
         "status": sub.status.value if sub and sub.status else "active",
         "billing_interval": sub.billing_interval.value if sub and sub.billing_interval else None,
         "mrr": mrr,
-        "signup_date": user.created_at.isoformat() if user.created_at else "",
-        "last_login": user.last_login.isoformat() if user.last_login else None,
+        "signup_date": utc_iso(user.created_at) or "",
+        "last_login": utc_iso(user.last_login),
         "uploads_this_period": uploads,
         "total_reports_generated": total_reports,
         "is_verified": user.is_verified,
@@ -253,7 +254,7 @@ def get_customer_detail(db: Session, org_id: int) -> dict | None:
                     "email": u.email,
                     "name": u.name,
                     "role": member.role.value if member.role else "member",
-                    "joined_at": member.joined_at.isoformat() if member.joined_at else None,
+                    "joined_at": utc_iso(member.joined_at),
                 }
             )
 
@@ -272,10 +273,10 @@ def get_customer_detail(db: Session, org_id: int) -> dict | None:
             # Window-aware, as in the list view (not the raw counter).
             "uploads_used_current_period": uploads_used_this_period(db, owner.id),
             "cancel_at_period_end": sub.cancel_at_period_end,
-            "current_period_start": sub.current_period_start.isoformat() if sub.current_period_start else None,
-            "current_period_end": sub.current_period_end.isoformat() if sub.current_period_end else None,
+            "current_period_start": utc_iso(sub.current_period_start),
+            "current_period_end": utc_iso(sub.current_period_end),
             "stripe_customer_id": sub.stripe_customer_id,
-            "created_at": sub.created_at.isoformat() if sub.created_at else None,
+            "created_at": utc_iso(sub.created_at),
         }
 
     # Billing events (all for this user, chronological)
@@ -329,8 +330,8 @@ def get_customer_detail(db: Session, org_id: int) -> dict | None:
         "owner_email": owner.email,
         "owner_name": owner.name,
         "is_verified": owner.is_verified,
-        "signup_date": owner.created_at.isoformat() if owner.created_at else "",
-        "last_login": owner.last_login.isoformat() if owner.last_login else None,
+        "signup_date": utc_iso(owner.created_at) or "",
+        "last_login": utc_iso(owner.last_login),
         "members": members,
         "subscription": sub_detail,
         "billing_events": [
@@ -340,7 +341,7 @@ def get_customer_detail(db: Session, org_id: int) -> dict | None:
                 "tier": e.tier,
                 "interval": e.interval,
                 "metadata_json": e.metadata_json,
-                "created_at": e.created_at.isoformat() if e.created_at else "",
+                "created_at": utc_iso(e.created_at) or "",
             }
             for e in billing_events
         ],
@@ -349,7 +350,7 @@ def get_customer_detail(db: Session, org_id: int) -> dict | None:
                 "id": a.id,
                 "filename_display": a.filename_display,
                 "record_count": a.record_count or 0,
-                "timestamp": a.timestamp.isoformat() if a.timestamp else "",
+                "timestamp": utc_iso(a.timestamp) or "",
             }
             for a in recent_activity
         ],
@@ -450,7 +451,7 @@ def admin_extend_trial(
         AdminActionType.TRIAL_EXTENSION,
         target_org_id=org.id if org else None,
         target_user_id=owner.id,
-        details={"days": days, "reason": reason, "new_period_end": sub.current_period_end.isoformat()},
+        details={"days": days, "reason": reason, "new_period_end": utc_iso(sub.current_period_end)},
         ip_address=ip_address,
     )
 
@@ -759,7 +760,7 @@ def get_admin_audit_log(
             "target_user_id": e.target_user_id,
             "details_json": e.details_json,
             "ip_address": e.ip_address,
-            "created_at": e.created_at.isoformat() if e.created_at else "",
+            "created_at": utc_iso(e.created_at) or "",
         }
         for e in entries
     ]
@@ -799,9 +800,9 @@ def _get_dunning_info(db: Session, sub: Subscription) -> dict | None:
         "episode_id": episode.id,
         "state": episode.state.value,
         "failure_count": episode.failure_count,
-        "first_failed_at": episode.first_failed_at.isoformat() if episode.first_failed_at else None,
-        "last_failed_at": episode.last_failed_at.isoformat() if episode.last_failed_at else None,
-        "next_retry_at": episode.next_retry_at.isoformat() if episode.next_retry_at else None,
+        "first_failed_at": utc_iso(episode.first_failed_at),
+        "last_failed_at": utc_iso(episode.last_failed_at),
+        "next_retry_at": utc_iso(episode.next_retry_at),
         "days_until_suspension": days_until_suspension,
     }
 
