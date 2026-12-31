@@ -70,8 +70,8 @@ const nextConfig = {
         ],
       },
       {
-        // Hero background files carry a version in their names, so they never change.
-        source: '/marketing/hero/:path*',
+        // Hero background and product video files carry a version in their names, so they never change.
+        source: '/marketing/:folder(hero|video)/:path*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
       },
     ]

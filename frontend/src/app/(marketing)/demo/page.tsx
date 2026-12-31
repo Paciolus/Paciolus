@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { DotGridHero, ProductFrame, StageSection, type Crop } from '@/components/marketing/stage'
+import { DotGridHero, OverviewVideo, ProductFrame, StageSection, type Crop } from '@/components/marketing/stage'
 import { MARKETING_IMAGES, type MarketingImage } from '@/content/marketing-images'
 import { BETA_TOOL_LABEL, CANONICAL_TOOL_COUNT, isBetaTool, TOOL_LEDGER } from '@/content/tool-ledger'
 import './demo.css'
@@ -7,7 +7,7 @@ import './demo.css'
 /**
  * Platform Demo Page
  *
- * A three-screen tour of real product frames on the sample trial balance
+ * The overview video, then a three-screen tour of real product frames on the sample trial balance
  * (Upload → Flagged items → Memo), a free-trial block right under it, and the
  * full tool suite. No account required.
  *
@@ -116,7 +116,7 @@ export default function DemoPage() {
       <DotGridHero className="ps-demo-hero" glow={{ width: 1200, height: 620, top: 520 }}>
         <div className="ps-wrap">
           <span className="ps-eyebrow ps-plain">Sample outputs on synthetic data</span>
-          <h1 className="ps-display ps-grad-text font-serif">See Paciolus on a sample trial balance.</h1>
+          <h1 className="ps-display ps-grad-text font-serif">See Paciolus at work.</h1>
           <p className="ps-lead ps-demo-lead">
             Explore all eighteen audit diagnostic tools using synthetic data.
             Every test names the rule it applies, or says when a threshold is our own convention.
@@ -127,11 +127,10 @@ export default function DemoPage() {
           </p>
         </div>
 
-        {/*
-          Tour slot. The product video is parked;
-          when it is recorded it replaces this <ol> — keep the free-trial block
-          below directly under it.
-        */}
+        <div className="ps-wrap">
+          <OverviewVideo />
+        </div>
+
         <ol className="ps-demo-tour" aria-label="Tour of the product on sample data">
           {TOUR.map((step, i) => (
             <li key={step.title} className="ps-demo-step">

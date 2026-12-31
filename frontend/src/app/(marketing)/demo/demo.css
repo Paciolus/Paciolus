@@ -11,7 +11,7 @@
   font: 500 12px/1 var(--font-mono), monospace; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ps-t3);
 }
 
-/* Three-screen tour. The parked product video drops into this slot later. */
+/* Three-screen tour, under the overview video. */
 .ps-demo-tour {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
   max-width: 1320px; margin: 72px auto 0; padding: 0 40px; text-align: left; list-style: none;

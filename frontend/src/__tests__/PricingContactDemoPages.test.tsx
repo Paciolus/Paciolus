@@ -155,9 +155,9 @@ describe('Contact page', () => {
 })
 
 describe('Demo page', () => {
-  it('opens with the sample-data tour: Upload → Flagged items → Memo', () => {
+  it('shows the sample-data tour: Upload → Flagged items → Memo', () => {
     render(<DemoPage />)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('See Paciolus on a sample trial balance.')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('See Paciolus at work.')
     const tour = screen.getByRole('list', { name: /Tour of the product/ })
     const steps = within(tour).getAllByRole('listitem')
     expect(steps.map(s => within(s).getByRole('heading', { level: 2 }).textContent)).toEqual(['Upload', 'Flagged items', 'Memo'])

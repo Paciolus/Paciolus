@@ -430,6 +430,31 @@
   .ps-btn-lg { height: 50px; padding: 0 22px; font-size: 15px; }
 }
 
+/* Overview video: a still and a play button until the visitor starts it. */
+.ps-video { max-width: 1120px; margin: 64px auto 0; text-align: center; }
+.ps-video-frame {
+  position: relative; border-radius: 16px; overflow: hidden; background: #161616;
+  box-shadow: 0 0 0 1px rgba(235, 233, 228, 0.12), 0 40px 90px -30px rgba(0, 0, 0, 0.9);
+}
+.ps-video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.ps-video-play { position: absolute; inset: 0; width: 100%; display: grid; place-items: center; background: none; border: 0; cursor: pointer; }
+.ps-video-play > span {
+  width: 88px; height: 88px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+  background: #4A7C59; box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55); transition: transform 0.2s;
+}
+.ps-video-play:hover > span { transform: scale(1.05); }
+.ps-video-play:focus-visible { outline: none; }
+.ps-video-play:focus-visible > span { outline: 3px solid #EBE9E4; outline-offset: 4px; }
+.ps-video figcaption { margin-top: 18px; font-size: 14.5px; color: var(--ps-t3); }
+.ps-video-text { max-width: 720px; margin: 10px auto 0; font-size: 14.5px; line-height: 1.6; color: var(--ps-t3); }
+.ps-video-text summary { display: inline-block; padding: 10px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.ps-video-text p { margin-top: 10px; text-align: left; }
+@media (max-width: 640px) {
+  .ps-video { margin-top: 44px; }
+  .ps-video-frame { border-radius: 10px; }
+  .ps-video-play > span { width: 64px; height: 64px; }
+}
+
 /* Mobile crop overrides for a ProductFrame (set by the component). */
 @media (max-width: 767px) {
   .ps-shot { aspect-ratio: var(--ps-aspect-m, var(--ps-aspect)); }
