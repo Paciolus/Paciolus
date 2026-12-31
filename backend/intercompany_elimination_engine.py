@@ -143,8 +143,7 @@ class EliminationPair:
     amount_b: Decimal
     net_residual: Decimal  # A's receivable - B's payable (Decimal-precise)
     reconciles: bool
-    # Whether A carries a debit balance. Used to orient the elimination when
-    # neither account name states a direction (not serialised).
+    # Whether A carries a debit balance: it orients the elimination entry (not serialised).
     a_has_debit_balance: bool = True
 
     def to_dict(self) -> dict[str, Any]:
@@ -680,10 +679,6 @@ def _consolidation_worksheet(
     )
 
 
-_DEBIT_NATURAL = frozenset({"receivable", "expense", "investment"})
-_CREDIT_NATURAL = frozenset({"payable", "revenue"})
-
-
 def _elimination_journal_entries(pairs: list[EliminationPair]) -> list[EliminationJE]:
     """Produce one elimination JE per reconciling pair."""
     jes: list[EliminationJE] = []
@@ -691,20 +686,11 @@ def _elimination_journal_entries(pairs: list[EliminationPair]) -> list[Eliminati
         if not pair.reconciles:
             continue
         amount = min(pair.amount_a, pair.amount_b)
-        # An elimination reverses each side's natural balance: it credits the side that carries a debit
-        # balance (receivable, expense, investment) and debits the side that carries a credit balance
-        # (payable, revenue). Grouping revenue with receivable would give Dr expense / Cr revenue, and
-        # booking that would double both sides instead of removing them.
-        if pair.direction_a in _DEBIT_NATURAL or pair.direction_b in _CREDIT_NATURAL:
-            credit_a = True
-        elif pair.direction_a in _CREDIT_NATURAL or pair.direction_b in _DEBIT_NATURAL:
-            credit_a = False
-        else:
-            # Neither name states a direction — lines admitted on an explicit
-            # counterparty alone. Orient by balance: credit
-            # whichever side carries the debit. Entity order put Dr receivable /
-            # Cr payable here, doubling both.
-            credit_a = pair.a_has_debit_balance
+        # An elimination credits the side that carries the debit balance and debits the side that carries the
+        # credit balance, which leaves both at zero. The balances decide, not the account names: a "Due from"
+        # in credit (an overpayment) and its "Due to" in debit are reversed the other way round, and an entry
+        # oriented by name would double them.
+        credit_a = pair.a_has_debit_balance
         if credit_a:
             debit_entity = pair.entity_b
             debit_account = pair.account_b
