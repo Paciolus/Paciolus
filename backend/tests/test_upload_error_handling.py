@@ -204,7 +204,7 @@ def test_both_sampling_routes_have_float_form_fields_to_guard():
     import routes.sampling as sampling_routes
 
     assert len(_float_form_fields(sampling_routes.sampling_design)) == 4
-    assert len(_float_form_fields(sampling_routes.sampling_evaluate)) == 5
+    assert len(_float_form_fields(sampling_routes.sampling_evaluate)) == 7
 
 
 @pytest.mark.asyncio

@@ -121,6 +121,7 @@ class SamplingRun(SamplingConfig):
     population_value: Optional[float] = None
     sample_size: Optional[int] = None
     sampling_interval: Optional[float] = None
+    high_value_total: Optional[float] = None
 
 
 DESIGN_STEP = "sample_design"
@@ -173,6 +174,7 @@ class SampleError:
     # understate the upper limit. Paciolus convention, chosen as the
     # conservative reading; not prescribed by the standard.
     tainting: float
+    stratum: str = "remainder"  # "high_value": tested in full, so its misstatement is not projected
 
 
 @dataclass
@@ -244,6 +246,9 @@ class SampleEvaluationResult:
     understatement_incremental_allowance: float = 0.0
     understatement_upper_error_limit: float = 0.0
     understatement_taintings_ranked: list[float] = field(default_factory=list)
+    # A stratified sample: the threshold, and one row per stratum. The figures above are the totals of both.
+    stratification_threshold: Optional[float] = None
+    strata: list[dict] = field(default_factory=list)
     methodology: Optional[MethodologyRecord] = None  # What this step applied
 
 
@@ -497,6 +502,111 @@ def apply_stratification(
     return high_value, remainder
 
 
+@dataclass
+class _Strata:
+    """A stratified population, and what the completed sample covered of each stratum.
+
+    The high-value stratum is examined in full: its misstatements are known, so they enter each limit as
+    found, without projection or an allowance for sampling risk. Only the remainder was sampled, so only
+    its misstatements are projected, and only over its own value.
+    """
+
+    threshold: Decimal
+    high_value_total: Decimal
+    remainder_total: Decimal
+    high_value_items: int = 0
+    high_value_evaluated: Decimal = Decimal("0")
+    remainder_items: int = 0
+    remainder_evaluated: Decimal = Decimal("0")
+
+    def add(self, recorded: Decimal) -> str:
+        """Count one evaluated item and return its stratum (the design's rule, at or above the threshold)."""
+        if abs(recorded) >= self.threshold:
+            self.high_value_items += 1
+            self.high_value_evaluated += abs(recorded)
+            return "high_value"
+        self.remainder_items += 1
+        self.remainder_evaluated += abs(recorded)
+        return "remainder"
+
+    def require_complete(self) -> None:
+        """Refuse a sample whose strata do not agree with the population's."""
+        # Each amount in a completed sample file is rounded to the cent.
+        tolerance = Decimal("0.01") * (self.high_value_items + 1)
+        if abs(self.high_value_evaluated - self.high_value_total) > tolerance:
+            raise ValueError(
+                f"The high-value stratum does not agree with the sample: items of ${_usd(float(self.threshold))} or "
+                f"more total ${_usd(float(self.high_value_total))} in the population, but the file has "
+                f"${_usd(float(self.high_value_evaluated))} with audited amounts. Every high-value item is tested, so "
+                "enter an audited amount for each one, or correct the threshold or the high-value total."
+            )
+        if self.remainder_total > tolerance and self.remainder_items == 0:
+            raise ValueError(
+                f"The sample has no item below the ${_usd(float(self.threshold))} threshold, so nothing can be "
+                f"projected to the ${_usd(float(self.remainder_total))} remainder of the population."
+            )
+
+    def rows(self, errors: list[SampleError], projected: tuple[float, float]) -> list[dict]:
+        """One row per stratum: what was tested, what was found, what it projects to (over, under)."""
+        out = []
+        for key, value, items, evaluated in (
+            ("high_value", self.high_value_total, self.high_value_items, self.high_value_evaluated),
+            ("remainder", self.remainder_total, self.remainder_items, self.remainder_evaluated),
+        ):
+            over, under = _split_by_direction([e for e in errors if e.stratum == key])
+            found = (math.fsum(e.misstatement for e in over), math.fsum(-e.misstatement for e in under))
+            to_population = found if key == "high_value" else projected
+            out.append(
+                {
+                    "stratum": key,
+                    "population_value": _money(float(value)),
+                    "items_evaluated": items,
+                    "sample_value": _money(float(evaluated)),
+                    "errors_found": len(over) + len(under),
+                    "overstatement_found": _money(found[0]),
+                    "understatement_found": _money(found[1]),
+                    "overstatement_projected": _money(to_population[0]),
+                    "understatement_projected": _money(to_population[1]),
+                }
+            )
+        return out
+
+
+def _evaluation_strata(
+    config: SamplingConfig,
+    population_value: float,
+    high_value_total: Optional[float],
+    rows: list[dict],
+    column_names: list[str],
+) -> Optional[_Strata]:
+    """The population's strata, or None for a sample that was not stratified.
+
+    Pooling a stratum tested in full with a sampled one misstates the projection, so a stratified sample
+    whose strata are not known is refused.
+    """
+    threshold = config.stratification_threshold
+    if not threshold or threshold <= 0:
+        column = next((c for c in column_names if str(c).strip().lower() == "stratum"), None)
+        marked = column is not None and any(
+            str(row.get(column) or "").strip().lower().replace("_", " ").startswith("high value") for row in rows
+        )
+        if marked or high_value_total:
+            raise ValueError(
+                "This sample has a high-value stratum. Enter the stratification threshold and the total recorded "
+                "value of the items at or above it, so that only the sampled items are projected."
+            )
+        return None
+    if high_value_total is None or high_value_total < 0:
+        raise ValueError(
+            "A stratification threshold is set, so the evaluation also needs the total recorded value of the "
+            "population's items at or above it (0 if there are none)."
+        )
+    if high_value_total > population_value + 0.01:
+        raise ValueError("The high-value total cannot be more than the population value.")
+    high = Decimal(str(high_value_total))
+    return _Strata(Decimal(str(threshold)), high, max(Decimal(str(population_value)) - high, Decimal("0")))
+
+
 def _split_by_direction(errors: list[SampleError]) -> tuple[list[SampleError], list[SampleError]]:
     """Separate overstatements (recorded > audited) from understatements.
 
@@ -523,15 +633,20 @@ def _stringer_side(
     Guide; the guide computes the understatement limit the same way as the
     overstatement limit, using the understatement taintings.
     """
+
     # An item whose recorded amount is at or above the sampling
     # interval is selected with certainty — it is examined, not sampled. Its
     # actual misstatement enters the projection as-is, with no tainting
     # projection and no sampling-risk allowance (AICPA Audit Sampling Guide).
     # Projecting it as tainting x interval understated a $50,000 error on a
     # $250,000 item at a $70,000 interval as $14,000 — enough to turn a "fail"
-    # into a "pass".
-    sampled = [e for e in side_errors if abs(e.recorded_amount) < sampling_interval]
-    top_stratum = [e for e in side_errors if abs(e.recorded_amount) >= sampling_interval]
+    # into a "pass". An item of the high-value stratum is examined for the
+    # same reason, whatever the interval.
+    def _examined(e: SampleError) -> bool:
+        return e.stratum == "high_value" or abs(e.recorded_amount) >= sampling_interval
+
+    sampled = [e for e in side_errors if not _examined(e)]
+    top_stratum = [e for e in side_errors if _examined(e)]
 
     # Rank taintings from largest to smallest (Stringer method)
     taintings_ranked = sorted((e.tainting for e in sampled), reverse=True)
@@ -931,7 +1046,8 @@ def _parse_evaluation_errors(
     rows: list[dict],
     column_names: list[str],
     column_mapping: Optional[dict[str, str]] = None,
-) -> tuple[list[SampleError], int, int]:
+    strata: Optional[_Strata] = None,
+) -> tuple[list[SampleError], int, int, float]:
     """Parse completed sample file into SampleError list.
 
     Expects columns: item_id, recorded_amount, audited_amount.
@@ -991,6 +1107,7 @@ def _parse_evaluation_errors(
 
         evaluated_count += 1
         evaluated_recorded_total += abs(recorded)
+        stratum = strata.add(recorded) if strata is not None else "remainder"
 
         misstatement = recorded - audited
         if abs(misstatement) < MISSTATEMENT_BELOW:
@@ -1018,6 +1135,7 @@ def _parse_evaluation_errors(
                 audited_amount=float(audited),
                 misstatement=float(misstatement),
                 tainting=float(tainting),
+                stratum=stratum,
             )
         )
 
@@ -1034,6 +1152,7 @@ def _evaluate_random_sample(
     evaluated_value: float,
     skipped_missing_audited: int,
     missing_audited_warning: Optional[str],
+    strata: Optional[_Strata] = None,
 ) -> SampleEvaluationResult:
     """Evaluate a simple-random (non-MUS) sample, one direction at a time.
 
@@ -1047,6 +1166,10 @@ def _evaluate_random_sample(
         UEL_d     = BP + projected + allowance
 
     and the conclusion fails if either UEL_d exceeds tolerable misstatement.
+
+    For a stratified sample every term above is computed over the sampled remainder alone (its items, its
+    value), and the misstatement found in the high-value stratum is added to ``projected`` as found. That
+    stratum is examined in full, so it carries no sampling risk and is not projected.
 
     Provenance of each term (read before changing any of them):
 
@@ -1086,19 +1209,31 @@ def _evaluate_random_sample(
     # ~$4,868.
     sample_value = evaluated_value
 
+    sampled_value, projected_to = sample_value, population_value
     n_effective = min(sample_size, evaluated_count) if evaluated_count > 0 else sample_size
-    if n_effective <= 0:
-        raise ValueError("Sample size must be positive to evaluate a random sample.")
+    if strata is not None:
+        sampled_value, projected_to = float(strata.remainder_evaluated), float(strata.remainder_total)
+        n_effective = min(sample_size - strata.high_value_items, strata.remainder_items)
+    nothing_sampled = strata is not None and strata.remainder_items == 0  # the whole population was examined
+    if n_effective <= 0 and not nothing_sampled:
+        raise ValueError(
+            "Sample size must be positive to evaluate a random sample."
+            if strata is None
+            else "Sample size must count the high-value items as well as the items sampled from the remainder."
+        )
 
-    basic_precision = population_value * confidence_factor / n_effective
+    basic_precision = 0.0 if nothing_sampled else projected_to * confidence_factor / n_effective
 
-    def _side(total: float) -> tuple[float, float]:
-        projected = total / sample_value * population_value if sample_value > 0 else 0.0
-        allowance = projected * (confidence_factor / math.sqrt(n_effective))
-        return projected, allowance
+    def _side(side_errors: list[SampleError]) -> tuple[float, float, float]:
+        """(projected with what was found in full, allowance, projected from the sampled items alone)."""
+        examined = math.fsum(abs(e.misstatement) for e in side_errors if e.stratum == "high_value")
+        sampled = math.fsum(abs(e.misstatement) for e in side_errors if e.stratum != "high_value")
+        projected = sampled / sampled_value * projected_to if sampled_value > 0 else 0.0
+        allowance = 0.0 if nothing_sampled else projected * (confidence_factor / math.sqrt(n_effective))
+        return examined + projected, allowance, projected
 
-    over_projected, over_allowance = _side(total_over)
-    under_projected, under_allowance = _side(total_under)
+    over_projected, over_allowance, over_sampled = _side(over_errors)
+    under_projected, under_allowance, under_sampled = _side(under_errors)
 
     over_uel = basic_precision + over_projected + over_allowance
     under_uel = basic_precision + under_projected + under_allowance
@@ -1137,6 +1272,8 @@ def _evaluate_random_sample(
         understatement_incremental_allowance=under_allowance,
         understatement_upper_error_limit=under_uel,
         understatement_taintings_ranked=sorted((e.tainting for e in under_errors), reverse=True),
+        stratification_threshold=float(strata.threshold) if strata is not None else None,
+        strata=strata.rows(errors, (over_sampled, under_sampled)) if strata is not None else [],
     )
 
 
@@ -1148,8 +1285,12 @@ def evaluate_sample(
     sample_size: int,
     sampling_interval: Optional[float] = None,
     column_mapping: Optional[dict[str, str]] = None,
+    high_value_total: Optional[float] = None,
 ) -> SampleEvaluationResult:
     """Main entry point for Phase 2 — Evaluate completed sample.
+
+    A stratified sample needs ``config.stratification_threshold`` and ``high_value_total``, the recorded
+    value of every population item at or above it; ``population_value`` is still both strata.
 
     1. Parse completed sample file (with audited amounts)
     2. Identify misstatements (recorded - audited)
@@ -1158,8 +1299,9 @@ def evaluate_sample(
     4. Determine Pass/Fail: fail if either direction's bound exceeds TM
     """
     column_names, rows = parse_uploaded_file(file_bytes, filename, tool="statistical_sampling")
+    strata = _evaluation_strata(config, population_value, high_value_total, rows, column_names)
     errors, evaluated_count, skipped_missing_audited, evaluated_value = _parse_evaluation_errors(
-        rows, column_names, column_mapping
+        rows, column_names, column_mapping, strata
     )
 
     # A conclusion needs at least one assessed item. Unreadable audited amounts are "unassessed", not 100%
@@ -1171,6 +1313,9 @@ def evaluate_sample(
             "amount. Check the audited amount column before drawing a conclusion."
         )
 
+    if strata is not None:
+        strata.require_complete()
+
     # Build missing audited amount warning if threshold exceeded
     missing_audited_warning: Optional[str] = None
     total_assessable = evaluated_count + skipped_missing_audited
@@ -1181,15 +1326,18 @@ def evaluate_sample(
         )
 
     if config.method == "mus":
+        sampled_population = population_value if strata is None else float(strata.remainder_total)
+        if strata is not None and strata.remainder_items == 0:
+            sampling_interval = 0.0  # every item was examined: no interval, so no basic precision
         # For MUS, need sampling interval
-        if sampling_interval is None or sampling_interval <= 0:
+        elif sampling_interval is None or sampling_interval <= 0:
             # Recalculate from parameters
-            if config.tolerable_misstatement > 0 and population_value > 0:
+            if config.tolerable_misstatement > 0 and sampled_population > 0:
                 _, sampling_interval, _ = calculate_mus_sample_size(
                     confidence_level=config.confidence_level,
                     tolerable_misstatement=config.tolerable_misstatement,
                     expected_misstatement=config.expected_misstatement,
-                    population_value=population_value,
+                    population_value=sampled_population,
                 )
             else:
                 raise ValueError(
@@ -1210,12 +1358,19 @@ def evaluate_sample(
         result.skipped_missing_audited = skipped_missing_audited
         result.evaluated_count = evaluated_count
         result.missing_audited_warning = missing_audited_warning
+        if strata is not None:
+            result.stratification_threshold = float(strata.threshold)
+            remainder = [e for e in errors if e.stratum == "remainder"]
+            over, under = _split_by_direction(remainder)
+            projected = tuple(_stringer_side(side, sampling_interval, [])[0] for side in (over, under))
+            result.strata = strata.rows(errors, (projected[0], projected[1]))
         result.methodology = _methodology(
             config,
             EVALUATION_STEP,
             population_value=population_value,
             sample_size=sample_size,
             sampling_interval=sampling_interval,
+            high_value_total=high_value_total,
         )
         return result
 
@@ -1229,9 +1384,14 @@ def evaluate_sample(
             evaluated_value=evaluated_value,
             skipped_missing_audited=skipped_missing_audited,
             missing_audited_warning=missing_audited_warning,
+            strata=strata,
         )
         result.methodology = _methodology(
-            config, EVALUATION_STEP, population_value=population_value, sample_size=sample_size
+            config,
+            EVALUATION_STEP,
+            population_value=population_value,
+            sample_size=sample_size,
+            high_value_total=high_value_total,
         )
         return result
     else:

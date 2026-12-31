@@ -527,3 +527,85 @@ class TestHalfUpRoute:
         csv = "item_id,recorded_amount,audited_amount\nA,10,10\nB,20,20\nC,30,30\nD,40,40"
         payload = _run_evaluation(csv.encode(), "s.csv", "random", 0.95, 50_000.0, 0.0, 1_000.125, 4, None, None)
         assert payload["basic_precision"] == 750.09
+
+
+# =============================================================================
+# STRATIFIED SAMPLES: DESIGN -> EVALUATION -> EXPORTS
+# =============================================================================
+
+
+class TestStratifiedRoundTrip:
+    """The design returns what the evaluation needs, and every output shows both strata."""
+
+    @staticmethod
+    def _design():
+        from routes.sampling import _run_design
+
+        rows = [f"H{i},big,100000" for i in range(9)] + [f"S{i},small,100" for i in range(1000)]
+        csv = "\n".join(["item_id,description,amount", *rows])
+        return _run_design(csv.encode(), "p.csv", "random", 0.95, 60_000.0, 0.0, 50_000.0, 100, None)
+
+    def _evaluated(self):
+        from routes.sampling import _run_evaluation
+
+        design = SamplingDesignResponse(**self._design()).model_dump(mode="json")
+        lines = ["item_id,recorded_amount,audited_amount,stratum"]
+        small = 0
+        for item in design["selected_items"]:
+            wrong = item["stratum"] == "remainder" and small < 80
+            small += item["stratum"] == "remainder"
+            audited = 20 if wrong else item["recorded_amount"]
+            lines.append(f"{item['item_id']},{item['recorded_amount']},{audited},{item['stratum']}")
+        payload = _run_evaluation(
+            "\n".join(lines).encode(),
+            "s.csv",
+            "random",
+            0.95,
+            60_000.0,
+            0.0,
+            design["population_value"],
+            design["actual_sample_size"],
+            None,
+            None,
+            design["stratification_threshold"],
+            design["high_value_total"],
+        )
+        return SamplingEvaluationResponse(**payload).model_dump(mode="json")
+
+    def test_design_carries_the_threshold_and_high_value_total(self):
+        design = self._design()
+        assert (design["stratification_threshold"], design["high_value_total"]) == (50_000, 900_000)
+
+    def test_design_figures_reproduce_the_hand_worked_evaluation(self):
+        """6,400 / 10,000 x 100,000 = 64,000; limit 3,000 + 64,000 + 19,200 = 86,200."""
+        body = self._evaluated()
+        assert (body["projected_misstatement"], body["upper_error_limit"]) == (64_000, 86_200)
+        assert [s["stratum"] for s in body["strata"]] == ["high_value", "remainder"]
+        assert {e["stratum"] for e in body["errors"]} == {"remainder"}
+
+    def test_memo_shows_both_strata_and_arithmetic_that_agrees(self):
+        from sampling_memo_generator import generate_sampling_evaluation_memo
+        from shared.export_schemas import SamplingEvaluationMemoInput
+        from tests.helpers.methodology_outputs import pdf_text, squash
+
+        payload = SamplingEvaluationMemoInput(**self._evaluated()).model_dump()
+        text = pdf_text(generate_sampling_evaluation_memo(payload))
+        assert squash("Results by Stratum") in text
+        assert "$900,000.00" in text
+        assert squash("$0.00 + $6,400.00 ÷ $10,000.00 × $100,000.00 = $64,000.00") in text
+        assert squash("$100,000.00 × 3.0000 ÷ 100 = $3,000.00") in text
+
+    def test_unassessed_items_warning_reaches_the_response_and_the_memo(self):
+        from routes.sampling import _run_evaluation
+        from sampling_memo_generator import generate_sampling_evaluation_memo
+        from shared.export_schemas import SamplingEvaluationMemoInput
+        from tests.helpers.methodology_outputs import pdf_text, squash
+
+        csv = "item_id,recorded_amount,audited_amount\nA,10,10\nB,20,20\nC,30,see note"
+        payload = _run_evaluation(csv.encode(), "s.csv", "random", 0.95, 500.0, 0.0, 100.0, 3, None, None)
+        body = SamplingEvaluationResponse(**payload).model_dump(mode="json")
+        assert body["skipped_missing_audited"] == 1
+        warning = "1 of 3 evaluated items were missing audited amounts and could not be assessed."
+        assert body["missing_audited_warning"] == warning
+        memo = generate_sampling_evaluation_memo(SamplingEvaluationMemoInput(**body).model_dump())
+        assert squash(warning) in pdf_text(memo)

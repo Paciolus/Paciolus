@@ -1396,7 +1396,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'High-value stratum',
-        rule: 'Items at or above a stratification threshold you set are selected 100%; the remainder is sampled.',
+        rule: 'Items at or above a stratification threshold you set are selected 100%; the remainder is sampled. In the evaluation, misstatements of high-value items are added as found, and only those of the sampled items are projected, to the value of the remainder. A stratified sample needs the threshold and the high-value total; without them it is not evaluated.',
         kind: 'guidance',
         sources: ['ISA 530'],
         configurable: true,
@@ -1427,7 +1427,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'MUS evaluation (upper error limit)',
-        rule: 'Upper error limit = basic precision (reliability factor x interval) + projected misstatement (tainting x interval for each sampled error, largest first) + incremental allowance from the reliability-factor series. Errors in items at or above the interval are added at face value with no projection or allowance. Pass when the limit does not exceed tolerable misstatement.',
+        rule: 'Upper error limit = basic precision (reliability factor x interval) + projected misstatement (tainting x interval for each sampled error, largest first) + incremental allowance from the reliability-factor series. Errors in items of the high-value stratum, or at or above the interval, are added at face value with no projection or allowance. Pass when the limit does not exceed tolerable misstatement.',
         kind: 'published-method',
         sources: ['ISA 530', 'AS 2315', 'AICPA Audit Sampling Guide'],
         configurable: false,

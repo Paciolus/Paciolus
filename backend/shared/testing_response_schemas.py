@@ -1377,6 +1377,8 @@ class SamplingDesignResponse(BaseModel):
     selected_items: list[SamplingSelectedItemResponse]
     random_start: Optional[float] = None
     strata_summary: list[SamplingStratumSummaryResponse] = []
+    # Set when the sample was stratified. The evaluation needs it, with high_value_total.
+    stratification_threshold: Optional[ExactMoney] = None
     # Credit balances MUS could not select (count and value).
     mus_negative_excluded_count: int = 0
     mus_negative_excluded_value: ExactMoney = Decimal("0")
@@ -1392,6 +1394,22 @@ class SamplingErrorResponse(BaseModel):
     audited_amount: ExactMoney
     misstatement: ExactMoney
     tainting: float
+    stratum: Optional[Literal["high_value", "remainder"]] = None  # set for a stratified sample
+
+
+class SamplingEvaluatedStratumResponse(BaseModel):
+    """One stratum of an evaluated sample, both directions kept apart."""
+
+    stratum: Literal["high_value", "remainder"]
+    population_value: ExactMoney
+    items_evaluated: int
+    sample_value: ExactMoney
+    errors_found: int
+    overstatement_found: ExactMoney
+    understatement_found: ExactMoney
+    # The high-value stratum is tested in full, so these equal the misstatement found.
+    overstatement_projected: ExactMoney
+    understatement_projected: ExactMoney
 
 
 class SamplingEvaluationResponse(BaseModel):
@@ -1428,4 +1446,11 @@ class SamplingEvaluationResponse(BaseModel):
     understatement_incremental_allowance: ExactMoney = Decimal("0")
     understatement_upper_error_limit: ExactMoney = Decimal("0")
     understatement_taintings_ranked: list[float] = []
+    # Rows with a recorded amount but no readable audited amount: unassessed, and warned about past 10%.
+    evaluated_count: int = 0
+    skipped_missing_audited: int = 0
+    missing_audited_warning: Optional[str] = None
+    # A stratified sample: only the remainder is projected; the high-value stratum enters as found.
+    stratification_threshold: Optional[ExactMoney] = None
+    strata: list[SamplingEvaluatedStratumResponse] = []
     methodology: Optional[MethodologyRecordModel] = None
