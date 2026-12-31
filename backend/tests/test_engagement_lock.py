@@ -10,19 +10,39 @@ from __future__ import annotations
 
 import inspect
 import io
+import threading
+import uuid
+from datetime import UTC, datetime
+from types import SimpleNamespace
 
 import pytest
+from sqlalchemy import create_engine, event
+from sqlalchemy.orm import sessionmaker
 
-from engagement_model import Engagement, EngagementStatus, ToolRun
-from follow_up_items_model import FollowUpDisposition, FollowUpItem
+from analytical_expectations_manager import AnalyticalExpectationsManager
+from analytical_expectations_model import ExpectationTargetType
+from database import Base
+from engagement_manager import EngagementManager
+from engagement_model import Engagement, EngagementStatus, ToolName, ToolRun, ToolRunStatus
+from follow_up_items_manager import FollowUpItemsManager
+from follow_up_items_model import FollowUpDisposition, FollowUpItem, FollowUpItemComment
 from main import app
-from models import ToolActivity, UserTier
+from models import Client, Industry, ToolActivity, User, UserTier
 from routes.activity import TOOL_LABELS
-from shared.engagement_lock import ARCHIVED_MESSAGE, COMPLETED_MESSAGE, require_linkable_engagement
+from shared.engagement_lock import (
+    ARCHIVED_MESSAGE,
+    COMPLETED_MESSAGE,
+    EngagementClosed,
+    lock_open_engagement,
+    require_linkable_engagement,
+)
 from shared.tool_run_recorder import maybe_record_tool_run
+from tests.conftest import _is_test_sqlite
 from tests.helpers.route_inventory import api_routes
 from tests.test_firm_owned_records import _auth, api  # noqa: F401 — `api` is a fixture
 from tests.test_uncorrected_misstatements_routes import _PAYLOAD as MISSTATEMENT
+from uncorrected_misstatements_manager import UncorrectedMisstatementsManager
+from uncorrected_misstatements_model import MisstatementClassification, MisstatementSourceType
 
 pytestmark = [pytest.mark.usefixtures("bypass_csrf"), pytest.mark.anyio]
 
@@ -269,3 +289,166 @@ async def test_completion_still_needs_every_item_reviewed(workspace, db_session)
     db_session.commit()
     assert (await ws.call("PUT", ws.base, json={"status": "completed"})).status_code == 400
     assert db_session.query(ToolActivity).count() == 0
+
+
+# ---------------------------------------------------------------------------
+# Two people at once: one completes the engagement while the other changes it.
+# Each has a session of their own that commits for real, on either database.
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def two_people(tmp_path, request):
+    """Session factory, user id and ids of one active engagement whose gate would pass."""
+    if _is_test_sqlite:
+        engine = create_engine(f"sqlite:///{tmp_path / 'race.db'}", connect_args={"check_same_thread": False})
+        Base.metadata.create_all(engine)
+        request.addfinalizer(engine.dispose)
+    else:
+        engine = request.getfixturevalue("db_engine")
+    # As in production (``database.SessionLocal``).
+    factory = sessionmaker(bind=engine, autoflush=False)
+    with factory() as s:
+        user = User(email=f"race_{uuid.uuid4().hex}@example.com", hashed_password="x", is_verified=True)
+        s.add(user)
+        s.flush()
+        client = Client(user_id=user.id, name="Race", industry=Industry.TECHNOLOGY, fiscal_year_end="12-31")
+        s.add(client)
+        s.flush()
+        engagement = EngagementManager(s).create_engagement(
+            user.id, client.id, datetime(2025, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC)
+        )
+        ids = SimpleNamespace(user=user.id, client=client.id, engagement=engagement.id)
+        items = FollowUpItemsManager(s)
+        ids.item = items.create_item(ids.user, ids.engagement, "Confirm the bank balance", "trial_balance").id
+        items.update_item(ids.user, ids.item, disposition=FollowUpDisposition.INVESTIGATED_NO_ISSUE)
+        ids.comment = items.create_comment(ids.user, ids.item, "Agreed to statement").id
+
+    yield factory, ids
+
+    with factory() as s:
+        for query in (
+            s.query(ToolActivity).filter(ToolActivity.user_id == ids.user),
+            s.query(ToolRun).filter(ToolRun.engagement_id == ids.engagement),
+            s.query(FollowUpItemComment).filter(FollowUpItemComment.user_id == ids.user),
+            s.query(FollowUpItem).filter(FollowUpItem.engagement_id == ids.engagement),
+            s.query(Engagement).filter(Engagement.id == ids.engagement),
+            s.query(Client).filter(Client.id == ids.client),
+            s.query(User).filter(User.id == ids.user),
+        ):
+            query.delete(synchronize_session=False)
+        s.commit()
+
+
+RACING_WRITES = {
+    "engagement details": lambda s, i: EngagementManager(s).update_engagement(
+        i.user, i.engagement, materiality_amount=5
+    ),
+    "new item": lambda s, i: FollowUpItemsManager(s).create_item(i.user, i.engagement, "Late", "trial_balance"),
+    "item change": lambda s, i: FollowUpItemsManager(s).update_item(
+        i.user, i.item, disposition=FollowUpDisposition.NOT_REVIEWED
+    ),
+    "item removal": lambda s, i: FollowUpItemsManager(s).delete_item(i.user, i.item),
+    "items from a run": lambda s, i: FollowUpItemsManager(s).auto_populate_from_tool_run(
+        i.engagement, None, "ap_testing", [{"description": "Late"}]
+    ),
+    "new comment": lambda s, i: FollowUpItemsManager(s).create_comment(i.user, i.item, "Late"),
+    "comment change": lambda s, i: FollowUpItemsManager(s).update_comment(i.user, i.comment, "Late"),
+    "comment removal": lambda s, i: FollowUpItemsManager(s).delete_comment(i.user, i.comment),
+    "tool run": lambda s, i: EngagementManager(s).record_tool_run(
+        i.engagement, ToolName.AP_TESTING, ToolRunStatus.COMPLETED
+    ),
+    "new expectation": lambda s, i: AnalyticalExpectationsManager(s).create_expectation(
+        i.user, i.engagement, ExpectationTargetType.ACCOUNT, "Revenue", "Prior year", ["prior_period"]
+    ),
+    "new misstatement": lambda s, i: UncorrectedMisstatementsManager(s).create_misstatement(
+        i.user,
+        i.engagement,
+        MisstatementSourceType.KNOWN_ERROR,
+        "WP-1",
+        "Late",
+        [],
+        MisstatementClassification.FACTUAL,
+        0,
+        0,
+    ),
+}
+
+
+@pytest.mark.parametrize("write", RACING_WRITES.values(), ids=RACING_WRITES.keys())
+def test_a_change_started_before_another_person_completed_is_refused(two_people, write):
+    factory, ids = two_people
+    with factory() as mine, factory() as theirs:
+        seen = mine.get(Engagement, ids.engagement)
+        assert seen.status == EngagementStatus.ACTIVE
+        EngagementManager(theirs).complete_engagement(ids.user, ids.engagement)
+        with pytest.raises(EngagementClosed):
+            write(mine, ids)
+
+
+def test_completing_waits_for_a_change_in_progress_and_the_gate_sees_it(two_people):
+    """One reviewed item, plus one being added not yet reviewed: completion must count 1 unreviewed, not 0."""
+    factory, ids = two_people
+    outcome: list = []
+
+    def complete():
+        with factory() as theirs:
+            try:
+                outcome.append(EngagementManager(theirs).complete_engagement(ids.user, ids.engagement).status)
+            except ValueError as refused:
+                outcome.append(str(refused))
+
+    with factory() as mine:
+        lock_open_engagement(mine, mine.get(Engagement, ids.engagement))
+        mine.add(FollowUpItem(engagement_id=ids.engagement, description="Late", tool_source="trial_balance"))
+        mine.flush()
+        other = threading.Thread(target=complete)
+        other.start()
+        other.join(timeout=0.5)
+        assert other.is_alive(), "completion did not wait for the change"
+        mine.commit()
+    other.join(timeout=20)
+    assert outcome == ["Cannot complete engagement: 1 follow-up item(s) still have 'not_reviewed' disposition"]
+
+
+def test_taking_the_lock_changes_nothing(two_people):
+    factory, ids = two_people
+    with factory() as s:
+        before = s.get(Engagement, ids.engagement).to_dict()
+        lock_open_engagement(s, s.get(Engagement, ids.engagement))
+        s.commit()
+        assert s.get(Engagement, ids.engagement).to_dict() == before
+
+
+@pytest.mark.parametrize("removal", ["item", "comment"])
+def test_a_removal_and_what_hangs_from_it_are_one_commit(two_people, removal):
+    """A commit in between would release the lock, and completion could fall between the two halves."""
+    factory, ids = two_people
+    with factory() as s:
+        manager = FollowUpItemsManager(s)
+        manager.create_comment(ids.user, ids.item, "A reply", parent_comment_id=ids.comment)
+        commits: list = []
+        event.listen(s, "after_commit", commits.append)
+        if removal == "item":
+            manager.delete_item(ids.user, ids.item)
+        else:
+            manager.delete_comment(ids.user, ids.comment)
+        assert len(commits) == 1
+        archived = s.query(FollowUpItemComment).filter(FollowUpItemComment.follow_up_item_id == ids.item)
+        assert [c.archived_at is not None for c in archived] == [True, True]
+
+
+def test_a_run_saved_as_the_engagement_closes_is_not_an_error(two_people, monkeypatch):
+    """Completed between the recorder's check and the save: the analysis is still returned, without a run."""
+    factory, ids = two_people
+    real = EngagementManager.record_tool_run
+
+    def after_completion(self, *args, **kwargs):
+        with factory() as theirs:
+            EngagementManager(theirs).complete_engagement(ids.user, ids.engagement)
+        return real(self, *args, **kwargs)
+
+    monkeypatch.setattr(EngagementManager, "record_tool_run", after_completion)
+    with factory() as mine:
+        assert maybe_record_tool_run(mine, ids.engagement, ids.user, "ap_testing", True) is None
+        assert mine.query(ToolRun).filter(ToolRun.engagement_id == ids.engagement).count() == 0

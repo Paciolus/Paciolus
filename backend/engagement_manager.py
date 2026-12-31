@@ -29,7 +29,13 @@ from follow_up_items_model import FollowUpDisposition, FollowUpItem
 from models import Client, ToolActivity
 from security_utils import log_secure_operation
 from shared.client_access import RecordNotFound, client_scope, require_destructive_role_for_engagement
-from shared.engagement_lock import ENGAGEMENT_COMPLETED, ENGAGEMENT_REOPENED, ensure_engagement_open
+from shared.engagement_lock import (
+    ENGAGEMENT_COMPLETED,
+    ENGAGEMENT_REOPENED,
+    ensure_engagement_open,
+    lock_engagement,
+    lock_open_engagement,
+)
 from shared.monetary import quantize_monetary
 from shared.parsing_helpers import safe_decimal
 
@@ -239,6 +245,7 @@ class EngagementManager:
         engagement = self._get_engagement_with_ownership(user_id, engagement_id)
         if not engagement:
             return None
+        lock_engagement(self.db, engagement)
 
         details = (
             period_start,
@@ -380,6 +387,7 @@ class EngagementManager:
         engagement = self._get_engagement_with_ownership(user_id, engagement_id)
         if not engagement:
             return None
+        lock_engagement(self.db, engagement)
         if engagement.status != EngagementStatus.COMPLETED:
             raise InvalidEngagementTransitionError(
                 f"Only a completed engagement can be reopened; this one is {engagement.status.value}"
@@ -460,10 +468,14 @@ class EngagementManager:
         Uses a retry loop with the DB unique constraint on
         (engagement_id, tool_name, run_number) as the final arbiter,
         preventing duplicate run_numbers under concurrent execution.
+
+        Raises ``EngagementClosed`` when the engagement is no longer active.
         """
         from sqlalchemy.exc import IntegrityError
 
         for attempt in range(_max_retries):
+            # In the loop: a retry follows a rollback, which releases the lock.
+            lock_open_engagement(self.db, self.db.query(Engagement).filter(Engagement.id == engagement_id).one())
             max_run = (
                 self.db.query(func.max(ToolRun.run_number))
                 .filter(

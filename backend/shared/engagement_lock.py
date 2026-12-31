@@ -6,7 +6,11 @@ their comments, its expectation and misstatement workpapers, and the tool runs
 linked to it. A completed engagement can be reopened
 (``EngagementManager.reopen_engagement``); an archived one cannot.
 
-Managers call :func:`ensure_engagement_open` before they write. A route that
+Managers call :func:`lock_open_engagement` before they write: it holds the
+engagement's row until the write commits, and completing, archiving and
+reopening take the same lock (:func:`lock_engagement`). So a write either
+commits first and the completion gate sees it, or finds the engagement closed
+and is refused. A route that
 runs a tool for an engagement refuses before it reads the file or computes
 anything: form routes declare :func:`require_linkable_engagement`, JSON routes
 call :func:`ensure_run_can_link`.
@@ -61,6 +65,29 @@ def ensure_engagement_open(engagement: Engagement) -> None:
     """Raise :class:`EngagementClosed` unless the engagement is active."""
     if engagement.status != EngagementStatus.ACTIVE:
         raise EngagementClosed(engagement.status)
+
+
+def lock_engagement(db: Session, engagement: Engagement) -> None:
+    """Hold the engagement's row for the rest of the transaction and reload it.
+
+    An UPDATE that changes nothing, because it locks on both databases: PostgreSQL
+    locks the row, SQLite (which ignores ``FOR UPDATE``) the database. Call it before
+    changing anything: the reload replaces unsaved changes to the engagement.
+    """
+    from engagement_model import Engagement
+
+    db.query(Engagement).filter(Engagement.id == engagement.id).update(
+        # ``updated_at`` is named so that its onupdate default does not move it.
+        {Engagement.status: Engagement.status, Engagement.updated_at: Engagement.updated_at},
+        synchronize_session=False,
+    )
+    db.refresh(engagement)
+
+
+def lock_open_engagement(db: Session, engagement: Engagement) -> None:
+    """Lock the engagement for a write and raise :class:`EngagementClosed` unless it is active."""
+    lock_engagement(db, engagement)
+    ensure_engagement_open(engagement)
 
 
 def ensure_run_can_link(db: Session, user_id: int, engagement_id: Optional[int]) -> None:
