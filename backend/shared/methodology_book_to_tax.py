@@ -15,7 +15,11 @@ PROVISION = "Provision"
 
 
 def _catalog(kind: b2t.DifferenceType) -> str:
-    verb = {b2t.AdjustmentDirection.ADD: "add", b2t.AdjustmentDirection.SUBTRACT: "subtract"}
+    verb = {
+        b2t.AdjustmentDirection.ADD: "add",
+        b2t.AdjustmentDirection.SUBTRACT: "subtract",
+        None: "add or subtract, chosen by the user",
+    }
     return "; ".join(
         f"{s.description}: {verb[s.typical_direction]}" for s in b2t.STANDARD_ADJUSTMENTS if s.difference_type == kind
     )
@@ -79,7 +83,10 @@ BOOK_TO_TAX_METHODOLOGY = MethodologySpec(
             PROVISION,
             "Current tax",
             "",
-            lambda: "taxable income x federal rate, plus taxable income x state rate; none in a loss year",
+            lambda: (
+                "state: taxable income x state rate; federal: taxable income less the state tax, x federal rate; "
+                "none in a loss year"
+            ),
         ),
         fixed(
             "nol",
