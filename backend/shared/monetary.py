@@ -21,8 +21,7 @@ MONETARY_PRECISION = Decimal("0.01")
 # Canonical zero for monetary comparisons
 MONETARY_ZERO = Decimal("0.00")
 
-# Balance tolerance — replaces the float literal 0.01 in audit_engine.py.
-# Use this for "are two amounts equal within rounding error" checks.
+# Balance tolerance. Use this for "are two amounts equal within rounding error" checks.
 BALANCE_TOLERANCE = MONETARY_PRECISION
 
 # Half-a-cent denominator guard for percent-variance calculations. Use this for "is the prior balance large

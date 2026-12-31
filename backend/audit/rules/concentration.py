@@ -126,10 +126,9 @@ def detect_concentration_risk(
                         "category_total": round(float(total_dec), 2),
                         "severity": severity,
                         "suggestions": [],
-                        # Sprint 668 Issue 1: Coverage analysis is informational
-                        # context, NOT a structural anomaly. Excluded from risk
-                        # scoring and rendered in a dedicated "Materiality
-                        # Coverage Analysis" section instead of Exception Details.
+                        # Coverage analysis is informational context, NOT a structural anomaly. Excluded
+                        # from risk scoring and rendered in a dedicated "Materiality Coverage Analysis"
+                        # section instead of Exception Details.
                         "coverage_analysis": True,
                         "recommendation": (
                             f"This account represents {concentration_pct:.1%} of total {cat_plural}. "
@@ -204,7 +203,7 @@ def detect_revenue_concentration(
                     "category_total": round(float(total_revenue), 2),
                     "severity": "high" if is_material and pct >= REVENUE_CONCENTRATION_THRESHOLD else "medium",
                     "suggestions": [],
-                    # Sprint 668 Issue 1: see detect_concentration_risk for rationale.
+                    # See detect_concentration_risk for rationale.
                     "coverage_analysis": True,
                 }
             )
@@ -268,7 +267,7 @@ def detect_expense_concentration(
                     "category_total": round(float(total_expense), 2),
                     "severity": "high" if is_material else "medium",
                     "suggestions": [],
-                    # Sprint 668 Issue 1: see detect_concentration_risk for rationale.
+                    # See detect_concentration_risk for rationale.
                     "coverage_analysis": True,
                 }
             )

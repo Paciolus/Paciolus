@@ -11,17 +11,12 @@ SQLAlchemy 1.x, both long-standing::
     db.delete(row)
     db.query(ActivityLog).filter(...).delete()
 
-SQLAlchemy 2.0, added 2026-10-22::
+SQLAlchemy 2.0::
 
     db.execute(delete(ActivityLog).where(...))
 
-The 2.0 form was unrecognised until the 2026-10-22 review, which
-regression-proved it: injecting ``db.execute(delete(ActivityLog))`` into a
-scanned file left the gate green. **Measured at the time: zero such call sites
-existed**, so this was a latent gap rather than a live hole in the Phase XLVI
-audit-immutability invariant — but the codebase had already migrated to 2.0
-style for column declarations (see ``monetary_float.py``), and delete syntax
-is the natural next thing to follow.
+Without the 2.0 form, ``db.execute(delete(ActivityLog))`` in a scanned file would leave the gate green: a
+gap in the audit-immutability invariant.
 
 The checker stays text-based deliberately. The measurement did not justify an
 AST rewrite, and a 24-line regex pass that is easy to extend beats a parser

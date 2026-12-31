@@ -1,5 +1,5 @@
 """
-Standards Registry — Sprint 717 single source of truth for cited audit / accounting standards.
+Standards Registry — the single source of truth for cited audit / accounting standards.
 
 Every standard cited on a customer-facing surface (marketing pages, trust page,
 USER_GUIDE, memo PDFs) must appear in this registry. CI test
@@ -17,10 +17,8 @@ Removing a standard:
 2. Replace or remove citations.
 3. Then remove the registry entry.
 
-Origin: agent-sweep 2026-04-24 — Hallucination Audit C-4 + Accounting Methodology
-Audit Rank-1 found "PCAOB AS 1215" cited on 5 customer-facing files where the
-correct standard is AS 2401 (the platform's actual JE-testing reference).
-The registry exists so this drift is mechanically detectable next time.
+The registry makes citation drift mechanically detectable, such as "PCAOB AS 1215" cited where the correct
+standard is AS 2401 (the platform's actual JE-testing reference).
 """
 
 from __future__ import annotations
@@ -37,9 +35,8 @@ class Standard:
     code: str  # 'AS 2401' / 'ISA 240' / 'ASC 606' / etc.
     title: str  # the issuing body's official title
     usage: tuple[str, ...] = field(default_factory=tuple)  # where the platform uses it
-    # Sprint 975 (figure currency): the version cited and anything the next review
-    # must know — a revision already in force, or one taking effect on a known date.
-    # Reviewed with the standards' entries in backend/source_currency.py.
+    # The version cited and anything the next review must know — a revision already in force, or one taking
+    # effect on a known date. Reviewed with the standards' entries in backend/source_currency.py.
     edition: str = ""
     revision_note: str = ""
 
@@ -69,7 +66,7 @@ STANDARDS: Final[tuple[Standard, ...]] = (
     Standard(
         body="PCAOB",
         code="AS 2310",
-        # Sprint 975: the standard adopted in 2023 replaced "The Confirmation Process" for audits of
+        # The standard adopted in 2023 replaced "The Confirmation Process" for audits of
         # fiscal years ending on or after 15 June 2025 (pcaobus.org, AS 2310).
         title="The Auditor's Use of Confirmation",
         usage=(
@@ -106,8 +103,7 @@ STANDARDS: Final[tuple[Standard, ...]] = (
             "inventory testing",
         ),
     ),
-    # Sprint 813 (item 7): cited in memo PDFs, which the citation guard did not
-    # scan until now.
+    # Cited in memo PDFs.
     Standard(
         body="PCAOB",
         code="AS 1105",
@@ -252,7 +248,7 @@ STANDARDS: Final[tuple[Standard, ...]] = (
     Standard(
         body="ISA",
         code="ISA 600",
-        # Sprint 975: ISA 600 (Revised), in force for periods beginning on or after
+        # ISA 600 (Revised), in force for periods beginning on or after
         # 15 December 2023, carries the longer title.
         title="Special Considerations — Audits of Group Financial Statements (Including the Work of Component Auditors)",
         usage=("intercompany elimination tool",),
@@ -303,7 +299,7 @@ STANDARDS: Final[tuple[Standard, ...]] = (
         title="Financial Instruments — Credit Losses",
         usage=("AR aging — allowance tests",),
     ),
-    # Sprint 813 (item 7): memo PDF citations.
+    # Memo PDF citations.
     Standard(
         body="ASC",
         code="ASC 205",
@@ -316,7 +312,7 @@ STANDARDS: Final[tuple[Standard, ...]] = (
         title="Risks and Uncertainties",
         usage=("revenue testing memo", "follow-up procedures in memo PDFs"),
     ),
-    # Sprint 832: equity-basis disclosure beside equity-based ratios.
+    # Equity-basis disclosure beside equity-based ratios.
     Standard(
         body="ASC",
         code="ASC 505",
@@ -392,7 +388,7 @@ STANDARDS: Final[tuple[Standard, ...]] = (
         title="The Effects of Changes in Foreign Exchange Rates",
         usage=("multi-currency conversion tool",),
     ),
-    # Sprint 813 (item 7): memo PDF citation.
+    # Memo PDF citation.
     Standard(
         body="IFRS",
         code="IFRS 9",
@@ -416,7 +412,7 @@ STANDARDS: Final[tuple[Standard, ...]] = (
         title="Evaluation of Misstatements Identified During the Audit",
         usage=("uncorrected misstatements memo (primary)",),
     ),
-    # Sprint 825 (S3/S6): cited without a table number for the evaluation rules —
+    # Cited without a table number for the evaluation rules —
     # basic precision with zero misstatements, and separate overstatement /
     # understatement upper limits that are not netted.
     Standard(
@@ -428,7 +424,7 @@ STANDARDS: Final[tuple[Standard, ...]] = (
             "statistical sampling — reliability and expansion factors (`shared/audit_figure_registry.py`), basic precision, separate over/understatement limits",
         ),
     ),
-    # Sprint 813 (item 7): memo PDF citations. AU-C 320 and 330 surfaced only once
+    # Memo PDF citations. AU-C 320 and 330 surfaced only once
     # the scanner learned the "AU-C § 330" spelling the memos use.
     Standard(
         body="AICPA",
@@ -475,7 +471,7 @@ STANDARDS: Final[tuple[Standard, ...]] = (
         usage=("1099 vendor threshold review tool",),
     ),
     Standard(body="IRS", code="IRC §6051", title="Receipts for employees", usage=("W-2 reconciliation tool",)),
-    # Sprint 826 (W1/W2): cited in the W-2 tool's catch-up findings and notices.
+    # Cited in the W-2 tool's catch-up findings and notices.
     Standard(
         body="IRS",
         code="IRC §223",
@@ -613,9 +609,9 @@ STANDARDS: Final[tuple[Standard, ...]] = (
         usage=("JE testing T19 — holiday posting calendar",),
     ),
     # ── Authoritative References tables ───────────────────────
-    # The framework citations the memos print. shared/authoritative_language/*.yml lists only codes;
-    # titles, editions and status come from here. Sprint 1120 checked the titles against the issuing
-    # bodies or a reputable secondary source (pre-launch order 45 report).
+    # The framework citations the memos print. shared/authoritative_language/*.yml lists only codes; titles,
+    # editions and status come from here, checked against the issuing bodies or a reputable secondary
+    # source.
     Standard(
         body="ASC",
         code="ASC 205-40",

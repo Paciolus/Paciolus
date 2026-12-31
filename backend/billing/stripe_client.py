@@ -1,5 +1,5 @@
 """
-Stripe client singleton — Sprint 364.
+Stripe client singleton.
 
 Lazy-initializes the Stripe SDK and guards on STRIPE_ENABLED.
 All billing modules should call get_stripe() instead of importing stripe directly.
@@ -11,7 +11,7 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 # The API version every request carries, stated here so that a library update cannot change it
-# unnoticed (owner decision 2026-12-13). Keep it equal to the version the installed SDK is
+# unnoticed. Keep it equal to the version the installed SDK is
 # generated from; tests/test_stripe_sdk_contract.py fails when the two differ. Webhook payloads
 # do not follow it: they use the version set on the webhook endpoint in the Stripe Dashboard.
 STRIPE_API_VERSION = "2026-12-16.endive"

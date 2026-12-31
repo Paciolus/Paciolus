@@ -19,7 +19,7 @@ from security_utils import log_secure_operation
 from shared.keyword_match import word_in
 from shared.monetary import BALANCE_TOLERANCE
 
-# Sprint 670 Issue 10: Structural patterns that indicate an unusual or
+# Structural patterns that indicate an unusual or
 # placeholder account regardless of vocabulary. These augment the literal
 # SUSPENSE_KEYWORDS table for accounts whose names don't contain a
 # recognised suspense word but whose shape is suspect.
@@ -47,7 +47,7 @@ _FX_PREFIX_RE = re.compile(
 # but still worth surfacing.
 _TRAILING_QMARK_RE = re.compile(r"\?\s*$")
 
-# What each structural signal adds to the confidence (Sprint 1107: named).
+# What each structural signal adds to the confidence.
 SYMBOLIC_ONLY_WEIGHT = 0.95
 MOSTLY_SYMBOLIC_WEIGHT = 0.80
 MOSTLY_SYMBOLIC_ALPHA_SHARE = 0.25
@@ -127,11 +127,9 @@ def detect_suspense_accounts(
                 matched_keywords.append(keyword)
                 total_weight += weight
 
-        # Sprint 670 Issue 10: structural patterns (symbolic, annotation,
-        # FX prefix) augment the literal vocabulary check.
-        # Sprint 916: the structural checks look at the account's own name.
-        # With a code column the display is "{code} — {name}"; the code's
-        # digits defeated the symbolic-name ratio and the anchored FX prefix.
+        # Structural patterns (symbolic, annotation, FX prefix) augment the literal vocabulary check. The
+        # structural checks look at the account's own name. With a code column the display is "{code} —
+        # {name}"; the code's digits would defeat the symbolic-name ratio and the anchored FX prefix.
         structural_weight, structural_matches = _detect_unusual_patterns(
             provided_account_names.get(account_key) or display
         )

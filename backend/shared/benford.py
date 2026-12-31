@@ -1,7 +1,6 @@
 """
 Shared Benford's Law Analysis
 
-Extracted from je_testing_engine.py and payroll_testing_engine.py.
 Provides pure statistical Benford analysis (engine-agnostic).
 
 Engines call analyze_benford() with raw amounts, then use the

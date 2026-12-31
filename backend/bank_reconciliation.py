@@ -1,5 +1,5 @@
 """
-Bank Reconciliation Engine — Sprint 77
+Bank Reconciliation Engine
 
 Reconciles bank statement transactions against general ledger entries.
 Supports column auto-detection, exact matching (V1), and CSV export.
@@ -12,8 +12,7 @@ ZERO-STORAGE COMPLIANCE:
 Audit Standards References:
 - ISA 500: Audit Evidence (reconciling the client's own bank and ledger records)
 - ISA 330: The Auditor's Responses to the Assessed Risks
-(Sprint 837: an unregistered PCAOB AS 2301 reference was removed. A bank
-confirmation under ISA 505 / AS 2310 is a separate procedure, not this tool.)
+(a bank confirmation under ISA 505 / AS 2310 is a separate procedure, not this tool.)
 """
 
 import heapq
@@ -38,12 +37,11 @@ from shared.testing_enums import score_to_risk_tier
 
 
 def _money(value: Decimal | float | int | None) -> float:
-    """Sprint 766: serialize a monetary value at the response boundary.
+    """Serialize a monetary value at the response boundary.
 
     Quantizes to 2dp ROUND_HALF_UP via ``quantize_monetary`` and returns a
-    Python float so JSON wire format is unchanged.  Replaces the
-    pre-existing ``round(value, 2)`` patterns which used Python's
-    banker's rounding (HALF_EVEN) at the boundary.
+    Python float, the JSON wire format.  Not ``round(value, 2)``: that is
+    Python's banker's rounding (HALF_EVEN).
     """
     if value is None:
         return 0.0
@@ -59,13 +57,13 @@ class MatchType(str, Enum):
     """Type of reconciliation match."""
 
     MATCHED = "matched"
-    SPLIT = "split"  # Sprint 639: one bank txn → multiple ledger txns
+    SPLIT = "split"  # One bank txn → multiple ledger txns
     BANK_ONLY = "bank_only"
     LEDGER_ONLY = "ledger_only"
 
 
 class SuggestedJEKind(str, Enum):
-    """Sprint 639: Category of auto-proposed journal entry for unmatched bank items."""
+    """Category of auto-proposed journal entry for unmatched bank items."""
 
     BANK_FEE = "bank_fee"
     INTEREST_INCOME = "interest_income"
@@ -77,19 +75,17 @@ class SuggestedJEKind(str, Enum):
     OTHER = "other"
 
 
-# Documented defaults for bank-rec thresholds.  Sprint 763: kept in module
+# Documented defaults for bank-rec thresholds.  Kept in module
 # scope so callers can introspect what the engine treats as "no caller
-# override supplied".  Values mirror the historical hard-codes — the
-# remediation is exposing them, not changing them.
+# override supplied".
 DEFAULT_AMOUNT_TOLERANCE: Decimal = Decimal("0.01")
 DEFAULT_BANK_REC_MATERIALITY: Decimal = Decimal("50000.00")
 DEFAULT_BANK_REC_PERFORMANCE_MATERIALITY: Decimal = Decimal("50000.00")
 
-# Sprint 999 (pre-launch prompt 8, CHG-08): the same-day transfer pair test
-# (``_test_interbank_transfers``). Both sides of a pair must be AT OR ABOVE the
-# threshold (inclusive: a $10,000.00 pair is in scope), and the two amounts must
-# agree within the pairing tolerance. The memo, the follow-up text, the CSV and
-# the applied-thresholds object all read these. PACIOLUS CONVENTION.
+# The same-day transfer pair test (``_test_interbank_transfers``). Both sides of a pair must be AT OR ABOVE
+# the threshold (inclusive: a $10,000.00 pair is in scope), and the two amounts must agree within the
+# pairing tolerance. The memo, the follow-up text, the CSV and the applied-thresholds object all read these.
+# PACIOLUS CONVENTION.
 DEFAULT_INTERBANK_TRANSFER_THRESHOLD: Decimal = Decimal("10000.00")
 DEFAULT_INTERBANK_PAIR_TOLERANCE: Decimal = Decimal("1.00")
 INTERBANK_THRESHOLD_COMPARISON: str = "at or above"
@@ -120,8 +116,8 @@ def describe_interbank_scope(
 def interbank_thresholds_applied(active_thresholds: Optional[dict]) -> tuple[Decimal, Decimal]:
     """``(threshold, tolerance)`` from a run's applied thresholds.
 
-    A result exported before Sprint 999 has neither key; the engine applied the
-    defaults then (they were hard-coded), so the defaults are what it used.
+    A result exported by an older version has neither key; that version applied the defaults, so the
+    defaults are what it used.
     """
     thresholds = active_thresholds or {}
     threshold = thresholds.get("interbank_transfer_threshold")
@@ -132,19 +128,16 @@ def interbank_thresholds_applied(active_thresholds: Optional[dict]) -> tuple[Dec
     )
 
 
-# Sprint 833 (CEO decision 2, Sprint 815 item 2): the split-match pass
-# combines 2-4 ledger items per bank item, so its cost grows with the fourth
-# power of the candidate pool -- 80 same-day candidates took ~2s per bank
-# item, 200 was 64.7M combinations. The pool is first narrowed losslessly
-# (date window, same sign, no piece larger than the bank amount), then capped
-# at this many candidates, nearest-dated first. 20 candidates is at most
-# 6,175 combinations per bank item. PACIOLUS CONVENTION -- no auditing
-# standard prescribes a search bound. A bank item whose pool exceeded the cap
-# and found no split stays an open reconciling item and is counted in the
-# result's ``split_search`` disclosure; nothing is cleared because of the cap.
+# The split-match pass combines 2-4 ledger items per bank item, so its cost grows with the fourth power of
+# the candidate pool -- 80 same-day candidates take ~2s per bank item, 200 is 64.7M combinations. The pool
+# is first narrowed losslessly (date window, same sign, no piece larger than the bank amount), then capped
+# at this many candidates, nearest-dated first. 20 candidates is at most 6,175 combinations per bank item.
+# PACIOLUS CONVENTION -- no auditing standard prescribes a search bound. A bank item whose pool exceeded the
+# cap and found no split stays an open reconciling item and is counted in the result's ``split_search``
+# disclosure; nothing is cleared because of the cap.
 DEFAULT_SPLIT_MATCH_MAX_CANDIDATES: int = 20
 
-# Sprint 1098 (pre-launch order 22): rules no setting changes, named so the tests, the score and the
+# Rules no setting changes, named so the tests, the score and the
 # methodology record read the same value. All are Paciolus conventions. Changing one changes the
 # methodology version.
 STALE_DEPOSIT_DAYS = 10
@@ -174,21 +167,19 @@ SCORE_MAX = 100
 class BankRecConfig:
     """Configurable thresholds for bank reconciliation.
 
-    Sprint 763 (RPT-10 finish): monetary fields are stored as ``Decimal``
-    for precision-safe comparison.  The route layer still passes
-    ``float`` from form fields; ``__post_init__`` coerces via
-    ``safe_decimal`` for backward compatibility.
+    Monetary fields are stored as ``Decimal`` for precision-safe comparison.  The route layer passes
+    ``float`` from form fields; ``__post_init__`` coerces via ``safe_decimal``.
     """
 
     amount_tolerance: Decimal = field(default_factory=lambda: DEFAULT_AMOUNT_TOLERANCE)
     date_tolerance_days: int = 0
     materiality: Decimal = field(default_factory=lambda: DEFAULT_BANK_REC_MATERIALITY)
     performance_materiality: Decimal = field(default_factory=lambda: DEFAULT_BANK_REC_PERFORMANCE_MATERIALITY)
-    # Sprint 833: candidate-pool cap for the split-match pass (see
+    # Candidate-pool cap for the split-match pass (see
     # DEFAULT_SPLIT_MATCH_MAX_CANDIDATES). The split date window is
     # ``date_tolerance_days`` -- 0 means same day, as in the one-to-one pass.
     split_match_max_candidates: int = DEFAULT_SPLIT_MATCH_MAX_CANDIDATES
-    # Sprint 999: the same-day transfer pair test (see DEFAULT_INTERBANK_*).
+    # The same-day transfer pair test (see DEFAULT_INTERBANK_*).
     interbank_transfer_threshold: Decimal = field(default_factory=lambda: DEFAULT_INTERBANK_TRANSFER_THRESHOLD)
     interbank_pair_tolerance: Decimal = field(default_factory=lambda: DEFAULT_INTERBANK_PAIR_TOLERANCE)
 
@@ -434,19 +425,17 @@ class LedgerTransaction:
 class ReconciliationMatch:
     """A single reconciliation match or unmatched item.
 
-    Sprint 639: `ledger_txns` carries the list of ledger transactions
-    when ``match_type`` is ``SPLIT`` (one bank txn → multiple ledger
-    txns summing within tolerance). For the legacy one-to-one and
-    unmatched cases it remains empty and ``ledger_txn`` is the single
-    entry as before.
+    `ledger_txns` carries the list of ledger transactions when ``match_type`` is ``SPLIT`` (one bank txn →
+    multiple ledger txns summing within tolerance). For the one-to-one and unmatched cases it is empty and
+    ``ledger_txn`` is the single entry.
     """
 
     bank_txn: Optional[BankTransaction] = None
     ledger_txn: Optional[LedgerTransaction] = None
     match_type: MatchType = MatchType.MATCHED
     match_confidence: float = 0.0
-    ledger_txns: list[LedgerTransaction] = field(default_factory=list)  # Sprint 639
-    # Sprint 833: True on a BANK_ONLY item whose split-match candidate pool
+    ledger_txns: list[LedgerTransaction] = field(default_factory=list)
+    # True on a BANK_ONLY item whose split-match candidate pool
     # exceeded ``split_match_max_candidates`` -- the 2-4 item split search
     # did not try every candidate, so a split may exist that was not found.
     split_search_limited: bool = False
@@ -467,7 +456,7 @@ class ReconciliationMatch:
 
 @dataclass
 class SuggestedJE:
-    """Sprint 639: A suggested journal entry for an unmatched bank-only item.
+    """A suggested journal entry for an unmatched bank-only item.
 
     The engine classifies the bank description into a ``SuggestedJEKind``
     and proposes a debit / credit account pair. The engine does not book
@@ -485,8 +474,7 @@ class SuggestedJE:
     confidence: float  # 0.0–1.0; non-monetary, stays float
 
     def __post_init__(self) -> None:
-        # Sprint 766: coerce amount to Decimal (engine generators may
-        # construct with float for legacy reasons).
+        # Coerce amount to Decimal (engine generators may construct with float).
         self.amount = safe_decimal(self.amount)
 
     def to_dict(self) -> dict:
@@ -505,10 +493,9 @@ class SuggestedJE:
 class ReconciliationSummary:
     """Summary of reconciliation results.
 
-    Sprint 766: monetary fields are stored as ``Decimal`` for
+    Monetary fields are stored as ``Decimal`` for
     precision-safe arithmetic.  ``__post_init__`` coerces float / int /
-    str inputs via ``safe_decimal`` for backward compatibility with
-    callers that still pass floats (e.g., the CSV-export route that
+    str inputs via ``safe_decimal`` for callers that pass floats (e.g., the CSV-export route that
     rebuilds the summary from a JSON request body).
     """
 
@@ -534,8 +521,7 @@ class ReconciliationSummary:
         self.total_ledger = safe_decimal(self.total_ledger)
 
     def to_dict(self) -> dict:
-        # Sprint 766: HALF_UP quantization at the wire boundary (was
-        # round(x, 2) which is HALF_EVEN under Python's default).
+        # HALF_UP quantization at the wire boundary (round(x, 2) is HALF_EVEN).
         return {
             "matched_count": self.matched_count,
             "matched_amount": _money(self.matched_amount),
@@ -560,16 +546,15 @@ class BankRecResult:
     rec_tests: list["RecTestResult"] = field(default_factory=list)
     outstanding_aging: list["OutstandingItemsAging"] = field(default_factory=list)
     composite_score: Optional[dict] = None
-    suggested_journal_entries: list[SuggestedJE] = field(default_factory=list)  # Sprint 639
-    # Sprint 763 (RPT-10 finish): the materiality / performance materiality
-    # / amount tolerance the engine actually applied, plus a source tag
-    # ("caller" | "default") so memos, PDFs, and audit workpapers can
-    # disclose what shaped the high-value test and the diagnostic score.
+    suggested_journal_entries: list[SuggestedJE] = field(default_factory=list)
+    # The materiality / performance materiality / amount tolerance the engine actually applied, plus a
+    # source tag ("caller" | "default") so memos, PDFs, and audit workpapers can disclose what shaped the
+    # high-value test and the diagnostic score.
     active_thresholds: Optional[dict] = None
-    # Sprint 833: how the split-match search was bounded and how many open
+    # How the split-match search was bounded and how many open
     # bank items it could not search exhaustively. See split_search_disclosure.
     split_search: Optional[dict] = None
-    methodology: Optional[MethodologyRecord] = None  # Sprint 1098: what this run applied
+    methodology: Optional[MethodologyRecord] = None  # What this run applied
 
     def to_dict(self) -> dict:
         result: dict = {
@@ -661,11 +646,9 @@ def _cent_key(amount: Decimal) -> int:
 class _OpenLedgerRun:
     """Ledger entries of one cent bucket, date and sign, in the one-to-one pass's candidate order.
 
-    Pre-launch order 15 (item 15B). Entries are sorted by (-abs(amount),
-    ledger index), the order the old pass tried them in within a bucket, and
-    stay in place when consumed: ``_next_open`` (union-find with path halving)
-    jumps over consumed entries, so a run of consumed entries is crossed in
-    near-constant time instead of one by one.
+    Entries are sorted by (-abs(amount), ledger index), the order in which a pass tries them within a
+    bucket, and stay in place when consumed: ``_next_open`` (union-find with path halving) jumps over
+    consumed entries, so a run of consumed entries is crossed in near-constant time instead of one by one.
 
     Every entry has the same sign, so -abs(amount) order is amount order
     (descending for a non-negative run, ascending for a negative one). The
@@ -742,15 +725,11 @@ def match_transactions(
       - Dates match (within date_tolerance_days)
     - Remaining unmatched → BANK_ONLY / LEDGER_ONLY entries
 
-    "First" is the candidate order the pass has always used: ledger entries
-    whose half-up cent key is within ``ceil(tolerance * 100)`` cents of the
-    bank amount's, by descending abs(amount), then cent key, then ledger
-    order. Pre-launch order 15 (item 15B): the candidates are no longer
-    copied and sorted per bank row. Unmatched ledger entries are indexed once
-    by (cent key, date, sign) in that order (``_OpenLedgerRun``); each index
-    run yields its first open entry within tolerance by binary search, and
-    the bank row takes the earliest of those in the same order, which is the
-    entry the old scan stopped at.
+    "First" is by candidate order: ledger entries whose half-up cent key is within ``ceil(tolerance * 100)``
+    cents of the bank amount's, by descending abs(amount), then cent key, then ledger order. Unmatched
+    ledger entries are indexed once by (cent key, date, sign) in that order (``_OpenLedgerRun``); each index
+    run yields its first open entry within tolerance by binary search, and the bank row takes the earliest
+    of those in the same order.
     """
     if config is None:
         config = BankRecConfig()
@@ -763,9 +742,8 @@ def match_transactions(
     bank_dates: list[Optional[date]] = [parse_date(txn.date) for txn in bank_txns]
     ledger_dates: list[Optional[date]] = [parse_date(txn.date) for txn in ledger_txns]
 
-    # Sprint 995: keys are cents rounded half-up (quantize_monetary). round()
-    # was half-to-even, so 1250.005 and 1250.015 landed two cents apart and a
-    # pair exactly one cent apart fell outside a one-cent probe.
+    # Keys are cents rounded half-up (quantize_monetary). round() is half-to-even: 1250.005 and 1250.015
+    # would land two cents apart and a pair exactly one cent apart would fall outside a one-cent probe.
     tolerance_cents = int(math.ceil(config.amount_tolerance * 100))
     tolerance = Decimal(str(config.amount_tolerance))
     date_tolerance = config.date_tolerance_days
@@ -884,14 +862,14 @@ def match_transactions(
                 )
             )
 
-    # Sprint 639: Split-match pass — one bank txn ↔ multiple ledger txns.
+    # Split-match pass — one bank txn ↔ multiple ledger txns.
     _split_match_pass(matches, config)
 
     return matches
 
 
 # =============================================================================
-# Sprint 639 — Split Matching (one bank txn → multiple ledger txns)
+# Split Matching (one bank txn → multiple ledger txns)
 # =============================================================================
 
 
@@ -924,20 +902,17 @@ def _find_split_subset(
 ) -> list[tuple[int, LedgerTransaction]] | None:
     """Find a subset of ``candidates`` summing to ``target_amount`` within tolerance.
 
-    ``candidates`` is at most ``split_match_max_candidates`` long (Sprint
-    830) -- the caller narrows and caps the pool -- so brute-force
+    ``candidates`` is at most ``split_match_max_candidates`` long
+    -- the caller narrows and caps the pool -- so brute-force
     combinations up to ``max_size`` stay bounded. Returns None when no
     subset reconciles.
 
-    The answer is the first subset in the order of ``itertools.combinations``
-    over sizes 2, 3, 4. Pre-launch order 15 (item 15C): when every amount has
-    one sign and every sum is exact (``_sums_are_exact``), the same order is
-    walked depth-first and a prefix is skipped when no completion can land in
-    [target - tolerance, target + tolerance]: its partial magnitude is already
-    above the range's far end (each further piece only adds magnitude), or it
-    plus the largest magnitudes still available cannot reach the near end.
-    Every subset reached is checked in the old order, so the first in range is
-    the old answer. Otherwise the old exhaustive loop runs.
+    The answer is the first subset in the order of ``itertools.combinations`` over sizes 2, 3, 4. When every
+    amount has one sign and every sum is exact (``_sums_are_exact``), the same order is walked depth-first
+    and a prefix is skipped when no completion can land in [target - tolerance, target + tolerance]: its
+    partial magnitude is already above the range's far end (each further piece only adds magnitude), or it
+    plus the largest magnitudes still available cannot reach the near end. Every subset reached is checked
+    in the same order, so the first in range is the same answer. Otherwise the exhaustive loop runs.
     """
     amounts = [c[1].amount for c in candidates]
     lo, hi = target_amount - tolerance, target_amount + tolerance
@@ -999,9 +974,7 @@ def _run_items(keys: list[tuple[Decimal, int]], txns: list[LedgerTransaction], s
 class _SplitCandidateIndex:
     """Open LEDGER_ONLY entries for the split pass, by sign and date, each run in (-abs(amount), position) order.
 
-    Pre-launch order 15 (item 15C). The old pass walked every LEDGER_ONLY
-    entry for every BANK_ONLY entry and then sorted the eligible ones. Here a
-    bank entry reads only what can be eligible:
+    A bank entry reads only the LEDGER_ONLY entries that can be eligible, not every one:
 
     - sign: a piece has the bank amount's sign and is never zero, so only the
       run for that sign is read (zero amounts are not indexed);
@@ -1136,17 +1109,13 @@ def _split_match_pass(
     when 2–4 LEDGER_ONLY entries sum to within ``amount_tolerance`` of
     the bank amount and fall within the bank's date window.
 
-    Sprint 833: the per-bank-item pool is capped at
-    ``config.split_match_max_candidates`` (a Paciolus convention). When the
-    cap bites and no split is found, the BANK_ONLY entry is flagged
-    ``split_search_limited`` -- it stays an open reconciling item, never
-    cleared, and the result discloses the count.
+    The per-bank-item pool is capped at ``config.split_match_max_candidates`` (a Paciolus convention). When
+    the cap bites and no split is found, the BANK_ONLY entry is flagged ``split_search_limited`` -- it stays
+    an open reconciling item, never cleared, and the result discloses the count.
 
-    Eligible pieces (Sprint 829/833): the bank amount's sign and never zero;
-    each at most abs(bank) + tolerance; with a bank date, undated or within
-    ``date_tolerance_days`` of it (0 = same day). Pre-launch order 15 (item
-    15C): the pool comes from ``_SplitCandidateIndex`` instead of a walk over
-    every LEDGER_ONLY entry; the pool, its order and the cap are unchanged.
+    Eligible pieces: the bank amount's sign and never zero; each at most abs(bank) + tolerance; with a bank
+    date, undated or within ``date_tolerance_days`` of it (0 = same day). The pool comes from
+    ``_SplitCandidateIndex``, not a walk over every LEDGER_ONLY entry.
     """
     tolerance = Decimal(str(config.amount_tolerance))
     bank_only: list[tuple[int, ReconciliationMatch]] = [
@@ -1190,7 +1159,7 @@ def _split_match_pass(
         bank_match.match_type = MatchType.SPLIT
         bank_match.match_confidence = 0.85
         bank_match.ledger_txns = [pair[1] for pair in subset]
-        bank_match.ledger_txn = subset[0][1]  # keep first for legacy consumers
+        bank_match.ledger_txn = subset[0][1]  # the first, for readers of the single field
         for ledger_match_idx, ledger_txn in subset:
             consumed_ledger_indices.add(ledger_match_idx)
             index.remove(ledger_match_idx, ledger_txn.amount)
@@ -1201,7 +1170,7 @@ def _split_match_pass(
 
 
 def split_search_disclosure(matches: list[ReconciliationMatch], config: BankRecConfig) -> dict:
-    """Describe the bounds the split-match search ran under (Sprint 833).
+    """Describe the bounds the split-match search ran under.
 
     Always emitted, so a reader can see the search was bounded even when the
     bound changed nothing. The bounds are Paciolus conventions.
@@ -1236,7 +1205,7 @@ def split_search_disclosure(matches: list[ReconciliationMatch], config: BankRecC
 
 
 # =============================================================================
-# Sprint 639 — Suggested Journal Entries for BANK_ONLY items
+# Suggested Journal Entries for BANK_ONLY items
 # =============================================================================
 
 
@@ -1340,7 +1309,7 @@ def _classify_bank_only(txn: BankTransaction) -> Optional[SuggestedJE]:
 def generate_suggested_journal_entries(
     matches: list[ReconciliationMatch],
 ) -> list[SuggestedJE]:
-    """Sprint 639: Scan BANK_ONLY matches and propose JEs for common items.
+    """Scan BANK_ONLY matches and propose JEs for common items.
 
     Only BANK_ONLY items are considered — LEDGER_ONLY items have already
     been booked and are likely outstanding checks or deposits in transit.
@@ -1382,9 +1351,8 @@ def calculate_summary(matches: list[ReconciliationMatch]) -> ReconciliationSumma
             if m.ledger_txn:
                 total_ledger += m.ledger_txn.amount
         elif m.match_type == MatchType.SPLIT:
-            # Sprint 829: a split is a match — one bank line against several
-            # ledger lines. It fell through every branch, so a reconciliation
-            # cleared entirely by splits reported 0 matched and $0 on both sides.
+            # A split is a match — one bank line against several ledger lines. Without this branch, a
+            # reconciliation cleared entirely by splits would report 0 matched and $0 on both sides.
             matched_count += 1
             if m.bank_txn:
                 matched_amount += abs(m.bank_txn.amount)
@@ -1404,9 +1372,8 @@ def calculate_summary(matches: list[ReconciliationMatch]) -> ReconciliationSumma
 
     reconciling_difference = total_bank - total_ledger
 
-    # Sprint 766: keep aggregates in Decimal end-to-end.  Quantization to
-    # 2dp HALF_UP happens at the response boundary (``to_dict``) — no more
-    # float round-trip eroding precision before storage.
+    # Keep aggregates in Decimal end-to-end.  Quantization to
+    # 2dp HALF_UP happens at the response boundary (``to_dict``).
     return ReconciliationSummary(
         matched_count=matched_count,
         matched_amount=matched_amount,
@@ -1432,12 +1399,9 @@ def export_reconciliation_csv(summary: ReconciliationSummary) -> str:
     Sections: MATCHED ITEMS, SPLIT MATCHES, OUTSTANDING DEPOSITS (BANK ONLY),
     OUTSTANDING CHECKS (LEDGER ONLY), SUMMARY.
 
-    Sprint 838: split matches (one bank line cleared by 2-4 ledger lines)
-    appeared in no section, and the Sprint 833 ``split_search_limited`` flag
-    on open bank items was not carried, so the export under-reported what
-    cleared and over-stated how exhaustively the open items were searched.
-    Every caller-supplied text cell (dates included) goes through
-    ``sanitize_csv_value`` (CWE-1236).
+    Covers split matches (one bank line cleared by 2-4 ledger lines) and the ``split_search_limited`` flag
+    on open bank items, so the export states what cleared and how exhaustively the open items were searched.
+    Every caller-supplied text cell (dates included) goes through ``sanitize_csv_value``.
     """
     output = StringIO()
     writer = safe_csv_writer(output)
@@ -1478,7 +1442,7 @@ def export_reconciliation_csv(summary: ReconciliationSummary) -> str:
 
     writer.writerow([])
 
-    # Section 2: Split Matches (Sprint 838). One group per bank line: the bank
+    # Section 2: Split Matches. One group per bank line: the bank
     # columns are filled on the group's first row only, so summing the Bank
     # Amount column counts each bank line once; every ledger piece gets a row.
     writer.writerow(["SPLIT MATCHES (ONE BANK ITEM TO MULTIPLE LEDGER ITEMS)"])
@@ -1584,7 +1548,7 @@ def export_reconciliation_csv(summary: ReconciliationSummary) -> str:
     return output.getvalue()
 
 
-# Sprint 886 (OUT-10/16): the labels every bank rec export uses, matching the screen.
+# The labels every bank rec export uses, matching the screen.
 NOT_AVAILABLE = "Not available"
 AGING_CATEGORY_LABELS = {"bank_only": "Bank only", "ledger_only": "Ledger only"}
 THRESHOLD_SOURCE_LABELS = {"caller": "Entered for this run", "default": "Paciolus default"}
@@ -1602,7 +1566,7 @@ def export_reconciliation_results_csv(
     composite_score: Optional[dict],
     active_thresholds: Optional[dict],
 ) -> str:
-    """The run's tests, aging, score and thresholds as CSV sections (Sprint 886, OUT-10).
+    """The run's tests, aging, score and thresholds as CSV sections.
 
     Appended after ``export_reconciliation_csv``. A block the request did not
     carry is written as "Not available" — never as zero or a LOW tier.
@@ -1618,7 +1582,7 @@ def export_reconciliation_results_csv(
     for t in rec_tests or []:
         writer.writerow([t["test_name"], t["flagged_count"], str(t.get("severity", "")).upper()])
 
-    # Sprint 1004: a pair test's groups (each transaction once), so every pair can be rebuilt.
+    # A pair test's groups (each transaction once), so every pair can be rebuilt.
     for t in rec_tests or []:
         groups = t.get("pair_groups")
         if not groups:
@@ -1717,7 +1681,7 @@ def export_reconciliation_results_csv(
             )
         if active_thresholds.get("date_tolerance_days") is not None:
             writer.writerow(["Date tolerance (days)", active_thresholds["date_tolerance_days"], "Paciolus default"])
-        # Sprint 999: the transfer pair test's threshold (inclusive) and pairing tolerance.
+        # The transfer pair test's threshold (inclusive) and pairing tolerance.
         interbank_threshold, interbank_tolerance = interbank_thresholds_applied(active_thresholds)
         writer.writerow(
             [
@@ -1733,8 +1697,8 @@ def export_reconciliation_results_csv(
     return output.getvalue()
 
 
-# Sprint 838: per-row note on a BANK_ONLY item whose split-match candidate
-# pool exceeded the cap (Sprint 833) -- mirrors the UI badge wording intent.
+# Per-row note on a BANK_ONLY item whose split-match candidate
+# pool exceeded the cap -- mirrors the UI badge wording intent.
 SPLIT_SEARCH_LIMITED_CSV_NOTE = (
     "Limited - candidate pool exceeded the split-search cap; a split may exist that was not found"
 )
@@ -1758,7 +1722,7 @@ class RecFlaggedItem:
     details: Optional[dict] = None
 
     def __post_init__(self) -> None:
-        # Sprint 766: coerce float / int / str amount inputs to Decimal.
+        # Coerce float / int / str amount inputs to Decimal.
         self.amount = safe_decimal(self.amount)
 
     def to_dict(self) -> dict:
@@ -1784,10 +1748,10 @@ class RecTestResult:
     test_name: str
     flagged_count: int = 0
     severity: str = "low"  # "low", "medium", "high"
-    # Sprint 887 (OUT-17): the identifier the procedure library is keyed by.
+    # The identifier the procedure library is keyed by.
     test_key: str = ""
     flagged_items: list[RecFlaggedItem] = field(default_factory=list)
-    # Sprint 1004: a pair test (same-day transfers) lists each transaction once
+    # A pair test (same-day transfers) lists each transaction once
     # in ``flagged_items`` and each group of transactions that pair with one
     # another once here, with the rule that rebuilds every pair. ``flagged_count``
     # stays the number of pairs, and ``pair_flags_by_severity`` the flags the
@@ -1832,7 +1796,7 @@ class OutstandingItemsAging:
     oldest_item_amount: Decimal = field(default_factory=lambda: Decimal("0"))
 
     def __post_init__(self) -> None:
-        # Sprint 766: coerce float / int / str inputs to Decimal.
+        # Coerce float / int / str inputs to Decimal.
         self.oldest_item_amount = safe_decimal(self.oldest_item_amount)
 
     def to_dict(self) -> dict:
@@ -1864,11 +1828,9 @@ def _test_stale_deposits(
 ) -> RecTestResult:
     """Flag deposits in transit older than 10 days.
 
-    Sprint 829: a deposit in transit is a receipt in the books that the bank
-    has not yet credited — a LEDGER-only receipt. The test read BANK-only
-    items (bank activity missing from the books: fees, interest, returned
-    items), so it never saw a deposit in transit and called bank credits
-    "deposits outstanding".
+    A deposit in transit is a receipt in the books that the bank has not yet credited — a LEDGER-only
+    receipt. BANK-only items are bank activity missing from the books (fees, interest, returned items), not
+    deposits outstanding.
     """
     flagged: list[RecFlaggedItem] = []
     for m in ledger_only_items:
@@ -1908,7 +1870,7 @@ def _test_stale_checks(
 ) -> RecTestResult:
     """Flag outstanding checks (ledger-only payments) older than 90 days.
 
-    Sprint 829: receipts are deposits in transit (above), not checks.
+    Receipts are deposits in transit (above), not checks.
     """
     flagged: list[RecFlaggedItem] = []
     for m in ledger_only_items:
@@ -2002,15 +1964,12 @@ def _test_interbank_transfers(
     """Flag same-day debit/credit pairs with both sides at or above ``threshold``
     whose amounts agree within ``tolerance`` (potential interbank transfers).
 
-    Sprint 1004 (pre-launch prompt 9B): transactions from both sources are
-    considered, as before. Each transaction that pairs is reported once with its
-    partner count, and each date's transactions are split into groups wherever
-    two neighbouring amounts are further apart than the tolerance (no pair can
-    cross such a gap), so a group lists its members once and every pair follows
-    from them and the rule. Partners are counted by binary search on the sorted
-    amounts: cost and output grow with transactions, not pairs (300 + 300 rows
-    of one amount built 90,000 flags before). ``flagged_count`` is still the
-    number of pairs.
+    Transactions from both sources are considered. Each transaction that pairs is reported once with its
+    partner count, and each date's transactions are split into groups wherever two neighbouring amounts are
+    further apart than the tolerance (no pair can cross such a gap), so a group lists its members once and
+    every pair follows from them and the rule. Partners are counted by binary search on the sorted amounts:
+    cost and output grow with transactions, not pairs (300 + 300 rows of one amount make 90,000 pairs).
+    ``flagged_count`` is the number of pairs.
     """
     threshold = safe_decimal(threshold)
     tolerance = safe_decimal(tolerance)
@@ -2230,9 +2189,8 @@ def compute_bank_rec_diagnostic_score(
     """
     score = 0.0
     pm_d = safe_decimal(performance_materiality)
-    # Sprint 766: ``summary.reconciling_difference`` is now Decimal end
-    # to end — no coercion needed (kept ``safe_decimal`` for legacy
-    # float-typed callers that bypass ``calculate_summary``).
+    # ``summary.reconciling_difference`` is Decimal end to end (``safe_decimal`` covers float-typed callers
+    # that bypass ``calculate_summary``).
     reconciling_diff = safe_decimal(summary.reconciling_difference)
 
     has_diff = abs(reconciling_diff) > DIFFERENCE_TOLERANCE
@@ -2279,7 +2237,7 @@ def compute_bank_rec_diagnostic_score(
 
     score = min(score, SCORE_MAX)
 
-    # Risk tier (the shared bands, Sprint 999)
+    # Risk tier (the shared bands)
     tier = score_to_risk_tier(score).value
 
     # Aggregate severity counts
@@ -2294,7 +2252,7 @@ def compute_bank_rec_diagnostic_score(
         if t.flagged_count > 0:
             top_findings.append(f"{t.test_name}: {counted(t.flagged_count, 'item')} flagged")
         if t.pair_flags_by_severity is not None:
-            # Sprint 1004: one flag per pair, as before the items became transactions.
+            # One flag per pair, though the items are transactions.
             high_sev += t.pair_flags_by_severity.get("high", 0)
             med_sev += t.pair_flags_by_severity.get("medium", 0)
             low_sev += t.pair_flags_by_severity.get("low", 0)
@@ -2317,7 +2275,7 @@ def compute_bank_rec_diagnostic_score(
         "total_flagged": total_flagged,
         "flag_rate": flag_rate,
         "flags_by_severity": {"high": high_sev, "medium": med_sev, "low": low_sev},
-        # Sprint 886 (OUT-10): the tests this run actually ran (was a hard-coded 8).
+        # The tests this run actually ran.
         "tests_run": len(rec_tests),
         "total_entries": total_txns,
         "top_findings": top_findings,
@@ -2404,9 +2362,9 @@ def reconcile_bank_statement(
     # 4. Calculate summary
     summary = calculate_summary(matches)
 
-    # Sprint 829: outstanding items are aged to the statement's closing date,
-    # not the day the file is processed — a December reconciliation reviewed
-    # in March had every reconciling item reported as months stale.
+    # Outstanding items are aged to the statement's closing date, not the day the file is processed —
+    # otherwise a December reconciliation reviewed in March would report every reconciling item as months
+    # stale.
     statement_dates = [d for d in (parse_date(t.date) for t in bank_txns) if d]
     statement_end = max(statement_dates) if statement_dates else None
 
@@ -2427,10 +2385,10 @@ def reconcile_bank_statement(
         rec_tests, summary, performance_materiality=config.performance_materiality
     )
 
-    # 8. Sprint 639: Propose JEs for common BANK_ONLY items (fees, interest, NSF)
+    # 8. Propose JEs for common BANK_ONLY items (fees, interest, NSF)
     suggested_jes = generate_suggested_journal_entries(matches)
 
-    # Sprint 763: emit the thresholds the engine actually applied so memos
+    # Emit the thresholds the engine actually applied so memos
     # and PDFs can disclose them.  Decimals serialize to strings to
     # preserve precision through JSON.
     active_thresholds = {

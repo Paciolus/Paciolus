@@ -1,6 +1,5 @@
 """
 Paciolus — Population Profile PDF Memo Generator
-Sprint 287: Phase XXXIX / Sprint 511: Enrichment
 
 Custom memo using memo_base.py primitives. Pattern B (custom sections).
 Sections: Header → Scope → Descriptive Statistics → Magnitude Distribution →
@@ -44,7 +43,7 @@ from shared.scope_methodology import (
     build_scope_statement,
 )
 
-# _standard_table_style consolidated into shared.memo_base.standard_table_style (Sprint 527)
+# _standard_table_style is shared.memo_base.standard_table_style
 _standard_table_style = standard_table_style
 
 
@@ -209,9 +208,9 @@ def generate_population_profile_memo(
         story.append(stats_table)
         story.append(Spacer(1, 8))
 
-        # Sprint 887 (OUT-22): skew and outliers only from an explicit statistic; plain facts
-        # for all-zero and uniform populations (the old text always called the maximum
-        # "a significant outlier", divided by a zero mean, and read mean = median as left skew).
+        # Skew and outliers only from an explicit statistic; plain facts for all-zero and uniform
+        # populations, where a maximum is not an outlier, the mean may be zero, and mean = median is not
+        # skew.
         story.append(Paragraph(user_text(_describe_distribution(profile_result)), styles["MemoBody"]))
         story.append(Spacer(1, 12))
 
@@ -768,7 +767,7 @@ def generate_population_profile_memo(
             "source_document_title": source_document_title or "",
             "source_context_note": source_context_note or "",
             "fiscal_year_end": fiscal_year_end or "",
-            # Sprint 983: printed on the cover, as the testing memos do.
+            # Printed on the cover, as the testing memos do.
             "prepared_by": prepared_by or "",
             "reviewed_by": reviewed_by or "",
         },

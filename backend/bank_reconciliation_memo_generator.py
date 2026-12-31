@@ -1,5 +1,5 @@
 """
-Bank Reconciliation Testing Memo PDF Generator (Sprint 128 / Sprint 503 rewrite)
+Bank Reconciliation Testing Memo PDF Generator
 
 Auto-generated reconciliation memo with reference to ISA 500 (Audit Evidence).
 The tool reconciles the client's bank and ledger records; a bank confirmation
@@ -107,7 +107,7 @@ _TEST_DESCRIPTIONS: dict[str, str] = {
         "use for payments that did not clear. NSF items may indicate customer financial "
         "distress or payment fraud, a risk the auditor considers under ISA 240."
     ),
-    # Sprint 999: "{interbank_scope}" is filled from the run's applied thresholds
+    # "{interbank_scope}" is filled from the run's applied thresholds
     # (_interbank_values). "above $10,000" put a $10,000.00 pair out of scope in
     # the memo while the engine flagged it.
     "interbank_transfers": (
@@ -189,11 +189,11 @@ def _build_methodology_table(
     story.append(Spacer(1, 8))
 
 
-# Sprint 969 (A-01): the four signed reconciling-item totals. Items in the books
+# The four signed reconciling-item totals. Items in the books
 # but not yet at the bank (deposits in transit, outstanding checks) adjust the
 # bank side; items at the bank but not yet in the books (interest, direct
 # credits, fees, returned items) adjust the book side. Same method as the
-# app's ReconciliationBridge (Sprint 829).
+# app's ReconciliationBridge.
 _BRIDGE_KEYS = (
     "deposits_in_transit",
     "outstanding_checks",
@@ -373,7 +373,7 @@ def _build_reconciliation_results(
     )
     story.append(Spacer(1, 8))
 
-    # IMPROVEMENT-02 / Sprint 969 (A-01): Ending Balance Reconciliation
+    # Ending Balance Reconciliation
     ending_balance = rec_result.get("ending_balance_reconciliation")
     if ending_balance:
         _build_ending_balance_bridge(story, styles, summary, ending_balance)
@@ -437,11 +437,9 @@ def _build_outstanding_aging_tables(
 ) -> None:
     """Build Section IV: Outstanding Items, aged as the engine aged them.
 
-    Sprint 886 (OUT-10): reads ``outstanding_aging`` — one entry per category
+    Reads ``outstanding_aging`` — one entry per category
     (bank only, ledger only) with counts over 10 and 30 days and the oldest
-    item, aged to the statement's closing date. The previous code read an
-    ``aging_summary`` / ``outstanding_deposits`` structure the engine never
-    emits, so the aging never printed.
+    item, aged to the statement's closing date.
     """
     bank_only = summary.get("bank_only_count", 0)
     ledger_only = summary.get("ledger_only_count", 0)
@@ -505,7 +503,7 @@ def _build_outstanding_aging_tables(
 
 
 def _build_thresholds_applied(story: list, styles: dict, rec_result: dict) -> None:
-    """The thresholds the run applied and where each came from (Sprint 886, OUT-10/16)."""
+    """The thresholds the run applied and where each came from."""
     thresholds = rec_result.get("active_thresholds")
     story.append(Paragraph("<b>Thresholds applied</b>", styles["MemoBodySmall"]))
     if thresholds is None:
@@ -525,7 +523,7 @@ def _build_thresholds_applied(story: list, styles: dict, rec_result: dict) -> No
         lines.append(("Amount tolerance", f"${thresholds['amount_tolerance']:,.2f} \u2014 Paciolus default"))
     if thresholds.get("date_tolerance_days") is not None:
         lines.append(("Date tolerance", f"{thresholds['date_tolerance_days']} days \u2014 Paciolus default"))
-    # Sprint 999: the transfer pair test's threshold (inclusive) and pairing tolerance.
+    # The transfer pair test's threshold (inclusive) and pairing tolerance.
     interbank_threshold, interbank_tolerance = interbank_thresholds_applied(thresholds)
     lines.append(
         (
@@ -673,7 +671,7 @@ def _build_key_findings(
         )
         if rt.get("pair_groups"):
             _build_transfer_groups(story, styles, doc_width, rt)
-        # Sprint 887 (OUT-17): the test's own identifier; a test without one gets no suggestion.
+        # The test's own identifier; a test without one gets no suggestion.
         procedure = get_follow_up_procedure(
             "bank_reconciliation", str(rt.get("test_key") or ""), values=_interbank_values(rec_result)
         )
@@ -682,7 +680,7 @@ def _build_key_findings(
         story.append(Spacer(1, 4))
 
     if finding_num == 0:
-        # Sprint 893: say what the tests flagged, not whether investigation is needed (the auditor decides).
+        # Say what the tests flagged, not whether investigation is needed (the auditor decides).
         story.append(
             Paragraph(
                 "No exceptions flagged: the reconciliation tests flagged no items."
@@ -716,7 +714,7 @@ _MAX_GROUP_ROWS = 20
 
 
 def _build_transfer_groups(story: list, styles: dict, doc_width: float, rt: dict[str, Any]) -> None:
-    """Sprint 1004: the same-day transfer pairs as groups listed once.
+    """The same-day transfer pairs as groups listed once.
 
     Each group's debits and credits pair whenever their amounts agree within the
     tolerance; the count above is the number of pairs, the table lists each
@@ -814,7 +812,7 @@ def generate_bank_rec_memo(
         bank_detection = rec_result.get("bank_column_detection", {})
         ledger_detection = rec_result.get("ledger_column_detection", {})
         test_results = rec_result.get("test_results", [])
-        # Sprint 886 (OUT-10): None when the export did not carry it — printed
+        # None when the export did not carry it — printed
         # as "Not available", never as a LOW tier or a zero score.
         composite = rec_result.get("composite_score")
 
@@ -891,7 +889,7 @@ def generate_bank_rec_memo(
             )
             story.append(Spacer(1, 8))
 
-        # Sprint 833: the split-match search is bounded (a Paciolus convention);
+        # The split-match search is bounded (a Paciolus convention);
         # disclose the bounds and how many open bank items were not searched
         # exhaustively. Those items remain reconciling items in Section IV.
         _build_thresholds_applied(story, styles, rec_result)
@@ -902,7 +900,7 @@ def generate_bank_rec_memo(
             story.append(Paragraph(f"<b>Split matching:</b> {xml_escape(str(split_note))}", styles["MemoBodySmall"]))
             story.append(Spacer(1, 6))
 
-        # Sprint 1098: which methodology ran; the full record is the appendix.
+        # Which methodology ran; the full record is the appendix.
         build_methodology_identity(story, styles, rec_result.get("methodology"))
 
         # Methodology statement
@@ -1007,9 +1005,9 @@ def generate_bank_rec_memo(
         score_text = f"{composite['score']:.1f}" if composite else ""
         tier_label = f"{base_tier_label} ({score_text}/100)"
 
-        # BUG-002: dict-based conclusion lookup (replaces if/elif chain)
+        # Dict-based conclusion lookup
         _bank_rec_suffixes = {
-            # PR #235 review: a low composite does not mean no test flagged anything
+            # A low composite does not mean no test flagged anything
             # (high-value and stale items add only a few points), so this tier makes
             # no claim about individual items.
             "low": (
@@ -1074,7 +1072,7 @@ def generate_bank_rec_memo(
             ),
         )
 
-        # APPENDIX (Sprint 1098)
+        # APPENDIX
         build_methodology_appendix(story, styles, doc_width, rec_result.get("methodology"))
 
     pdf_bytes = render_memo(

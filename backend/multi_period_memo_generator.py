@@ -1,5 +1,5 @@
 """
-Multi-Period Comparison Memo PDF Generator (Sprint 128 / Sprint 505)
+Multi-Period Comparison Memo PDF Generator
 
 Auto-generated analytical procedures memo per ISA 520 (Analytical Procedures) /
 PCAOB AS 2305 (Substantive Analytical Procedures).
@@ -64,7 +64,7 @@ def _format_currency(value: float) -> str:
 
 
 def _display_change(movement: dict[str, Any]) -> tuple[float, Optional[float]]:
-    """Sprint 917 (MP-4): change amount and % on the economic basis (raw when absent)."""
+    """Change amount and % on the economic basis (raw when absent)."""
     amount = movement.get("display_change_amount")
     if amount is None:
         return float(movement.get("change_amount", 0) or 0), movement.get("change_percent")
@@ -86,7 +86,7 @@ def _build_results_summary_text(
     counts: dict[str, int],
     thresholds: Optional[dict[str, Any]],
 ) -> str:
-    """State the score, the movement counts and the thresholds applied (Sprint 887 / OUT-07).
+    """State the score, the movement counts and the thresholds applied.
 
     The software reports what its tests flagged; the auditor evaluates it. The
     summary therefore says nothing about whether further procedures are needed,
@@ -146,7 +146,7 @@ def _build_significant_movements_table(
         name = m.get("account_name", "")
         prior = format_balance(m.get("prior_balance", 0))
         current = format_balance(m.get("current_balance", 0))
-        # Sprint 917 (MP-4): the change on the economic basis the Type column uses.
+        # The change on the economic basis the Type column uses.
         change_amount, pct = _display_change(m)
         change = _format_currency(change_amount)
         pct_str = f"{pct:+.1f}%" if pct is not None else "N/A"
@@ -216,9 +216,9 @@ _MOVEMENT_PROCEDURES: dict[tuple[str, str], str] = {
     ("expense", "closed"): "apc_expense_decrease",
 }
 
-# Sprint 945: the classifier's type (as the comparison placed the account) picks the
-# procedure; the account name no longer does ("Accrued Rent" read as an expense,
-# "Deferred Revenue" as revenue, anything unmatched as an asset).
+# The classifier's type (as the comparison placed the account) picks the procedure, not the account name: by
+# name "Accrued Rent" would read as an expense, "Deferred Revenue" as revenue, and anything unmatched as an
+# asset.
 _PROCEDURE_CATEGORY_BY_TYPE: dict[str, str] = {
     "asset": "asset",
     "liability": "liability",
@@ -302,7 +302,7 @@ def _build_suggested_procedures(
         procedure_text = get_follow_up_procedure("multi_period", procedure_key)
         if not procedure_text:
             procedure_text = get_follow_up_procedure("multi_period", "significant_movement")
-        _, pct = _display_change(m)  # Sprint 917 (MP-4): the economic basis
+        _, pct = _display_change(m)  # The economic basis
         pct_str = f" ({pct:+.1f}%)" if pct is not None else ""
 
         story.append(
@@ -317,7 +317,7 @@ def _build_suggested_procedures(
 
 
 # =============================================================================
-# CONTENT: Ratio Trends (Sprint 917, MP-1)
+# CONTENT: Ratio Trends
 # =============================================================================
 
 
@@ -335,16 +335,13 @@ def _build_ratio_trends_table(
     prior_label: str,
     current_label: str,
 ) -> None:
-    """Ratio trends from every account in each period (Sprint 917, MP-1).
+    """Ratio trends from every account in each period.
 
     The inputs are the comparison engine's ``ratio_trends``: each period run
     through the trial balance tool's ``extract_category_totals`` and
     ``RatioEngine`` over every account, by account type and signed balance — so
     returns and discounts net against sales, and gross margin is the trial balance
-    tool's own figure. Before Sprint 917 this section summed absolute balances of
-    the *significant* movements matched by name keyword ("Salaries - Sales" as
-    revenue, "Bank Service Charges" as cash) and printed a 50.8% gross margin for
-    a 33.6% business. With no ``ratio_trends`` (an older payload) the section is
+    tool's own figure. With no ``ratio_trends`` the section is
     omitted rather than estimated.
     """
     if not ratio_trends:
@@ -607,7 +604,7 @@ def _build_dormant_accounts_detail(
 
 
 # =============================================================================
-# CONTENT: New and Closed Account Detail
+# New and Closed Account Detail
 # =============================================================================
 
 
@@ -717,7 +714,7 @@ def _build_new_closed_account_detail(
 
 
 # =============================================================================
-# CONTENT: Reclassified Accounts (Sprint 945)
+# CONTENT: Reclassified Accounts
 # =============================================================================
 
 _RECLASSIFIED_NAMES_SHOWN = 20
@@ -778,7 +775,7 @@ def _build_lead_sheet_table(
         count = str(ls.get("account_count", 0))
         prior_total = ls.get("prior_total", 0)
         current_total = ls.get("current_total", 0)
-        # Sprint 917 (MP-4): the economic basis when the payload carries it.
+        # The economic basis when the payload carries it.
         net_change = ls.get("display_net_change")
         if net_change is None:
             net_change = ls.get("net_change", 0)
@@ -819,7 +816,7 @@ def _build_cash_context(
 ) -> None:
     """Add cross-reference note for large cash increases.
 
-    Sprint 945: an account is cash when the comparison placed it on lead sheet A (cash
+    An account is cash when the comparison placed it on lead sheet A (cash
     and cash equivalents) — not when its name contains "cash" or "bank".
     """
     cash_movements = [
@@ -946,7 +943,7 @@ def generate_multi_period_memo(
             scope_lines.append(create_leader_dots("Dormant Accounts", str(dormant_count)))
         if reclassified_count > 0:
             scope_lines.append(create_leader_dots("Reclassified Between Periods", str(reclassified_count)))
-        # Sprint 917 (MP-8): say whether each period's trial balance balanced.
+        # Say whether each period's trial balance balanced.
         period_balances = comparison_result.get("period_balances") or []
         out_of_balance = [pb for pb in period_balances if not pb.get("balanced", True)]
         for pb in out_of_balance:
@@ -985,7 +982,7 @@ def generate_multi_period_memo(
             "increase": "Increases",
             "decrease": "Decreases",
             "unchanged": "Unchanged",
-            # Sprint 917 (MP-3): budget lines with no actuals in either period.
+            # Budget lines with no actuals in either period.
             "budget_only": "Budget Lines Without Actuals",
         }
         for type_key, type_label in type_labels.items():
@@ -1067,13 +1064,13 @@ def generate_multi_period_memo(
         # Dormant Account Detail
         _build_dormant_accounts_detail(story, styles, dormant_accounts)
         if dormant_count > 0 and not dormant_accounts:
-            # Sprint 886: a count without the names — say so, never an empty list.
+            # A count without the names — say so, never an empty list.
             story.append(Paragraph(create_leader_dots("Dormant account names", "Not available"), styles["MemoLeader"]))
 
         # New and Closed Account Detail
         _build_new_closed_account_detail(story, styles, new_accounts, closed_accounts)
 
-        # Sprint 945: accounts typed differently in the two periods
+        # Accounts typed differently in the two periods
         _build_reclassified_accounts(story, styles, reclassified_accounts, reclassified_count)
 
         # Ratio Trends (computed from full TB population)
@@ -1101,7 +1098,7 @@ def generate_multi_period_memo(
             story.append(Paragraph(f"{user_text(section_num)}. Lead Sheet Summary", styles["MemoSection"]))
             story.append(LedgerRule(doc_width))
             _build_lead_sheet_table(story, styles, stripped_summaries)
-            # Sprint 886: the screen lists each lead sheet's accounts; the memo does not.
+            # The screen lists each lead sheet's accounts; the memo does not.
             story.append(
                 Paragraph(
                     "Account-level detail for each lead sheet is not reproduced in this memo. It is shown on "
@@ -1115,7 +1112,7 @@ def generate_multi_period_memo(
         # ================================================================
         # METHODOLOGY & AUTHORITATIVE REFERENCES
         # ================================================================
-        # Sprint 1099: which methodology ran; the full record is the appendix.
+        # Which methodology ran; the full record is the appendix.
         build_methodology_identity(story, styles, comparison_result.get("methodology"))
         build_methodology_statement(
             story,

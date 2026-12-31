@@ -1,8 +1,7 @@
 """
 Shared Testing Enums
 
-Extracted from JE/AP/Payroll testing engines.
-All three engines had identical enum definitions; this is the single source of truth.
+The single source of truth for the enums the testing engines share.
 
 Used by:
 - je_testing_engine.py

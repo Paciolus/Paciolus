@@ -42,7 +42,7 @@ class ExcelColors:
     LIGHT_GRAY = "F5F4F2"
 
 
-# Sprint 813: per-row styles hoisted out of the TB / anomaly loops — one object
+# Per-row styles hoisted out of the TB / anomaly loops — one object
 # each instead of one per cell. openpyxl copies a style into the workbook's
 # style table on assignment, so sharing the instances is safe.
 _MATERIAL_ROW_FILL = PatternFill("solid", fgColor=ExcelColors.LIGHT_GRAY)
@@ -144,11 +144,11 @@ class PaciolusWorkpaperGenerator:
         self.audit_result = audit_result
         self.filename = filename
         self.wb = Workbook()
-        # Sprint 53: Workpaper fields (deprecated Sprint 7 — gated by include_signoff)
+        # Workpaper fields (deprecated — gated by include_signoff)
         self.prepared_by = prepared_by
         self.reviewed_by = reviewed_by
-        # Sprint 885 (OUT-02): a real date (written as a date cell), never free text.
-        # Sprint 887 (OUT-29): None (a blank cell) unless the firm supplied a date.
+        # A real date (written as a date cell), never free text.
+        # None (a blank cell) unless the firm supplied a date.
         self.workpaper_date = as_date(workpaper_date)
         self.include_signoff = include_signoff
 
@@ -248,7 +248,7 @@ class PaciolusWorkpaperGenerator:
             else:
                 ws[f"B{i}"].alignment = Alignment(horizontal="right")
             if label == "Materiality Threshold":
-                # Sprint 886 (OUT-09): where the threshold came from, beside it.
+                # Where the threshold came from, beside it.
                 put_ref(ws, f"C{i}", self._materiality_label())
                 ws[f"C{i}"].font = Font(color=ExcelColors.OBSIDIAN_500, size=9, italic=True)
 
@@ -258,7 +258,7 @@ class PaciolusWorkpaperGenerator:
             put_ref(ws, f"A{row}", "Sheets Consolidated")
             put_ref(ws, f"B{row}", self.audit_result.get("sheet_count", 0))
 
-        # Sprint 53: Workpaper signoff section (deprecated Sprint 7 — gated by include_signoff)
+        # Workpaper signoff section (deprecated — gated by include_signoff)
         signoff_start = 17
         if self.include_signoff and (self.prepared_by or self.reviewed_by):
             put_ref(ws, f"A{signoff_start}", "Workpaper Sign-Off")
@@ -295,7 +295,7 @@ class PaciolusWorkpaperGenerator:
             "internal evaluation and professional judgment. It does not constitute an audit, review,",
         )
         put_ref(ws, f"A{disclaimer_start + 2}", "or attestation engagement and provides no assurance.")
-        # Sprint 975: the register-driven "Sources and dates" line (industry reference values).
+        # The register-driven "Sources and dates" line (industry reference values).
         from source_currency import sources_line
 
         put_ref(ws, f"A{disclaimer_start + 3}", sources_line("trial_balance", memo=True))
@@ -311,11 +311,9 @@ class PaciolusWorkpaperGenerator:
     def _build_standardized_tb_tab(self) -> None:
         """Build the Trial Balance tab: every account once, totals from its rows.
 
-        Sprint 884 (OUT-04): this tab ("Standardized TB") used to list only the
-        flagged accounts — one row per flag — above the full ledger's debit and
-        credit totals. It now lists every account in ``all_accounts`` once,
-        marks the flagged ones, and totals the rows as shown (half-up to cents).
-        The flags themselves are on the "Flagged Accounts" tab.
+        This tab ("Standardized TB") lists every account in ``all_accounts`` once, marks the flagged ones,
+        and totals the rows as shown (half-up to cents). The flags themselves are on the "Flagged Accounts"
+        tab.
         """
         ws = self.wb.create_sheet("Trial Balance", 1)
 
@@ -397,7 +395,7 @@ class PaciolusWorkpaperGenerator:
         ws.column_dimensions["F"].width = 15
 
     def _write_flag_subtotal(self, ws: Worksheet, row: int, label: str, amount: Any) -> None:
-        """Sprint 884 (OUT-04): a labelled subtotal under the Amount column."""
+        """A labelled subtotal under the Amount column."""
         put(ws, row, 1, label).font = Font(bold=True)
         cell = put(ws, row, 5, float(amount))
         cell.style = "currency_style"
@@ -406,17 +404,15 @@ class PaciolusWorkpaperGenerator:
     def _build_anomalies_tab(self) -> None:
         """Build the Flagged Accounts tab: one row per flag, with subtotals.
 
-        Sprint 884 (OUT-04): renamed from "Flagged Anomalies"; each section
-        ends with a subtotal of its rows as shown, and a total of both
-        sections follows. An account flagged twice appears twice here — once
-        per flag — and once on the Trial Balance tab.
+        Each section ends with a subtotal of its rows as shown, and a total of both sections follows. An
+        account flagged twice appears twice here — once per flag — and once on the Trial Balance tab.
         """
         ws = self.wb.create_sheet("Flagged Accounts", 2)
 
         # Title
         put_ref(ws, "A1", "Flagged Accounts")
         ws["A1"].style = "title_style"
-        ws.merge_cells("A1:G1")  # Sprint 53: Extended for Ref column
+        ws.merge_cells("A1:G1")  # Extended for Ref column
 
         # Subtitle
         put_ref(
@@ -427,7 +423,7 @@ class PaciolusWorkpaperGenerator:
         )
         ws["A2"].style = "subtitle_style"
 
-        # Headers - Sprint 53: Added Ref column
+        # Headers, with a Ref column
         headers = ["Ref", "Account", "Type", "Issue", "Amount", "Severity", "Classification"]
         for col, header in enumerate(headers, start=1):
             cell = put(ws, 4, col, header)
@@ -435,9 +431,8 @@ class PaciolusWorkpaperGenerator:
 
         abnormal_balances = self.audit_result.get("abnormal_balances", [])
 
-        # Separate material and immaterial. Sprint 927: materiality-coverage rows are
-        # not anomalies (Sprint 668) — the sheet listed them as "MATERIAL RISKS" and
-        # added them to the subtotals; they now have their own section, outside the totals.
+        # Separate material and immaterial. Materiality-coverage rows are not anomalies; they have their own
+        # section, outside the totals.
         from audit.risk_summary import structural_findings
 
         findings = structural_findings(abnormal_balances)
@@ -452,11 +447,11 @@ class PaciolusWorkpaperGenerator:
         if material:
             put(ws, row, 1, f"MATERIAL RISKS ({len(material)})")
             ws.cell(row=row, column=1).font = Font(bold=True, color=ExcelColors.CLAY, size=11)
-            ws.merge_cells(f"A{row}:G{row}")  # Sprint 53: Extended
+            ws.merge_cells(f"A{row}:G{row}")  # Extended
             row += 1
 
             for idx, ab in enumerate(material, start=1):
-                # Sprint 53: Reference number
+                # Reference number
                 ref_num = f"TB-M{idx:03d}"
                 put(ws, row, 1, ref_num)
                 ws.cell(row=row, column=1).font = _ANOMALY_REF_FONT
@@ -486,11 +481,11 @@ class PaciolusWorkpaperGenerator:
         if immaterial:
             put(ws, row, 1, f"IMMATERIAL ITEMS ({len(immaterial)})")
             ws.cell(row=row, column=1).font = Font(bold=True, color=ExcelColors.OBSIDIAN_500, size=11)
-            ws.merge_cells(f"A{row}:G{row}")  # Sprint 53: Extended
+            ws.merge_cells(f"A{row}:G{row}")  # Extended
             row += 1
 
             for idx, ab in enumerate(immaterial, start=1):
-                # Sprint 53: Reference number
+                # Reference number
                 ref_num = f"TB-I{idx:03d}"
                 put(ws, row, 1, ref_num)
                 ws.cell(row=row, column=1).font = _ANOMALY_REF_FONT
@@ -558,7 +553,7 @@ class PaciolusWorkpaperGenerator:
         ws.column_dimensions["F"].width = 15
 
     def _materiality_label(self) -> str:
-        """Sprint 886 (OUT-09/16): the threshold's purpose and origin, as the PDF prints them."""
+        """The threshold's purpose and origin, as the PDF prints them."""
         return materiality_basis_label(
             self.audit_result.get("materiality_basis"), self.audit_result.get("materiality_source")
         )
@@ -582,7 +577,7 @@ class PaciolusWorkpaperGenerator:
             cell = put(ws, 4, col, header)
             cell.style = "header_style"
 
-        # Sprint 886 (OUT-09): analytics absent from the request is "Not available",
+        # Analytics absent from the request is "Not available",
         # never "insufficient data" or $0.
         analytics = self.audit_result.get("analytics")
         supplied = analytics is not None
@@ -607,9 +602,8 @@ class PaciolusWorkpaperGenerator:
 
             value = ratio_data.get("value")
             if value is not None:
-                # Sprint 886 (OUT-09): format by the ratio's declared unit, so the cell
-                # reads as the screen's display value. No unit (an analysis from before
-                # units existed): the screen's text, never a guess from the value's size.
+                # Format by the ratio's declared unit, so the cell reads as the screen's display value. No
+                # unit (an older analysis): the screen's text, never a guess from the value's size.
                 unit = ratio_data.get("unit")
                 if unit in _RATIO_NUMBER_FORMATS:
                     put(ws, row, 2, value / 100 if unit == "percent" else value)
@@ -652,8 +646,8 @@ class PaciolusWorkpaperGenerator:
 
             row += 2  # Spacer
 
-        # Sprint 832: equity-basis disclosure beside the ratios that use equity.
-        # Sprint 933: the debt-basis disclosure beside the current ratio.
+        # Equity-basis disclosure beside the ratios that use equity.
+        # The debt-basis disclosure beside the current ratio.
         for basis_note in (analytics.get("equity_basis_note"), analytics.get("debt_basis_note")):
             if not basis_note:
                 continue
@@ -663,7 +657,7 @@ class PaciolusWorkpaperGenerator:
             ws.merge_cells(f"A{row}:D{row}")
             row += 1
 
-        # Sprint 931 (P1-1): the screen says what the ratios leave out; the tab did not.
+        # Say what the ratios leave out, as the screen does.
         excluded = analytics.get("excluded_accounts") or {}
         excluded_count = int(excluded.get("count") or 0)
         if excluded_count > 0:
@@ -720,7 +714,7 @@ class PaciolusWorkpaperGenerator:
         ws.column_dimensions["D"].width = 50
 
 
-# Sprint 886 (OUT-09): Excel number format per ratio unit (ratio_engine.RATIO_UNITS),
+# Excel number format per ratio unit (ratio_engine.RATIO_UNITS),
 # each matching the screen's display_value ("2.25", "40.0%", "3.10x", "45 days").
 _RATIO_NUMBER_FORMATS = {
     "ratio": "0.00",
@@ -733,7 +727,7 @@ _RATIO_NUMBER_FORMATS = {
 def _fs_amount(ws: Worksheet, row: int, value: Any, label: str) -> None:
     """Write a statement amount in column B, exactly.
 
-    Sprint 884 (TQ-12, OUT-19): the amount is a Decimal at cents (written digit
+    The amount is a Decimal at cents (written digit
     for digit, see shared/excel_exact.py). Where it has more than the 15
     significant digits Excel keeps, column D carries an exact text copy and
     says the number in column B is approximate.
@@ -746,7 +740,7 @@ def _fs_amount(ws: Worksheet, row: int, value: Any, label: str) -> None:
 
 
 def _cash_flow_total(ws: Worksheet, row: int, cf: Any, value: Any, label: str) -> None:
-    """A section total or the net change in cash: a figure only when a prior period was given (Sprint 1129)."""
+    """A section total or the net change in cash: a figure only when a prior period was given."""
     if cf.has_prior_period:
         _fs_amount(ws, row, value, label)
     else:
@@ -765,14 +759,14 @@ def generate_financial_statements_excel(
     """
     Generate an Excel workbook with Balance Sheet and Income Statement tabs.
 
-    Sprint 71: Financial Statements Excel using Oat & Obsidian theme.
+    Financial Statements Excel using Oat & Obsidian theme.
 
     Args:
         statements: FinancialStatements dataclass from FinancialStatementBuilder
         prepared_by: Name of preparer (deprecated — ignored unless include_signoff=True)
         reviewed_by: Name of reviewer (deprecated — ignored unless include_signoff=True)
         workpaper_date: Date for workpaper signoff (deprecated — ignored unless include_signoff=True)
-        include_signoff: If True, render signoff section (default False since Sprint 7)
+        include_signoff: If True, render signoff section (default False)
     """
     wb = Workbook()
     wb.remove(wb.active)
@@ -869,17 +863,17 @@ def generate_financial_statements_excel(
         diff = statements.balance_difference
         put(bs_ws, end_row, 1, f"⚠ OUT OF BALANCE ({'-' if diff < 0 else ''}${abs(diff):,.2f})")
         bs_ws.cell(row=end_row, column=1).style = "unbalanced_style"
-        from pdf.sections.balance_sheet import unclassified_note  # Sprint 938
+        from pdf.sections.balance_sheet import unclassified_note
 
         if note := unclassified_note(statements):
             end_row += 1
             put(bs_ws, end_row, 1, note)
     bs_ws.merge_cells(f"A{end_row}:C{end_row}")
 
-    # Workpaper signoff (deprecated Sprint 7 — gated by include_signoff)
+    # Workpaper signoff (deprecated — gated by include_signoff)
     if include_signoff and (prepared_by or reviewed_by):
         end_row += 2
-        wp_date = as_date(workpaper_date)  # Sprint 887 (OUT-29): blank unless supplied
+        wp_date = as_date(workpaper_date)  # Blank unless supplied
         put(bs_ws, end_row, 1, "Workpaper Sign-Off")
         bs_ws.cell(row=end_row, column=1).style = "title_style"
         end_row += 1
@@ -906,7 +900,7 @@ def generate_financial_statements_excel(
     is_ws.column_dimensions["B"].width = 18
     is_ws.column_dimensions["C"].width = 8
 
-    # ── Cash Flow Statement tab (Sprint 84) ──
+    # ── Cash Flow Statement tab ──
     if statements.cash_flow_statement is not None:
         cf = statements.cash_flow_statement
         cf_ws = wb.create_sheet("Cash Flow Statement", 2)
@@ -1020,7 +1014,7 @@ def generate_financial_statements_excel(
         cf_ws.column_dimensions["B"].width = 18
         cf_ws.column_dimensions["C"].width = 8
 
-    # ── Mapping Trace tab (Sprint 284) ──
+    # ── Mapping Trace tab ──
     if statements.mapping_trace:
         mt_ws = wb.create_sheet("Mapping Trace", 3)
 
@@ -1144,8 +1138,8 @@ def generate_workpaper(
     """
     Generate an Excel workpaper from audit results.
 
-    Sprint 53: Added workpaper fields for professional documentation.
-    Sprint 7: Signoff deprecated — gated by include_signoff (default False).
+    Workpaper fields for professional documentation. Signoff is deprecated — gated by include_signoff
+    (default False).
 
     Args:
         audit_result: The audit result dictionary
@@ -1153,7 +1147,7 @@ def generate_workpaper(
         prepared_by: Name of preparer (deprecated — ignored unless include_signoff=True)
         reviewed_by: Name of reviewer (deprecated — ignored unless include_signoff=True)
         workpaper_date: Date for workpaper signoff (deprecated — ignored unless include_signoff=True)
-        include_signoff: If True, render signoff section (default False since Sprint 7)
+        include_signoff: If True, render signoff section (default False)
     """
     generator = PaciolusWorkpaperGenerator(
         audit_result,

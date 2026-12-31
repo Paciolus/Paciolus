@@ -269,7 +269,7 @@ class EngagementManager:
                         f"still have 'not_reviewed' disposition"
                     )
 
-                # Sprint 728a (ISA 520): conditional gate — if any analytical
+                # ISA 520: conditional gate — if any analytical
                 # expectations exist for this engagement, all must be evaluated
                 # (status != NOT_EVALUATED) before the engagement can complete.
                 # Engagements that did no analytical procedures are unaffected.
@@ -282,12 +282,10 @@ class EngagementManager:
                         f"expectation(s) remain unevaluated (ISA 520)"
                     )
 
-                # Sprint 729a (ISA 450): SUM gate — if any uncorrected
-                # misstatements exist, all must have a non-NOT_YET_REVIEWED
-                # disposition. Additionally, if the aggregate is in the
-                # MATERIAL bucket, completion requires a documented override
-                # (any item with cpa_notes set serves as the override record;
-                # the auditor decides which row carries the rationale).
+                # ISA 450: SUM gate — if any uncorrected misstatements exist, all must have a
+                # non-NOT_YET_REVIEWED disposition. Additionally, if the aggregate is in the MATERIAL
+                # bucket, completion requires a documented override (any item with cpa_notes set serves as
+                # the override record; the auditor decides which row carries the rationale).
                 from uncorrected_misstatements_manager import (
                     UncorrectedMisstatementsManager,
                 )
@@ -373,7 +371,7 @@ class EngagementManager:
             materiality, NOT 5% of performance materiality)
           - basis, percentage, factors
 
-        Sprint 692: docstring made explicit on which denominator drives
+        Docstring made explicit on which denominator drives
         clearly-trivial and performance-materiality thresholds, because
         memo copy and audit-standards references sometimes vary (ISA
         vs. AU-C) and readers of the memo should be able to verify the

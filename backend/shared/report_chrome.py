@@ -2,8 +2,7 @@
 Shared Report Chrome
 
 Cover page, page header, and page footer shared by all PDF generators.
-Replaces the per-generator header/footer implementations with a single
-set of composable building blocks.
+A single set of composable building blocks.
 
 Inverted Dark Field (cover page background):
   Solid dark (#1c1c1c) fill with 4 geometric triangles in muted

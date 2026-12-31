@@ -1,7 +1,7 @@
 """
 Materiality resolver
 
-Shared materiality cascade resolution extracted from routes/audit.py.
+Shared materiality cascade resolution.
 Priority: explicit manual threshold > engagement cascade > default (0.0).
 
 Materiality cascade (named explicitly for memo consumers):

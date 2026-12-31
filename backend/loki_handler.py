@@ -1,5 +1,5 @@
 """
-Loki HTTPS push handler (Sprint 716).
+Loki HTTPS push handler.
 
 Attaches to the Python logging root as an additive destination alongside stdout.
 Designed for Grafana Cloud Loki (Free tier) at ``/loki/api/v1/push``; also works

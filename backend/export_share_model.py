@@ -1,5 +1,5 @@
 """
-ExportShare model — Phase LXIX: Pricing v3 (Phase 6).
+ExportShare model.
 
 Temporary shared export links for Professional+ tiers.
 Export data (PDF/Excel/CSV bytes) stored temporarily with tier-configurable TTL.
@@ -21,7 +21,7 @@ DEFAULT_SHARE_EXPIRY_HOURS = 24
 
 
 def _utc_iso(value: datetime | None) -> str | None:
-    """ISO 8601 in UTC with an explicit ``+00:00`` (Sprint 1042, pre-launch order 36E).
+    """ISO 8601 in UTC with an explicit ``+00:00``.
 
     The timestamp columns have no time zone, so a value read back is naive. It
     holds UTC (written as ``datetime.now(UTC)``; the expiry check reads it the
@@ -52,35 +52,28 @@ class ExportShare(Base):
     tool_name: Mapped[str] = mapped_column(String(100), nullable=False)
     export_format: Mapped[str] = mapped_column(String(20), nullable=False)  # pdf, xlsx, csv
 
-    # Cached export bytes.  Sprint 611 migrated production storage to R2
-    # (``object_key`` below); this column stays nullable so shares created
-    # before the R2 flip keep resolving until they age out of TTL, and so
-    # environments without R2 configured (dev / test) can continue using
-    # the inline path.  Exactly one of ``export_data`` / ``object_key``
-    # is populated on any given row.
+    # Cached export bytes. Production stores them in R2 (``object_key`` below); this column is nullable and
+    # lets environments without R2 configured (dev / test) use the inline path.  Exactly one of
+    # ``export_data`` / ``object_key`` is populated on any given row.
     export_data: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
 
-    # R2 object key for the cached export bytes (Sprint 611).  When set,
+    # R2 object key for the cached export bytes.  When set,
     # the bytes live in the ``paciolus-exports`` R2 bucket at
     # ``shares/<share_token_hash>``; this column stores only the key.
     object_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
 
-    # Sprint 880 (DH-09): True from the moment the row is committed until the
+    # True from the moment the row is committed until the
     # upload is confirmed. A share is committed pending *before* its file is
     # uploaded, so a crash or failed commit at any point still leaves a row that
     # leads to the file. Pending rows are never served or listed; the purge
     # deletes their file and then the row after a short grace period.
     upload_pending: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
 
-    # Security: optional passcode protection.
-    # Historically a 64-char SHA-256 hex hash; as of 2026-04-20 this column
-    # stores bcrypt hashes (~60 chars, salt built in).  Column widened to 255
-    # to accommodate the new format.  Mixed-format rows are rejected at
-    # verification time — SHA-256 rows from pre-migration shares are
-    # invalidated and must be re-created (shares are ephemeral, ≤48h TTL).
+    # Security: optional passcode protection. Holds the KDF hash (salt built in). A 64-char SHA-256 hex hash
+    # is rejected at verification time; that share must be re-created (shares are ephemeral, ≤48h TTL).
     passcode_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
-    # Brute-force protection for passcode-protected shares (2026-04-20).
+    # Brute-force protection for passcode-protected shares.
     # Tracks consecutive failed passcode attempts and an absolute lockout
     # timestamp.  Lockout is token-scoped, not global — one attacker
     # brute-forcing one share cannot lock out another share's legitimate

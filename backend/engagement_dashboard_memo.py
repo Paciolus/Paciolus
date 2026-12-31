@@ -1,5 +1,5 @@
 """
-Parked, not offered at launch: no route or screen uses this (owner decision, 2026-12-23). Kept on purpose; don't delete as unused.
+Parked, not offered at launch: no route or screen uses this. Kept on purpose; don't delete as unused.
 
 Engagement Risk Dashboard PDF Memo Generator (DASH-01)
 

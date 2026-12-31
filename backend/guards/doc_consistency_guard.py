@@ -1,35 +1,23 @@
-"""Documentation Consistency Guard — Sprint 593.
+"""Documentation Consistency Guard.
 
 Stdlib-only static analysis verifying documentation claims match code truth.
 Checks tier names, JWT expiration, aggregate and per-tool test counts, and the
 published plan prices, seat prices and share-link lifetimes.
 
-Prices and share lifetimes (pre-launch order 29, 29A): the truth is
-backend/shared/plans.json, read with the JSON parser. They are compared with the
-surfaces a customer reads: the Terms page
-(frontend/src/app/(marketing)/terms/page.tsx), the user guide
-(docs/07-user-facing/USER_GUIDE.md) and the pricing data
-(frontend/src/content/plans.generated.ts and frontend/src/domain/pricing.ts).
-A required source that is missing, unreadable or yields no records is itself a
-violation, so the check cannot pass by finding nothing. Before 29A this check
-searched billing/price_config.py for dictionary literals (prices moved to
-plans.json in Sprint 891) and a Terms markdown table (now a pointer to the Terms
-page), found nothing, and passed; the share-lifetime parser was never called.
+Prices and share lifetimes: the truth is backend/shared/plans.json, read with the JSON parser. They are
+compared with the surfaces a customer reads: the Terms page (frontend/src/app/(marketing)/terms/page.tsx),
+the user guide (docs/07-user-facing/USER_GUIDE.md) and the pricing data
+(frontend/src/content/plans.generated.ts and frontend/src/domain/pricing.ts). A required source that is
+missing, unreadable or yields no records is itself a violation, so the check cannot pass by finding nothing.
 The guard reports mismatches. It never rewrites published or legal text.
 
-Sprint 784 added the tool-count check. Sprint 689 expanded the catalog 12 -> 18 and
-Sprint 717 reconciled the frontend ledger, but the prose did not follow: the FastAPI
-description shipped "12-Tool Audit Intelligence Suite" for six months, and AGENTS.md,
-README.md, PRODUCT_VISION.md, ARCHITECTURE.md and USER_GUIDE.md all still said twelve.
-`test_catalog_consistency.py` guards the registry against the frontend ledger; nothing
-read documentation.
+The tool-count check covers prose. `test_catalog_consistency.py` guards the registry against the frontend
+ledger but does not read documentation, so a count typed into the FastAPI description, AGENTS.md, README.md,
+PRODUCT_VISION.md, ARCHITECTURE.md or USER_GUIDE.md could go stale unnoticed.
 
-Correction (Sprint 784c): the Sprint 784 note called that description part of the
-**public** OpenAPI schema. It is not. `main.py:250` sets `openapi_url=None` when
-`ENV_MODE == "production"`, and `https://paciolus-api.onrender.com/openapi.json` returns
-404 — verified against the live service. The description is still worth keeping accurate,
-because it ships in the image and is served by every non-production deploy and by /docs
-locally, but it was never reachable by a customer.
+The description is not part of the public API schema: `main.py` sets `openapi_url=None` when `ENV_MODE ==
+"production"`. It is still worth keeping accurate, because it ships in the image and is served by every
+non-production deploy and by /docs locally.
 
 Usage:
     python -m guards.doc_consistency_guard          # from backend/
@@ -48,7 +36,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-# Documents whose aggregate tool counts must match the registry (Sprint 784).
+# Documents whose aggregate tool counts must match the registry.
 # Deliberately excluded: docs/archive/** (incl. COHESION_REMEDIATION.md), tasks/archive/**
 # and CLAUDE.md's era table — all historical records of the 12-tool era.
 TOOL_COUNT_DOCS: tuple[str, ...] = (
@@ -239,19 +227,14 @@ _TOOL_COUNT_PATTERNS: tuple[re.Pattern[str], ...] = (
     # Qualified plural: "18 audit tools", "Twelve specialized tools",
     # "twelve audit diagnostic tools", "Twelve purpose-built tools".
     #
-    # Sprint 789b widened this twice, each change driven by a string that was
-    # live on a marketing page: the group now repeats `{1,2}` so a stacked pair
-    # of adjectives cannot slip between the count and the noun ("all twelve
-    # audit diagnostic tools" on /demo), and `purpose-built` joined the list
-    # ("Twelve purpose-built tools" in the slideshow).
+    # The group repeats `{1,2}` so a stacked pair of adjectives cannot slip between the count and the noun
+    # ("all twelve audit diagnostic tools"), and `purpose-built` is in the list ("Twelve purpose-built
+    # tools").
     #
-    # The list stays closed rather than becoming `[a-z-]+`. An open adjective
-    # class would flag "the 6 remaining tools" and "7 new tools" — which is the
-    # 13-of-14 false-positive rate the original draft of this check had, and is
-    # pinned by test_customer_copy_ignores_non_catalog_claims. Only add an
-    # adjective here when a real occurrence needs it; `core` was tried and
-    # dropped, because "Core tools & exports" carries no count and the
-    # alternative would have widened the pattern for nothing.
+    # The list stays closed rather than becoming `[a-z-]+`. An open adjective class would flag "the 6
+    # remaining tools" and "7 new tools", which are not catalog claims;
+    # test_customer_copy_ignores_non_catalog_claims pins this. Only add an adjective here when a real
+    # occurrence needs it; `core` is left out because "Core tools & exports" carries no count.
     re.compile(
         r"\b(?P<n>\d{1,2}|" + "|".join(_NUMBER_WORDS) + r")\s+"
         r"(?:(?:audit|diagnostic|specialized|specialised|testing|purpose-built)\s+){1,2}"
@@ -348,17 +331,11 @@ def _check_tool_count_in_doc(
 # own tool name, which the heading above it supplies — matching on the slug
 # would be wrong, because the guide uses prose names ("AP Payment Testing").
 #
-# Sprint 784c: six of the seven counts were stale, some by four tests. The
-# guide is in TOOL_COUNT_DOCS already, but that check only reads *aggregate*
-# catalog claims ("18 diagnostic tools"), so the per-tool numbers drifted
-# underneath a gate that was reading the same file.
-# Chapter title as written in the guide, exactly. A near-match is not enough:
-# the first draft of this table used "AR Aging" against a chapter titled "AR
-# Aging Analysis", so that tool silently dropped out and the guard reported five
-# of the six genuine stale counts. `test_guide_tool_headings_all_resolve` now
-# fails if any entry stops matching a real chapter — a hand-maintained mapping
-# needs a test that it still maps, which is the lesson of the per-file allowlist
-# this module's Sprint 789b change replaced.
+# The guide is in TOOL_COUNT_DOCS already, but that check only reads *aggregate* catalog claims ("18
+# diagnostic tools"), so the per-tool numbers need their own check. Chapter title as written in the guide,
+# exactly. A near-match is not enough: "AR Aging" against a chapter titled "AR Aging Analysis" would
+# silently drop that tool out. `test_guide_tool_headings_all_resolve` fails if any entry stops matching a
+# real chapter, because a hand-maintained mapping needs a test that it still maps.
 GUIDE_TOOL_HEADINGS: tuple[tuple[str, str], ...] = (
     ("journal_entry_testing", "Journal Entry Testing"),
     ("ap_testing", "AP Payment Testing"),
@@ -404,7 +381,7 @@ def _check_tool_test_counts_in_guide(
     def close_pending() -> None:
         """Compare the tier sub-counts of the section just ended to its heading.
 
-        Sprint 784c: the heading check alone cannot catch the failure its own
+        The heading check alone cannot catch the failure its own
         message warns about — a corrected number above an unchanged list. The
         tier sub-counts are the list's own arithmetic, so summing them catches
         exactly that, and it is the number a reader actually counts against.
@@ -483,14 +460,9 @@ def _check_tool_test_counts_in_guide(
 #
 # Each entry: (repo-relative path, compiled pattern with an `n` group, why it matters).
 #
-# Sprint 789b: these two remain because each needs a *bespoke* pattern — a bare
-# `'All 18'` table cell, and the digit-only metadata string. Everything else moved to
-# the glob scan below, because this hand-maintained list is what let three stale
-# strings sit on live pages. Sprint 784 added `demo/layout.tsx` and stopped there, so
-# the /demo route's **metadata** was corrected to 18 while the visible page body in
-# the sibling `demo/page.tsx` still said "all twelve audit diagnostic tools" — and
-# the gate reported ALL CHECKS PASSED. A per-file allowlist only ever guards the files
-# someone remembered to add.
+# These two are listed because each needs a *bespoke* pattern: a bare `'All 18'` table cell, and the
+# digit-only metadata string. Everything else is covered by the glob scan below, because a per-file
+# allowlist only ever guards the files someone remembered to add.
 CODE_SURFACE_CHECKS: tuple[tuple[str, re.Pattern[str], str], ...] = (
     (
         "frontend/src/domain/pricing.ts",
@@ -563,7 +535,7 @@ def _check_code_surfaces(code_count: int, project_root: Path) -> list[Violation]
 
 
 def _check_customer_copy(code_count: int, project_root: Path) -> list[Violation]:
-    """Check tool-count claims in customer-facing frontend copy (Sprint 789b).
+    """Check tool-count claims in customer-facing frontend copy.
 
     Same patterns as the documentation check, so a claim phrased in prose is caught
     wherever it is written. One finding per line, since several patterns can match the
@@ -581,12 +553,9 @@ def _check_customer_copy(code_count: int, project_root: Path) -> list[Violation]
                 if (rel, i) in seen:
                     continue
                 line = _strip_noise(raw_line)
-                # PR #183 review: `finditer`, not `search`. With `search` only the
-                # first match per pattern was examined, so a line reading
-                # "An 18-tool suite — formerly a 12-tool suite" passed: the first
-                # match equalled the registry count, the loop moved to the next
-                # pattern, and the stale claim beside it was never checked.
-                # `_check_tool_count_in_doc` already iterated; this one did not.
+                # `finditer`, not `search`. With `search` only the first match per pattern is examined, so a
+                # line reading "An 18-tool suite — formerly a 12-tool suite" would pass: the first match
+                # equals the registry count and the stale claim beside it is never checked.
                 flagged = False
                 for pattern in _TOOL_COUNT_PATTERNS:
                     if flagged:
@@ -677,7 +646,7 @@ def _check_api_description(code_count: int, backend_root: Path) -> list[Violatio
 
 
 # ---------------------------------------------------------------------------
-# Plan facts: prices, seat prices and share lifetimes (pre-launch order 29, 29A)
+# Plan facts: prices, seat prices and share lifetimes
 # ---------------------------------------------------------------------------
 
 PLANS_JSON = "backend/shared/plans.json"
@@ -1056,7 +1025,7 @@ def _check_plan_facts(project_root: Path) -> list[Violation]:
 
 
 # ---------------------------------------------------------------------------
-# Published retention, lockout and Free-plan numbers (pre-launch order 26, 16E)
+# Published retention, lockout and Free-plan numbers
 # ---------------------------------------------------------------------------
 #
 # Each number a customer reads about how long data is kept (analysis summaries,
@@ -1171,7 +1140,7 @@ PUBLISHED_FACTS: tuple[_PublishedFact, ...] = (
             rf"\b(?P<retention_days>{_N})\s+days,?\s+then\s+archived\b",
             rf"\barchived\s+after\s+(?P<retention_days>{_N})\s+days\b",
             rf"\bafter\s+(?P<retention_days>{_N})\s+days\s+they\s+are\s+archived\b",
-            # Privacy §1.3 and §5 (pre-launch order 42)
+            # Privacy §1.3 and §5
             rf"\barchived\s+\(hidden\)\s+after\s+(?P<retention_days>{_N})\s+days\b",
             rf"\bolder\s+than\s+(?P<retention_days>{_N})\s+days\s+are\s+archived\b",
         ),
@@ -1182,7 +1151,7 @@ PUBLISHED_FACTS: tuple[_PublishedFact, ...] = (
         (
             rf"\bsecurity[_\s]+events\b[^.]{{0,40}}?\b(?P<security_event_days>{_N})\s+days\b",
             rf"\bsecurity\s+log\b[^'`]{{0,400}}?\bkept\s+for\s+up\s+to\s+(?P<security_event_days>{_N})\s+days\b",
-            # Privacy §5 and summary table (pre-launch order 42)
+            # Privacy §5 and summary table
             rf"\bsecurity-log\s+entries\b[^.]{{0,120}}?\buntil\s+they\s+are\s+(?P<security_event_days>{_N})\s+days\s+old\b",
             rf"\b(?P<security_event_days>{_N})\s+days,\s+then\s+deleted\b",
         ),
@@ -1208,7 +1177,7 @@ PUBLISHED_FACTS: tuple[_PublishedFact, ...] = (
         (
             rf"\bfor\s+(?P<currency_hours>{_N})\s+hours?\b[^.]{{0,200}}?\bdeleted\s+within\s+"
             rf"(?P<currency_sweep_minutes>{_N})\s+minutes\b",
-            # Privacy §1.3 table (pre-launch order 42)
+            # Privacy §1.3 table
             rf"\b(?P<currency_hours>{_N})\s+hours?,\s+then\s+deleted\s+within\s+(?P<currency_sweep_minutes>{_N})\s+minutes\b",
             # the retired phrasing, still checked if it comes back
             rf"\b(?:rate\s+tables?|rates)\b[^.]{{0,80}}?\bup\s+to\s+(?P<currency_hours>{_N})\s+hours?\b",
@@ -1454,18 +1423,18 @@ def run_checks(backend_root: Path) -> list[Violation]:
             )
         )
 
-    # 3. Plan prices, seat prices and share lifetimes (pre-launch order 29, 29A)
+    # 3. Plan prices, seat prices and share lifetimes
     violations.extend(_check_plan_facts(project_root))
 
-    # 3b. Retention, lockout and Free-plan numbers (pre-launch order 26, 16E)
+    # 3b. Retention, lockout and Free-plan numbers
     violations.extend(_check_published_facts(project_root))
 
-    # 4. Aggregate tool-count consistency (Sprint 784; customer copy added 789b)
+    # 4. Aggregate tool-count consistency, customer copy included
     if tool_count is not None:
         violations.extend(_check_api_description(tool_count, backend_root))
         violations.extend(_check_code_surfaces(tool_count, project_root))
         violations.extend(_check_customer_copy(tool_count, project_root))
-        # Sprint 784c: per-tool test counts in the user guide.
+        # Per-tool test counts in the user guide.
         registry_counts = _parse_tool_test_counts(backend_root)
         violations.extend(
             _check_tool_test_counts_in_guide(

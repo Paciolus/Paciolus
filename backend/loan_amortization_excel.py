@@ -1,4 +1,4 @@
-"""XLSX export for the loan amortization tool (Sprint 672).
+"""XLSX export for the loan amortization tool.
 
 Produces a three-sheet workbook:
   - Schedule       Period-by-period amortization with currency formatting
@@ -37,10 +37,8 @@ _TOTAL_FONT = Font(bold=True, color=ExcelColors.OBSIDIAN, size=11)
 def _exact(value: Decimal | str | int | None) -> Decimal | None:
     """A cell value that keeps every digit.
 
-    Sprint 884 (TQ-12, OUT-19): this was ``_to_float``, which returned
-    ``float(value)`` for any Decimal, so 9,007,199,254,740,993.01 reached the
-    file as 9007199254740994.0. Amounts and rates are written as Decimals,
-    which ``shared.excel_exact`` writes digit for digit.
+    Amounts and rates are written as Decimals, which ``shared.excel_exact`` writes digit for digit.
+    ``float(value)`` would write 9,007,199,254,740,993.01 as 9007199254740994.0.
     """
     if value is None or value == "":
         return None
@@ -117,9 +115,8 @@ def _build_schedule_sheet(ws: Worksheet, result: AmortizationResult) -> None:
         for row in range(2, ws.max_row + 1):
             ws[f"{letter}{row}"].number_format = CURRENCY_FORMAT
 
-    # Sprint 884 (OUT-06): each total sits under the column it totals (it used
-    # to write total payments under "Ending Balance"). Balances are not summed;
-    # the final ending balance is shown on its own row.
+    # Each total sits under the column it totals. Balances are not summed; the final ending balance is shown
+    # on its own row.
     totals = result.column_totals()
     total_row = ws.max_row + 2
     put(ws, total_row, 1, "Totals").font = _TOTAL_FONT

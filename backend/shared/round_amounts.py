@@ -1,7 +1,6 @@
 """
 Shared Round Amount Detection
 
-Extracted from JE/AP/Payroll testing engines.
 Common 4-tier pattern for detecting suspiciously round dollar amounts.
 
 Used by:

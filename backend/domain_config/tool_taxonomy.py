@@ -4,16 +4,15 @@ Central tool taxonomy configuration.
 Canonical source for tool classification lists used across engagement analytics,
 convergence calculations, workpaper generation, and export flows.
 
-Sprint 539: Extracted from routes/engagements.py to eliminate hardcoded lists.
+The tool taxonomy, in one place.
 """
 
 # GL-account-level tools with convergence extractors.
 #
-# Sprint 787: this list is exactly the key set of
-# `shared/account_extractors.ACCOUNT_EXTRACTORS` — a tool can only contribute to the
-# convergence index if something can pull GL account identifiers out of its result.
-# `tests/test_toolname_catalog_parity.py` asserts that equivalence, so adding a tool
-# here without an extractor (or vice versa) fails the build.
+# This list is exactly the key set of `shared/account_extractors.ACCOUNT_EXTRACTORS` — a tool can only
+# contribute to the convergence index if something can pull GL account identifiers out of its result.
+# `tests/test_toolname_catalog_parity.py` asserts that equivalence, so adding a tool here without an
+# extractor (or vice versa) fails the build.
 CONVERGENCE_TOOLS: list[str] = [
     "trial_balance",
     "multi_period",
@@ -32,7 +31,7 @@ CONVERGENCE_EXCLUDED: list[str] = [
     "fixed_asset_testing",
     "inventory_testing",
     "statistical_sampling",
-    # Sprint 787 — the Sprint 689 tools. None produces GL-account-level findings:
+    # None of these tools produces GL-account-level findings:
     # SoD works on user/role matrices, 1099 and W-2/W-3 on vendor and employee
     # records, book-to-tax on an income bridge, and the projector on forward
     # scenarios rather than findings at all. Intercompany is the one plausible
@@ -64,7 +63,7 @@ TOOL_DISPLAY_LABELS: dict[str, str] = {
     "fixed_asset_testing": "Fixed Asset Testing",
     "inventory_testing": "Inventory Testing",
     "statistical_sampling": "Statistical Sampling",
-    # Sprint 787 — the Sprint 689 tools
+    # Tools with no GL-account-level findings
     "sod_checker": "Segregation of Duties",
     "intercompany_elimination": "Intercompany Elimination",
     "w2_reconciliation": "W-2 / W-3 Reconciliation",

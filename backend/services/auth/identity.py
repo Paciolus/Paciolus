@@ -85,7 +85,7 @@ def authenticate_login(
     """
     Run the full login pipeline and return tokens for cookie + response.
 
-    Pipeline (AUDIT-07 F2 + F4):
+    Pipeline:
       1. Per-IP brute-force gate (`check_ip_blocked`).
       2. Lockout check on the resolved user (if email exists).
       3. Authenticate via `authenticate_user`.

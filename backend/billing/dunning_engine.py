@@ -1,5 +1,5 @@
 """
-Dunning engine — Sprint 591: Failed payment state machine.
+Dunning engine: failed payment state machine.
 
 Manages the lifecycle of payment failure episodes:
   FIRST_ATTEMPT_FAILED → SECOND → THIRD → GRACE_PERIOD → CANCELED
@@ -176,7 +176,7 @@ def _cancel_at_stripe(sub: Subscription) -> bool:
 
     Returns True when Stripe confirms the subscription is canceled (or there is nothing at
     Stripe to cancel), False when the cancel failed — the caller then leaves the plan as it is
-    so the next hourly run retries (Council 2026-12-15 C-07: marking it canceled locally while
+    so the next hourly run retries (marking it canceled locally while
     Stripe keeps retrying the card would charge the customer and leave them on Free).
     """
     from config import STRIPE_ENABLED
@@ -228,8 +228,7 @@ def process_grace_period_expirations(db: Session) -> int:
         .all()
     )
 
-    # Sprint 881 (ST-16): load every subscription and user up front (two queries)
-    # instead of two per episode. Order, flushes, events and emails are unchanged.
+    # Load every subscription and user up front (two queries) instead of two per episode.
     sub_ids = {episode.subscription_id for episode in expired}
     subs_by_id = {s.id: s for s in db.query(Subscription).filter(Subscription.id.in_(sub_ids)).all()} if sub_ids else {}
     user_ids = {s.user_id for s in subs_by_id.values()}
@@ -241,7 +240,7 @@ def process_grace_period_expirations(db: Session) -> int:
         if not sub:
             continue
 
-        # Cancel the subscription — at Stripe first (QP-1, PR #370 review; C-07): only once
+        # Cancel the subscription — at Stripe first: only once
         # Stripe confirms. Otherwise Stripe keeps retrying the card while we show Free; the
         # episode stays THIRD_ATTEMPT_FAILED so the next hourly run tries again.
         if not _cancel_at_stripe(sub):
@@ -382,10 +381,9 @@ _ZERO_DECIMAL_CURRENCIES = frozenset(
 def invoice_amount_text(invoice: dict, field: str) -> str | None:
     """The amount a Stripe invoice event states, as email text, or None to leave it out.
 
-    Sprint 997 (pre-launch 6C): the dunning emails used to rebuild the amount from the
-    current list price, so a promotional, multi-seat, taxed or credited invoice was
-    quoted at the wrong figure. Stripe's ``amount_due`` / ``amount_remaining`` /
-    ``amount_paid`` already include discounts, seats, tax, credits and proration.
+    The amount comes from the invoice. Stripe's ``amount_due`` / ``amount_remaining`` / ``amount_paid``
+    already include discounts, seats, tax, credits and proration; a figure rebuilt from the list price would
+    be wrong for any such invoice.
 
     Returns None (the email then names no amount) when the field is missing or not
     a whole number, the amount is zero or negative, or the currency is missing.
@@ -483,7 +481,7 @@ def _send_recovery_email(db: Session, sub: Subscription, amount: str | None = No
 def _send_suspension_email(db: Session, sub: Subscription, user: User | None = None) -> None:
     """Send account suspended email. Non-blocking.
 
-    ``user`` may be passed when the caller already loaded it (Sprint 881, ST-16).
+    ``user`` may be passed when the caller already loaded it.
     """
     if user is None:
         user = db.query(User).filter(User.id == sub.user_id).first()

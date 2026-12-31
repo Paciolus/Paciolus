@@ -58,7 +58,7 @@ def _user_subscription(db: Session, user_id: int) -> object:
 def get_effective_entitlements(user: User, db: object) -> TierEntitlements:
     """Derive entitlements from BOTH User.tier AND Subscription.status.
 
-    AUDIT-06 FIX 2: Subscription-status-aware entitlement resolution.
+    Subscription-status-aware entitlement resolution.
 
     Rules:
     - If user.tier is FREE and the user is in no organization -> free-tier
@@ -690,7 +690,7 @@ def _resolve_subscription_for_org(db: Session, org: object) -> tuple:
     if sub is None:
         return None, get_entitlements(UserTier.FREE)
 
-    # AUDIT-06 FIX 2: Check subscription status — CANCELED/UNPAID -> free tier (PAST_DUE keeps access: QP-1)
+    # Check subscription status — CANCELED/UNPAID -> free tier (PAST_DUE keeps access: QP-1)
     if sub.status not in PAID_ACCESS_STATUSES:
         return sub, get_entitlements(UserTier.FREE)
 

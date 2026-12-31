@@ -1,5 +1,5 @@
 """
-Admin customer service — Sprint 590: Internal admin console.
+Admin customer service for the internal admin console.
 
 Read-only queries for customer list/detail, plus admin action execution
 functions. All mutation functions create AdminAuditLog entries.
@@ -30,7 +30,7 @@ from subscription_model import (
 
 logger = logging.getLogger(__name__)
 
-# Sprint 1001: admin cancellation and plan override act on Paciolus only.
+# Admin cancellation and plan override act on Paciolus only.
 BILLING_CONTINUES_NOTE = "Billing continues until the subscription is cancelled in Stripe."
 STRIPE_UNCHANGED_NOTE = "This does not change what Stripe bills."
 REVOKE_ACCESS_ACTION = "Revoke access in Paciolus"
@@ -181,9 +181,9 @@ def _build_customer_summary(db: Session, user: User) -> dict:
     if user.organization_id:
         org = db.query(Organization).filter(Organization.id == user.organization_id).first()
 
-    # Upload count this period. Sprint 838: the window-aware figure the quota
-    # compares against (Sprint 790) -- the raw counter keeps a closed window's
-    # count until the next upload resets it, so it over-stated usage.
+    # Upload count this period. The window-aware figure the quota
+    # compares against -- the raw counter keeps a closed window's
+    # count until the next upload resets it, so it can overstate usage.
     uploads = uploads_used_this_period(db, user.id)
 
     # Total reports
@@ -269,7 +269,7 @@ def get_customer_detail(db: Session, org_id: int) -> dict | None:
             "seat_count": sub.seat_count or 1,
             "additional_seats": sub.additional_seats or 0,
             "total_seats": sub.total_seats,
-            # Sprint 838: window-aware, as in the list view (not the raw counter).
+            # Window-aware, as in the list view (not the raw counter).
             "uploads_used_current_period": uploads_used_this_period(db, owner.id),
             "cancel_at_period_end": sub.cancel_at_period_end,
             "current_period_start": sub.current_period_start.isoformat() if sub.current_period_start else None,
@@ -478,13 +478,12 @@ def admin_issue_credit(
 ) -> dict:
     """Add a credit to a customer's Stripe balance.
 
-    Sprint 1001: a real Stripe operation or a failure. Raises
-    ``PaymentProviderUnavailable`` when Stripe is not configured; a Stripe
-    error propagates. The audit entry is written only after Stripe answers.
+    A real Stripe operation or a failure. Raises ``PaymentProviderUnavailable`` when Stripe is not
+    configured; a Stripe error propagates. The audit entry is written only after Stripe answers.
 
-    Sprint 1139: the credit is a balance transaction, so it adds to what the
-    balance already holds. Setting ``balance`` on the customer replaced it:
-    two $10 credits left $10, and a credit erased an amount the customer owed.
+    The credit is a balance transaction, so it adds to what the balance already holds. Setting ``balance``
+    on the customer would replace it: two $10 credits would leave $10, and a credit would erase an amount
+    the customer owes.
     """
     org = db.query(Organization).filter(Organization.id == org_id).first()
     owner = db.query(User).filter(User.id == (org.owner_user_id if org else org_id)).first()
@@ -550,13 +549,11 @@ def admin_issue_refund(
 ) -> dict:
     """Issue a partial or full refund via Stripe.
 
-    Sprint 1001: a real Stripe operation or a failure. Raises
-    ``PaymentProviderUnavailable`` when Stripe is not configured and
-    ``PaymentProviderRejected`` when Stripe returns a failed or canceled
-    refund; a Stripe error propagates. The audit entry is written only after
-    Stripe confirms.
+    A real Stripe operation or a failure. Raises ``PaymentProviderUnavailable`` when Stripe is not
+    configured and ``PaymentProviderRejected`` when Stripe returns a failed or canceled refund; a Stripe
+    error propagates. The audit entry is written only after Stripe confirms.
 
-    Sprint 1139: the payment must belong to this customer. Stripe refunds any
+    The payment must belong to this customer. Stripe refunds any
     payment intent in the account, so a mistyped id would refund someone else
     and the audit entry would name the wrong customer.
     """
@@ -625,7 +622,7 @@ def admin_force_cancel(
 ) -> dict:
     """Revoke access, or record an end-of-period cancellation, in Paciolus only.
 
-    Sprint 1001: no Stripe call is made. Billing continues until the
+    No Stripe call is made. Billing continues until the
     subscription is cancelled in Stripe; the response and the audit entry say so.
     """
     org = db.query(Organization).filter(Organization.id == org_id).first()
@@ -644,9 +641,8 @@ def admin_force_cancel(
         from models import UserTier
 
         owner.tier = UserTier.FREE
-        # Sprint 849 (security review M5): an immediate cancel is local only (no
-        # Stripe call, so no customer.subscription.deleted webhook follows to
-        # downgrade the org). Downgrade the members here, as that webhook does.
+        # An immediate cancel is local only (no Stripe call, so no customer.subscription.deleted webhook
+        # follows to downgrade the org). Downgrade the members here, as that webhook does.
         from billing.webhook_handler import _downgrade_org_members_to_free
 
         _downgrade_org_members_to_free(db, owner.id)
@@ -772,7 +768,7 @@ def get_admin_audit_log(
 
 
 # ---------------------------------------------------------------------------
-# Dunning helpers (Sprint 591)
+# Dunning helpers
 # ---------------------------------------------------------------------------
 
 

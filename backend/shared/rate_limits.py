@@ -512,8 +512,8 @@ RATE_LIMIT_DEFAULT = TieredLimit("default", "60/minute")
 # — two checkouts in a minute would 429 Stripe (retries, late upgrades). Signature checks and
 # ProcessedWebhookEvent dedup guard abuse.
 RATE_LIMIT_WEBHOOK = "300/minute"
-RATE_LIMIT_HEALTH = "60/minute"  # AUDIT-07: health probes
-RATE_LIMIT_METRICS = "30/minute"  # AUDIT-07: Prometheus scrape endpoint
+RATE_LIMIT_HEALTH = "60/minute"  # Health probes
+RATE_LIMIT_METRICS = "30/minute"  # Prometheus scrape endpoint
 
 
 # ---------------------------------------------------------------------------

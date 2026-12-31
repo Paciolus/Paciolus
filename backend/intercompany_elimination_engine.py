@@ -1,5 +1,5 @@
 """
-Multi-Entity Intercompany Elimination Engine (Sprint 637).
+Multi-Entity Intercompany Elimination Engine.
 
 Consumes multiple entity trial balances in a single call and produces a
 consolidation worksheet: pre-elimination totals, elimination journal
@@ -76,7 +76,7 @@ class EntityAccount:
             self.debit = Decimal(str(self.debit))
         if isinstance(self.credit, (int, float)):
             self.credit = Decimal(str(self.credit))
-        # Sprint 855 (I5): a negative debit is a credit and vice versa. The net
+        # A negative debit is a credit and vice versa. The net
         # (debit - credit) is unchanged, but the worksheet sums each column
         # separately, so a negative amount left in place understated both totals.
         if self.debit < 0:
@@ -254,7 +254,7 @@ class IntercompanyEliminationResult:
     elimination_journal_entries: list[EliminationJE]
     worksheet: ConsolidationWorksheet
     summary: dict[str, Any]
-    methodology: MethodologyRecord | None = None  # Sprint 1102: what this run applied
+    methodology: MethodologyRecord | None = None  # What this run applied
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -308,7 +308,7 @@ _INVESTMENT_PATTERNS = (
 
 
 def _phrase_pattern(phrases: tuple[str, ...]) -> re.Pattern[str]:
-    # Sprint 827 (I4): whole words only. Substring matching read "Electric
+    # Whole words only. Substring matching read "Electric
     # expense" as "ic expense", "Clinic revenue" as "ic revenue" and "Basic
     # apparel" as "ic ap".
     return re.compile(r"\b(?:" + "|".join(re.escape(p) for p in phrases) + r")\b")
@@ -349,8 +349,8 @@ def _parse_direction(account: str) -> IntercompanyDirection:
 _NOT_ENTITIES = ("customer", "customers", "vendor", "vendors", "employees")
 
 _COUNTERPARTY_SUFFIX = re.compile(
-    # \b: without it "in" matched inside "Dublin", so "Intercompany receivable -
-    # Dublin Ltd" named its counterparty "Ltd" (Sprint 827, I4).
+    # \b: without it "in" matches inside "Dublin", so "Intercompany receivable - Dublin Ltd" would name its
+    # counterparty "Ltd".
     r"\b(?:from|to|with|in)\s+([A-Za-z0-9&._\- ]+?)\s*$",
     re.IGNORECASE,
 )
@@ -408,15 +408,14 @@ def _extract_lines(config: IntercompanyConfig) -> list[IntercompanyLine]:
     known_entities = {e.entity_id.lower() for e in config.entities} | {e.entity_name.lower() for e in config.entities}
     for entity in config.entities:
         for account in entity.accounts:
-            # Sprint 827 (I3): an explicit counterparty is the strongest signal
-            # there is. Requiring an IC keyword in the account name as well
-            # dropped "Loan receivable - related party" with counterparty S, and
-            # the consolidation then reported itself complete.
+            # An explicit counterparty is the strongest signal there is. Requiring an IC keyword in the
+            # account name as well would drop "Loan receivable - related party" with counterparty S, and the
+            # consolidation would then report itself complete.
             if not account.counterparty_entity and not _is_intercompany(account.account):
                 continue
             direction = _parse_direction(account.account)
             counterparty = account.counterparty_entity or _parse_counterparty(account.account)
-            # Sprint 827 (I4): a generic phrase ("Due to officers", "Interest
+            # A generic phrase ("Due to officers", "Interest
             # receivable from bank") is intercompany only if it names an entity
             # in this consolidation; otherwise it is an ordinary balance, not a
             # one-sided intercompany line blocking completion.
@@ -533,12 +532,10 @@ def _match_pairs(
         # reciprocal of a different kind.
         return RECIPROCAL_DIRECTIONS.get(b.direction) in (None, a.direction)
 
-    # Sprint 827 (I2): match one-to-one. The previous loop paired every A line
-    # with every compatible B line, so two $500 balances on each side became
-    # four pairs and $2,000 of eliminations against $1,000 of balances, while
-    # reporting the consolidation complete. Each entity pair is processed once
-    # (in canonical order), amount-reconciling matches are taken first, and no
-    # line is used twice.
+    # Match one-to-one. Pairing every A line with every compatible B line would turn two $500 balances on
+    # each side into four pairs and $2,000 of eliminations against $1,000 of balances, while reporting the
+    # consolidation complete. Each entity pair is processed once (in canonical order), amount-reconciling
+    # matches are taken first, and no line is used twice.
     processed: set[tuple[str, str]] = set()
     for (entity_a, entity_b), a_lines in grouped.items():
         canonical = (min(entity_a, entity_b), max(entity_a, entity_b))
@@ -694,21 +691,19 @@ def _elimination_journal_entries(pairs: list[EliminationPair]) -> list[Eliminati
         if not pair.reconciles:
             continue
         amount = min(pair.amount_a, pair.amount_b)
-        # An elimination reverses each side's natural balance: it credits the
-        # side that carries a debit balance (receivable, expense, investment)
-        # and debits the side that carries a credit balance (payable, revenue).
-        # Sprint 827 (I1): revenue was grouped with receivable, so the
-        # revenue/expense entry came out Dr expense / Cr revenue — booking it
-        # would have doubled both sides instead of removing them.
+        # An elimination reverses each side's natural balance: it credits the side that carries a debit
+        # balance (receivable, expense, investment) and debits the side that carries a credit balance
+        # (payable, revenue). Grouping revenue with receivable would give Dr expense / Cr revenue, and
+        # booking that would double both sides instead of removing them.
         if pair.direction_a in _DEBIT_NATURAL or pair.direction_b in _CREDIT_NATURAL:
             credit_a = True
         elif pair.direction_a in _CREDIT_NATURAL or pair.direction_b in _DEBIT_NATURAL:
             credit_a = False
         else:
             # Neither name states a direction — lines admitted on an explicit
-            # counterparty alone (Sprint 827, I3). Orient by balance: credit
+            # counterparty alone. Orient by balance: credit
             # whichever side carries the debit. Entity order put Dr receivable /
-            # Cr payable here, doubling both (PR #206 review).
+            # Cr payable here, doubling both.
             credit_a = pair.a_has_debit_balance
         if credit_a:
             debit_entity = pair.entity_b

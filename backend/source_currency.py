@@ -1,4 +1,4 @@
-"""Source currency register — Sprint 975 (figure currency standard, CEO 2026-12-16).
+"""Source currency register (figure currency standard).
 
 One entry per outside source a tool depends on: a published figure, table,
 list or standard that its publisher can change. Each entry says what edition
@@ -35,9 +35,8 @@ from benchmark_engine import BENCHMARKS_COMPILED_ON
 from shared import audit_figure_registry
 from tax_tables import TABLES as TAX_TABLES
 
-# Due entries warn in CI until this day and fail from it. The date gives the
-# first review (most entries were never checked) a few weeks after the register
-# went in; move it only with the CEO's OK.
+# Due entries warn in CI until this day and fail from it. Move the date only
+# with the owner's approval.
 FAIL_FROM: Final = date(2027, 2, 1)
 
 # Pages that apply an outside source but are not in tools_registry.TOOLS.
@@ -60,9 +59,9 @@ class SourceEntry:
     how_checked: str
     next_edition_expected: date | None = None
     note: str = ""
-    # Sprint 975 step 3: how the source reads in the "Sources and dates" line on tool pages and memos
-    # (CEO-approved pattern, 2026-12-17). None = not in the line: standards are listed on /sources, and the
-    # W-2 / 1099 pages carry their own tax-figure banner and Sources panel.
+    # How the source reads in the "Sources and dates" line on tool pages and memos. None = not in the line:
+    # standards are listed on /sources, and the W-2 / 1099 pages carry their own tax-figure banner and
+    # Sources panel.
     line_label: str | None = None
     # False when the label carries its own date (the benchmark compilation date), so no "checked" date is added.
     line_shows_checked: bool = True
@@ -409,7 +408,7 @@ def by_key() -> dict[str, SourceEntry]:
 
 
 # ---------------------------------------------------------------------------
-# "Sources and dates" line (Sprint 975 step 3; pattern CEO-approved 2026-12-17)
+# "Sources and dates" line
 # ---------------------------------------------------------------------------
 
 LINE_PREFIX: Final = "Sources and dates: "

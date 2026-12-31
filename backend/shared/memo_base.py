@@ -1,9 +1,8 @@
 """
 Shared Testing Memo Base
 
-Extracted from JE/AP/Payroll testing memo generators.
-All three had identical style definitions, risk tier display, and
-common section builders (header, scope, results, workpaper, disclaimer).
+Style definitions, risk tier display, and common section builders
+(header, scope, results, workpaper, disclaimer).
 
 Each memo generator imports these functions and provides only
 domain-specific content (title, test descriptions, conclusion text).
@@ -49,10 +48,6 @@ def standard_table_style(
 ) -> TableStyle:
     """Build a standard TableStyle for report tables.
 
-    Consolidates the identical ``_standard_table_style()`` helpers that existed
-    in ``accrual_completeness_memo``, ``expense_category_memo``, and
-    ``population_profile_memo``.
-
     Args:
         right_align_from: Column index from which all columns are right-aligned.
             Use 99 (or any value beyond the table width) to disable right-alignment.
@@ -72,7 +67,7 @@ def standard_table_style(
 def wrap_table_strings(data: list[list], styles: dict, *, skip_header: bool = True) -> list[list]:
     """Wrap raw string cells in Paragraph objects to enable word-wrapping in PDF tables.
 
-    BUG-003 fix: ReportLab Table cells with raw strings do not word-wrap,
+    ReportLab Table cells with raw strings do not word-wrap,
     causing text to overflow column boundaries. Wrapping in Paragraph enables
     proper line breaking within the allocated column width.
 
@@ -169,7 +164,7 @@ def benford_indicator_note(test_result: dict) -> str | None:
 def format_risk_tier_label(composite: dict) -> tuple[str, Any]:
     """Return (label_with_score, color) from a composite score dict.
 
-    BUG-002 fix: labels now include the numeric score so readers can
+    Labels include the numeric score so readers can
     distinguish positions within a tier (e.g. "MODERATE (12/100)" vs
     "MODERATE (24/100)").
     """
@@ -711,7 +706,7 @@ def build_results_summary_section(
     story.append(Paragraph(note, styles["MemoBodySmall"]))
     story.append(Spacer(1, 6))
 
-    # Results by test table — wrap cells in Paragraph for word-wrapping (BUG-003)
+    # Results by test table — wrap cells in Paragraph for word-wrapping
     results_data = [
         [
             Paragraph("Test", styles.get("MemoTableHeader", styles.get("MemoBody"))),

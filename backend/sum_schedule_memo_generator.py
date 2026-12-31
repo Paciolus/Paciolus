@@ -1,5 +1,5 @@
 """
-SUM Schedule memo generator — Sprint 729a (ISA 450).
+SUM Schedule memo generator (ISA 450).
 
 Produces the Summary of Uncorrected Misstatements workpaper PDF.
 Reads from the persisted ``UncorrectedMisstatement`` rows; aggregates
@@ -159,7 +159,7 @@ class SumScheduleMemoGenerator:
         except ValueError:
             schedule = None
 
-        # Sprint 813: the disclaimer banner precedes the cover, so the story
+        # The disclaimer banner precedes the cover, so the story
         # builds its own cover; render_memo owns page setup and page chrome.
         def _body(memo: MemoContext) -> None:
             memo.story.extend(
@@ -539,8 +539,8 @@ class SumScheduleMemoGenerator:
                 )
             )
 
-        # Sprint 887 (OUT-29): a signature line only when the firm asks for one, with the
-        # name and date it supplied (it printed "Auditor: ____ Date: ____" on every export).
+        # A signature line only when the firm asks for one, with the
+        # name and date it supplied.
         if signoff is not None and signoff.include and signoff.lines():
             story.append(Spacer(1, 12))
             for line in signoff.lines():

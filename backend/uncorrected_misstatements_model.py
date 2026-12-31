@@ -1,5 +1,5 @@
 """
-Uncorrected Misstatement model — Sprint 729a (ISA 450).
+Uncorrected Misstatement model (ISA 450).
 
 Captures the auditor's Summary of Uncorrected Misstatements (SUM)
 workpaper line items. Each row represents one identified misstatement
@@ -91,7 +91,7 @@ class UncorrectedMisstatement(SoftDeleteMixin, Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # Engagement link (CASCADE: removed with engagement)
-    # Sprint 987: no index=True: ix_uncorrected_misstatements_eng_classification (engagement_id, ...) serves it.
+    # No index=True: ix_uncorrected_misstatements_eng_classification (engagement_id, ...) serves it.
     engagement_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("engagements.id", ondelete="CASCADE"),

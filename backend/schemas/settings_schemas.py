@@ -1,5 +1,5 @@
 """
-Settings Schemas — extracted from routes/settings.py (Sprint 544).
+Settings Schemas (used by routes/settings.py).
 """
 
 from typing import Any, Literal, Optional
@@ -17,9 +17,7 @@ class MaterialityFormulaInput(BaseModel):
 
 
 class PracticeSettingsInput(BaseModel):
-    # Sprint 994: an undeclared key is refused (422), not silently dropped.
-    # Before this the five methodology sections below were dropped and the
-    # route still answered 200.
+    # An undeclared key is refused (422), not silently dropped with a 200.
     model_config = ConfigDict(extra="forbid")
 
     default_materiality: Optional[MaterialityFormulaInput] = None
@@ -28,7 +26,7 @@ class PracticeSettingsInput(BaseModel):
     theme_preference: Optional[str] = None
     default_export_format: Optional[Literal["pdf", "excel", "csv"]] = None
     auto_save_summaries: Optional[bool] = None
-    # Sprint 994: validated in the route (weighted materiality against
+    # Validated in the route (weighted materiality against
     # WeightedMaterialityConfig; the testing sections with the same rules the
     # analysis routes apply when they load saved settings), so a refusal
     # carries a clear message instead of the generic 422.

@@ -1,5 +1,5 @@
 """
-Tools Registry — Sprint 717 single source of truth for the Paciolus catalog.
+Tools Registry — the single source of truth for the Paciolus catalog.
 
 Every tool that contributes to the marketing-canon "18 tools" claim must
 appear in this registry. CI test `tests/test_catalog_consistency.py`
@@ -8,15 +8,10 @@ enforces:
   - registry test counts match each engine's actual test list length
   - every tool's cited standards are registered in `standards_registry.py`
 
-Origin: agent-sweep 2026-04-24 — Hallucination Audit C-1 + MarketScout Top-1
-launch-blocker found 11 surfaces with the "12 vs 18" tool-count drift after
-Sprint 689g flipped the backend constant but didn't propagate to the frontend
-catalog or the marketing/legal pages.
+Tool counts in the frontend catalog and the marketing and legal pages must agree with this file.
 
-The 18 tools = original 12 (Sprint 706 catalog) + 6 NEW from Sprint 689b–g.
-Multi-Currency (689a) is excluded from the 18 — it's a side-car panel
-already wired into 4 other tools, promoted to a standalone page in 689a but
-not a *new* audit tool. (Reflected in the `is_marketing_audit_tool` flag.)
+Multi-Currency is excluded from the 18 tools: it is a side-car panel wired into 4 other tools, with a
+standalone page of its own. (Reflected in the `is_marketing_audit_tool` flag.)
 """
 
 from __future__ import annotations
@@ -185,7 +180,7 @@ class Tool:
     is_marketing_audit_tool: bool  # counts toward the "18 tools" marketing claim
     has_dedicated_page: bool  # has /tools/<slug> page (vs side-car only)
     summary: str  # one-liner for tool-ledger.ts
-    # Sprint 891 (16A): what the dashboard, activity feed and command surfaces read.
+    # What the dashboard, activity feed and command surfaces read.
     href: str | None = None  # page URL, None for tools without a dedicated page
     short_label: str = ""  # Quick Launch / activity-feed label
     dashboard_description: str = ""  # empty = not on the dashboard
@@ -231,9 +226,8 @@ TOOLS: Final[tuple[Tool, ...]] = (
         display_name="Bank Reconciliation",
         category="Core Analysis",
         test_count=None,
-        # Sprint 837: ISA 505 removed. The tool reconciles the client's own bank and
-        # ledger records (ISA 500); a bank confirmation (ISA 505 / AS 2310) is a
-        # separate procedure the auditor may perform.
+        # ISA 505 is not cited. The tool reconciles the client's own bank and ledger records (ISA 500); a
+        # bank confirmation (ISA 505 / AS 2310) is a separate procedure the auditor may perform.
         standards=("ISA 500",),
         is_marketing_audit_tool=True,
         has_dedicated_page=True,
@@ -346,7 +340,7 @@ TOOLS: Final[tuple[Tool, ...]] = (
         display_name="Inventory Testing",
         category="Testing Suite",
         test_count=10,
-        # Sprint 837: ISA 501 removed — no test involves attending a physical count.
+        # ISA 501 is not cited — no test involves attending a physical count.
         standards=("ISA 500", "ISA 540", "AS 2501", "IAS 2", "ASC 330"),
         is_marketing_audit_tool=True,
         has_dedicated_page=True,
@@ -440,8 +434,8 @@ TOOLS: Final[tuple[Tool, ...]] = (
         display_name="Cash Flow Projector",
         category="Advanced",
         test_count=None,
-        # Sprint 837: ASC 230 removed — it governs historical cash flow statements,
-        # not forecasts. No standard is cited for the projection itself.
+        # ASC 230 is not cited — it governs historical cash flow statements, not forecasts. No standard is
+        # cited for the projection itself.
         standards=("ISA 570", "AU-C 570"),
         is_marketing_audit_tool=True,
         has_dedicated_page=True,
@@ -456,7 +450,7 @@ TOOLS: Final[tuple[Tool, ...]] = (
         category="Advanced",
         test_count=None,
         standards=("IAS 21", "ASC 830"),
-        is_marketing_audit_tool=False,  # Side-car panel promoted to standalone page in 689a, not a new audit tool
+        is_marketing_audit_tool=False,  # Side-car panel with a standalone page, not a separate audit tool
         has_dedicated_page=True,
         summary="Manage exchange-rate tables and manual rate entries — ISO 4217 validation, cohort-aware staleness detection.",
     ),

@@ -1,5 +1,5 @@
 """
-Uncorrected Misstatement API schemas — Sprint 729a (ISA 450).
+Uncorrected Misstatement API schemas (ISA 450).
 
 Pydantic surface for routes/uncorrected_misstatements.py.
 """

@@ -113,14 +113,11 @@ class CompositeRiskProfile:
 
 
 # Risk-of-material-misstatement combination table — a PACIOLUS CONVENTION.
-# Sprint 843 (claims review H12): this was attributed to "ISA 315 (Revised
-# 2019) Appendix 1". ISA 315 requires inherent risk (on a spectrum) and control
-# risk to be assessed separately; it prescribes no combination matrix, and its
-# Appendix 1 concerns understanding the entity and its business model. The
-# table is ours. RMM is NOT max(IR, CR) here: moderate × moderate escalates
-# to "elevated" rather than staying at moderate.
-# Sprint 680 remediation: the prior max() implementation systematically
-# understated elevated-risk account/assertion pairs.
+# ISA 315 requires inherent risk (on a spectrum) and control risk to be
+# assessed separately; it prescribes no combination matrix, so do not attribute
+# the table to it. RMM is NOT max(IR, CR) here: moderate × moderate escalates
+# to "elevated" rather than staying at moderate, because max() would
+# understate elevated-risk account/assertion pairs.
 #
 # Reading convention: ISA_315_RMM_MATRIX[inherent][control] → combined.
 ISA_315_RMM_MATRIX: dict[RiskLevel, dict[RiskLevel, RiskLevel]] = {
@@ -154,10 +151,8 @@ ISA_315_RMM_MATRIX: dict[RiskLevel, dict[RiskLevel, RiskLevel]] = {
 def compute_combined_risk_level(inherent: RiskLevel, control: RiskLevel) -> RiskLevel:
     """Combine inherent and control risk with the Paciolus 4×4 convention.
 
-    Sprint 680: replaced ``max(inherent, control)`` with a 4×4 table
-    (attributed to ISA 315 until Sprint 843 — see ``ISA_315_RMM_MATRIX``).  The prior "conservative max" approach undercounted elevated-risk
-    pairs (e.g., moderate × moderate now escalates to elevated, not moderate).
-    The table is symmetric along the diagonal.
+    A 4×4 table (see ``ISA_315_RMM_MATRIX``), not ``max(inherent, control)``, which would undercount elevated-risk
+    pairs (moderate × moderate escalates to elevated, not moderate). The table is symmetric along the diagonal.
     """
     return ISA_315_RMM_MATRIX[inherent][control]
 

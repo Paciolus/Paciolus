@@ -18,11 +18,9 @@ from classification_rules import (
 from shared.keyword_match import any_word_in, word_in
 from shared.monetary import BALANCE_TOLERANCE
 
-# Evaluation P2-10: "Loan from Officer", "Loans from Directors", "Note Payable - Owner" were
-# not flagged — the keyword list had only fixed phrases ("officer loan", "note payable — officer"
-# with an em-dash). A borrowing or advance word together with a party word, in any order and
-# with any separator, is a related-party balance. A party word alone ("Officer Salaries",
-# "Owner's Investment") is not.
+# A borrowing or advance word together with a party word, in any order and with any separator, is a
+# related-party balance ("Loan from Officer", "Loans from Directors", "Note Payable - Owner"), which a list
+# of fixed phrases would miss. A party word alone ("Officer Salaries", "Owner's Investment") is not.
 _RP_INSTRUMENT_RE = re.compile(r"\b(loans?|notes?|advances?|due to|due from|receivables?|payables?)\b")
 _RP_PARTY_RE = re.compile(
     r"\b(officers?|directors?|shareholders?|stockholders?|owners?|members?|partners?|principals?)\b"
@@ -116,7 +114,7 @@ def detect_intercompany_imbalances(
 ) -> list[dict[str, Any]]:
     """Detect intercompany accounts with elimination gaps.
 
-    Sprint 764 \u2014 layered detection.  When ``counterparty_mapping`` is
+    Layered detection.  When ``counterparty_mapping`` is
     supplied (resolved via ``shared.intercompany_resolver``), the metadata
     path is consulted first for each candidate account; the heuristic
     separator parser only runs when metadata does not name the
@@ -201,7 +199,7 @@ def detect_intercompany_imbalances(
             cp = metadata_cp.lower()
             method = "metadata_exact"
         else:
-            # Sprint 916: read the account's own name, not the display. With a
+            # Read the account's own name, not the display. With a
             # code column the display is "{code} — {name}", and the em-dash
             # separator then made the whole name the counterparty ("1850 —
             # Intercompany Receivable - Affiliate" → "intercompany receivable
@@ -273,7 +271,7 @@ def detect_intercompany_imbalances(
                     "severity": "high" if is_material else "medium",
                     "suggestions": [],
                     "cross_reference_note": f"Counterparty: {cp_name.title()} \u2014 net exposure: ${abs(net_total):,.2f}",
-                    # Sprint 764: explainability fields.
+                    # Explainability fields.
                     "detection_method": method,
                     "mapping_source": mapping_source,
                 }

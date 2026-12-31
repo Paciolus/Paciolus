@@ -1,7 +1,7 @@
 """
 Upload deduplication model for preventing duplicate trial-balance submissions.
 
-AUDIT-06 FIX 4: SHA-256-based dedup key prevents rapid double-submissions
+SHA-256-based dedup key prevents rapid double-submissions
 from executing full analysis runs and duplicating tool-run side effects.
 
 Keys expire after 5 minutes. A periodic cleanup job purges expired rows.

@@ -1,5 +1,5 @@
 """
-Follow-Up Items model for Phase X Engagement Layer.
+Follow-Up Items model for the Engagement Layer.
 
 ZERO-STORAGE EXCEPTION: This module stores ONLY:
 - Narrative descriptions (text summaries, never account numbers or amounts)
@@ -61,7 +61,7 @@ class FollowUpItem(SoftDeleteMixin, Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # Engagement link (CASCADE: removed with engagement)
-    # Sprint 987: no index=True: ix_follow_up_engagement_severity (engagement_id, severity) serves it.
+    # No index=True: ix_follow_up_engagement_severity (engagement_id, severity) serves it.
     engagement_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("engagements.id", ondelete="CASCADE"),
@@ -103,7 +103,7 @@ class FollowUpItem(SoftDeleteMixin, Base):
     # Auditor free-text notes
     auditor_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
-    # Assignment — nullable FK to user (Sprint 113)
+    # Assignment — nullable FK to user
     assigned_to: Mapped[int | None] = mapped_column(
         Integer,
         ForeignKey("users.id", ondelete="SET NULL"),
@@ -117,7 +117,7 @@ class FollowUpItem(SoftDeleteMixin, Base):
         DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), server_default=func.now()
     )
 
-    # Reverse relationship (Sprint 280: backref → back_populates)
+    # Reverse relationship
     comments: Mapped[list["FollowUpItemComment"]] = relationship(
         "FollowUpItemComment", back_populates="follow_up_item", passive_deletes=True, cascade="all, delete-orphan"
     )
@@ -158,7 +158,7 @@ class FollowUpItemComment(SoftDeleteMixin, Base):
     Supports flat and nested (parent_comment_id) comment threads.
     Stores ONLY narrative text — no financial data, account numbers, or PII.
 
-    Sprint 112: Finding Comments — Backend Model.
+    Finding Comments — Backend Model.
     """
 
     __tablename__ = "follow_up_item_comments"
@@ -166,7 +166,7 @@ class FollowUpItemComment(SoftDeleteMixin, Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # Follow-up item link (CASCADE: removed with item)
-    # Sprint 987: no index=True: ix_comment_item_parent (follow_up_item_id, parent_comment_id) serves it.
+    # No index=True: ix_comment_item_parent (follow_up_item_id, parent_comment_id) serves it.
     follow_up_item_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("follow_up_items.id", ondelete="CASCADE"),

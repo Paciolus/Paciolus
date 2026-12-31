@@ -1,5 +1,5 @@
 """
-Client Management Schemas — extracted from routes/clients.py (Sprint 544).
+Client Management Schemas (used by routes/clients.py).
 """
 
 from typing import Optional
@@ -45,7 +45,7 @@ class ClientResponse(BaseModel):
 
 
 class ClientEngagementSummary(BaseModel):
-    """Lightweight engagement summary per client (Sprint 580)."""
+    """Lightweight engagement summary per client."""
 
     active_count: int = 0
     archived_count: int = 0

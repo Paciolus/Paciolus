@@ -1,8 +1,7 @@
-# Parser Alert Thresholds — Sprint 437
+# Parser Alert Thresholds
 #
-# Defines per-format alert thresholds for Prometheus-based monitoring.
-# Thresholds for format-rollout alerting (docs/runbooks/format-rollout.md). The
-# in-repo checker that read this file was never wired in and was removed in Sprint 817.
+# Defines per-format alert thresholds for Prometheus-based monitoring. Thresholds for format-rollout
+# alerting (docs/runbooks/format-rollout.md). No in-repo checker reads this file.
 #
 # Each format section overrides [alert_defaults] where specified.
 # Missing keys fall back to [alert_defaults].

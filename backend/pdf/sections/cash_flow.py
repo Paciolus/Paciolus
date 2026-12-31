@@ -70,7 +70,7 @@ def render_cash_flow(story: list, styles: dict, statements: Any) -> None:
 
 
 def _total(cf: Any, amount: Any) -> str:
-    """A section total or the net change; every one of them needs a prior period (Sprint 1129)."""
+    """A section total or the net change; every one of them needs a prior period."""
     return f"${amount:,.2f}" if cf.has_prior_period else "Not computed"
 
 

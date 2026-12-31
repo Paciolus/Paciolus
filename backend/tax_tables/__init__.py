@@ -1,4 +1,4 @@
-"""Annual tax tables — Sprint 860 (CEO directive 2026-11-14).
+"""Annual tax tables.
 
 One module per tax year (``ty<year>.py``: a module name cannot start with a
 digit) holds every statutory figure the W-2 and 1099 tools apply for that year,

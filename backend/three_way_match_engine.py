@@ -1,13 +1,12 @@
 """
-Three-Way Match Validator Engine — Sprint 91-92
+Three-Way Match Validator Engine
 
 Matches purchase orders, invoices, and receipts/goods received notes
 to validate AP completeness, detect variances, and identify procurement
 anomalies.
 
-Sprint 91: Data models, column detection, parsing, data quality, config
-Sprint 92: Matching algorithm (exact PO# + fuzzy fallback), variance
-  analysis, result aggregation, API endpoint
+Data models, column detection, parsing, data quality, config, matching algorithm (exact PO# + fuzzy
+fallback), variance analysis, result aggregation
 
 ZERO-STORAGE COMPLIANCE:
 - All files processed in-memory only
@@ -16,7 +15,7 @@ ZERO-STORAGE COMPLIANCE:
 
 Audit Standards References:
 - ISA 500: Audit Evidence (matching the client's own POs, receipts and invoices;
-  this is not external confirmation, so ISA 505 is not cited — Sprint 837)
+  this is not external confirmation, so ISA 505 is not cited)
 - PCAOB AS 1105: Audit Evidence
 """
 
@@ -34,10 +33,8 @@ from shared.methodology_record import MethodologyRecord, build_methodology_recor
 from shared.monetary import MONETARY_NEAR_ZERO, quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal, safe_float, safe_str, with_parse_memo
 
-# Sprint 766: monetary epsilon consolidated to ``shared.monetary.MONETARY_NEAR_ZERO``
-# (Decimal("0.005")).  ``MONETARY_EPSILON`` retained as a backwards-compatible
-# alias so call sites within this engine and any downstream importers keep
-# working without churn.
+# The monetary epsilon is ``shared.monetary.MONETARY_NEAR_ZERO`` (Decimal("0.005")). ``MONETARY_EPSILON`` is
+# an alias for call sites within this engine and downstream importers.
 #
 # IMPORTANT: this is separate from ``price_variance_threshold`` (which is a
 # *decision* threshold — "what variance % is material?").  Conflating the two
@@ -312,7 +309,7 @@ REC_CONDITION_PATTERNS = [
 
 
 # =============================================================================
-# SHARED COLUMN DETECTOR CONFIGS (Sprint 151)
+# SHARED COLUMN DETECTOR CONFIGS
 # =============================================================================
 
 PO_COLUMN_CONFIGS: list[ColumnFieldConfig] = [
@@ -406,7 +403,7 @@ REC_COLUMN_CONFIGS: list[ColumnFieldConfig] = [
 # =============================================================================
 
 
-# Sprint 1097 (pre-launch order 22): rules no setting changes, named so the matching and the
+# Rules no setting changes, named so the matching and the
 # methodology record read the same value. All are Paciolus conventions. Changing one changes the
 # methodology version.
 VARIANCE_HIGH_SHARE = 0.10  # amount, quantity and price differences: HIGH above
@@ -484,7 +481,7 @@ class PurchaseOrder:
             "vendor": self.vendor,
             "description": self.description,
             "quantity": self.quantity,
-            # Sprint 884 (TQ-12, OUT-19): Decimals, not float(); the API sends them as exact numbers.
+            # Decimals, not float(); the API sends them as exact numbers.
             "unit_price": self.unit_price,  # a unit price is not rounded to cents
             "total_amount": quantize_monetary(self.total_amount),
             "order_date": self.order_date,
@@ -523,7 +520,7 @@ class Invoice:
             "vendor": self.vendor,
             "description": self.description,
             "quantity": self.quantity,
-            # Sprint 884 (TQ-12, OUT-19): Decimals, not float(); the API sends them as exact numbers.
+            # Decimals, not float(); the API sends them as exact numbers.
             "unit_price": self.unit_price,
             "total_amount": quantize_monetary(self.total_amount),
             "invoice_date": self.invoice_date,
@@ -758,7 +755,7 @@ def detect_receipt_columns(column_names: list[str]) -> ReceiptColumnDetectionRes
 
 
 # =============================================================================
-# MANUAL COLUMN MAPPING (Sprint 839)
+# MANUAL COLUMN MAPPING
 # =============================================================================
 
 # Fields whose absence leaves the detection below the confidence floor; used
@@ -1031,7 +1028,7 @@ def assess_three_way_data_quality(
 
 
 # =============================================================================
-# MATCHING ALGORITHM (Sprint 92)
+# MATCHING ALGORITHM
 # =============================================================================
 
 
@@ -1108,7 +1105,7 @@ class UnmatchedDocument:
 class ThreeWayMatchSummary:
     """Summary statistics for the matching results.
 
-    Match-rate denominator policy (RPT-11 remediation, 2026-04-20):
+    Match-rate denominator policy:
         ``full_match_rate`` and ``partial_match_rate`` divide by the largest
         of the PO / Invoice / Receipt populations.  This is emitted as
         ``match_rate_denominator_basis`` so downstream consumers (memos,
@@ -1144,7 +1141,7 @@ class ThreeWayMatchSummary:
             "partial_match_count": self.partial_match_count,
             "full_match_rate": round(self.full_match_rate, 4),
             "partial_match_rate": round(self.partial_match_rate, 4),
-            # Sprint 884: half-up cents (round() on a Decimal is half-even).
+            # Half-up cents (round() on a Decimal is half-even).
             "total_po_amount": quantize_monetary(self.total_po_amount),
             "total_invoice_amount": quantize_monetary(self.total_invoice_amount),
             "total_receipt_amount": (
@@ -1172,7 +1169,7 @@ class ThreeWayMatchResult:
     data_quality: ThreeWayMatchDataQuality = field(default_factory=ThreeWayMatchDataQuality)
     column_detection: dict = field(default_factory=dict)
     config: ThreeWayMatchConfig = field(default_factory=ThreeWayMatchConfig)
-    methodology: Optional[MethodologyRecord] = None  # Sprint 1097: what this run applied
+    methodology: Optional[MethodologyRecord] = None  # What this run applied
 
     def to_dict(self) -> dict:
         return {
@@ -1258,10 +1255,9 @@ def _compute_variances(
                     )
                 )
 
-    # Sprint 829: billed quantity — invoice qty vs received qty. This is the
-    # control a three-way match exists for (do not pay for goods not received)
-    # and it was never compared: an invoice billing 100 units against a receipt
-    # of 60 matched cleanly whenever the PO also said 100.
+    # Billed quantity — invoice qty vs received qty. This is the control a three-way match exists for (do
+    # not pay for goods not received). Without it an invoice billing 100 units against a receipt of 60 would
+    # match cleanly whenever the PO also said 100.
     if invoice and receipt and invoice.quantity != 0:
         inv_qty = invoice.quantity
         rec_qty = receipt.quantity_received
@@ -1287,9 +1283,9 @@ def _compute_variances(
 
     # Price variance: PO unit_price vs Invoice unit_price
     # The denominator guard is MONETARY_EPSILON (half a cent).  The decision
-    # threshold remains ``price_variance_threshold`` (default 5%).  Prior
-    # behaviour conflated the two — any unit_price < 5¢ was treated as zero,
-    # producing a spurious 100% variance flag.
+    # threshold remains ``price_variance_threshold`` (default 5%).
+    # Using it as the guard too would treat any unit_price < 5¢ as zero and
+    # produce a spurious 100% variance flag.
     if po and invoice and po.unit_price > 0 and invoice.unit_price > 0:
         price_diff = abs(po.unit_price - invoice.unit_price)
         if abs(po.unit_price) > MONETARY_EPSILON:
@@ -1344,7 +1340,7 @@ def _compute_variances(
 
 
 def _vendor_similarity_at_least(a: str, b: str, threshold: float) -> Optional[float]:
-    """SequenceMatcher ratio of two vendor names when it clears ``threshold``, else None (Sprint 815)."""
+    """SequenceMatcher ratio of two vendor names when it clears ``threshold``, else None."""
     if not a or not b:
         return 0.0 if threshold <= 0 else None
     return similarity_at_least(a.lower().strip(), b.lower().strip(), threshold)
@@ -1454,11 +1450,9 @@ def _match_exact_po(
             if po.row_number in state.po_ids:
                 continue
 
-            # Find invoice(s) with this PO reference.
-            # Sprint 829: a multi-line PO shares one number across its lines,
-            # and lines were paired in file order — invoice lines listed in a
-            # different order produced price and quantity "variances" on a
-            # correctly billed PO. Each PO line now takes its closest line.
+            # Find invoice(s) with this PO reference. A multi-line PO shares one number across its lines,
+            # and pairing in file order would produce price and quantity "variances" on a correctly billed
+            # PO whose invoice lists the lines in a different order. Each PO line takes its closest line.
             linked_invoice = _closest_line(
                 po, [inv for inv in inv_by_po_ref.get(po_num, []) if inv.row_number not in state.inv_ids]
             )
@@ -1467,7 +1461,7 @@ def _match_exact_po(
             open_receipts = [rec for rec in rec_by_po_ref.get(po_num, []) if rec.row_number not in state.rec_ids]
             linked_receipt = _closest_line(po, open_receipts)
             consumed_receipts = [linked_receipt] if linked_receipt is not None else []
-            # Sprint 829: a PO delivered in instalments has several receipts for
+            # A PO delivered in instalments has several receipts for
             # one line. Matching only the first reported a quantity variance of
             # the undelivered remainder plus an "unmatched" receipt — a PO for
             # 100 received as 60 + 40 scored high risk.
@@ -1546,18 +1540,16 @@ class _Bucket:
 class _FuzzyCandidates:
     """Open invoices or receipts for the fuzzy phase, indexed so each PO's best is found without a full scan.
 
-    Pre-launch order 15 (item 15A). The fuzzy phase picks, for each open PO,
-    the open document with the highest composite score, the earliest in input
-    order on a tie, and the old code scored every open document for every PO.
-    ``best`` returns exactly that document and score. Why nothing it skips
-    could have been picked:
+    The fuzzy phase picks, for each open PO, the open document with the highest composite score, the
+    earliest in input order on a tie. ``best`` returns exactly the document and score a scan of every open
+    document would. Why nothing it skips could have been picked:
 
     1. Vendor groups. The vendor part depends only on the two vendor strings,
        so documents are grouped by ``_vendor_key`` and the directional
        similarity ``_vendor_similarity_at_least(po.vendor, doc.vendor)`` is
        computed at most once per distinct pair. Groups the similarity index
        leaves out fail difflib's own guards, so ``similarity_at_least`` returns
-       None for every document in them, and the old code skipped those
+       None for every document in them, and a full scan would skip those
        documents too (see ``SimilarityCandidateIndex``).
     2. Upper bounds. Groups are visited in falling order of an upper bound on
        their vendor score (the index's guard values, which ``ratio()`` never
@@ -1623,7 +1615,7 @@ class _FuzzyCandidates:
         self._score_cache: dict[tuple[Optional[str], Optional[str]], Optional[float]] = {}
 
     def remove_row(self, row_number: int) -> None:
-        """A match consumed ``row_number``: every document with it is no longer open (as ``taken`` did)."""
+        """A match consumed ``row_number``: every document with it is no longer open."""
         if row_number not in self._open_rows:
             return
         self._open_rows.discard(row_number)
@@ -1705,7 +1697,7 @@ class _FuzzyCandidates:
                 break  # groups come in falling bound order: no later group can win
             vendor = self._vendor_score(po, key)
             if vendor is None:
-                continue  # below the vendor threshold: the old code skipped every document here
+                continue  # below the vendor threshold: never a match
             cap = group_cap(vendor)
             if cap < best_score or cap < floor:
                 continue
@@ -1756,8 +1748,7 @@ def _match_fuzzy(
     + amount 30% + date 30%), the earliest in input order on a tie, if that
     composite reaches the threshold; then the open receipt with the highest
     vendor 50% + quantity 50% composite, kept only if it reaches the
-    threshold too. Pre-launch order 15: the search is indexed
-    (``_FuzzyCandidates``); the picks are the ones the full scan made.
+    threshold too. The search is indexed (``_FuzzyCandidates``); the picks are the ones a full scan makes.
     """
     unmatched_pos_list = [po for po in pos if po.row_number not in state.po_ids]
     unmatched_inv_list = [inv for inv in invoices if inv.row_number not in state.inv_ids]
@@ -1900,13 +1891,11 @@ def _build_match_summary(
     receipts: list[Receipt],
     result: ThreeWayMatchResult,
 ) -> ThreeWayMatchSummary:
-    # Match-rate denominator uses max across all three document populations
-    # (PO, Invoice, Receipt).  Previously this was ``max(pos, invoices, 1)``,
-    # which inflated match rates when the receipt file carried more rows
-    # than PO/Invoice (common: partial receipts split across deliveries).
-    # The semantics are now: ``full_match_rate = full_matches / largest
-    # document population`` — a conservative denominator that bounds the
-    # rate ≤ 1.0 even when receipt volume exceeds PO volume.
+    # Match-rate denominator uses max across all three document populations (PO, Invoice, Receipt).
+    # ``max(pos, invoices, 1)`` would inflate match rates when the receipt file carries more rows than
+    # PO/Invoice (common: partial receipts split across deliveries). ``full_match_rate = full_matches /
+    # largest document population`` — a conservative denominator that bounds the rate ≤ 1.0 even when
+    # receipt volume exceeds PO volume.
     #
     # Downstream consumers should treat the rate as "matches against the
     # largest document stream"; the per-stream counts are also published
@@ -1927,7 +1916,7 @@ def _build_match_summary(
         partial_match_count=len(result.partial_matches),
         full_match_rate=len(result.full_matches) / total_docs,
         partial_match_rate=len(result.partial_matches) / total_docs,
-        # Sprint 884 (TQ-12, OUT-19): Decimal totals, not float().
+        # Decimal totals, not float().
         total_po_amount=quantize_monetary(sum((po.total_amount for po in pos), Decimal("0"))),
         total_invoice_amount=quantize_monetary(sum((inv.total_amount for inv in invoices), Decimal("0"))),
         net_variance=quantize_monetary(
@@ -1966,7 +1955,7 @@ def run_three_way_match(
 
     Returns complete match results with variances and summary.
 
-    Sprint 819 item 10: the phases are separate functions sharing one
+    The phases are separate functions sharing one
     ``_MatchState`` (documents consumed so far + the result being built); the
     order of work, and so every match, is unchanged.
     """

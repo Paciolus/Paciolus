@@ -1,8 +1,7 @@
 """
 Shared file-tool execution scaffold.
 
-Extracted from audit.py — provides a reusable scaffold for file-tool
-endpoints that follow the validate → analyze → record pattern.
+A reusable scaffold for file-tool endpoints that follow the validate → analyze → record pattern.
 
 The analysis and the run recording are one synchronous unit run through
 the thread pool, with a session of its own; only reading the upload awaits on the event loop.

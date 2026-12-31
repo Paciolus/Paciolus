@@ -63,7 +63,7 @@ def assess_data_quality(
 ) -> DataQualityResult:
     """Assess data quality using config-driven field definitions.
 
-    Algorithm (extracted from the identical pattern in 6 engines):
+    Algorithm:
     1. Calculate fill rate for each field config
     2. Generate issues for fields below their issue_threshold
     3. Required fields use explicit weights from config

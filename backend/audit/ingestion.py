@@ -46,12 +46,12 @@ def check_balance(df: pd.DataFrame) -> dict[str, Any]:
             "balanced": False,
         }
 
-    # Sprint 883: the shared amount policy (invalid reads as zero).
+    # The shared amount policy (invalid reads as zero).
     total_debits = sum(df[debit_col].map(parse_amount), Decimal(0))
     total_credits = sum(df[credit_col].map(parse_amount), Decimal(0))
     difference = total_debits - total_credits
 
-    # Decimal-aware balance check (Sprint 340)
+    # Decimal-aware balance check
     is_balanced = abs(difference) < BALANCE_TOLERANCE
 
     return {
@@ -69,17 +69,14 @@ def check_balance(df: pd.DataFrame) -> dict[str, Any]:
 def detect_abnormal_balances(df: pd.DataFrame, materiality_threshold: float = 0.0) -> list[dict[str, Any]]:
     """Detect accounts with abnormal balance directions (e.g., assets with credit balances).
 
-    This is the legacy standalone function that uses simple keyword matching
-    rather than the weighted heuristic classifier. It is preserved for backward
-    compatibility; the StreamingAuditor's ``get_abnormal_balances`` method is
+    This standalone function uses simple keyword matching rather than the
+    weighted heuristic classifier. The StreamingAuditor's ``get_abnormal_balances`` method is
     the preferred entry point for production analysis.
     """
     import re
 
-    # Sprint 687: source the keyword lists from ``audit/classification`` so
-    # the legacy vectorized path stays in lock-step with the canonical list
-    # (previously these were hardcoded duplicates and drifted from the
-    # canonical list when goodwill/intangible/ROU/DTA were added).
+    # The keyword lists come from ``audit/classification`` so the vectorized path stays in lock-step with
+    # the canonical list.
     from audit.classification import ASSET_KEYWORDS, LIABILITY_KEYWORDS
 
     log_secure_operation(
@@ -125,7 +122,7 @@ def detect_abnormal_balances(df: pd.DataFrame, materiality_threshold: float = 0.
         log_secure_operation("detect_abnormal_error", "Missing required columns")
         return []
 
-    # Convert to numeric (on the copy) — Sprint 883: the shared amount policy
+    # Convert to numeric (on the copy) — the shared amount policy
     df[debit_col] = df[debit_col].map(parse_amount).astype(float)
     df[credit_col] = df[credit_col].map(parse_amount).astype(float)
 
@@ -176,7 +173,7 @@ def detect_abnormal_balances(df: pd.DataFrame, materiality_threshold: float = 0.
                 "debit": round(debit_amount, 2),
                 "credit": round(credit_amount, 2),
                 "materiality": materiality_status,
-                "suggestions": [],  # Sprint 31: Legacy function, no suggestions
+                "suggestions": [],  # No suggestions from this function
             }
         )
 
@@ -204,7 +201,7 @@ def detect_abnormal_balances(df: pd.DataFrame, materiality_threshold: float = 0.
                 "debit": round(debit_amount, 2),
                 "credit": round(credit_amount, 2),
                 "materiality": materiality_status,
-                "suggestions": [],  # Sprint 31: Legacy function, no suggestions
+                "suggestions": [],  # No suggestions from this function
             }
         )
 

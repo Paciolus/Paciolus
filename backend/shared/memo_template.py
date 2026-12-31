@@ -2,14 +2,13 @@
 Shared Testing Memo Template
 
 Config-driven PDF memo generator for standard testing battery tools.
-Consolidates the identical structure from 7 testing memo generators
-(JE, AP, Payroll, Revenue, AR Aging, Fixed Asset, Inventory) into a
-single template with parameterized config.
+One template with parameterized config serves 7 testing memo generators
+(JE, AP, Payroll, Revenue, AR Aging, Fixed Asset, Inventory).
 
 Custom memos (Bank Rec, Three-Way Match, Multi-Period, Anomaly Summary)
 are NOT covered — they have fundamentally different section structures.
 
-Each generator file becomes a thin wrapper: config definition + delegation.
+Each generator file is a thin wrapper: config definition + delegation.
 """
 
 from collections.abc import Callable

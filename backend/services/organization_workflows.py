@@ -1,8 +1,7 @@
 """Organization workflows as synchronous services.
 
-The HTTP handlers in ``routes/organization.py`` held each workflow: authorization, the seat lock,
-the state changes and the commit. Each workflow now lives here, whole, and the route parses input
-and turns ``OrganizationError`` into a response. The reusable policy pieces stay in
+Each workflow lives here whole (authorization, the seat lock, the state changes and the commit);
+the route in ``routes/organization.py`` parses input and turns ``OrganizationError`` into a response. The reusable policy pieces stay in
 ``shared.organization_policy`` (they raise ``HTTPException`` themselves, which passes through).
 """
 

@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """
-Sprint 8: Report Standards Policy Validator.
+Report Standards Policy Validator.
 
-Scans all PDF generator source files for compliance with the
-Sprint 0–7 report standardization spec:
+Scans all PDF generator source files for compliance with the report standardization spec:
 
   1. Required sections — every generator imports/uses shared builders
   2. Banned assertive phrasing — no language that implies audit assurance

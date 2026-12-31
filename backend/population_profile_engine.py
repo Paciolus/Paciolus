@@ -1,6 +1,5 @@
 """
 Paciolus — TB Population Profile Engine
-Sprint 287: Phase XXXIX / Sprint 511: Enrichment
 
 Computes descriptive statistics over a Trial Balance population:
 count, mean, median, std dev, percentiles, Gini coefficient,
@@ -38,7 +37,7 @@ MAGNITUDE_BUCKETS = [
     (">$1M", 1_000_000, float("inf")),
 ]
 
-# Sprint 511: Updated Gini thresholds per specification
+# Gini thresholds
 GINI_THRESHOLDS = [
     (0.40, "Low"),
     (0.65, "Moderate"),
@@ -322,7 +321,7 @@ class PopulationProfileReport:
     p75: float
     gini_coefficient: float
     gini_interpretation: str
-    # Sprint 887 (OUT-22): the statistics behind any skew or outlier statement.
+    # The statistics behind any skew or outlier statement.
     # skewness: adjusted Fisher-Pearson G1 (None below 3 balances or with no dispersion);
     # upper_fence: Tukey's P75 + 1.5 x IQR (None below 4 balances).
     skewness: Optional[float] = None
@@ -332,7 +331,6 @@ class PopulationProfileReport:
     top_accounts: list[TopAccount] = field(default_factory=list)
     section_density: list[SectionDensity] = field(default_factory=list)
     category_gini: Optional[list[dict]] = None
-    # Sprint 511: New fields
     account_type_stratification: list[AccountTypeStratum] = field(default_factory=list)
     benford_analysis: Optional[dict] = None
     exception_flags: Optional[ExceptionFlags] = None
@@ -381,7 +379,7 @@ class PopulationProfileReport:
 
 
 def _adjusted_skewness(values: list[float], mean: float, std_dev: float) -> Optional[float]:
-    """Adjusted Fisher-Pearson skewness G1 (Sprint 887 / OUT-22).
+    """Adjusted Fisher-Pearson skewness G1.
 
     G1 = n / ((n - 1)(n - 2)) * sum(((x - mean) / s) ** 3), with s the sample standard
     deviation. None below three balances or when every balance is equal (s = 0): there
@@ -785,8 +783,8 @@ def compute_population_profile(
         classified_accounts: Optional {account_name: category_string}
         account_numbers: Optional {account_name: account_number_string}
         top_n: Number of top accounts to include (default 10)
-        missing_names: Count of rows with blank/missing account names (BUG-006)
-        missing_balances: Count of rows with zero/missing debit and credit (BUG-006)
+        missing_names: Count of rows with blank/missing account names
+        missing_balances: Count of rows with zero/missing debit and credit
 
     Returns:
         PopulationProfileReport with all statistics computed.
@@ -840,7 +838,7 @@ def compute_population_profile(
         p25 = abs_values[0] if n == 1 else 0.0
         p75 = abs_values[0] if n == 1 else 0.0
 
-    # Sprint 887 (OUT-22): explicit shape statistics.
+    # Explicit shape statistics.
     skewness = _adjusted_skewness(abs_values, mean_abs, std_dev)
     upper_fence: Optional[float] = None
     above_fence: Optional[int] = None
@@ -910,7 +908,7 @@ def compute_population_profile(
     # Suggested procedures
     procedures = _generate_suggested_procedures(gini, gini_interp, top_accounts, exception_flags, benford_result)
 
-    # Data quality score (BUG-006: pass missing field counts for accurate completeness)
+    # Data quality score (pass missing field counts for accurate completeness)
     data_quality = _compute_data_quality(
         entries, exception_flags, missing_names, missing_balances, types_known=classified_accounts is not None
     )
@@ -1049,7 +1047,7 @@ def run_population_profile(
             empty_report.category_gini = []
         return empty_report
 
-    # Accumulate per-account balances, tracking missing fields (BUG-006)
+    # Accumulate per-account balances, tracking missing fields
     account_balances: dict[str, dict[str, Decimal]] = {}
     missing_names = 0
     missing_balances = 0
@@ -1071,7 +1069,7 @@ def run_population_profile(
         account_balances[acct_str]["debit"] += debit
         account_balances[acct_str]["credit"] += credit
 
-    # Sprint 916: with a code column and a name column the key is the code;
+    # With a code column and a name column the key is the code;
     # label each account "{code} — {name}" — the same keys the TB path hands
     # compute_population_profile (pipeline display_balances), so top accounts
     # show the name and two codes sharing a name stay two accounts. A caller's

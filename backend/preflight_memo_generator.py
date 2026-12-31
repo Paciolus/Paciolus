@@ -1,8 +1,7 @@
 """
 Paciolus — Pre-Flight Report PDF Memo Generator
-Sprint 283: Phase XXXVIII
-Sprint 510: Balance check, conclusion, score breakdown, affected items,
-            severity column fix, low-confidence notes, tests_affected column
+Balance check, conclusion, score breakdown, affected items, severity column, low-confidence notes,
+tests_affected column
 
 Custom memo using memo_base.py primitives. Not TestingMemoConfig — preflight
 is a diagnostic check, not a testing tool.
@@ -112,7 +111,7 @@ def generate_preflight_memo(
             story.append(Paragraph(line, styles["MemoLeader"]))
         story.append(Spacer(1, 8))
 
-        # ── Score Breakdown (IMP-01) ──
+        # ── Score Breakdown ──
         score_breakdown = preflight_result.get("score_breakdown", [])
         if score_breakdown:
             story.append(Paragraph("Readiness Score Breakdown", styles["MemoTableHeader"]))
@@ -167,7 +166,7 @@ def generate_preflight_memo(
 
         section_counter += 1
 
-        # ── II. TB BALANCE CHECK (BUG-04) ──
+        # ── II. TB BALANCE CHECK ──
         balance_check = preflight_result.get("balance_check")
         if balance_check is not None:
             story.append(
@@ -224,9 +223,8 @@ def generate_preflight_memo(
             story.append(Paragraph(f"{user_text(_roman(section_counter))}. Column Detection", styles["MemoSection"]))
             story.append(LedgerRule(doc_width))
 
-            # Sprint 668 Issue 8: Downstream Use column added so the reader
-            # can see at a glance how each detected column is consumed (or
-            # explicitly NOT consumed) by downstream analysis.
+            # The Downstream Use column lets the reader see at a glance how each detected column is consumed
+            # (or explicitly NOT consumed) by downstream analysis.
             col_data = [["Role", "Detected Column", "Confidence", "Status", "Downstream Use"]]
             low_confidence_columns = []
             for col in columns:
@@ -241,7 +239,7 @@ def generate_preflight_memo(
                         Paragraph(downstream_use, styles["MemoBody"]),
                     ]
                 )
-                # Track low-confidence columns for remediation note (IMP-02)
+                # Track low-confidence columns for remediation note
                 if col.get("status") == "low_confidence" or (0 < conf < 0.80):
                     low_confidence_columns.append(col)
 
@@ -253,7 +251,7 @@ def generate_preflight_memo(
             story.append(col_table)
             story.append(Spacer(1, 4))
 
-            # Low-confidence remediation notes (IMP-02)
+            # Low-confidence remediation notes
             for lc_col in low_confidence_columns:
                 role = lc_col.get("role", "").title()
                 detected = lc_col.get("detected_name", "")
@@ -279,7 +277,7 @@ def generate_preflight_memo(
         if not issues:
             story.append(Paragraph("No data quality issues detected.", styles["MemoBody"]))
         else:
-            # Sort by tests_affected descending (IMP-04)
+            # Sort by tests_affected descending
             sorted_issues = sorted(
                 issues,
                 key=lambda i: i.get("tests_affected", 0),
@@ -302,8 +300,7 @@ def generate_preflight_memo(
                     ]
                 )
 
-            # BUG-01 fix: Severity column widened from 0.55 to 0.75 inch
-            # IMP-04: Added narrow "Tests" column (0.4 inch)
+            # Severity column 0.75 inch; narrow "Tests" column 0.4 inch
             issue_table = Table(
                 issue_data,
                 colWidths=[0.7 * inch, 0.75 * inch, 1.3 * inch, 0.4 * inch, 0.4 * inch, 1.5 * inch, 1.95 * inch],
@@ -328,7 +325,7 @@ def generate_preflight_memo(
             story.append(issue_table)
             story.append(Spacer(1, 4))
 
-            # Affected account lists (IMP-03)
+            # Affected account lists
             for issue in sorted_issues:
                 items = issue.get("affected_items", [])
                 if not items:
@@ -371,7 +368,7 @@ def generate_preflight_memo(
         )
         section_counter += 1
 
-        # ── CONCLUSION (BUG-03) ──
+        # ── CONCLUSION ──
         story.append(Paragraph(f"{user_text(_roman(section_counter))}. Summary of Results", styles["MemoSection"]))
         story.append(LedgerRule(doc_width))
 
@@ -407,7 +404,7 @@ def generate_preflight_memo(
             "source_document_title": source_document_title or "",
             "source_context_note": source_context_note or "",
             "fiscal_year_end": fiscal_year_end or "",
-            # Sprint 983: printed on the cover, as the testing memos do.
+            # Printed on the cover, as the testing memos do.
             "prepared_by": prepared_by or "",
             "reviewed_by": reviewed_by or "",
         },
@@ -417,20 +414,15 @@ def generate_preflight_memo(
 def _build_conclusion(preflight_result: dict, filename: str) -> str:
     """Build dynamic conclusion text based on preflight results.
 
-    Sprint 667 Issue 4: Conclusion is keyed off the highest-severity issue
-    actually present, not the readiness score alone. The historic logic
-    qualified every multi-issue file as "Ready with minor issues" and
-    appended the phrase "do not prevent diagnostic testing from proceeding"
-    even on files with high-severity blockers — directly contradicting
-    the Downstream Impact section that flagged the same issues as
-    invalidating. The new contract:
+    The conclusion is keyed off the highest-severity issue actually present, not the readiness score alone.
+    Otherwise a file with high-severity blockers could read "Ready with minor issues", directly
+    contradicting the Downstream Impact section that flags the same issues as invalidating. The contract:
 
     * No high severity → suitable, with any issues listed as caveats
     * Any high-severity issue → downstream testing should not be relied
       upon until the high-severity items are resolved
 
-    The assessment printed is always the engine's ``readiness_label``, the
-    one the Scope section prints (order 46): this section used to name its own.
+    The assessment printed is always the engine's ``readiness_label``, the one the Scope section prints.
 
     The blocking out-of-balance message is unchanged in spirit, but is
     suppressed when the balance check was skipped (multi-column TB

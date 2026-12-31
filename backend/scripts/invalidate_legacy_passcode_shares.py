@@ -1,22 +1,19 @@
-"""Invalidate pre-Sprint-696 SHA-256 passcode shares (admin one-shot).
+"""Invalidate export shares whose passcode is a SHA-256 hash (admin one-shot).
 
 Context:
-    Sprint 696 moved export-share passcode storage from SHA-256 hex to
-    bcrypt, and Sprint 697 subsequently upgraded to Argon2id.  Any
-    ``export_shares`` row whose ``passcode_hash`` is still a 64-char hex
-    string (SHA-256) was created before the 2026-04-20 hardening and
-    cannot be verified by the new code — the application rejects those
-    rows at verification time and returns 403.
+    Export-share passcodes are hashed with Argon2id. An ``export_shares`` row whose ``passcode_hash`` is a
+    64-char hex string is an unsalted SHA-256 and cannot be verified — the application rejects those rows at
+    verification time and returns 403.
 
-    Shares auto-expire within 24-48h TTL, so legacy rows drain within
-    one weekend post-deploy.  This script makes the invariant explicit:
+    Shares auto-expire within 24-48h TTL, so such rows drain by
+    themselves.  This script makes the invariant explicit:
     rather than let users hit silent 403s until expiry, it proactively
     revokes affected rows so that
 
     1. the owner sees the share as "revoked" in their dashboard and can
        re-issue with a fresh Argon2id passcode,
     2. audit logs record a single ``legacy_passcode_invalidation`` event
-       per deploy instead of N ``passcode_mismatch`` per failed
+       per run instead of N ``passcode_mismatch`` per failed
        recipient download.
 
 Usage (from backend/):

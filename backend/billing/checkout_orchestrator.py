@@ -1,5 +1,5 @@
 """
-Checkout orchestration — Sprint 519 Phase 5
+Checkout orchestration
 
 Extracts checkout business logic from the billing route layer.
 The route keeps HTTP concerns (request parsing, error→HTTPException mapping).
@@ -9,10 +9,10 @@ Saga pattern: Each Stripe step has a compensating action.
 - Checkout session creation → no compensation needed (sessions expire automatically)
 - DB commit failure → log Stripe resource IDs for manual reconciliation
 
-Sprint 881 (AZ-09): a new-subscription checkout is admitted only when the
+A new-subscription checkout is admitted only when the
 account has no subscription Stripe may still bill (``billing.purchase_admission``);
 plan and interval changes update the existing subscription (``change_plan``).
-Input validation now runs before any Stripe call, so a refused request never
+Input validation runs before any Stripe call, so a refused request never
 creates a customer.
 """
 
@@ -80,13 +80,13 @@ class CheckoutUnavailableError(Exception):
 
 
 class CheckoutTierNotSelfServeError(Exception):
-    """Raised when the tier is sold by arrangement only (→ 403). Sprint 858."""
+    """Raised when the tier is sold by arrangement only (→ 403)."""
 
     pass
 
 
 class CheckoutConflictError(Exception):
-    """Raised when the account already has, or is completing, a subscription (→ 409). Sprint 881."""
+    """Raised when the account already has, or is completing, a subscription (→ 409)."""
 
     pass
 
@@ -141,8 +141,8 @@ def orchestrate_checkout(
     from shared.entitlements import get_entitlements
     from subscription_model import CheckoutAttemptStatus
 
-    # 0. Sprint 858: Professional/Enterprise are sales-only until Sprint 853.
-    #    Checked before any Stripe call, so no customer is created for a refused tier.
+    # 0. Professional/Enterprise are sales-only. Checked before any Stripe call, so no customer is created
+    #    for a refused tier.
     if not is_self_serve_purchasable(tier):
         raise CheckoutTierNotSelfServeError(SALES_ONLY_MESSAGE)
 
@@ -181,11 +181,11 @@ def orchestrate_checkout(
         stripe_coupon_id = get_stripe_coupon_id(promo_code)
         if not stripe_coupon_id:
             raise CheckoutValidationError("Promo code is not currently available. Please contact support.")
-        # Sprint 881 (AZ-16): each code works once per account.
+        # Each code works once per account.
         if admission.promo_already_redeemed(db, user_id, promo_code):
             raise CheckoutValidationError(f"Promo code '{promo_code.upper()}' has already been used on this account.")
 
-    # 5. Purchase admission (Sprint 881, AZ-09): serialized on the user row; refuse a
+    # 5. Purchase admission: serialized on the user row; refuse a
     #    second subscription; expire any earlier checkout still payable.
     purchaser = admission.lock_purchaser(db, user_id)
     existing_sub = get_subscription(db, user_id)
@@ -224,7 +224,7 @@ def orchestrate_checkout(
     if existing_sub and not existing_sub.stripe_customer_id:
         existing_sub.stripe_customer_id = customer_id
 
-    # 7. Trial eligibility — one introductory trial per account (Sprint 881, AZ-16). Stored
+    # 7. Trial eligibility — one introductory trial per account. Stored
     #    on the account when Stripe confirms a trialing subscription, so cancelling and
     #    buying again does not restart it.
     trial_days = 0
@@ -317,11 +317,10 @@ def orchestrate_checkout(
 
 
 def change_plan(db: Session, user_id: int, tier: str, interval: str) -> Subscription:
-    """Move an existing subscription to another plan or interval (Sprint 881, AZ-09).
+    """Move an existing subscription to another plan or interval.
 
-    Updates the existing Stripe subscription — the price change takes effect now
-    and Stripe prorates it on the next invoice (CEO 2026-11-18). Never opens a
-    Checkout Session, so it cannot create a second subscription.
+    Updates the existing Stripe subscription — the price change takes effect at once and Stripe prorates it
+    on the next invoice. Never opens a Checkout Session, so it cannot create a second subscription.
     """
     from billing import purchase_admission as admission
     from billing.price_config import (

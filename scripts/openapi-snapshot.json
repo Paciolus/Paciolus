@@ -7902,7 +7902,7 @@
         "type": "object"
       },
       "CancelRequest": {
-        "description": "Optional cancellation reason for analytics (Phase LX).",
+        "description": "Optional cancellation reason for analytics.",
         "properties": {
           "reason": {
             "anyOf": [
@@ -7921,7 +7921,7 @@
         "type": "object"
       },
       "CaptureActualsRequest": {
-        "description": "Sprint 879b (DH-04): save proposed actuals — one, or every one from a run.",
+        "description": "Save proposed actuals — one, or every one from a run.",
         "properties": {
           "capture_tokens": {
             "items": {
@@ -8585,7 +8585,7 @@
         "type": "object"
       },
       "ChangePlanRequest": {
-        "description": "Move the existing subscription to another plan or billing interval (Sprint 881).",
+        "description": "Move the existing subscription to another plan or billing interval.",
         "properties": {
           "interval": {
             "pattern": "^(monthly|annual)$",
@@ -8923,7 +8923,7 @@
         "type": "object"
       },
       "ClientEngagementSummary": {
-        "description": "Lightweight engagement summary per client (Sprint 580).",
+        "description": "Lightweight engagement summary per client.",
         "properties": {
           "active_count": {
             "default": 0,

@@ -1,7 +1,7 @@
 """
 Weighted heuristic classification for trial balance accounts.
 
-Sprint 31: Classification Intelligence
+Classification Intelligence
 - Adds suggestion generation for low-confidence classifications
 - Implements Levenshtein distance for fuzzy keyword matching
 - Returns top 3 alternative classifications when confidence < 50%
@@ -32,7 +32,7 @@ from classification_rules import (
     NormalBalance,
 )
 
-# Sprint 31: Threshold for generating suggestions
+# Threshold for generating suggestions
 SUGGESTION_THRESHOLD = 0.5  # Generate suggestions when confidence below 50%
 
 
@@ -40,7 +40,7 @@ def levenshtein_distance(s1: str, s2: str) -> int:
     """
     Calculate Levenshtein (edit) distance between two strings.
 
-    Sprint 31: Used for fuzzy keyword matching to improve classification
+    Used for fuzzy keyword matching to improve classification
     suggestions for misspelled or variant account names.
     """
     if len(s1) < len(s2):
@@ -70,7 +70,7 @@ def fuzzy_match_score(account_name: str, keyword: str, max_distance: int = 2) ->
     Returns a score between 0.0 and 1.0 based on Levenshtein distance.
     Returns 0.0 if no reasonable match found.
 
-    Sprint 31: Enables "Did you mean?" suggestions for near-matches.
+    Enables "Did you mean?" suggestions for near-matches.
     """
     account_lower = account_name.lower()
     keyword_lower = keyword.lower()
@@ -117,7 +117,7 @@ class AccountClassifier:
                 except ValueError:
                     pass  # Silently ignore invalid categories
 
-        # Sprint 974: one TB run asks for each account's classification about eight
+        # One TB run asks for each account's classification about eight
         # times (abnormal balances, concentration, equity, rounding, lead sheets...),
         # and each answer runs ~220 regex searches: 80% of a TB run's time. The
         # answer depends only on the name, the balance and the overrides, so it is
@@ -133,9 +133,9 @@ class AccountClassifier:
             if rule.is_phrase:
                 # Use word boundaries for phrase matching
                 escaped = re.escape(rule.keyword)
-                # Sprint 829: allow a plural on the last word — "customer
-                # deposit" never matched "Customer Deposits", so the account
-                # fell to the bare "deposit" rule and was classified an asset.
+                # Allow a plural on the last word — otherwise "customer deposit" would not match "Customer
+                # Deposits", and the account would fall to the bare "deposit" rule and be classified an
+                # asset.
                 pattern = re.compile(rf"\b{escaped}(?:s|es)?\b", re.IGNORECASE)
                 self._phrase_patterns.append((pattern, rule))
             else:
@@ -214,12 +214,10 @@ class AccountClassifier:
         # 3. Calculate keyword scores
         keyword_scores, matched_keywords = self._calculate_keyword_scores(account_name)
 
-        # 4. Add account number signal. Sprint 928 (CEO decision 2026-12-11): the
-        # number never overrides the name — it adds weight only to a category the
-        # name already points to (settling "Sales Commissions 6100" between the
-        # name's revenue and expense words). A name with no usable signal is
-        # classified by the number alone at review confidence (step 6b); a number
-        # that disagrees with the name is flagged by the validator (CV-7).
+        # 4. Add account number signal. The number never overrides the name — it adds weight only to a
+        # category the name already points to (settling "Sales Commissions 6100" between the name's revenue
+        # and expense words). A name with no usable signal is classified by the number alone at review
+        # confidence; a number that disagrees with the name is flagged by the validator.
         number_signals = self._get_number_signal(account_number)
         name_has_signal = max(keyword_scores.values()) >= CONFIDENCE_MEDIUM
         for category, weight in number_signals.items():
@@ -236,15 +234,12 @@ class AccountClassifier:
                 best_score = score
                 best_category = category
 
-        # 5-obj. Sprint 932 (evaluation 2026-12-11 P1-2): an object noun ("equipment",
-        # "vehicle", "investment") says what the account is about, not what it is.
-        # When one matched, the asset reading stands unless another category's own
-        # words score at least OBJECT_NOUN_YIELD_SCORE and more than the asset score
-        # left after removing the object nouns: "Vehicle Expense", "Equipment Loan",
-        # "Investment Income", "Gain on Sale of Equipment" leave the asset reading.
-        # General words ("capital", "purchase", "equity") do not count for the rival
-        # (Codex #423): "Capital Improvements - Building", "Purchase of Equipment"
-        # and "Investments - Equity" stay assets.
+        # 5-obj. An object noun ("equipment", "vehicle", "investment") says what the account is about, not
+        # what it is. When one matched, the asset reading stands unless another category's own words score
+        # at least OBJECT_NOUN_YIELD_SCORE and more than the asset score left after removing the object
+        # nouns: "Vehicle Expense", "Equipment Loan", "Investment Income", "Gain on Sale of Equipment" leave
+        # the asset reading. General words ("capital", "purchase", "equity") do not count for the rival:
+        # "Capital Improvements - Building", "Purchase of Equipment" and "Investments - Equity" stay assets.
         object_score = sum(
             rule.weight
             for rule in self._keyword_rules
@@ -273,7 +268,7 @@ class AccountClassifier:
                 best_category = AccountCategory.ASSET
                 best_score = keyword_scores[AccountCategory.ASSET]
 
-        # 5a. Sprint 928 (Codex #419): a balance-sheet qualifier outranks an expense reading.
+        # 5a. A balance-sheet qualifier outranks an expense reading.
         if best_category == AccountCategory.EXPENSE:
             for marker, qualifier_category in BALANCE_SHEET_QUALIFIERS:
                 if marker in account_name.lower() and keyword_scores[qualifier_category] > 0:
@@ -281,7 +276,7 @@ class AccountClassifier:
                     best_score = keyword_scores[qualifier_category]
                     break
 
-        # 5b. Sprint 918: an ambiguous keyword alone ("Deposits") does not outvote
+        # 5b. An ambiguous keyword alone ("Deposits") does not outvote
         # the chart's number range — 2450 Deposits is a customer-deposit liability,
         # not an asset with an abnormal credit balance. Classified, flagged for review.
         name_keywords = [k for k in matched_keywords if not k.startswith("ACCT#")]
@@ -293,7 +288,7 @@ class AccountClassifier:
 
         # 6. Apply confidence threshold
         if best_score < CONFIDENCE_MEDIUM and number_signals and not name_has_signal:
-            # 6b. Sprint 928: no usable name signal — the chart's number range decides.
+            # 6b. No usable name signal — the chart's number range decides.
             best_category = next(iter(number_signals))
             best_score = confidence = NUMBER_ONLY_CONFIDENCE
             matched_keywords.append(f"ACCT#{account_number}")
@@ -309,7 +304,7 @@ class AccountClassifier:
         is_abnormal = self._is_abnormal(best_category, net_balance)
         requires_review = confidence < CONFIDENCE_HIGH
 
-        # 8. Sprint 31: Generate suggestions for low-confidence classifications
+        # 8. Generate suggestions for low-confidence classifications
         suggestions: list[ClassificationSuggestion] = []
         if confidence < SUGGESTION_THRESHOLD:
             suggestions = self._generate_suggestions(
@@ -359,7 +354,7 @@ class AccountClassifier:
         """
         Generate alternative classification suggestions for low-confidence accounts.
 
-        Sprint 31: Classification Intelligence feature.
+        Classification Intelligence feature.
         Returns top 3 alternatives sorted by confidence.
         """
         suggestions: list[ClassificationSuggestion] = []
@@ -414,7 +409,7 @@ class AccountClassifier:
         """
         Generate suggestions using fuzzy (Levenshtein) matching.
 
-        Sprint 31: Handles misspellings and variant account names.
+        Handles misspellings and variant account names.
         """
         fuzzy_matches: list[tuple[AccountCategory, float, str]] = []
 

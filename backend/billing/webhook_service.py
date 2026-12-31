@@ -1,9 +1,9 @@
-"""Stripe webhook processing as one synchronous unit — Sprint 890 (CEO brief 15E step 1, review ST-03).
+"""Stripe webhook processing as one synchronous unit.
 
-The route used to await the body and then, on the event loop, verify the signature, claim the event
-in the database, run the handler (which may call ``stripe.Subscription.retrieve``) and commit. All
-of that is blocking. The route now reads the body and calls ``handle_stripe_webhook`` through the
-thread pool; this function owns its session and its transaction from start to finish.
+Verifying the signature, claiming the event in the database, running the handler (which may call
+``stripe.Subscription.retrieve``) and committing are all blocking, so the route reads the body and calls
+``handle_stripe_webhook`` through the thread pool; this function owns its session and its transaction from
+start to finish.
 
 Kept exactly as before: signature checks (400), the atomic de-duplication marker inserted before
 processing (a duplicate returns 200 without side effects), one commit for the marker and the
@@ -48,7 +48,7 @@ def handle_stripe_webhook(payload: bytes, sig_header: Optional[str], session_sco
         logger.warning("Webhook signature verification failed (sig prefix: %s)", sig_header[:20])
         return WebhookOutcome(400, "Invalid signature")
 
-    # stripe-python >= 15: an Event is not a dict, and the handlers read it with .get() (Sprint 786b).
+    # stripe-python >= 15: an Event is not a dict, and the handlers read it with .get().
     event = to_plain_dict(event)
     event_id = event.get("id")
     event_type = event.get("type", "")
@@ -89,7 +89,7 @@ def handle_stripe_webhook(payload: bytes, sig_header: Optional[str], session_sco
             db.rollback()
             logger.error("Webhook processing failed for event %s (%s)", event_id, event_type, exc_info=True)
             return WebhookOutcome(500)
-        # Sprint 926: side effects (the confirmation email) only after the commit succeeded.
+        # Side effects (the confirmation email) only after the commit succeeded.
         for action in db.info.pop(POST_COMMIT_ACTIONS_KEY, []):
             action()
     return WebhookOutcome(200)

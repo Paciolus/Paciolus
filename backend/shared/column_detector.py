@@ -1,9 +1,7 @@
 """
 Shared Column Detector
 
-Provides reusable column detection logic for all testing engines.
-Replaces 13 near-identical detection functions across 9 engines with
-a single configurable detector.
+One configurable column detector for all testing engines.
 
 Pattern format: (regex_pattern: str, weight: float, is_exact: bool)
 - regex_pattern: Regex to match against column name (case-insensitive)

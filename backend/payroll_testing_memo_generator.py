@@ -1,13 +1,11 @@
 """
-Payroll Testing Memo PDF Generator (Sprint 88, refactored Sprint 90, simplified Sprint 157,
-enriched Sprint 500)
+Payroll Testing Memo PDF Generator
 
 Config-driven wrapper around shared memo template.
 Domain: ISA 240 / ISA 500 / PCAOB AS 2401.
 
-Sprint 500: Added high-severity detail tables (BUG-02), GL reconciliation (IMP-01),
-headcount roll-forward (IMP-02), Benford interpretation (IMP-03), department summary
-(IMP-04), overpayment quantification (IMP-05).
+Includes high-severity detail tables, GL reconciliation, headcount roll-forward, Benford interpretation,
+department summary and overpayment quantification.
 """
 
 from decimal import Decimal
@@ -64,7 +62,7 @@ _PAYROLL_CONFIG = TestingMemoConfig(
     ),
     standards_note=applicability_note("ISA 240"),
     tool_domain="payroll_testing",
-    tool="payroll_testing",  # Sprint 887 (OUT-17): procedure library key
+    tool="payroll_testing",  # Procedure library key
 )
 
 _MAX_DETAIL_ROWS = 20
@@ -73,7 +71,7 @@ _MAX_DETAIL_ROWS = 20
 def _format_payroll_finding(finding: Any) -> str:
     """Format payroll finding — handles both dict and string findings.
 
-    Sprint 500: Includes gross_pay amount if available (IMPROVEMENT-05).
+    Includes gross_pay amount if available (IMPROVEMENT-05).
     """
     if isinstance(finding, dict):
         employee = finding.get("employee", "Unknown")
@@ -257,7 +255,7 @@ def _build_department_summary(
 
     table_data = [["Department", "Employee Count", "Total Gross Pay", "% of Total Payroll"]]
     total_count = 0
-    total_pay = Decimal("0")  # Sprint 886: amounts arrive as exact Decimals
+    total_pay = Decimal("0")  # Amounts arrive as exact Decimals
     high_concentration = None
 
     for dept in dept_data:
@@ -346,7 +344,7 @@ def _build_benford_note(
     test_results = result.get("test_results", [])
     for tr in test_results:
         if tr.get("test_key") == "PR-T8" and tr.get("entries_flagged", 0) == 0:
-            # Sprint 904 (A4): a factual indicator line, only for a test that ran.
+            # A factual indicator line, only for a test that ran.
             note = benford_indicator_note(tr)
             if note:
                 story.append(Paragraph(f"<i>{user_text(note)}</i>", styles["MemoBodySmall"]))
@@ -356,7 +354,7 @@ def _build_benford_note(
 
 
 # ─────────────────────────────────────────────────────────────────────
-# HIGH SEVERITY DETAIL TABLES (BUG-02)
+# HIGH SEVERITY DETAIL TABLES
 # ─────────────────────────────────────────────────────────────────────
 
 _DETAIL_PROCEDURES = {
@@ -576,10 +574,10 @@ def _build_high_severity_detail(
     result: dict[str, Any],
     section_counter: int,
 ) -> int:
-    """BUG-02: Build High Severity Employee Detail section."""
+    """Build High Severity Employee Detail section."""
     test_results = result.get("test_results", [])
 
-    # Sprint 1018 (10D): tests with HIGH entries, each entry by its own severity.
+    # Tests with HIGH entries, each entry by its own severity.
     high_tests = high_detail_tests(test_results)
 
     if not high_tests:
@@ -601,7 +599,7 @@ def _build_high_severity_detail(
         story.append(Spacer(1, 4))
 
         if not flagged:
-            # BUG-007: entries_flagged > 0 but flagged_entries not populated
+            # entries_flagged > 0 but flagged_entries not populated
             story.append(
                 Paragraph(
                     f"<i>No entry-level detail available for: {user_text(title)}</i>",
@@ -613,7 +611,7 @@ def _build_high_severity_detail(
             if builder:
                 builder(story, styles, flagged, tr)
             else:
-                # BUG-007 fix: generic detail table for tests without a dedicated builder
+                # Generic detail table for tests without a dedicated builder
                 gen_data = [
                     [
                         Paragraph("Employee ID", styles["MemoTableHeader"]),
@@ -642,7 +640,7 @@ def _build_high_severity_detail(
                 gen_table.setStyle(TableStyle(ledger_table_style() + [("ALIGN", (3, 0), (3, -1), "RIGHT")]))
                 story.append(gen_table)
 
-        # Sprint 1020 (10F): a cut table says how many of the test's HIGH entries it shows.
+        # A cut table says how many of the test's HIGH entries it shows.
         note = truncation_note(tr, flagged, _MAX_DETAIL_ROWS) if test_key not in ("PR-T1",) else None
         if note:
             story.append(Paragraph(f"<i>{user_text(note)}</i>", styles["MemoBodySmall"]))
@@ -710,6 +708,6 @@ def generate_payroll_testing_memo(
         build_post_results=_build_benford_note,
         build_extra_sections=_build_high_severity_detail,
         format_finding=_format_payroll_finding,
-        resolved_framework=resolved_framework,  # Sprint 886 (OUT-18)
+        resolved_framework=resolved_framework,
         include_signoff=include_signoff,
     )

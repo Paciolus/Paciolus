@@ -1,6 +1,5 @@
 """
 Paciolus — Statistical Sampling Engine (Tool 12)
-Sprint 268: Phase XXXVI
 
 ISA 530 / PCAOB AS 2315 compliant statistical sampling:
 - MUS (Monetary Unit Sampling) size calculation using Poisson confidence factors
@@ -8,8 +7,8 @@ ISA 530 / PCAOB AS 2315 compliant statistical sampling:
 - Simple random selection via Fisher-Yates with secrets
 - Basic 2-tier stratification (high-value 100% + remainder MUS)
 - Stringer bound evaluation (basic precision + projected + incremental)
-- Overstatements and understatements bounded separately, never netted (Sprint 825)
-- Basic precision reported for a zero-error sample on both methods (Sprint 825)
+- Overstatements and understatements bounded separately, never netted
+- Basic precision reported for a zero-error sample on both methods
 - Pass/Fail conclusion (each direction's UEL vs tolerable misstatement)
 
 Zero-Storage: All data ephemeral — processed in-memory, never persisted.
@@ -39,9 +38,8 @@ logger = logging.getLogger(__name__)
 # Constants — ISA 530 / PCAOB AS 2315 Confidence Factors
 # ═══════════════════════════════════════════════════════════════
 
-# Sprint 805 (findings A-1, A-2, A-9): every published figure below now comes
-# from `shared/audit_figure_registry.py`, which carries the source, edition and
-# verification stamp with the value and derives the Stringer increments from the
+# Every published figure below comes from `shared/audit_figure_registry.py`, which carries the source,
+# edition and verification stamp with the value and derives the Stringer increments from the
 # reliability-factor series instead of tabulating them separately.
 #
 # What was here before, and why it mattered:
@@ -61,7 +59,7 @@ logger = logging.getLogger(__name__)
 # Minimum non-zero population size for a statistically meaningful sample
 MIN_POPULATION_SIZE = 5
 
-# Sprint 1100 (pre-launch order 22): rules no setting changes, named so the engine and the
+# Rules no setting changes, named so the engine and the
 # methodology record read the same value. Both are Paciolus conventions.
 MISSTATEMENT_BELOW = 0.005  # a smaller difference between recorded and audited is rounding
 MISSING_AUDITED_THRESHOLD = 0.10  # warn above this share of items without an audited amount
@@ -85,7 +83,7 @@ def _get_incremental_factors(confidence_level: float) -> list[float]:
 
 
 def _money(value: float) -> float:
-    """An amount leaving the engine: half-up to the cent (Sprint 995).
+    """An amount leaving the engine: half-up to the cent.
 
     Built-in round() is half-to-even on an exact binary tie (round(2.125, 2) is
     2.12); the workpaper rule is half-up (2.13). Only outputs go through this;
@@ -118,7 +116,7 @@ class SamplingConfig:
 
 @dataclass
 class SamplingRun(SamplingConfig):
-    """What one step applied: the configuration, and the figures the evaluation was given (Sprint 1100)."""
+    """What one step applied: the configuration, and the figures the evaluation was given."""
 
     population_value: Optional[float] = None
     sample_size: Optional[int] = None
@@ -170,7 +168,7 @@ class SampleError:
     misstatement: float  # recorded - audited: > 0 overstatement, < 0 understatement
     # |misstatement| / |recorded_amount|. Capped at 1.0 for overstatements (an
     # item cannot be overstated by more than its recorded amount); NOT capped
-    # for understatements (Sprint 825, S6) — an item recorded at $1,000 and
+    # for understatements — an item recorded at $1,000 and
     # audited at $3,000 is understated by 200%, and capping it at 100% would
     # understate the upper limit. Paciolus convention, chosen as the
     # conservative reading; not prescribed by the standard.
@@ -198,12 +196,12 @@ class SampleDesignResult:
     selected_items: list[SelectedSample]
     random_start: Optional[float] = None  # For MUS: the CSPRNG random start
     strata_summary: list[dict] = field(default_factory=list)
-    # Sprint 898 (council A-F1): MUS cannot select credit balances (selection is
+    # MUS cannot select credit balances (selection is
     # proportional to debit value). They stay in the population value; these say
     # how many and how much were outside the selection, so the memo discloses it.
     mus_negative_excluded_count: int = 0
     mus_negative_excluded_value: float = 0.0
-    methodology: Optional[MethodologyRecord] = None  # Sprint 1100: what this step applied
+    methodology: Optional[MethodologyRecord] = None  # What this step applied
 
 
 @dataclass
@@ -219,10 +217,9 @@ class SampleEvaluationResult:
     sample_value: float
     errors_found: int
     total_misstatement: float  # signed sum of known misstatements (factual, not an evaluation input)
-    # Sprint 825 (S6): projected_misstatement, basic_precision,
-    # incremental_allowance, upper_error_limit and taintings_ranked are the
-    # OVERSTATEMENT evaluation (basic precision applies to both directions).
-    # Their names predate the split and are kept for API compatibility.
+    # projected_misstatement, basic_precision, incremental_allowance, upper_error_limit and taintings_ranked
+    # are the OVERSTATEMENT evaluation (basic precision applies to both directions). Their names do not say
+    # so; they are kept for API compatibility.
     projected_misstatement: float
     basic_precision: float
     incremental_allowance: float
@@ -235,7 +232,7 @@ class SampleEvaluationResult:
     skipped_missing_audited: int = 0
     evaluated_count: int = 0
     missing_audited_warning: Optional[str] = None
-    # Sprint 825 (S6): overstatements and understatements are evaluated
+    # Overstatements and understatements are evaluated
     # separately, each with its own upper limit, and are never netted against
     # each other (AICPA Audit Sampling Guide, MUS evaluation).
     overstatement_errors_found: int = 0
@@ -247,7 +244,7 @@ class SampleEvaluationResult:
     understatement_incremental_allowance: float = 0.0
     understatement_upper_error_limit: float = 0.0
     understatement_taintings_ranked: list[float] = field(default_factory=list)
-    methodology: Optional[MethodologyRecord] = None  # Sprint 1100: what this step applied
+    methodology: Optional[MethodologyRecord] = None  # What this step applied
 
 
 @dataclass
@@ -321,9 +318,8 @@ def get_confidence_factor(confidence_level: float) -> float:
     """
     Poisson reliability factor for zero expected misstatements.
 
-    Sprint 805 (A-1): refuses an untabulated confidence level rather than
-    snapping to the nearest one. Silent substitution is how a 99% engagement
-    came to be planned and evaluated on 95% figures.
+    Refuses an untabulated confidence level rather than snapping to the nearest one. With silent
+    substitution a 99% engagement could be planned and evaluated on 95% figures.
     """
     return _registry.reliability_factor(confidence_level)
 
@@ -352,21 +348,16 @@ def calculate_mus_sample_size(
 
     confidence_factor = get_confidence_factor(confidence_level)
 
-    # Sprint 805 (finding A-2): the published expansion factor depends on the
+    # The published expansion factor depends on the
     # risk of incorrect acceptance *alone*, and it scales **expected
     # misstatement** in the denominator:
     #
     #     n = BV x RF / (TM - EM x EF)
     #
-    # Sprint 684 had tabulated it two-dimensionally by (confidence level,
-    # expected/tolerable), rising to 3.00, and multiplied it into the
-    # reliability factor. That oversized samples by up to 1.40x — the
-    # conservative direction, so no audit conclusion was endangered, but the
-    # client was billed for up to 40% more items than the standard requires,
-    # under a citation that does not support the figure. Sprint 684's own commit
-    # message argued the *previous* `1 + e/TM` approximation under-sized
-    # samples; at e/TM = 0.25 that approximation reproduced the AICPA formula
-    # exactly, so 684 replaced a correct result with an incorrect one.
+    # A two-dimensional table by (confidence level, expected/tolerable) that rises to 3.00 and multiplies
+    # the reliability factor would oversize samples by up to 1.40x: the conservative direction, but more
+    # items than the standard requires, under a citation that does not support the figure. At e/TM = 0.25
+    # the approximation `1 + e/TM` reproduces the AICPA formula exactly.
     if expected_misstatement > 0:
         net_tolerable = tolerable_misstatement - expected_misstatement * _registry.expansion_factor(confidence_level)
     else:
@@ -402,7 +393,7 @@ def select_mus_sample(
     Uses cumulative dollar tracking with CSPRNG random start.
     Each item containing a selection point is selected.
 
-    Sprint 684: negative-balance items are excluded from MUS selection
+    Negative-balance items are excluded from MUS selection
     (AICPA Audit Sampling Guide §5.06) — MUS applies to positive-balance
     populations only because the proportional-to-size selection
     mechanism assumes monotonic dollar coverage. Negative balances
@@ -421,7 +412,7 @@ def select_mus_sample(
         if random_start == 0:
             random_start = 0.01  # Avoid zero start
 
-    # Sprint 684: separate negative-balance items up front — MUS is not
+    # Separate negative-balance items up front — MUS is not
     # valid on them. ``item.recorded_amount`` is Decimal or float; do the
     # comparison against zero to catch both.
     negative_items: list[PopulationItem] = [item for item in items if float(item.recorded_amount) < 0]
@@ -509,10 +500,9 @@ def apply_stratification(
 def _split_by_direction(errors: list[SampleError]) -> tuple[list[SampleError], list[SampleError]]:
     """Separate overstatements (recorded > audited) from understatements.
 
-    Sprint 825 (S6). The AICPA Audit Sampling Guide evaluates the two directions
-    separately, each with its own upper limit; they are never netted. Before
-    this, the tainting was ``abs(misstatement) / recorded``, so an understatement
-    was scored as an overstatement of the same size.
+    The AICPA Audit Sampling Guide evaluates the two directions separately, each with its own upper limit;
+    they are never netted. A tainting of ``abs(misstatement) / recorded`` would score an understatement as
+    an overstatement of the same size.
     """
     over = [e for e in errors if e.misstatement > 0]
     under = [e for e in errors if e.misstatement < 0]
@@ -533,7 +523,7 @@ def _stringer_side(
     Guide; the guide computes the understatement limit the same way as the
     overstatement limit, using the understatement taintings.
     """
-    # Sprint 824: an item whose recorded amount is at or above the sampling
+    # An item whose recorded amount is at or above the sampling
     # interval is selected with certainty — it is examined, not sampled. Its
     # actual misstatement enters the projection as-is, with no tainting
     # projection and no sampling-risk allowance (AICPA Audit Sampling Guide).
@@ -551,7 +541,7 @@ def _stringer_side(
 
     # Incremental allowance.
     #
-    # Sprint 805 (A-1): `increments` holds the first differences of the Poisson
+    # `increments` holds the first differences of the Poisson
     # reliability-factor series, derived in the figure registry. The `- 1.0`
     # stays, and it is not cosmetic: the projected-misstatement term above
     # already contributes `tainting x interval` per misstatement, so the
@@ -591,7 +581,7 @@ def _two_sided_conclusion(
 ) -> tuple[str, str]:
     """Pass only if NEITHER direction's upper limit exceeds tolerable misstatement.
 
-    Sprint 825 (S6). Each direction is compared with tolerable misstatement on
+    Each direction is compared with tolerable misstatement on
     its own; the bounds are never netted (AICPA Audit Sampling Guide). Comparing
     the upper limit with tolerable misstatement is how sampling risk is
     evaluated under ISA 530 / PCAOB AS 2315.
@@ -640,14 +630,12 @@ def evaluate_mus_sample_stringer(
     Incremental Allowance = sum(tainting_i × interval × increment_i)
         where taintings are ranked largest to smallest
 
-    Sprint 684: ``sample_items`` is the new optional full selected-sample
-    list (including non-error items). When supplied, ``sample_value`` is
-    computed as the sum of recorded amounts across ALL selected items —
-    the auditor-facing "dollar coverage" of the test. Previously
-    ``sample_value`` was only the sum of error items' recorded amounts,
-    which under-stated coverage for any sample with < 100% error rate.
+    ``sample_items`` is the optional full selected-sample list (including non-error items). When supplied,
+    ``sample_value`` is computed as the sum of recorded amounts across ALL selected items — the
+    auditor-facing "dollar coverage" of the test. Summing only the error items' recorded amounts would
+    understate coverage for any sample with < 100% error rate.
 
-    Sprint 825 (S6): overstatements and understatements are evaluated
+    Overstatements and understatements are evaluated
     separately, each with its own upper limit, and never netted (AICPA Audit
     Sampling Guide). Both limits include basic precision. The existing
     ``projected_misstatement`` / ``incremental_allowance`` /
@@ -655,10 +643,10 @@ def evaluate_mus_sample_stringer(
     side; the ``understatement_*`` fields carry the other. The conclusion fails
     if either limit exceeds tolerable misstatement.
 
-    Sprint 825 (S3): basic precision is reported even when no misstatement is
+    Basic precision is reported even when no misstatement is
     found — it is the sampling-risk allowance of a clean sample (AICPA Audit
     Sampling Guide, basic precision with zero misstatements = zero-error
-    confidence factor x sampling interval). This path already did so.
+    confidence factor x sampling interval).
     """
     confidence_factor = get_confidence_factor(confidence_level)
     incremental_factors = _get_incremental_factors(confidence_level)
@@ -681,8 +669,8 @@ def evaluate_mus_sample_stringer(
     upper_error_limit = basic_precision + projected_misstatement + incremental_allowance
     under_upper_error_limit = basic_precision + under_projected + under_incremental
 
-    # Sample value — Sprint 684: prefer the full selected-sample sum when
-    # supplied. Sprint 824: ``evaluate_sample`` now passes the evaluated
+    # Sample value: prefer the full selected-sample sum when
+    # supplied. ``evaluate_sample`` passes the evaluated
     # sample's total directly; the error-only fallback remains for callers
     # that supply neither.
     if sample_value is not None:
@@ -877,7 +865,7 @@ def design_sample(
                 remainder_items, sampling_interval
             )
             if mus_negative_excluded:
-                # Sprint 684: surface the negative-balance exclusion so the
+                # Surface the negative-balance exclusion so the
                 # memo can disclose that MUS didn't cover them. AICPA
                 # Audit Sampling Guide §5.06.
                 logger.info(
@@ -989,9 +977,8 @@ def _parse_evaluation_errors(
                 skipped_missing_audited += 1
                 continue
 
-            # Sprint 824: parse with no default. An audited value that is not a
-            # number ("see note", "Infinity") used to become 0 and be scored as a
-            # 100% misstatement; it is an unassessed item, not an error.
+            # Parse with no default. An audited value that is not a number ("see note", "Infinity") is an
+            # unassessed item, not an error; read as 0 it would be scored as a 100% misstatement.
             recorded = safe_decimal(raw_recorded, default=None)
             audited = safe_decimal(raw_audited, default=None)
         except (ValueError, TypeError):
@@ -1011,7 +998,7 @@ def _parse_evaluation_errors(
 
         # Tainting = |misstatement| / |recorded|. Capped at 1.0 for overstatements
         # only (an item cannot be overstated by more than its recorded amount).
-        # Sprint 825 (S6): understatement taintings are not capped — capping a
+        # Understatement taintings are not capped — capping a
         # 200% understatement at 100% would understate its upper limit.
         # Paciolus convention (the conservative reading); not prescribed by the
         # standard. Direction is carried by the sign of `misstatement`.
@@ -1063,36 +1050,29 @@ def _evaluate_random_sample(
 
     Provenance of each term (read before changing any of them):
 
-    * **Basic precision (Sprint 825, S3).** ISA 530 / PCAOB AS 2315 require the
-      auditor to consider sampling risk when evaluating a sample, and a sample
-      with no misstatements still carries it. Before Sprint 825 this path
-      computed precision as ``projected x CF/sqrt(n)``, which is 0 when nothing
-      is found, so a clean sample of 5 read exactly like a clean sample of 200:
-      UEL $0, "pass". The AICPA Audit Sampling Guide's basic precision for a
-      monetary-unit sample with zero misstatements is the zero-error confidence
-      factor x the sampling interval. A simple random sample has no sampling
-      interval, so Paciolus uses the average dollars per sampled item,
-      ``population_value / n``, in its place. **That substitution is a Paciolus
-      convention, not prescribed by the standard.** It was chosen because it is
-      consistent with how this tool *designs* a random sample: the size comes
-      from the same formula, ``n = BV x CF / TM``, so a clean sample of at
-      least the designed size passes and a smaller clean sample fails. The
-      tool must never report more assurance than the data supports.
+    * **Basic precision.** ISA 530 / PCAOB AS 2315 require the auditor to consider sampling risk when
+      evaluating a sample, and a sample with no misstatements still carries it. Precision computed as
+      ``projected x CF/sqrt(n)`` alone is 0 when nothing is found, so a clean sample of 5 would read exactly
+      like a clean sample of 200: UEL $0, "pass". The AICPA Audit Sampling Guide's basic precision for a
+      monetary-unit sample with zero misstatements is the zero-error confidence factor x the sampling
+      interval. A simple random sample has no sampling interval, so Paciolus uses the average dollars per
+      sampled item, ``population_value / n``, in its place. **That substitution is a Paciolus convention,
+      not prescribed by the standard.** It was chosen because it is consistent with how this tool *designs*
+      a random sample: the size comes from the same formula, ``n = BV x CF / TM``, so a clean sample of at
+      least the designed size passes and a smaller clean sample fails. The tool must never report more
+      assurance than the data supports.
     * **n = min(sample_size, evaluated_count).** Items whose audited amount was
       missing or unreadable were not assessed and give no assurance. Paciolus
       convention (the conservative reading).
     * **Ratio projection.** Misstatement rate of the evaluated sample's dollars,
-      applied to the population (Sprint 824 fixed its denominator).
-    * **Allowance ``projected x CF/sqrt(n)``.** Retained from the engine's
-      pre-Sprint-825 evaluation, which reported it as "basic precision". It is a
-      Paciolus convention, not a formula prescribed by the standard; it is kept
-      (and now reported as ``incremental_allowance``) so that no sample with
-      misstatements reports a lower upper limit than before.
-    * **Two directions (Sprint 825, S6).** Overstatements and understatements are
-      projected and bounded separately and never netted; previously the ratio
-      used ``abs(sum of misstatements)``, so a $1,000 overstatement and a $1,000
-      understatement projected to $0. Separate evaluation follows the AICPA
-      Audit Sampling Guide's treatment of the two directions.
+      applied to the population.
+    * **Allowance ``projected x CF/sqrt(n)``.** Reported as ``incremental_allowance``. It is a Paciolus
+      convention, not a formula prescribed by the standard; without it a sample with misstatements could
+      report too low an upper limit.
+    * **Two directions.** Overstatements and understatements are projected and bounded separately and never
+      netted: with ``abs(sum of misstatements)`` a $1,000 overstatement and a $1,000 understatement would
+      project to $0. Separate evaluation follows the AICPA Audit Sampling Guide's treatment of the two
+      directions.
     """
     confidence_factor = get_confidence_factor(config.confidence_level)
 
@@ -1101,9 +1081,9 @@ def _evaluate_random_sample(
     total_over = math.fsum(e.misstatement for e in over_errors)
     total_under = math.fsum(-e.misstatement for e in under_errors)
 
-    # Sprint 824: the ratio estimate's denominator is the whole evaluated
-    # sample, not the error rows. One $1,000 error on an $8,372 item in a
-    # $1.03M sample projected to $597,198 instead of ~$4,868.
+    # The ratio estimate's denominator is the whole evaluated sample, not the error rows. Over the error
+    # rows alone, one $1,000 error on an $8,372 item in a $1.03M sample would project to $597,198 instead of
+    # ~$4,868.
     sample_value = evaluated_value
 
     n_effective = min(sample_size, evaluated_count) if evaluated_count > 0 else sample_size
@@ -1182,10 +1162,9 @@ def evaluate_sample(
         rows, column_names, column_mapping
     )
 
-    # A conclusion needs at least one assessed item. Since unreadable audited
-    # amounts became "unassessed" rather than 100% misstatements, a file in
-    # which none could be read would otherwise evaluate an empty sample and
-    # report "pass" (PR #205 review).
+    # A conclusion needs at least one assessed item. Unreadable audited amounts are "unassessed", not 100%
+    # misstatements, so a file in which none could be read would otherwise evaluate an empty sample and
+    # report "pass".
     if evaluated_count == 0:
         raise ValueError(
             "No sample item could be evaluated: every row is missing a readable recorded or audited "

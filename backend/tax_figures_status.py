@@ -1,19 +1,15 @@
 """
 Tax-figure status for the tools that apply built-in statutory figures.
 
-Sprint 856 put a banner on each such tool and disabled both on a fixed date
-(2026-12-15) unless a practitioner confirmed the 2026 figures. Sprint 860
-replaces the one-off date with a per-year rule (CEO directive 2026-11-14):
+Each such tool carries a banner, and a per-year rule decides whether its built-in table may run:
 
 * Each tax year's figures live in ``backend/tax_tables/ty<year>.py`` with a
   sign-off per tool (who, when, and that the sources are final).
 * ``enforce_tax_year_signed_off`` refuses a run whose built-in table is not
   signed off — ``403 TAX_YEAR_NOT_SIGNED_OFF``. Through
-  ``UNSIGNED_GRACE_UNTIL`` (the council's 2026-12-15 date) an unsigned table
-  still runs behind the banner, so the tools do not go dark the day this lands.
+  ``UNSIGNED_GRACE_UNTIL`` an unsigned table still runs behind the banner.
 * Form 1099 refuses a tax year after its latest table —
-  ``400 TAX_YEAR_NOT_AVAILABLE`` (it used to reuse the latest table with a
-  notice). W-2 already refuses a year with no table unless the caller supplies
+  ``400 TAX_YEAR_NOT_AVAILABLE``. W-2 refuses a year with no table unless the caller supplies
   the figures (``w2_reconciliation_engine.statutory_limits_for_year``); a caller
   that supplies every required figure uses no built-in table and is not gated.
 * ``season_table_gaps`` is the CI early warning: from Nov 1 of a year, that
@@ -21,7 +17,7 @@ replaces the one-off date with a per-year rule (CEO directive 2026-11-14):
   next January). ``tests/test_sprint860_tax_tables.py`` warns from Nov 1 and
   fails from Jan 1.
 
-Which tools this covers, verified per tool against the engines (Sprint 856):
+Which tools this covers, verified per tool against the engines:
 W-2 / W-3 Reconciliation and Form 1099 Preparation. Not covered, because they
 apply no year-indexed figure: Book-to-Tax (rates are the user's inputs; the
 $10M Schedule M-3 test is not year-indexed), Depreciation (MACRS tables do not
@@ -42,8 +38,7 @@ from fastapi import HTTPException
 
 import tax_tables
 
-# The council's date (2026-10-28, Sprint 856 item 5): unsigned figures may run
-# behind the banner through this day, and not after it.
+# Unsigned figures may run behind the banner through this day, and not after it.
 UNSIGNED_GRACE_UNTIL = date(2026, 12, 15)
 
 COVERED_TOOLS: tuple[str, ...] = tax_tables.TOOLS
@@ -182,7 +177,7 @@ EARLIER_1099_YEARS_OFFERED = 3
 
 
 def tax_year_options(tool: str) -> dict:
-    """The tax years a page offers for one tool (Sprint 1133).
+    """The tax years a page offers for one tool.
 
     ``tax_years`` can be run today. ``awaiting_sign_off`` have built-in figures
     no practitioner has signed off: shown, never selectable, and refused by

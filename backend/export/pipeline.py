@@ -6,11 +6,9 @@ validate input -> serialize to bytes -> build streaming response. Route handlers
 call these directly and return the result, making each route a one-liner.
 The pipeline owns all try/except handling via transport.handle_export_error.
 
-Sprint 819 item 8: the eleven functions were near-identical copies of one
-sequence; that sequence is ``_run_export``. Each public function now states only
-what differs — the serializer, the download-name parts, the exceptions it maps
-to a sanitized 500, and its audit-log events (event names and messages are
-unchanged; the CSV exports other than TB/anomalies log nothing, as before).
+The shared sequence is ``_run_export``. Each public function states only what differs: the serializer, the
+download-name parts, the exceptions it maps to a sanitized 500, and its audit-log events (the CSV exports
+other than TB/anomalies log nothing).
 """
 
 import logging
@@ -96,7 +94,7 @@ def _run_export(
 
 
 def _branded(serialize: Callable[[], bytes], branding: Optional[PDFBrandingContext]) -> Callable[[], bytes]:
-    """Scope ``apply_pdf_branding`` around a PDF serializer call (Sprint 748b)."""
+    """Scope ``apply_pdf_branding`` around a PDF serializer call."""
 
     def _run() -> bytes:
         with apply_pdf_branding(branding):
@@ -112,12 +110,9 @@ def export_diagnostic_pdf(
 ) -> Response:
     """Full pipeline: audit result -> PDF bytes -> streaming response.
 
-    Sprint 748b: optional ``branding`` parameter scopes
-    ``apply_pdf_branding`` around the serializer call so Enterprise
-    custom logos / headers / footers flow through the ContextVar to
-    the underlying ``generate_audit_report`` template. Routes resolve
-    ``branding`` via ``load_pdf_branding_context(user, db)`` and pass
-    it through.
+    Optional ``branding`` parameter scopes ``apply_pdf_branding`` around the serializer call so Enterprise
+    custom logos / headers / footers flow through the ContextVar to the underlying ``generate_audit_report``
+    template. Routes resolve ``branding`` via ``load_pdf_branding_context(user, db)`` and pass it through.
     """
     return _run_export(
         _branded(lambda: serialize_audit_pdf(audit_result), branding),
@@ -154,7 +149,7 @@ def export_diagnostic_excel(audit_result: AuditResultInput) -> Response:
 def export_csv_trial_balance(audit_result: AuditResultInput) -> Response:
     """Full pipeline: audit result -> trial balance CSV bytes -> streaming response.
 
-    Sprint 884 (OUT-04): without ``all_accounts`` there is no trial balance to
+    Without ``all_accounts`` there is no trial balance to
     export — a 400, not a file of flagged accounts under full-ledger totals.
     """
     if not audit_result.all_accounts:
@@ -214,8 +209,7 @@ def export_financial_statements(
         payload: Validated FinancialStatementsInput with lead_sheet_grouping.
         fmt: Output format — "pdf" (default) or "excel".
         branding: Optional Enterprise branding context, applied via
-            ``apply_pdf_branding`` for the PDF path. Excel ignores it.
-            Sprint 748b extension.
+        ``apply_pdf_branding`` for the PDF path. Excel ignores it.
     """
     log_secure_operation(
         "financial_statements_export_start", f"Generating {fmt} financial statements for: {payload.filename}"

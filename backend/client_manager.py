@@ -95,7 +95,7 @@ class ClientManager:
     def get_clients_with_engagement_summary(
         self, user_id: int, limit: int = 100, offset: int = 0
     ) -> tuple[list[dict], int]:
-        """Get paginated clients with engagement summary data (Sprint 580).
+        """Get paginated clients with engagement summary data.
 
         Returns (list of dicts with client + engagement_summary, total_count).
         Uses a LEFT JOIN to compute per-client engagement stats in a single pass.
@@ -231,10 +231,9 @@ class ClientManager:
             return False
         require_destructive_role(self.db, user_id, client)
 
-        # Sprint 920: archive, never a physical delete. Its engagements
+        # Archive, never a physical delete. Its engagements
         # (RESTRICT) and audit records stay; client_scope hides all of them.
-        # Physically deleting crashed with an IntegrityError for any client
-        # that had an engagement or a saved summary (found 2026-12-07).
+        # Physically deleting a client that has an engagement or a saved summary raises an IntegrityError.
         client_name = client.name
         client.archived_at = datetime.now(UTC)
         self.db.commit()

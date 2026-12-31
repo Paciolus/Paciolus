@@ -1,7 +1,7 @@
 """
 Export-share passcode hardening.
 
-Replaces the original SHA-256-only passcode handling in export_sharing with:
+Passcode handling for export_sharing:
 
 * **Argon2id** hashing for new passcodes (OWASP 2024 recommendation).
   Memory-hard KDF resistant to GPU/ASIC brute-force in ways bcrypt isn't.
@@ -12,9 +12,9 @@ Replaces the original SHA-256-only passcode handling in export_sharing with:
 * SHA-256 hashes are rejected outright.
 * Per-passcode salt (both KDFs generate salts per-call internally).
 * Constant-time verification via the KDF-specific verify routines.
-* Strength policy: min length 10, at least 3 character classes (unchanged).
+* Strength policy: min length 10, at least 3 character classes.
 * Per-share brute-force throttle: exponential lockout that grows after
-  every 5 consecutive failures and is token-scoped (unchanged).
+  every 5 consecutive failures and is token-scoped.
 * Per-IP failure tracking on top of the per-token throttle (see
   ``routes/export_sharing._verify_passcode_or_raise``).
 

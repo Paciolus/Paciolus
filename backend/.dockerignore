@@ -13,9 +13,8 @@ requirements-dev.txt
 .pytest_cache/
 .mypy_cache/
 
-# Sprint 1049 (pre-launch order 39F): local-only directories and files. A local
-# `docker build backend/` copied a developer's virtualenv into the image (order 19, item 14);
-# the host builds from git, where none of these exist.
+# Local-only directories and files. A local `docker build backend/` copied a developer's virtualenv into the
+# image; the host builds from git, where none of these exist.
 venv/
 .venv/
 env/

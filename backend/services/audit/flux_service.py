@@ -1,5 +1,5 @@
 """
-Flux analysis service — extracted from audit.py.
+Flux analysis service.
 
 Encapsulates the trial-balance-pair processing logic for the /audit/flux endpoint handler.
 """

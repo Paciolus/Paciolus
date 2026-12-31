@@ -43,7 +43,7 @@ def enforce_tool_access(current_user: User, tool_name: str, db: object = None) -
     """Check entitlement for tool access. Raises HTTPException(403) in hard mode.
 
     Shared by the factory function and individual non-factory routes.
-    AUDIT-06 FIX 2: subscription-status-aware when db is provided.
+    Subscription-status-aware when db is provided.
     """
     if db is not None:
         entitlements = get_effective_entitlements(current_user, db)

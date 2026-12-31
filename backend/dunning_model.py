@@ -1,5 +1,5 @@
 """
-Dunning episode model — Sprint 591: Failed payment workflow.
+Dunning episode model: failed payment workflow.
 
 Tracks payment failure episodes through a state machine:
   NONE → FIRST_ATTEMPT_FAILED → SECOND_ATTEMPT_FAILED →
@@ -51,8 +51,7 @@ class DunningEpisode(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
-    # Links
-    # Sprint 987: no index=True: ix_dunning_sub_state (subscription_id, state) serves it.
+    # Links. No index=True: ix_dunning_sub_state (subscription_id, state) serves it.
     subscription_id: Mapped[int] = mapped_column(Integer, ForeignKey("subscriptions.id"), nullable=False)
     org_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
     stripe_invoice_id: Mapped[str | None] = mapped_column(String(255), nullable=True)

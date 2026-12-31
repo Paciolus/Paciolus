@@ -1,13 +1,11 @@
 """
-Revenue Testing Memo PDF Generator (Sprint 105, simplified Sprint 157,
-enriched Sprint 501)
+Revenue Testing Memo PDF Generator
 
 Config-driven wrapper around shared memo template.
 Domain: ISA 240 / ISA 500 / PCAOB AS 2401 — presumed fraud risk in revenue recognition.
 
-Sprint 501: Added high-severity detail tables (IMPROVEMENT-01), Benford/SSP notes
-(IMPROVEMENT-02), revenue quality indicators (IMPROVEMENT-03), contra-revenue
-ratio (IMPROVEMENT-04), dollar amounts in findings (BUG-03).
+Includes high-severity detail tables, Benford/SSP notes, revenue quality indicators, contra-revenue ratio
+and dollar amounts in findings.
 """
 
 from collections import Counter
@@ -73,7 +71,7 @@ REVENUE_TEST_DESCRIPTIONS = {
     "contra_revenue_anomalies": (
         "Flags contra-revenue that is high relative to gross revenue, a fraud risk indicator."
     ),
-    # Sprint 838: RT-09b and RT-17 (Sprint 683) shipped without memo descriptions.
+    # RT-09b and RT-17
     "prior_period_timing": (
         "Flags revenue entries recorded within {cutoff_days} "
         "of the period-start date, where revenue belonging to the prior period may have been "
@@ -88,7 +86,7 @@ REVENUE_TEST_DESCRIPTIONS = {
         "evaluate whether a contract exists or is valid. Skipped when no contract-aware "
         "columns are detected."
     ),
-    # Contract-aware tests (ASC 606 / IFRS 15 — Sprint 352)
+    # Contract-aware tests (ASC 606 / IFRS 15)
     "recognition_before_satisfaction": (
         "Flags entries where available contract data suggests a performance "
         "obligation under ASC 606 may not have been satisfied prior to the "
@@ -137,7 +135,7 @@ _REVENUE_CONFIG = TestingMemoConfig(
     ),
     standards_note=applicability_note("ISA 240"),
     tool_domain="revenue_testing",
-    tool="revenue_testing",  # Sprint 887 (OUT-17): procedure library key
+    tool="revenue_testing",  # Procedure library key
 )
 
 _MAX_DETAIL_ROWS = 20
@@ -163,7 +161,7 @@ _DETAIL_PROCEDURES = {
     "sign_anomalies": (
         "Confirm whether each debit represents a legitimate contra-revenue entry or a misposting requiring correction."
     ),
-    # Sprint 998: RT-08 groups by ledger account, not by customer, so the
+    # RT-08 groups by ledger account, not by customer, so the
     # procedure starts by finding out what the account holds.
     "concentration_risk": (
         "Obtain the customer-level detail behind each concentrated revenue account. "
@@ -197,10 +195,9 @@ def _sum_flagged_amounts(flagged_entries: list[dict]) -> Decimal:
 def _sum_flagged_amounts_once(test_results: list[dict]) -> Decimal:
     """Sum absolute amounts of the entries flagged by these tests, each source row once.
 
-    Sprint 884 (OUT-23): a transaction flagged by two HIGH tests was added
-    twice. Entries are keyed by ``row_number``; an entry without one (0 is the
-    aggregate-finding sentinel) cannot be matched to a row, so it counts as
-    its own item.
+    A transaction flagged by two HIGH tests is added once. Entries are keyed by ``row_number``; an entry
+    without one (0 is the aggregate-finding sentinel) cannot be matched to a row, so it counts as its own
+    item.
     """
     total = Decimal("0")
     seen_rows: set[int] = set()
@@ -229,12 +226,11 @@ def _is_high_entry(fe: dict[str, Any]) -> bool:
 
 
 def high_severity_amount_of(result: dict[str, Any]) -> Decimal:
-    """The High-Risk Entries amount: entries whose own severity is HIGH (Sprint 1017, decision 6).
+    """The High-Risk Entries amount: entries whose own severity is HIGH.
 
-    The engine computes it (``high_severity_amount``), counting HIGH round
-    amounts the list cap left out. An export without the field (from a page
-    loaded before Sprint 1017) is summed the same way from the flags it lists,
-    which differs only when more than the cap of round amounts are HIGH.
+    The engine computes it (``high_severity_amount``), counting HIGH round amounts the list cap left out. An
+    export without the field (from an older client) is summed the same way from the flags it lists, which
+    differs only when more than the cap of round amounts are HIGH.
     """
     figure = result.get("high_severity_amount")
     if figure is not None:
@@ -243,7 +239,7 @@ def high_severity_amount_of(result: dict[str, Any]) -> Decimal:
 
 
 def period_end_concentration_label(basis: Optional[dict[str, Any]]) -> str:
-    """RT-02 heading from the period end and window the analysis applied (Sprint 998).
+    """RT-02 heading from the period end and window the analysis applied.
 
     The heading said "December" whatever the period end; a June year end was
     told to look at December. Without the basis (an older export) it says
@@ -263,7 +259,7 @@ _GROUPING_LABELS = {"account": "Account Concentration (largest revenue account)"
 
 
 def concentration_grouping_label(basis: Optional[dict[str, Any]]) -> str:
-    """RT-08 heading from the grouping the analysis used (Sprint 998).
+    """RT-08 heading from the grouping the analysis used.
 
     RT-08 groups by ledger account. "Single-Customer Concentration" told a
     business with many customers in one revenue account that it depended on
@@ -286,12 +282,10 @@ def _build_revenue_quality_indicators(
 ) -> None:
     """IMPROVEMENT-03: Revenue Quality Indicators in Scope section.
 
-    Sprint 884 (CEO 2026-11-30): figures come from the engine's totals, never
-    from a test's details. The old fallback took whichever test detail carried a
-    revenue figure first, and High-Risk Entries could print as 144% of total.
-    Flagged amounts are absolute, so their share is of ``amount_tested`` (the
-    absolute amount of every entry) and cannot exceed 100%. Without the engine
-    totals (an export from an older client) the section is omitted.
+    Figures come from the engine's totals, never from a test's details. Taking whichever test detail carries
+    a revenue figure first could print High-Risk Entries above 100% of total. Flagged amounts are absolute,
+    so their share is of ``amount_tested`` (the absolute amount of every entry) and cannot exceed 100%.
+    Without the engine totals (an export from an older client) the section is omitted.
     """
     total_revenue = float(result.get("total_revenue") or 0)
     amount_tested = float(result.get("amount_tested") or 0)
@@ -308,7 +302,7 @@ def _build_revenue_quality_indicators(
     concentration_amount = 0.0
     concentration_label = concentration_grouping_label(None)
 
-    # Sprint 1017 (decision 6): entries by their own severity, from the engine's
+    # Entries by their own severity, from the engine's
     # figure (it counts HIGH round amounts beyond the list cap).
     high_risk_amount = high_severity_amount_of(result)
 
@@ -379,7 +373,7 @@ def _build_revenue_quality_indicators(
 
 
 # ─────────────────────────────────────────────────────────────────────
-# POST-RESULTS: BENFORD/SSP NOTES & CONTRA-REVENUE RATIO (IMP-02, 04)
+# POST-RESULTS: BENFORD/SSP NOTES & CONTRA-REVENUE RATIO
 # ─────────────────────────────────────────────────────────────────────
 
 
@@ -396,8 +390,7 @@ def _build_post_results_notes(
     for tr in test_results:
         test_key = tr.get("test_key", "")
 
-        # IMPROVEMENT-02: Benford pass note
-        # Sprint 904 (A4): a factual indicator line, only for a test that ran.
+        # Benford pass note: a factual indicator line, only for a test that ran.
         if test_key == "benford_law" and tr.get("entries_flagged", 0) == 0:
             note = benford_indicator_note(tr)
             if note:
@@ -652,7 +645,7 @@ def _build_high_severity_detail(
     """
     test_results = result.get("test_results", [])
 
-    # Sprint 1018 (10D): tests with HIGH entries, each entry by its own severity.
+    # Tests with HIGH entries, each entry by its own severity.
     high_tests = high_detail_tests(test_results)
 
     has_detail = False
@@ -675,7 +668,7 @@ def _build_high_severity_detail(
             story.append(Spacer(1, 4))
 
             if not flagged:
-                # BUG-007: entries_flagged > 0 but flagged_entries not populated
+                # entries_flagged > 0 but flagged_entries not populated
                 story.append(
                     Paragraph(
                         f"<i>No entry-level detail available for: {user_text(title)}</i>",
@@ -688,7 +681,7 @@ def _build_high_severity_detail(
             if builder:
                 builder(story, styles, flagged)
             else:
-                # BUG-007 fix: generic detail table for tests without a dedicated builder
+                # Generic detail table for tests without a dedicated builder
                 gen_data = [
                     [
                         Paragraph("Reference", styles["MemoTableHeader"]),
@@ -715,7 +708,7 @@ def _build_high_severity_detail(
                 gen_table.setStyle(TableStyle(ledger_table_style() + [("ALIGN", (3, 0), (3, -1), "RIGHT")]))
                 story.append(gen_table)
 
-            # Sprint 1020 (10F): a cut table says how many of the test's HIGH entries it shows.
+            # A cut table says how many of the test's HIGH entries it shows.
             note = truncation_note(tr, flagged, _MAX_DETAIL_ROWS) if test_key not in ("concentration_risk",) else None
             if note:
                 story.append(Paragraph(f"<i>{user_text(note)}</i>", styles["MemoBodySmall"]))
@@ -829,6 +822,6 @@ def generate_revenue_testing_memo(
         build_scope=_revenue_scope,
         build_post_results=_build_post_results_notes,
         build_extra_sections=_build_high_severity_detail,
-        resolved_framework=resolved_framework,  # Sprint 886 (OUT-18)
+        resolved_framework=resolved_framework,
         include_signoff=include_signoff,
     )

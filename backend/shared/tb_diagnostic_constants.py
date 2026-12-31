@@ -216,7 +216,7 @@ MATERIAL_PROCEDURE_UPGRADES: dict[str, str] = {
 }
 
 
-# BUG-001 fix: Alternate procedures for rotation across reports
+# Alternate procedures for rotation across reports
 SUGGESTED_PROCEDURES_ALT: dict[str, list[str]] = {
     "suspense": [
         "The auditor may consider obtaining the suspense account subledger detail and aging each "
@@ -296,7 +296,7 @@ def get_tb_suggested_procedure(anomaly: dict, *, is_material: bool = False, rota
     When is_material=True, returns escalated procedure language appropriate
     for findings above the materiality threshold.
 
-    BUG-001 fix: rotation_index selects among alternate procedure texts
+    rotation_index selects among alternate procedure texts
     so that procedures rotate across reports rather than repeating.
 
     Matching priority:

@@ -1,5 +1,5 @@
 """
-Three-Way Match Testing Memo PDF Generator (Sprint 94 / Sprint 504 rewrite)
+Three-Way Match Testing Memo PDF Generator
 
 Auto-generated matching memo with reference to ISA 500 / PCAOB AS 1105.
 Renaissance Ledger aesthetic consistent with existing PDF exports.
@@ -59,7 +59,7 @@ from shared.scope_methodology import (
 # CONSTANTS
 # =============================================================================
 
-# Sprint 886 (OUT-11): the engine's own classification (``summary.risk_assessment``),
+# The engine's own classification (``summary.risk_assessment``),
 # printed in its own words on screen, in this memo and in the CSV. The engine
 # computes no composite score, so none is printed.
 _RISK_LEVELS = ("low", "medium", "high")
@@ -113,9 +113,9 @@ _MATCH_RATE_THRESHOLDS = [
     (0.00, "Match rate below 80% \u2014 auditor judgment required to determine cause"),
 ]
 
-# Conclusion text by the engine's risk assessment (Sprint 886, OUT-11).
+# Conclusion text by the engine's risk assessment.
 _RISK_CONCLUSION_SUFFIXES: dict[str, str] = {
-    # PR #235 review: the classification is a summary, not a statement about each variance.
+    # The classification is a summary, not a statement about each variance.
     "low": ("Review any variances flagged above; a LOW assessment does not mean no variance exceeded a threshold."),
     "medium": (
         "Select variances and unmatched documents should be reviewed for proper authorization and documentation."
@@ -129,7 +129,7 @@ _RISK_CONCLUSION_SUFFIXES: dict[str, str] = {
 
 
 def _build_risk_conclusion(risk_assessment: str | None) -> str:
-    """The conclusion, in the engine's classification (Sprint 886, OUT-11)."""
+    """The conclusion, in the engine's classification."""
     if risk_assessment not in _RISK_LEVELS:
         return (
             "No risk assessment was available for this memo. Review the match results, "
@@ -311,8 +311,7 @@ def _build_material_variances(
             po_str = inv_str = "\u2014"
             var_str = f"{v.get('variance_amount', 0):.0f} days"
         elif field in ("quantity", "billed_quantity"):
-            # Sprint 829: quantities are counts compared against the receipt \u2014
-            # they were printed as dollars with the received figure missing.
+            # Quantities are counts compared against the receipt, not dollars.
             if field == "quantity":
                 po_str, inv_str = _fmt_qty(po_val), _fmt_qty(rec_val, " rcvd")
             else:
@@ -631,7 +630,7 @@ def generate_three_way_match_memo(
             domain_label="three-way match validation",
         )
 
-        # Proof summary — the figures the screen's extractTWMProof shows (Sprint 886).
+        # Proof summary — the figures the screen's extractTWMProof shows.
         col_detection = twm_result.get("column_detection") or {}
         unmatched = {
             key: len(twm_result.get(key) or []) for key in ("unmatched_pos", "unmatched_invoices", "unmatched_receipts")
@@ -662,12 +661,12 @@ def generate_three_way_match_memo(
         if test_results:
             _build_methodology_table(story, styles, doc_width, test_results, values)
 
-        # Sprint 836: tolerances that differed from the Paciolus defaults.
+        # Tolerances that differed from the Paciolus defaults.
         build_saved_settings_disclosure(
             story, styles, doc_width, twm_result, defaults=engine_defaults_for_domain("three_way_match")
         )
 
-        # Sprint 1097: which methodology ran; the full record is the appendix.
+        # Which methodology ran; the full record is the appendix.
         build_methodology_identity(story, styles, twm_result.get("methodology"))
 
         # Methodology statement (interpretive context)

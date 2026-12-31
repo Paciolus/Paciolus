@@ -1,7 +1,7 @@
 """
 Auth service layer.
 
-Hosts business-logic services extracted from `routes/auth_routes.py` so
+Hosts the business logic behind `routes/auth_routes.py` so
 route handlers stay thin (validate → call service → return typed response).
 
 Sub-modules:

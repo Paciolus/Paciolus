@@ -1,5 +1,5 @@
 """
-Billing analytics engine — Phase LX post-launch control.
+Billing analytics engine.
 
 Provides:
 - record_billing_event(): Append-only event recording + Prometheus counter

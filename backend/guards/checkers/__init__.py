@@ -1,4 +1,4 @@
-"""Accounting policy checkers — Sprint 378."""
+"""Accounting policy checkers."""
 
 from .adjustment_gating import check_adjustment_gating, check_adjustment_gating_ast
 from .contract_fields import check_contract_fields, check_contract_fields_ast

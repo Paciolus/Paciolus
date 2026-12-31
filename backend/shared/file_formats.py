@@ -90,7 +90,7 @@ class FormatProfile:
 
 
 # ─────────────────────────────────────────────────────────────────────
-# Magic byte constants (moved from helpers.py)
+# Magic byte constants
 # ─────────────────────────────────────────────────────────────────────
 
 XLSX_MAGIC = b"PK\x03\x04"

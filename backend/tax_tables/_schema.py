@@ -1,4 +1,4 @@
-"""Shapes of a tax-year table — Sprint 860.
+"""Shapes of a tax-year table.
 
 Plain data only: the engines (``w2_reconciliation_engine``, ``form_1099_engine``)
 import these tables and build their own types from them, so nothing here imports
@@ -67,7 +67,7 @@ class W2Figures:
     # Summary text the engine prints as the statutory set's provenance.
     source: str
     verified_by: str
-    # Optional catch-ups (Sprint 826): a year may leave them out.
+    # Optional catch-ups: a year may leave them out.
     hsa_catchup_55: Figure | None = None
     limit_simple_catchup_50: Figure | None = None
     limit_simple_catchup_60_63: Figure | None = None

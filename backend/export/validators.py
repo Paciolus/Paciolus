@@ -1,9 +1,8 @@
 """
 Input validators for Paciolus diagnostic exports.
 
-Validation logic that was previously inline in route handlers is centralized
-here. Each validator raises an HTTPException on failure, keeping route handlers
-and the pipeline free of validation branching.
+Validation logic for the export routes. Each validator raises an HTTPException on failure, keeping route
+handlers and the pipeline free of validation branching.
 """
 
 from fastapi import HTTPException

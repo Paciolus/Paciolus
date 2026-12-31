@@ -77,7 +77,7 @@ def build_drill_down_table(
 
     display_rows = rows[:max_rows]
 
-    # Auto-compute column widths proportional to header text length (BUG-003 fix)
+    # Auto-compute column widths proportional to header text length
     if col_widths is None:
         header_lengths = [max(len(str(h)), 4) for h in headers]
         total_length = sum(header_lengths)

@@ -1,6 +1,6 @@
 """Organization policy helpers.
 
-Extracted from ``routes/organization.py`` so the HTTP layer can stay focused
+Kept apart from ``routes/organization.py`` so the HTTP layer can stay focused
 on request/response shaping while membership / role / slug / subscription
 rules live in a testable service module.
 

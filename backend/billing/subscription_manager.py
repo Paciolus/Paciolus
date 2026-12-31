@@ -1,10 +1,10 @@
 """
-Subscription lifecycle management — Sprint 365 + Phase LIX Sprint E + Self-Serve Checkout.
+Subscription lifecycle management.
 
 Syncs Stripe subscription state to the local Subscription model.
 Stripe is the source of truth; this module keeps the local DB in sync.
-Sprint E adds: add_seats() and remove_seats() for seat management.
-Self-Serve Checkout: multi-item seat extraction from seat add-on line item.
+add_seats() and remove_seats() manage seats; the seat count is read from the
+seat add-on line item.
 """
 
 import logging
@@ -19,7 +19,7 @@ from subscription_model import PAID_ACCESS_STATUSES, BillingInterval, Subscripti
 
 logger = logging.getLogger(__name__)
 
-# Map Stripe subscription status to our enum — 1:1, no collapsing (AUDIT-08-F1)
+# Map Stripe subscription status to our enum — 1:1, no collapsing
 _STATUS_MAP: dict[str, SubscriptionStatus] = {
     "active": SubscriptionStatus.ACTIVE,
     "past_due": SubscriptionStatus.PAST_DUE,
@@ -31,7 +31,7 @@ _STATUS_MAP: dict[str, SubscriptionStatus] = {
     "paused": SubscriptionStatus.PAUSED,
 }
 
-# Only these statuses grant paid-tier access (AUDIT-08-F1; PAST_DUE added by QP-1, 2026-12-01)
+# Only these statuses grant paid-tier access
 _ENTITLED_STATUSES = PAID_ACCESS_STATUSES
 
 # Map Stripe interval to our enum
@@ -49,10 +49,9 @@ def get_subscription(db: Session, user_id: int) -> Subscription | None:
 def included_seats_for_tier(tier: str) -> int:
     """Seats the plan includes before any add-on (Professional 7, Enterprise 20, else 1).
 
-    Sprint 881 (AZ-07): this used to be read from the base plan item's Stripe
-    ``quantity``. Checkout always sends that item with quantity 1 — it is one
-    plan, not a seat count — so every Professional and Enterprise firm synced
-    as a single seat. The plan's included seats live in ``shared.entitlements``.
+    Not read from the base plan item's Stripe ``quantity``: Checkout always sends that item with quantity 1
+    (it is one plan, not a seat count), so every Professional and Enterprise firm would sync as a single
+    seat. The plan's included seats live in ``shared.entitlements``.
     """
     from shared.entitlements import get_entitlements
 
@@ -98,13 +97,11 @@ def _extract_billing_interval(items: list[dict]) -> BillingInterval:
 def _extract_period_bounds(stripe_subscription: dict, items: list[dict]) -> tuple[datetime | None, datetime | None]:
     """Return the billing period (start, end) as aware UTC datetimes.
 
-    Sprint 786b: Stripe API ``2025-03-31.basil`` moved ``current_period_start``
-    / ``current_period_end`` off the Subscription and onto each Subscription
-    Item. ``stripe_client.STRIPE_API_VERSION`` is later than that, so
-    ``stripe.Subscription.retrieve()`` responses carry the period only on the
-    items. Webhook payloads follow the *endpoint's*
-    API version (set in the Stripe Dashboard), so they may still carry the
-    legacy top-level fields.
+    Since Stripe API ``2025-03-31.basil``, ``current_period_start`` / ``current_period_end`` are on each
+    Subscription Item, not on the Subscription. ``stripe_client.STRIPE_API_VERSION`` is later than that, so
+    ``stripe.Subscription.retrieve()`` responses carry the period only on the items. Webhook payloads follow
+    the *endpoint's* API version (set in the Stripe Dashboard), so they may still carry the top-level
+    fields.
 
     Read the top-level field when present (pre-basil payloads), else the base
     plan item's: its renewal is what defines the plan period.
@@ -159,13 +156,10 @@ def _period_advanced(old_start: datetime | None, new_start: datetime | None) -> 
 def _refresh_org_member_tiers(db: Session, owner_user_id: int, tier: UserTier) -> int:
     """Set the cached ``tier`` of every non-owner member of the org ``owner_user_id`` owns.
 
-    Sprint 849 (security review M5): only the owner's ``User.tier`` used to
-    follow a plan change, so after Enterprise -> Solo each member's cached tier
-    still said Enterprise. Entitlements no longer read that cache for members
-    (``shared.entitlement_checks.get_effective_entitlements`` resolves the
-    owner's live subscription); this keeps what ``/users/me`` shows in step.
-    Members with a Subscription row of their own are skipped: their entitlements
-    follow that row, which reads their ``tier``. No-op when the user owns no
+    A plan change updates each member's cached ``User.tier`` too. Entitlements do not read that cache for
+    members (``shared.entitlement_checks.get_effective_entitlements`` resolves the owner's live
+    subscription); this keeps what ``/users/me`` shows in step. Members with a Subscription row of their own
+    are skipped: their entitlements follow that row, which reads their ``tier``. No-op when the user owns no
     organization. Returns the number of members changed.
     """
     from organization_model import Organization, OrganizationMember
@@ -201,7 +195,7 @@ def _refresh_org_member_tiers(db: Session, owner_user_id: int, tier: UserTier) -
 
 
 def _record_trial_and_promo_use(db: Session, user: User, stripe_subscription: dict) -> None:
-    """Record, on the account, a trial or promo code Stripe has confirmed (Sprint 881, AZ-16).
+    """Record, on the account, a trial or promo code Stripe has confirmed.
 
     Stored independently of the subscription's status, so cancelling and buying
     again offers neither. Recorded here — when Stripe confirms the subscription —
@@ -274,11 +268,11 @@ def sync_subscription_from_stripe(
 
     Creates or updates the local Subscription record.
     Also updates the User.tier to match.
-    Extracts seat quantity from Stripe subscription items (Phase LIX Sprint B).
+    Extracts seat quantity from Stripe subscription items.
     """
     sub = get_subscription(db, user_id)
 
-    # Sprint 881 (AZ-09): never let a second Stripe subscription overwrite a live one.
+    # Never let a second Stripe subscription overwrite a live one.
     if sub is not None and is_conflicting_subscription(sub, stripe_subscription.get("id")):
         flag_conflicting_subscription(db, sub, str(stripe_subscription.get("id")))
         return sub
@@ -320,16 +314,13 @@ def sync_subscription_from_stripe(
         )
         db.add(sub)
     else:
-        # Sprint 790: a new billing period starts a new upload allowance.
-        # reset_upload_quotas (hourly) only zeroes a row whose period_end is
-        # already past when it runs, but Stripe's renewal webhook advances the
-        # period within seconds — so for a renewal that lands between two runs
-        # the job never sees an expired row and the counter carried over into
-        # the next month. Harmless while the counter never moved; a lockout
-        # once it meters every run. Reset here when the period start moves
-        # forward (or is first learned); an out-of-order older event does not.
-        # This write may move updated_at: it *is* the processing of a Stripe
-        # event, which is what the webhook ordering check is meant to see.
+        # A new billing period starts a new upload allowance. reset_upload_quotas (hourly) only zeroes a row
+        # whose period_end is already past when it runs, but Stripe's renewal webhook advances the period
+        # within seconds — so for a renewal that lands between two runs the job never sees an expired row
+        # and the counter would carry over into the next month. Reset here when the period start moves
+        # forward (or is first learned); an out-of-order older event does not. This write may move
+        # updated_at: it *is* the processing of a Stripe event, which is what the webhook ordering check is
+        # meant to see.
         period_advanced = _period_advanced(sub.current_period_start, period_start)
         sub.tier = tier
         sub.status = status
@@ -349,7 +340,7 @@ def sync_subscription_from_stripe(
             # period fields just assigned) so the zero is attributed to it.
             sub.uploads_window_start = upload_window_start(sub)
 
-    # Also update the User.tier column — only grant plan tier if status is entitled (AUDIT-08-F1)
+    # Also update the User.tier column — only grant plan tier if status is entitled
     user = db.query(User).filter(User.id == user_id).first()
     if user:
         if status in _ENTITLED_STATUSES:
@@ -446,8 +437,7 @@ def add_seats(db: Session, user_id: int, seats_to_add: int) -> Subscription | No
     billing if two callers snapshot the same version — Stripe deduplicates,
     and the version check ensures only one caller commits locally.
 
-    Returns the updated Subscription or None if not found.
-    Phase LIX Sprint E. AUDIT-06 FIX 1: concurrency-safe.
+    Returns the updated Subscription or None if not found. Concurrency-safe.
     """
     from billing.price_config import get_max_self_serve_seats, get_stripe_seat_price_id
 
@@ -544,8 +534,7 @@ def remove_seats(db: Session, user_id: int, seats_to_remove: int) -> Subscriptio
     as add_seats — see its docstring for the full protocol description).
 
     Cannot go below the plan's base seats (additional_seats cannot go below 0).
-    Returns the updated Subscription or None if not found or invalid.
-    Phase LIX Sprint E. AUDIT-06 FIX 1: concurrency-safe.
+    Returns the updated Subscription or None if not found or invalid. Concurrency-safe.
     """
     from billing.price_config import get_all_seat_price_ids
 
