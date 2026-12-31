@@ -1,13 +1,12 @@
 'use client';
 
 /**
- * Workspace Detail Page — Sprint 580
+ * Workspace Detail Page
  *
- * Extracted from engagements/page.tsx detail view.
  * Shows the tabbed engagement detail: Status, Follow-Up, Expectations, SUM,
  * Workpapers, Convergence.
  *
- * Sprint 973 (E2 + D-15): masthead and ruled panels; the tab strip is a
+ * Masthead and ruled panels; the tab strip is a
  * WAI-ARIA tablist with arrow-key movement.
  * Accessed from Portfolio ClientCard → engagement row click.
  *
@@ -63,7 +62,7 @@ export default function WorkspaceDetailPage() {
   const clientId = Number(params.clientId);
 
   const { user, token } = useAuthSession();
-  // Sprint 893: a failed PDF download says so.
+  // A failed PDF download says so.
   const toast = useToast();
   const {
     clients,
@@ -110,7 +109,7 @@ export default function WorkspaceDetailPage() {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('tools');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  // Sprint 973 (D-15): Left/Right (and Home/End) move between tabs and select
+  // Left/Right (and Home/End) move between tabs and select
   // the new tab; the roving tabindex keeps a single tab stop in the strip.
   const handleTabKeyDown = useCallback((e: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const last = WORKSPACE_TABS.length - 1;
@@ -317,7 +316,7 @@ export default function WorkspaceDetailPage() {
           Back to Portfolio
         </Link>
 
-        {/* Engagement header — Sprint 973 (E2): masthead, no boxed card */}
+        {/* Engagement header: masthead, no boxed card */}
         <div>
           <PageMasthead
             title={clientName}
@@ -381,7 +380,7 @@ export default function WorkspaceDetailPage() {
           )}
         </div>
 
-        {/* Tab navigation — Sprint 973 (D-15): WAI-ARIA tabs, roving tabindex,
+        {/* Tab navigation: WAI-ARIA tabs, roving tabindex,
             arrow-key movement, underline + weight for the active tab, and
             horizontal scroll on narrow screens. */}
         <div

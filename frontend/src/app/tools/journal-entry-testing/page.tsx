@@ -19,7 +19,7 @@ import { useUploadFileCheck } from '@/hooks/useUploadFileCheck'
 import { registryStandards, testCountFor } from '@/content/tool-ledger'
 import type { HolidayCalendar } from '@/types/jeTesting'
 
-// Sprint 772a: BenfordChart pulls recharts (~90 kB gzipped). Defer until
+// BenfordChart pulls recharts (~90 kB gzipped). Defer until
 // the success branch actually renders it so first-load JS for the upload
 // flow stays light.
 const BenfordChart = dynamic(
@@ -28,7 +28,7 @@ const BenfordChart = dynamic(
 )
 
 /**
- * Journal Entry Testing — Full Tool (Sprint 66)
+ * Journal Entry Testing — Full Tool
  *
  * Standalone tool for automated journal entry analysis.
  * Upload → Process → Results with Benford's Law visualization.
@@ -68,10 +68,10 @@ export default function JournalEntryTestingPage() {
     column_detection: result.column_detection ?? null,
     multi_currency_warning: result.multi_currency_warning ?? null,
     benford_result: result.benford_result ?? null,
-    // Sprint 836: the memo states which thresholds differed from the defaults.
+    // The memo states which thresholds differed from the defaults.
     settings_applied: result.settings_applied ?? null,
     settings_ignored: result.settings_ignored ?? null,
-    // Sprint 1088: the run's methodology record, printed by the memo and the CSV.
+    // The run's methodology record, printed by the memo and the CSV.
     methodology: result.methodology ?? null,
     filename: selectedFile?.name || 'je_testing',
   } : null
@@ -82,7 +82,7 @@ export default function JournalEntryTestingPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Sprint 965 (E2): shared tool masthead */}
+        {/* Shared tool masthead */}
         <ToolMasthead
           toolKey="journal_entry_testing"
           eyebrow={<>References ISA 240 · AS 2401</>}
@@ -105,7 +105,7 @@ export default function JournalEntryTestingPage() {
           }
         />
 
-        {/* Sprint 956: step cards + reference guide link */}
+        {/* Step cards + reference guide link */}
         <ToolGuidance toolKey="journal_entry_testing" status={status} showGuideLink={false} />
 
         {/* Guest CTA */}
@@ -227,7 +227,7 @@ export default function JournalEntryTestingPage() {
                 >
                   {exporting === 'csv' ? 'Exporting...' : 'Export Flagged CSV'}
                 </button>
-{/* Sprint 1038: Professional and Enterprise only (hidden for other plans). */}
+{/* Professional and Enterprise only (hidden for other plans). */}
 <ShareLinkControl
   toolName="journal_entry_testing"
   options={[
@@ -259,7 +259,7 @@ export default function JournalEntryTestingPage() {
               </div>
             )}
 
-            {/* Sprint 836: saved settings that changed a threshold, or were not applied */}
+            {/* Saved settings that changed a threshold, or were not applied */}
             <SavedSettingsNotice tool="je" applied={result.settings_applied} ignored={result.settings_ignored} />
 
             {/* Evidence Summary */}

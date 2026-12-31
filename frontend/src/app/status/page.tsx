@@ -1,8 +1,7 @@
 'use client'
 
-// Sprint 861: the hard-coded "simulated" test results were removed — this
-// page showed them to the public as a live "25/25 Passed". It now shows only
-// the live health check.
+// This page shows only the live health check. It must not show hard-coded test results, which the
+// public would read as live.
 
 import { useState, useEffect } from 'react'
 import { apiGet } from '@/utils/apiClient'

@@ -7,7 +7,7 @@ import Link from 'next/link'
  *
  * Covers /settings, /settings/profile, /settings/practice.
  *
- * Sprint 208: Phase XXVII — Route Boundary Files
+ * Route Boundary Files
  */
 export default function SettingsError({
   error,

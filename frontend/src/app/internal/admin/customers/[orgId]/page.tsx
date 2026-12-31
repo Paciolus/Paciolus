@@ -2,11 +2,10 @@
 
 /**
  * Internal Admin — Customer Detail Page
- * Sprint 590: Superadmin CRM
  *
  * Full customer profile with admin action modals.
  *
- * Sprint 1001: cancellation and plan override change Paciolus only and say so;
+ * Cancellation and plan override change Paciolus only and say so;
  * Stripe keeps billing until the subscription is changed in Stripe. Refunds and
  * credits fail with the server's reason when Stripe does not confirm them.
  */
@@ -59,7 +58,7 @@ export default function CustomerDetailPage() {
     setActionLoading(true)
     try {
       const result = await action()
-      // Sprint 1001: show what the server says it did (e.g. "Access revoked in Paciolus. Billing continues…").
+      // Show what the server says it did (e.g. "Access revoked in Paciolus. Billing continues…").
       const message = result && typeof result === 'object' && 'message' in result && typeof result.message === 'string' ? result.message : undefined
       success('Action completed', message)
       setActiveModal(null)
@@ -381,7 +380,7 @@ export default function CustomerDetailPage() {
                         const result = await impersonate(orgId, d.user_id)
                         success('Impersonation token generated')
                         setActiveModal(null)
-                        // Sprint 872 (AZ-13): in memory only — never browser storage.
+                        // In memory only — never browser storage.
                         startImpersonation({
                           token: result.access_token,
                           email: result.target_email,

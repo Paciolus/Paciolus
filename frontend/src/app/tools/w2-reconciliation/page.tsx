@@ -1,13 +1,12 @@
 'use client'
 
 /**
- * W-2 / W-3 Reconciliation — Sprint 689d.
+ * W-2 / W-3 Reconciliation.
  *
  * Standalone tool page. Accepts three CSVs (payroll YTD + optional
  * W-2 drafts + optional Form 941 quarterlies), posts to
  * /audit/w2-reconciliation, and renders discrepancies, 941 mismatches,
- * and the W-3 totals. Free tier blocked by UpgradeGate + backend gate
- * added in Sprint 689d.
+ * and the W-3 totals. Free tier blocked by UpgradeGate and the backend gate.
  */
 
 import { useAuthSession } from '@/contexts/AuthSessionContext'
@@ -32,14 +31,14 @@ export default function W2ReconciliationPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
   const isVerified = user?.is_verified !== false
   const { status, result, error, analyze, exportCsv } = useW2Reconciliation()
-  // One tax year for the form, the request and the sources panel (Sprint 1134).
+  // One tax year for the form, the request and the sources panel.
   const taxYears = useBuiltInTaxYear('w2_reconciliation')
 
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
-        {/* Sprint 965 (E2): shared tool masthead */}
+        {/* CSV export only — no PDF memo for this tool yet. */}
+        {/* Shared tool masthead */}
         <ToolMasthead
           toolKey="w2_reconciliation"
           eyebrow={<>IRC &sect;6051 / Form W-2 &middot; W-3 &middot; 941</>}
@@ -47,7 +46,7 @@ export default function W2ReconciliationPage() {
           subtitle={<><span className="block eyebrow mb-1">{BETA_TOOL_LABEL}</span>Reconcile payroll year-to-date totals to draft W-2s and Form 941 quarterly filings before year-end filing. Detects per-employee box mismatches, SS wage-base overages, retirement plan limit breaches, and gaps between the 941 quarterlies and both payroll year-to-date totals and the W-3.</>}
         />
 
-        {/* Sprint 956: step cards + reference guide link */}
+        {/* Step cards + reference guide link */}
         <ToolGuidance toolKey="w2_reconciliation" status={status} showGuideLink={false} />
 
         {!authLoading && !isAuthenticated && (

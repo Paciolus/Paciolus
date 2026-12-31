@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Typography Preview Layout — Sprint 703 pre-work
+ * Typography Preview Layout
  *
  * Authenticated-only wrapper for the typography decision route.
  * Shares the AuthenticatedShell with the rest of /internal so the

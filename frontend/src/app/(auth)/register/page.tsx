@@ -17,7 +17,7 @@ const ALLOWED_INTERVALS = new Set(['monthly', 'annual'])
  * Obsidian Vault Registration Page - Day 13
  *
  * Design: Same vault aesthetic as login with password strength indicator.
- * Data-handling badge shows the approved storage statement (Sprint 861).
+ * Data-handling badge shows the approved storage statement.
  *
  * Refactored: Now uses useFormValidation hook for form state management
  *
@@ -78,7 +78,7 @@ function RegisterPageInner() {
   const searchParams = useSearchParams()
   const { register, isAuthenticated, isLoading: authLoading } = useAuthSession()
 
-  // Sprint 603: pricing CTAs send ?plan=X&interval=Y — capture for post-signup checkout hand-off
+  // Pricing CTAs send ?plan=X&interval=Y — capture for post-signup checkout hand-off
   const planSelection = useMemo(() => {
     const planParam = searchParams.get('plan')
     const intervalParam = searchParams.get('interval') ?? 'monthly'
@@ -133,7 +133,7 @@ function RegisterPageInner() {
     onSubmit: async (formValues) => {
       setServerError('')
 
-      // Sprint 906 (UX-5): register() flips isAuthenticated before it returns, so the
+      // register() flips isAuthenticated before it returns, so the
       // "already signed in" effect below could push to / (or checkout) and win over
       // /verification-pending. Mark this tab as mid-signup first.
       justRegisteredRef.current = true
@@ -164,7 +164,7 @@ function RegisterPageInner() {
   // Computed: do passwords match (for UI indicator)
   const passwordsMatch = values.password === values.confirmPassword && values.confirmPassword.length > 0
 
-  // Redirect if already authenticated. Sprint 603: honor pricing CTA plan selection.
+  // Redirect if already authenticated. Honor pricing CTA plan selection.
   useEffect(() => {
     if (!authLoading && isAuthenticated && !justRegisteredRef.current) {
       if (planSelection) {
@@ -218,14 +218,14 @@ function RegisterPageInner() {
             <p
               className="text-oatmeal-400 font-sans text-sm"
             >
-              {/* Sprint 903 (A6): a bare /register lands on Free; only a plan CTA leads to a trial checkout. */}
+              {/* A bare /register lands on Free; only a plan CTA leads to a trial checkout. */}
               {planSelection
                 ? 'Seven-day trial. All eighteen tools. Uploaded files are not kept after analysis.'
                 : 'Free plan: TB Diagnostics and Flux — no card. Uploaded files are not kept after analysis.'}
             </p>
           </div>
 
-          {/* Data-handling badge (Sprint 861) */}
+          {/* Data-handling badge */}
           <div
             className="px-8 py-4 bg-obsidian-700/30 border-b border-obsidian-700"
           >
@@ -516,7 +516,7 @@ function RegisterPageInner() {
             {/* Terms Acceptance */}
             <div>
               <label className="flex items-start gap-3 cursor-pointer">
-                {/* Sprint 976: a real checkbox, so the label text names it and toggles it. */}
+                {/* A real checkbox, so the label text names it and toggles it. */}
                 <input
                   type="checkbox"
                   className="sr-only peer"

@@ -1,10 +1,9 @@
 'use client'
 
 /**
- * Settings Layout — Sprint 475
+ * Settings Layout
  *
- * Wraps all /settings/* pages with AuthenticatedShell.
- * Replaces per-page inline nav bars.
+ * Wraps all /settings/* pages with AuthenticatedShell, which supplies their nav bar.
  */
 
 import { type ReactNode } from 'react'

@@ -47,8 +47,7 @@ function splitAnswer(answer: string): { label?: string; rest: string } {
 }
 
 /**
- * Trust Center — Sprint 820 server component, redrawn in the Product Stage look
- * in Sprint 952. Data lives in `content/trust.ts` and
+ * Trust Center, a server component. Data lives in `content/trust.ts` and
  * `content/storage-statement.ts`; the full store / don't-keep lists live on
  * /approach, and the short "Your data" card here (the `#transparency` anchor
  * that "See exactly what we keep" links to) points there.
@@ -145,7 +144,7 @@ export default function TrustAndSecurity() {
         <ControlMatrix />
       </StageSection>
 
-      {/* ── What we do and don't claim (Sprint 861) ───────────── */}
+      {/* ── What we do and don't claim ───────────── */}
       <section id="certifications" className="ps-section" aria-labelledby="certifications-heading">
         <div className="ps-wrap">
           <div className="ps-card ps-trust-claim">
@@ -175,7 +174,7 @@ export default function TrustAndSecurity() {
         </div>
       </section>
 
-      {/* ── Vendor review facts (Sprint 862) ──────────────────── */}
+      {/* ── Vendor review facts ──────────────────── */}
       <StageSection id="vendor-review" eyebrow="Vendor review" title="Facts for your vendor review." alt bordered>
         <div className="ps-card ps-trust-facts-card">
           <dl className="ps-trust-facts">
@@ -189,7 +188,7 @@ export default function TrustAndSecurity() {
         </div>
       </StageSection>
 
-      {/* ── Direct answers (Sprint 862) ───────────────────────── */}
+      {/* ── Direct answers ───────────────────────── */}
       <StageSection id="questions" eyebrow="Questions" title="Direct answers.">
         <dl className="ps-trust-qa">
           {trustFaq.map(item => {
@@ -207,7 +206,7 @@ export default function TrustAndSecurity() {
         </dl>
       </StageSection>
 
-      {/* ── If something goes wrong (Sprint 861 wording, unchanged) ── */}
+      {/* ── If something goes wrong ── */}
       <section id="playbook" className="ps-section ps-alt ps-bordered" aria-labelledby="playbook-heading">
         <div className="ps-wrap">
           <div className="ps-trust-incident">

@@ -1,10 +1,10 @@
 'use client'
 
 /**
- * Typography Preview — Sprint 703 decision aid
+ * Typography Preview — a decision aid
  *
  * Renders the same three compositions in four candidate body serifs so
- * the CEO can pick visually rather than blind. Three compositions:
+ * the owner can pick visually rather than blind. Three compositions:
  *
  *   1. Pull-quote (italic, the About-page "defensible answer" line)
  *   2. Stats block with oldstyle figures + small-caps labels
@@ -32,18 +32,15 @@ import Link from 'next/link'
 import { Reveal } from '@/components/ui/Reveal'
 
 /**
- * Sprint 807 (findings C-1 / C-2): the three candidate serifs, self-hosted.
+ * The three candidate serifs, self-hosted.
  *
- * This page used to load them with `<link rel="stylesheet">` from
- * `fonts.googleapis.com`, plus two `preconnect` hints. That made Google LLC a
- * processor of every visitor's IP address and User-Agent on this route — and
- * `/internal/typography-preview` has no auth gate, by its own design note
- * below, so "internal" describes the intent and not the access.
+ * Fonts are not loaded with `<link rel="stylesheet">` from `fonts.googleapis.com`. That would make
+ * Google LLC a processor of every visitor's IP address and User-Agent on this route — and
+ * `/internal/typography-preview` has no auth gate, by its own design note below, so "internal"
+ * describes the intent and not the access.
  *
- * Both the review and the first pass of Sprint 807 missed it, because both
- * looked at `globals.css` and the CSP, and this is neither.
- * `scripts/lint_subprocessors.py` now scans TSX for third-party `<link href>`
- * too, so the next one fails the build instead of shipping.
+ * `scripts/lint_subprocessors.py` scans TSX for third-party `<link href>` as well as `globals.css`
+ * and the CSP, so one added here fails the build instead of shipping.
  *
  * `next/font` downloads these at build time and serves them from our own
  * origin, which keeps the page doing its job — comparing candidate typefaces
@@ -163,10 +160,8 @@ export default function TypographyPreviewPage() {
   return (
     <>
       {/*
-        Sprint 807: the three remote <link> tags that used to be here — a
-        stylesheet plus two preconnect hints to Google — are gone. The
-        candidates are self-hosted; the class names below expose their CSS
-        variables to the `cssFamily` values in CANDIDATES.
+        The candidates are self-hosted: the class names below expose their CSS variables to the
+        `cssFamily` values in CANDIDATES.
       */}
       <main
         id="main-content"

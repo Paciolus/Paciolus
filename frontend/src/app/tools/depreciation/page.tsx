@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Depreciation Calculator (Sprint 626)
+ * Depreciation Calculator
  *
  * Form-input only — nothing is uploaded. Generates book and MACRS tax
  * depreciation schedules with a book/tax timing reconciliation.
@@ -21,12 +21,10 @@ type MacrsConvention = 'half_year' | 'mid_quarter'
 /**
  * Property classes each MACRS system can actually be computed for.
  *
- * Sprint 795: the backend used to accept `gds_sl` and `gds_150db` for any
- * class and return the 200% declining-balance table regardless — the selected
- * system never reached the percentage lookup. It now rejects combinations it
- * has no published table for, so this form must not offer them. The lists
- * below mirror `backend/depreciation_engine.py::_macrs_percentages`; adding a
- * table there is what unlocks an option here.
+ * The backend rejects combinations of system, class and convention it has no published table for,
+ * so this form must not offer them. The lists below mirror
+ * `backend/depreciation_engine.py::_macrs_percentages`; adding a table there is what unlocks an
+ * option here.
  */
 const MACRS_CLASSES: Record<Exclude<MacrsSystem, ''>, { value: string; label: string }[]> = {
   gds_200db: [
@@ -101,7 +99,7 @@ export default function DepreciationPage() {
   /**
    * Keep the three MACRS selects mutually consistent.
    *
-   * Sprint 795: the backend now rejects combinations it has no table for, so
+   * The backend rejects combinations it has no table for, so
    * the form must never be able to assemble one. Switching system resets the
    * class to that system's first valid option; mid-quarter is only reachable
    * for 200% DB 5-year property and resets otherwise.
@@ -496,7 +494,7 @@ export default function DepreciationPage() {
             )}
           </Reveal>
         )}
-        {/* Sprint 843 (claims review M8): the standard tax-tool disclaimer */}
+        {/* The standard tax-tool disclaimer */}
         <DisclaimerBox sourcesFor="depreciation" tax />
       </div>
     </div>

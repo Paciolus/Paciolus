@@ -1,5 +1,5 @@
 /*
- * Sources & Methodology — page styles (Sprint 954, Product Stage).
+ * Sources & Methodology — page styles.
  * Every class is prefixed `ps-sources-`; colours come from the stage palette
  * (stage.css) only: oatmeal tiers and the four sage shades.
  */
@@ -186,7 +186,7 @@
   .ps-sources-rules tr { padding: 18px 20px; }
 }
 
-/* ---------- Rule tables open and close (Sprint 954) ---------- */
+/* ---------- Rule tables open and close ---------- */
 .ps-sources-tool-toggle {
   list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 16px 32px; font-size: 14.5px; font-weight: 700; color: var(--ps-sage-ink); background: rgba(0, 0, 0, 0.15);
@@ -210,7 +210,7 @@
 .ps-sources-col-basis { width: 250px; }
 @media (max-width: 1100px) { .ps-sources-col-test { width: 180px; } .ps-sources-col-basis { width: 215px; } }
 
-/* Sprint 975: change log */
+/* Change log */
 .ps-sources-log { list-style: none; margin: 0; padding: 8px 32px; }
 .ps-sources-log li { display: grid; grid-template-columns: 7.5rem 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--ps-line-2); }
 .ps-sources-log li:last-child { border-bottom: 0; }

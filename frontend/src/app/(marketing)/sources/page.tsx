@@ -18,7 +18,7 @@ import { OpenOnJump } from './OpenOnJump'
 import './sources.css'
 
 /**
- * Sources & Methodology — Sprint 835; Product Stage layout Sprint 954.
+ * Sources & Methodology
  *
  * Paciolus is not an accounting authority. This page shows, for every tool and
  * test, the rule applied, the authority it comes from, and which numbers are
@@ -381,7 +381,7 @@ export default function SourcesPage() {
         </p>
       </StageSection>
 
-      {/* Sprint 975: one dated line per change users can see, from backend/source_currency.py CHANGE_LOG. */}
+      {/* One dated line per change users can see, from backend/source_currency.py CHANGE_LOG. */}
       <StageSection id="changes" title="Change log" lede="One dated line per change you can see, newest first." alt>
         <ol className="ps-card ps-sources-log" data-testid="source-change-log">
           {SOURCE_CHANGE_LOG.map(entry => (

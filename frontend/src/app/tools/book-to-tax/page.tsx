@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Book-to-Tax Reconciliation — Sprint 689f.
+ * Book-to-Tax Reconciliation.
  *
  * Standalone tool page. Pure form input (no CSV upload). Loads the
  * STANDARD_ADJUSTMENTS catalog on mount to seed the row-level picker,
@@ -38,8 +38,8 @@ export default function BookToTaxPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
-        {/* Sprint 965 (E2): shared tool masthead */}
+        {/* CSV export only — no PDF memo for this tool yet. */}
+        {/* Shared tool masthead */}
         <ToolMasthead
           toolKey="book_to_tax"
           eyebrow={<>Form 1120 Schedule M-1 / M-3 &middot; ASC 740</>}
@@ -47,7 +47,7 @@ export default function BookToTaxPage() {
           subtitle={<><span className="block eyebrow mb-1">{BETA_TOOL_LABEL}</span>Bridge book pretax income to taxable income with a Schedule M-1 / M-3 reconciliation, roll forward deferred taxes under <span className="font-mono">ASC 740</span>, and compute a federal and state tax provision with effective-rate reconciliation.</>}
         />
 
-        {/* Sprint 956: step cards + reference guide link */}
+        {/* Step cards + reference guide link */}
         <ToolGuidance toolKey="book_to_tax" status={status} showGuideLink={false} />
 
         {!authLoading && !isAuthenticated && (

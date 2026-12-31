@@ -12,7 +12,7 @@ import type { Client, ClientCreateInput, ClientWithSummary, ClientEngagementSumm
 import { staggerContainerTight, fadeUp } from '@/lib/motion';
 
 /**
- * Portfolio Page — Sprint 385: Phase LII Refactor
+ * Portfolio Page
  *
  * Refactored from standalone page to workspace shell consumer.
  * - Nav removed (replaced by CommandBar in WorkspaceShell)
@@ -21,8 +21,8 @@ import { staggerContainerTight, fadeUp } from '@/lib/motion';
  * - useClients() replaced with useWorkspaceContext()
  * - All modals, grid rendering, and page-specific logic intact
  *
- * Sprint 963 (E2 "Annual Report" look): masthead, sage-700 buttons, clients as
- * ruled entries in columns (no boxed cards); the delete dialog stays boxed.
+ * Masthead, sage-700 buttons, clients as ruled entries in columns (no boxed cards); the delete
+ * dialog stays boxed.
  *
  * DATA HANDLING: Displays client metadata only, no financial data.
  */
@@ -41,7 +41,7 @@ export default function PortfolioPage() {
     createEngagement,
   } = useWorkspaceContext();
 
-  // Sprint 580: Fetch clients with engagement summary
+  // Fetch clients with engagement summary
   const { fetchClientsWithSummary } = useClients({ autoFetch: false });
   const [summaryMap, setSummaryMap] = useState<Record<number, ClientEngagementSummary>>({});
 
@@ -314,7 +314,7 @@ export default function PortfolioPage() {
 
       {/* Delete Confirmation Modal */}
       {deleteConfirmClient && (
-        // Sprint 969 (council D-12): dialog role, focus trap and Escape via the shared ModalShell.
+        // Dialog role, focus trap and Escape via the shared ModalShell.
         <ModalShell
           onClose={() => setDeleteConfirmClient(null)}
           labelledBy="delete-client-title"
@@ -341,7 +341,7 @@ export default function PortfolioPage() {
             <p id="delete-client-description" className="text-content-secondary font-sans mb-6">
               Are you sure you want to delete <span className="font-semibold text-content-primary">{deleteConfirmClient.name}</span>?
             </p>
-            {/* Sprint 920: say what happens to the records (Data Handling §Deletion). */}
+            {/* Say what happens to the records (Data Handling §Deletion). */}
             <p className="text-content-tertiary text-sm font-sans mb-6 -mt-3">
               The client, its workspaces and saved history are archived, not erased; deleting your account removes them.
             </p>
@@ -375,7 +375,7 @@ export default function PortfolioPage() {
             </div>
         </ModalShell>
       )}
-      {/* Create Workspace Modal (Sprint 580) */}
+      {/* Create Workspace Modal */}
       <CreateEngagementModal
         isOpen={showCreateWorkspace}
         onClose={() => { setShowCreateWorkspace(false); setWorkspaceClientId(undefined); }}

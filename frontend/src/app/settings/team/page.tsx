@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Team Management Page — Phase LXIX: Pricing v3.
+ * Team Management Page
  *
  * Organization member management, invites, and seat usage.
  * Gated to Professional/Enterprise users with owner/admin role.

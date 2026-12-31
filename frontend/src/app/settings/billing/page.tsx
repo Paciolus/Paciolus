@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Billing Settings Page — Sprint 373.
+ * Billing Settings Page.
  *
  * Subscription management: current plan, usage meters, upgrade/cancel actions,
  * Stripe portal link for payment method management.
@@ -61,10 +61,10 @@ export default function BillingSettingsPage() {
   const isTrialing = status === 'trialing'
   const isPaid = !isFree && (status === 'active' || status === 'trialing')
   const isPastDue = status === 'past_due'
-  // Sprint 997 (6A): trial copy follows the server (one trial per account).
+  // Trial copy follows the server (one trial per account).
   const hasLiveSubscription = !!subscription?.id && status !== 'canceled'
   const trialEligible = subscription?.trial_eligible === true && !hasLiveSubscription
-  // Sprint 997 (6B): reaching the payment portal is separate from having paid
+  // Reaching the payment portal is separate from having paid
   // features — a past-due owner needs it most. The server says when it would open.
   const canManagePayment = subscription?.can_manage_payment === true
 
@@ -98,7 +98,7 @@ export default function BillingSettingsPage() {
       {/* Main Content */}
       <div className="pt-10 pb-16 px-5 sm:px-10">
         <div className="max-w-2xl mx-auto">
-          {/* Breadcrumb + Header — Sprint 973 (E2): masthead */}
+          {/* Breadcrumb + Header: masthead */}
           <PageMasthead
             className="mb-8"
             eyebrow={
@@ -231,7 +231,7 @@ export default function BillingSettingsPage() {
               </p>
               {!subscription.cancel_at_period_end && (
                 <div className="flex gap-3">
-                  {/* Sprint 858: seat add-ons are sales-only (backend refuses them) until Sprint 853. */}
+                  {/* Seat add-ons are sales-only (backend refuses them). */}
                   {!isSelfServePlan(tier) ? (
                     <Link
                       href={SALES_CONTACT_HREF}

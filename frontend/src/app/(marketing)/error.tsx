@@ -5,8 +5,7 @@ import Link from 'next/link'
 /**
  * Marketing Route Group Error Boundary
  *
- * Sprint 281: Phase XXXVIII — catches errors in /about, /approach,
- * /contact, /pricing, /privacy, /terms, /trust pages.
+ * Catches errors in /about, /approach, /contact, /pricing, /privacy, /terms, /trust pages.
  *
  * Renders on the dark theme (marketing pages are vault exterior).
  */

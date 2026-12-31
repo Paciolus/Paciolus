@@ -9,12 +9,12 @@ import { useAPTesting } from '@/hooks/useAPTesting'
 import { registryStandards, testCountFor } from '@/content/tool-ledger'
 
 /**
- * AP Payment Testing — Full Tool (Sprint 75)
+ * AP Payment Testing — Full Tool
  *
  * Standalone tool for automated AP payment analysis.
  * Upload → Process → Results. The test count and list come from the registry.
  *
- * Sprint 893 (17C): the page shell is shared (SingleFileTestingPage); this file holds what is
+ * The page shell is shared (SingleFileTestingPage); this file holds what is
  * specific to the tool.
  */
 export default function APTestingPage() {
@@ -52,17 +52,17 @@ export default function APTestingPage() {
         defaultStem: 'ap_testing',
       }}
       extraExportFields={result => ({
-        // Sprint 836: the memo states which thresholds differed from the defaults.
+        // The memo states which thresholds differed from the defaults.
         settings_applied: result.settings_applied ?? null,
         settings_ignored: result.settings_ignored ?? null,
-        // Sprint 1091: the run's methodology record, printed by the memo and the CSV.
+        // The run's methodology record, printed by the memo and the CSV.
         methodology: result.methodology ?? null,
-        // Sprint 886 (OUT-12): the memo's Duplicate Payment Recovery Summary.
+        // The memo's Duplicate Payment Recovery Summary.
         duplicate_payment_summary: result.duplicate_payment_summary ?? null,
       })}
       renderResult={result => (
         <>
-          {/* Sprint 836: saved settings that changed a threshold, or were not applied */}
+          {/* Saved settings that changed a threshold, or were not applied */}
           <SavedSettingsNotice tool="ap" applied={result.settings_applied} ignored={result.settings_ignored} />
 
           {/* Evidence Summary */}

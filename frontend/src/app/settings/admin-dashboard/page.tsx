@@ -1,14 +1,14 @@
 'use client'
 
 /**
- * Admin Dashboard Page — Sprint 545a
+ * Admin Dashboard Page
  *
  * Team overview metrics and the member usage table.
  * Professional+ tier (gated by FeatureGate).
  *
  * Team activity history (its table, filters, CSV export and the "Active (30d)"
  * and "Top Tool" cards it fed) is parked, not offered at launch: nothing
- * records team activity yet (owner decision, 2026-12-23).
+ * records team activity yet (owner decision).
  */
 
 import { useEffect } from 'react'

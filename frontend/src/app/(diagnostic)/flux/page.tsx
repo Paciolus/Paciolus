@@ -35,7 +35,7 @@ interface FluxAnalysisResponse {
 export default function FluxPage() {
   const upload = useUploadCapabilities()
     const { token, isAuthenticated } = useAuthSession();
-    // Sprint 886 (OUT-18): the memo resolves the client's reporting framework from it.
+    // The memo resolves the client's reporting framework from it.
     const engagementId = useOptionalEngagementContext()?.engagementId ?? null;
     const { result, setResult, isLoading, setIsLoading } = useDiagnostic();
 

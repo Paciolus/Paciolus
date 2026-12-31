@@ -1,5 +1,5 @@
 /**
- * Telemetry beacon endpoint — Sprint 608.
+ * Telemetry beacon endpoint.
  *
  * Accepts telemetry beacons, validates their shape and returns an
  * acknowledgement. No downstream analytics delivery is configured.

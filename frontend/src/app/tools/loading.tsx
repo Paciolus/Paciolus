@@ -4,9 +4,7 @@ import { SkeletonPage, CardGridSkeleton, UploadZoneSkeleton } from '@/components
  * Tools Loading Skeleton — shown during page transitions between tools.
  *
  * ToolNav renders from layout so the nav bar stays visible during loading.
- *
- * Sprint 209: Refactored to use shared skeleton components.
- */
+ * */
 export default function ToolsLoading() {
   return (
     <SkeletonPage titleWidth="w-64" subtitleWidth="w-96">

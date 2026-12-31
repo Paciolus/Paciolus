@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Multi-Currency Conversion — Sprint 689a
+ * Multi-Currency Conversion
  *
  * Standalone page for managing exchange rate tables outside the TB upload flow.
  * Wraps the existing `CurrencyRatePanel` (defaultOpen) so paid tiers can

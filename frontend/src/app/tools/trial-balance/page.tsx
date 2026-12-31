@@ -29,27 +29,27 @@ interface PreFlightReportWithBalance {
   }
 }
 
-/** "0:07", "1:23" — Sprint 906 (UX-3). */
+/** "0:07", "1:23". */
 function formatElapsed(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
 function HomeContent() {
   const upload = useUploadCapabilities()
-  // Sprint 983: declared before the audit hook so its memo exports can put these on the cover.
+  // Declared before the audit hook so its memo exports can put these on the cover.
   const [engagementMetadata, setEngagementMetadata] = useState<EngagementMetadata>(DEFAULT_ENGAGEMENT_METADATA)
   const {
     // Auth
     user, isAuthenticated, token, isVerified,
-    // Pre-flight (Sprint 283)
+    // Pre-flight
     preflightStatus, preflightReport, preflightError,
     showPreflight,
     handlePreflightProceed, handlePreflightExportPDF, handlePreflightExportCSV,
-    // Population Profile (Sprint 287)
+    // Population Profile
     handlePopulationProfileExportPDF, handlePopulationProfileExportCSV,
-    // Expense Category (Sprint 289)
+    // Expense Category
     handleExpenseCategoryExportPDF, handleExpenseCategoryExportCSV,
-    // Accrual Completeness (Sprint 290)
+    // Accrual Completeness
     handleAccrualCompletenessExportPDF, handleAccrualCompletenessExportCSV,
     shareTbExport,
     // Audit state
@@ -64,7 +64,7 @@ function HomeContent() {
     // Workbook inspector
     showWorkbookInspector, pendingWorkbookInfo,
     handleWorkbookInspectorConfirm, handleWorkbookInspectorClose,
-    // PDF preview (Sprint 427)
+    // PDF preview
     showPdfPreview, pendingPdfPreview,
     handlePdfPreviewConfirm, handlePdfPreviewClose,
     // Benchmarks
@@ -85,7 +85,7 @@ function HomeContent() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Sprint 965 (E2): shared tool masthead */}
+        {/* Shared tool masthead */}
         <ToolMasthead
           toolKey="trial_balance"
           eyebrow={<>References ISA 520</>}
@@ -93,7 +93,7 @@ function HomeContent() {
           subtitle={<>Upload a trial balance for streaming diagnostic analysis &mdash; ratio analysis, anomaly detection, benchmarks, and lead sheet generation.</>}
         />
 
-        {/* Sprint 956: step cards + reference guide link */}
+        {/* Step cards + reference guide link */}
         <ToolGuidance toolKey="trial_balance" status={auditStatus} showGuideLink={false} />
 
         {/* Guest CTA */}
@@ -185,7 +185,7 @@ function HomeContent() {
                 {auditStatus === 'loading' && (
                   <div className="flex flex-col items-center" aria-live="polite">
                     <div className="w-12 h-12 border-4 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin mb-4"></div>
-                    {/* Sprint 906 (UX-3): stage + real elapsed time; no invented row count or progress bar. */}
+                    {/* Stage + real elapsed time; no invented row count or progress bar. */}
                     <p className="text-content-secondary font-sans mb-2">
                       {elapsedSeconds < 3 ? 'Uploading…' : 'Analyzing…'}{' '}
                       <span className="font-mono text-content-primary">({formatElapsed(elapsedSeconds)})</span>

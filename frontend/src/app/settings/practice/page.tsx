@@ -1,13 +1,13 @@
 'use client'
 
 /**
- * Practice Settings Page - Sprint 48
+ * Practice Settings Page
  *
  * Business configuration: materiality formulas, testing thresholds, export preferences.
  * Separate from Profile Settings (personal account info).
  *
- * Sprint 519 Phase 4: Decomposed into MaterialitySection, ExportPreferencesSection,
- * and testingConfigFields. Testing config sections were already extracted (TestingConfigSection).
+ * Composed of MaterialitySection, ExportPreferencesSection, TestingConfigSection and
+ * testingConfigFields.
  */
 
 import { useState, useEffect } from 'react'
@@ -130,7 +130,7 @@ export default function PracticeSettingsPage() {
         setApTestingPreset('custom')
       }
       if (practiceSettings.payroll_testing_config) {
-        // Sprint 836: map legacy payroll key names to the engine's.
+        // Map legacy payroll key names to the engine's.
         setPayrollTestingConfig({
           ...DEFAULT_PAYROLL_TESTING_CONFIG,
           ...normalizePayrollTestingConfig(practiceSettings.payroll_testing_config as unknown as Record<string, unknown>),

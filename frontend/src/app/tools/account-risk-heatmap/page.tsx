@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Account Risk Heatmap (Sprint 688)
+ * Account Risk Heatmap
  *
  * Aggregates per-account audit signals (audit anomalies, classification issues,
  * cutoff flags, accrual findings, composite risk profile) into a triage-density

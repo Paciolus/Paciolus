@@ -11,7 +11,7 @@ import { consumePendingEmail } from '@/lib/authFlowState'
 import { fadeUp } from '@/lib/motion'
 
 /**
- * Verification Pending Page — Sprint 58
+ * Verification Pending Page
  *
  * URL: /verification-pending (no query string — email passed via in-memory handoff)
  * Shown after registration. "Check your email" with resend button.

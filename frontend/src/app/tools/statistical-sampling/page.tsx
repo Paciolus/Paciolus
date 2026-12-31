@@ -18,7 +18,7 @@ import { registryStandards } from '@/content/tool-ledger'
 import type { SamplingDesignResult } from '@/types/statisticalSampling'
 
 /**
- * Statistical Sampling — Tool 12 (Sprint 270)
+ * Statistical Sampling — Tool 12
  *
  * ISA 530 / PCAOB AS 2315: Two-phase sampling workflow.
  * Phase 1 (Design): Upload population + configure parameters -> select sample items
@@ -48,7 +48,7 @@ function designMemoFields(design: SamplingDesignResult) {
     remainder_count: design.remainder_count,
     remainder_sample_size: design.remainder_sample_size,
     strata_summary: design.strata_summary,
-    // Sprint 898: the memo discloses credit balances MUS could not select.
+    // The memo discloses credit balances MUS could not select.
     mus_negative_excluded_count: design.mus_negative_excluded_count ?? 0,
     mus_negative_excluded_value: design.mus_negative_excluded_value ?? 0,
     methodology: design.methodology ?? null,
@@ -61,7 +61,7 @@ export default function StatisticalSamplingPage() {
     designStatus, designResult, designError, runDesign, resetDesign,
     evalStatus, evalResult, evalError, runEvaluation, resetEvaluation,
   } = useStatisticalSampling()
-  // Sprint 956: one status for the step cards across the design and evaluation stages.
+  // One status for the step cards across the design and evaluation stages.
   const samplingStatus: ToolFlowStatus =
     designStatus === 'loading' || evalStatus === 'loading' ? 'loading'
       : designStatus === 'success' || evalStatus === 'success' ? 'success'
@@ -146,7 +146,7 @@ export default function StatisticalSamplingPage() {
       conclusion_detail: evalResult.conclusion_detail,
       errors: evalResult.errors,
       taintings_ranked: evalResult.taintings_ranked,
-      // Sprint 825 (S6): the separately-evaluated understatement bound
+      // The separately-evaluated understatement bound
       understatement_projected_misstatement: evalResult.understatement_projected_misstatement,
       understatement_basic_precision: evalResult.understatement_basic_precision,
       understatement_incremental_allowance: evalResult.understatement_incremental_allowance,
@@ -179,7 +179,7 @@ export default function StatisticalSamplingPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Sprint 965 (E2): shared tool masthead */}
+        {/* Shared tool masthead */}
         <ToolMasthead
           toolKey="statistical_sampling"
           eyebrow={<>References ISA 530 · AS 2315</>}
@@ -187,7 +187,7 @@ export default function StatisticalSamplingPage() {
           subtitle={<>Design statistically valid audit samples and evaluate results &mdash; Monetary Unit Sampling (MUS) and simple random selection with Stringer bound evaluation.</>}
         />
 
-        {/* Sprint 956: step cards + reference guide link */}
+        {/* Step cards + reference guide link */}
         <ToolGuidance toolKey="statistical_sampling" status={samplingStatus} showGuideLink={false} />
 
         {/* Guest CTA */}

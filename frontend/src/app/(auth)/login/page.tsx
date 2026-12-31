@@ -15,7 +15,7 @@ import { fadeUp } from '@/lib/motion'
  * Obsidian Vault Login Page - Day 13
  *
  * Design: "Secure Vault" visual metaphor with premium Oat & Obsidian styling.
- * Data-handling badge shows the approved storage statement (Sprint 861).
+ * Data-handling badge shows the approved storage statement.
  *
  * Refactored: Now uses useFormValidation hook for form state management
  *
@@ -179,7 +179,7 @@ export default function LoginPage() {
             onSubmit={handleSubmit}
             className="px-8 py-6 space-y-5"
           >
-            {/* Sprint 906 (UX-2 / A1): why the previous session ended, shown once. */}
+            {/* Why the previous session ended, shown once. */}
             <SessionEndNoticeBanner />
             {/* Server Error Message */}
             {serverError && (
@@ -284,7 +284,7 @@ export default function LoginPage() {
             {/* Remember Me & Forgot Password Row */}
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 cursor-pointer">
-                {/* Sprint 976: a real checkbox, so the label text names it and toggles it. */}
+                {/* A real checkbox, so the label text names it and toggles it. */}
                 <input
                   type="checkbox"
                   className="sr-only peer"

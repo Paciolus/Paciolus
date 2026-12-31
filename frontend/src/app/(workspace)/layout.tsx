@@ -55,7 +55,7 @@ function WorkspaceLayoutInner({ children }: { children: ReactNode }) {
     }
   }, [authLoading, isAuthenticated, router, pathname]);
 
-  // Keyboard shortcuts (Cmd+K handled globally by CommandPaletteProvider — Sprint 396)
+  // Keyboard shortcuts (Cmd+K handled globally by CommandPaletteProvider)
   const shortcuts = useMemo<ShortcutConfig[]>(() => [
     {
       key: '[',

@@ -11,7 +11,7 @@ import { ToastContainer } from '@/components/shared'
 import { ImpersonationBanner } from '@/components/shared/ImpersonationBanner'
 import { ThemeProvider } from '@/components/ThemeProvider'
 
-// Sprint 772a: GlobalCommandPalette mounts on every route but only
+// GlobalCommandPalette mounts on every route but only
 // renders when isOpen + isAuthenticated. The Cmd+K listener lives in
 // CommandPaletteContext (eagerly mounted) so the palette UI itself can
 // be split into a separate chunk — loaded async on every page, not
@@ -25,10 +25,10 @@ const GlobalCommandPalette = dynamic(
  * Providers — Client-side provider chain for Next.js App Router.
  *
  * Order: ErrorBoundary → ThemeProvider → AuthProvider → CommandPaletteProvider
- * ThemeProvider sets data-theme on <html> based on route (Sprint 123).
- * CommandPaletteProvider must be inside AuthProvider (needs user context) (Sprint 396).
+ * ThemeProvider sets data-theme on <html> based on route.
+ * CommandPaletteProvider must be inside AuthProvider (needs user context).
  *
- * DiagnosticProvider scoped locally to flux + recon pages (Sprint 208).
+ * DiagnosticProvider scoped locally to flux + recon pages.
  */
 export function Providers({ children }: { children: React.ReactNode }): ReactElement {
   return (

@@ -5,12 +5,11 @@ import { BETA_TOOL_LABEL, CANONICAL_TOOL_COUNT, isBetaTool, TOOL_LEDGER } from '
 import './demo.css'
 
 /**
- * Platform Demo Page — Sprint 953 (Product Stage).
+ * Platform Demo Page
  *
  * A three-screen tour of real product frames on the sample trial balance
  * (Upload → Flagged items → Memo), a free-trial block right under it, and the
- * full tool suite. No account required. Sprint 953 removed the mock tab
- * explorer (DemoTabExplorer).
+ * full tool suite. No account required.
  *
  * The tool cards are keyed by `TOOL_LEDGER` id: test counts and Beta tags come
  * from the ledger, and a tool missing here fails the build (see below), so the
@@ -67,9 +66,9 @@ interface TourStep {
   crop: Crop
 }
 
-// M-5 (Council 2026-12-15; CEO 2026-12-16): five headline memos to download, all made by
-// Paciolus from synthetic data for the fictional Example Company, Inc. (Sprint 972 L-11).
-// The page counts are checked against the files by backend/tests/test_demo_sample_memos.py.
+// Five headline memos to download, all made by Paciolus from synthetic data for the fictional
+// Example Company, Inc.. The page counts are checked against the files by
+// backend/tests/test_demo_sample_memos.py.
 interface SampleMemo {
   title: string
   href: string
@@ -84,8 +83,8 @@ const SAMPLE_MEMOS: SampleMemo[] = [
   { title: 'Bank Reconciliation', href: '/samples/paciolus-sample-bank-reconciliation.pdf', pages: 8 },
 ]
 
-// Crops: 397 x 300 viewports (d2-product/src/demo.html); the screenshot offsets were refit in Sprint 967
-// for the frames retaken in the E2 app look (scripts/capture-marketing-frames.mjs logs the block positions).
+// Crops: 397 x 300 viewports (d2-product/src/demo.html); the screenshot offsets fit the committed frames
+// (scripts/capture-marketing-frames.mjs logs the block positions).
 const TOUR: TourStep[] = [
   {
     title: 'Upload',
@@ -129,7 +128,7 @@ export default function DemoPage() {
         </div>
 
         {/*
-          Tour slot. The product video is parked (CEO 2026-12-14, Sprint 949);
+          Tour slot. The product video is parked;
           when it is recorded it replaces this <ol> — keep the free-trial block
           below directly under it.
         */}

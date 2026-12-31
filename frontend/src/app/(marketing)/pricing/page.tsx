@@ -23,13 +23,12 @@ import {
 import { trackEvent } from '@/utils/telemetry'
 import './pricing.css'
 
-// Sprint 818: tiers, seat pricing, the FAQ and the promo copy all come from
+// Tiers, seat pricing, the FAQ and the promo copy all come from
 // `@/domain/pricing` (which reads content/plans.generated.ts). This page must
 // not type a price, seat count or feature.
 //
-// Sprint 953 (Product Stage): hero, monthly/annual switch, intro offer, three
-// plan cards and the Free line, a compact comparison table, the FAQ in two
-// columns. The "Plan your cost" wizard and both seat calculators were cut.
+// Hero, monthly/annual switch, intro offer, three plan cards and the Free line, a compact
+// comparison table, and the FAQ in two columns.
 
 /** The plan highlighted on the page: the one sold online today. */
 const FEATURED_PLAN = 'solo'
@@ -70,7 +69,7 @@ export default function PricingPage() {
           </h1>
           <p className="ps-lead ps-pricing-lead">
             Pick the plan that matches your practice.{' '}
-            {/* Sprint 858: only self-serve plans carry a trial. */}
+            {/* Only self-serve plans carry a trial. */}
             {SELF_SERVE_TEAM_TIERS_ENABLED ? 'Every paid plan' : 'Solo'} starts with a {TRIAL_DAYS}-day free trial. A card is required; you are not charged until the trial ends.
           </p>
 

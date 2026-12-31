@@ -6,26 +6,21 @@ import { resolveTheme } from '@/lib/theme-routes'
 import { Providers } from './providers'
 
 /**
- * Sprint 807 (findings C-1 / C-2): the three Oat & Obsidian families, self-hosted.
+ * The three Oat & Obsidian families, self-hosted.
  *
- * `globals.css` used to open with
- * `@import url('https://fonts.googleapis.com/css2?...')`, which did three bad
- * things at once. It made Google LLC a processor of every visitor's IP address
- * and User-Agent on every page load, while the Data Processing Addendum commits
- * in writing to maintaining a list of subprocessors that did not mention them.
- * It needed two hosts in the CSP allowlist. And a CSS `@import` of a
- * third-party stylesheet is the slowest way to load a font: it blocks
- * stylesheet parsing, then needs DNS + TLS + two serial round trips to a second
- * origin before any text paints.
+ * Fonts are not loaded with an `@import` of `https://fonts.googleapis.com/css2?...` in
+ * `globals.css`. That would make Google LLC a processor of every visitor's IP address and
+ * User-Agent on every page load, while the Data Processing Addendum commits in writing to
+ * maintaining a list of subprocessors. It would need two hosts in the CSP allowlist. And a CSS
+ * `@import` of a third-party stylesheet is the slowest way to load a font: it blocks stylesheet
+ * parsing, then needs DNS + TLS + two serial round trips to a second origin before any text paints.
  *
  * `next/font/google` downloads the files at build time and serves them from our
- * own origin, so the disclosure problem is resolved by elimination rather than
- * by adding a row to the list. Sprint 703 planned exactly this and never
- * executed it.
+ * own origin, so there is no font processor to disclose.
  */
 const merriweather = Merriweather({
   subsets: ['latin'],
-  // 900: the app's page titles and wordmark (Sprint 962, E2 look).
+  // 900: the app's page titles and wordmark.
   weight: ['400', '700', '900'],
   variable: '--font-serif',
   display: 'swap',
@@ -87,13 +82,10 @@ export default async function RootLayout({
   // dynamically so Next.js can inject the nonce from the proxy into inline scripts.
   const requestHeaders = await headers()
 
-  // Sprint 809 (finding D-1): resolve the route's theme on the server so the
-  // first paint is already correct. This used to be a hardcoded
-  // `data-theme="dark"` corrected by a client effect after hydration, and 49 of
-  // the 62 routes are light — every tool, engagement and settings page — so all
-  // of them were served dark, painted dark, and flipped. Nothing softened it:
-  // the `await headers()` above forces dynamic rendering, so there is no static
-  // prerender to hide behind.
+  // Resolve the route's theme on the server so the first paint is already correct. A fixed
+  // `data-theme="dark"` corrected by a client effect after hydration would paint every light route
+  // — every tool, engagement and settings page — dark first and then flip it. The `await headers()`
+  // above forces dynamic rendering, so there is no static prerender to hide that.
   //
   // `x-pathname` is set by `src/proxy.ts`. If it is ever absent the fallback is
   // the light default, which is the majority of routes and the less jarring

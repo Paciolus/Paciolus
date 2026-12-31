@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Composite Risk Scoring (Sprint 688)
+ * Composite Risk Scoring
  *
  * ISA 315 (Revised 2019): Auditor-input workflow for inherent/control/fraud
  * risk per account/assertion. Combines auditor inputs via a Paciolus 4×4 convention and

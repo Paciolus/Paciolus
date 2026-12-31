@@ -10,14 +10,12 @@ import { usePayrollTesting } from '@/hooks/usePayrollTesting'
 import { registryStandards, testCountFor } from '@/content/tool-ledger'
 
 /**
- * Payroll & Employee Testing — Full Tool (Sprint 87)
+ * Payroll & Employee Testing — Full Tool
  *
  * Standalone tool for automated payroll register analysis.
  * Upload -> Process -> Results. The test count and list come from the registry.
- * Sprint 88: Added export buttons (PDF memo + CSV).
- * Sprint 125: Migrated to semantic theme tokens (light theme).
  *
- * Sprint 893 (17C): the page shell is shared (SingleFileTestingPage); this file holds what is
+ * The page shell is shared (SingleFileTestingPage); this file holds what is
  * specific to the tool.
  */
 export default function PayrollTestingPage() {
@@ -57,19 +55,19 @@ export default function PayrollTestingPage() {
         defaultStem: 'payroll_testing',
       }}
       extraExportFields={result => ({
-        // Sprint 836: the memo states which thresholds differed from the defaults.
+        // The memo states which thresholds differed from the defaults.
         settings_applied: result.settings_applied ?? null,
         settings_ignored: result.settings_ignored ?? null,
-        // Sprint 886 (OUT-12): register total, department distribution, headcount roll-forward.
+        // Register total, department distribution, headcount roll-forward.
         payroll_register_total: result.payroll_register_total ?? null,
         department_summary: result.department_summary ?? null,
         headcount_rollforward: result.headcount_rollforward ?? null,
-        // Sprint 1092: the run's methodology record, printed by the memo and the CSV.
+        // The run's methodology record, printed by the memo and the CSV.
         methodology: result.methodology ?? null,
       })}
       renderResult={result => (
         <>
-          {/* Sprint 836: saved settings that changed a threshold, or were not applied */}
+          {/* Saved settings that changed a threshold, or were not applied */}
           <SavedSettingsNotice tool="payroll" applied={result.settings_applied} ignored={result.settings_ignored} />
 
           {/* Evidence Summary */}

@@ -1,16 +1,14 @@
 'use client'
 
 /**
- * Tools Catalog Page — Sprint 579
+ * Tools Catalog Page
  *
  * Browsable catalog of all diagnostic tools grouped by category.
  * Shows descriptions, ISA/PCAOB references, tier badges, and
  * favorite/pin controls. Serves as the central tool discovery page.
  *
- * Sprint 757: favorite-management consolidated onto `useUserPreferences`
- * (Sprint 751's hook). Eliminates the duplicate apiGet('/settings/preferences')
- * + optimistic-update logic that lived inline here. Both this page and
- * the dashboard now compose the same hook, sharing apiClient cache + dedup.
+ * Favorite management comes from `useUserPreferences`. This page and the dashboard compose the same
+ * hook, sharing apiClient cache + dedup.
  */
 
 import { useMemo } from 'react'
@@ -37,7 +35,7 @@ interface ToolDef {
 }
 
 /* ─── Tool Definitions ──────────────────────────────────────────────── */
-// Sprint 893 (16A): test counts come from the tool ledger; hrefs and categories are checked
+// Test counts come from the tool ledger; hrefs and categories are checked
 // against the generated catalog (__tests__/ToolsPageCatalog.test.ts).
 
 const TOOLS: ToolDef[] = [
@@ -78,14 +76,13 @@ export default function ToolsCatalogPage() {
   const { token } = useAuthSession()
   const { favorites, toggleFavorite } = useUserPreferences(token, {
     onError: msg => {
-      // Sprint 693: preference load failures were swallowed silently;
-      // log as a warning so regressions surface in the console + Sentry
+      // Log preference load failures as a warning so regressions surface in the console + Sentry
       // breadcrumbs without breaking the page.
       console.warn('[tools] %s', msg)
     },
   })
 
-  // Sprint 757: precompute favorites Set so the per-card inclusion check
+  // Precompute favorites Set so the per-card inclusion check
   // is O(1) instead of O(favorites.length) × N tools per render.
   const favoritesSet = useMemo(() => new Set(favorites), [favorites])
 
@@ -100,7 +97,7 @@ export default function ToolsCatalogPage() {
               Diagnostic Tools
             </h1>
             <p className="text-sm font-sans text-content-secondary mt-1.5">
-              {/* Sprint 906 (UX-7): TOOLS also lists utilities, so its length (24) contradicted "eighteen tools". */}
+              {/* TOOLS also lists utilities, so its length (24) contradicted "eighteen tools". */}
               {CANONICAL_TOOL_COUNT} diagnostic tools plus {TOOLS.length - CANONICAL_TOOL_COUNT} utilities. Pin your favorites for quick access on the dashboard.
             </p>
           </div>

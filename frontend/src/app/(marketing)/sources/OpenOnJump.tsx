@@ -3,8 +3,8 @@
 import { useEffect } from 'react'
 
 /**
- * Opens a tool's rule table when the jump list (or any link) targets it — Sprint 954.
- * The tables are native `<details>`, so without JavaScript they still open by click.
+ * Opens a tool's rule table when the jump list (or any link) targets it. The tables are native
+ * `<details>`, so without JavaScript they still open by click.
  */
 export function OpenOnJump() {
   useEffect(() => {

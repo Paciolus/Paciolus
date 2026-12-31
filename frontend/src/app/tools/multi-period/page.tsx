@@ -33,7 +33,7 @@ export default function MultiPeriodPage() {
   const engagement = useOptionalEngagementContext()
   const engagementId = engagement?.engagementId ?? null
   const { comparison, isComparing, isExporting, error: compareError, compareResults, exportCsv, clear } = useMultiPeriodComparison(engagementId)
-  // Sprint 956: the step cards follow the comparison's state.
+  // The step cards follow the comparison's state.
   const multiPeriodStatus: ToolFlowStatus = isComparing ? 'loading' : comparison ? 'success' : compareError ? 'error' : 'idle'
 
   const { setAccentState } = useCanvasAccent()
@@ -125,7 +125,7 @@ export default function MultiPeriodPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Sprint 965 (E2): shared tool masthead */}
+        {/* Shared tool masthead */}
         <ToolMasthead
           toolKey="multi_period"
           eyebrow={<>Multi-Period Comparison</>}
@@ -133,7 +133,7 @@ export default function MultiPeriodPage() {
           subtitle={<>Upload two or three trial balance files to compare account movements, detect variances, and analyze budget performance.</>}
         />
 
-        {/* Sprint 956: step cards + reference guide link */}
+        {/* Step cards + reference guide link */}
         <ToolGuidance toolKey="multi_period" status={multiPeriodStatus} showGuideLink={false} />
 
         {!isAuthenticated ? (
@@ -357,7 +357,7 @@ export default function MultiPeriodPage() {
                     </div>
                   </div>
 
-                  {/* Sprint 917 (MP-8): an out-of-balance period is never compared silently */}
+                  {/* An out-of-balance period is never compared silently */}
                   <PeriodBalanceBanner periods={comparison.period_balances} />
 
                   <MovementSummaryCards comparison={comparison} />
