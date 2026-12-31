@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useWorkspaceContext } from '@/contexts/WorkspaceContext';
 import { INDUSTRY_LABELS, type Industry , Client } from '@/types/client';
-import type { Engagement } from '@/types/engagement';
+import { ENGAGEMENT_STATUS_LABELS, type Engagement } from '@/types/engagement';
 import { AXIS } from '@/utils/marketingMotion';
 
 /**
@@ -115,7 +115,7 @@ function EngagementItem({ engagement, clientName, isActive, collapsed, onClick }
           }
         `}
       >
-        {engagement.status === 'active' ? 'A' : 'X'}
+        {{ active: 'A', completed: 'C', archived: 'X' }[engagement.status]}
       </button>
     );
   }
@@ -144,7 +144,7 @@ function EngagementItem({ engagement, clientName, isActive, collapsed, onClick }
           : 'bg-oatmeal-50 text-oatmeal-600 border border-oatmeal-200'
         }
       `}>
-        {engagement.status === 'active' ? 'Active' : 'Archived'}
+        {ENGAGEMENT_STATUS_LABELS[engagement.status]}
       </span>
     </button>
   );

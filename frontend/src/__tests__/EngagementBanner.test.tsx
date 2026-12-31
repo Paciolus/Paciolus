@@ -87,6 +87,12 @@ describe('EngagementBanner', () => {
     expect(onUnlink).toHaveBeenCalledTimes(1)
   })
 
+  it('says that a completed engagement takes no new runs and links to where it is reopened', () => {
+    render(<EngagementBanner activeEngagement={{ ...mockEngagement, status: 'completed' }} onUnlink={jest.fn()} />)
+    expect(screen.getByRole('alert')).toHaveTextContent('new runs cannot be linked to it')
+    expect(screen.getByRole('link', { name: 'open the engagement' })).toHaveAttribute('href', '/portfolio/42/workspace/1')
+  })
+
   it('shows Unlink button', () => {
     render(<EngagementBanner activeEngagement={mockEngagement} onUnlink={jest.fn()} />)
     expect(screen.getByText('Unlink')).toBeInTheDocument()

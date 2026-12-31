@@ -331,6 +331,12 @@ export function InsightRail() {
                         </span>
                       </div>
                       <div className="flex items-center justify-between px-3 py-2 bg-surface-card-secondary rounded-lg">
+                        <span className="text-xs font-sans text-content-secondary">Completed</span>
+                        <span className="text-sm font-mono font-medium text-content-primary">
+                          {engagements.filter(e => e.status === 'completed').length}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between px-3 py-2 bg-surface-card-secondary rounded-lg">
                         <span className="text-xs font-sans text-content-secondary">Archived</span>
                         <span className="text-sm font-mono font-medium text-content-tertiary">
                           {engagements.filter(e => e.status === 'archived').length}

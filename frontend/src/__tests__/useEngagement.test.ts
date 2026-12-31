@@ -107,6 +107,16 @@ describe('useEngagement', () => {
     )
   })
 
+  it('reopenEngagement posts to the reopen endpoint and shows the engagement as active', async () => {
+    mockApiGet.mockResolvedValue({ ok: true, data: { items: [{ ...mockEngagement, status: 'completed' }], total_count: 1 } })
+    mockApiPost.mockResolvedValue({ ok: true, data: mockEngagement })
+    const { result } = renderHook(() => useEngagement({ autoFetch: false }))
+    await act(async () => { await result.current.fetchEngagements() })
+    await act(async () => { await result.current.reopenEngagement(1) })
+    expect(mockApiPost).toHaveBeenCalledWith('/engagements/1/reopen', 'test-token', {})
+    expect(result.current.engagements[0]?.status).toBe('active')
+  })
+
   it('getEngagement fetches single engagement', async () => {
     mockApiGet.mockResolvedValueOnce({ ok: true, data: mockEngagement })
 

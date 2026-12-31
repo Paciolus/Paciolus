@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthSession } from '@/contexts/AuthSessionContext';
 import type { Client, ClientEngagementSummary } from '@/types/client';
 import { INDUSTRY_LABELS, formatFiscalYearEnd } from '@/types/client';
-import type { Engagement } from '@/types/engagement';
+import { ENGAGEMENT_STATUS_LABELS, type Engagement } from '@/types/engagement';
 import { fetchAllPages } from '@/utils/fetchAllPages';
 import { fadeUp } from '@/lib/motion';
 
@@ -257,7 +257,7 @@ export function ClientCard({ client, index, engagementSummary, onEdit, onDelete,
                                 ? 'text-obsidian-800 border-obsidian-800'
                                 : 'text-content-secondary border-oatmeal-400'
                             }`}>
-                              {eng.status === 'active' ? 'Active' : 'Archived'}
+                              {ENGAGEMENT_STATUS_LABELS[eng.status]}
                             </span>
                           </div>
                           <svg className="w-3.5 h-3.5 text-content-tertiary group-hover/row:text-obsidian-800 transition-colors flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -43,6 +43,8 @@ interface Props {
   ) => Promise<AnalyticalExpectation | null>;
   onArchive: (expectationId: number) => Promise<boolean>;
   onDownload: () => void;
+  /** The engagement is closed: expectations can be read and downloaded, not changed. */
+  readOnly?: boolean;
 }
 
 const TARGET_TYPES: ExpectationTargetType[] = ['account', 'balance', 'ratio', 'flux_line'];
@@ -80,6 +82,7 @@ export function AnalyticalExpectationsPanel({
   onUpdate,
   onArchive,
   onDownload,
+  readOnly = false,
 }: Props) {
   const [showCreate, setShowCreate] = useState(false);
   const [savingId, setSavingId] = useState<number | null>(null);
@@ -136,13 +139,15 @@ export function AnalyticalExpectationsPanel({
           >
             Download workpaper
           </button>
-          <button
-            type="button"
-            onClick={() => setShowCreate(true)}
-            className="btn-primary inline-flex items-center gap-2 px-3 py-1.5 text-sm"
-          >
-            + Add Expectation
-          </button>
+          {!readOnly && (
+            <button
+              type="button"
+              onClick={() => setShowCreate(true)}
+              className="btn-primary inline-flex items-center gap-2 px-3 py-1.5 text-sm"
+            >
+              + Add Expectation
+            </button>
+          )}
         </div>
       </div>
 
@@ -242,19 +247,21 @@ export function AnalyticalExpectationsPanel({
                       </div>
                     )}
                   </div>
-                  <button
+                  {!readOnly && <button
                     type="button"
                     onClick={() => onArchive(item.id)}
                     className="text-xs font-sans text-content-secondary hover:text-clay-700 underline underline-offset-2 transition-colors rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700"
                     aria-label={`Remove expectation ${item.procedure_target_label}`}
                   >
                     Remove
-                  </button>
+                  </button>}
                 </div>
 
                 {/* Capture-actual inline */}
                 <div className="mt-3 pt-3 border-t border-oatmeal-300 flex flex-wrap items-center gap-2">
-                  {item.result_status === 'not_evaluated' ? (
+                  {item.result_status === 'not_evaluated' && readOnly ? (
+                    <span className="text-xs font-sans text-content-secondary">Actual: not captured</span>
+                  ) : item.result_status === 'not_evaluated' ? (
                     <>
                       <label className="text-xs font-sans text-content-secondary" htmlFor={`actual-${item.id}`}>
                         Actual:
@@ -284,14 +291,14 @@ export function AnalyticalExpectationsPanel({
                       <span className="font-mono text-sm text-content-primary">
                         {item.result_actual_value === null ? 'not captured' : formatCurrency(item.result_actual_value)}
                       </span>
-                      <button
+                      {!readOnly && <button
                         type="button"
                         onClick={() => handleClearResult(item.id)}
                         disabled={savingId === item.id}
                         className="text-xs font-sans text-content-secondary hover:text-obsidian-800 underline underline-offset-2 transition-colors ml-auto rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700"
                       >
                         Re-evaluate
-                      </button>
+                      </button>}
                     </>
                   )}
                 </div>
@@ -302,7 +309,7 @@ export function AnalyticalExpectationsPanel({
       )}
 
       {/* Create modal */}
-      {showCreate && (
+      {showCreate && !readOnly && (
         <CreateExpectationModal
           engagementId={engagementId}
           onClose={() => setShowCreate(false)}

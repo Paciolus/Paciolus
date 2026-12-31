@@ -41,6 +41,8 @@ export interface UseEngagementReturn {
   createEngagement: (data: EngagementCreateInput) => Promise<Engagement | null>;
   updateEngagement: (id: number, data: EngagementUpdateInput) => Promise<Engagement | null>;
   archiveEngagement: (id: number) => Promise<boolean>;
+  /** Make a completed engagement active again. The server records who did it and when. */
+  reopenEngagement: (id: number) => Promise<Engagement | null>;
   getEngagement: (id: number) => Promise<Engagement | null>;
   getMateriality: (id: number) => Promise<MaterialityCascade | null>;
   getToolRuns: (id: number) => Promise<ToolRun[]>;
@@ -184,6 +186,16 @@ export function useEngagement(options: UseEngagementOptions = {}): UseEngagement
     return true;
   }, [isAuthenticated, token]);
 
+  const reopenEngagement = useCallback(async (id: number): Promise<Engagement | null> => {
+    if (!isAuthenticated || !token) return null;
+
+    const { data: reopened, ok } = await apiPost<Engagement>(`/engagements/${id}/reopen`, token, {});
+    if (!ok || !reopened) return null;
+
+    setEngagements(prev => prev.map(e => e.id === id ? reopened : e));
+    return reopened;
+  }, [isAuthenticated, token]);
+
   const getEngagement = useCallback(async (id: number): Promise<Engagement | null> => {
     if (!isAuthenticated || !token) {
       setError('Not authenticated');
@@ -305,6 +317,7 @@ export function useEngagement(options: UseEngagementOptions = {}): UseEngagement
     createEngagement,
     updateEngagement,
     archiveEngagement,
+    reopenEngagement,
     getEngagement,
     getMateriality,
     getToolRuns,
