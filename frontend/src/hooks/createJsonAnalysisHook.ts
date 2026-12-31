@@ -20,6 +20,7 @@ import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { useOptionalEngagementContext } from '@/contexts/EngagementContext'
 import type { MethodologyRecord } from '@/types/testingShared'
 import { apiDownload, apiPost, downloadBlob } from '@/utils/apiClient'
+import { useResultInputs } from './useResultInputs'
 
 export type JsonAnalysisStatus = 'idle' | 'loading' | 'success' | 'error'
 
@@ -43,6 +44,7 @@ export interface JsonAnalysisHookReturn<TRequest, TResponse> {
   result: TResponse | null
   error: string
   analyze: (payload: TRequest) => Promise<boolean>
+  /** Export the result on screen; the current payload is used only when there is no result. */
   exportCsv: (payload: TRequest) => Promise<boolean>
   reset: () => void
   /** Bearer token, exposed so wrapping hooks can make their own calls. */
@@ -66,6 +68,7 @@ export function createJsonAnalysisHook<
     const [status, setStatus] = useState<JsonAnalysisStatus>('idle')
     const [result, setResult] = useState<TResponse | null>(null)
     const [error, setError] = useState('')
+    const { remember, forExport } = useResultInputs<TRequest>()
 
     const analyze = useCallback(async (payload: TRequest): Promise<boolean> => {
       setStatus('loading')
@@ -77,6 +80,7 @@ export function createJsonAnalysisHook<
       )
       if (response.ok && response.data) {
         setResult(response.data)
+        remember(payload)
         setStatus('success')
         // Mirror useAuditUpload's follow-through so the
         // workspace reflects the new workpaper entry instead of going stale.
@@ -89,9 +93,10 @@ export function createJsonAnalysisHook<
       setStatus('error')
       setError(describe(response.error, payload) || analyzeErrorMessage)
       return false
-    }, [token, engagement, engagementId])
+    }, [token, engagement, engagementId, remember])
 
-    const exportCsv = useCallback(async (payload: TRequest): Promise<boolean> => {
+    const exportCsv = useCallback(async (current: TRequest): Promise<boolean> => {
+      const payload = forExport(current)
       // The file prints what the analysis on the page applied.
       const analysis: { methodology?: MethodologyRecord | null } | null = result
       const response = await apiDownload(exportEndpoint, token, {
@@ -105,13 +110,14 @@ export function createJsonAnalysisHook<
       }
       setError(describe(response.error, payload) || 'Failed to export CSV')
       return false
-    }, [token, result])
+    }, [token, result, forExport])
 
     const reset = useCallback(() => {
       setStatus('idle')
       setResult(null)
+      remember(null)
       setError('')
-    }, [])
+    }, [remember])
 
     return { status, result, error, analyze, exportCsv, reset, token }
   }

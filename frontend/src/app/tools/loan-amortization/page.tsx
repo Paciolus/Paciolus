@@ -13,6 +13,7 @@ import { DisclaimerBox } from '@/components/shared/DisclaimerBox'
 import { PrimaryActionButton } from '@/components/shared/PrimaryActionButton'
 import { LedgerTable, PageMasthead, RuledSection } from '@/components/ui/ledger'
 import { Reveal } from '@/components/ui/Reveal'
+import { useResultInputs } from '@/hooks/useResultInputs'
 import { apiDownload, apiPost, downloadBlob } from '@/utils/apiClient'
 
 type Frequency = 'monthly' | 'quarterly' | 'semi-annual' | 'annual'
@@ -79,6 +80,7 @@ export default function LoanAmortizationPage() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<ScheduleResponse | null>(null)
+  const { remember, forExport } = useResultInputs<ReturnType<typeof buildPayload>>()
 
   const buildPayload = useCallback(() => {
     const annualRateDecimal = (Number(annualRatePct) / 100).toString()
@@ -114,15 +116,14 @@ export default function LoanAmortizationPage() {
   const submit = useCallback(async () => {
     setError(null)
     setResult(null)
+    remember(null)
     setSubmitting(true)
+    const payload = buildPayload()
     try {
-      const response = await apiPost<ScheduleResponse>(
-        '/audit/loan-amortization',
-        token,
-        buildPayload()
-      )
+      const response = await apiPost<ScheduleResponse>('/audit/loan-amortization', token, payload)
       if (response.ok && response.data) {
         setResult(response.data)
+        remember(payload)
       } else {
         setError(response.error || 'Calculation failed')
       }
@@ -131,7 +132,7 @@ export default function LoanAmortizationPage() {
     } finally {
       setSubmitting(false)
     }
-  }, [token, buildPayload])
+  }, [token, buildPayload, remember])
 
   const downloadExport = useCallback(
     async (format: 'csv' | 'xlsx' | 'pdf') => {
@@ -139,7 +140,7 @@ export default function LoanAmortizationPage() {
       const result = await apiDownload(
         `/audit/loan-amortization/export.${format}`,
         token,
-        { method: 'POST', body: buildPayload() },
+        { method: 'POST', body: forExport(buildPayload()) },
       )
       if (!result.ok || !result.blob) {
         setError(result.error ?? `${format.toUpperCase()} export failed`)
@@ -147,7 +148,7 @@ export default function LoanAmortizationPage() {
       }
       downloadBlob(result.blob, result.filename ?? `loan_amortization_schedule.${format}`)
     },
-    [token, buildPayload]
+    [token, buildPayload, forExport]
   )
 
   const monthlyPayment = useMemo(() => {

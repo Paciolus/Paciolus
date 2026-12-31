@@ -7,7 +7,7 @@
  * Actionable error messages + toast notifications on success/error.
  */
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { useOptionalEngagementContext } from '@/contexts/EngagementContext'
 import { useToast } from '@/contexts/ToastContext'
@@ -46,6 +46,8 @@ export function useAuditUpload<T>(options: UseAuditUploadOptions<T>): UseAuditUp
   const [result, setResult] = useState<T | null>(null)
   const [error, setError] = useState('')
   useUnexportedResultsGuard(result)
+  // Only the newest run may write state; a reset makes one in progress stale.
+  const runIdRef = useRef(0)
 
   const run = useCallback(async (...files: File[]) => {
     if (user && user.is_verified === false) {
@@ -56,6 +58,7 @@ export function useAuditUpload<T>(options: UseAuditUploadOptions<T>): UseAuditUp
       return
     }
 
+    const runId = ++runIdRef.current
     setStatus('loading')
     setError('')
     setResult(null)
@@ -69,6 +72,7 @@ export function useAuditUpload<T>(options: UseAuditUploadOptions<T>): UseAuditUp
     }
 
     const result = await uploadFetch(options.endpoint, formData, token ?? null)
+    if (runId !== runIdRef.current) return
 
     if (!result.ok) {
       const actionableMsg = getActionableError(
@@ -115,6 +119,7 @@ export function useAuditUpload<T>(options: UseAuditUploadOptions<T>): UseAuditUp
   }, [token, user, options, engagement, engagementId, toast])
 
   const reset = useCallback(() => {
+    runIdRef.current++
     setStatus('idle')
     setResult(null)
     setError('')
