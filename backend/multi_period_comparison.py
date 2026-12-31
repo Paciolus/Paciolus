@@ -583,20 +583,25 @@ def normalize_account_name(name: str) -> str:
 
 
 def _combined_account_warnings(names_by_norm: dict[str, list[str]], period: str) -> list[dict]:
-    """One warning per matched name that differently written account names of a period were combined under."""
+    """One warning per matched name that more than one line of a period was combined under."""
     warnings: list[dict] = []
     for norm, names in names_by_norm.items():
         unique_names = sorted(set(names))
-        if len(unique_names) > 1:
+        if len(names) > 1:
+            if len(unique_names) > 1:
+                description = (
+                    f"Accounts {', '.join(repr(n) for n in unique_names)} share the "
+                    f"normalized name '{norm}' and were combined for comparison purposes"
+                )
+            else:
+                description = f"Account {unique_names[0]!r} is on {len(names)} lines, which were added together"
             warnings.append(
                 {
                     "normalized_name": norm,
                     "original_accounts": unique_names,
                     "period": period,
-                    "description": (
-                        f"Accounts {', '.join(repr(n) for n in unique_names)} share the "
-                        f"normalized name '{norm}' and were combined for comparison purposes"
-                    ),
+                    "line_count": len(names),
+                    "description": description,
                 }
             )
     return warnings
@@ -1739,6 +1744,22 @@ def export_movements_csv(
     # Accounts placed on the current period's type, prior balance alongside.
     reclassified = getattr(summary, "reclassified_accounts", None) or []
     writer.writerow(["Reclassified Between Periods", number_cell(len(reclassified))])
+    combined = getattr(summary, "duplicate_account_warnings", None) or []
+    writer.writerow(["Combined Accounts", number_cell(len(combined))])
+    if combined:
+        labels = {"prior": summary.prior_label, "current": summary.current_label}
+        labels["budget"] = getattr(summary, "budget_label", "Budget")
+        writer.writerow([])
+        writer.writerow(["COMBINED ACCOUNTS"])
+        writer.writerow(["File", "Lines Added Together", "Names in the File"])
+        for warning in combined:
+            writer.writerow(
+                [
+                    sanitize_csv_value(labels.get(warning["period"], warning["period"])),
+                    number_cell(warning["line_count"]),
+                    sanitize_csv_value("; ".join(warning["original_accounts"])),
+                ]
+            )
     write_methodology_csv(writer, methodology)
 
     return output.getvalue()

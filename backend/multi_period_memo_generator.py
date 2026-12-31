@@ -739,6 +739,32 @@ def _build_reclassified_accounts(story: list, styles: dict, names: list, count: 
     story.append(Spacer(1, 8))
 
 
+_COMBINED_ACCOUNTS_SHOWN = 20
+
+
+def _build_combined_accounts(story: list, styles: dict, combined: list[dict], count: int, labels: dict) -> None:
+    """The lines of each file that were added together because they carry the same account name."""
+    total = max(count, len(combined))
+    if total <= 0:
+        return
+    shown = combined[:_COMBINED_ACCOUNTS_SHOWN]
+    listing = "; ".join(
+        f"{user_text(labels.get(c.get('period')) or c.get('period') or 'File')}: "
+        f"{user_text(', '.join(str(n) or '(no name)' for n in c.get('original_accounts') or []))} "
+        f"({counted(int(c.get('line_count') or 0), 'line')})"
+        for c in shown
+    )
+    more = f"; and {total - len(shown)} more" if total > len(shown) else ""
+    story.append(
+        Paragraph(
+            f"<b>Combined Accounts ({total})</b> — lines of one file that carry the same account name, apart from "
+            f"capitals, punctuation and common abbreviations, were added together before comparison: {listing}{more}.",
+            styles["MemoBodySmall"],
+        )
+    )
+    story.append(Spacer(1, 8))
+
+
 # =============================================================================
 # CONTENT: Lead Sheet Summary Table (with % Change)
 # =============================================================================
@@ -1072,6 +1098,15 @@ def generate_multi_period_memo(
 
         # Accounts typed differently in the two periods
         _build_reclassified_accounts(story, styles, reclassified_accounts, reclassified_count)
+
+        # Lines added together under one name
+        _build_combined_accounts(
+            story,
+            styles,
+            comparison_result.get("duplicate_account_warnings") or [],
+            int(comparison_result.get("combined_account_count") or 0),
+            {"prior": prior_label, "current": current_label, "budget": comparison_result.get("budget_label")},
+        )
 
         # Ratio Trends (computed from full TB population)
         _build_ratio_trends_table(story, styles, comparison_result.get("ratio_trends"), prior_label, current_label)

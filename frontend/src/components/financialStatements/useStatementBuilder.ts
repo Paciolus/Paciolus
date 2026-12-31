@@ -192,6 +192,37 @@ const isDividendPayable = (name: string) => /\b(?:dividends?|distributions?) pay
 const isShortTermInvestment = (name: string) =>
   /\binvestments?\b|\bsecurities\b|\bcertificates? of deposit|\btreasury bill|\bcommercial paper/.test(name)
 const isDeferredTax = (name: string) => name.includes('deferred') && name.includes('tax')
+// Mirrors the backend's loan and write-down rules: loans made to others are investing (ASC 230-10-45-12, 45-13);
+// trade and employee receivables are operating; an impairment or write-down is a non-cash charge, not a receipt.
+const RELATED_PARTY =
+  '\\b(?:officers?|shareholders?|stockholders?|members?|partners?|owners?|directors?|affiliates?|' +
+  'subsidiar(?:y|ies)|related part(?:y|ies))\\b'
+const LOAN_TO_OTHERS_NAME = new RegExp(
+  `\\bloans?\\b|${RELATED_PARTY}.*\\bnotes? receivable|\\bnotes? receivable\\b.*${RELATED_PARTY}`,
+)
+const NOT_LOAN_PRINCIPAL =
+  /\binterest\b|\bfees?\b|\bcosts?\b|\btrade\b|\bheld for (?:re)?sale|\bescrow|\bdeposits?\b|\bprepaid/
+const LOSS_ALLOWANCE = /\ballowance|\breserve|\bprovision|\bimpair|\bloss(?:es)?\b/
+const WRITE_DOWN_NAME = /\bimpair(?:ments?|ed)?\b|\bwrit(?:e|ten)[- ]?(?:downs?|offs?)\b/
+const NOT_AN_ASSET_WRITE_DOWN =
+  /receivable|\bdebts?\b|\bcredit loss|\bloans?\b|\bnotes?\b|\bpayable|\bfinancing|\btax|\bprepaid|\bdisposal|\bsales?\b/
+const WRITTEN_DOWN_ASSETS: [string, RegExp][] = [
+  ['C', /inventor|obsolescen|merchandise|raw material|finished goods/],
+  ['F', /goodwill|intangible|software|trademark|patent|licen[cs]e|franchise|customer (?:list|relationship)|investment|securities/],
+  ['E', /right[- ]of[- ]use|\brou\b|propert|\bplant\b|equipment|building|machinery|vehicle|leasehold|furniture|\bland\b|fixed asset|construction/],
+]
+const isLoanToOthers = (name: string) =>
+  LOAN_TO_OTHERS_NAME.test(name) && !NOT_LOAN_PRINCIPAL.test(name) && !LOSS_ALLOWANCE.test(name)
+const isLoanLossAllowance = (name: string) =>
+  LOAN_TO_OTHERS_NAME.test(name) && !NOT_LOAN_PRINCIPAL.test(name) && (LOSS_ALLOWANCE.test(name) || WRITE_DOWN_NAME.test(name))
+const isUnspecifiedNote = (name: string) =>
+  /\bnotes? receivable/.test(name) &&
+  !isLoanToOthers(name) &&
+  !/\btrade\b|\bcustomers?\b|\binterest\b|\ballowance/.test(name)
+const LOAN_SHEETS = ['B', 'D', 'F']
+const NOTES_RECEIVABLE_NOTE =
+  'Notes receivable are shown in operating activities, as notes from customers. If the notes are loans made to ' +
+  'others, their change belongs in investing activities.'
 const isFinancingLiability = (name: string) => isBorrowing(name) || isDividendPayable(name)
 
 /** Debit-positive total of the accounts on a lead sheet whose name matches. */
@@ -238,6 +269,62 @@ function grossAndAccumulated(grouping: LeadSheetGrouping | null | undefined, let
   return [gross, accumulated]
 }
 
+/** Change in other non-current assets at cost, less the deferred tax and loan balances shown elsewhere. */
+function otherAssetsChange(current: LeadSheetGrouping, prior: LeadSheetGrouping): number {
+  const elsewhere = (name: string) => isDeferredTax(name) || isLoanToOthers(name) || isLoanLossAllowance(name)
+  const cost = (g: LeadSheetGrouping) => grossAndAccumulated(g, 'F')[0] - matchedBalance(g, 'F', elsewhere)
+  return cost(current) - cost(prior)
+}
+
+/** Impairments and write-downs charged to income, by the lead sheet of the asset they reduced ('loans' for loans). */
+function extractWriteDowns(current: LeadSheetGrouping, prior: LeadSheetGrouping | null | undefined): Record<string, number> {
+  const summaries = [...current.summaries, ...(prior?.summaries ?? [])]
+  const names = (letter: string) =>
+    summaries.filter(s => s.lead_sheet === letter).flatMap(s => s.accounts.map(a => (a.account ?? '').toLowerCase()))
+  const exists = (letter: string) =>
+    names(letter).length > 0 || summaries.some(s => s.lead_sheet === letter && s.net_balance !== 0)
+
+  const sheetOf = (name: string, amount: number): string | undefined => {
+    for (const [home, pattern] of WRITTEN_DOWN_ASSETS) {
+      const noun = pattern.exec(name)?.[0]
+      if (!noun) continue
+      const found = [home, ...['F', 'E'].filter(l => l !== home)].find(l => names(l).some(n => n.includes(noun)))
+      if (found) return found
+      if ((noun === 'investment' || noun === 'securities') && names('D').some(isShortTermInvestment)) return 'D'
+      return exists(home) ? home : undefined
+    }
+    if (prior && otherAssetsChange(current, prior) <= -amount + CHANGE_THRESHOLD) return 'F'
+    if (!name.includes('impair') && !name.includes('asset')) return undefined
+    return ['E', 'F'].find(exists)
+  }
+
+  const charges: Record<string, number> = {}
+  let loanCharge = 0
+  for (const summary of current.summaries) {
+    if (!['M', 'N', 'O'].includes(summary.lead_sheet)) continue
+    for (const acct of summary.accounts) {
+      const name = (acct.account ?? '').toLowerCase()
+      const amount = accountNet(acct)
+      if (isLoanLossAllowance(name)) {
+        loanCharge += amount
+        continue
+      }
+      if (!WRITE_DOWN_NAME.test(name) || NOT_AN_ASSET_WRITE_DOWN.test(name)) continue
+      if (DEPRECIATION_KEYWORDS.some(k => name.includes(k))) continue
+      const sheet = sheetOf(name, amount)
+      if (sheet) charges[sheet] = (charges[sheet] ?? 0) + amount
+    }
+  }
+  if (prior && LOAN_SHEETS.some(l => names(l).some(isLoanToOthers))) {
+    // The allowance stays in operating activities, where it offsets the charge that built it.
+    const allowanceIncrease = -LOAN_SHEETS.reduce(
+      (sum, l) => sum + matchedBalance(current, l, isLoanLossAllowance) - matchedBalance(prior, l, isLoanLossAllowance), 0,
+    )
+    charges.loans = Math.max(loanCharge - allowanceIncrease, 0)
+  }
+  return charges
+}
+
 export const PURCHASES_OF_PPE_LABEL = 'Purchases of Property, Plant & Equipment'
 export const PPE_NOT_SEPARABLE_LABEL =
   'Net Change in Property, Plant & Equipment (Purchases and Disposals Not Separable)'
@@ -278,13 +365,16 @@ function buildCashFlowStatement(
   } else {
     notes.push('Depreciation not separately identified in trial balance')
   }
+  const writeDowns = extractWriteDowns(currentGrouping, priorGrouping)
+  const writtenDown = Object.values(writeDowns).reduce((sum, amount) => sum + amount, 0)
+  if (Math.abs(writtenDown) > CHANGE_THRESHOLD) operatingItems.push({ label: 'Impairments & Write-Downs', amount: writtenDown, source: 'M/N/O', indentLevel: 1 })
 
   if (hasPrior) {
-    const deltaB = change('B')
+    const deltaB = change('B') - matchedChange('B', isLoanToOthers)
     if (Math.abs(deltaB) > CHANGE_THRESHOLD) operatingItems.push({ label: 'Change in Accounts Receivable', amount: -deltaB, source: 'B', indentLevel: 1 })
-    const deltaC = change('C')
+    const deltaC = change('C') + (writeDowns.C ?? 0)
     if (Math.abs(deltaC) > CHANGE_THRESHOLD) operatingItems.push({ label: 'Change in Inventory', amount: -deltaC, source: 'C', indentLevel: 1 })
-    const deltaD = change('D') - matchedChange('D', isShortTermInvestment)
+    const deltaD = change('D') - matchedChange('D', n => isShortTermInvestment(n) || isLoanToOthers(n))
     if (Math.abs(deltaD) > CHANGE_THRESHOLD) operatingItems.push({ label: `Change in ${PREPAID_LABEL}`, amount: -deltaD, source: 'D', indentLevel: 1 })
     const deltaG = change('G') - matchedChange('G', isFinancingLiability)
     if (Math.abs(deltaG) > CHANGE_THRESHOLD) operatingItems.push({ label: 'Change in Accounts Payable', amount: -deltaG, source: 'G', indentLevel: 1 })
@@ -292,8 +382,11 @@ function buildCashFlowStatement(
     if (Math.abs(deltaH) > CHANGE_THRESHOLD) operatingItems.push({ label: 'Change in Accrued Liabilities', amount: -deltaH, source: 'H', indentLevel: 1 })
     const deltaDeferredTax = matchedChange('F', isDeferredTax)
     if (Math.abs(deltaDeferredTax) > CHANGE_THRESHOLD) operatingItems.push({ label: 'Change in Deferred Tax Assets', amount: -deltaDeferredTax, source: 'F', indentLevel: 1 })
+    const deltaAllowance = matchedChange('F', isLoanLossAllowance)
+    if (Math.abs(deltaAllowance) > CHANGE_THRESHOLD) operatingItems.push({ label: 'Change in Allowance for Loan Losses', amount: -deltaAllowance, source: 'F', indentLevel: 1 })
     const deltaJ = change('J') - matchedChange('J', isBorrowing)
     if (Math.abs(deltaJ) > CHANGE_THRESHOLD) operatingItems.push({ label: 'Change in Other Long-Term Liabilities', amount: -deltaJ, source: 'J', indentLevel: 1 })
+    if (Math.abs(matchedChange('B', isUnspecifiedNote)) > CHANGE_THRESHOLD) notes.push(NOTES_RECEIVABLE_NOTE)
   } else {
     notes.push(NO_PRIOR_PERIOD_NOTE)
   }
@@ -302,19 +395,32 @@ function buildCashFlowStatement(
 
   // Investing
   const investingItems: CashFlowLineItem[] = []
-  if (hasPrior) {
+  if (priorGrouping) {
     // Investing cash from *gross* fixed assets. Lead sheet E carries accumulated depreciation, so
     // -ΔE would turn a fall in net PPE caused only by depreciation into an investing inflow. Same
     // rule as the backend `_build_investing_items`.
     const [grossE, accumE] = grossAndAccumulated(currentGrouping, 'E')
     const [priorGrossE, priorAccumE] = grossAndAccumulated(priorGrouping, 'E')
-    const [grossF, accumF] = grossAndAccumulated(currentGrouping, 'F')
-    const [priorGrossF, priorAccumF] = grossAndAccumulated(priorGrouping, 'F')
+    const [, accumF] = grossAndAccumulated(currentGrouping, 'F')
+    const [, priorAccumF] = grossAndAccumulated(priorGrouping, 'F')
 
-    const grossPpeChange = grossE - priorGrossE
+    let grossPpeChange = grossE - priorGrossE
     // Credit-positive: how much accumulated depreciation/amortization grew.
     const accumulatedIncrease = -((accumE + accumF) - (priorAccumE + priorAccumF))
-    const unexplained = accumulatedIncrease - depreciation
+    let unexplained = accumulatedIncrease - depreciation
+
+    // An impairment lowers an asset without a receipt. The part of the charges that explains the rest of the
+    // accumulated movement was credited there; the rest was credited to the asset itself.
+    let deltaF = otherAssetsChange(currentGrouping, priorGrouping)
+    const ppeCharge = writeDowns.E ?? 0
+    const otherCharge = writeDowns.F ?? 0
+    const [ppePart, otherPart] =
+      [[0, 0], [ppeCharge, otherCharge], [ppeCharge, 0], [0, otherCharge]].find(
+        ([ppe, other]) => Math.abs(unexplained - ppe! - other!) < 0.01,
+      ) ?? [0, deltaF <= -otherCharge + CHANGE_THRESHOLD ? 0 : otherCharge]
+    unexplained -= ppePart! + otherPart!
+    grossPpeChange += ppeCharge - ppePart!
+    deltaF += otherCharge - otherPart!
 
     if (grossPpeChange >= -CHANGE_THRESHOLD && Math.abs(unexplained) < 0.01) {
       if (Math.abs(grossPpeChange) > CHANGE_THRESHOLD) investingItems.push({ label: PURCHASES_OF_PPE_LABEL, amount: -grossPpeChange, source: 'E', indentLevel: 1 })
@@ -324,9 +430,10 @@ function buildCashFlowStatement(
       notes.push(PPE_NOT_SEPARABLE_NOTE)
     }
 
-    const deltaF = grossF - priorGrossF - matchedChange('F', isDeferredTax)
     if (Math.abs(deltaF) > CHANGE_THRESHOLD) investingItems.push({ label: 'Change in Other Non-Current Assets', amount: -deltaF, source: 'F', indentLevel: 1 })
-    const deltaInvestments = matchedChange('D', isShortTermInvestment)
+    const deltaLoans = LOAN_SHEETS.reduce((sum, l) => sum + matchedChange(l, isLoanToOthers), 0) + (writeDowns.loans ?? 0)
+    if (Math.abs(deltaLoans) > CHANGE_THRESHOLD) investingItems.push({ label: 'Change in Loans to Others', amount: -deltaLoans, source: 'B/D/F', indentLevel: 1 })
+    const deltaInvestments = matchedChange('D', n => isShortTermInvestment(n) && !isLoanToOthers(n)) + (writeDowns.D ?? 0)
     if (Math.abs(deltaInvestments) > CHANGE_THRESHOLD) investingItems.push({ label: 'Change in Short-Term Investments', amount: -deltaInvestments, source: 'D', indentLevel: 1 })
   }
   const investingSubtotal = investingItems.reduce((sum, i) => sum + i.amount, 0)

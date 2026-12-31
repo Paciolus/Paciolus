@@ -222,6 +222,8 @@ DEFAULT_RULES: list[ClassificationRule] = [
     # A loan *to* someone is a receivable; "loan" alone (0.75) reads as a liability.
     ClassificationRule("loan to", AccountCategory.ASSET, 1.0, is_phrase=True),
     ClassificationRule("loans to", AccountCategory.ASSET, 1.0, is_phrase=True),
+    ClassificationRule("employee loan", AccountCategory.ASSET, 1.0, is_phrase=True),
+    ClassificationRule("allowance for loan loss", AccountCategory.ASSET, 1.5, is_phrase=True),  # over "loan", "loss"
     # ASC 606 / construction: the contract asset ("costs ... in excess of billings").
     ClassificationRule("in excess of billing", AccountCategory.ASSET, 1.5, is_phrase=True),  # over "cost"
     # Bare "asset" is an object noun (see OBJECT_NOUNS): it classifies "Fixed Assets"
@@ -489,6 +491,7 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("exchange loss", AccountCategory.EXPENSE, 0.90, is_phrase=True),
     ClassificationRule("fx loss", AccountCategory.EXPENSE, 0.90, is_phrase=True),
     ClassificationRule("provision for credit loss", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("provision for loan loss", AccountCategory.EXPENSE, 1.0, is_phrase=True),  # over "loan"
     ClassificationRule("guaranteed payment", AccountCategory.EXPENSE, 0.90, is_phrase=True),  # to partners
     ClassificationRule("penalties", AccountCategory.EXPENSE, 0.50, is_phrase=True),  # under "income" (0.55)
     ClassificationRule("workers comp", AccountCategory.EXPENSE, 0.85, is_phrase=True),

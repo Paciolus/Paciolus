@@ -92,6 +92,13 @@ export interface PeriodBalance {
   balanced: boolean
 }
 
+/** Lines of one file that were added together because they carry the same account name. */
+export interface CombinedAccount {
+  period: 'prior' | 'current' | 'budget'
+  original_accounts: string[]
+  line_count: number
+}
+
 /** One period's ratio inputs over every account (the memo's Ratio Trends). */
 export interface PeriodRatioInputs {
   net_sales: number
@@ -139,6 +146,7 @@ export interface MovementSummaryResponse {
   } | null
   // MP-8 balance check per period; MP-1 ratio inputs for the memo.
   period_balances?: PeriodBalance[]
+  duplicate_account_warnings?: CombinedAccount[]
   /** What this comparison applied. */
   methodology?: MethodologyRecord | null
   ratio_trends?: RatioTrends | null

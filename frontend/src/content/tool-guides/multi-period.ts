@@ -35,7 +35,7 @@ export const MULTI_PERIOD_GUIDE: ToolGuide = {
     ],
   },
   checks: {
-    'Account matching': 'Accounts are paired across the files by name. Rows that end up with the same name are added together, in the budget as well, and reported as duplicates.',
+    'Account matching': 'Accounts are paired across the files by name. Rows that end up with the same name are added together, in the budget as well. When names written differently in one file are combined this way, they are listed above the results, in the memo and in the CSV. Rows with exactly the same name are added together when the file is read.',
     'Variance formula': 'The change in dollars, and the change as a percentage of the prior balance. Each account is read on its own balance: sales returns or accumulated depreciation that grew are shown as an increase. No percentage is shown when the prior balance is zero.',
     'Material movement': 'A change at or above the materiality you enter.',
     'Significant movement': 'Below materiality, a change of $10,000 or more, or of 10% or more. Anything smaller is Minor.',

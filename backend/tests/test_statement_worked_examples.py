@@ -16,6 +16,8 @@ import re
 from decimal import Decimal
 from io import BytesIO
 
+import pytest
+
 from financial_statement_builder import UNCLOSED_EARNINGS_LABEL, FinancialStatementBuilder
 
 # Exact statement wording under review — the frontend suite asserts the same string.
@@ -473,3 +475,156 @@ def test_an_equity_account_only_on_the_prior_trial_balance_keeps_its_beginning_b
     assert sum(c.beginning_balance for c in soce.components) == soce.beginning_total_equity == 330
     assert sum(c.ending_balance for c in soce.components) == soce.ending_total_equity == 390
     assert soce.total_other_movement == 0
+
+
+# =============================================================================
+# Loans made to others, impairments and write-downs in the cash flow statement
+# =============================================================================
+
+
+def _section(section) -> dict[str, float]:
+    return {item.label: float(item.amount) for item in section.items}
+
+
+def _tied_cash_flow(current, prior):
+    cf = FinancialStatementBuilder(make_grouping(current), prior_lead_sheet_grouping=make_grouping(prior)).build()
+    cf = cf.cash_flow_statement
+    assert cf.is_reconciled, f"does not tie to the change in cash by {cf.reconciliation_difference}"
+    return cf
+
+
+# In the period: 400 of revenue received, 80 of equipment bought, 50 lent to an officer, depreciation 30 and
+# a goodwill impairment of 120. Cash 100 + 400 - 80 - 50 = 370. Net income 400 - 30 - 120 = 250.
+BEFORE_IMPAIRMENT = [
+    ("A", "Cash", 100.0, 0.0),
+    ("E", "Equipment", 300.0, 0.0),
+    ("E", "Accumulated Depreciation", 0.0, 60.0),
+    ("F", "Goodwill", 500.0, 0.0),
+    ("K", "Common Stock", 0.0, 840.0),
+]
+IMPAIRED_DIRECTLY = [
+    ("A", "Cash", 370.0, 0.0),
+    ("B", "Loan Receivable - Officer", 50.0, 0.0),
+    ("E", "Equipment", 380.0, 0.0),
+    ("E", "Accumulated Depreciation", 0.0, 90.0),
+    ("F", "Goodwill", 380.0, 0.0),
+    ("K", "Common Stock", 0.0, 840.0),
+    ("L", "Service Revenue", 0.0, 400.0),
+    ("N", "Depreciation Expense", 30.0, 0.0),
+    ("N", "Goodwill Impairment", 120.0, 0.0),
+]
+IMPAIRED_THROUGH_AN_ACCUMULATED_ACCOUNT = [
+    *(("F", "Goodwill", 500.0, 0.0) if row[1] == "Goodwill" else row for row in IMPAIRED_DIRECTLY),
+    ("F", "Accumulated Impairment - Goodwill", 0.0, 120.0),
+]
+UNNAMED_IMPAIRMENT = [
+    (("N", "Impairment Loss", 120.0, 0.0) if row[1] == "Goodwill Impairment" else row) for row in IMPAIRED_DIRECTLY
+]
+
+
+@pytest.mark.parametrize("current", [IMPAIRED_DIRECTLY, IMPAIRED_THROUGH_AN_ACCUMULATED_ACCOUNT, UNNAMED_IMPAIRMENT])
+def test_an_impairment_is_added_back_and_is_not_an_investing_receipt(current):
+    cf = _tied_cash_flow(current, BEFORE_IMPAIRMENT)
+    assert _section(cf.operating) == {
+        "Net Income": 250.0,
+        "Depreciation & Amortization": 30.0,
+        "Impairments & Write-Downs": 120.0,
+    }
+    assert _section(cf.investing) == {
+        "Purchases of Property, Plant & Equipment": -80.0,
+        "Change in Loans to Others": -50.0,
+    }
+    assert float(cf.net_change) == 270.0
+
+
+@pytest.mark.parametrize("credited_to", ["Equipment", "Accumulated Depreciation"])
+def test_an_equipment_impairment_leaves_purchases_at_cost(credited_to):
+    # Equipment 300 + 80 bought; an impairment of 40; depreciation 30. Cash 100 - 80 = 20.
+    cost, accumulated = (340.0, 90.0) if credited_to == "Equipment" else (380.0, 130.0)
+    cf = _tied_cash_flow(
+        [
+            ("A", "Cash", 20.0, 0.0),
+            ("E", "Equipment", cost, 0.0),
+            ("E", "Accumulated Depreciation", 0.0, accumulated),
+            ("F", "Goodwill", 500.0, 0.0),
+            ("K", "Common Stock", 0.0, 840.0),
+            ("N", "Depreciation Expense", 30.0, 0.0),
+            ("N", "Impairment of Equipment", 40.0, 0.0),
+        ],
+        BEFORE_IMPAIRMENT,
+    )
+    assert _section(cf.operating)["Impairments & Write-Downs"] == 40.0
+    assert _section(cf.investing) == {"Purchases of Property, Plant & Equipment": -80.0}
+
+
+def test_an_inventory_write_down_is_not_a_sale_of_inventory():
+    # 90 of inventory bought and 40 written down: 200 + 90 - 40 = 250.
+    cf = _tied_cash_flow(
+        [
+            ("A", "Cash", 10.0, 0.0),
+            ("C", "Inventory", 250.0, 0.0),
+            ("K", "Common Stock", 0.0, 300.0),
+            ("M", "Inventory Write-down", 40.0, 0.0),
+        ],
+        [("A", "Cash", 100.0, 0.0), ("C", "Inventory", 200.0, 0.0), ("K", "Common Stock", 0.0, 300.0)],
+    )
+    assert _section(cf.operating) == {
+        "Net Income": -40.0,
+        "Impairments & Write-Downs": 40.0,
+        "Change in Inventory": -90.0,
+    }
+    assert cf.investing.items == []
+
+
+def test_only_principal_collected_on_loans_is_an_investing_receipt():
+    # Loans 200: 50 collected, 20 written off against the allowance. The allowance is 10 + 30 - 20 = 20.
+    cf = _tied_cash_flow(
+        [
+            ("A", "Cash", 150.0, 0.0),
+            ("B", "Loans Receivable", 130.0, 0.0),
+            ("B", "Allowance for Loan Losses", 0.0, 20.0),
+            ("K", "Common Stock", 0.0, 290.0),
+            ("N", "Provision for Loan Losses", 30.0, 0.0),
+        ],
+        [
+            ("A", "Cash", 100.0, 0.0),
+            ("B", "Loans Receivable", 200.0, 0.0),
+            ("B", "Allowance for Loan Losses", 0.0, 10.0),
+            ("K", "Common Stock", 0.0, 290.0),
+        ],
+    )
+    assert float(cf.operating.subtotal) == 0.0
+    assert _section(cf.investing) == {"Change in Loans to Others": 50.0}
+
+
+def test_trade_and_employee_receivables_stay_in_operating_activities():
+    # Trade 20, employees 10, loan interest 5 and notes 15 = 50 of revenue not yet received.
+    cf = _tied_cash_flow(
+        [
+            ("A", "Cash", 100.0, 0.0),
+            ("B", "Accounts Receivable", 20.0, 0.0),
+            ("B", "Employee Receivables", 10.0, 0.0),
+            ("B", "Loan Interest Receivable", 5.0, 0.0),
+            ("B", "Notes Receivable", 15.0, 0.0),
+            ("K", "Common Stock", 0.0, 100.0),
+            ("L", "Service Revenue", 0.0, 50.0),
+        ],
+        [("A", "Cash", 100.0, 0.0), ("K", "Common Stock", 0.0, 100.0)],
+    )
+    assert _section(cf.operating) == {"Net Income": 50.0, "Change in Accounts Receivable": -50.0}
+    assert cf.investing.items == []
+    assert any(note.startswith("Notes receivable are shown in operating activities") for note in cf.notes)
+
+
+def test_a_receivable_written_off_has_no_separate_add_back():
+    # Receivables 100 less 30 written off: the fall in receivables already offsets the charge.
+    cf = _tied_cash_flow(
+        [
+            ("A", "Cash", 100.0, 0.0),
+            ("B", "Accounts Receivable", 70.0, 0.0),
+            ("K", "Common Stock", 0.0, 200.0),
+            ("N", "Bad Debt Write-off", 30.0, 0.0),
+        ],
+        [("A", "Cash", 100.0, 0.0), ("B", "Accounts Receivable", 100.0, 0.0), ("K", "Common Stock", 0.0, 200.0)],
+    )
+    assert _section(cf.operating) == {"Net Income": -30.0, "Change in Accounts Receivable": 30.0}

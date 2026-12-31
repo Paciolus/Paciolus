@@ -225,6 +225,18 @@ describe('useMultiPeriodMemoExport', () => {
     expect(body.reclassified_account_count).toBe(1)
   })
 
+  it('forwards the lines that were added together', async () => {
+    mockApiDownload.mockResolvedValue({ ok: true, blob: new Blob(), filename: 'memo.pdf' })
+    const { result } = renderHook(() => useMultiPeriodMemoExport('test-token'))
+    const combined = { period: 'budget' as const, original_accounts: ['RENT', 'Rent'], line_count: 2 }
+    await act(async () => {
+      await result.current.exportMemo({ ...sampleComparison, duplicate_account_warnings: [combined] }, baseMetadata)
+    })
+    const body = mockApiDownload.mock.calls[0][2].body
+    expect(body.duplicate_account_warnings).toEqual([combined])
+    expect(body.combined_account_count).toBe(1)
+  })
+
   it('sends an empty reclassified list when the comparison has none', async () => {
     mockApiDownload.mockResolvedValue({ ok: true, blob: new Blob(), filename: 'memo.pdf' })
     const { result } = renderHook(() => useMultiPeriodMemoExport('test-token'))

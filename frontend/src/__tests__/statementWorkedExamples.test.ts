@@ -345,3 +345,130 @@ describe('worked examples: each change is in the section ASC 230 puts it in', ()
     expect(cashFlow.isReconciled).toBe(true)
   })
 })
+
+// ===========================================================================
+// Loans made to others, impairments and write-downs in the cash flow statement
+// ===========================================================================
+
+describe('worked examples — loans to others and write-downs', () => {
+  const cashFlow = (current: Row[], prior: Row[]) => {
+    const { cashFlow: cf } = build(current, prior)
+    expect(cf.isReconciled).toBe(true)
+    const lines = (items: { label: string; amount: number }[]) => Object.fromEntries(items.map(i => [i.label, i.amount]))
+    return { cf, operating: lines(cf.operating.items), investing: lines(cf.investing.items) }
+  }
+
+  // In the period: 400 of revenue received, 80 of equipment bought, 50 lent to an officer, depreciation 30 and
+  // a goodwill impairment of 120. Cash 100 + 400 - 80 - 50 = 370. Net income 400 - 30 - 120 = 250.
+  const BEFORE_IMPAIRMENT: Row[] = [
+    ['A', 'Cash', 100, 0],
+    ['E', 'Equipment', 300, 0],
+    ['E', 'Accumulated Depreciation', 0, 60],
+    ['F', 'Goodwill', 500, 0],
+    ['K', 'Common Stock', 0, 840],
+  ]
+  const impaired = (charge: string, goodwill: Row[]): Row[] => [
+    ['A', 'Cash', 370, 0],
+    ['B', 'Loan Receivable - Officer', 50, 0],
+    ['E', 'Equipment', 380, 0],
+    ['E', 'Accumulated Depreciation', 0, 90],
+    ...goodwill,
+    ['K', 'Common Stock', 0, 840],
+    ['L', 'Service Revenue', 0, 400],
+    ['N', 'Depreciation Expense', 30, 0],
+    ['N', charge, 120, 0],
+  ]
+  const DIRECT: Row[] = [['F', 'Goodwill', 380, 0]]
+  const THROUGH_ACCUMULATED: Row[] = [['F', 'Goodwill', 500, 0], ['F', 'Accumulated Impairment - Goodwill', 0, 120]]
+
+  it.each([
+    ['Goodwill Impairment', DIRECT],
+    ['Goodwill Impairment', THROUGH_ACCUMULATED],
+    ['Impairment Loss', DIRECT],
+  ])('%s is added back and is not an investing receipt', (charge, goodwill) => {
+    const { cf, operating, investing } = cashFlow(impaired(charge, goodwill), BEFORE_IMPAIRMENT)
+    expect(operating).toEqual({ 'Net Income': 250, 'Depreciation & Amortization': 30, 'Impairments & Write-Downs': 120 })
+    expect(investing).toEqual({ 'Purchases of Property, Plant & Equipment': -80, 'Change in Loans to Others': -50 })
+    expect(cf.netChange).toBe(270)
+  })
+
+  // Equipment 300 + 80 bought; an impairment of 40; depreciation 30. Cash 100 - 80 = 20.
+  it.each([
+    ['the asset', 340, 90],
+    ['the accumulated account', 380, 130],
+  ])('an equipment impairment credited to %s leaves purchases at cost', (_where, cost, accumulated) => {
+    const { operating, investing } = cashFlow(
+      [
+        ['A', 'Cash', 20, 0],
+        ['E', 'Equipment', cost, 0],
+        ['E', 'Accumulated Depreciation', 0, accumulated],
+        ['F', 'Goodwill', 500, 0],
+        ['K', 'Common Stock', 0, 840],
+        ['N', 'Depreciation Expense', 30, 0],
+        ['N', 'Impairment of Equipment', 40, 0],
+      ],
+      BEFORE_IMPAIRMENT,
+    )
+    expect(operating['Impairments & Write-Downs']).toBe(40)
+    expect(investing).toEqual({ 'Purchases of Property, Plant & Equipment': -80 })
+  })
+
+  it('an inventory write-down is not a sale of inventory', () => {
+    // 90 of inventory bought and 40 written down: 200 + 90 - 40 = 250.
+    const { operating, investing } = cashFlow(
+      [['A', 'Cash', 10, 0], ['C', 'Inventory', 250, 0], ['K', 'Common Stock', 0, 300], ['M', 'Inventory Write-down', 40, 0]],
+      [['A', 'Cash', 100, 0], ['C', 'Inventory', 200, 0], ['K', 'Common Stock', 0, 300]],
+    )
+    expect(operating).toEqual({ 'Net Income': -40, 'Impairments & Write-Downs': 40, 'Change in Inventory': -90 })
+    expect(investing).toEqual({})
+  })
+
+  it('only principal collected on loans is an investing receipt', () => {
+    // Loans 200: 50 collected, 20 written off against the allowance. The allowance is 10 + 30 - 20 = 20.
+    const { cf, investing } = cashFlow(
+      [
+        ['A', 'Cash', 150, 0],
+        ['B', 'Loans Receivable', 130, 0],
+        ['B', 'Allowance for Loan Losses', 0, 20],
+        ['K', 'Common Stock', 0, 290],
+        ['N', 'Provision for Loan Losses', 30, 0],
+      ],
+      [
+        ['A', 'Cash', 100, 0],
+        ['B', 'Loans Receivable', 200, 0],
+        ['B', 'Allowance for Loan Losses', 0, 10],
+        ['K', 'Common Stock', 0, 290],
+      ],
+    )
+    expect(cf.operating.subtotal).toBe(0)
+    expect(investing).toEqual({ 'Change in Loans to Others': 50 })
+  })
+
+  it('trade and employee receivables stay in operating activities', () => {
+    // Trade 20, employees 10, loan interest 5 and notes 15 = 50 of revenue not yet received.
+    const { cf, operating, investing } = cashFlow(
+      [
+        ['A', 'Cash', 100, 0],
+        ['B', 'Accounts Receivable', 20, 0],
+        ['B', 'Employee Receivables', 10, 0],
+        ['B', 'Loan Interest Receivable', 5, 0],
+        ['B', 'Notes Receivable', 15, 0],
+        ['K', 'Common Stock', 0, 100],
+        ['L', 'Service Revenue', 0, 50],
+      ],
+      [['A', 'Cash', 100, 0], ['K', 'Common Stock', 0, 100]],
+    )
+    expect(operating).toEqual({ 'Net Income': 50, 'Change in Accounts Receivable': -50 })
+    expect(investing).toEqual({})
+    expect(cf.notes.some(n => n.startsWith('Notes receivable are shown in operating activities'))).toBe(true)
+  })
+
+  it('a receivable written off has no separate add-back', () => {
+    // Receivables 100 less 30 written off: the fall in receivables already offsets the charge.
+    const { operating } = cashFlow(
+      [['A', 'Cash', 100, 0], ['B', 'Accounts Receivable', 70, 0], ['K', 'Common Stock', 0, 200], ['N', 'Bad Debt Write-off', 30, 0]],
+      [['A', 'Cash', 100, 0], ['B', 'Accounts Receivable', 100, 0], ['K', 'Common Stock', 0, 200]],
+    )
+    expect(operating).toEqual({ 'Net Income': -30, 'Change in Accounts Receivable': 30 })
+  })
+})

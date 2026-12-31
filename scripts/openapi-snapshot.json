@@ -20604,6 +20604,35 @@
         "title": "MultiCurrencyWarningResponse",
         "type": "object"
       },
+      "MultiPeriodCombinedAccountInput": {
+        "description": "Lines of one file that the comparison added together under one name.",
+        "properties": {
+          "line_count": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Line Count",
+            "type": "integer"
+          },
+          "original_accounts": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Original Accounts",
+            "type": "array"
+          },
+          "period": {
+            "maxLength": 16,
+            "title": "Period",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period"
+        ],
+        "title": "MultiPeriodCombinedAccountInput",
+        "type": "object"
+      },
       "MultiPeriodMemoInput": {
         "description": "Input model for multi-period comparison memo export (MovementSummaryResponse shape).",
         "properties": {
@@ -20651,6 +20680,12 @@
             ],
             "title": "Client Name"
           },
+          "combined_account_count": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Combined Account Count",
+            "type": "integer"
+          },
           "current_label": {
             "default": "Current",
             "title": "Current Label",
@@ -20667,6 +20702,14 @@
               "type": "string"
             },
             "title": "Dormant Accounts",
+            "type": "array"
+          },
+          "duplicate_account_warnings": {
+            "items": {
+              "$ref": "#/components/schemas/MultiPeriodCombinedAccountInput"
+            },
+            "maxItems": 500,
+            "title": "Duplicate Account Warnings",
             "type": "array"
           },
           "engagement_id": {

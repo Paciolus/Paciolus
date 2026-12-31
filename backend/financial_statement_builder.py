@@ -11,10 +11,11 @@ Data Flow:
 
 Cash Flow (Indirect Method):
     Requires current + prior lead sheet groupings to compute working capital changes.
-    - Operating: Net Income + Depreciation add-back + changes in working capital, deferred taxes and
-      other long-term operating liabilities (ASC 230-10-45-28)
+    - Operating: Net Income + Depreciation and impairment/write-down add-backs + changes in working capital,
+      deferred taxes and other long-term operating liabilities (ASC 230-10-45-28)
     - Investing: Change in gross PPE (E) + Other Non-Current Assets (F), at cost —
-      accumulated depreciation/amortization excluded — + short-term investments
+      accumulated depreciation/amortization excluded — + short-term investments + loans made to others
+      (ASC 230-10-45-12, 45-13). A decrease caused by an impairment is not a cash receipt.
     - Financing: Change in borrowings, short-term and long-term (ASC 230-10-45-14, 45-15), and in
       dividends payable + change in total equity less net income
 
@@ -83,6 +84,79 @@ def _is_short_term_investment(name: str) -> bool:
 def _is_deferred_tax(name: str) -> bool:
     return "deferred" in name and "tax" in name
 
+
+# Loans made to others, on whatever asset sheet: lending and collecting principal are investing. Trade and
+# employee receivables, and interest owed on a loan, are operating.
+_RELATED_PARTY = (
+    r"\b(?:officers?|shareholders?|stockholders?|members?|partners?|owners?|directors?|affiliates?|"
+    r"subsidiar(?:y|ies)|related part(?:y|ies))\b"
+)
+_LOAN_TO_OTHERS_NAME = re.compile(
+    rf"\bloans?\b|{_RELATED_PARTY}.*\bnotes? receivable|\bnotes? receivable\b.*{_RELATED_PARTY}"
+)
+_NOT_LOAN_PRINCIPAL = re.compile(
+    r"\binterest\b|\bfees?\b|\bcosts?\b|\btrade\b|\bheld for (?:re)?sale|\bescrow|\bdeposits?\b|\bprepaid"
+)
+_LOSS_ALLOWANCE = re.compile(r"\ballowance|\breserve|\bprovision|\bimpair|\bloss(?:es)?\b")
+_UNSPECIFIED_NOTE_NAME = re.compile(r"\bnotes? receivable")
+
+# Non-cash reductions of an asset charged to income.
+_WRITE_DOWN_NAME = re.compile(r"\bimpair(?:ments?|ed)?\b|\bwrit(?:e|ten)[- ]?(?:downs?|offs?)\b")
+# Receivable and debt write-offs, and results of a disposal, stay in the lines that already carry them.
+_NOT_AN_ASSET_WRITE_DOWN = re.compile(
+    r"receivable|\bdebts?\b|\bcredit loss|\bloans?\b|\bnotes?\b|\bpayable|\bfinancing|\btax|\bprepaid|\bdisposal|\bsales?\b"
+)
+# The asset a write-down names, and the lead sheet that asset is on unless its account is on another.
+_WRITTEN_DOWN_ASSETS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("C", re.compile(r"inventor|obsolescen|merchandise|raw material|finished goods")),
+    (
+        "F",
+        re.compile(
+            r"goodwill|intangible|software|trademark|patent|licen[cs]e|franchise|customer (?:list|relationship)|"
+            r"investment|securities"
+        ),
+    ),
+    (
+        "E",
+        re.compile(
+            r"right[- ]of[- ]use|\brou\b|propert|\bplant\b|equipment|building|machinery|vehicle|leasehold|furniture|"
+            r"\bland\b|fixed asset|construction"
+        ),
+    ),
+)
+_LOANS = "loans"
+
+
+def _is_loan_to_others(name: str) -> bool:
+    """Principal of a loan made to someone else (asset sheets only)."""
+    return (
+        _LOAN_TO_OTHERS_NAME.search(name) is not None
+        and _NOT_LOAN_PRINCIPAL.search(name) is None
+        and _LOSS_ALLOWANCE.search(name) is None
+    )
+
+
+def _is_loan_loss_allowance(name: str) -> bool:
+    """On an asset sheet the allowance against loans; on an expense sheet the charge for it or a loan written off."""
+    return (
+        _LOAN_TO_OTHERS_NAME.search(name) is not None
+        and _NOT_LOAN_PRINCIPAL.search(name) is None
+        and (_LOSS_ALLOWANCE.search(name) is not None or _WRITE_DOWN_NAME.search(name) is not None)
+    )
+
+
+def _is_unspecified_note(name: str) -> bool:
+    return (
+        _UNSPECIFIED_NOTE_NAME.search(name) is not None
+        and not _is_loan_to_others(name)
+        and re.search(r"\btrade\b|\bcustomers?\b|\binterest\b|\ballowance", name) is None
+    )
+
+
+NOTES_RECEIVABLE_NOTE = (
+    "Notes receivable are shown in operating activities, as notes from customers. If the notes are loans made to "
+    "others, their change belongs in investing activities."
+)
 
 # Without a prior period only net income and the non-cash items are known, so no
 # section total, net change in cash or cash conversion ratio is stated.
@@ -1118,6 +1192,91 @@ class FinancialStatementBuilder:
                 total += self._account_net(acct)
         return quantize_monetary(max(total, ZERO))
 
+    def _names(self, letter: str) -> list[str]:
+        """Lower-case account names on a lead sheet in either period."""
+        return [
+            str(acct.get("account") or acct.get("name") or "").lower()
+            for grouping in (self.grouping, self.prior_grouping)
+            for summary in (grouping or {}).get("summaries", [])
+            if summary.get("lead_sheet") == letter
+            for acct in summary.get("accounts", []) or []
+            if isinstance(acct, dict)
+        ]
+
+    def _written_down_sheet(self, name: str, amount: Decimal) -> Optional[str]:
+        """The lead sheet of the asset an impairment or write-down reduced; None when it cannot be told."""
+
+        def exists(letter: str) -> bool:
+            return bool(self._names(letter)) or any(
+                balance(letter) != ZERO for balance in (self._get_lead_sheet_balance, self._get_prior_balance)
+            )
+
+        for home, pattern in _WRITTEN_DOWN_ASSETS:
+            named = pattern.search(name)
+            if named is None:
+                continue
+            for letter in (home, *(other for other in ("F", "E") if other != home)):
+                if any(named.group() in account for account in self._names(letter)):
+                    return letter
+            if named.group() in ("investment", "securities") and any(map(_is_short_term_investment, self._names("D"))):
+                return "D"
+            return home if exists(home) else None
+
+        # No asset named: other assets when their cost fell by at least the charge, else property.
+        if self.prior_grouping and self._other_assets_change() <= -amount + MONETARY_NEAR_ZERO:
+            return "F"
+        if "impair" not in name and "asset" not in name:
+            return None
+        return next((letter for letter in ("E", "F") if exists(letter)), None)
+
+    def _extract_write_downs(self) -> dict[str, Decimal]:
+        """Impairments and write-downs charged to income, by the lead sheet of the asset they reduced.
+
+        They are non-cash, so each is added back to net income and taken out of the change in its asset. A
+        reversal is a negative amount. Loans written off are the charge less the increase in their allowance: an
+        allowance stays in operating activities, where it offsets the charge that built it.
+        """
+        charges: dict[str, Decimal] = {}
+        loan_charge = ZERO
+        for summary in self.grouping.get("summaries", []):
+            if summary.get("lead_sheet", "") not in ("M", "N", "O"):
+                continue
+            for acct in summary.get("accounts", []) or []:
+                if not isinstance(acct, dict):
+                    continue
+                name = str(acct.get("account") or acct.get("name") or "").lower()
+                amount = self._account_net(acct)
+                if _is_loan_loss_allowance(name):
+                    loan_charge += amount
+                    continue
+                if _WRITE_DOWN_NAME.search(name) is None or _NOT_AN_ASSET_WRITE_DOWN.search(name):
+                    continue
+                if any(keyword in name for keyword, _is_phrase in DEPRECIATION_KEYWORDS):
+                    continue  # already in depreciation and amortization
+                sheet = self._written_down_sheet(name, amount)
+                if sheet is not None:
+                    charges[sheet] = charges.get(sheet, ZERO) + amount
+
+        if self.prior_grouping and any(_is_loan_to_others(n) for letter in "BDF" for n in self._names(letter)):
+            allowance_increase = -sum(
+                (self._split_change(letter, _is_loan_loss_allowance)[0] for letter in "BDF"), ZERO
+            )
+            charges[_LOANS] = max(loan_charge - allowance_increase, ZERO)
+        return charges
+
+    def _other_assets_change(self) -> Decimal:
+        """Change in other non-current assets at cost, less the deferred tax and loan balances shown elsewhere."""
+        gross = self._gross_and_accumulated(self.grouping, "F")[0]
+        prior = self._gross_and_accumulated(self.prior_grouping, "F")[0]
+        elsewhere = sum(
+            (
+                self._split_change("F", matches)[0]
+                for matches in (_is_deferred_tax, _is_loan_to_others, _is_loan_loss_allowance)
+            ),
+            ZERO,
+        )
+        return gross - prior - elsewhere
+
     def _split_change(self, letter: str, matches: "Callable[[str], bool]") -> tuple[Decimal, Decimal]:
         """A lead sheet's change (current less prior, debit-positive): (accounts that match, all others).
 
@@ -1150,11 +1309,11 @@ class FinancialStatementBuilder:
     def _build_operating_items(self, net_income: Decimal, has_prior: bool, notes: list[str]) -> list[CashFlowLineItem]:
         """Build operating activity line items (indirect method).
 
-        Starts with net income, adds back non-cash items (depreciation),
+        Starts with net income, adds back non-cash items (depreciation, write-downs),
         then adjusts for changes in working capital (B, C, D, G, H), deferred
         tax assets (F) and long-term operating liabilities (J). Borrowings,
-        dividends payable and short-term investments on those sheets are left to
-        the financing and investing sections.
+        dividends payable, short-term investments and loans to others on those
+        sheets are left to the financing and investing sections.
         Mutates notes list with depreciation/prior-period warnings.
         """
         items: list[CashFlowLineItem] = []
@@ -1183,10 +1342,15 @@ class FinancialStatementBuilder:
         else:
             notes.append("Depreciation not separately identified in trial balance")
 
+        write_downs = self._extract_write_downs()
+        written_down = sum(write_downs.values(), ZERO)
+        if abs(written_down) > MONETARY_NEAR_ZERO:
+            items.append(CashFlowLineItem("Impairments & Write-Downs", written_down, source="M/N/O", indent_level=1))
+
         # Working capital changes (require prior period)
         if has_prior:
             # Change in Receivables (B): increase = cash outflow (negative)
-            delta_b = self._compute_balance_change("B")
+            _, delta_b = self._split_change("B", _is_loan_to_others)
             if abs(delta_b) > MONETARY_NEAR_ZERO:
                 items.append(
                     CashFlowLineItem(
@@ -1198,7 +1362,8 @@ class FinancialStatementBuilder:
                 )
 
             # Change in Inventory (C): increase = cash outflow
-            delta_c = self._compute_balance_change("C")
+            # A write-down is not a sale of inventory.
+            delta_c = self._compute_balance_change("C") + write_downs.get("C", ZERO)
             if abs(delta_c) > MONETARY_NEAR_ZERO:
                 items.append(
                     CashFlowLineItem(
@@ -1210,7 +1375,7 @@ class FinancialStatementBuilder:
                 )
 
             # Change in Prepaid Expenses (D): increase = cash outflow
-            _, delta_d = self._split_change("D", _is_short_term_investment)
+            _, delta_d = self._split_change("D", lambda n: _is_short_term_investment(n) or _is_loan_to_others(n))
             if abs(delta_d) > MONETARY_NEAR_ZERO:
                 items.append(
                     CashFlowLineItem(
@@ -1251,12 +1416,16 @@ class FinancialStatementBuilder:
             # obligations) reconcile net income to operating cash; they are not borrowings.
             deferred_tax_asset, _ = self._split_change("F", _is_deferred_tax)
             _, delta_j = self._split_change("J", _is_borrowing)
+            loan_allowance, _ = self._split_change("F", _is_loan_loss_allowance)
             for label, delta, source in (
                 ("Change in Deferred Tax Assets", deferred_tax_asset, "F"),
+                ("Change in Allowance for Loan Losses", loan_allowance, "F"),
                 ("Change in Other Long-Term Liabilities", delta_j, "J"),
             ):
                 if abs(delta) > MONETARY_NEAR_ZERO:
                     items.append(CashFlowLineItem(label, -delta, source=source, indent_level=1))
+            if abs(self._split_change("B", _is_unspecified_note)[0]) > MONETARY_NEAR_ZERO:
+                notes.append(NOTES_RECEIVABLE_NOTE)
         else:
             notes.append(NO_PRIOR_PERIOD_NOTE)
 
@@ -1321,6 +1490,9 @@ class FinancialStatementBuilder:
           cannot be told apart from the trial balance alone. The line shows the
           movement not explained by depreciation, under a label that says so,
           with a note — never a capital-expenditure figure.
+
+        An impairment or write-down lowers an asset without a receipt, whether it was credited to the asset or to
+        its accumulated account. Its amount is taken out of the movement it is in.
         """
         items: list[CashFlowLineItem] = []
         if not has_prior:
@@ -1328,14 +1500,33 @@ class FinancialStatementBuilder:
 
         gross_e, accum_e = self._gross_and_accumulated(self.grouping, "E")
         prior_gross_e, prior_accum_e = self._gross_and_accumulated(self.prior_grouping, "E")
-        gross_f, accum_f = self._gross_and_accumulated(self.grouping, "F")
-        prior_gross_f, prior_accum_f = self._gross_and_accumulated(self.prior_grouping, "F")
+        _, accum_f = self._gross_and_accumulated(self.grouping, "F")
+        _, prior_accum_f = self._gross_and_accumulated(self.prior_grouping, "F")
 
         gross_ppe_change = gross_e - prior_gross_e
         # Credit-positive: how much accumulated depreciation/amortization grew.
         accumulated_increase = -((accum_e + accum_f) - (prior_accum_e + prior_accum_f))
         depreciation = self._extract_depreciation()
         unexplained = accumulated_increase - depreciation
+
+        write_downs = self._extract_write_downs()
+        delta_f = self._other_assets_change()
+        ppe_charge, other_charge = write_downs.get("E", ZERO), write_downs.get("F", ZERO)
+        # The part of the charges that explains the rest of the accumulated movement was credited there.
+        for ppe_part, other_part in (
+            (ZERO, ZERO),
+            (ppe_charge, other_charge),
+            (ppe_charge, ZERO),
+            (ZERO, other_charge),
+        ):
+            if abs(unexplained - ppe_part - other_part) < 0.01:
+                break
+        else:
+            ppe_part = ZERO
+            other_part = ZERO if delta_f <= -other_charge + MONETARY_NEAR_ZERO else other_charge
+        unexplained -= ppe_part + other_part
+        gross_ppe_change += ppe_charge - ppe_part
+        delta_f += other_charge - other_part
 
         separable = gross_ppe_change >= -0.005 and abs(unexplained) < 0.01
         if separable:
@@ -1370,8 +1561,7 @@ class FinancialStatementBuilder:
 
         # Change in Other Non-Current Assets (F), at cost — accumulated
         # amortization is excluded for the same reason as above.
-        # Deferred tax assets are an operating item.
-        delta_f = gross_f - prior_gross_f - self._split_change("F", _is_deferred_tax)[0]
+        # Deferred tax assets are an operating item; loans have their own line.
         if abs(delta_f) > 0.005:
             items.append(
                 CashFlowLineItem(
@@ -1382,7 +1572,15 @@ class FinancialStatementBuilder:
                 )
             )
 
-        short_term_investments, _ = self._split_change("D", _is_short_term_investment)
+        loans = sum((self._split_change(letter, _is_loan_to_others)[0] for letter in "BDF"), ZERO)
+        loans += write_downs.get(_LOANS, ZERO)
+        if abs(loans) > MONETARY_NEAR_ZERO:
+            items.append(CashFlowLineItem("Change in Loans to Others", -loans, source="B/D/F", indent_level=1))
+
+        short_term_investments, _ = self._split_change(
+            "D", lambda n: _is_short_term_investment(n) and not _is_loan_to_others(n)
+        )
+        short_term_investments += write_downs.get("D", ZERO)
         if abs(short_term_investments) > MONETARY_NEAR_ZERO:
             items.append(
                 CashFlowLineItem(
@@ -1701,7 +1899,8 @@ class FinancialStatementBuilder:
 
         Operating: Start with net income, add back non-cash items, adjust
         for working capital changes.
-        Investing: Changes in non-current assets (E, F) and short-term investments; deferred tax assets are operating.
+        Investing: Changes in non-current assets (E, F), short-term investments and loans made to others; deferred
+        tax assets are operating.
         Financing: Changes in debt on any sheet (H, I, J), dividends payable and equity (K excl. retained
         earnings). Other long-term liabilities (deferred tax, pensions) are operating.
         """
