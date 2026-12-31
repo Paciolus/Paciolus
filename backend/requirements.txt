@@ -34,7 +34,7 @@
 fastapi==0.168.5
 # opentelemetry-api 1.46.0 changed get_logger(); fastapi 0.162.0's native telemetry
 # calls the old signature, so every request raises TypeError (500). Remove when fastapi is fixed.
-opentelemetry-api>=1.45.3,<1.46.0
+opentelemetry-api>=1.46.2,<1.47.0
 uvicorn[standard]==0.58.0
 # The production process manager. Listed here, not installed ad hoc in the Dockerfile, so pip-audit and
 # Dependabot see it: 21.2.0 carried CVE-2024-1135 and CVE-2024-6827 (request smuggling). Exact pin: runtime
