@@ -88,6 +88,8 @@ export interface DiagnosticResult {
   flux: {
     items: FluxItem[];
     summary: FluxSummary;
+    /** How each file was read, and the amounts in it that could not be. */
+    reading_notes?: string[];
   };
   recon: {
     scores: ReconScore[];

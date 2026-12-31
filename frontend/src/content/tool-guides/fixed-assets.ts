@@ -1,5 +1,6 @@
 import { riskTierBands } from './riskTierBands'
 import { testCountFor } from '../tool-ledger'
+import { DATES_AND_AMOUNTS_NOTE } from './fileReading'
 import type { ToolGuide } from './types'
 
 /** Fixed Assets — matches `backend/services/audit/fixed_asset_testing/analysis.py`,
@@ -38,6 +39,7 @@ export const FIXED_ASSETS_GUIDE: ToolGuide = {
       'Depreciation and asset age are measured to the engagement period end when you run the tool inside an engagement. Otherwise they are measured to the date of the run, so a later run expects more depreciation.',
       'Cost outliers need at least 10 assets with a non-zero cost. That minimum is a Paciolus convention.',
       'A register that holds accumulated depreciation as a negative number will be flagged under negative values (FA-03).',
+      DATES_AND_AMOUNTS_NOTE,
     ],
   },
   checks: {

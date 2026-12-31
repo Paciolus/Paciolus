@@ -12,6 +12,7 @@ import { MappingToolbar } from '@/components/mapping'
 import { RiskDashboard } from '@/components/risk'
 import type { DisplayMode } from '@/components/sensitivity'
 import { SensitivityToolbar } from '@/components/sensitivity'
+import { FileReadingNotes } from '@/components/shared/FileReadingNotes'
 import { AccrualCompletenessSection } from '@/components/trialBalance/AccrualCompletenessSection'
 import { CurrencyConversionSection } from '@/components/trialBalance/CurrencyConversionSection'
 import { ExpenseCategorySection } from '@/components/trialBalance/ExpenseCategorySection'
@@ -119,6 +120,7 @@ export function AuditResultsPanel({
       )}
 
       <div className={isRecalculating ? 'hidden' : ''}>
+        <FileReadingNotes notes={result.data_quality?.reading_notes} className="mb-4" />
         {/* The status over a ruled totals table —
             Difference is the total line, with a single rule above and a double underline. */}
         <div className="border-t-4 border-obsidian-800 pt-4 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] gap-x-10 gap-y-4 items-start">

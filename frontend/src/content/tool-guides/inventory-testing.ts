@@ -1,5 +1,6 @@
 import { riskTierBands } from './riskTierBands'
 import { testCountFor } from '../tool-ledger'
+import { DATES_AND_AMOUNTS_NOTE } from './fileReading'
 import type { ToolGuide } from './types'
 
 /** Inventory Testing — reviewed against `backend/services/audit/inventory_testing/analysis.py`, `backend/routes/inventory_testing.py` and METHODOLOGY_SOURCES. */
@@ -34,6 +35,7 @@ export const INVENTORY_TESTING_GUIDE: ToolGuide = {
     notes: [
       'Days without movement are counted to the engagement period end when you run the tool inside an engagement. Otherwise they are counted to the date of the run.',
       'Unit cost and quantity outliers need at least 10 items with a non-zero value. That minimum is a Paciolus convention.',
+      DATES_AND_AMOUNTS_NOTE,
     ],
   },
   checks: {

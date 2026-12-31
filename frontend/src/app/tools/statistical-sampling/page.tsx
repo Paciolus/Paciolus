@@ -51,6 +51,7 @@ function designMemoFields(design: SamplingDesignResult) {
     // The memo discloses credit balances MUS could not select.
     mus_negative_excluded_count: design.mus_negative_excluded_count ?? 0,
     mus_negative_excluded_value: design.mus_negative_excluded_value ?? 0,
+    reading_notes: design.reading_notes ?? [],
     methodology: design.methodology ?? null,
   }
 }
@@ -120,6 +121,7 @@ export default function StatisticalSamplingPage() {
       method: designResult.method,
       population_size: designResult.population_size,
       population_value: designResult.population_value,
+      reading_notes: designResult.reading_notes ?? [],
       methodology: designResult.methodology ?? null,
       filename: 'sampling_selection',
     })
@@ -157,6 +159,7 @@ export default function StatisticalSamplingPage() {
       design_result: designResult ? {
         ...designMemoFields(designResult),
       } : null,
+      reading_notes: evalResult.reading_notes ?? [],
       methodology: evalResult.methodology ?? null,
       filename: 'sampling_evaluation',
     })

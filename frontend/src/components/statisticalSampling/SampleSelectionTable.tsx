@@ -1,6 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
+import { FileReadingNotes } from '@/components/shared/FileReadingNotes'
 import type { SamplingDesignResult } from '@/types/statisticalSampling'
 import { SAMPLING_METHOD_LABELS } from '@/types/statisticalSampling'
 
@@ -18,6 +19,8 @@ export function SampleSelectionTable({ result, onExportCSV, onExportMemo, export
       animate={{ opacity: 1, y: 0 }}
       className="space-y-6"
     >
+      <FileReadingNotes notes={result.reading_notes} />
+
       {/* Summary Metrics */}
       <div className="ledger-panel rounded-xs p-6">
         <h3 className="font-serif text-lg text-content-primary mb-4">Design Summary</h3>

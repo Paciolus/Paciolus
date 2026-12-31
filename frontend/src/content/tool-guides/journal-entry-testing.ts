@@ -1,5 +1,6 @@
 import { riskTierBands } from './riskTierBands'
 import { testCountFor } from '../tool-ledger'
+import { DATES_AND_AMOUNTS_NOTE } from './fileReading'
 import type { ToolGuide } from './types'
 
 /** Journal Entry Testing — reviewed against `backend/services/audit/je_testing/analysis.py` and METHODOLOGY_SOURCES. */
@@ -35,6 +36,7 @@ export const JOURNAL_ENTRY_TESTING_GUIDE: ToolGuide = {
       'Benford\'s Law needs at least 300 eligible amounts. That minimum is a Paciolus convention, not a requirement of the standards.',
       'Unusual account combinations needs at least 300 journal entries with an entry ID. In a smaller ledger almost every pairing is rare, so the test is not run. That minimum is a Paciolus convention.',
       'Holiday postings use US federal holidays. Before you upload, you can exclude holidays the client works and add its own closure days.',
+      DATES_AND_AMOUNTS_NOTE,
     ],
   },
   checks: {

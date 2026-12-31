@@ -7,6 +7,7 @@ import { useDiagnostic } from '@/contexts/DiagnosticContext';
 import { useOptionalEngagementContext } from '@/contexts/EngagementContext';
 import { formatBalance } from '@/components/multiPeriod/constants';
 import { GuestCTA } from '@/components/shared';
+import { FileReadingNotes } from '@/components/shared/FileReadingNotes';
 import { HeadlineFigure, LedgerTable, PageMasthead } from '@/components/ui/ledger';
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities';
 import type { FluxItem, FluxSummary, ReconScore, ReconStats } from '@/types/diagnostic';
@@ -25,6 +26,7 @@ interface FluxAnalysisResponse {
     flux: {
         items: FluxItem[];
         summary: FluxSummary;
+        reading_notes?: string[];
     };
     recon: {
         scores: ReconScore[];
@@ -245,6 +247,7 @@ export default function FluxPage() {
                 {/* Results Section */}
                 {result && (
                     <div className="space-y-8">
+                        <FileReadingNotes notes={result.flux.reading_notes} />
                         {/* Summary Cards */}
                         <div className="ledger-panel grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-4 pt-5">
                             <SummaryCard label="Total Items" value={result.flux.summary.total_items} />

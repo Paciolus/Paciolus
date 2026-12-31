@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { ShareLinkControl } from '@/components/export/ShareLinkControl'
+import { FileReadingNotes } from '@/components/shared/FileReadingNotes'
 import type { ShareFormat } from '@/types/exportSharing'
 import type { PreFlightReport, PreFlightIssue, PreFlightColumnQuality } from '@/types/preflight'
 import type { ApiDownloadResult } from '@/utils/downloadAdapter'
@@ -104,6 +105,8 @@ export function PreFlightSummary({ report, onProceed, onExportPDF, onExportCSV, 
           </span>
         </div>
       </div>
+
+      <FileReadingNotes notes={report.reading_notes} />
 
       {/* Column Detection Grid */}
       {report.columns.length > 0 && (

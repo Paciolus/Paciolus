@@ -227,6 +227,17 @@ describe('AuditResultsPanel', () => {
     expect(screen.getByText('150')).toBeInTheDocument()
   })
 
+  it('lists how the file was read and what could not be', () => {
+    const note = '1 value in “Debit” could not be read as a number and counts as zero (for example “1.234,56”).'
+    render(<AuditResultsPanel {...defaultProps} result={{ ...baseResult, data_quality: { reading_notes: [note] } }} />)
+    expect(screen.getByRole('region', { name: 'Notes on the file' })).toHaveTextContent(note)
+  })
+
+  it('has no notes section for a file read without a remark', () => {
+    render(<AuditResultsPanel {...defaultProps} result={{ ...baseResult, data_quality: { reading_notes: [] } }} />)
+    expect(screen.queryByTestId('file-reading-notes')).not.toBeInTheDocument()
+  })
+
   it('says when a TOTAL row was left out of the totals', () => {
     const result: AuditResult = {
       ...baseResult,

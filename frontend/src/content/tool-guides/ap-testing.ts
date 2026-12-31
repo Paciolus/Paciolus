@@ -1,5 +1,6 @@
 import { riskTierBands } from './riskTierBands'
 import { testCountFor } from '../tool-ledger'
+import { DATES_AND_AMOUNTS_NOTE } from './fileReading'
 import type { ToolGuide } from './types'
 
 /** AP Payment Testing — reviewed against `backend/services/audit/ap_testing/analysis.py` and METHODOLOGY_SOURCES. */
@@ -36,6 +37,7 @@ export const AP_TESTING_GUIDE: ToolGuide = {
       'Unusual payment amounts are measured only for vendors with at least 5 payments. That minimum is a Paciolus convention.',
       'The approval limits used for just-below-threshold payments ($5,000 to $100,000) are Paciolus defaults, not the client\'s own limits. Compare them with the client\'s authorization matrix.',
       'Some thresholds can be changed in this tool\'s saved settings. The results say which settings were applied.',
+      DATES_AND_AMOUNTS_NOTE,
     ],
   },
   checks: {

@@ -53,6 +53,8 @@ export interface PreFlightReport {
   column_count: number
   readiness_score: number
   readiness_label: 'Ready' | 'Review Recommended' | 'Issues Found'
+  /** How the file was read: the sheet, repeated headers, Dr/Cr marks. */
+  reading_notes?: string[]
   columns: PreFlightColumnQuality[]
   issues: PreFlightIssue[]
   duplicates: PreFlightDuplicate[]
