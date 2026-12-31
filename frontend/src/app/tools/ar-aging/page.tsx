@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
-import { ARScoreCard, ARTestResultGrid, ARDataQualityBadge, FlaggedARTable } from '@/components/arAging'
+import { ARAgingScheduleTable, ARScoreCard, ARTestResultGrid, ARDataQualityBadge, FlaggedARTable } from '@/components/arAging'
 import { ShareLinkControl } from '@/components/export/ShareLinkControl'
 import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, FileProblemNotice, TemplateDownloadLink, DisclaimerBox, ToolStatePresence, UpgradeGate, Citation, CitationFooter } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractARProof } from '@/components/shared/proof'
@@ -402,6 +402,14 @@ export default function ARAgingPage() {
                         <> Upload an AR sub-ledger to run {skippedForSubledger.length} of them, for up to {testCountFor('ar_aging')}-test coverage.</>
                       )}
                     </p>
+                  </div>
+                )}
+
+                {/* Aging schedule (sub-ledger runs only) */}
+                {result.aging_schedule && (
+                  <div>
+                    <h2 className="type-tool-section mb-4">Aging Schedule</h2>
+                    <ARAgingScheduleTable schedule={result.aging_schedule} />
                   </div>
                 )}
 

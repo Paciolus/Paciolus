@@ -703,7 +703,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'AR-05 Aging Bucket Concentration',
-        rule: 'Groups the sub-ledger into aging buckets (Current 0-30, 31-60, 61-90, 91-120, over 120 days) and flags the top 5 items of any bucket holding more than 60% of total AR. HIGH when that bucket is 91-120 or over 120, otherwise MEDIUM.',
+        rule: 'Groups the sub-ledger into aging buckets (Current 0-30, 31-60, 61-90, 91-120, over 120 days, and Not aged for items whose age cannot be read) and flags the top 5 items of any bucket holding more than 60% of total AR. HIGH when that bucket is 91-120 or over 120, otherwise MEDIUM.',
         kind: 'convention',
         sources: [],
         configurable: false,
