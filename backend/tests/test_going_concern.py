@@ -190,6 +190,12 @@ class TestRevenueDeline:
         assert ind.triggered is False
         assert "remained stable" in ind.description
 
+    def test_a_decline_below_the_threshold_is_still_called_a_decrease(self):
+        # 500,000 to 460,000 = -8.0%: under the 10% threshold, but not stable.
+        ind = _test_revenue_decline(460000, 500000)
+        assert ind.triggered is False
+        assert "Revenue decreased (-8.0%)" in ind.description
+
     def test_metric_value_is_percentage(self):
         ind = _test_revenue_decline(400000, 500000)
         assert ind.metric_value == -20.0
